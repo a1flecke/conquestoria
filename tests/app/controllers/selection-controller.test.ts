@@ -574,6 +574,23 @@ describe('SelectionController', () => {
     expect(listener).toHaveBeenCalled();
   });
 
+  it('publishes cancellation when an explorer has no legal step', () => {
+    const state = makeFixture();
+    placePlayerUnit(state, 'u1', { movementPointsLeft: 2 });
+    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'mountain';
+    fixtureValue(state.map.tiles['0,0']).terrain = 'plains';
+    document.body.innerHTML = '<div id="info-panel"></div>';
+    const deps = baseDeps(state);
+    const published: GameState[] = [];
+    deps.session.subscribe(() => published.push(deps.session.getState()));
+
+    createSelectionController(deps).startAutoExplore('u1');
+
+    expect(published[0]?.units.u1?.automation?.mode).toBe('auto-explore');
+    expect(published.at(-1)).toBe(deps.session.getState());
+    expect(fixtureValue(deps.session.getState().units.u1).automation).toBeUndefined();
+  });
+
   it('cancelAutoExplore clears automation, re-selects only if currently selected, and publishes through session subscribers', () => {
     const state = makeFixture();
     placePlayerUnit(state, 'u1', { automation: { mode: 'auto-explore', startedTurn: 1, lastTargets: [] } });

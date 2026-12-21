@@ -124,9 +124,13 @@ describe('auto-explore-system', () => {
   it('clears auto-explore when the player is trapped and no safe path remains', () => {
     const { state, unitId } = makeAutoExploreFixture({ trappedByVisibleHostiles: true });
 
-    applyAutoExploreOrder(state, unitId);
+    Object.freeze(state);
+    const result = applyAutoExploreOrder(state, unitId);
 
-    expect((state.units[unitId] as any).automation).toBeUndefined();
+    expect(state.units[unitId]?.automation?.mode).toBe('auto-explore');
+    expect(result).toMatchObject({ ok: false, reason: 'no-target' });
+    expect(result?.state.units[unitId]).toBeDefined();
+    expect(result?.state.units[unitId]?.automation).toBeUndefined();
   });
 
   // #1066: a small local pocket of already-`fog` tiles with no frontier signal (mirrors

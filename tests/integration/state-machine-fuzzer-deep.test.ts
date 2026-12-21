@@ -37,6 +37,7 @@ const familyTally: CorpusFamilyTally = new Map();
 const sweptCampaigns = new Set<string>();
 const graduatedSeeds = new Set<string>();
 const cityFamilies = ['Governor assignment', 'Trade route assignment', 'Trade route owner controls'];
+const automationFamilies = ['Auto-explore', 'Journey / automation orders'];
 
 afterAll(() => {
   if (sweptCampaigns.size < corpusCases.length) return; // a filtered run (-t) saw only part of the corpus
@@ -46,7 +47,7 @@ afterAll(() => {
   for (const key of [
     'Grand Contest donation', ...['rally', 'last-stand', 'seize', 'breach'].map(a => 'Great General abilities: ' + a),
     'Air strike', ...['recon', 'patrol', 'intercept', 'rebase'].map(a => airSupport.family + ': ' + a),
-    ...cityFamilies, 'Pillage', 'Expedition outpost', 'Paradrop', 'Air assault',
+    ...cityFamilies, ...automationFamilies, 'Pillage', 'Expedition outpost', 'Paradrop', 'Air assault',
     ...['assign', 'move', 'remove'].map(a => 'Governor assignment: ' + a),
     ...['pause', 'resume', 'cancel-and-return'].map(a => 'Trade route owner controls: ' + a),
   ]) {
@@ -65,7 +66,7 @@ describe('corpus action-family coverage (#1985)', () => {
   it('classifies every action family of docs/action-contract-inventory.md', () => {
     expect(corpusFamilyCoverageProblems(readInventoryFamilies())).toEqual([]);
     for (const family of ['Rest order', 'Tribute demand', 'War declaration / peace / settlement',
-      'Air strike', 'Air recon / patrol / intercept stance / rebase',
+      ...automationFamilies, 'Air strike', 'Air recon / patrol / intercept stance / rebase',
       'Grand Contest donation', 'Great General abilities', 'Paradrop', 'Air assault',
       'Espionage missions', 'Go public about a traced incident', 'Pillage', 'Expedition outpost', ...cityFamilies]) {
       expect(CORPUS_FAMILY_COVERAGE[family], family).toEqual({ registered: true });

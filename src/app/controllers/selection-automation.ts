@@ -36,8 +36,9 @@ export function createSelectionAutomationSlice(
     deps.session.commit({ ...deps.session.getState(), units: { ...deps.session.getState().units, [unitId]: withAutomation } });
 
     if (withAutomation.movementPointsLeft > 0 && !withAutomation.hasActed) {
-      const explored = applyAutoExploreOrder(deps.session.getState(), unitId, { bus: deps.bus });
-      if (explored?.ok) {
+      const armed = deps.session.getState();
+      const explored = applyAutoExploreOrder(armed, unitId, { bus: deps.bus });
+      if (explored && explored.state !== armed) {
         deps.session.commit(explored.state);
       }
     }

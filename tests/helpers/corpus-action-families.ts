@@ -44,6 +44,7 @@ import { governors } from './corpus-governors';
 import { tradeAssignment, routeControls } from './corpus-trade';
 import { warResolution } from './corpus-war';
 import { missions, goPublic } from './corpus-espionage';
+import { autoExplore, journeys } from './corpus-automation';
 
 /** One action against the frozen snapshot: what the preview says, and what the executor did. */
 export interface CorpusProbe {
@@ -273,7 +274,7 @@ export const CORPUS_ACTION_FAMILIES: readonly CorpusActionFamily[] = [
   movement, cityAssault, unitAttack, productionQueue, rushBuy, unitUpgrade, governancePolicy, diplomaticActions,
   transportLoad, restOrder, tributeDemand, warResolution, missions, goPublic,
   pillage, outpost, commands, donations, paradrop, airAssault, airStrike, airSupport,
-  governors, tradeAssignment, routeControls,
+  governors, tradeAssignment, routeControls, autoExplore, journeys,
 ];
 
 /**
@@ -301,8 +302,8 @@ export const CORPUS_FAMILY_COVERAGE: Readonly<Record<string, { registered: true 
   'Great General abilities': { registered: true },
   'Air strike': { registered: true },
   'Air recon / patrol / intercept stance / rebase': { registered: true },
-  'Auto-explore': { deferred: 'an automation order resolved through the movement resolver, which the movement family probes' },
-  'Journey / automation orders': { deferred: 'an automation order resolved through the movement resolver, which the movement family probes' },
+  'Auto-explore': { registered: true },
+  'Journey / automation orders': { registered: true },
   'Expedition outpost': { registered: true },
   'Governance policy': { registered: true },
   'Governor assignment': { registered: true },
