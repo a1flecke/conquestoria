@@ -158,6 +158,7 @@ import {
   countHomeGuardUnits,
   defenseOverflowDemandSeeds,
   dominationCounterplayDemandSeeds,
+  droppedRepelDemandSeeds,
   getPreparedAssignmentProfile,
   incrementalDemandSeed,
   mergePreparedForceDemands,
@@ -309,9 +310,8 @@ function objectiveCandidates(
     // The war a refusal led to keeps that reach until peace, or it is declared and then never fought.
     const warnedWarTarget = !minorTarget && (personalityWarTarget || activeWar)
       && getTributeDemandStanding(state, civId, city.owner) === 'spurned';
-    // #1934: before the era a demand is legal there is no warning to give, so a rival this civ overmatches by the margin
-    // a demand would need is fought from as far as a warned one. lh-standard-large's idle one-city human sat 23-26 turns
-    // from the AIs that wanted war on it and went unpressed for 170 rounds, until they reached the Iron Age.
+    // #1934: before a demand is legal there is no warning to give, so a rival this civ overmatches by a demand's margin is
+    // fought from as far as a warned one; an idle one-city human 23-26 turns away went unpressed until the Iron Age.
     const overmatchedTarget = !minorTarget && !warnedWarTarget && (personalityWarTarget || activeWar)
       && actorEra < TRIBUTE_MIN_ERA
       && getTributeStrengthDenial(ownEstimate, rivalEstimate) === null;
@@ -1292,18 +1292,9 @@ export function prepareMajorCivStrategicPlan(
       ...(crisisDispatch.needsFrontline
         ? incrementalDemandSeed('frontline', 'crisis-response-readiness', 90, 0, 1)
         : []),
-      // #1875: a `repel` dropped because assignment staffed it with nobody asks for one unit, unless the request
-      // above or a plan that kept the units already asks for that role. Never a hull: a pirate response orders a
-      // ship only through `naval-crisis-readiness`, from a port that can reach the pirates (#1866).
-      // #1934: nor while a unit with the role is free. Assignment would have staffed the repel with it, so nothing can
-      // reach the target, and a unit trained for it could not either: one more was ordered every round without end.
-      ...[...droppedRepelRoles]
-        .filter(([role]) => role !== 'naval-combat'
-          && !(role === 'frontline' && crisisDispatch.needsFrontline)
-          && !assignments.forceDemands.some(demand => demand.role === role && demand.missing > 0))
-        .sort(([left], [right]) => left.localeCompare(right))
-        .flatMap(([role, sourceId]) => incrementalDemandSeed(role, sourceId, 90,
-          freeUnits.filter(unit => canUnitFulfillAIStrategicRole(unit.type, role)).length, 1)),
+      ...droppedRepelDemandSeeds(droppedRepelRoles, {
+        crisisNeedsFrontline: crisisDispatch.needsFrontline, forceDemands: assignments.forceDemands, freeUnits,
+      }),
       // #1480: the buyer half of the commerce pipeline needs a trader to exist before it can
       // spend anything, and nothing else ever asked production for one. Same incremental,
       // city-bounded shape as workers, and only while real work is material-blocked with at
