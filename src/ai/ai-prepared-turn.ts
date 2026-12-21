@@ -33,7 +33,7 @@ import { entryOf, requireIndex } from '@/systems/record-entry';
 import { campClearingCandidate } from './ai-camp-clearing';
 export { buildKnownPathMap } from './ai-path-knowledge';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
-import { getTributeDemandStanding } from '@/systems/diplomacy-tribute';
+import { getTributeDemandStanding, getTributeStrengthDenial, TRIBUTE_MIN_ERA } from '@/systems/diplomacy-tribute';
 import { prepareReconnaissance } from './ai-reconnaissance';
 import { restrictLandDemandsToStagingLandmass } from './ai-demand-reach';
 import { worldAgeFromNumber } from '@/systems/era-types';
@@ -262,7 +262,8 @@ function objectiveCandidates(
   const candidates: AIObjectiveCandidate[] = [];
   const startByCandidate = new Map<AIObjectiveCandidate, { q: number; r: number }>();
   const actorEra = resolveCivilizationEra(actor.techState.completed);
-  const ownStrength = estimatePerceivedCivStrength(perception, civId, actorEra).midpoint;
+  const ownEstimate = estimatePerceivedCivStrength(perception, civId, actorEra);
+  const ownStrength = ownEstimate.midpoint;
   const cityStateIntelligence = {
     ...perception,
     knownCities: perception.cityStateIntel.cities,
@@ -289,11 +290,8 @@ function objectiveCandidates(
       && event.turn > latestPeaceTurn
       && state.turn - event.turn <= 6);
     const intelligence = minorTarget ? cityStateIntelligence : perception;
-    const rivalStrength = estimatePerceivedCivStrength(
-      intelligence,
-      city.owner,
-      actorEra,
-    ).midpoint;
+    const rivalEstimate = estimatePerceivedCivStrength(intelligence, city.owner, actorEra);
+    const rivalStrength = rivalEstimate.midpoint;
     const peacefulDominationTarget = doctrine.pursuit
       && actor.knownCivilizations?.includes(city.owner) === true
       && isKnownIndependentDominationTarget(knowledge, city.owner)
@@ -311,6 +309,12 @@ function objectiveCandidates(
     // The war a refusal led to keeps that reach until peace, or it is declared and then never fought.
     const warnedWarTarget = !minorTarget && (personalityWarTarget || activeWar)
       && getTributeDemandStanding(state, civId, city.owner) === 'spurned';
+    // #1934: before the era a demand is legal there is no warning to give, so a rival this civ overmatches by the margin
+    // a demand would need is fought from as far as a warned one. lh-standard-large's idle one-city human sat 23-26 turns
+    // from the AIs that wanted war on it and went unpressed for 170 rounds, until they reached the Iron Age.
+    const overmatchedTarget = !minorTarget && !warnedWarTarget && (personalityWarTarget || activeWar)
+      && actorEra < TRIBUTE_MIN_ERA
+      && getTributeStrengthDenial(ownEstimate, rivalEstimate) === null;
     if (!activeWar && (minorTarget
       ? expectedLossRatio > 1
       : !recentAttack && (!(peacefulDominationTarget || personalityWarTarget) || expectedLossRatio > 1))) continue;
@@ -346,14 +350,16 @@ function objectiveCandidates(
       explicitDistantReasons: recentAttack
         ? ['retaliate-recent-attack']
         : activeWar
-          ? [warnedWarTarget ? 'refused-tribute' : 'continue-active-war']
+          ? [warnedWarTarget ? 'refused-tribute' : overmatchedTarget ? 'overmatched-rival' : 'continue-active-war']
           // #1866: a war this civ's personality wants is worth a trip too. Without a distant reason an overseas
           // capture scored below zero on distance alone and `startsWar` dropped it, so a warlike civ never planned one.
           : warnedWarTarget
             ? ['refused-tribute']
-            : personalityWarTarget
-              ? ['personality-war']
-              : [],
+            : overmatchedTarget
+              ? ['overmatched-rival']
+              : personalityWarTarget
+                ? ['personality-war']
+                : [],
       reasonCodes: peacefulDominationTarget ? doctrine.reasonCodes : [],
       requiredRoles: captureForceRoles({ state, civId, city: { ...city, position: city.position }, garrison, trainableTypes }),
       ...(supportRole ? { supportRoles: { [supportRole]: 1 } } : {}),

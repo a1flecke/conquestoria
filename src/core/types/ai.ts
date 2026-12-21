@@ -45,6 +45,7 @@ export type AIPlanReason =
   | 'continue-active-war'
   | 'personality-war'
   | 'refused-tribute'
+  | 'overmatched-rival'
   | 'alliance-obligation'
   | 'critical-resource'
   | 'no-local-alternative'

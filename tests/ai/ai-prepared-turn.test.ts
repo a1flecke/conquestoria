@@ -479,7 +479,7 @@ describe('prepared major-civilization planning', () => {
     // report, and diplomacy discarded `shouldDeclareWar`'s verdict for want of a plan, so no AI ever went to war.
     function warIntentState(seed: string, options: {
       civType: string; relationship: number; minDistance?: number; nearest?: boolean;
-      mapSize?: 'small' | 'large'; minPathSteps?: number; opponentCount?: number;
+      mapSize?: 'small' | 'large'; minPathSteps?: number; opponentCount?: number; maxTechEra?: number;
     }) {
       const state = options.opponentCount
         ? createNewGame({
@@ -511,7 +511,7 @@ describe('prepared major-civilization planning', () => {
         state.units[tank.id] = tank;
         civ.units.push(tank.id);
       }
-      civ.techState.completed = TECH_TREE.filter(tech => tech.era <= 7).map(tech => tech.id);
+      civ.techState.completed = TECH_TREE.filter(tech => tech.era <= (options.maxTechEra ?? 7)).map(tech => tech.id);
       civ.knownCivilizations = ['player'];
       civ.diplomacy.relationships.player = options.relationship;
       civ.visibility.tiles = options.minDistance
@@ -590,6 +590,39 @@ describe('prepared major-civilization planning', () => {
       const candidate = prepared.traces[0]!.candidates.find(entry => entry.id === `capture:city:${targetCity.id}`);
       expect(candidate).toMatchObject({ eligible: true, reasonCodes: ['refused-tribute'] });
       expect(candidate!.score).toBeGreaterThan(0);
+    });
+
+    // #1934: before the Iron Age no tribute demand is legal, so there is no warning to give. lh-standard-large's idle
+    // one-city human sat 23-26 turns from the AIs that wanted war on it and went unpressed for 170 rounds, until they
+    // reached the era a demand needs. A rival overmatched by the margin a demand would need gets the warned reach.
+    function distantEarlyRival(seed: string) {
+      const fixture = warIntentState(seed, {
+        civType: 'mongolia', relationship: -50, mapSize: 'large', nearest: true, maxTechEra: 2,
+        minDistance: 2 * (PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1), minPathSteps: 2 * (PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1),
+      });
+      expect(getTributeDemandEligibility(fixture.state, fixture.civ.id, 'player')).toMatchObject({ ok: false, reason: 'too-early' });
+      return fixture;
+    }
+
+    it('reaches a distant rival it overmatches before a tribute demand could warn it (#1934)', () => {
+      const { state, civ, targetCity } = distantEarlyRival('war-intent-early-overmatch');
+      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      const candidate = prepared.traces[0]?.candidates.find(entry => entry.id === `capture:city:${targetCity.id}`);
+      expect(candidate).toMatchObject({ eligible: true, reasonCodes: ['overmatched-rival'] });
+      expect(candidate?.score ?? 0).toBeGreaterThan(0);
+    });
+
+    it('keeps the ordinary reach against an early rival it does not overmatch (#1934)', () => {
+      const { state, civ, targetCity } = distantEarlyRival('war-intent-early-even');
+      const player = fixtureValue(state.civilizations.player);
+      for (let index = 0; index < 6; index += 1) {
+        const tank = createUnit('tank', 'player', targetCity.position, state.idCounters);
+        tank.id = `war-intent-player-tank-${index}`;
+        state.units[tank.id] = tank;
+        player.units.push(tank.id);
+      }
+      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      expect(prepared.traces[0]?.candidates.some(entry => entry.id === `capture:city:${targetCity.id}`)).toBe(false);
     });
 
     it('does not plan war on a rival that pays its tribute, or is still deciding whether to (#1934)', () => {

@@ -5,7 +5,7 @@
  * existing `tile.regionKey` landmass partition as the cluster layer).
  */
 import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
-import type { AIStrategicPlan } from '@/core/types/ai';
+import type { AIPlanReason, AIStrategicPlan } from '@/core/types/ai';
 import { BinaryHeap } from '@/systems/binary-heap';
 import { mapDistance, hexKey, mapNeighbors } from '@/systems/hex-utils';
 import {
@@ -340,8 +340,18 @@ export const PERSONALITY_WAR_MAX_TRAVEL_TURNS = MAX_AMPHIBIOUS_WAR_TRAVEL_TURNS;
  */
 export const REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS = 32;
 
+/**
+ * The reasons a war reaches `REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS`: the rival spurned a tribute demand, or (#1934) the
+ * civ overmatches it by the margin a demand needs in an era before any demand can be made, so no warning can be given.
+ */
+export const WARNED_WAR_REASONS: readonly AIPlanReason[] = ['refused-tribute', 'overmatched-rival'];
+
+export function isWarnedWar(reasons: readonly AIPlanReason[]): boolean {
+  return reasons.some(reason => WARNED_WAR_REASONS.includes(reason));
+}
+
 export function getWarTravelTurnLimit(plan: Pick<AIStrategicPlan, 'reasonCodes'>): number {
-  return plan.reasonCodes.includes('refused-tribute')
+  return isWarnedWar(plan.reasonCodes)
     ? REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS
     : MAX_AMPHIBIOUS_WAR_TRAVEL_TURNS;
 }
