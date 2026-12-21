@@ -1,8 +1,20 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
+import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
 import { registerCivilizationPresentation } from '@/presentation/register-civilization-presentation';
 import { makePresentationContext } from '../helpers/presentation-context';
+
+function defeatContext(hasContact: boolean) {
+  const state = createNewGame('rome', 'defeat-presentation', 'small');
+  const defeated = fixtureValue(state.civilizations['ai-1']);
+  const victor = fixtureValue(state.civilizations.player);
+  state.civilizations = {
+    p1: { ...defeated, id: 'p1', isHuman: true, knownCivilizations: hasContact ? ['victor'] : [], visibility: { tiles: {} } },
+    victor: { ...victor, id: 'victor', knownCivilizations: hasContact ? ['p1'] : [], visibility: { tiles: {} } },
+  };
+  return makePresentationContext({ state });
+}
 
 describe('civilization presentation', () => {
   it('delivers lifecycle messages to the affected owner', () => {
@@ -26,23 +38,7 @@ describe('civilization presentation', () => {
 
   it('gives a responsible human victor generic rival-defeat text only', () => {
     const bus = new EventBus();
-    const ctx = makePresentationContext();
-    const state = ctx.session.getState();
-    state.map = { tiles: {} } as never;
-    state.civilizations.p1 = {
-      ...fixtureValue(state.civilizations.p1),
-      id: 'p1',
-      isHuman: true,
-      knownCivilizations: ['victor'],
-      diplomacy: {} as never,
-      visibility: { tiles: {} },
-    };
-    state.civilizations.victor = {
-      ...fixtureValue(state.civilizations.p1),
-      id: 'victor',
-      isHuman: true,
-      knownCivilizations: ['p1'],
-    };
+    const ctx = defeatContext(true);
 
     registerCivilizationPresentation(bus, ctx);
     bus.emit('civ:eliminated', { civId: 'p1', eliminatedBy: 'victor' });
@@ -53,22 +49,7 @@ describe('civilization presentation', () => {
 
   it('does not disclose an unknown defeated civilization to a human victor', () => {
     const bus = new EventBus();
-    const ctx = makePresentationContext();
-    const state = ctx.session.getState();
-    state.map = { tiles: {} } as never;
-    state.civilizations.p1 = {
-      ...fixtureValue(state.civilizations.p1),
-      knownCivilizations: [],
-      diplomacy: {} as never,
-      visibility: { tiles: {} },
-    };
-    state.civilizations.victor = {
-      ...fixtureValue(state.civilizations.p1),
-      id: 'victor',
-      isHuman: true,
-      knownCivilizations: [],
-      diplomacy: {} as never,
-    };
+    const ctx = defeatContext(false);
 
     registerCivilizationPresentation(bus, ctx);
     bus.emit('civ:eliminated', { civId: 'p1', eliminatedBy: 'victor' });

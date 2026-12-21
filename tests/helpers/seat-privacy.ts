@@ -108,7 +108,9 @@ export function checkSeatPrivacy(state: GameState, context: string) {
     const own = fixtureValue(perturbed.civilizations[viewer]);
     own.gold += 4321;
     expect(formatGoldHudText(calculateCivEconomy(perturbed, viewer), own.gold), label).not.toBe(baseline.hud.gold);
-    const capital = perturbed.cities[fixtureValue(own.cities[0])];
+    // A seat can still be looking for a place to settle.
+    const [capitalId] = own.cities;
+    const capital = capitalId === undefined ? undefined : perturbed.cities[capitalId];
     if (capital) {
       capital.name += ' (renamed)';
       expect(drawOperations(perturbed, viewer), label + ' visible city name').not.toEqual(changed.operations);
