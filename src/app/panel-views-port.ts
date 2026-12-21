@@ -45,6 +45,7 @@ import type { SaveFileExportOutcome, SpriteArt } from '@/app/ports';
 import type { BeastHoardChoice } from '@/core/types/world';
 import type { HoardChoicePreview } from '@/systems/beast-system';
 import type { CampaignEntryPanelViews } from '@/app/campaign-entry-panel-views';
+import type { HudPanelViews } from '@/app/hud-panel-views';
 import type { BattleForecastView } from '@/app/view-models/battle-forecast-projection';
 import type { CityInteraction } from '@/systems/city-interaction';
 import type { BreachPreview, LastStandPreview, RallyPreview, SeizeEligibleUnit } from '@/systems/great-general-abilities';
@@ -896,4 +897,5 @@ export interface PanelViews {
   readonly unitSelection: UnitSelectionPanelViews;
   readonly campaignEntry: CampaignEntryPanelViews;
   readonly rewardChoices: RewardChoicePanelViews;
+  readonly hud: HudPanelViews;
 }

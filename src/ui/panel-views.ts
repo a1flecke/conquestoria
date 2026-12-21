@@ -40,6 +40,9 @@ import { showLegacyOpponentChallengePrompt } from '@/ui/legacy-opponent-challeng
 import { beginCampaignEntry } from '@/ui/campaign-entry-flow';
 import { createBeastHoardPanel } from '@/ui/beast-hoard-panel';
 import { createGeneralCandidatePanel } from '@/ui/general-candidate-panel';
+import { createAirDefenseControl, createResearchButton } from '@/ui/hud-controls';
+import { createResearchBreakdown } from '@/ui/research-breakdown';
+import { createTreasuryDrawer } from '@/ui/treasury-drawer';
 import { openEstablishRoutePanel } from '@/ui/establish-route-panel';
 import { createHomelandPanel } from '@/ui/homeland-panel';
 import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
@@ -159,5 +162,11 @@ export const panelViews: PanelViews = {
   rewardChoices: {
     beastHoard: (container, preview, onChoose) => createBeastHoardPanel(container, preview, onChoose),
     generalCandidates: (container, candidates, onChoose) => createGeneralCandidatePanel(container, candidates, onChoose),
+  },
+  hud: {
+    treasuryDrawer: () => createTreasuryDrawer(),
+    researchBreakdown: (breakdown, options) => createResearchBreakdown(breakdown, options),
+    airDefenseControl: onToggle => createAirDefenseControl(onToggle),
+    researchButton: (researchName, science, onOpen) => createResearchButton(researchName, science, onOpen),
   },
 };

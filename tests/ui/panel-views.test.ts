@@ -59,6 +59,9 @@ import { showLegacyOpponentChallengePrompt } from '@/ui/legacy-opponent-challeng
 import { beginCampaignEntry } from '@/ui/campaign-entry-flow';
 import { createBeastHoardPanel } from '@/ui/beast-hoard-panel';
 import { createGeneralCandidatePanel } from '@/ui/general-candidate-panel';
+import { createAirDefenseControl, createResearchButton } from '@/ui/hud-controls';
+import { createResearchBreakdown } from '@/ui/research-breakdown';
+import { createTreasuryDrawer } from '@/ui/treasury-drawer';
 
 vi.mock('@/ui/pacing-debug-panel', () => ({ createPacingDebugPanel: vi.fn() }));
 vi.mock('@/ui/bestiary-panel', () => ({ createBestiaryPanel: vi.fn() }));
@@ -96,6 +99,9 @@ vi.mock('@/ui/legacy-opponent-challenge-prompt', () => ({ showLegacyOpponentChal
 vi.mock('@/ui/campaign-entry-flow', () => ({ beginCampaignEntry: vi.fn() }));
 vi.mock('@/ui/beast-hoard-panel', () => ({ createBeastHoardPanel: vi.fn() }));
 vi.mock('@/ui/general-candidate-panel', () => ({ createGeneralCandidatePanel: vi.fn() }));
+vi.mock('@/ui/hud-controls', () => ({ createAirDefenseControl: vi.fn(), createResearchButton: vi.fn() }));
+vi.mock('@/ui/research-breakdown', () => ({ createResearchBreakdown: vi.fn() }));
+vi.mock('@/ui/treasury-drawer', () => ({ createTreasuryDrawer: vi.fn() }));
 vi.mock('@/ui/unit-stack-panel', () => ({ renderUnitStackPanel: vi.fn() }));
 vi.mock('@/ui/victory-progress-panel', () => ({ createVictoryProgressPanel: vi.fn() }));
 vi.mock('@/ui/wonder-panel', () => ({ createWonderPanel: vi.fn() }));
@@ -191,6 +197,10 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     ['campaignEntry', 'hotSeatSetup', showHotSeatSetup, [container, callbacks, { initialCustomCivilizations: [] }]],
     ['rewardChoices', 'beastHoard', createBeastHoardPanel, [container, { lairId: 'lair-1' }, onChoose]],
     ['rewardChoices', 'generalCandidates', createGeneralCandidatePanel, [container, [], onChoose]],
+    ['hud', 'treasuryDrawer', createTreasuryDrawer, []],
+    ['hud', 'researchBreakdown', createResearchBreakdown, [{ rows: [] }, { researchName: 'Fire' }]],
+    ['hud', 'airDefenseControl', createAirDefenseControl, [noop]],
+    ['hud', 'researchButton', createResearchButton, ['Fire', 3, noop]],
   ];
 
   it.each(cases)('%s.%s forwards to its panel factory', (group, method, factory, args) => {

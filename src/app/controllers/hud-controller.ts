@@ -18,8 +18,8 @@ import { requireIndex } from '@/systems/record-entry';
 import { getTechById } from '@/systems/tech-system';
 import type { GameSession, MapRenderer } from '@/app/ports';
 import type { PanelRouter } from '@/app/panel-router';
-import { createTreasuryDrawer, type TreasuryDrawer } from '@/ui/treasury-drawer';
-import { createGameButton } from '@/ui/ui-kit';
+import type { TreasuryDrawer } from '@/app/hud-panel-views';
+import type { PanelViews } from '@/app/panel-views-port';
 import { civHasAirDefenseCoverage } from '@/systems/air-defense-system';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
@@ -33,7 +33,6 @@ import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
 import { getNetworkPanelModel } from '@/app/view-models/network-panel-model';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import { getUnmovedUnitsForEndTurn } from '@/systems/unit-lifecycle-system';
-import { createResearchBreakdown } from '@/ui/research-breakdown';
 import {
   FEDERALISM_TECH_ID,
   canToggleFederalism,
@@ -66,9 +65,11 @@ export interface HudControllerDeps {
   readonly getElementById: (id: string) => HTMLElement | null;
   /** Where the treasury drawer mounts -- `#game-shell`, falling back to `document.body`. */
   readonly getDrawerMountRoot: () => HTMLElement;
+  readonly panelViews: Pick<PanelViews, 'hud'>;
 }
 
 export function createHudController(deps: HudControllerDeps): HudController {
+  const views = deps.panelViews.hud;
   let drawer: TreasuryDrawer | undefined;
   let researchBreakdown: HTMLElement | undefined;
   let researchBreakdownCivId: string | undefined;
@@ -91,29 +92,7 @@ export function createHudController(deps: HudControllerDeps): HudController {
   const getResearchName = (researchId: string | null): string =>
     researchId ? getTechById(researchId)?.name ?? researchId : 'None';
 
-  const airDefenseButton = createGameButton('🛡 Anti-aircraft coverage', 'secondary');
-  airDefenseButton.id = 'btn-air-defense-overlay';
-  airDefenseButton.hidden = true; // shown once the current civ has built AA coverage — see update()
-  airDefenseButton.setAttribute('aria-pressed', 'false');
-  const airDefenseLegend = document.createElement('div');
-  airDefenseLegend.id = 'air-defense-overlay-legend';
-  airDefenseLegend.hidden = true;
-  airDefenseLegend.setAttribute('aria-hidden', 'true');
-  airDefenseLegend.textContent = 'Air defense coverage — known providers only';
-  airDefenseLegend.style.cssText = 'position:absolute;left:12px;bottom:12px;z-index:8;padding:6px 8px;border:1px solid rgba(126,229,255,0.7);border-radius:6px;background:rgba(8,22,40,0.88);color:#dff8ff;font-size:12px;pointer-events:none;';
-
-  const updateAirDefenseOverlayPresentation = (enabled: boolean, available: boolean): void => {
-    airDefenseButton.hidden = !available;
-    airDefenseButton.setAttribute('aria-pressed', String(enabled));
-    airDefenseButton.textContent = enabled ? '🛡 Anti-aircraft coverage: on' : '🛡 Anti-aircraft coverage';
-    airDefenseLegend.hidden = !available || !enabled;
-    airDefenseLegend.setAttribute('aria-hidden', String(!available || !enabled));
-  };
-
-  airDefenseButton.addEventListener('click', () => {
-    const enabled = deps.renderLoop.toggleAirDefenseOverlay();
-    updateAirDefenseOverlayPresentation(enabled, !airDefenseButton.hidden);
-  });
+  const airDefense = views.airDefenseControl(() => deps.renderLoop.toggleAirDefenseOverlay());
 
   return {
     update(): void {
@@ -121,7 +100,7 @@ export function createHudController(deps: HudControllerDeps): HudController {
       const civ = requireIndex(state.civilizations, state.currentPlayer);
       const airDefenseAvailable = civHasAirDefenseCoverage(state, civ.id);
       const airDefenseEnabled = deps.renderLoop.isAirDefenseOverlayEnabled(state.currentPlayer);
-      updateAirDefenseOverlayPresentation(airDefenseEnabled, airDefenseAvailable);
+      airDefense.update(airDefenseEnabled, airDefenseAvailable);
       const hud = deps.getElementById('hud');
       if (!hud) return;
 
@@ -185,28 +164,16 @@ export function createHudController(deps: HudControllerDeps): HudController {
       yieldsRow.appendChild(goldBtn);
       drawer?.update(economyStatus, civ.gold);
 
-      const scienceButton = createGameButton('', 'secondary');
-      const fullResearchLabel = document.createElement('span');
-      fullResearchLabel.className = 'hud-research-full';
-      fullResearchLabel.textContent = `🔬 ${techName} (+${totalScience})`;
-      const compactResearchLabel = document.createElement('span');
-      compactResearchLabel.className = 'hud-research-compact';
-      const compactResearchText = `Research +${totalScience}`;
-      compactResearchLabel.textContent = compactResearchText;
-      scienceButton.append(fullResearchLabel, compactResearchLabel);
-      scienceButton.dataset.action = 'open-research-breakdown';
-      scienceButton.setAttribute('aria-label', `${compactResearchText}, current research: ${techName}`);
-      scienceButton.title = `Current research: ${techName}`;
-      scienceButton.addEventListener('click', () => {
+      const scienceButton = views.researchButton(techName, totalScience, button => {
         dismissResearchBreakdown();
         const latestState = deps.session.getState();
         const latestCiv = latestState.civilizations[latestState.currentPlayer];
         if (!latestCiv) return;
         const latestResearchId = latestCiv.techState.currentResearch;
         const latestOutput = calculateCivResearchOutput(latestState, latestCiv.id);
-        researchBreakdown = createResearchBreakdown(latestOutput, {
+        researchBreakdown = views.researchBreakdown(latestOutput, {
           researchName: getResearchName(latestResearchId),
-          returnFocusTo: scienceButton,
+          returnFocusTo: button,
           onClose: () => { researchBreakdown = undefined; },
         });
         researchBreakdownCivId = latestCiv.id;
@@ -358,14 +325,14 @@ export function createHudController(deps: HudControllerDeps): HudController {
     },
 
     placeAirDefenseButton(): void {
-      deps.getElementById('game-nav-map')?.appendChild(airDefenseButton);
+      deps.getElementById('game-nav-map')?.appendChild(airDefense.button);
       const mountRoot = deps.getDrawerMountRoot();
-      if (!mountRoot.contains(airDefenseLegend)) mountRoot.appendChild(airDefenseLegend);
+      if (!mountRoot.contains(airDefense.legend)) mountRoot.appendChild(airDefense.legend);
     },
 
     ensureDrawerMounted(): void {
       if (drawer) return;
-      drawer = createTreasuryDrawer();
+      drawer = views.treasuryDrawer();
       deps.getDrawerMountRoot().appendChild(drawer.element);
     },
 

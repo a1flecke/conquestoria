@@ -207,57 +207,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/controllers/hud-controller.ts",
-    "to": "src/ui/research-breakdown.ts",
-    "unresolvedTo": "@/ui/research-breakdown",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/hud-controller.ts",
-    "to": "src/ui/treasury-drawer.ts",
-    "unresolvedTo": "@/ui/treasury-drawer",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/hud-controller.ts",
-    "to": "src/ui/ui-kit.ts",
-    "unresolvedTo": "@/ui/ui-kit",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/presentation/register-beast-presentation.ts",
     "to": "src/ui/beast-sighting-banner.ts",
     "unresolvedTo": "@/ui/beast-sighting-banner",

@@ -10,6 +10,7 @@ import { createPanelRouter } from '@/app/panel-router';
 import type { PanelContext, PanelRegistry } from '@/app/panel-registry';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { getUnmovedUnitsForEndTurn } from '@/systems/unit-lifecycle-system';
+import { panelViews } from '@/ui/panel-views';
 import { setActiveContest } from '../../helpers/grand-contest-fixture';
 import {
   createHudController,
@@ -54,6 +55,7 @@ function baseDeps(state: GameState, overrides: Partial<HudControllerDeps> = {}):
     router: { open: vi.fn() },
     getElementById: id => document.getElementById(id),
     getDrawerMountRoot: () => document.getElementById('game-shell') ?? document.body,
+    panelViews,
     ...overrides,
   };
 }
@@ -322,6 +324,53 @@ describe('HudController', () => {
     expect(legend.hidden).toBe(false);
     expect(legend.textContent).toBe('Air defense coverage — known providers only');
     expect(legend.getAttribute('aria-hidden')).toBe('false');
+  });
+
+  it('the anti-aircraft toggle reports the renderer\'s new state on its label, pressed state and legend', () => {
+    const state = makeFixture();
+    addPlayerAirDefenseCity(state);
+    let enabled = false;
+    const deps = baseDeps(state, {
+      renderLoop: fakeRenderer({
+        isAirDefenseOverlayEnabled: () => enabled,
+        toggleAirDefenseOverlay: () => (enabled = !enabled),
+      }),
+    });
+    document.body.innerHTML = '<div id="hud"></div><div id="game-shell"></div><div id="game-nav-map"></div>';
+    const hud = createHudController(deps);
+    hud.placeAirDefenseButton();
+    hud.update();
+    const button = document.getElementById('btn-air-defense-overlay') as HTMLButtonElement;
+    const legend = document.getElementById('air-defense-overlay-legend')!;
+    const presentation = () => [button.hidden, button.textContent, button.getAttribute('aria-pressed'), legend.hidden, legend.getAttribute('aria-hidden')];
+    const off = [false, '🛡 Anti-aircraft coverage', 'false', true, 'true'];
+
+    expect(presentation()).toEqual(off);
+    button.click();
+    expect(presentation()).toEqual([false, '🛡 Anti-aircraft coverage: on', 'true', false, 'false']);
+    button.click();
+    expect(presentation()).toEqual(off);
+  });
+
+  it('the research button names the current research, and closing the breakdown returns focus to it', () => {
+    const state = makeFixture();
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+    const deps = baseDeps(state);
+    createHudController(deps).update();
+    const science = calculateCivResearchOutput(state, 'player').finalScience;
+    const button = document.querySelector('[data-action="open-research-breakdown"]') as HTMLButtonElement;
+
+    expect(button.querySelector('.hud-research-full')?.textContent).toBe(`🔬 Fire (+${science})`);
+    expect(button.querySelector('.hud-research-compact')?.textContent).toBe(`Research +${science}`);
+    expect(button.getAttribute('aria-label')).toBe(`Research +${science}, current research: Fire`);
+    expect(button.title).toBe('Current research: Fire');
+
+    button.click();
+    const close = document.querySelector('[data-action="close-research-breakdown"]') as HTMLButtonElement;
+    expect(document.activeElement).toBe(close);
+    close.click();
+    expect(document.querySelector('[data-role="research-breakdown"]')).toBeNull();
+    expect(document.activeElement).toBe(button);
   });
 
   it('mounts the treasury drawer once, idempotently, and closes it on demand', () => {

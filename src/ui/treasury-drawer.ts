@@ -1,13 +1,6 @@
 import type { EconomyProjection } from '@/systems/economy-system';
 import type { TreasuryStrainLevel } from '@/core/types';
-
-export interface TreasuryDrawer {
-  element: HTMLElement;
-  isOpen(): boolean;
-  update(economy: EconomyProjection, currentGold: number): void;
-  toggle(): void;
-  close(): void;
-}
+import type { TreasuryDrawer } from '@/app/hud-panel-views';
 
 const NET_COLORS: Record<TreasuryStrainLevel, string> = {
   none:     '#4ade80',
