@@ -1,11 +1,6 @@
 import type { ResearchOutputBreakdown, ResearchOutputDisplayRowKind } from '@/systems/research-output-system';
+import type { ResearchBreakdownOptions } from '@/app/hud-panel-views';
 import { createGameButton } from '@/ui/ui-kit';
-
-export interface ResearchBreakdownOptions {
-  researchName: string;
-  onClose: () => void;
-  returnFocusTo?: HTMLElement;
-}
 
 const ROW_LABELS: Record<ResearchOutputDisplayRowKind, string> = {
   'city-gross': 'City science',

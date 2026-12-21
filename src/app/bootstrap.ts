@@ -604,6 +604,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     router: { open: panel => router.open(panel) },
     getElementById: id => document.getElementById(id),
     getDrawerMountRoot: () => document.getElementById('game-shell') ?? document.body,
+    panelViews,
   });
 
   // The two refreshes `session.commit()` performs on every state publication.
