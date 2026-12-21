@@ -1943,7 +1943,11 @@ run_marker_owner_live() {
   [ "$(ps -o lstart= -p "$rm_owner_pid" 2>/dev/null || true)" = "$(run_marker_field "$1/owner" owner_start)" ]
 }
 
-# run_marker_prune <root>: remove records whose owner is gone and which no process holds any more.
+# run_marker_prune <root>: remove records whose owner is gone and which no process holds any more, and the staging
+# directories of runs whose owner died while creating one. A record is only ever published complete (run_marker_begin
+# renames it into place with its owner record), so a run that is still being created is never judged here: pruning it
+# deleted its marker file, and the starting run's `exec 7>>marker` then failed, which kills a POSIX shell outright
+# (a silent exit 1 or 2 from a verification run, seen as a CI hook-test failure).
 run_marker_prune() {
   [ -d "$1" ] || return 0
   for rm_stale in "$1"/*; do
@@ -1952,6 +1956,21 @@ run_marker_prune() {
     [ -n "$(run_marker_holders "$rm_stale")" ] && continue
     rm -rf "$rm_stale" 2>/dev/null || true
   done
+  for rm_staging in "$1"/.creating.*; do
+    [ -d "$rm_staging" ] || continue
+    rm_staging_pid="${rm_staging##*/.creating.}"
+    rm_staging_pid="${rm_staging_pid%%-*}"
+    case "$rm_staging_pid" in ''|*[!0-9]*) continue ;; esac
+    hvl_pid_is_live "$rm_staging_pid" && continue
+    rm -rf "$rm_staging" 2>/dev/null || true
+  done
+}
+
+# run_marker_abandon_begin: a step of run_marker_begin failed; remove what it made and register nothing.
+run_marker_abandon_begin() {
+  rm -rf "${RUN_MARKER_STAGING:-}" 2>/dev/null || true
+  RUN_MARKER_STAGING=""
+  RUN_MARKER_DIR=""
 }
 
 # run_marker_begin <label>: register this shell as a run's owner and put both markers on this shell, so the job it
@@ -1959,6 +1978,7 @@ run_marker_prune() {
 # the registry is unavailable; every later call then does nothing).
 run_marker_begin() {
   RUN_MARKER_DIR=""
+  RUN_MARKER_STAGING=""
   RUN_MARKER_SAVED_ID="${CONQUESTORIA_RUN_ID:-}"
   RUN_MARKER_SAVED_DIR="${RUN_MARKER_ACTIVE_DIR:-}"
   rm_root="$(run_markers_root)"
@@ -1970,14 +1990,18 @@ run_marker_begin() {
   # Inline, not in a helper: calling a helper through $( ) would report that substitution's subshell instead.
   rm_owner="$(exec sh -c 'echo "$PPID"')"
   rm_id="$rm_owner-$rm_now-$(od -An -N4 -tu4 /dev/urandom 2>/dev/null | tr -d ' ')"
-  # Named before it exists, so a signal at any step leaves nothing: every cancel path removes RUN_MARKER_DIR (#1627).
+  # Built under a staging name that run_marker_prune never judges, then renamed into place complete: another run's
+  # prune must never see this record without its owner (see run_marker_prune). Both names are set before either
+  # exists, so a signal at any step leaves nothing: every cancel path removes both (#1627), and a staging directory
+  # whose creator was killed outright is pruned once that pid is gone.
   RUN_MARKER_DIR="$rm_root/$rm_id"
-  mkdir "$RUN_MARKER_DIR" 2>/dev/null || { RUN_MARKER_DIR=""; return 0; }
-  : > "$RUN_MARKER_DIR/marker" 2>/dev/null || { rm -rf "$RUN_MARKER_DIR"; RUN_MARKER_DIR=""; return 0; }
+  RUN_MARKER_STAGING="$rm_root/.creating.$rm_id"
+  mkdir "$RUN_MARKER_STAGING" 2>/dev/null || { run_marker_abandon_begin; return 0; }
+  : > "$RUN_MARKER_STAGING/marker" 2>/dev/null || { run_marker_abandon_begin; return 0; }
   rm_start="$(ps -o lstart= -p "$rm_owner" 2>/dev/null || true)"
   rm_worktree="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
   rm_branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
-  cat > "$RUN_MARKER_DIR/owner.tmp" 2>/dev/null <<RUN_MARKER_RECORD && mv "$RUN_MARKER_DIR/owner.tmp" "$RUN_MARKER_DIR/owner"
+  cat > "$RUN_MARKER_STAGING/owner" 2>/dev/null <<RUN_MARKER_RECORD || { run_marker_abandon_begin; return 0; }
 owner_pid=$rm_owner
 owner_start=$rm_start
 label=$1
@@ -1985,6 +2009,8 @@ worktree=$rm_worktree
 branch=$rm_branch
 started_at=$rm_now
 RUN_MARKER_RECORD
+  mv "$RUN_MARKER_STAGING" "$RUN_MARKER_DIR" 2>/dev/null || { run_marker_abandon_begin; return 0; }
+  RUN_MARKER_STAGING=""
   # Close first: bash 3.2 keeps an inherited descriptor when told to reopen it, so a nested run would otherwise
   # hand its job the outer run's marker.
   eval "exec $RUN_MARKER_FD>&- $RUN_MARKER_FD>>\"\$RUN_MARKER_DIR/marker\""
@@ -2042,7 +2068,8 @@ run_marker_end() {
 run_marker_cancel() {
   [ -n "${RUN_MARKER_DIR:-}" ] || return 0
   for rm_p in $(run_marker_holders "$RUN_MARKER_DIR"); do kill -"$1" "$rm_p" 2>/dev/null || true; done
-  rm -rf "$RUN_MARKER_DIR" 2>/dev/null || true
+  rm -rf "$RUN_MARKER_DIR" "${RUN_MARKER_STAGING:-}" 2>/dev/null || true
+  RUN_MARKER_STAGING=""
   RUN_MARKER_DIR=""
 }
 
