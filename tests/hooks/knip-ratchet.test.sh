@@ -4,7 +4,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
 
-"$REPO_ROOT/scripts/run-with-mise.sh" node --input-type=module -e "
+node --input-type=module -e "
 import assert from 'node:assert/strict';
 import { normalizeKnipReport, diffAgainstBaseline } from '$REPO_ROOT/scripts/knip-ratchet.mjs';
 
