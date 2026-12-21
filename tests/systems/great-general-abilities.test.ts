@@ -622,6 +622,19 @@ describe('getLastStandPreview / issueLastStand', () => {
     return state;
   }
 
+  it('rejects a missing center even when a neighbor could hold', () => {
+    const state = setup();
+    delete state.map.tiles['1,1'];
+    expect(getLastStandPreview(state, 'gen-1', { q: 1, r: 1 }).targets).toEqual([]);
+    expect(issueLastStand(state, 'gen-1', { q: 1, r: 1 }) === state).toBe(true);
+  });
+
+  it('does not protect a former ally left in the roster', () => {
+    const state = setup();
+    fixtureValue(state.units['unit-1']).owner = 'ai-1';
+    expect(getLastStandPreview(state, 'gen-1', { q: 1, r: 0 }).targets).toEqual([]);
+  });
+
   it('rejects a target hex outside commandRange', () => {
     const state = setup();
     const preview = getLastStandPreview(state, 'gen-1', { q: 10, r: 10 });
@@ -901,6 +914,12 @@ function stateWithActedUnits(seed: string, generalId: string, n: number) {
 }
 
 describe('#885 Seize the Moment extra-target for Bold Commander', () => {
+  it('counts each selected unit only once against capacity', () => {
+    const { state, ids } = stateWithActedUnits('sz-base', 'gen_hannibal', 5);
+    const after = issueSeizeTheMoment(state, 'gen-1', [fixtureValue(ids[0]), ...ids]);
+    expect(ids.filter(id => after.units[id]?.seizeGrantedBy)).toEqual(ids.slice(0, 3));
+  });
+
   it('baseline (generalist) activates at most commandCapacity (3) units', () => {
     const { state, ids } = stateWithActedUnits('sz-base', 'gen_hannibal', 5);
     const after = issueSeizeTheMoment(state, 'gen-1', ids);
@@ -1158,6 +1177,23 @@ describe('what a breach changes in the siege (#939)', () => {
 });
 
 describe('issueBreach (#939)', () => {
+  it.each([{ transportId: 'ship' }, { airBase: { kind: 'city', cityId: 'fort' } }])('ignores non-garrison occupants %o', fields => {
+    const state = makeBreachSiege({ garrison: true });
+    Object.assign(fixtureValue(state.units.guard), fields);
+    expect(getBreachPreview(state, 'gen', 'fort').hasGarrison).toBe(false);
+  });
+
+  it('does not disclose a hidden city or its defenders', () => {
+    const state = makeBreachSiege({ garrison: true, visible: false });
+    expect(getBreachPreview(state, 'gen', 'fort')).toEqual({ ...getBreachPreview(state, 'gen', 'missing'), cityId: 'fort' });
+  });
+
+  it('offers no cities during cooldown', () => {
+    const state = makeBreachSiege();
+    fixtureValue(state.units.gen).generalCommandCooldownUntilTurn = state.turn + 1;
+    expect(getBreachTargetCityIds(state, 'gen')).toEqual([]);
+  });
+
   it('opens the walls, spends one charge and starts the Siegemaster\'s 12-turn cooldown', () => {
     const state = makeBreachSiege();
     const after = issueBreach(state, 'gen', 'fort');

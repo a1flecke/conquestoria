@@ -725,6 +725,16 @@ describe('MapInteractionController', () => {
     const confirmButton = (layer: HTMLElement) =>
       Array.from(layer.querySelectorAll<HTMLButtonElement>('button')).find(b => b.textContent === 'Confirm');
 
+    it('rejects Last Stand confirmation after a seat change', () => {
+      const { controller, deps, session, moments } = lastStandFixture(true);
+      controller.handleHexTap({ q: 1, r: 0 });
+      const next = { ...session.getState(), currentPlayer: 'ai-1' };
+      session.commit(next);
+      confirmButton(deps.uiLayer)!.click();
+      expect(session.getState() === next).toBe(true);
+      expect(moments).toHaveLength(0);
+    });
+
     it('confirming commits the hold and announces one Last Stand moment after the state is published', () => {
       const { controller, deps, session, moments } = lastStandFixture(true);
       controller.handleHexTap({ q: 1, r: 0 });

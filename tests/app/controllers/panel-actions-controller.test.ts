@@ -1721,6 +1721,18 @@ describe('PanelActionsController', () => {
       expect(deps.uiLayer.querySelector('#grand-contest-panel')).toBeNull();
     });
 
+    it.each(['seat', 'edition'])('rejects a quick gift after a change of %s', change => {
+      const { deps, controller } = build(contestFixture());
+      controller.openGrandContestPanel();
+      const button = quick(deps, 0);
+      const next = structuredClone(deps.session.getState());
+      if (change === 'seat') next.currentPlayer = 'ai-1';
+      else fixtureValue(Object.values(next.grandContests!.active)[0]).edition++;
+      deps.session.commit(next);
+      button.click();
+      expect(deps.session.getState() === next).toBe(true);
+    });
+
     it('a quick donation spends gold, publishes, and re-renders the bar', () => {
       const { deps, controller } = build(contestFixture());
       controller.openGrandContestPanel();

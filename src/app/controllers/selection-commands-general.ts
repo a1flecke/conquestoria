@@ -17,6 +17,13 @@ export function createGeneralCommands(
   _args: SelectionCommandArgs,
 ): Pick<SelectedUnitCommands, 'onClose' | 'onReopenSupplyTutorial' | 'onReopenGeneralTutorial' | 'onOpenHallOfFame' | 'onOpenRally' | 'onPrepareStrategicLaunch' | 'onOpenSeize' | 'onOpenBreach' | 'onStartLastStandTargeting'> {
   const { session, selection } = deps;
+  function bindGeneral(id: string) {
+    const { currentPlayer, turn } = session.getState();
+    return () => {
+      const live = session.getState();
+      return live.currentPlayer === currentPlayer && live.turn === turn && live.units[id]?.owner === currentPlayer;
+    };
+  }
 
   return {
     onClose: () => core.deselectUnit(),
@@ -30,11 +37,14 @@ export function createGeneralCommands(
     },
     onOpenHallOfFame: deps.openHallOfFame,
     onOpenRally: (generalUnitId: string) => {
+      const stillInCommand = bindGeneral(generalUnitId);
+      if (!stillInCommand()) return;
       const preview = getRallyPreview(session.getState(), generalUnitId);
       deps.panelViews.generalCommands.rally(
         deps.uiLayer,
         preview,
         () => {
+          if (!stillInCommand()) return;
           const before = session.getState();
           const after = issueRally(before, generalUnitId);
           session.commit(after);
@@ -64,6 +74,8 @@ export function createGeneralCommands(
       });
     },
     onOpenSeize: (generalUnitId: string) => {
+      const stillInCommand = bindGeneral(generalUnitId);
+      if (!stillInCommand()) return;
       const { eligible, capacity } = getSeizeTheMomentEligibleUnits(session.getState(), generalUnitId);
       deps.panelViews.generalCommands.seizeTheMoment(
         deps.uiLayer,
@@ -71,6 +83,7 @@ export function createGeneralCommands(
         eligible,
         capacity,
         (selectedUnitIds) => {
+          if (!stillInCommand()) return;
           const before = session.getState();
           const after = issueSeizeTheMoment(before, generalUnitId, selectedUnitIds);
           session.commit(after);
@@ -88,12 +101,15 @@ export function createGeneralCommands(
       );
     },
     onOpenBreach: (generalUnitId: string) => {
+      const stillInCommand = bindGeneral(generalUnitId);
+      if (!stillInCommand()) return;
       const previews = getBreachTargetCityIds(session.getState(), generalUnitId)
         .map(cityId => getBreachPreview(session.getState(), generalUnitId, cityId));
       deps.panelViews.generalCommands.breach(
         deps.uiLayer,
         previews,
         (cityId) => {
+          if (!stillInCommand()) return;
           const before = session.getState();
           const after = issueBreach(before, generalUnitId, cityId);
           session.commit(after);
@@ -110,7 +126,7 @@ export function createGeneralCommands(
       const state = session.getState();
       const general = state.units[generalUnitId];
       const definition = general ? resolveGeneralDefinition(state, general.generalDefinitionId) : undefined;
-      if (!general || !definition) return;
+      if (!general || general.owner !== state.currentPlayer || !definition) return;
       const { commandRange } = getEffectiveCommandStats(general, definition);
       const range = mapHexesInRange(state.map, general.position, commandRange)
         .filter(coord => Boolean(state.map.tiles[hexKey(coord)]));

@@ -5,6 +5,7 @@ import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { runFuzzSession } from '../helpers/state-machine-fuzzer';
 import { assertGameStateInvariants } from '../helpers/game-state-invariants';
 import { checkCorpusProperties } from '../helpers/corpus-properties';
+import { commands, donations, commandVariants, contestVariant } from '../helpers/corpus-commands';
 import { governors, governorVariant } from '../helpers/corpus-governors';
 import { tradeAssignment, routeControls, tradeVariant, routeVariants } from '../helpers/corpus-trade';
 import { checkSeatPrivacy } from '../helpers/seat-privacy';
@@ -36,6 +37,7 @@ afterAll(() => {
   if (sweptCampaigns.size < corpusCases.length) return; // a filtered run (-t) saw only part of the corpus
   expect(corpusVacuityProblems(familyTally)).toEqual([]);
   for (const key of [
+    'Grand Contest donation', ...['rally', 'last-stand', 'seize', 'breach'].map(a => 'Great General abilities: ' + a),
     ...cityFamilies, 'Pillage', 'Expedition outpost',
     ...['assign', 'move', 'remove'].map(a => 'Governor assignment: ' + a),
     ...['pause', 'resume', 'cancel-and-return'].map(a => 'Trade route owner controls: ' + a),
@@ -55,6 +57,7 @@ describe('corpus action-family coverage (#1985)', () => {
   it('classifies every action family of docs/action-contract-inventory.md', () => {
     expect(corpusFamilyCoverageProblems(readInventoryFamilies())).toEqual([]);
     for (const family of ['Rest order', 'Tribute demand', 'War declaration / peace / settlement',
+      'Grand Contest donation', 'Great General abilities',
       'Espionage missions', 'Go public about a traced incident', 'Pillage', 'Expedition outpost', ...cityFamilies]) {
       expect(CORPUS_FAMILY_COVERAGE[family], family).toEqual({ registered: true });
     }
@@ -100,6 +103,15 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       assertSimulationEquivalent(state, loaded, context);
       checkCorpusProperties(state, 1986 + round);
       checkSeatPrivacy(state, context);
+      if (round === 80 || round === 160) {
+        const contest = contestVariant(state);
+        assertGameStateInvariants(contest, context + ' (contest)');
+        expect(runCorpusActionFamilies(contest, context + ' (contest)', familyTally, [donations])).toEqual([]);
+        for (const variant of commandVariants(state)) {
+          assertGameStateInvariants(variant, context + ' (commands)');
+          expect(runCorpusActionFamilies(variant, context + ' (commands)', familyTally, [commands])).toEqual([]);
+        }
+      }
       const appointed = governorVariant(state);
       const merchants = tradeVariant(state);
       assertGameStateInvariants(appointed, context + ' (governors)');

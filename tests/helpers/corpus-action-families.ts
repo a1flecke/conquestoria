@@ -36,6 +36,7 @@ import { applyDiplomaticAction, declareMajorWar, getAvailableDiplomaticActions }
 import { canLoadUnitOntoTransport, isNavalTransportUnit, loadUnitOntoTransport } from '@/systems/transport-system';
 import { isMajorCivOwner } from '@/core/owner-kind';
 import { restOrder, tributeDemand } from './corpus-orders';
+import { commands, donations } from './corpus-commands';
 import { pillage, outpost } from './corpus-tile-actions';
 import { governors } from './corpus-governors';
 import { tradeAssignment, routeControls } from './corpus-trade';
@@ -261,7 +262,7 @@ const transportLoad: CorpusActionFamily = {
 export const CORPUS_ACTION_FAMILIES: readonly CorpusActionFamily[] = [
   movement, cityAssault, unitAttack, productionQueue, rushBuy, unitUpgrade, governancePolicy, diplomaticActions,
   transportLoad, restOrder, tributeDemand, warResolution, missions, goPublic,
-  pillage, outpost,
+  pillage, outpost, commands, donations,
   governors, tradeAssignment, routeControls,
 ];
 
@@ -280,14 +281,14 @@ export const CORPUS_FAMILY_COVERAGE: Readonly<Record<string, { registered: true 
   'Production queue add / reorder': { registered: true },
   'Production completion': { deferred: 'a turn-time transition with no offer; processTurn exercises it every corpus round' },
   'Rush-buy': { registered: true },
-  'Grand Contest donation': { deferred: 'behind settings.grandContests, which no corpus case enables' },
+  'Grand Contest donation': { registered: true },
   'Authored freight investment': { deferred: 'a DEV scenario comparison with no player or AI executor in a generated game' },
   'Unit upgrade': { registered: true },
   'Rest order': { registered: true },
   'Diplomatic actions / requests': { registered: true },
   'Tribute demand': { registered: true },
   'War declaration / peace / settlement': { registered: true },
-  'Great General abilities': { deferred: 'not yet registered' },
+  'Great General abilities': { registered: true },
   'Air strike': { deferred: 'needs aircraft; no corpus campaign reaches flight by round 160' },
   'Air recon / patrol / intercept stance / rebase': { deferred: 'needs aircraft; no corpus campaign reaches flight by round 160' },
   'Auto-explore': { deferred: 'an automation order resolved through the movement resolver, which the movement family probes' },
