@@ -10,9 +10,10 @@ import sys
 import tempfile
 import time
 
-from verification_budget import (CALLER_ENV, COST, PRIORITY_ENV, SUITE_ENV, abandon, admit,
-                                 blocking_job, connect, enqueue, finish, job_priority, local_command,
-                                 pressure, record, release, report, suite_key, worker_limit)
+from verification_budget import (CALLER_ENV, COST, PRIORITY_ENV, SUITE_ENV, abandon, admission,
+                                 blocking_job, connect, enqueue, explain, finish, job_priority, local_command,
+                                 pressure_reading, record, release, report, suite_key, worker_limit)
+from verification_policy import BUSY_LOAD_RATIO, CRITICAL_LOAD_RATIO
 from verification_processes import Unobservable, drain, identity, refresh, signal_owned, tree_cpu_seconds
 
 cancelled = 0
@@ -132,6 +133,30 @@ def _optional_positive_float(name, default=0.0):
         return default
 
 
+# #2196: a waiting run says why it waits once it has waited WAIT_NOTICE_SECONDS, again whenever the
+# reason changes, and every WAIT_HEARTBEAT_SECONDS while it is unchanged.
+WAIT_NOTICE_SECONDS = 10.0
+WAIT_HEARTBEAT_SECONDS = 300.0
+
+
+class WaitReporter:
+    """Decides when a waiter reports its reason; `observe` returns the line to print, or None."""
+
+    def __init__(self, kind, notice=WAIT_NOTICE_SECONDS, heartbeat=WAIT_HEARTBEAT_SECONDS):
+        self.kind, self.notice, self.heartbeat = kind, notice, heartbeat
+        self.said, self.said_at = None, None
+
+    def observe(self, found, text, elapsed):
+        if elapsed < self.notice:
+            return None
+        key = (found or {}).get('reason'), (found or {}).get('ticket')
+        if key == self.said and elapsed - self.said_at < self.heartbeat:
+            return None
+        self.said, self.said_at = key, elapsed
+        minutes, seconds = divmod(int(elapsed), 60)
+        return f'verification: {self.kind} waiting {minutes}m{seconds:02d}s for admission: {text}'
+
+
 def supervise(client, kind, command, snapshot=None):
     if os.environ.get('HVL_RUNAWAY_TIMER'):
         print(f'Cannot queue {kind} inside a runaway timer. Acquire admission first.', file=sys.stderr)
@@ -161,9 +186,11 @@ def supervise(client, kind, command, snapshot=None):
     peak = 0
     yield_seen = {}
     yield_grace = 5.0
+    reporter = WaitReporter(kind)
     try:
         while True:
-            last_pressure = pressure()
+            reading = pressure_reading()
+            last_pressure = reading['state']
             now_mono = time.monotonic()
             wait_elapsed = now_mono - started
             if cancelled or os.getppid() != client:
@@ -184,12 +211,12 @@ def supervise(client, kind, command, snapshot=None):
                 abandon_code = 75
                 return 75
             skipped = [t for t, first_seen in yield_seen.items() if (now_mono - first_seen) >= yield_grace]
-            if skipped:
-                admitted_ok = admit(db, ticket, last_pressure, skip_tickets=skipped)
-            else:
-                admitted_ok = admit(db, ticket, last_pressure)
-            if admitted_ok:
+            found = admission(db, ticket, last_pressure, skip_tickets=skipped)
+            if found is None:
                 break
+            line = reporter.observe(found, explain(found, reading), wait_elapsed)
+            if line:
+                print(line, file=sys.stderr, flush=True)
             # Track earlier waiting tickets so an older worktree with a stricter budget
             # cannot cause cross-version head-of-line livelock for > yield_grace seconds.
             try:
@@ -350,7 +377,11 @@ def status(as_json):
     if as_json:
         print(json.dumps(data))
     else:
-        print(f"Verification pressure: {data['pressure']} | load {data['load'][0]:.1f}")
+        reading = data['reading']
+        print(f"Verification pressure: {data['pressure']} | 5-min load {reading['load5']:.1f} on "
+              f"{reading['cores']} cores (busy at {BUSY_LOAD_RATIO * reading['cores']:.1f}, critical at "
+              f"{CRITICAL_LOAD_RATIO * reading['cores']:.1f}) | 1-min load {data['load'][0]:.1f} | "
+              f"memory pressure level {reading['mem_level']}")
         for job in data['jobs']:
             line = '{status} {kind} {age}s pid={pid} {worktree} tracked={tracked}'.format(**job)
             if 'position' in job:
@@ -359,6 +390,8 @@ def status(as_json):
                 line += (f" | #{job['position']} in admission order, P{job['priority']}"
                          f"->P{job['effective_priority']}, {guard}")
             print(line)
+            if 'why' in job:
+                print(f"    why: {job['why']}")
         if data['suspected_orphans'] is None:
             print('Orphan scan unavailable')
         for row in data['suspected_orphans'] or []:
