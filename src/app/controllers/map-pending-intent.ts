@@ -40,6 +40,10 @@ export function showAirStrikeForecast(deps: MapInteractionControllerDeps, unitId
   if (!panel) return;
   panel.style.display = 'block';
   const signature = airForecastSignature(forecast.view);
+  const stillCurrent = () => {
+    const live = session.getState();
+    return live.currentPlayer === viewerId && live.turn === state.turn && live.units[unitId]?.owner === viewerId;
+  };
   let spent = false;
   deps.panelViews.mapPreviews.battleForecast(panel, {
     view: forecast.view,
@@ -47,12 +51,13 @@ export function showAirStrikeForecast(deps: MapInteractionControllerDeps, unitId
     action: { label: 'Strike', title: 'Air Strike Preview' },
   }, {
     onCancel: () => {
+      if (spent || !stillCurrent()) return;
       spent = true;
       selection.setPendingIntent({ kind: 'none' });
       selectionController.selectUnit(unitId);
     },
     onAttack: () => {
-      if (spent) return; // a rapid second tap must never fly the mission twice
+      if (spent || !stillCurrent()) return;
       spent = true;
       const live = session.getState();
       const fresh = buildAirStrikeForecastView({
@@ -86,7 +91,7 @@ export function showAirStrikeForecast(deps: MapInteractionControllerDeps, unitId
 
 export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending0: ResolvablePendingIntent, coord: HexCoord): void {
   const { session, selection, selectionController, renderLoop, bus, uiLayer } = deps;
-  if (pending0.kind === 'paradrop' || pending0.kind === 'air-assault') {
+  if (pending0.kind === 'air-mission' || pending0.kind === 'paradrop' || pending0.kind === 'air-assault') {
     const live = session.getState();
     if (live.units[pending0.unitId]?.owner !== live.currentPlayer) {
       selection.setPendingIntent({ kind: 'none' });

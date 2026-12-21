@@ -89,6 +89,7 @@ export function baseNewAirUnit(state: GameState, cityId: string, unit: Unit): Ai
   const check = canCompleteAirUnitProduction(state, cityId, unit.type, unit.id);
   if (!check.ok) return { ok: false, state, reason: check.reason };
   const city = requireIndex(state.cities, cityId);
+  if (city.owner !== unit.owner) return { ok: false, state, reason: 'incompatible-base' };
   return {
     ok: true,
     state: { ...state, units: { ...state.units, [unit.id]: { ...unit, airBase: check.base, position: { ...city.position } } } },

@@ -36,6 +36,7 @@ import { applyDiplomaticAction, declareMajorWar, getAvailableDiplomaticActions }
 import { canLoadUnitOntoTransport, isNavalTransportUnit, loadUnitOntoTransport } from '@/systems/transport-system';
 import { isMajorCivOwner } from '@/core/owner-kind';
 import { restOrder, tributeDemand } from './corpus-orders';
+import { airStrike, airSupport } from './corpus-aircraft';
 import { airAssault, paradrop } from './corpus-airborne';
 import { commands, donations } from './corpus-commands';
 import { pillage, outpost } from './corpus-tile-actions';
@@ -263,7 +264,7 @@ const transportLoad: CorpusActionFamily = {
 export const CORPUS_ACTION_FAMILIES: readonly CorpusActionFamily[] = [
   movement, cityAssault, unitAttack, productionQueue, rushBuy, unitUpgrade, governancePolicy, diplomaticActions,
   transportLoad, restOrder, tributeDemand, warResolution, missions, goPublic,
-  pillage, outpost, commands, donations, paradrop, airAssault,
+  pillage, outpost, commands, donations, paradrop, airAssault, airStrike, airSupport,
   governors, tradeAssignment, routeControls,
 ];
 
@@ -290,8 +291,8 @@ export const CORPUS_FAMILY_COVERAGE: Readonly<Record<string, { registered: true 
   'Tribute demand': { registered: true },
   'War declaration / peace / settlement': { registered: true },
   'Great General abilities': { registered: true },
-  'Air strike': { deferred: 'needs aircraft; no corpus campaign reaches flight by round 160' },
-  'Air recon / patrol / intercept stance / rebase': { deferred: 'needs aircraft; no corpus campaign reaches flight by round 160' },
+  'Air strike': { registered: true },
+  'Air recon / patrol / intercept stance / rebase': { registered: true },
   'Auto-explore': { deferred: 'an automation order resolved through the movement resolver, which the movement family probes' },
   'Journey / automation orders': { deferred: 'an automation order resolved through the movement resolver, which the movement family probes' },
   'Expedition outpost': { registered: true },

@@ -80,6 +80,13 @@ export function airDistance(state: GameState, from: { q: number; r: number }, to
 }
 
 export function getLegalRebaseDestinations(state: GameState, unitId: string): AirBaseRef[] {
+  const aircraft = state.units[unitId];
+  if (!aircraft || aircraft.hasActed || !UNIT_DEFINITIONS[aircraft.type].airOperation?.missions.includes('rebase')) return [];
+  return reachableBases(state, unitId);
+}
+
+// Emergency evacuation depends on reach and capacity even after a sortie.
+function reachableBases(state: GameState, unitId: string): AirBaseRef[] {
   const unit = state.units[unitId];
   const definition = unit && UNIT_DEFINITIONS[unit.type].airOperation;
   const source = unit?.airBase && getAirBasePosition(state, unit.airBase);
@@ -111,7 +118,7 @@ export function resolveAirBaseLoss(
     let nextState = state;
     const outcomes: AirBaseLossResult['outcomes'] = [];
     for (const unit of roster) {
-      const destination = getLegalRebaseDestinations(nextState, unit.id)[0];
+      const destination = reachableBases(nextState, unit.id)[0];
       if (destination) {
         const position = getAirBasePosition(nextState, destination)!;
         nextState = {
@@ -135,7 +142,7 @@ export function resolveAirBaseLoss(
     const outcomes: AirBaseLossResult['outcomes'] = [];
     for (const unit of roster) {
       const roll = stableAirLossRoll(state, base, unit.id);
-      const destination = getLegalRebaseDestinations(nextState, unit.id)[0];
+      const destination = reachableBases(nextState, unit.id)[0];
       const resolution = roll === 0 && destination
         ? 'evacuated'
         : roll === 0
