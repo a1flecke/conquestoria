@@ -1,4 +1,3 @@
-import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #1069 — equivalence tests for `computeResearchScoringBaseline` /
  * `getMarginalCivResearchGain`'s baseline-accelerated fast path against the original,
@@ -15,6 +14,7 @@ import {
   computeResearchScoringBaseline,
   getMarginalCivResearchGain,
 } from '@/systems/research-output-system';
+import { ownedAutonomy } from '../helpers/owned-state';
 
 const CIV = 'player';
 const ORDINARY_BUILDING = 'library'; // techRequired: 'writing', no nationalProject flag
@@ -132,7 +132,7 @@ describe('#1069 -- research scoring baseline equivalence', () => {
     // small real yields.
     const { state, civ } = multiCityState();
     const [sourceCityId, linkedCityId] = civ.cities;
-    fixtureValue(state.autonomyByCiv![CIV]).plans['network-plan-1'] = {
+    ownedAutonomy(state, CIV).plans['network-plan-1'] = {
       id: 'network-plan-1', ownerCivId: CIV, definitionId: 'research-mesh',
       source: { kind: 'city', cityId: sourceCityId! },
       target: { kind: 'city', cityId: linkedCityId! },
@@ -157,7 +157,7 @@ describe('#1069 -- research scoring baseline equivalence', () => {
   it('falls back to the full recompute when an active city-sourced network plan could change a linked city\'s science', () => {
     const { state, civ } = multiCityState();
     const [sourceCityId, linkedCityId] = civ.cities;
-    fixtureValue(state.autonomyByCiv![CIV]).plans['network-plan-1'] = {
+    ownedAutonomy(state, CIV).plans['network-plan-1'] = {
       id: 'network-plan-1', ownerCivId: CIV, definitionId: 'research-mesh',
       source: { kind: 'city', cityId: sourceCityId! },
       target: { kind: 'city', cityId: linkedCityId! },

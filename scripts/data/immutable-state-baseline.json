@@ -3,21 +3,6 @@
   "root": "src/core/types.ts#GameState",
   "method": 2,
   "files": {
-    "src/core/autonomy-state.ts#AutonomyCivState": {
-      "writable": 11
-    },
-    "src/core/autonomy-state.ts#NetworkPlan": {
-      "writable": 20
-    },
-    "src/core/autonomy-state.ts#NetworkPlanSource": {
-      "writable": 3
-    },
-    "src/core/autonomy-state.ts#NetworkPlanTarget": {
-      "writable": 8
-    },
-    "src/core/autonomy-state.ts#NetworkViewerDetection": {
-      "writable": 4
-    },
     "src/core/notification-log.ts#NotificationLogState": {
       "writable": 2
     },
@@ -491,21 +476,6 @@
     },
     "src/core/types/diplomacy.ts#WarRecord": {
       "writable": 11
-    },
-    "src/core/types/grand-contests.ts#ActiveGrandContest": {
-      "writable": 9
-    },
-    "src/core/types/grand-contests.ts#GrandContestAward": {
-      "writable": 8
-    },
-    "src/core/types/grand-contests.ts#GrandContestEntrant": {
-      "writable": 5
-    },
-    "src/core/types/grand-contests.ts#GrandContestStanding": {
-      "writable": 2
-    },
-    "src/core/types/grand-contests.ts#GrandContestState": {
-      "writable": 17
     },
     "src/core/types/ids.ts#IdCounters": {
       "writable": 9

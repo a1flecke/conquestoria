@@ -23,8 +23,8 @@ export interface NetworkPlanRequest {
   source?: NetworkPlanSource;
   definitionId: NetworkPlanDefinitionId;
   target: NetworkPlanTarget;
-  linkedUnitIds?: string[];
-  linkedCityIds?: string[];
+  linkedUnitIds?: readonly string[];
+  linkedCityIds?: readonly string[];
 }
 
 export type NetworkPlanValidation =

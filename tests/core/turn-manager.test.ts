@@ -27,6 +27,7 @@ import { isWithinRangeOfNeuralRehabilitationCenter } from '@/systems/unit-modifi
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { simTimeout } from '../helpers/sim-timeout';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
+import { ownedAutonomy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -99,7 +100,7 @@ describe('processTurn', () => {
       state.cities[city.id] = city;
       civ.cities = [city.id];
       civ.techState.completed = ['quantum-computing'];
-      state.autonomyByCiv![civId]!.plans[`${civId}-mesh`] = {
+      ownedAutonomy(state, civId).plans[`${civId}-mesh`] = {
         id: `${civId}-mesh`, ownerCivId: civId, definitionId: 'research-mesh',
         source: { kind: 'city', cityId: city.id }, target: { kind: 'city', cityId: city.id },
         status: 'active', createdTurn: state.turn, nextResolutionTurn: state.turn, warnedTurn: null,

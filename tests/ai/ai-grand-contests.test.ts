@@ -15,6 +15,7 @@ import { getGoldToReachShare } from '@/systems/grand-contest-scoring';
 import { getRushBuyQuote } from '@/systems/economy-system';
 import { completesFromOwnProduction } from '@/systems/rush-buy-system';
 import { ERA_8_TECHS, createContestGame, entrant, giveCapital, recordContestEvents, setActiveContest, setGold, setTechs, withEconomicStage } from '../helpers/grand-contest-fixture';
+import { ownedContest } from '../helpers/owned-state';
 
 /**
  * #1693: an AI civilization in an open Grand Contest gives only what it can spare, aims for the medal its personality
@@ -59,7 +60,7 @@ function economicContest(extraGold: (state: GameState) => number): GameState {
 }
 
 function publish(state: GameState, civId: string, share: number): void {
-  const contest = Object.values(state.grandContests!.active)[0]!;
+  const contest = ownedContest(state);
   contest.published = { ...contest.published, [civId]: { share, medal: share >= 0.1 ? 'bronze' : null } };
 }
 
@@ -200,7 +201,7 @@ describe('AI Grand Contest donations (#1693)', () => {
 
   it("ignores a rival's same-round donation not yet published", () => {
     const state = contestFor('mongolia', s => reserveOf(s) + economicReserve(s) + 5000);
-    const contest = Object.values(state.grandContests!.active)[0]!;
+    const contest = ownedContest(state);
     contest.entrants[RIVAL] = { ...contest.entrants[RIVAL]!, donated: 400, lastDonationTurn: state.turn };
     publish(state, RIVAL, 0);
     expect(donated(applyAIGrandContestDonations(state, AI, new EventBus()))).toBe(needFor(state, 0.1));
@@ -208,7 +209,7 @@ describe('AI Grand Contest donations (#1693)', () => {
 
   it('does nothing without an entrant record or with the flag off', () => {
     const noEntrant = contestFor('greece', s => reserveOf(s) + economicReserve(s) + 5000);
-    delete Object.values(noEntrant.grandContests!.active)[0]!.entrants[AI];
+    delete ownedContest(noEntrant).entrants[AI];
     expect(applyAIGrandContestDonations(noEntrant, AI, new EventBus())).toBe(noEntrant);
 
     const flagOff = contestFor('greece', s => reserveOf(s) + economicReserve(s) + 5000);

@@ -17,6 +17,7 @@ import {
 } from '../helpers/grand-contest-fixture';
 import { assertGrandContestIntegrity, assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { simTimeout } from '../helpers/sim-timeout';
+import { ownedContest, ownedGrandContests } from '../helpers/owned-state';
 
 /**
  * #1693 Grand Contests across save and reload. Every contest field is optional and additive (no migration): a save
@@ -63,7 +64,7 @@ function midWindowGame(): GameState {
     closesAfterTurn: state.turn + 6,
     entrants: [entrant(a!, 1000, 150, state.turn), entrant(b!, 2000, 0, state.turn)],
   });
-  const contest = Object.values(state.grandContests!.active)[0]!;
+  const contest = ownedContest(state);
   contest.published = { [a!]: { share: 0.15, medal: 'bronze' }, [b!]: { share: 0, medal: null } };
   state.grandContests = {
     ...state.grandContests!,
@@ -129,21 +130,21 @@ describe('Grand Contests across save and reload (#1693)', () => {
 
     const twoActive = structuredClone(clean);
     const first = Object.values(twoActive.grandContests!.active)[0]!;
-    twoActive.grandContests!.active['harvest-fair#2'] = { ...first, id: 'harvest-fair#2', contestId: 'harvest-fair' };
+    ownedGrandContests(twoActive).active['harvest-fair#2'] = { ...first, id: 'harvest-fair#2', contestId: 'harvest-fair' };
     expect(() => assertGrandContestIntegrity(twoActive)).toThrow(/at most one active contest/);
 
     const orphanRow = structuredClone(clean);
-    const contest = Object.values(orphanRow.grandContests!.active)[0]!;
+    const contest = ownedContest(orphanRow);
     const [a] = majorIds(orphanRow);
     delete contest.entrants[a!];
     expect(() => assertGrandContestIntegrity(orphanRow)).toThrow(/published row .* has no entrant/);
 
     const ghostAward = structuredClone(clean);
-    ghostAward.grandContests!.awards.push({ ...ghostAward.grandContests!.awards[0]!, civId: 'nobody' });
+    ownedGrandContests(ghostAward).awards.push({ ...ghostAward.grandContests!.awards[0]!, civId: 'nobody' });
     expect(() => assertGrandContestIntegrity(ghostAward)).toThrow(/names missing civilization "nobody"/);
 
     const badEntrant = structuredClone(clean);
-    const badContest = Object.values(badEntrant.grandContests!.active)[0]!;
+    const badContest = ownedContest(badEntrant);
     badContest.entrants[a!] = { ...badContest.entrants[a!]!, donated: -1, wealth: 0 };
     expect(() => assertGrandContestIntegrity(badEntrant)).toThrow(/donated -1.*\n.*wealth 0|wealth 0/);
   });

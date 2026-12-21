@@ -2,6 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { getNetworkCombatCoordination } from '@/systems/network-combat-coordination';
+import { ownedAutonomy } from '../helpers/owned-state';
 
 describe('network combat coordination', () => {
   it('applies the strongest active attack formation bonus without changing unit base strength', () => {
@@ -9,7 +10,7 @@ describe('network combat coordination', () => {
     const [sourceId, targetId] = fixtureValue(state.civilizations.player).units;
     state.units[fixtureValue(sourceId)] = { ...fixtureValue(state.units[fixtureValue(sourceId)]), type: 'cyber_unit', position: { q: 0, r: 0 } };
     state.units[fixtureValue(targetId)] = { ...fixtureValue(state.units[fixtureValue(targetId)]), position: { q: 1, r: 0 } };
-    fixtureValue(state.autonomyByCiv!.player).plans.swarm = {
+    ownedAutonomy(state, 'player').plans.swarm = {
       id: 'swarm', ownerCivId: 'player', definitionId: 'swarm-strike', source: { kind: 'unit', unitId: fixtureValue(sourceId) },
       target: { kind: 'formation', unitIds: [fixtureValue(targetId)] }, status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null,
     };
@@ -24,7 +25,7 @@ describe('network combat coordination', () => {
     fixtureValue(state.civilizations.player).techState.completed = ['hypersonic-coordination'];
     state.units[fixtureValue(sourceId)] = { ...fixtureValue(state.units[fixtureValue(sourceId)]), type: 'drone_controller', position: { q: 0, r: 0 } };
     state.units[fixtureValue(targetId)] = { ...fixtureValue(state.units[fixtureValue(targetId)]), type: 'combat_drone', position: { q: 1, r: 0 } };
-    fixtureValue(state.autonomyByCiv!.player).plans.swarm = {
+    ownedAutonomy(state, 'player').plans.swarm = {
       id: 'swarm', ownerCivId: 'player', definitionId: 'swarm-strike', source: { kind: 'unit', unitId: fixtureValue(sourceId) },
       target: { kind: 'formation', unitIds: [fixtureValue(targetId)] }, status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null,
     };

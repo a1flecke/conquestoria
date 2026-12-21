@@ -1,11 +1,12 @@
 import type { HexCoord } from './types/hex';
+import type { Draft } from './types/immutability';
 
 export type NetworkPlanTarget =
-  | { kind: 'city'; cityId: string }
-  | { kind: 'unit'; unitId: string }
-  | { kind: 'formation'; unitIds: string[] }
-  | { kind: 'route'; routeId: string }
-  | { kind: 'zone'; center: HexCoord; radius: number };
+  | { readonly kind: 'city'; readonly cityId: string }
+  | { readonly kind: 'unit'; readonly unitId: string }
+  | { readonly kind: 'formation'; readonly unitIds: readonly string[] }
+  | { readonly kind: 'route'; readonly routeId: string }
+  | { readonly kind: 'zone'; readonly center: HexCoord; readonly radius: number };
 
 export type NetworkPlanStatus =
   | 'preparing'
@@ -26,50 +27,50 @@ export type NetworkPlanDefinitionId =
   | 'swarm-strike';
 
 export type NetworkPlanSource =
-  | { kind: 'unit'; unitId: string }
-  | { kind: 'city'; cityId: string };
+  | { readonly kind: 'unit'; readonly unitId: string }
+  | { readonly kind: 'city'; readonly cityId: string };
 
 export type AutonomyPostureId = 'safeguarded' | 'integrated' | 'accelerated';
 
 export interface NetworkPlan {
-  id: string;
-  ownerCivId: string;
-  definitionId: NetworkPlanDefinitionId;
-  sourceUnitId?: string;
+  readonly id: string;
+  readonly ownerCivId: string;
+  readonly definitionId: NetworkPlanDefinitionId;
+  readonly sourceUnitId?: string;
   /** MR4 source form; sourceUnitId remains for schema-3 compatibility until migration normalizes it. */
-  source?: NetworkPlanSource;
-  target: NetworkPlanTarget;
+  readonly source?: NetworkPlanSource;
+  readonly target: NetworkPlanTarget;
   /** Stable, explicit recipients for plans that affect more than their primary target. */
-  linkedUnitIds?: string[];
-  linkedCityIds?: string[];
-  surgeResolutionTurn?: number | null;
-  status: NetworkPlanStatus;
-  createdTurn: number;
-  nextResolutionTurn: number;
-  warnedTurn: number | null;
-  effectState?: {
-    cdcDelayApplied?: boolean;
-    hardenCharges?: number;
-    surged?: boolean;
-    openIntelligenceCommonsFreeLoad?: boolean;
+  readonly linkedUnitIds?: readonly string[];
+  readonly linkedCityIds?: readonly string[];
+  readonly surgeResolutionTurn?: number | null;
+  readonly status: NetworkPlanStatus;
+  readonly createdTurn: number;
+  readonly nextResolutionTurn: number;
+  readonly warnedTurn: number | null;
+  readonly effectState?: {
+    readonly cdcDelayApplied?: boolean;
+    readonly hardenCharges?: number;
+    readonly surged?: boolean;
+    readonly openIntelligenceCommonsFreeLoad?: boolean;
   };
 }
 
 export interface NetworkViewerDetection {
-  planId: string;
-  detectedTurn: number;
-  sourceIdentityKnown: boolean;
-  sourcePositionKnown: boolean;
+  readonly planId: string;
+  readonly detectedTurn: number;
+  readonly sourceIdentityKnown: boolean;
+  readonly sourcePositionKnown: boolean;
 }
 
 export interface AutonomyCivState {
-  plans: Record<string, NetworkPlan>;
-  detections: Record<string, NetworkViewerDetection>;
-  posture: AutonomyPostureId;
-  pendingPosture: { id: AutonomyPostureId; appliesOnTurn: number } | null;
-  surgeRecoveryUntilTurn: number | null;
-  surgeCooldownUntilTurn: number | null;
-  postureChangedTurn?: number | null;
+  readonly plans: Readonly<Record<string, NetworkPlan>>;
+  readonly detections: Readonly<Record<string, NetworkViewerDetection>>;
+  readonly posture: AutonomyPostureId;
+  readonly pendingPosture: { readonly id: AutonomyPostureId; readonly appliesOnTurn: number } | null;
+  readonly surgeRecoveryUntilTurn: number | null;
+  readonly surgeCooldownUntilTurn: number | null;
+  readonly postureChangedTurn?: number | null;
 }
 
 /** Keep one independent network per civilization, including dormant ones.
@@ -81,7 +82,7 @@ export function autonomyForCivilizations(
   return Object.fromEntries(Object.keys(civilizations ?? {}).map(id => [id, current?.[id] ?? createEmptyAutonomyCivState()]));
 }
 
-export function createEmptyAutonomyCivState(): AutonomyCivState {
+export function createEmptyAutonomyCivState(): Draft<AutonomyCivState> {
   return {
     plans: {},
     detections: {},

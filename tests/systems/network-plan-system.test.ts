@@ -12,6 +12,7 @@ import {
   resolveStableNetworkPlansForOwnerTurn,
   validateNetworkPlanAssignment,
 } from '@/systems/network-plan-system';
+import { ownedAutonomy } from '../helpers/owned-state';
 
 function makeCity(id: string, owner: string, q: number): City {
   return {
@@ -83,7 +84,7 @@ describe('network plan lifecycle', () => {
   it('emits one explicit stable resolution for an active constructive plan on its owner turn', () => {
     const state = makeState();
     state.cities['city-player']!.buildings = ['network_operations_center'];
-    fixtureValue(state.autonomyByCiv!.player).plans.mesh = {
+    ownedAutonomy(state, 'player').plans.mesh = {
       id: 'mesh', ownerCivId: 'player', definitionId: 'research-mesh',
       source: { kind: 'city', cityId: 'city-player' }, target: { kind: 'city', cityId: 'city-player' },
       status: 'active', createdTurn: state.turn, nextResolutionTurn: state.turn, warnedTurn: null,
@@ -99,7 +100,7 @@ describe('network plan lifecycle', () => {
   it('does not emit stable resolutions during Surge or recovery', () => {
     const state = makeState();
     state.cities['city-player']!.buildings = ['space_center'];
-    fixtureValue(state.autonomyByCiv!.player).plans.survey = {
+    ownedAutonomy(state, 'player').plans.survey = {
       id: 'survey', ownerCivId: 'player', definitionId: 'survey-grid',
       source: { kind: 'city', cityId: 'city-player' }, target: { kind: 'city', cityId: 'city-player' },
       linkedUnitIds: ['unit-cyber'], status: 'active', createdTurn: state.turn, nextResolutionTurn: state.turn, warnedTurn: null,
@@ -108,15 +109,15 @@ describe('network plan lifecycle', () => {
 
     expect(resolveStableNetworkPlansForOwnerTurn(state, 'player').resolutions).toEqual([]);
 
-    fixtureValue(fixtureValue(state.autonomyByCiv!.player).plans.survey).surgeResolutionTurn = null;
-    fixtureValue(state.autonomyByCiv!.player).surgeRecoveryUntilTurn = state.turn + 1;
+    fixtureValue(ownedAutonomy(state, 'player').plans.survey).surgeResolutionTurn = null;
+    ownedAutonomy(state, 'player').surgeRecoveryUntilTurn = state.turn + 1;
     expect(resolveStableNetworkPlansForOwnerTurn(state, 'player').resolutions).toEqual([]);
   });
 
   it('emits a Survey Grid fact with its source city on an ordinary owner turn', () => {
     const state = makeState();
     state.cities['city-player']!.buildings = ['space_center'];
-    fixtureValue(state.autonomyByCiv!.player).plans.survey = {
+    ownedAutonomy(state, 'player').plans.survey = {
       id: 'survey', ownerCivId: 'player', definitionId: 'survey-grid',
       source: { kind: 'city', cityId: 'city-player' }, target: { kind: 'city', cityId: 'city-player' },
       linkedUnitIds: ['unit-cyber'], status: 'active', createdTurn: state.turn, nextResolutionTurn: state.turn, warnedTurn: null,
@@ -129,7 +130,7 @@ describe('network plan lifecycle', () => {
 
   it('cleans an invalid plan before it can emit a stable resolution', () => {
     const state = makeState();
-    fixtureValue(state.autonomyByCiv!.player).plans.mesh = {
+    ownedAutonomy(state, 'player').plans.mesh = {
       id: 'mesh', ownerCivId: 'player', definitionId: 'research-mesh',
       source: { kind: 'city', cityId: 'city-player' }, target: { kind: 'city', cityId: 'city-player' },
       status: 'active', createdTurn: state.turn, nextResolutionTurn: state.turn, warnedTurn: null,
@@ -145,7 +146,7 @@ describe('network plan lifecycle', () => {
     const state = makeState();
     state.cities['city-ai']!.buildings = ['network_operations_center'];
     state.civilizations['ai-1']!.techState.completed = ['quantum-computing'];
-    fixtureValue(state.autonomyByCiv!['ai-1']).plans.mesh = {
+    ownedAutonomy(state, 'ai-1').plans.mesh = {
       id: 'mesh', ownerCivId: 'ai-1', definitionId: 'research-mesh',
       source: { kind: 'city', cityId: 'city-ai' }, target: { kind: 'city', cityId: 'city-ai' },
       status: 'active', createdTurn: state.turn, nextResolutionTurn: state.turn, warnedTurn: null,
@@ -162,7 +163,7 @@ describe('network plan lifecycle', () => {
     state.units['unit-one'] = makeCyberUnit('unit-one', 'player', 0);
     state.units['unit-two'] = makeCyberUnit('unit-two', 'player', 0);
     fixtureValue(state.civilizations.player).units = ['unit-cyber', 'unit-one', 'unit-two'];
-    fixtureValue(state.autonomyByCiv!.player).plans.existing = {
+    ownedAutonomy(state, 'player').plans.existing = {
       id: 'existing', ownerCivId: 'player', definitionId: 'exploit', sourceUnitId: 'unit-cyber',
       target: { kind: 'city', cityId: 'city-ai' }, status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null,
     };
@@ -249,7 +250,7 @@ describe('network plan lifecycle', () => {
     secondCity.buildings = ['smart_grid'];
     state.cities[secondCity.id] = secondCity;
     fixtureValue(state.civilizations.player).cities.push(secondCity.id);
-    fixtureValue(state.autonomyByCiv!.player).plans.existing = {
+    ownedAutonomy(state, 'player').plans.existing = {
       id: 'existing', ownerCivId: 'player', definitionId: 'fabrication-sprint',
       source: { kind: 'city', cityId: 'city-player' }, target: { kind: 'city', cityId: 'city-player' },
       status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null,
@@ -264,7 +265,7 @@ describe('network plan lifecycle', () => {
   it('does not allow a new ordinary plan while the network is in Surge recovery', () => {
     const state = makeState();
     fixtureValue(state.cities['city-player']).buildings = ['smart_grid'];
-    fixtureValue(state.autonomyByCiv!.player).surgeRecoveryUntilTurn = state.turn + 2;
+    ownedAutonomy(state, 'player').surgeRecoveryUntilTurn = state.turn + 2;
 
     expect(validateNetworkPlanAssignment(state, {
       ownerCivId: 'player', source: { kind: 'city', cityId: 'city-player' },
@@ -289,7 +290,7 @@ describe('network plan lifecycle', () => {
 
   it('makes hostile plans cost one extra Load and delay one preparation round in Safeguarded posture', () => {
     const state = makeState();
-    fixtureValue(state.autonomyByCiv!.player).posture = 'safeguarded';
+    ownedAutonomy(state, 'player').posture = 'safeguarded';
     const request = {
       ownerCivId: 'player', sourceUnitId: 'unit-cyber', definitionId: 'exploit' as const,
       target: { kind: 'city' as const, cityId: 'city-ai' },
@@ -429,7 +430,7 @@ describe('network plan lifecycle', () => {
     secondCity.buildings = ['smart_grid'];
     state.cities[secondCity.id] = secondCity;
     fixtureValue(state.civilizations.player).cities.push(secondCity.id);
-    fixtureValue(state.autonomyByCiv!.player).plans = {
+    ownedAutonomy(state, 'player').plans = {
       surged: { id: 'surged', ownerCivId: 'player', definitionId: 'fabrication-sprint', source: { kind: 'city', cityId: 'city-player' }, target: { kind: 'city', cityId: 'city-player' }, surgeResolutionTurn: state.turn, status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null },
       stable: { id: 'stable', ownerCivId: 'player', definitionId: 'fabrication-sprint', source: { kind: 'city', cityId: secondCity.id }, target: { kind: 'city', cityId: secondCity.id }, status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null },
     };

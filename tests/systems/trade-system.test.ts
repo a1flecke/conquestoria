@@ -29,6 +29,7 @@ import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { hasAITradeRole } from '@/systems/unit-strategic-roles';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
+import { ownedAutonomy } from '../helpers/owned-state';
 
 // Shared fixture — used by S5 and S6a describe blocks
 function makeTile(q: number, r: number) {
@@ -316,7 +317,7 @@ describe('trade-system', () => {
       fixtureValue(state.civilizations.player).cities.push(city.id);
       const cityId = city.id;
       fixtureValue(state.cities[cityId]).buildings = ['automated_port'];
-      fixtureValue(state.autonomyByCiv!.player).plans['network-plan-1'] = {
+      ownedAutonomy(state, 'player').plans['network-plan-1'] = {
         id: 'network-plan-1', ownerCivId: 'player', definitionId: 'logistics-routing',
         source: { kind: 'city', cityId }, target: { kind: 'city', cityId },
         status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null,
