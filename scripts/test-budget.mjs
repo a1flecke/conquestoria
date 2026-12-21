@@ -13,7 +13,15 @@
  * `scripts/ci-test-shards.json`. The guard (`tests/setup/test-budget-guard.ts`) compares each listed test's declared
  * timeout, read from Vitest itself, with the ledger on every run. That comparison never measures time, so it gives the
  * same answer on an idle laptop and on a saturated host.
+ *
+ * The ledger only knows the tests a profile measured, so the shard allocation must come from that same profile. A
+ * test file added to `ci-test-shards.json` by hand, with a typed-in timing, is invisible to the guard: that is how a
+ * 7 s test on the 5 s default reached main (#1993). The ledger therefore records `shardTimingsDigest`, a digest of
+ * the allocation's `files` table as the profile wrote it, and `tests/scripts/test-budget-ledger.test.ts` fails when
+ * the checked-in table no longer matches it.
  */
+
+import { createHash } from 'node:crypto';
 
 /** Vitest's own default `testTimeout`; this repo never raises it globally (#608). */
 export const VITEST_DEFAULT_TIMEOUT_MS = 5_000;
@@ -92,4 +100,10 @@ export function findProfileBudgetViolations(rows, ledger) {
     byFile.set(row.file, list);
   }
   return Object.keys(ledger.tests).flatMap(file => findTestBudgetViolations(file, byFile.get(file) ?? [], ledger.tests[file]));
+}
+
+/** A digest of a shard allocation's `files` table (path -> profiled ms), independent of key order. */
+export function shardTimingsDigest(files) {
+  const entries = Object.entries(files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return createHash('sha256').update(JSON.stringify(entries)).digest('hex');
 }

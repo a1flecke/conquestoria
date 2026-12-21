@@ -9,6 +9,7 @@ import {
   needsExplicitBudget,
   PROFILE_HEADROOM,
   requiredTimeoutMs,
+  shardTimingsDigest,
   suggestedSimTimeoutArgument,
   testBudgetKey,
   VITEST_DEFAULT_TIMEOUT_MS,
@@ -37,6 +38,16 @@ describe('the checked-in test-budget ledger', () => {
       .toBe(shards.source.commit);
   });
 
+  // A file added to the allocation by hand, with a typed-in timing, never reaches the ledger, so the guard cannot see
+  // it: a 7 s test on the 5 s default reached main that way and broke test-suite-shard-d for everyone (#1993).
+  it.skipIf(process.env.CI_SHARD_PROFILE === '1')('matches the allocation as the profile wrote it: no timing was added, changed or removed by hand', () => {
+    expect(
+      shardTimingsDigest(shards.files),
+      'scripts/ci-test-shards.json was edited after its profile. Never hand-edit it: run `yarn test:profile:default`, '
+        + 'then `yarn test:ci-shards:allocate`, and commit both regenerated files (.claude/rules/test-selection.md)',
+    ).toBe(ledger.source.shardTimingsDigest);
+  });
+
   it('lists only default-discovered test files, each with a duration that needs an explicit budget', () => {
     expect(Object.keys(ledger.tests).length).toBeGreaterThan(0);
     for (const [file, tests] of Object.entries(ledger.tests)) {
@@ -54,6 +65,19 @@ describe('the checked-in test-budget ledger', () => {
     expect(scripts['test:ci-shards:allocate']).toContain(
       'node scripts/collect-test-budget-ledger.mjs --input .verification/ci-shard-profile/test-budgets.json --output scripts/data/test-budget-ledger.json',
     );
+  });
+});
+
+describe('shardTimingsDigest', () => {
+  const files = { 'tests/a.test.ts': 120, 'tests/b.test.ts': 3_231 };
+
+  it('ignores key order but changes when a file is added, removed or retimed', () => {
+    const digest = shardTimingsDigest(files);
+    expect(digest).toMatch(/^[0-9a-f]{64}$/);
+    expect(shardTimingsDigest({ 'tests/b.test.ts': 3_231, 'tests/a.test.ts': 120 })).toBe(digest);
+    expect(shardTimingsDigest({ ...files, 'tests/c.test.ts': 1 })).not.toBe(digest);
+    expect(shardTimingsDigest({ 'tests/a.test.ts': 120 })).not.toBe(digest);
+    expect(shardTimingsDigest({ ...files, 'tests/b.test.ts': 3_232 })).not.toBe(digest);
   });
 });
 
@@ -111,10 +135,10 @@ describe('buildTestBudgetLedger', () => {
       row('tests/a.test.ts', ['skipped'], 9_000, 5_000, 'skip'),
       row('tests/a.test.ts', ['z'], 1_800),
       row('tests/a.test.ts', ['m'], 1_900),
-    ], { commit: 'a'.repeat(40), timingSource: 'test' });
+    ], { commit: 'a'.repeat(40), timingSource: 'test', shardTimingsDigest: 'd' });
     expect(built).toEqual({
       schemaVersion: 1,
-      source: { commit: 'a'.repeat(40), timingSource: 'test' },
+      source: { commit: 'a'.repeat(40), timingSource: 'test', shardTimingsDigest: 'd' },
       tests: { 'tests/a.test.ts': { m: 1_900, z: 1_800 }, 'tests/b.test.ts': { [testBudgetKey(['s', 'slow'])]: 3_000 } },
     });
     expect(Object.keys(built.tests)).toEqual(['tests/a.test.ts', 'tests/b.test.ts']);
@@ -122,7 +146,7 @@ describe('buildTestBudgetLedger', () => {
 
   it('reports at generation time the listed tests whose profiled budget is already too small', () => {
     const rows = [row('tests/a.test.ts', ['heavy'], 4_000), row('tests/a.test.ts', ['sized'], 4_000, simTimeout(2_000))];
-    const built = buildTestBudgetLedger(rows, { commit: 'a'.repeat(40), timingSource: 'test' });
+    const built = buildTestBudgetLedger(rows, { commit: 'a'.repeat(40), timingSource: 'test', shardTimingsDigest: 'd' });
     expect(findProfileBudgetViolations(rows, built)).toEqual([expect.stringContaining('tests/a.test.ts > heavy:')]);
   });
 });

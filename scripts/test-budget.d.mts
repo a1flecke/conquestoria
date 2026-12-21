@@ -1,6 +1,7 @@
 export interface TestBudgetLedger {
   readonly schemaVersion: 1;
-  readonly source: { readonly commit: string; readonly timingSource: string };
+  /** `shardTimingsDigest`: `shardTimingsDigest(ci-test-shards.json files)` as the same profile wrote them. */
+  readonly source: { readonly commit: string; readonly timingSource: string; readonly shardTimingsDigest: string };
   /** file (repo-relative) -> test key (`suite > … > test`) -> profiled duration in ms */
   readonly tests: Readonly<Record<string, Readonly<Record<string, number>>>>;
 }
@@ -35,3 +36,4 @@ export declare function buildTestBudgetLedger(
   source: TestBudgetLedger['source'],
 ): TestBudgetLedger;
 export declare function findProfileBudgetViolations(rows: readonly ProfiledTest[], ledger: TestBudgetLedger): string[];
+export declare function shardTimingsDigest(files: Readonly<Record<string, number>>): string;

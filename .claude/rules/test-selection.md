@@ -53,7 +53,10 @@ Local selection keeps push feedback practical; CI sharding keeps complete merge 
 - **Adding, removing or renaming a default-discovered Vitest test:** place it by the table (with a headroom-sized
   timeout if expensive), then run `yarn test:profile:default`, `yarn test:ci-shards:allocate` (all four shard names) and
   `yarn vitest run tests/scripts/ci-test-shard-selection.test.ts`, and commit the regenerated `scripts/ci-test-shards.json`
-  **and** `scripts/data/test-budget-ledger.json` (one command writes both, stamped with one commit).
+  **and** `scripts/data/test-budget-ledger.json` (one command writes both, stamped with one commit). **Never edit
+  either by hand**, not even to add one file: the ledger records a digest of the allocation's timings and
+  `test-budget-ledger.test.ts` fails a hand-edited one. A typed-in entry hides a test from the budget guard; that is
+  how a 7 s test on the 5 s default broke shard D on main (#1993).
 - Rebalancing: use CI reporter artifacts and the three-run measurement protocol. When one shard alone is critical,
   keep every other assignment byte-for-byte and divide only that shard (`--fixed-shard-manifest` / `--fixed-shards`);
   never split by file count, raise timeouts or weaken tests. For the #1075 B/D topology, A/C are fixed.
