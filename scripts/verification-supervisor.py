@@ -133,25 +133,30 @@ def _optional_positive_float(name, default=0.0):
         return default
 
 
-# #2196: a waiting run says why it waits once it has waited WAIT_NOTICE_SECONDS, again whenever the
-# reason changes, and every WAIT_HEARTBEAT_SECONDS while it is unchanged.
+# #2196: a waiting run says why it waits once it has waited WAIT_NOTICE_SECONDS, again when the reason
+# changes (at most once per WAIT_CHANGE_GAP_SECONDS: under load the reason flips between polls), and every
+# WAIT_HEARTBEAT_SECONDS while it is unchanged.
 WAIT_NOTICE_SECONDS = 10.0
+WAIT_CHANGE_GAP_SECONDS = 30.0
 WAIT_HEARTBEAT_SECONDS = 300.0
 
 
 class WaitReporter:
     """Decides when a waiter reports its reason; `observe` returns the line to print, or None."""
 
-    def __init__(self, kind, notice=WAIT_NOTICE_SECONDS, heartbeat=WAIT_HEARTBEAT_SECONDS):
-        self.kind, self.notice, self.heartbeat = kind, notice, heartbeat
+    def __init__(self, kind, notice=WAIT_NOTICE_SECONDS, heartbeat=WAIT_HEARTBEAT_SECONDS,
+                 change_gap=WAIT_CHANGE_GAP_SECONDS):
+        self.kind, self.notice, self.heartbeat, self.change_gap = kind, notice, heartbeat, change_gap
         self.said, self.said_at = None, None
 
     def observe(self, found, text, elapsed):
         if elapsed < self.notice:
             return None
         key = (found or {}).get('reason'), (found or {}).get('ticket')
-        if key == self.said and elapsed - self.said_at < self.heartbeat:
-            return None
+        if self.said_at is not None:
+            since = elapsed - self.said_at
+            if since < (self.heartbeat if key == self.said else self.change_gap):
+                return None
         self.said, self.said_at = key, elapsed
         minutes, seconds = divmod(int(elapsed), 60)
         return f'verification: {self.kind} waiting {minutes}m{seconds:02d}s for admission: {text}'
