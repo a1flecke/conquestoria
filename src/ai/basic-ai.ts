@@ -930,7 +930,7 @@ function processAITurnInternal(
       },
     };
     const explored = applyAutoExploreOrder(newState, unitId, { bus, leash: computeAdministrativeExploreLeash(newState, unitId) ?? undefined });
-    if (explored?.ok) newState = explored.state;
+    if (explored) newState = explored.state;
   }
   civ = requireIndex(newState.civilizations, civId);
 

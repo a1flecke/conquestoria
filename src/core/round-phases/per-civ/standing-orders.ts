@@ -83,7 +83,7 @@ export function applyStandingOrders(state: GameState, turn: CivTurn, completedTe
     const unit = newState.units[unitId];
     if (unit?.automation?.mode === 'auto-explore') {
       const explored = applyAutoExploreOrder(newState, unitId, { bus, leash: computeAdministrativeExploreLeash(newState, unitId) ?? undefined });
-      if (explored?.ok) newState = explored.state;
+      if (explored) newState = explored.state;
     } else if (unit?.automation?.mode === 'hold-siege') {
       newState = applyHoldSiegeOrder(newState, unitId, unit.automation.cityId, bus);
     } else if (unit?.automation?.mode === 'journey') {

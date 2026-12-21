@@ -206,11 +206,12 @@ export function chooseAutoExploreMove(state: GameState, unitId: string, leash?: 
   };
 }
 
+/** Every active order returns the state to adopt. A trapped unit stops without moving. */
 export function applyAutoExploreOrder(
   state: GameState,
   unitId: string,
   options: { bus?: EventBus; leash?: AutoExploreLeash } = {},
-): ExecuteUnitMoveResult | null {
+): (ExecuteUnitMoveResult & { state: GameState }) | { ok: false; reason: 'no-target'; state: GameState } | null {
   const unit = state.units[unitId];
   if (!unit?.automation || unit.automation.mode !== 'auto-explore') {
     return null;
@@ -219,11 +220,11 @@ export function applyAutoExploreOrder(
   const order = chooseAutoExploreMove(state, unitId, options.leash);
   if (!order) {
     const { automation: _automation, ...unitWithoutAutomation } = unit;
-    state.units = {
-      ...state.units,
-      [unitId]: unitWithoutAutomation,
+    return {
+      ok: false,
+      reason: 'no-target',
+      state: { ...state, units: { ...state.units, [unitId]: unitWithoutAutomation } },
     };
-    return null;
   }
 
   const result = executeUnitMove(state, unitId, order.to, {
@@ -232,7 +233,7 @@ export function applyAutoExploreOrder(
     bus: options.bus,
   });
   if (!result.ok) {
-    return result;
+    return { ...result, state };
   }
   // #1199: operate on the executor's returned state, not the input; callers
   // commit/thread `result.state`.
