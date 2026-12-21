@@ -7,6 +7,18 @@ export default {
   // `scripts/run-mutation-pilot.sh` verifies a clean working tree before running `--inPlace` so
   // Stryker's automatic restore leaves zero diff.
   inPlace: true,
+  ignorePatterns: [
+    '.yarn/**',
+    'scripts/**',
+    'public/**',
+    'dist/**',
+    'src-tauri/**',
+    '.verification/**',
+    '.worktrees/**',
+    '.claude/**',
+    '.agents/**',
+    'docs/**',
+  ],
   coverageAnalysis: 'perTest',
   incremental: true,
   incrementalFile: '.verification/stryker-incremental.json',
