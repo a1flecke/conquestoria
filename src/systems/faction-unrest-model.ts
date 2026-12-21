@@ -46,7 +46,7 @@ export interface UnrestReliefSource {
   isPotentiallyUseful?(city: City, state: GameState, context: UnrestEvaluationContext): boolean;
 }
 
-export interface UnrestEconomyStatusSnapshot {
+interface UnrestEconomyStatusSnapshot {
   readonly strainLevel: string;
   readonly unpaidMaintenance: number;
 }
