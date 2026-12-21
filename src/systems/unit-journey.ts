@@ -134,15 +134,22 @@ export function advanceJourney(
     const walker = entryOf(newState.units, unitId);
     if (!walker) return newState;
     const atStart = hexKey(walker.position) === hexKey(start.position);
-    const path = journeyRoute(newState, walker, destination, aroundSeenUnits(newState, walker, destination, blocked), completedTechs);
+    let path = journeyRoute(newState, walker, destination, aroundSeenUnits(newState, walker, destination, blocked), completedTechs);
+    // Whether the walk this turn stops short of a unit holding the only way: it waits there, ready to cross.
+    let shortOfHolder = false;
     if (!path || path.length < 2) {
       // Only the map and the tiles the unit may never enter can close the way for good. Once other units' tiles are
       // left out, a missing path means they block it, and they move (#1934).
       const open = journeyRoute(newState, walker, destination, blocked, completedTechs);
       if (!open || open.length < 2) return atStart && replans === 0 ? block() : waitAt();
-      const held = requireIndex(open, 1);
-      if (atStart && !heldAtStart) heldAtStart = held;
-      return waitAt();
+      // Walk the open way up to the first tile the walker's owner sees held, however far off it lies.
+      const held = aroundSeenUnits(newState, walker, destination, new Set());
+      const firstHeld = open.findIndex((tile, index) => index > 0 && held.has(hexKey(tile)));
+      const holderAt = firstHeld < 0 ? 1 : firstHeld;
+      if (atStart && !heldAtStart && holderAt === 1) heldAtStart = requireIndex(open, 1);
+      if (holderAt === 1) return waitAt();
+      path = open.slice(0, holderAt);
+      shortOfHolder = true;
     }
     for (const step of path.slice(1)) {
       const mover = entryOf(newState.units, unitId);
@@ -165,6 +172,7 @@ export function advanceJourney(
         return arrived ? { ...newState, units: { ...newState.units, [unitId]: { ...arrived, automation: undefined } } } : newState;
       }
     }
+    if (shortOfHolder) return newState;
   }
   // Boxed in by other units on every side it tried: they move, so the order waits for next turn.
   return waitAt();
