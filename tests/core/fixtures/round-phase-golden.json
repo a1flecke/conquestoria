@@ -2,7 +2,7 @@
   "turns": [
     {
       "state": {
-        "__whole": "0f3be49cdf0e",
+        "__whole": "a1e1d3d88467",
         "activeEventChains": "e5c153358a49",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -11,7 +11,7 @@
         "borderConfrontations": "4f53cda18c2b",
         "cities": "89ce783f273d",
         "cityFaith": "44136fa355b3",
-        "civilizations": "c9569ce2b06b",
+        "civilizations": "379796f114fb",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "44136fa355b3",
@@ -65,18 +65,18 @@
         "tribalVillages": "d003e7a126f9",
         "turn": "d4735e3a265e",
         "tutorial": "8036676ee8e5",
-        "units": "ef8dbf6f22d2",
+        "units": "87d2b48776c2",
         "wars": "77b5821c1dcf",
         "winner": "74234e98afe7",
         "wonderDiscoverers": "a6dd29b81356",
         "worldRaces": "9c3d03a50f52"
       },
-      "events": "05b1b2ec3047",
-      "trace": "f49b738d8d82"
+      "events": "53c13c7332e5",
+      "trace": "9be330483536"
     },
     {
       "state": {
-        "__whole": "68a479761447",
+        "__whole": "698518ca2a31",
         "activeEventChains": "4ce55a23983b",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -85,7 +85,7 @@
         "borderConfrontations": "4f53cda18c2b",
         "cities": "8848667d5e2f",
         "cityFaith": "44136fa355b3",
-        "civilizations": "8f9da1a643be",
+        "civilizations": "377d7527ecf9",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "625f27e9468a",
@@ -139,18 +139,18 @@
         "tribalVillages": "d003e7a126f9",
         "turn": "4e07408562be",
         "tutorial": "8036676ee8e5",
-        "units": "153360f4d230",
+        "units": "7fe06fc1d6ec",
         "wars": "77b5821c1dcf",
         "winner": "74234e98afe7",
         "wonderDiscoverers": "a6dd29b81356",
         "worldRaces": "9c3d03a50f52"
       },
-      "events": "2c1d5a3115c4",
-      "trace": "695c7eca1294"
+      "events": "c67872c66093",
+      "trace": "fcc174829502"
     },
     {
       "state": {
-        "__whole": "a1e0916d6641",
+        "__whole": "1938a17cf6d0",
         "activeEventChains": "6e262c6d14d8",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -159,7 +159,7 @@
         "borderConfrontations": "4f53cda18c2b",
         "cities": "2325734b6ee8",
         "cityFaith": "44136fa355b3",
-        "civilizations": "15cd2ddf4f9f",
+        "civilizations": "d2c2304a22d3",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "414ad4fba133",
@@ -213,14 +213,14 @@
         "tribalVillages": "d003e7a126f9",
         "turn": "4b227777d4dd",
         "tutorial": "8036676ee8e5",
-        "units": "d1a33342f47e",
+        "units": "a39b5a73828b",
         "wars": "77b5821c1dcf",
         "winner": "74234e98afe7",
         "wonderDiscoverers": "a6dd29b81356",
         "worldRaces": "9c3d03a50f52"
       },
-      "events": "fa0c8ebd422f",
-      "trace": "53b63ecd3f96"
+      "events": "fe2300b93c09",
+      "trace": "fcc174829502"
     }
   ]
 }

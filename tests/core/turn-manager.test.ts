@@ -9,6 +9,7 @@ import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createVisibilityMap, getVisibility } from '@/systems/fog-of-war';
 import { getAvailableTechs, getEffectiveTechCost, getTechById } from '@/systems/tech-system';
 import { hexKey } from '@/systems/hex-utils';
+import * as movementModule from '@/systems/unit-movement-system';
 import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { calculateCityYields } from '@/systems/resource-system';
@@ -2187,6 +2188,27 @@ describe('journey automation', () => {
     const { squatter: _gone, ...rest } = waited.units;
     const crossed = processTurn({ ...waited, units: rest }, bus);
     expect(crossed.units[unitId]!.position).toEqual({ q: 3, r: 1 });
+  });
+
+  it('walks up to a unit it sees holding the only way through, and waits there (#1934)', () => {
+    // A journey planned around the units its owner sees found no way past a held land bridge and stood where it was,
+    // however far off the bridge lay. It walks the open way as far as the tile before the one held, ready to cross.
+    const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 4, r: 1 });
+    for (const key of ['2,0', '2,2']) state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'ocean' };
+    const squatter = { ...createUnit('warrior', 'barbarian', { q: 2, r: 1 }, state.idCounters), id: 'squatter' };
+    state.units[squatter.id] = squatter;
+    const bus = new EventBus();
+    const blocked: string[] = [];
+    bus.on('unit:journey-blocked', payload => blocked.push(payload.unitId));
+    const refusals = vi.spyOn(movementModule, 'executeValidatedUnitMove');
+
+    const waited = processTurn(state, bus);
+
+    expect(waited.units[unitId]!.position).toEqual({ q: 1, r: 1 });
+    expect(waited.units[unitId]!.automation).toEqual({ mode: 'journey', destination: { q: 4, r: 1 } });
+    expect(blocked).toEqual([]);
+    expect(refusals.mock.results.filter(result => result.type === 'return' && !result.value.ok)).toEqual([]);
+    refusals.mockRestore();
   });
 
   it('two journeys that meet head-on in a one-tile-wide pass: one steps aside and both arrive (#1934)', () => {
