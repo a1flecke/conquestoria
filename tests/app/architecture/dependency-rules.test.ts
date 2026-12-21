@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ADAPTER_GROUPS, LAYERS } from '../../../architecture/layers.mjs';
 import { MODULE_RULES } from '../../../architecture/module-rules.mjs';
 import {
+  architectureProblems,
   baselineProblems,
-  checkArchitecture,
+  collectArchitectureProblems,
   cruiseSource,
   layerAssignmentProblems,
   loadCruiseOptions,
@@ -18,7 +19,9 @@ const violation = (rule: string, from: string, to: string) => ({ rule: { name: r
 
 describe('#2056 A1: dependency-cruiser layer rules', () => {
   it('finds no dependency violation outside the known-violations baseline, and no stale baseline entry', async () => {
-    expect(await checkArchitecture()).toEqual([]);
+    const parts = await collectArchitectureProblems();
+    expect(architectureProblems(parts, { guard: false })).toEqual([]);
+    expect(architectureProblems(parts, { guard: true })).toEqual([]);
   }, simTimeout(CRUISE_SOLO_MS));
 
   it('forbids every upward layer edge and every adapter-to-adapter edge, then applies every module rule', async () => {
@@ -64,6 +67,17 @@ describe('#2056 A1: dependency-cruiser layer rules', () => {
       const fixed = violation('layer-domain-not-to-adapters', 'src/systems/e.ts', 'src/ui/f.ts');
       const fresh = violation('layer-domain-not-to-adapters', 'src/systems/c.ts', 'src/ui/d.ts');
       expect(prunedBaseline([known, fresh], [known, fixed])).toEqual([known]);
+    });
+
+    it('guard mode keeps shape, layer and new-violation problems and drops every hygiene problem', () => {
+      const parts = {
+        shape: ['shape'], layers: ['layers'], newViolations: ['new violation'],
+        rot: ['rot'], emptyGroups: ['empty group'], unusedSelectors: ['unused selector'], staleBaseline: ['stale baseline'],
+      };
+      expect(architectureProblems(parts, { guard: true })).toEqual(['shape', 'layers', 'new violation']);
+      expect(architectureProblems(parts, { guard: false })).toEqual([
+        'shape', 'layers', 'new violation', 'rot', 'empty group', 'unused selector', 'stale baseline',
+      ]);
     });
 
     it('reports a rule whose from or to selects no source file', () => {

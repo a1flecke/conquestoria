@@ -68,16 +68,24 @@ const explained = (rules, violation) => {
   return why === undefined ? '' : `\n    why: ${why}`;
 };
 
-export function baselineProblems(violations, baseline, rules = []) {
+export function newViolationProblems(violations, baseline, rules = []) {
   const known = new Set(baseline.map(violationKey));
-  const current = new Set(violations.map(violationKey));
-  const added = violations.filter((violation) => !known.has(violationKey(violation)));
-  const stale = baseline.filter((violation) => !current.has(violationKey(violation)));
-  return [
-    ...added.map((violation) => `new violation ${violationKey(violation)}${explained(rules, violation)}`),
-    ...stale.map((violation) => `fixed but still in the baseline ${violationKey(violation)}; run ./scripts/dev.sh architecture-prune`),
-  ];
+  return violations
+    .filter((violation) => !known.has(violationKey(violation)))
+    .map((violation) => `new violation ${violationKey(violation)}${explained(rules, violation)}`);
 }
+
+export function staleBaselineProblems(violations, baseline) {
+  const current = new Set(violations.map(violationKey));
+  return baseline
+    .filter((violation) => !current.has(violationKey(violation)))
+    .map((violation) => `fixed but still in the baseline ${violationKey(violation)}; run ./scripts/dev.sh architecture-prune`);
+}
+
+export const baselineProblems = (violations, baseline, rules = []) => [
+  ...newViolationProblems(violations, baseline, rules),
+  ...staleBaselineProblems(violations, baseline),
+];
 
 const selectorMatchesAny = (selector, files) => files.some((file) => isInGroup({ path: [selector.path].flat(), pathNot: [selector.pathNot ?? []].flat() }, file));
 
@@ -100,20 +108,41 @@ export function prunedBaseline(violations, baseline) {
   return baseline.filter((violation) => current.has(violationKey(violation)));
 }
 
-export async function checkArchitecture() {
+/** Every problem, by kind. `shape`, `layers` and `newViolations` judge the imports; the rest is rule hygiene. */
+export async function collectArchitectureProblems() {
   const files = listSourceFiles();
   const options = await loadCruiseOptions();
   const result = await cruiseSource(options);
   const forbidden = options.ruleSet.forbidden;
   const reserved = forbidden.slice(0, forbidden.length - MODULE_RULES.length).map((rule) => rule.name);
-  return [
-    ...moduleRuleShapeProblems(MODULE_RULES, reserved),
-    ...moduleRuleRotProblems(MODULE_RULES, files, sourceEdges(result)),
-    ...layerAssignmentProblems(files),
-    ...emptyAdapterGroups(files).map((name) => `adapter group ${name} matches no source file`),
-    ...unusedSelectorProblems(forbidden, files),
-    ...baselineProblems(result.summary.violations, readBaseline(), forbidden),
-  ];
+  const baseline = readBaseline();
+  return {
+    shape: moduleRuleShapeProblems(MODULE_RULES, reserved),
+    layers: layerAssignmentProblems(files),
+    newViolations: newViolationProblems(result.summary.violations, baseline, forbidden),
+    rot: moduleRuleRotProblems(MODULE_RULES, files, sourceEdges(result)),
+    emptyGroups: emptyAdapterGroups(files).map((name) => `adapter group ${name} matches no source file`),
+    unusedSelectors: unusedSelectorProblems(forbidden, files),
+    staleBaseline: staleBaselineProblems(result.summary.violations, baseline),
+  };
+}
+
+/**
+ * The guard (`--guard`) judges a PR's source with the base's rules, so it reports only what the imports do: rule
+ * shape, layer assignment and new violations. Rule hygiene (an allowance nothing uses any more, a pattern or group
+ * that matches no file, a fixed violation still listed) compares the rules with the source they were written for; the
+ * PR's own CI checks it against the PR's rules. Judged against the base's rules it would fail a PR for removing an
+ * import, and would leave no passing way to change an allowance.
+ */
+export const architectureProblems = (parts, { guard }) => [
+  ...parts.shape,
+  ...parts.layers,
+  ...parts.newViolations,
+  ...(guard ? [] : [...parts.rot, ...parts.emptyGroups, ...parts.unusedSelectors, ...parts.staleBaseline]),
+];
+
+export async function checkArchitecture({ guard = false } = {}) {
+  return architectureProblems(await collectArchitectureProblems(), { guard });
 }
 
 async function main(mode) {
@@ -125,9 +154,12 @@ async function main(mode) {
     process.stdout.write(`architecture: removed ${baseline.length - pruned.length} fixed violations, ${pruned.length} remain\n`);
     return 0;
   }
-  const problems = await checkArchitecture();
+  const guard = mode === '--guard';
+  if (mode !== undefined && !guard) throw new Error(`architecture: unknown option ${mode}`);
+  const problems = await checkArchitecture({ guard });
+  const scope = guard ? ' (guard mode: rule hygiene is the PR\'s own CI)' : '';
   for (const problem of problems) process.stdout.write(`${problem}\n`);
-  process.stdout.write(problems.length === 0 ? 'architecture: no new dependency violations\n' : `architecture: ${problems.length} problems\n`);
+  process.stdout.write(problems.length === 0 ? `architecture: no new dependency violations${scope}\n` : `architecture: ${problems.length} problems${scope}\n`);
   return problems.length === 0 ? 0 : 1;
 }
 

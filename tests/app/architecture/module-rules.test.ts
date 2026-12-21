@@ -4,6 +4,7 @@ import { dirname, join, relative } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
   compileModuleRule,
+  globToPath,
   matchesGlob,
   moduleRuleRotProblems,
   moduleRuleShapeProblems,
@@ -182,6 +183,43 @@ describe('#2056 A2: module rules compiled into dependency-cruiser', () => {
       const rule: ModuleRule = { id: 'closed-leaf', kind: 'allowed-imports', from: 'src/leaf', allowed: ['src/util', 'src/low'], why: WHY };
       expect(moduleRuleRotProblems([rule], files, edges)).toEqual([
         'closed-leaf: allowance "src/low" is imported by none of its modules; delete it',
+      ]);
+    });
+
+    it('a pending importer is allowed and exempt from rot until it imports', () => {
+      const rule: ModuleRule = { id: 'guarded', kind: 'only-imported-by', target: 'src/low', importers: ['src/ok'], pendingImporters: ['src/leaf'], why: WHY };
+      expect(moduleRuleRotProblems([rule], files, edges)).toEqual([]);
+      expect(compileModuleRule(rule).from.pathNot).toContain(globToPath('src/leaf'));
+    });
+
+    it('a pending importer that already imports must be promoted', () => {
+      const rule: ModuleRule = { id: 'guarded', kind: 'only-imported-by', target: 'src/low', importers: [], pendingImporters: ['src/ok'], why: WHY };
+      expect(moduleRuleRotProblems([rule], files, edges)).toEqual([
+        'guarded: pending importer "src/ok" already imports its target; move it to importers',
+      ]);
+    });
+
+    it('a pending allowance follows the same contract', () => {
+      const pending: ModuleRule = { id: 'closed-leaf', kind: 'allowed-imports', from: 'src/leaf', allowed: ['src/util'], pendingAllowed: ['src/low'], why: WHY };
+      expect(moduleRuleRotProblems([pending], files, edges)).toEqual([]);
+      expect(compileModuleRule(pending).to.pathNot).toContain(globToPath('src/low'));
+      const used: ModuleRule = { ...pending, allowed: [], pendingAllowed: ['src/util'] };
+      expect(moduleRuleRotProblems([used], files, edges)).toEqual([
+        'closed-leaf: pending allowance "src/util" is already imported; move it to allowed',
+      ]);
+    });
+
+    it('a pending entry for a file that does not exist yet is not rot', () => {
+      const rule: ModuleRule = { id: 'guarded', kind: 'only-imported-by', target: 'src/low', importers: ['src/ok'], pendingImporters: ['src/not-yet'], why: WHY };
+      expect(moduleRuleRotProblems([rule], files, edges)).toEqual([]);
+    });
+
+    it('an entry both allowed and pending is a shape error', () => {
+      const importer: ModuleRule = { id: 'guarded', kind: 'only-imported-by', target: 'src/low', importers: ['src/ok'], pendingImporters: ['src/ok'], why: WHY };
+      const allowance: ModuleRule = { id: 'closed-leaf', kind: 'allowed-imports', from: 'src/leaf', allowed: ['src/util'], pendingAllowed: ['src/util'], why: WHY };
+      expect(moduleRuleShapeProblems([importer, allowance])).toEqual([
+        'guarded: "src/ok" is both allowed and pending',
+        'closed-leaf: "src/util" is both allowed and pending',
       ]);
     });
 

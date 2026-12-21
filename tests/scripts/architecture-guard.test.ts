@@ -29,6 +29,11 @@ describe('#2056 G0: the architecture guard', () => {
     });
   });
 
+  it('the workflow judges the PR in guard mode: rule hygiene is the PR\'s own CI, not the guard\'s', () => {
+    const workflow = readFileSync(join(__dirname, '../../.github/workflows/architecture-guard.yml'), 'utf8');
+    expect(workflow).toContain('run: yarn architecture --guard');
+  });
+
   it('refuses a merge commit and accepts a linear one', () => {
     expect(commitProblems([{ sha: 'abc', parents: 2 }])).toEqual([expect.stringMatching(/^abc: merge commits/)]);
     expect(commitProblems([{ sha: 'abc', parents: 1 }])).toEqual([]);

@@ -34,13 +34,19 @@ The target five-layer architecture and its delivery plan are in GitHub issue #20
 ## Guard
 - `.github/workflows/architecture-guard.yml` judges every PR to `main` with the base commit's copy of the checks
   (`pull_request_target`, a read-only token, no secrets). It installs the base toolchain, then
-  `scripts/architecture/guard.mjs` imports only the PR's data into the base tree, and the base's `yarn architecture`
-  runs on it. PR files are parsed, never executed, so editing a check, a config or a test in a PR does not change that
+  `scripts/architecture/guard.mjs` imports only the PR's data into the base tree, and the base's
+  `yarn architecture --guard` runs on it. Guard mode reports rule shape, layer assignment and new violations only;
+  rule hygiene (an allowance nothing uses, a pattern matching no file, a fixed violation still listed) is the PR's own
+  CI, against its own rules, so removing an import never fails the guard. PR files are parsed, never executed, so editing a check, a config or a test in a PR does not change that
   PR's verdict.
 - `architecture/guard-paths.txt` lists what the guard imports from the PR. `data` paths are taken from the PR merge
   result (symbolic links refused). A `baseline` file is taken from the PR only if it has no entry the base lacks.
   Everything else (the checks, `architecture/`, `.dependency-cruiser.mjs`, `tsconfig.json`, the workflow) always comes
   from the base, so a PR's edit to them takes effect only for later PRs, once merged; review such a diff with that in
   mind. Merge commits in a PR are refused. The owner chose no commit signing (#2056).
+- **Changing an allowance** takes two PRs, each green: a rules-only PR lists the new importer or allowance as pending
+  (`pendingImporters` on `only-imported-by`, `pendingAllowed` on `allowed-imports`: allowed, exempt from the unused
+  check); the next PR moves the code, promotes it and drops the old one. A pending entry already in use fails the
+  local check, so none outlives its second PR. The loosening is the rules-only diff: review it as one.
 - The workflow is the authority only once the owner makes its check required with no bypass (#2056 G3). Until then a
   red guard is a review signal.
