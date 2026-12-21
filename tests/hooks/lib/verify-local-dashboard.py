@@ -171,7 +171,7 @@ with tempfile.TemporaryDirectory() as tmp:
             server.shutdown()
             server.server_close()
 
-        # Tailscale IP detection unit test (mocked ifconfig, no tailscale CLI needed)
+        # Tailscale MagicDNS + IP detection unit tests (no tailscale CLI needed)
         sample_ifconfig = (
             'lo0: flags=8049<UP,LOOPBACK,RUNNING>\n'
             '\tinet 127.0.0.1 netmask 0xff000000\n'
@@ -182,6 +182,26 @@ with tempfile.TemporaryDirectory() as tmp:
         )
         with patch.object(dashboard_mod.subprocess, 'check_output', return_value=sample_ifconfig):
             assert dashboard_mod.detect_tailscale_ip() == '100.65.160.72'
+
+        sample_scutil_dns = '  search domain[0] : tailff21d8.ts.net\n  nameserver[0] : 100.100.100.100\n'
+
+        def fake_check_output(cmd, **_kwargs):
+            if cmd == ['scutil', '--dns']:
+                return sample_scutil_dns
+            if cmd == ['scutil', '--get', 'LocalHostName']:
+                return 'Fleckensteins-MacBook-Pro\n'
+            if cmd == ['ifconfig']:
+                return sample_ifconfig
+            raise OSError('unexpected command')
+
+        with patch.object(dashboard_mod.subprocess, 'check_output', side_effect=fake_check_output), \
+             patch.object(dashboard_mod.socket, 'gethostbyname', return_value='100.65.160.72'):
+            assert dashboard_mod.detect_tailscale_host() == 'fleckensteins-macbook-pro.tailff21d8.ts.net'
+
+        # Falls back to 100.64.0.0/10 IP when MagicDNS is unavailable
+        with patch.object(dashboard_mod, 'detect_tailscale_magic_dns', return_value=None), \
+             patch.object(dashboard_mod, 'detect_tailscale_ip', return_value='100.65.160.72'):
+            assert dashboard_mod.detect_tailscale_host() == '100.65.160.72'
 
         # Background lifecycle script (scripts/verify-local-dashboard.sh start|status|stop)
         import socket

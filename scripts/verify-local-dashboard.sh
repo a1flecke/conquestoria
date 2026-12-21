@@ -47,7 +47,7 @@ dashboard_pid_is_ours() {
   ps -o command= -p "$pid" 2>/dev/null | grep -q 'verify-local-dashboard\.py'
 }
 
-detect_tailscale_ip() {
+detect_tailscale_host() {
   python3 -B -c "
 import sys
 sys.path.insert(0, sys.argv[1])
@@ -55,20 +55,20 @@ import importlib.util
 spec = importlib.util.spec_from_file_location('vld', sys.argv[2])
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
-ip = mod.detect_tailscale_ip()
-if ip:
-    print(ip)
+host = mod.detect_tailscale_host()
+if host:
+    print(host)
 " "$SCRIPT_DIR" "$DASHBOARD_PY" 2>/dev/null || true
 }
 
 print_urls() {
   rec_host="$1"
   rec_port="$2"
-  ts_ip="$3"
+  ts_host="$3"
   if [ "$rec_host" = "0.0.0.0" ] || [ "$rec_host" = "::" ]; then
     echo "  local:     http://127.0.0.1:${rec_port}"
-    if [ -n "$ts_ip" ]; then
-      echo "  tailscale: http://${ts_ip}:${rec_port}"
+    if [ -n "$ts_host" ]; then
+      echo "  tailscale: http://${ts_host}:${rec_port}"
     else
       echo "  tailscale: (not detected; reachable on any host interface on port ${rec_port})"
     fi
@@ -110,9 +110,9 @@ cmd_start() {
     existing_port="$(rec_get "$rec" port)"
     existing_host="$(rec_get "$rec" host)"
     if [ -n "$existing_pid" ] && dashboard_pid_is_ours "$existing_pid"; then
-      ts_ip="$(detect_tailscale_ip)"
+      ts_host="$(detect_tailscale_host)"
       echo "Verification dashboard already running (pid ${existing_pid})."
-      print_urls "${existing_host:-$HOST}" "${existing_port:-$PORT}" "$ts_ip"
+      print_urls "${existing_host:-$HOST}" "${existing_port:-$PORT}" "$ts_host"
       echo "  log:       ${log}"
       echo "  stop:      mise run verify:ui:stop"
       return 0
@@ -141,20 +141,20 @@ print(proc.pid)
     exit 1
   fi
 
-  ts_ip="$(detect_tailscale_ip)"
+  ts_host="$(detect_tailscale_host)"
   now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   tmp_rec="$sdir/record.tmp.$$"
   {
     printf 'pid=%s\n' "$pid"
     printf 'host=%s\n' "$HOST"
     printf 'port=%s\n' "$PORT"
-    printf 'tailscale_ip=%s\n' "$ts_ip"
+    printf 'tailscale_host=%s\n' "$ts_host"
     printf 'started_at=%s\n' "$now"
   } > "$tmp_rec"
   mv "$tmp_rec" "$rec"
 
   echo "Verification dashboard started (pid ${pid})."
-  print_urls "$HOST" "$PORT" "$ts_ip"
+  print_urls "$HOST" "$PORT" "$ts_host"
   echo "  log:       ${log}"
   echo "  stop:      mise run verify:ui:stop"
 }
@@ -213,9 +213,9 @@ cmd_status() {
     return 0
   fi
 
-  ts_ip="$(detect_tailscale_ip)"
+  ts_host="$(detect_tailscale_host)"
   echo "Verification dashboard: running (pid ${pid}, started ${started_at:-unknown})"
-  print_urls "${rec_host:-$HOST}" "${rec_port:-$PORT}" "$ts_ip"
+  print_urls "${rec_host:-$HOST}" "${rec_port:-$PORT}" "$ts_host"
   echo "  log:       ${log}"
   echo "  stop:      mise run verify:ui:stop"
 }
