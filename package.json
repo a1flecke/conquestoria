@@ -46,6 +46,9 @@
     "immutable-state": "node scripts/immutable-state-ratchet.mjs check",
     "immutable-state:refresh": "node scripts/immutable-state-ratchet.mjs refresh",
     "immutable-state:init": "node scripts/immutable-state-ratchet.mjs init",
+    "knip:check": "node scripts/knip-ratchet.mjs check",
+    "knip:refresh": "node scripts/knip-ratchet.mjs refresh",
+    "knip:init": "node scripts/knip-ratchet.mjs init",
     "lint:src": "node scripts/lint/run-source-lint.mjs",
     "lint:src:refresh-baseline": "node scripts/lint/run-source-lint.mjs --refresh-baseline",
     "test:lint-src": "node --test tests/hooks/source-lint-rules.mjs",
@@ -92,6 +95,7 @@
     "eslint": "10.17.0",
     "eslint-plugin-no-unsanitized": "4.1.5",
     "jsdom": "^29.1.1",
+    "knip": "^6.56.2",
     "playwright-core": "1.61.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
@@ -104,7 +108,6 @@
   "dependencies": {
     "@tauri-apps/api": "^2.11.0",
     "@tauri-apps/plugin-dialog": "^2.7.1",
-    "@tauri-apps/plugin-fs": "^2.5.1",
-    "headroom-ai": "^0.22.4"
+    "@tauri-apps/plugin-fs": "^2.5.1"
   }
 }

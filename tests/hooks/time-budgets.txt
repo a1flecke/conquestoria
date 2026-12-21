@@ -53,6 +53,7 @@
 6 host-verification-lease-pipefail.test.sh
 4 host-verification-lease-process-group.test.sh
 10 host-verification-lease-reclaim-aba.test.sh
+2 knip-ratchet.test.sh
 1 host-verification-lease-relocation.test.sh
 3 host-verification-lease-wait-hold-race.test.sh
 22 host-verification-lease.test.sh

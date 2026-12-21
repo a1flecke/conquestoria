@@ -1,0 +1,56 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/main.ts!",
+    "src/renderer/sprites/jsx-runtime.ts",
+    "src/renderer/sprites/jsx-dev-runtime.ts",
+    "scripts/*.{mjs,ts,js}",
+    "scripts/*/*.{mjs,ts,js}",
+    "architecture/*.{mjs,ts,mts}",
+    "tests/**/*.{test,spec}.{ts,tsx,mjs}",
+    "tests/hooks/*.mjs",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "vitest.arena.config.ts",
+    "vitest.long-horizon.config.ts",
+    "vitest.perf.config.ts",
+    "playwright.config.ts",
+    "eslint.config.mjs",
+    ".dependency-cruiser.mjs"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "scripts/**/*.{mjs,ts,js}",
+    "architecture/**/*.{mjs,ts,mts}",
+    "tests/**/*.{ts,tsx,mjs}"
+  ],
+  "ignore": [
+    "dist/**",
+    "src-tauri/**",
+    ".verification/**",
+    ".worktrees/**",
+    ".claude/**",
+    ".agents/**"
+  ],
+  "ignoreDependencies": [
+    "@babel/core",
+    "@babel/preset-react",
+    "@types/babel__core",
+    "@types/node",
+    "@types/react",
+    "@types/react-dom",
+    "jsdom",
+    "playwright-core",
+    "react",
+    "react-dom",
+    "tsx"
+  ],
+  "ignoreBinaries": [
+    "ffmpeg",
+    "vm_stat",
+    "vmmap"
+  ],
+  "ignoreUnresolved": [
+    "@/renderer/sprites"
+  ]
+}
