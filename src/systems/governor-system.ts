@@ -35,7 +35,7 @@ export function getGovernorLockedUntilTurn(state: GameState, civId: string, city
 }
 
 export function canToggleGovernor(state: GameState, civId: string, cityId: string): boolean {
-  if (!state.civilizations[civId]) return false;
+  if (!state.civilizations[civId] || state.cities[cityId]?.owner !== civId) return false;
   return state.turn >= getGovernorLockedUntilTurn(state, civId, cityId);
 }
 
@@ -99,19 +99,20 @@ export function removeGovernor(state: GameState, civId: string, cityId: string):
   const civ = state.civilizations[civId];
   if (!civ) return { success: false, state, message: 'Unknown civilization.' };
   const city = state.cities[cityId];
+  if (!city || city.owner !== civId) return { success: false, state, message: 'You do not own this city.' };
   if (civ.governorAssignments?.[cityId] !== true) {
-    return { success: false, state, message: city ? `${city.name} has no governor to remove.` : 'No governor to remove.' };
+    return { success: false, state, message: `${city.name} has no governor to remove.` };
   }
   if (!canToggleGovernor(state, civId, cityId)) {
     return {
       success: false, state,
-      message: `${city?.name ?? 'This city'}'s governor cannot be removed until turn ${getGovernorLockedUntilTurn(state, civId, cityId)}.`,
+      message: `${city.name}'s governor cannot be removed until turn ${getGovernorLockedUntilTurn(state, civId, cityId)}.`,
     };
   }
   const { [cityId]: _removed, ...remainingAssignments } = civ.governorAssignments;
   return {
     success: true,
-    message: `Governor removed from ${city?.name ?? 'the city'}.`,
+    message: `Governor removed from ${city.name}.`,
     state: {
       ...state,
       civilizations: {

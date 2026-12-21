@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { fixtureValue } from '../helpers/fixture-value';
 import {
   assignGovernor, removeGovernor, moveGovernor, isCityGoverned,
   canToggleGovernor, getGovernorLockedUntilTurn, GOVERNOR_REASSIGNMENT_LOCK_TURNS, GOVERNOR_UNREST_RELIEF,
@@ -133,6 +134,17 @@ describe('#928 governor system', () => {
   });
 
   describe('capture self-healing (#928)', () => {
+    it('refuses removal and relocation from a lost city despite an unlocked assignment record', () => {
+      const state = makeGovernanceTestState({ cityCount: 2, civOverrides: { governorAssignments: { 'city-1': true } } });
+      const captured = { ...state, cities: { ...state.cities, 'city-1': { ...fixtureValue(state.cities['city-1']), owner: 'someone-else' } } };
+      for (const result of [removeGovernor(captured, 'player', 'city-1'), moveGovernor(captured, 'player', 'city-1', 'city-2')]) {
+        expect(result.success).toBe(false);
+        expect(result.state).toBe(captured);
+        expect(result.message).not.toContain(captured.cities['city-1'].name);
+      }
+      expect(canToggleGovernor(captured, 'player', 'city-1')).toBe(false);
+    });
+
     it('a stale assignment for a city the civ no longer owns contributes no load and no relief row', () => {
       const state = makeGovernanceTestState({ cityCount: 1, civOverrides: { governorAssignments: { 'city-1': true } } });
       // Simulate capture: city-1 now belongs to someone else, but the former

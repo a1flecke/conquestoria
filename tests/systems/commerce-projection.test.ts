@@ -143,6 +143,14 @@ describe('getEntitledTradeDestinations — knowledge safety', () => {
     });
   });
 
+  it('returns no route quotes for a foreign caravan even when the viewer knows the destination', () => {
+    const state = makeState();
+    fixtureValue(state.civilizations.beta).visibility.tiles['2,0'] = 'visible';
+    expect(getEntitledTradeDestinations(state, 'beta', 'trader-1')).toEqual([]);
+    expect(getEntitledTradeDestinations(state, 'beta', 'trader-1', { automated: true })).toEqual([]);
+    expect(getEntitledTradeDestinations(state, 'alpha', 'trader-1', { originCityId: 'beta-city' })).toEqual([]);
+  });
+
   it('is viewer-scoped: another viewer sees its own entitled set, not alpha’s', () => {
     const rows = getEntitledTradeDestinations(makeState(), 'gamma', 'trader-1');
 

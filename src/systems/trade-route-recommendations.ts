@@ -67,6 +67,7 @@ export function getTradeRouteRecommendations(
   const mode: TradeRouteModeId = options.mode ?? 'commerce';
   const destinations = getEntitledTradeDestinations(state, viewerCivId, caravanUnitId, {
     originCityId: options.originCityId,
+    mode,
   }).filter(destination => destination.eligible);
 
   // `getEntitledRouteDanger` needs a viewer-owned origin to judge "is one of *my* endpoints blockaded".
