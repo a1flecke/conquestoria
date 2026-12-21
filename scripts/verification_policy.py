@@ -48,12 +48,19 @@ def hardware_budget(cores, gib):
     return DEFAULT_CPU, DEFAULT_RAM, 1, 2
 
 
+# Pressure thresholds: the 5-minute load per core, and the OS memory pressure level.
+BUSY_LOAD_RATIO = 2.5
+CRITICAL_LOAD_RATIO = 4.0
+BUSY_MEMORY_LEVEL = 2
+CRITICAL_MEMORY_LEVEL = 4
+
+
 def pressure_state(mem_level, load5, cores):
     """Classify host pressure from OS memory pressure + 5-minute sustained load."""
     ratio = load5 / max(1, cores)
-    if mem_level >= 4 or ratio >= 4.0:
+    if mem_level >= CRITICAL_MEMORY_LEVEL or ratio >= CRITICAL_LOAD_RATIO:
         return 'critical'
-    if mem_level >= 2 or ratio >= 2.5:
+    if mem_level >= BUSY_MEMORY_LEVEL or ratio >= BUSY_LOAD_RATIO:
         return 'busy'
     return 'normal'
 
@@ -84,10 +91,19 @@ def rank_waiters(waiting, now, window=DEFAULT_AGING_SECONDS, starvation=DEFAULT_
     )
 
 
-def admits(mine, waiting, active, state, now, *, cpu_budget=DEFAULT_CPU, ram_budget=DEFAULT_RAM,
-           heavy_slots=1, interactive_reserve=2, skip_tickets=(), window=DEFAULT_AGING_SECONDS,
-           starvation=DEFAULT_STARVATION_SECONDS):
-    """Decide whether the waiting record `mine` may start now.
+def admits(mine, waiting, active, state, now, **budget):
+    """Decide whether the waiting record `mine` may start now (see `admission_refusal`)."""
+    return admission_refusal(mine, waiting, active, state, now, **budget) is None
+
+
+def admission_refusal(mine, waiting, active, state, now, *, cpu_budget=DEFAULT_CPU, ram_budget=DEFAULT_RAM,
+                      heavy_slots=1, interactive_reserve=2, skip_tickets=(), window=DEFAULT_AGING_SECONDS,
+                      starvation=DEFAULT_STARVATION_SECONDS):
+    """Why the waiting record `mine` may not start now, or None when it may (#2196).
+
+    The refusal is `{'reason': <a refusal() code>}`, or `{'reason': 'queued-behind', 'ticket', 'kind'}`
+    naming the earlier-ranked waiter it waits for. `admits` is this function, so the reason a waiter
+    reports is the rule that holds it.
 
     `waiting` holds every not-yet-started record (`mine` included), each a mapping with
     ticket, kind, tree, priority and queued. `active` is as for `fits_with_budget`.
@@ -106,9 +122,10 @@ def admits(mine, waiting, active, state, now, *, cpu_budget=DEFAULT_CPU, ram_bud
         interactive_waiting=interactive_waiting, cpu_budget=cpu_budget, ram_budget=ram_budget,
         heavy_slots=heavy_slots, interactive_reserve=interactive_reserve, p0_waiting=p0_waiting,
     )
-    if not fits_with_budget(mine['kind'], mine['tree'], active, state, priority=_base(mine),
-                            starving=starving(mine), **budget):
-        return False
+    own = refusal(mine['kind'], mine['tree'], active, state, priority=_base(mine),
+                  starving=starving(mine), **budget)
+    if own is not None:
+        return {'reason': own}
     projected = [*active, (mine['kind'], mine['tree'], _base(mine))]
     for row in ranked:
         if row['ticket'] == mine['ticket']:
@@ -118,12 +135,13 @@ def admits(mine, waiting, active, state, now, *, cpu_budget=DEFAULT_CPU, ram_bud
         if not fits_with_budget(row['kind'], row['tree'], active, state, priority=_base(row),
                                 starving=starving(row), **budget):
             continue
+        ahead = {'reason': 'queued-behind', 'ticket': row['ticket'], 'kind': row['kind']}
         if row['kind'] == mine['kind']:
-            return False
+            return ahead
         if not fits_with_budget(row['kind'], row['tree'], projected, state, priority=_base(row),
                                 starving=starving(row), **budget):
-            return False
-    return True
+            return ahead
+    return None
 
 
 def _base(row):
@@ -140,7 +158,12 @@ def _kind_cost(kind, heavy_slots):
     return units, memory, resource, workers
 
 
-def fits_with_budget(
+def fits_with_budget(kind, tree, active, state, **budget):
+    """Return True iff `kind` fits alongside `active` jobs under the given host budget (see `refusal`)."""
+    return refusal(kind, tree, active, state, **budget) is None
+
+
+def refusal(
     kind,
     tree,
     active,
@@ -155,13 +178,16 @@ def fits_with_budget(
     p0_waiting=False,
     starving=False,
 ):
-    """Return True iff `kind` fits alongside `active` jobs under the given host budget.
+    """The rule that keeps `kind` from starting alongside `active` under the given host budget, as one of
+    `REFUSALS` (`class-busy:<resource>` for an exclusive resource), or None when it fits.
 
     `active` is a sequence of `(other_kind, other_tree)` or `(other_kind, other_tree, other_priority)`.
     """
     cpu, ram, lock, _ = _kind_cost(kind, heavy_slots)
-    if state == 'critical' or (state == 'busy' and kind not in INTERACTIVE):
-        return False
+    if state == 'critical':
+        return 'critical-pressure'
+    if state == 'busy' and kind not in INTERACTIVE:
+        return 'busy-pressure'
 
     active_heavy = 0
     active_p3_heavy = 0
@@ -172,13 +198,13 @@ def fits_with_budget(
         other_prio = entry[2] if len(entry) >= 3 and entry[2] is not None else 2
         units, memory, resource, _ = _kind_cost(other, heavy_slots)
         if kind == other == 'edit' and path == tree:
-            return False
+            return 'same-tree-edit'
         if lock == 'heavy' and resource == 'heavy':
             active_heavy += 1
             if other_prio >= 3:
                 active_p3_heavy += 1
         elif lock and resource == lock:
-            return False
+            return f'class-busy:{lock}'
         cpu += units
         ram += memory
         if other not in INTERACTIVE:
@@ -186,28 +212,73 @@ def fits_with_budget(
 
     if lock == 'heavy':
         if active_heavy >= heavy_slots:
-            return False
+            return 'heavy-slots-full'
         # P3 long diagnostics (ai-long/arena/perf) never take the last heavy slot
         # when a P0 publication job is waiting or another P3 heavy job is running.
         if heavy_slots >= 2 and priority >= 3 and active_p3_heavy >= 1:
-            return False
+            return 'long-run-running'
         # A starving waiter (#2181) is exempt: it already ranks with the waiting pushes.
         if heavy_slots >= 2 and priority >= 2 and not starving and active_heavy >= heavy_slots - 1 and p0_waiting:
-            return False
+            return 'slot-kept-for-push'
 
     max_cpu = 2 if state == 'busy' else cpu_budget
-    if cpu > max_cpu or ram > ram_budget:
-        return False
+    if cpu > max_cpu:
+        return 'cpu-budget'
+    if ram > ram_budget:
+        return 'ram-budget'
     if background <= cpu_budget - interactive_reserve:
-        return True
+        return None
     # Only a build joining an existing heavy suite can borrow the interactive reserve.
     # Never start a long suite on borrowed capacity or jump an interactive waiter.
-    return (
+    borrows = (
         state == 'normal'
         and kind == 'build'
         and not interactive_waiting
         and any(entry[0] == 'heavy' for entry in active)
     )
+    return None if borrows else 'interactive-reserve'
+
+
+# Every code `refusal` returns (`class-busy` carries its resource), plus `admission_refusal`'s own.
+REFUSALS = (
+    'critical-pressure', 'busy-pressure', 'same-tree-edit', 'class-busy', 'heavy-slots-full',
+    'long-run-running', 'slot-kept-for-push', 'cpu-budget', 'ram-budget', 'interactive-reserve',
+    'queued-behind',
+)
+
+
+def _pressure_cause(state, mem_level, load5, cores):
+    ratio, level = (CRITICAL_LOAD_RATIO, CRITICAL_MEMORY_LEVEL) if state == 'critical' else (
+        BUSY_LOAD_RATIO, BUSY_MEMORY_LEVEL)
+    cores = max(1, cores)
+    if mem_level is not None and mem_level >= level:
+        return f'memory pressure level {mem_level} (>= {level})'
+    return f'5-minute load {load5:.1f} >= {ratio * cores:.1f} ({ratio:g} x {cores} cores)'
+
+
+def explain_refusal(found, *, mem_level, load5, cores):
+    """One line, for a person, saying why a waiter waits: `found` is `admission_refusal`'s result."""
+    if found is None:
+        return 'may start now; it starts at its next poll'
+    reason = found['reason']
+    if reason == 'critical-pressure':
+        return f"host critical: {_pressure_cause('critical', mem_level, load5, cores)}; no new work starts"
+    if reason == 'busy-pressure':
+        return (f"host busy: {_pressure_cause('busy', mem_level, load5, cores)}; "
+                "only edit, focused and types checks start")
+    if reason == 'queued-behind':
+        return f"queued behind ticket {found['ticket']} ({found['kind']}), which is admitted first"
+    if reason.startswith('class-busy:'):
+        return f"the one {reason.split(':', 1)[1]} slot is in use"
+    return {
+        'same-tree-edit': 'an edit check of this worktree is already running',
+        'heavy-slots-full': 'every heavy slot is in use',
+        'long-run-running': 'another long run holds a heavy slot; long runs run one at a time',
+        'slot-kept-for-push': 'the last heavy slot is kept for a waiting push',
+        'cpu-budget': 'not enough CPU units are free',
+        'ram-budget': 'not enough memory is free',
+        'interactive-reserve': 'the free CPU units are reserved for interactive checks',
+    }[reason]
 
 
 def worker_limit_for(

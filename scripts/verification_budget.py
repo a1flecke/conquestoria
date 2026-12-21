@@ -10,7 +10,8 @@ import time
 
 from verification_policy import (
     COST,
-    admits,
+    admission_refusal,
+    explain_refusal,
     rank_waiters,
     DEFAULT_AGING_SECONDS,
     DEFAULT_STARVATION_SECONDS,
@@ -149,9 +150,21 @@ def worker_limit(db, ticket, kind, command, requested):
     )
 
 
-def pressure():
+def pressure_reading():
+    """The inputs admission classifies pressure from, and the result: the 5-minute load, not the 1-minute one."""
     level = mac_value(b'kern.memorystatus_vm_pressure_level')
-    return pressure_state(level, os.getloadavg()[1], os.cpu_count() or 1)
+    load5 = os.getloadavg()[1]
+    cores = os.cpu_count() or 1
+    return {'state': pressure_state(level, load5, cores), 'mem_level': level, 'load5': load5, 'cores': cores}
+
+
+def pressure():
+    return pressure_reading()['state']
+
+
+def explain(found, reading):
+    """`explain_refusal` with a `pressure_reading`'s numbers."""
+    return explain_refusal(found, mem_level=reading['mem_level'], load5=reading['load5'], cores=reading['cores'])
 
 
 def fits(kind, tree, active, state, *, interactive_waiting=True):
@@ -300,6 +313,11 @@ def _find_stale_snapshots(rows, now):
 
 
 def admit(db, ticket, state, *, skip_tickets=()):
+    return admission(db, ticket, state, skip_tickets=skip_tickets) is None
+
+
+def admission(db, ticket, state, *, skip_tickets=()):
+    """Start `ticket` and return None, or return why it may not start yet (`admission_refusal`, #2196)."""
     now = time.time()
     cpu_budget, ram_budget, heavy_slots, reserve = current_budget()
     snapshot = db.execute('SELECT * FROM jobs ORDER BY ticket').fetchall()
@@ -321,7 +339,7 @@ def admit(db, ticket, state, *, skip_tickets=()):
                 waiting.append(row)
         mine = next((row for row in waiting if row['ticket'] == ticket), None)
         if mine is None:
-            return False
+            return {'reason': 'not-queued'}
         slot = held.get(mine['suite']) if mine['suite'] else None
         if slot is not None and slot['kind'] == mine['kind'] and state != 'critical':
             # #2163: the next phase of a suite takes the slot its last phase left held,
@@ -329,21 +347,45 @@ def admit(db, ticket, state, *, skip_tickets=()):
             # take turns until every suite's second admission expired.
             db.execute('DELETE FROM jobs WHERE ticket=?', (slot['ticket'],))
             db.execute('UPDATE jobs SET started=? WHERE ticket=?', (time.time(), ticket))
-            return True
+            return None
         # #2166: waiters are ranked by (effective_priority, ticket); the decision is the
         # pure policy's, so the load simulation in the tests exercises this exact rule.
-        def as_record(row):
-            return {'ticket': row['ticket'], 'kind': row['kind'], 'tree': row['tree'],
-                    'priority': _row_field(row, 'priority', 2), 'queued': row['queued']}
-        if not admits(
-            as_record(mine), [as_record(row) for row in waiting], active, state, now,
+        found = admission_refusal(
+            _record(mine), [_record(row) for row in waiting], active, state, now,
             cpu_budget=cpu_budget, ram_budget=ram_budget, heavy_slots=heavy_slots,
             interactive_reserve=reserve, skip_tickets=skipped, window=aging_seconds(),
             starvation=starvation_seconds(),
-        ):
-            return False
+        )
+        if found is not None:
+            return found
         db.execute('UPDATE jobs SET started=? WHERE ticket=?', (time.time(), ticket))
-        return True
+        return None
+
+
+def _record(row):
+    return {'ticket': row['ticket'], 'kind': row['kind'], 'tree': row['tree'],
+            'priority': _row_field(row, 'priority', 2), 'queued': row['queued']}
+
+
+def waiting_reasons(rows, state, now):
+    """Each waiting ticket's refusal, by the same rule `admission` applies (read-only; #2196). A phase whose
+    suite holds a slot of its kind takes it ahead of the queue, so it has none."""
+    cpu_budget, ram_budget, heavy_slots, reserve = current_budget()
+    active = [(row['kind'], row['tree'], _row_field(row, 'priority', 2)) for row in rows if row['started']]
+    waiting = [row for row in rows if not row['started']]
+    held = {row['suite']: row['kind'] for row in rows if _row_field(row, 'held', 0) and row['suite']}
+    records = [_record(row) for row in waiting]
+    reasons = {}
+    for row in waiting:
+        if row['suite'] and held.get(row['suite']) == row['kind'] and state != 'critical':
+            reasons[row['ticket']] = None
+            continue
+        reasons[row['ticket']] = admission_refusal(
+            _record(row), records, active, state, now,
+            cpu_budget=cpu_budget, ram_budget=ram_budget, heavy_slots=heavy_slots,
+            interactive_reserve=reserve, window=aging_seconds(), starvation=starvation_seconds(),
+        )
+    return reasons
 
 
 def record(db, ticket, owned):
@@ -447,7 +489,8 @@ def describe_waiters(jobs, now):
 
 
 def report(include_history=False):
-    result = {'pressure': pressure(), 'load': os.getloadavg(), 'jobs': []}
+    reading = pressure_reading()
+    result = {'pressure': reading['state'], 'load': os.getloadavg(), 'reading': reading, 'jobs': []}
     if include_history:
         result['history'] = []
         result['passes'] = []
@@ -461,7 +504,9 @@ def report(include_history=False):
                     "SELECT 1 FROM sqlite_master WHERE type='table' AND name='history'").fetchone():
                 result['history'] = [dict(r) for r in db.execute(
                     'SELECT * FROM history ORDER BY finished DESC LIMIT 512')]
-            for row in db.execute('SELECT * FROM jobs ORDER BY ticket'):
+            rows = db.execute('SELECT * FROM jobs ORDER BY ticket').fetchall()
+            reasons = waiting_reasons(rows, reading['state'], time.time())
+            for row in rows:
                 status = owner_state(row)
                 if status == 'live':
                     status = 'running' if row['started'] else 'waiting'
@@ -474,6 +519,8 @@ def report(include_history=False):
                     agent=_row_field(row, 'agent'),
                     queued=row['queued'],
                     tracked=list(json.loads(row['owned']))))
+                if status == 'waiting':
+                    result['jobs'][-1]['why'] = explain(reasons.get(row['ticket']), reading)
     describe_waiters(result['jobs'], time.time())
     result['suspected_orphans'] = []
     try:

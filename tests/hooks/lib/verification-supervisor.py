@@ -8,6 +8,8 @@ import sys
 import tempfile
 import time
 from unittest.mock import patch
+import contextlib
+import io
 
 scripts = Path(__file__).resolve().parents[3] / 'scripts'
 sys.path.insert(0, str(scripts))
@@ -339,6 +341,7 @@ if sys.argv[2] == 'kill':
 # run-test-suite.sh can tell "never admitted" from a test that exited 75.
 import importlib.util
 from types import SimpleNamespace
+NORMAL_READING = {'state': 'normal', 'mem_level': 1, 'load5': 1.0, 'cores': 10}
 spec = importlib.util.spec_from_file_location('supervisor_under_test', scripts / 'verification-supervisor.py')
 supervisor = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(supervisor)
@@ -354,7 +357,7 @@ with tempfile.TemporaryDirectory() as tmp:
     with patch.dict(os.environ, {'HVL_WAIT_LOG_FILE': str(waits)}), \
             patch.object(supervisor, 'watch_signals', lambda: None), \
             patch.object(supervisor, 'connect', lambda: connect(Path(tmp))), \
-            patch.object(supervisor, 'pressure', lambda: 'normal'), \
+            patch.object(supervisor, 'pressure_reading', lambda: NORMAL_READING), \
             patch.object(supervisor, 'time', fake_time), \
             patch.object(supervisor, 'worker_limit', lambda *_a: 1):
         assert supervisor.supervise(os.getppid(), 'build', ['true']) == 0
@@ -370,19 +373,24 @@ with tempfile.TemporaryDirectory() as tmp:
     assert supervisor.wait_limit_seconds('edit', {}) == 180.0
     assert supervisor.wait_limit_seconds('heavy', {'VERIFICATION_ADMISSION_TIMEOUT_SECONDS': '45'}) == 45.0
     assert supervisor.wait_limit_seconds('heavy', {'VERIFICATION_WAIT_DEADLINE_EPOCH': str(int(time.time()) + 60)}) <= 60.0
-    clock = iter([0.0, 46.0])
+    clock = iter([0.0, 12.0, 46.0])
     fake_time = SimpleNamespace(monotonic=lambda: next(clock), sleep=lambda _s: None, time=time.time)
     saved = {sig: signal.getsignal(sig) for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
     try:
         with patch.object(supervisor, 'connect', lambda: connect(Path(tmp))), \
-                patch.object(supervisor, 'admit', lambda *_a: False), \
-                patch.object(supervisor, 'pressure', lambda: 'normal'), \
+                patch.object(supervisor, 'admission', lambda *_a, **_k: {'reason': 'heavy-slots-full'}), \
+                patch.object(supervisor, 'pressure_reading', lambda: NORMAL_READING), \
                 patch.object(supervisor, 'time', fake_time), \
                 patch.dict(os.environ, {'VERIFICATION_ADMISSION_REFUSED_FILE': str(refused),
                                         'VERIFICATION_ADMISSION_TIMEOUT_SECONDS': '45',
                                         'VERIFICATION_CALLER': 'pre-push',
                                         'VERIFICATION_PRIORITY': '0'}):
-            assert supervisor.supervise(os.getppid(), 'heavy', ['true']) == 75
+            waited_said = io.StringIO()
+            with contextlib.redirect_stderr(waited_said):
+                assert supervisor.supervise(os.getppid(), 'heavy', ['true']) == 75
+        # #2196: a refused waiter says why before its admission expires.
+        assert 'verification: heavy waiting 0m12s for admission: every heavy slot is in use' in \
+            waited_said.getvalue(), waited_said.getvalue()
         assert refused.read_text() == 'admission-expired\n'
         with connect(Path(tmp)) as queue:
             assert queue.execute('SELECT count(*) FROM jobs').fetchone()[0] == 0
@@ -536,6 +544,7 @@ import random
 import verification_policy as policy
 
 rng = random.Random(2166)
+refusals_seen = set()
 all_kinds = tuple(policy.COST.keys())
 trees = ('/wt/a', '/wt/b', '/wt/c', '/wt/d')
 for _ in range(10_000):
@@ -557,6 +566,17 @@ for _ in range(10_000):
         cpu_budget=cpu_b, ram_budget=ram_b, heavy_slots=heavy_slots,
         interactive_reserve=reserve, priority=prio, p0_waiting=p0_wait,
     )
+    # #2196: the refusal a waiter reports is the rule that refused it, and is one of the named codes.
+    why = policy.refusal(
+        kind, tree, active, state,
+        interactive_waiting=i_wait,
+        cpu_budget=cpu_b, ram_budget=ram_b, heavy_slots=heavy_slots,
+        interactive_reserve=reserve, priority=prio, p0_waiting=p0_wait,
+    )
+    assert ok == (why is None), (ok, why)
+    if why is not None:
+        assert why.split(':', 1)[0] in policy.REFUSALS, why
+        refusals_seen.add(why.split(':', 1)[0])
     if ok:
         assert state != 'critical'
         if state == 'busy':
@@ -580,6 +600,58 @@ for _ in range(10_000):
             assert all(k != 'browser' for k, _, _ in active)
         if kind == 'edit':
             assert all(not (k == 'edit' and t == tree) for k, t, _ in active)
+
+# #2196: every way fits_with_budget refuses has a name, and the fuzz reaches each one.
+assert refusals_seen == set(policy.REFUSALS) - {'queued-behind'}, sorted(set(policy.REFUSALS) - refusals_seen)
+
+# #2196, the incident: every slot free, 5-minute load 26.0 on 10 cores. The waiter must say the host is busy and
+# by how much, not leave a reader to guess at a deadlock from "0/2 slots in use".
+incident_state = policy.pressure_state(1, 26.0, 10)
+assert incident_state == 'busy'
+heavy_waiter = {'ticket': 7, 'kind': 'heavy', 'tree': '/wt/a', 'priority': 2, 'queued': 0.0}
+found = policy.admission_refusal(heavy_waiter, [heavy_waiter], [], incident_state, 60.0)
+assert found == {'reason': 'busy-pressure'}, found
+said = policy.explain_refusal(found, mem_level=1, load5=26.0, cores=10)
+assert said == 'host busy: 5-minute load 26.0 >= 25.0 (2.5 x 10 cores); only edit, focused and types checks start', said
+assert 'memory pressure level 2' in policy.explain_refusal(found, mem_level=2, load5=1.0, cores=10)
+assert 'no new work starts' in policy.explain_refusal({'reason': 'critical-pressure'}, mem_level=1, load5=41.0, cores=10)
+# The same waiter on a quiet host starts; an earlier waiter of its kind holds it and is named.
+assert policy.admission_refusal(heavy_waiter, [heavy_waiter], [], 'normal', 60.0) is None
+earlier = {'ticket': 3, 'kind': 'heavy', 'tree': '/wt/b', 'priority': 2, 'queued': 0.0}
+found = policy.admission_refusal(heavy_waiter, [earlier, heavy_waiter], [], 'normal', 60.0)
+assert found == {'reason': 'queued-behind', 'ticket': 3, 'kind': 'heavy'}, found
+assert policy.explain_refusal(found, mem_level=1, load5=1.0, cores=10) == \
+    'queued behind ticket 3 (heavy), which is admitted first'
+assert policy.explain_refusal({'reason': 'class-busy:build'}, mem_level=1, load5=1.0, cores=10) == 'the one build slot is in use'
+for code in set(policy.REFUSALS) - {'class-busy', 'queued-behind'}:
+    assert policy.explain_refusal({'reason': code}, mem_level=1, load5=1.0, cores=10)
+
+# Status computes each waiter's reason by the rule admission applies; a suite phase taking its held slot has none.
+status_rows = [
+    {'ticket': 1, 'kind': 'heavy', 'tree': '/wt/a', 'priority': 2, 'queued': 0.0, 'started': 1.0, 'suite': None, 'held': 0},
+    {'ticket': 2, 'kind': 'heavy', 'tree': '/wt/b', 'priority': 2, 'queued': 5.0, 'started': None, 'suite': None, 'held': 0},
+    {'ticket': 3, 'kind': 'heavy', 'tree': '/wt/c', 'priority': 2, 'queued': 6.0, 'started': 2.0, 'suite': 's', 'held': 1},
+    {'ticket': 4, 'kind': 'heavy', 'tree': '/wt/c', 'priority': 2, 'queued': 7.0, 'started': None, 'suite': 's', 'held': 0},
+]
+with patch.object(budget, 'current_budget', return_value=(8, 22937, 2, 2)):
+    reasons = budget.waiting_reasons(status_rows, 'normal', 60.0)
+assert reasons == {2: {'reason': 'heavy-slots-full'}, 4: None}, reasons
+with patch.object(budget, 'current_budget', return_value=(8, 22937, 2, 2)):
+    assert budget.waiting_reasons(status_rows, 'busy', 60.0)[2] == {'reason': 'busy-pressure'}
+
+# The waiting client reports after a short notice, again when the reason changes, and on a heartbeat; not every poll.
+reporter = supervisor.WaitReporter('heavy', notice=10, heartbeat=300)
+busy = {'reason': 'busy-pressure'}
+assert reporter.observe(busy, 'host busy', 3) is None
+assert reporter.observe(busy, 'host busy', 10) == 'verification: heavy waiting 0m10s for admission: host busy'
+assert reporter.observe(busy, 'host busy (load moved)', 200) is None
+assert reporter.observe({'reason': 'queued-behind', 'ticket': 3}, 'queued behind ticket 3', 250).endswith(
+    'queued behind ticket 3')
+assert reporter.observe({'reason': 'queued-behind', 'ticket': 4}, 'queued behind ticket 4', 260).endswith(
+    'queued behind ticket 4')
+assert reporter.observe({'reason': 'queued-behind', 'ticket': 4}, 'queued behind ticket 4', 500) is None
+assert reporter.observe({'reason': 'queued-behind', 'ticket': 4}, 'still', 560) == \
+    'verification: heavy waiting 9m20s for admission: still'
 
 # #2181: status gives each waiter its place in the admission order and when it stops being overtaken.
 status_jobs = [
@@ -666,7 +738,7 @@ for seed in (2181, 2182, 2183):
 with tempfile.TemporaryDirectory() as tmp:
     wdir = Path(tmp) / 'watchdog'
     with patch.object(supervisor, 'connect', lambda: connect(wdir)), \
-            patch.object(supervisor, 'pressure', lambda: 'normal'), \
+            patch.object(supervisor, 'pressure_reading', lambda: NORMAL_READING), \
             patch.dict(os.environ, {'VERIFICATION_RUNAWAY_SECONDS': '0.4'}):
         rc = supervisor.supervise(os.getppid(), 'focused', ['sleep', '10'])
         assert rc == 124, f'expected runaway 124, got {rc}'
@@ -675,7 +747,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert tuple(row) == ('runaway_timeout', 124)
 
     with patch.object(supervisor, 'connect', lambda: connect(wdir)), \
-            patch.object(supervisor, 'pressure', lambda: 'normal'), \
+            patch.object(supervisor, 'pressure_reading', lambda: NORMAL_READING), \
             patch.object(supervisor, 'tree_cpu_seconds', lambda live: {p: 0.0 for p in live}), \
             patch.dict(os.environ, {'VERIFICATION_STALL_GRACE_SECONDS': '0.35',
                                     'VERIFICATION_STALL_BOOT_GRACE_SECONDS': '0.05'}):
