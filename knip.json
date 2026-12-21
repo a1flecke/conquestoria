@@ -52,5 +52,9 @@
   ],
   "ignoreUnresolved": [
     "@/renderer/sprites"
-  ]
+  ],
+  "ignoreExportsUsedInFile": {
+    "interface": true,
+    "type": true
+  }
 }

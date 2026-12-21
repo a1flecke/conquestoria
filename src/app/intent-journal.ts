@@ -8,9 +8,9 @@
 import type { HexCoord } from '@/core/types/hex';
 import type { GameState } from '@/core/types';
 
-export const DEFAULT_INTENT_JOURNAL_ROUNDS = 5;
+const DEFAULT_INTENT_JOURNAL_ROUNDS = 5;
 
-export type RecordedIntentPayload =
+type RecordedIntentPayload =
   | {
       readonly kind: 'unit-move';
       readonly unitId: string;
