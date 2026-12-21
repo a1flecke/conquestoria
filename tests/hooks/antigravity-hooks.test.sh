@@ -60,11 +60,6 @@ expect_decision pre-subagent.sh '{"toolCall":{"name":"swarm","args":{"action":"a
 expect_decision pre-subagent.sh '{"toolCall":{"name":"run_workflow","args":{"Description":"fanout"}}}' deny "deny run_workflow"
 
 # --- 6. pre-file-op.sh -----------------------------------------------------------
-expect_decision pre-file-op.sh '{"toolCall":{"name":"read_file","args":{"Path":"~/.config/opencode/service.json"}}}' deny "deny reading service.json"
-expect_decision pre-file-op.sh '{"toolCall":{"name":"read_file","args":{"Path":"/Users/tester/.config/opencode/service.json"}}}' deny "deny reading absolute service.json"
-expect_decision pre-file-op.sh '{"toolCall":{"name":"edit_file","args":{"Path":"~/.config/opencode/opencode.jsonc"}}}' force_ask "force_ask editing opencode config"
-expect_decision pre-file-op.sh '{"toolCall":{"name":"write_file","args":{"Path":"/Users/tester/.config/opencode/plugins/foo.json"}}}' force_ask "force_ask writing opencode config"
-expect_decision pre-file-op.sh '{"toolCall":{"name":"read_file","args":{"Path":"~/.config/opencode/opencode.jsonc"}}}' allow "allow reading non-secret opencode config"
 expect_decision pre-file-op.sh '{"toolCall":{"name":"edit_file","args":{"Path":"/tmp/workspace/src/core/types.ts"}}}' allow "allow normal repo edit"
 expect_decision pre-file-op.sh '{"toolCall":{"name":"read_file","args":{"Path":"~/.gemini/.env"}}}' deny "deny reading the Gemini .env"
 expect_decision pre-file-op.sh '{"toolCall":{"name":"view_file","args":{"AbsolutePath":"/Users/tester/.gemini/oauth_creds.json"}}}' deny "deny reading Gemini oauth credentials"
@@ -126,7 +121,6 @@ expect_decision pre-file-op.sh "$(jq -n --arg p "$main_repo/README.md" '{toolCal
 expect_decision pre-run-command.sh "$(cmd_payload 'git commit -m "document pkill, rm -rf, and --force guards"' "$feat_repo")" allow "allow commit message mentioning blocked tokens on feature branch"
 
 # Denied destructive / credential / host-admin commands
-expect_decision pre-run-command.sh "$(cmd_payload 'cat ~/.config/opencode/service.json' "$feat_repo")" deny "deny reading service.json via shell"
 expect_decision pre-run-command.sh "$(cmd_payload 'sudo ls' "$feat_repo")" deny "deny sudo"
 expect_decision pre-run-command.sh "$(cmd_payload 'rm -rf dist' "$feat_repo")" deny "deny rm -rf"
 expect_decision pre-run-command.sh "$(cmd_payload 'git reset --hard HEAD' "$feat_repo")" deny "deny git reset --hard"

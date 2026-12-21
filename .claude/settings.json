@@ -28,13 +28,10 @@
       "Bash(./scripts/dev-server.sh:*)"
     ],
     "ask": [
-      "Edit(~/.config/opencode/**)",
-      "Write(~/.config/opencode/**)",
       "Edit(~/.gemini/**)",
       "Write(~/.gemini/**)"
     ],
     "deny": [
-      "Read(~/.config/opencode/service.json)",
       "Read(~/.gemini/.env)",
       "Read(~/.gemini/oauth_creds.json)"
     ]

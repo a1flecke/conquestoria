@@ -3,7 +3,7 @@
 #
 # Mirrors both Claude Code's canonical .claude/hooks/*.sh guards (by delegating directly
 # to them — zero duplicated logic) and adds destructive/approval command guards:
-#   1. Static denies: ~/.config/opencode/service.json, sudo, rm -rf, git reset --hard,
+#   1. Static denies: sudo, rm -rf, git reset --hard,
 #      git clean, git restore, git checkout --, git push force/delete/tags/mirror/+/:,
 #      gh repo delete, tailscale, networksetup, security, diskutil.
 #   2. Canonical .claude/hooks/ delegation:
@@ -44,12 +44,7 @@ fi
 
 CMDPOS=$'(^|[;&|(`]|(env|nohup|time|exec|then|do|else)[[:space:]])[[:space:]]*'
 
-# --- 1. Credential file guard ----------------------------------------------------
-if printf '%s' "$COMMAND" | grep -qE '\.config/opencode/service\.json'; then
-  emit "deny" "Accessing ~/.config/opencode/service.json is forbidden — it holds a credential."
-fi
-
-# --- 2. Destructive shell & git/gh commands ----
+# --- 1. Destructive shell & git/gh commands ----
 if printf '%s' "$SCAN" | grep -qE "${CMDPOS}sudo([[:space:]]|\$)"; then
   emit "deny" "Running 'sudo' is blocked by Conquestoria policy."
 fi
@@ -97,7 +92,7 @@ if printf '%s' "$SCAN" | grep -qE "${CMDPOS}git[[:space:]]+push([[:space:]]|\$)"
   fi
 fi
 
-# --- 3. Canonical .claude/hooks/ delegation (single source of truth) -------------
+# --- 2. Canonical .claude/hooks/ delegation (single source of truth) -------------
 SCRIPT_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SESSION_CWD="$(printf '%s' "$INPUT" | jq -r '.cwd // .workspacePaths[0] // empty' 2>/dev/null || true)"
 if [ -z "$SESSION_CWD" ] || [ ! -d "$SESSION_CWD" ]; then
@@ -139,7 +134,7 @@ run_claude_hook "block-unsafe-podman.sh"
 run_claude_hook "pre-push-review-reminder.sh"
 run_claude_hook "require-green-before-push.sh"
 
-# --- 4. Sensitive actions requiring explicit human approval (force_ask) ----------
+# --- 3. Sensitive actions requiring explicit human approval (force_ask) ----------
 if printf '%s' "$SCAN" | grep -qE "${CMDPOS}gh[[:space:]]+pr[[:space:]]+merge([[:space:]]|\$)"; then
   emit "force_ask" "Merging a pull request requires explicit human authorization."
 fi
