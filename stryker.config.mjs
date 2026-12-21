@@ -1,4 +1,4 @@
-/** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
+// #1987: StrykerJS mutation testing pilot configuration (explicit/weekly run only).
 export default {
   packageManager: 'yarn',
   plugins: ['@stryker-mutator/vitest-runner'],
