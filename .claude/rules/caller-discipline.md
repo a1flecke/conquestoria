@@ -9,6 +9,22 @@ A rule that says "the caller must remember X" is a **bug report against the API*
 or is waiting for its next caller. Inventory: [`docs/caller-discipline-inventory.md`](../../docs/caller-discipline-inventory.md);
 the evidence behind this file: `docs/rules-rationale/caller-discipline.md`.
 
+## One enforcement mechanism per rule kind (#1981)
+
+When adding a structural guard, use the single canonical mechanism for that rule kind rather than adding another
+`readFileSync(...src...)` regex probe to `tests/app/architecture-boundaries.test.ts`:
+
+| Rule kind | Canonical mechanism | Location |
+|---|---|---|
+| **Import direction / cycle / only-imported-by** | `dependency-cruiser` + `MODULE_RULES` | `architecture/module-rules.mjs` (`./scripts/dev.sh architecture`) |
+| **Named import seam** ("A takes only binding X from B") | Declarative `ARCHITECTURE_RULES` (`import-seam`) | `tests/app/architecture/rules.ts` |
+| **Call / AST / syntax shape** | Type-aware ESLint source lint | `scripts/lint/*.mjs` (`./scripts/dev.sh lint-src`, fixtures in `tests/hooks/source-lint-rules.mjs`) |
+| **Data, catalog, or barrel completeness** | Vitest | `tests/app/architecture-boundaries.test.ts` (and mirrored catalog tests) |
+| **Cross-file workflow / verification gates** | Verification impact map | `scripts/data/verification-impact.json` (`./scripts/dev.sh verify-impact`) |
+
+`scripts/check-src-rule-violations.sh` is a thin CLI wrapper delegating directly to `yarn lint:src`; do not add bash
+grep rules there.
+
 ## Decision procedure for a new contract
 
 Before writing "callers must…" anywhere, build the strongest row that fits:
