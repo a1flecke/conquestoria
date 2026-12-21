@@ -7,10 +7,12 @@ import { advanceJourney, planJourneyPath } from '@/systems/unit-journey';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-system';
 import type { CorpusActionFamily } from './corpus-action-families';
 
-// Sample a ready and a spent unit per seat. Each probe starts with its own frozen standing order.
+// Walk the seat's roster. The runner independently checks coverage against the unit table.
 function walkers(state: GameState, actor: string): Unit[] {
-  const units = Object.values(state.units).filter(u => u.owner === actor && !u.transportId && !u.airBase);
-  return [true, false].flatMap(ready => units.filter(u => (u.movementPointsLeft > 0 && !u.hasActed) === ready).slice(0, 1));
+  return (state.civilizations[actor]?.units ?? []).flatMap(id => {
+    const unit = state.units[id];
+    return unit && !unit.transportId && !unit.airBase ? [unit] : [];
+  });
 }
 
 function armed(state: GameState, unit: Unit, automation: Unit['automation']): GameState {
@@ -23,6 +25,7 @@ export const autoExplore: CorpusActionFamily = {
     const input = armed(state, unit, { mode: 'auto-explore', startedTurn: state.turn, lastTargets: [] });
     const order = chooseAutoExploreMove(input, unit.id);
     return {
+      walkerId: unit.id,
       label: actor + ' explores with ' + unit.id,
       offered: order !== null,
       execute: () => {
@@ -51,6 +54,7 @@ export const journeys: CorpusActionFamily = {
       const input = armed(state, unit, { mode: 'journey', destination });
       const preview = resolveUnitMoveIntent(input, unit.id, destination, { actor: 'automation', civId: actor });
       return [{
+        walkerId: unit.id,
         label: actor + ' sends ' + unit.id + ' to ' + hexKey(destination),
         offered: !!path && preview.ok,
         execute: () => {

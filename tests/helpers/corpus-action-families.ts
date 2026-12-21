@@ -48,6 +48,8 @@ import { autoExplore, journeys } from './corpus-automation';
 
 /** One action against the frozen snapshot: what the preview says, and what the executor did. */
 export interface CorpusProbe {
+  /** Ordering unit for families that must exercise every independent walker. */
+  walkerId?: string;
   /** Optional per-action coverage for families with multiple transitions. */
   action?: string;
   /** Actor, family and action, so a failure can be reproduced. */
@@ -394,7 +396,14 @@ export function runCorpusActionFamilies(
     const counts = tally.get(family.family) ?? { offered: 0, withheld: 0 };
     tally.set(family.family, counts);
     for (const actorId of majorIds(state)) {
-      for (const probe of family.probes(state, actorId)) {
+      const probes = family.probes(state, actorId);
+      if (family === autoExplore || family === journeys) {
+        const covered = new Set(probes.map(probe => probe.walkerId));
+        for (const unit of ownUnits(state, actorId)) {
+          if (!covered.has(unit.id)) failures.push(`${context}: ${family.family}: ${actorId} skipped ${unit.id}`);
+        }
+      }
+      for (const probe of probes) {
         if (probe.offered) counts.offered += 1; else counts.withheld += 1;
         if (probe.action) {
           const key = family.family + ': ' + probe.action;
