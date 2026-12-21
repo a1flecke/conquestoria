@@ -227,6 +227,25 @@ describe('MapInteractionController', () => {
   });
 
   describe('handleHexTap', () => {
+    it.each(['paradrop', 'air-assault'] as const)('discards a pending %s after a seat change', kind => {
+      const state = makeFixture();
+      const city = placeCity(state, 'base', 'player', { q: 0, r: 0 });
+      city.buildings.push(kind === 'paradrop' ? 'airfield' : 'helicopter_base');
+      placePlayerUnit(state, 'passenger', { type: kind === 'paradrop' ? 'paratrooper' : 'infantry' });
+      if (kind === 'air-assault') placePlayerUnit(state, 'heli', { type: 'attack_helicopter', airBase: { kind: 'city', cityId: city.id } });
+      const target = { q: 1, r: 0 };
+      makeVisible(state, target);
+      fixtureValue(state.map.tiles['1,0']).terrain = 'grassland';
+      const { deps, session, selection } = baseDeps(state);
+      selection.setPendingIntent({ kind, unitId: 'passenger' });
+      const next = { ...state, currentPlayer: 'ai-1' };
+      session.commit(next);
+      createMapInteractionController(deps).handleHexTap(target);
+      expect(session.getState() === next).toBe(true);
+      expect(selection.getPendingIntent().kind).toBe('none');
+      expect(deps.showNotification).not.toHaveBeenCalled();
+    });
+
     it('dispatches deselect on an empty visible hex with nothing selected', () => {
       const state = makeFixture();
       document.body.innerHTML = '<div id="info-panel"></div>';

@@ -5,6 +5,7 @@ import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { runFuzzSession } from '../helpers/state-machine-fuzzer';
 import { assertGameStateInvariants } from '../helpers/game-state-invariants';
 import { checkCorpusProperties } from '../helpers/corpus-properties';
+import { airAssault, airborneVariant, paradrop } from '../helpers/corpus-airborne';
 import { commands, donations, commandVariants, contestVariant } from '../helpers/corpus-commands';
 import { governors, governorVariant } from '../helpers/corpus-governors';
 import { tradeAssignment, routeControls, tradeVariant, routeVariants } from '../helpers/corpus-trade';
@@ -38,7 +39,7 @@ afterAll(() => {
   expect(corpusVacuityProblems(familyTally)).toEqual([]);
   for (const key of [
     'Grand Contest donation', ...['rally', 'last-stand', 'seize', 'breach'].map(a => 'Great General abilities: ' + a),
-    ...cityFamilies, 'Pillage', 'Expedition outpost',
+    ...cityFamilies, 'Pillage', 'Expedition outpost', 'Paradrop', 'Air assault',
     ...['assign', 'move', 'remove'].map(a => 'Governor assignment: ' + a),
     ...['pause', 'resume', 'cancel-and-return'].map(a => 'Trade route owner controls: ' + a),
   ]) {
@@ -57,7 +58,7 @@ describe('corpus action-family coverage (#1985)', () => {
   it('classifies every action family of docs/action-contract-inventory.md', () => {
     expect(corpusFamilyCoverageProblems(readInventoryFamilies())).toEqual([]);
     for (const family of ['Rest order', 'Tribute demand', 'War declaration / peace / settlement',
-      'Grand Contest donation', 'Great General abilities',
+      'Grand Contest donation', 'Great General abilities', 'Paradrop', 'Air assault',
       'Espionage missions', 'Go public about a traced incident', 'Pillage', 'Expedition outpost', ...cityFamilies]) {
       expect(CORPUS_FAMILY_COVERAGE[family], family).toEqual({ registered: true });
     }
@@ -104,6 +105,12 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       checkCorpusProperties(state, 1986 + round);
       checkSeatPrivacy(state, context);
       if (round === 80 || round === 160) {
+        for (const [building, family] of [['airfield', paradrop], ['helicopter_base', airAssault]] as const) {
+          const airborne = airborneVariant(state, building);
+          const label = context + ' (' + building + ')';
+          assertGameStateInvariants(airborne, label);
+          expect(runCorpusActionFamilies(airborne, label, familyTally, [family])).toEqual([]);
+        }
         const contest = contestVariant(state);
         assertGameStateInvariants(contest, context + ' (contest)');
         expect(runCorpusActionFamilies(contest, context + ' (contest)', familyTally, [donations])).toEqual([]);

@@ -53,8 +53,7 @@ export function getParadropLaunchState(state: GameState, unitId: string): Paradr
   const capability = unit && UNIT_DEFINITIONS[unit.type].paradrop;
   if (!unit || !capability) return { ok: false, reason: 'not-airborne-unit' };
   if (unit.hasActed || unit.movementPointsLeft <= 0) return { ok: false, reason: 'already-acted' };
-  const launchCity = Object.values(state.cities).find(city =>
-    city.owner === unit.owner && hexKey(city.position) === hexKey(unit.position));
+  const launchCity = findLaunchCity(state, unit);
   const baseKind = launchCity && getAirBaseKind(state, { kind: 'city', cityId: launchCity.id });
   if (!launchCity || !baseKind || !capability.baseKinds.includes(baseKind as never)) {
     return { ok: false, reason: 'no-launch-base' };
@@ -83,7 +82,7 @@ function isLegalAirborneLandingTile(
   deniedOwnerIds: ReadonlySet<string>,
 ): boolean {
   const visibility = state.civilizations[unit.owner]?.visibility;
-  if (visibility && !isVisible(visibility, coord)) return false;
+  if (!visibility || !isVisible(visibility, coord)) return false;
   const key = hexKey(coord);
   const tile = state.map.tiles[key];
   if (!tile || getMovementCostForUnit(tile.terrain, 'land', UNIT_DEFINITIONS[unit.type].terrainCostOverrides) === Infinity) return false;
@@ -117,7 +116,7 @@ export function canParadrop(state: GameState, unitId: string, destination: HexCo
   const visibility = state.civilizations[unit.owner]?.visibility;
 
   if (mapDistance(state.map, unit.position, destination) > capability.range) return { ok: false, reason: 'out-of-range' };
-  if (visibility && !isVisible(visibility, destination)) return { ok: false, reason: 'unexplored' };
+  if (!visibility || !isVisible(visibility, destination)) return { ok: false, reason: 'unexplored' };
   const tile = state.map.tiles[hexKey(destination)];
   if (!tile || getMovementCostForUnit(tile.terrain, 'land', UNIT_DEFINITIONS[unit.type].terrainCostOverrides) === Infinity) {
     return { ok: false, reason: 'impassable-terrain' };
@@ -159,13 +158,16 @@ export const AIR_ASSAULT_FAILURE_MESSAGES: Record<AirAssaultFailureReason, strin
 };
 
 function findLaunchCity(state: GameState, unit: Unit) {
+  // A passenger shares the hull's coordinates but is not standing at the base.
+  if (unit.transportId) return undefined;
   return Object.values(state.cities).find(city =>
     city.owner === unit.owner && hexKey(city.position) === hexKey(unit.position));
 }
 
 function pickAirAssaultHelicopter(state: GameState, cityId: string, baseKind: string): Unit | undefined {
   return getAirBaseRoster(state, { kind: 'city', cityId })
-    .find(candidate => !candidate.hasActed && UNIT_DEFINITIONS[candidate.type].airAssault?.baseKinds.includes(baseKind as never));
+    .find(candidate => candidate.owner === state.cities[cityId]?.owner
+      && !candidate.hasActed && UNIT_DEFINITIONS[candidate.type].airAssault?.baseKinds.includes(baseKind as never));
 }
 
 export function getAirAssaultLaunchState(state: GameState, unitId: string): { ok: true; helicopterId: string } | { ok: false; reason: AirAssaultFailureReason } {
@@ -217,7 +219,7 @@ export function canAirAssault(state: GameState, unitId: string, destination: Hex
   const visibility = state.civilizations[unit.owner]?.visibility;
 
   if (mapDistance(state.map, unit.position, destination) > range) return { ok: false, reason: 'out-of-range' };
-  if (visibility && !isVisible(visibility, destination)) return { ok: false, reason: 'unexplored' };
+  if (!visibility || !isVisible(visibility, destination)) return { ok: false, reason: 'unexplored' };
   const tile = state.map.tiles[hexKey(destination)];
   if (!tile || getMovementCostForUnit(tile.terrain, 'land', UNIT_DEFINITIONS[unit.type].terrainCostOverrides) === Infinity) {
     return { ok: false, reason: 'impassable-terrain' };
@@ -263,7 +265,7 @@ function notifyAirborneOutcome(state: GameState, droppedUnit: Unit, destination:
   if (outcome.interception) parts.push('intercepted');
   const suffix = parts.length ? ` (${parts.join(', ')})` : '';
   appendNotification(nextState, droppedUnit.owner, {
-    message: outcome.destroyed ? `${name} was destroyed ${verb}${suffix}.` : `${name} ${verb}${suffix}. It cannot act again this turn.`,
+    message: outcome.destroyed ? `${name} was destroyed during the landing${suffix}.` : `${name} ${verb}${suffix}. It cannot act again this turn.`,
     type: outcome.destroyed || outcome.flak || outcome.interception ? 'warning' : 'info',
     turn: state.turn,
     target: { kind: 'map', coord: { ...destination }, label: name },
@@ -274,7 +276,7 @@ function notifyAirborneOutcome(state: GameState, droppedUnit: Unit, destination:
     const visibility = nextState.civilizations[civId]?.visibility;
     if (!visibility || !isVisible(visibility, destination)) continue;
     appendNotification(nextState, civId, {
-      message: `An enemy ${name} has landed nearby.`,
+      message: outcome.destroyed ? `An enemy ${name} was destroyed during landing.` : `An enemy ${name} has landed nearby.`,
       type: 'warning',
       turn: state.turn,
       target: { kind: 'map', coord: { ...destination }, label: name },

@@ -36,6 +36,7 @@ import { applyDiplomaticAction, declareMajorWar, getAvailableDiplomaticActions }
 import { canLoadUnitOntoTransport, isNavalTransportUnit, loadUnitOntoTransport } from '@/systems/transport-system';
 import { isMajorCivOwner } from '@/core/owner-kind';
 import { restOrder, tributeDemand } from './corpus-orders';
+import { airAssault, paradrop } from './corpus-airborne';
 import { commands, donations } from './corpus-commands';
 import { pillage, outpost } from './corpus-tile-actions';
 import { governors } from './corpus-governors';
@@ -262,7 +263,7 @@ const transportLoad: CorpusActionFamily = {
 export const CORPUS_ACTION_FAMILIES: readonly CorpusActionFamily[] = [
   movement, cityAssault, unitAttack, productionQueue, rushBuy, unitUpgrade, governancePolicy, diplomaticActions,
   transportLoad, restOrder, tributeDemand, warResolution, missions, goPublic,
-  pillage, outpost, commands, donations,
+  pillage, outpost, commands, donations, paradrop, airAssault,
   governors, tradeAssignment, routeControls,
 ];
 
@@ -273,8 +274,8 @@ export const CORPUS_ACTION_FAMILIES: readonly CorpusActionFamily[] = [
 export const CORPUS_FAMILY_COVERAGE: Readonly<Record<string, { registered: true } | { deferred: string }>> = {
   'Ordinary movement': { registered: true },
   'Transport load / unload': { registered: true },
-  'Paradrop': { deferred: 'needs paratroopers; no corpus campaign reaches the tech by round 160' },
-  'Air assault': { deferred: 'needs air-assault units; no corpus campaign reaches the tech by round 160' },
+  'Paradrop': { registered: true },
+  'Air assault': { registered: true },
   'Unit attack': { registered: true },
   'City assault / capture / bombard / hold siege': { registered: true },
   'Pillage': { registered: true },
