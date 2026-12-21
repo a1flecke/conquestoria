@@ -997,6 +997,10 @@ describe('flip_loyalty gating and end-to-end resolution (#524 MR2a)', () => {
 
   it('never flips the target civ\'s capital, even across many resolution attempts', () => {
     const { state: baseState, capitalId } = makeFlipLoyaltyFixture();
+    const stationed = fixtureValue(baseState.espionage?.player?.spies['spy-1']);
+    stationed.targetCityId = capitalId;
+    stationed.infiltrationCityId = capitalId;
+    stationed.position = fixtureValue(baseState.cities[capitalId]).position;
     for (let turn = 1; turn <= 200; turn++) {
       const state: GameState = {
         ...baseState,
@@ -1006,13 +1010,12 @@ describe('flip_loyalty gating and end-to-end resolution (#524 MR2a)', () => {
           player: {
             ...fixtureValue(baseState.espionage!.player),
             spies: {
-              'spy-1': fixtureValue(startMissionState(fixtureValue(baseState.espionage!.player), 'spy-1', 'flip_loyalty', undefined, undefined, capitalId).spies['spy-1']),
+              'spy-1': fixtureValue(startMissionState(fixtureValue(baseState.espionage!.player), 'spy-1', 'flip_loyalty').spies['spy-1']),
             },
           },
         },
       };
       fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).currentMission!.turnsRemaining = 1;
-      fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).targetCityId = capitalId;
 
       const bus = new EventBus();
       const pendingFlips: Array<{ civId: string; victimCivId: string; cityId: string }> = [];
@@ -2171,6 +2174,33 @@ function runUntilLanded(fixture: Fixture, mission: SpyMissionType) {
 }
 
 describe('hostile operation notices (#419)', () => {
+  it('restores an infiltrated agent to its original station after remote success', () => {
+    const fixture = makeFixture('remote-restore');
+    const spy = fixtureValue(fixture.base.espionage?.[fixture.attackerId]?.spies['spy-1']);
+    const target = fixtureValue(fixture.base.cities[fixture.cityId]);
+    const station = { ...target, id: 'original-station' };
+    fixture.base.cities[station.id] = station;
+    fixtureValue(fixture.base.civilizations[fixture.targetId]).cities.push(station.id);
+    spy.infiltrationCityId = station.id;
+    const outcome = runUntilLanded(fixture, 'cyber_attack');
+    expect(outcome?.state.cities[fixture.cityId]?.productionDisabledTurns).toBe(3);
+    expect(outcome?.state.espionage?.[fixture.attackerId]?.spies['spy-1']).toMatchObject({
+      status: 'stationed', targetCityId: station.id, targetCivId: station.owner,
+    });
+  });
+
+  it('a successful remote operation does not station the agent in the attacked city', () => {
+    const fixture = makeFixture('remote-no-infiltration');
+    const spy = fixtureValue(fixture.base.espionage?.[fixture.attackerId]?.spies['spy-1']);
+    spy.status = 'idle';
+    spy.position = null;
+    const outcome = runUntilLanded(fixture, 'cyber_attack');
+    expect(outcome?.state.cities[fixture.cityId]?.productionDisabledTurns).toBe(3);
+    expect(outcome?.state.espionage?.[fixture.attackerId]?.spies['spy-1']).toMatchObject({
+      status: 'idle', targetCityId: null, targetCivId: null, currentMission: null,
+    });
+  });
+
   it('characterization: a hostile mission lands with no war and no relationship requirement', () => {
     const fixture = makeFixture('incident-no-war');
     expect(fixtureValue(fixture.base.civilizations[fixture.attackerId]).diplomacy.atWarWith).toEqual([]);

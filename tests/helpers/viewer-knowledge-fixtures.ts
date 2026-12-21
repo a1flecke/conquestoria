@@ -79,7 +79,7 @@ export function setNationalIntent(state: GameState, civId: string, current: Nati
 export function signTreatyForTest(state: GameState, civA: string, civB: string, type: TreatyType = 'trade_agreement'): void {
   const treaty = { type, civA, civB, turnsRemaining: -1 };
   state.civilizations[civA]!.diplomacy.treaties.push({ ...treaty });
-  state.civilizations[civB]!.diplomacy.treaties.push({ ...treaty });
+  state.civilizations[civB]!.diplomacy.treaties.push({ ...treaty, civA: civB, civB: civA });
 }
 
 /**

@@ -32,6 +32,15 @@ function withSpy(spy: Spy): EspionageCivState {
 const STATIONED = { status: 'stationed', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1' } as const;
 
 describe('startMission typed contract (#1222)', () => {
+  it('binds placed missions to the station, even with explicit stale target arguments', () => {
+    const state = withSpy(makeSpy('spy-1', { ...STATIONED, infiltrationCityId: STATIONED.targetCityId }));
+    for (const [civ, city] of [['ai-egypt', 'other-city'], ['other-civ', 'city-egypt-1']]) {
+      const result = startMission(state, 'spy-1', 'gather_intel', undefined, civ, city);
+      expect(result.ok).toBe(false);
+      expect(result.state).toBe(state);
+    }
+  });
+
   it('returns ok:true with the started mission for a legal command (previous semantics preserved)', () => {
     const state = withSpy(makeSpy('spy-1', STATIONED));
 

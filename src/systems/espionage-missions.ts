@@ -118,6 +118,10 @@ export function getMissionStartDenial(
   if (spy.debriefUntilTurn !== undefined) return 'spy-debriefing';
   if (missionRequiresPlacedSpy(missionType)) {
     if (spy.status !== 'stationed') return 'spy-not-stationed';
+    // Explicit arguments from stale commands cannot relocate a stationed spy.
+    const station = spy.infiltrationCityId ?? spy.targetCityId;
+    if (!station || (targetCityId ?? spy.targetCityId) !== station) return 'target-missing';
+    if (spy.targetCivId && targetCivId && targetCivId !== spy.targetCivId) return 'spy-not-stationed';
   } else if (!['idle', 'stationed'].includes(spy.status)) {
     return 'spy-unavailable';
   }
