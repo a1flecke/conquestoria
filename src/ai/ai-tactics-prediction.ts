@@ -159,42 +159,41 @@ export function applyPredictedAction(
     return predictUnitRecordAction(state, action);
   }
   if (action.kind === 'attack') return predictUnitAttack(state, context, action);
-  const next = structuredClone(state);
-  const unit = next.units[action.unitId];
-  if (!unit) return next;
+  const unit = state.units[action.unitId];
+  if (!unit) return state;
   switch (action.kind) {
     case 'air-recon': {
-      const result = resolveReconMission(next, action.unitId, action.target);
-      return result.ok ? result.state : next;
+      const result = resolveReconMission(state, action.unitId, action.target);
+      return result.ok ? result.state : state;
     }
     case 'air-intercept': {
-      const result = startIntercept(next, action.unitId);
-      return result.ok ? result.state : next;
+      const result = startIntercept(state, action.unitId);
+      return result.ok ? result.state : state;
     }
     case 'air-rebase': {
-      const result = rebaseAircraft(next, action.unitId, action.base);
-      return result.ok ? result.state : next;
+      const result = rebaseAircraft(state, action.unitId, action.base);
+      return result.ok ? result.state : state;
     }
     case 'air-strike': {
-      const result = resolveAirStrike(next, action.unitId, action.target, 'predict-unintercepted');
-      return result.ok ? result.state : next;
+      const result = resolveAirStrike(state, action.unitId, action.target, 'predict-unintercepted');
+      return result.ok ? result.state : state;
     }
     case 'bombard-city': {
-      const result = resolveUnitCityBombardment(next, {
+      const result = resolveUnitCityBombardment(state, {
         attackerUnitId: action.unitId,
         cityId: action.cityId,
         source: 'ai',
       });
-      return result.ok ? result.state : next;
+      return result.ok ? result.state : state;
     }
     case 'embarked-attack': {
-      const defender = observedDefender(next, context.actorId, action.targetUnitId);
-      if (!defender) return next;
-      const embarked = getEmbarkedAssaultTarget(next, unit.id, defender.position, { viewerId: context.actorId, requireVisibility: true });
-      if (!embarked.ok || embarked.targetType !== 'unit' || embarked.targetUnitId !== defender.id) return next;
-      const detached = detachCargoForEmbarkedAssault(next, action.unitId);
-      if (!detached.ok) return next;
-      if (!resolveUnitVsUnitAttack(detached.state, detached.attacker, defender, { viewerId: context.actorId, requireVisibility: true }).ok) return next;
+      const defender = observedDefender(state, context.actorId, action.targetUnitId);
+      if (!defender) return state;
+      const embarked = getEmbarkedAssaultTarget(state, unit.id, defender.position, { viewerId: context.actorId, requireVisibility: true });
+      if (!embarked.ok || embarked.targetType !== 'unit' || embarked.targetUnitId !== defender.id) return state;
+      const detached = detachCargoForEmbarkedAssault(state, action.unitId);
+      if (!detached.ok) return state;
+      if (!resolveUnitVsUnitAttack(detached.state, detached.attacker, defender, { viewerId: context.actorId, requireVisibility: true }).ok) return state;
       const result = forecastExpectedCombatResult(
         detached.attacker,
         defender,
@@ -206,91 +205,113 @@ export function applyPredictedAction(
       return applyCombatOutcomeToState(detached.state, result, PREDICTED_COMBAT_REWARD_SEED).state;
     }
     case 'capture-city': {
-      const city = next.cities[action.cityId];
-      if (!city) return next;
+      const city = state.cities[action.cityId];
+      if (!city) return state;
       if (unit.transportId) {
-        const detached = detachCargoForEmbarkedAssault(next, unit.id);
-        if (!detached.ok) return next;
+        const detached = detachCargoForEmbarkedAssault(state, unit.id);
+        if (!detached.ok) return state;
         return applyPredictedAction(detached.state, context, action);
       }
-      next.units[unit.id] = {
-        ...unit,
-        position: { ...city.position },
-        hasMoved: true,
-        hasActed: true,
-        movementPointsLeft: 0,
+      const movedState: GameState = {
+        ...state,
+        units: {
+          ...state.units,
+          [unit.id]: {
+            ...unit,
+            position: { ...city.position },
+            hasMoved: true,
+            hasActed: true,
+            movementPointsLeft: 0,
+          },
+        },
       };
       return resolveMajorCityCapture(
-        next,
+        movedState,
         city.id,
         context.actorId,
         'occupy',
-        next.turn,
+        movedState.turn,
       ).state;
     }
     case 'assault-camp': {
-      const camp = next.barbarianCamps[action.campId];
-      if (!camp) return next;
-      next.units[unit.id] = { ...unit, hasMoved: true, hasActed: true, movementPointsLeft: 0 };
-      return applyCampDestructionAtTarget(next, context.actorId, camp.position, next.turn).state;
+      const camp = state.barbarianCamps[action.campId];
+      if (!camp) return state;
+      const actedState: GameState = {
+        ...state,
+        units: {
+          ...state.units,
+          [unit.id]: { ...unit, hasMoved: true, hasActed: true, movementPointsLeft: 0 },
+        },
+      };
+      return applyCampDestructionAtTarget(actedState, context.actorId, camp.position, actedState.turn).state;
     }
     case 'load': {
-      const result = loadUnitOntoTransport(next, action.unitId, action.transportId);
-      return result.ok ? result.state : next;
+      const result = loadUnitOntoTransport(state, action.unitId, action.transportId);
+      return result.ok ? result.state : state;
     }
     case 'unload': {
       const result = unloadUnitFromTransport(
-        next,
+        state,
         unit.transportId ?? '',
         action.unitId,
         action.destination,
       );
-      return result.ok ? result.state : next;
+      return result.ok ? result.state : state;
     }
     case 'paradrop': {
-      const result = executeParadrop(next, action.unitId, action.destination);
-      return result.ok ? result.state : next;
+      const result = executeParadrop(state, action.unitId, action.destination);
+      return result.ok ? result.state : state;
     }
     case 'air-assault': {
-      const result = executeAirAssault(next, action.unitId, action.destination);
-      return result.ok ? result.state : next;
+      const result = executeAirAssault(state, action.unitId, action.destination);
+      return result.ok ? result.state : state;
     }
     case 'patrol': {
-      const result = resolvePatrolMission(next, action.unitId, action.center);
-      return result.ok ? result.state : next;
+      const result = resolvePatrolMission(state, action.unitId, action.center);
+      return result.ok ? result.state : state;
     }
     case 'found-city': {
-      const civ = next.civilizations[context.actorId];
-      if (!civ || !canFoundCityAt(next, action.destination)) return next;
+      const civ = state.civilizations[context.actorId];
+      if (!civ || !canFoundCityAt(state, action.destination)) return state;
+      const idCounters = { ...state.idCounters };
       const city = foundCity(
         context.actorId,
         action.destination,
-        next.map,
-        next.idCounters,
+        state.map,
+        idCounters,
         {
           civType: civ.civType,
           civName: civ.name,
-          usedNames: collectUsedCityNames(next),
+          usedNames: collectUsedCityNames(state),
           completedTechs: civ.techState.completed,
         },
       );
-      next.cities[city.id] = city;
-      next.civilizations[context.actorId] = {
-        ...civ,
-        cities: [...civ.cities, city.id],
-      };
+      const tiles = { ...state.map.tiles };
       for (const coord of city.ownedTiles) {
         const key = hexKey(coord);
-        const tile = next.map.tiles[key];
-        if (tile) next.map.tiles[key] = { ...tile, owner: context.actorId };
+        const tile = tiles[key];
+        if (tile) tiles[key] = { ...tile, owner: context.actorId };
       }
+      const next: GameState = {
+        ...state,
+        idCounters,
+        map: { ...state.map, tiles },
+        cities: { ...state.cities, [city.id]: city },
+        civilizations: {
+          ...state.civilizations,
+          [context.actorId]: {
+            ...civ,
+            cities: [...civ.cities, city.id],
+          },
+        },
+      };
       return removeUnits(next, [unit.id], { reason: 'consumed' }).state;
     }
     case 'establish-outpost':
-      return performEstablishOutpost(next, unit.id);
+      return performEstablishOutpost(state, unit.id);
     case 'worker-action': {
-      const result = applyWorkerAction(next, unit.id, action.action);
-      return result.ok ? result.state : next;
+      const result = applyWorkerAction(state, unit.id, action.action);
+      return result.ok ? result.state : state;
     }
   }
 }

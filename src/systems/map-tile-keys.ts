@@ -20,6 +20,7 @@ let roundOutpostKeys: WeakMap<object, readonly string[]> | null = null;
 let roundUnitBuckets: WeakMap<object, Map<string, readonly OccupiedUnitEntry[]>> | null = null;
 let roundCivResources: WeakMap<object, Map<string, readonly string[]>> | null = null;
 let roundRoadConnectivity: WeakMap<object, Map<string, readonly string[]>> | null = null;
+let roundTerrainComponents: WeakMap<object, Map<string, Map<string, number>>> | null = null;
 
 export interface OccupiedUnitEntry {
   readonly id: string;
@@ -44,6 +45,7 @@ export function withMapTileKeyCache<T>(run: () => T): T {
   roundUnitBuckets = new WeakMap();
   roundCivResources = new WeakMap();
   roundRoadConnectivity = new WeakMap();
+  roundTerrainComponents = new WeakMap();
   try {
     return run();
   } finally {
@@ -53,6 +55,7 @@ export function withMapTileKeyCache<T>(run: () => T): T {
     roundUnitBuckets = null;
     roundCivResources = null;
     roundRoadConnectivity = null;
+    roundTerrainComponents = null;
   }
 }
 
@@ -175,6 +178,21 @@ export function getRoundRoadConnectivityBucket(tiles: object): Map<string, reado
   if (!byKey) {
     byKey = new Map();
     roundRoadConnectivity.set(tiles, byKey);
+  }
+  return byKey;
+}
+
+/**
+ * #1956: round-scoped terrain connected-component cache keyed by `map.tiles` object identity inside
+ * `withMapTileKeyCache`. Terrain types never mutate in place during an AI round, so pathfinding can
+ * reject unreachable cross-island or cross-sea queries in O(1) without expanding the whole component.
+ */
+export function getRoundTerrainComponentsBucket(tiles: object): Map<string, Map<string, number>> | null {
+  if (!roundTerrainComponents) return null;
+  let byKey = roundTerrainComponents.get(tiles);
+  if (!byKey) {
+    byKey = new Map();
+    roundTerrainComponents.set(tiles, byKey);
   }
   return byKey;
 }

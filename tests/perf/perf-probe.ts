@@ -50,10 +50,15 @@ export interface PerfCounts {
   /** heap pops spent inside the `findPath` calls that found no route, and how many there were */
   failedSearchPops: number;
   failedSearches: number;
+  /** failed `findPath` heap pops and call counts attributed to their caller frame (#1956, informational) */
+  failedSearchPopsBySite: Record<string, number>;
+  failedSearchesBySite: Record<string, number>;
   /** `updateVisibility` calls — full fog recomputations */
   visibilityPasses: number;
   /** `calculateCityYields` calls — per-city economic recompute */
   cityYieldCalls: number;
+  /** `calculateCityYields` calls attributed to their caller frame (#1956, informational) */
+  cityYieldCallsBySite: Record<string, number>;
   /** `calculateCivEconomy` calls — whole-empire economy projection (#1235) */
   civEconomyCalls: number;
   /** those `calculateCivEconomy` calls attributed to their caller frame (#1320, informational) */
@@ -85,8 +90,11 @@ function emptyCounts(): PerfCounts {
     routedSearchSteps: 0,
     failedSearchPops: 0,
     failedSearches: 0,
+    failedSearchPopsBySite: {},
+    failedSearchesBySite: {},
     visibilityPasses: 0,
     cityYieldCalls: 0,
+    cityYieldCallsBySite: {},
     civEconomyCalls: 0,
     civEconomyCallsBySite: {},
     projectedGrossGoldCalls: 0,
@@ -216,6 +224,9 @@ export function withPerfProbe<T>(fn: () => T): { result: T; counts: PerfCounts }
       } else {
         counts.failedSearchPops += pops;
         counts.failedSearches += 1;
+        const site = callSiteFromStack();
+        counts.failedSearchPopsBySite[site] = (counts.failedSearchPopsBySite[site] ?? 0) + pops;
+        counts.failedSearchesBySite[site] = (counts.failedSearchesBySite[site] ?? 0) + 1;
       }
       return route;
     }),
@@ -233,6 +244,8 @@ export function withPerfProbe<T>(fn: () => T): { result: T; counts: PerfCounts }
   spies.push(
     vi.spyOn(resourceSystem, 'calculateCityYields').mockImplementation((...args: Parameters<typeof cityYieldsOrig>) => {
       counts.cityYieldCalls += 1;
+      const site = callSiteFromStack();
+      counts.cityYieldCallsBySite[site] = (counts.cityYieldCallsBySite[site] ?? 0) + 1;
       return cityYieldsOrig(...args);
     }),
   );

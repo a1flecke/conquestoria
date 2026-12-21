@@ -15,7 +15,6 @@ src/ai/ai-production-scoring.ts	i2jka8UJJ6F63cQYKyG7mU
 src/ai/ai-research.ts	AjZaa3rCeS9mXkPkLZz1u8 i8rttzEX5CDmmqr_Mzk2st*2
 src/ai/ai-spy-decisions.ts	w_4Ztt06a2UN-G7bYqg2Ut
 src/ai/ai-strategic-doctrine.ts	1rWPXxr3ShgSQxjlaNoqVn D_5Wl-uf0VF_6HObvVjhI0 W98osnGTWJVW9gAzSh7mU7
-src/ai/ai-tactics-prediction.ts	2zf0ShtyZiwlmvG9l-Y8LT KktWVIfQr6hrpSypFDyckQ k-9OwUnGz83vC5Fq4Zf19d w9STuaXD0Bb5W9hrRlusRw
 src/ai/ai-tactics.ts	B4l_Q8RaiHKX2AqeroGIBF HZyHDDcBn5DH9fUvbF6us8 g65RkOrJYvM4DTs7VXB_UC jP4FUA6jovY88_ZTvXLpnU
 src/ai/ai-tech-evaluation.ts	GiyB_6a1nMfJDb69MwH661
 src/ai/ai-trade-strategy.ts	PanXLCREL_GCAWHPTuKmT5 jtcdGZWZTVcV9OPrO-fafE o8MAvaUiq3rA7bt4tfFpOp
