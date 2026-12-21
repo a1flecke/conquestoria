@@ -20,6 +20,7 @@ export default {
     'docs/**',
   ],
   coverageAnalysis: 'perTest',
+  ignoreStatic: true,
   incremental: true,
   incrementalFile: '.verification/stryker-incremental.json',
   mutate: [
