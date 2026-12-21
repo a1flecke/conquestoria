@@ -19,7 +19,7 @@ export default {
     'src/storage/migrations/pipeline.ts',
   ],
   vitest: {
-    configFile: 'vitest.config.ts',
+    configFile: 'vite.config.ts',
     related: true,
   },
   reporters: ['clear-text', 'json'],
