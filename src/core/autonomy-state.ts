@@ -72,6 +72,15 @@ export interface AutonomyCivState {
   postureChangedTurn?: number | null;
 }
 
+/** Keep one independent network per civilization, including dormant ones.
+ * Existing plans survive roster changes. Removed identities lose their slot. */
+export function autonomyForCivilizations(
+  civilizations: Readonly<Record<string, unknown>> | null | undefined,
+  current?: Readonly<Record<string, AutonomyCivState>>,
+): Record<string, AutonomyCivState> {
+  return Object.fromEntries(Object.keys(civilizations ?? {}).map(id => [id, current?.[id] ?? createEmptyAutonomyCivState()]));
+}
+
 export function createEmptyAutonomyCivState(): AutonomyCivState {
   return {
     plans: {},

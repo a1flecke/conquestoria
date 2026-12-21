@@ -1,8 +1,10 @@
+import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { requireIndex } from '@/systems/record-entry';
 import type { ChainTransition } from '@/systems/quest-chain-system';
 import type { Civilization, GameState } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hasDiscoveredMinorCiv, recordCivilizationContact } from '@/systems/discovery-system';
+import { retireMinorCiv } from '@/systems/minor-civ-diplomacy';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { getMinorCivCompletedTechBand } from '@/systems/minor-civ-economy-system';
 import { evaluateMinorCivGraduationEligibility, countGraduatedCivilizations } from '@/systems/minor-civ-graduation';
@@ -116,14 +118,10 @@ export function graduateMinorCiv(state: GameState, minorCivId: string): MinorCiv
   }
 
   // The city-state's own bookkeeping becomes history: independent in name only, holding nothing.
-  mc.isDestroyed = true;
+  retireMinorCiv(next, mc);
   mc.graduation = { turn: state.turn, civId };
   mc.units = [];
-  mc.activeQuests = {};
-  mc.chainStatusByCiv = {};
-  mc.questCooldownUntilByCiv = {};
-  mc.lastNotifiedStatusByCiv = {};
-  delete mc.regionalGrievanceByCiv;
+  mc.regionalGrievanceByCiv = {};
   delete mc.economy;
 
   for (const [coalitionId, coalition] of Object.entries(next.minorCivCoalitions ?? {})) {
@@ -168,6 +166,7 @@ export function graduateMinorCiv(state: GameState, minorCivId: string): MinorCiv
     graduatedFrom: { minorCivId, definitionId: definition.id, turn: state.turn, knownBy: [...discovererCivIds] },
   };
   next.civilizations[civId] = civilization;
+  next.autonomyByCiv = autonomyForCivilizations(next.civilizations, next.autonomyByCiv);
   // After the civilization exists, so each garrison unit gets the movement bonus its new owner would train it with.
   const garrison = transferredUnitIds.map(id => [id, withNewOwner(next, requireIndex(next.units, id), civId)] as const);
   next.units = { ...next.units, ...Object.fromEntries(garrison) };

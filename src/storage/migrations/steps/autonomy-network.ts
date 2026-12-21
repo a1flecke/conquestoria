@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { createEmptyAutonomyCivState } from '@/core/autonomy-state';
+import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { mapDistance } from '@/systems/hex-utils';
 import { assignNetworkPlan, isAutonomyActivated } from '@/systems/network-plan-system';
 
@@ -9,10 +9,7 @@ import { assignNetworkPlan, isAutonomyActivated } from '@/systems/network-plan-s
  */
 
 export function migrateAutonomyNetwork(state: GameState): GameState {
-  const autonomyByCiv = Object.fromEntries(Object.keys(state.civilizations ?? {}).map(civId => [
-    civId,
-    state.autonomyByCiv?.[civId] ?? createEmptyAutonomyCivState(),
-  ]));
+  const autonomyByCiv = autonomyForCivilizations(state.civilizations, state.autonomyByCiv);
   let working: GameState = {
     ...state,
     autonomyByCiv,
@@ -50,8 +47,8 @@ export function migrateAutonomyNetwork(state: GameState): GameState {
 
 
 export function migrateAutonomyNetworkPostures(state: GameState): GameState {
-  const autonomyByCiv = Object.fromEntries(Object.keys(state.civilizations ?? {}).map(civId => {
-    const autonomy = state.autonomyByCiv?.[civId] ?? createEmptyAutonomyCivState();
+  const networks = autonomyForCivilizations(state.civilizations, state.autonomyByCiv);
+  const autonomyByCiv = Object.fromEntries(Object.entries(networks).map(([civId, autonomy]) => {
     return [civId,
     {
       ...autonomy,

@@ -861,6 +861,23 @@ describe('conquest mechanics', () => {
     expect(fixtureValue(result.state.cities[fixtureValue(state.minorCivs[mcId]).cityId]).owner).toBe(mcId);
   });
 
+  it.each(['conquest', 'absorption'])('retires only the departing city-state plan on %s', transition => {
+    const state = createNewGame(undefined, 'mc-conquer', 'small');
+    const ids = Object.keys(state.minorCivs);
+    const id = fixtureValue(ids[0]);
+    const plans = fixtureValue(state.opponentAI).minorCivs;
+    for (const key of ids) {
+      const { plan } = planPurposefulMinorCivTurn(state, key);
+      if (plan) plans[key] = plan;
+    }
+    expect(plans[id]).toBeDefined();
+    const { [id]: removed, ...remaining } = plans;
+    if (transition === 'conquest') fixtureValue(state.civilizations.player).diplomacy.atWarWith = [id];
+    const result = transition === 'conquest' ? conquestMinorCiv(state, id, 'player') : peacefullyAbsorbMinorCiv(state, id, 'player');
+    expect(result.state.opponentAI?.minorCivs).toEqual(remaining);
+    expect(plans[id]).toBe(removed);
+  });
+
   it('marks minor civ as destroyed on conquest', () => {
     const state = createNewGame(undefined, 'mc-conquer', 'small');
     const mcId = Object.keys(state.minorCivs)[0];

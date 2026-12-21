@@ -9,7 +9,7 @@ import { normalizeLoadedState } from '@/storage/save-manager';
 import { getGraduateCivId } from '@/systems/minor-civ-graduation-conversion';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
-import { assertSimulationEquivalent } from '../helpers/deterministic-state';
+import { assertSimulationEquivalent, firstSimulationDivergence } from '../helpers/deterministic-state';
 import { minorCivGraduationPhase } from '@/core/round-phases/minor-civ-graduation';
 import type { RoundPhaseContext } from '@/core/round-phases/types';
 import {
@@ -83,9 +83,15 @@ describe('graduation across save and reload (#497)', () => {
 
     const justAfter = advance(state, 1);
     expect(graduateIds(justAfter)).toEqual([civId]);
+    const restored = saveAndReload(justAfter);
+    const fields = Object.keys({ ...justAfter, ...restored }) as (keyof GameState)[];
+    expect(fields.flatMap(key => {
+      const path = firstSimulationDivergence({ [key]: justAfter[key] }, { [key]: restored[key] });
+      return path ? [path] : [];
+    })).toEqual([]);
 
     const uninterrupted = advance(justAfter, 5);
-    const continued = advance(saveAndReload(justAfter), 5);
+    const continued = advance(restored, 5);
     assertSimulationEquivalent(saveAndReload(continued), saveAndReload(uninterrupted), 'save after the graduation round');
     assertSaveStateInvariants(continued, 'after reload and five rounds');
   }, TIMEOUT_MS);

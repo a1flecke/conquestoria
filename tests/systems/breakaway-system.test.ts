@@ -1,5 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
+import { createEmptyAutonomyCivState } from '@/core/autonomy-state';
 import { EventBus } from '@/core/event-bus';
 import {
   createBreakawayFromCity,
@@ -28,6 +29,8 @@ describe('breakaway-system', () => {
     const spawned = Object.values(result.civilizations).find(c => c.breakaway?.originCityId === 'city-border');
 
     expect(spawned).toBeDefined();
+    expect(result.autonomyByCiv?.[spawned!.id]).toEqual(createEmptyAutonomyCivState());
+    expect(Object.keys(result.autonomyByCiv ?? {}).sort()).toEqual(Object.keys(result.civilizations).sort());
     expect(fixtureValue(result.cities['city-border']).owner).toBe(spawned!.id);
     expect(spawned!.breakaway?.status).toBe('secession');
     expect(spawned!.breakaway?.establishesOnTurn).toBe(90);
@@ -80,8 +83,12 @@ describe('breakaway-system', () => {
 
   it('an offer brings a seceding city home and charges the quoted price', () => {
     const { state, breakawayId, cityId } = makeBreakawayFixture({ breakawayStartedTurn: 12, gold: 250, reunification: 60 });
+    const player = { ...createEmptyAutonomyCivState(), posture: 'accelerated' as const };
+    state.autonomyByCiv = { player, [breakawayId]: createEmptyAutonomyCivState() };
 
     const result = tryReabsorbBreakaway(state, 'player', breakawayId);
+    expect(result.autonomyByCiv).toEqual({ player });
+    expect(state.autonomyByCiv[breakawayId]).toBeDefined();
 
     expect(fixtureValue(result.cities[cityId]).owner).toBe('player');
     expect(fixtureValue(result.civilizations.player).gold).toBe(250 - 40 * REUNIFICATION_GOLD_PER_POINT);

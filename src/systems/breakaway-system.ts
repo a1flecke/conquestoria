@@ -1,3 +1,4 @@
+import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { requireIndex } from '@/systems/record-entry';
 import type { BreakawayMetadata, Civilization, GameState } from '@/core/types';
 import { handOverCity } from './city-handover';
@@ -237,14 +238,18 @@ export function createBreakawayFromCity(
   updatedCivilizations[breakawayId] = breakawayCiv;
 
   // Each unit takes the breakaway's own bonuses, so they are computed once its record exists.
-  const withBreakaway: GameState = { ...state, civilizations: updatedCivilizations };
+  const withBreakaway: GameState = {
+    ...state,
+    civilizations: updatedCivilizations,
+    autonomyByCiv: autonomyForCivilizations(updatedCivilizations, state.autonomyByCiv),
+  };
   const updatedUnits = { ...state.units };
   for (const unitId of transferredUnitIds) {
     updatedUnits[unitId] = withNewOwner(withBreakaway, requireIndex(updatedUnits, unitId), breakawayId);
   }
 
   const nextState: GameState = {
-    ...state,
+    ...withBreakaway,
     units: updatedUnits,
     map: {
       ...state.map,
@@ -254,7 +259,6 @@ export function createBreakawayFromCity(
       ...state.cities,
       [cityId]: updatedCity,
     },
-    civilizations: updatedCivilizations,
   };
 
   bus.emit('faction:breakaway-started', {
@@ -409,7 +413,11 @@ function reunifyBreakaway(
     ...transferredUnitIds,
     ...Object.values(tornDown.units).filter(unit => cityKeys.has(hexKey(unit.position))).map(unit => unit.id),
   ];
-  const withoutBreakaway = settleStrandedUnits({ ...tornDown, civilizations: remainingCivilizations }, toSettle);
+  const withoutBreakaway = settleStrandedUnits({
+    ...tornDown,
+    civilizations: remainingCivilizations,
+    autonomyByCiv: autonomyForCivilizations(remainingCivilizations, tornDown.autonomyByCiv),
+  }, toSettle);
   const liveness = reconcileCivilizationLiveness(state, withoutBreakaway);
   if (bus) emitCivilizationLivenessTransitions(liveness, bus);
   return liveness.state;
