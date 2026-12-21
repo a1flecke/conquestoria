@@ -4,7 +4,7 @@ import {
   OPPONENT_CHALLENGE_PROFILES,
   resolveOpponentChallenge,
 } from '@/core/opponent-challenge';
-import type { City, GameState, ResourceType, Unit } from '@/core/types';
+import type { City, GameState, HexCoord, ResourceType, Unit } from '@/core/types';
 import type { MajorCivPlanPortfolio } from '@/core/types/ai';
 import { getCityAppeaseCost } from '@/systems/faction-commands';
 import { calculateMaintenance } from '@/systems/economy-system';
@@ -16,7 +16,7 @@ import { getCivAvailableResources } from '@/systems/resource-acquisition-system'
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath, getPathMovementCost, minimumStepCost } from '@/systems/unit-pathfinding';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { executeValidatedUnitMove, resolveUnitMoveIntent } from '@/systems/unit-movement-system';
 import { createOperationalRouting, knownBlockedHexKeys, type AIOperationalRouting } from './ai-operational-routing';
 import {
   applyUnitUpgradeToState,
@@ -202,6 +202,26 @@ function minStepCost(unit: Unit, completedTechs: readonly string[]): number {
   return minimumStepCost(UNIT_DEFINITIONS[unit.type].domain ?? 'land', completedTechs);
 }
 
+/** Why a step this turn waits: fresh movement next turn clears it, so the trip stands. */
+const STEP_WAITS_FOR_MOVEMENT: ReadonlySet<string> = new Set(['insufficient-movement', 'already-acted']);
+
+/**
+ * One step of an upgrade trip, asked before it is taken (#1934). A step the unit cannot afford this turn waits and
+ * keeps the trip; it used to be tried, refused, and the trip dropped and planned again from nothing.
+ */
+function stepTowardUpgrade(
+  state: GameState,
+  unitId: string,
+  step: HexCoord,
+  civId: string,
+  bus: EventBus,
+): { outcome: 'moved'; state: GameState } | { outcome: 'waits' } | { outcome: 'refused' } {
+  const resolution = resolveUnitMoveIntent(state, unitId, step, { actor: 'ai', civId, bus });
+  if (!resolution.ok) return STEP_WAITS_FOR_MOVEMENT.has(resolution.reason) ? { outcome: 'waits' } : { outcome: 'refused' };
+  const movement = executeValidatedUnitMove(state, resolution.command);
+  return movement.ok ? { outcome: 'moved', state: movement.state } : { outcome: 'refused' };
+}
+
 export function processAIUpgrades(
   state: GameState,
   civId: string,
@@ -262,8 +282,9 @@ export function processAIUpgradesInPlace(
       continue;
     }
     // Exploration can exhaust movement without setting hasActed. Keep a
-    // committed trip for next turn instead of dropping and retrying it.
-    if (unit.hasActed || unit.movementPointsLeft <= 0) continue;
+    // committed trip for next turn instead of dropping and retrying it. A unit aboard a transport walks nowhere until
+    // it lands (#1934).
+    if (unit.hasActed || unit.movementPointsLeft <= 0 || unit.transportId) continue;
     const path = routePath(
       working,
       unit,
@@ -277,17 +298,14 @@ export function processAIUpgradesInPlace(
       continue;
     }
     if (path.length === 1) continue;
-    const movement = executeUnitMove(working, unitId, requireIndex(path, 1), {
-      actor: 'ai',
-      civId,
-      bus,
-    });
-    if (!movement.ok) {
+    const step = stepTowardUpgrade(working, unitId, requireIndex(path, 1), civId, bus);
+    if (step.outcome === 'waits') continue;
+    if (step.outcome === 'refused') {
       refused.add(unitId);
       delete portfolio.upgradeRoutesByUnitId[unitId];
       continue;
     }
-    working = movement.state;
+    working = step.state;
     routedUnitIds.push(unitId);
   }
 
@@ -336,7 +354,8 @@ export function processAIUpgradesInPlace(
       continue;
     }
     if (portfolio.upgradeRoutesByUnitId[current.id]) continue;
-    if (current.movementPointsLeft <= 0) continue;
+    // #1934: a unit aboard a transport cannot walk to a city; its first step was refused and the trip dropped.
+    if (current.movementPointsLeft <= 0 || current.transportId) continue;
     if (assignedPlanIds(prepared, current.id).length > 0) continue;
     const onlyCombatUnit = civ.units
       .map(unitId => working.units[unitId])
@@ -386,18 +405,15 @@ export function processAIUpgradesInPlace(
       cityId: destination.city.id,
       createdTurn: working.turn,
     };
-    const movement = destination.path.length > 1
-      ? executeUnitMove(working, current.id, requireIndex(destination.path, 1), {
-          actor: 'ai',
-          civId,
-          bus,
-        })
+    const step = destination.path.length > 1
+      ? stepTowardUpgrade(working, current.id, requireIndex(destination.path, 1), civId, bus)
       : null;
-    if (movement && !movement.ok) {
+    if (step?.outcome === 'refused') {
       delete portfolio.upgradeRoutesByUnitId[current.id];
       continue;
     }
-    if (movement) working = movement.state;
+    if (step?.outcome === 'waits') continue;
+    if (step) working = step.state;
     routedUnitIds.push(current.id);
   }
 

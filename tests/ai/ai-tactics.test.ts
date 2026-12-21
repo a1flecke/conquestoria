@@ -8,6 +8,7 @@ import {
   chooseTacticalSequence,
   chooseUnitTacticalAction,
   rankUnitTacticalActions,
+  reconcilePlannedAction,
   unitNeedsShipping,
   type AITacticalContext,
 } from '@/ai/ai-tactics';
@@ -29,6 +30,7 @@ import {
   MIN_CITY_CENTER_DISTANCE,
 } from '@/systems/city-territory-system';
 import { hexKey } from '@/systems/hex-utils';
+import { canUnloadUnitFromTransport } from '@/systems/transport-system';
 import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -2737,5 +2739,53 @@ describe('a predicted attack does not copy the whole state (#1934)', () => {
     expect(state).toEqual(before);
     expect(next).toEqual(expected);
     if (health === 5) expect(next.units.def).toBeUndefined();
+  });
+});
+
+describe('a planned action meets the live state (#1934)', () => {
+  // A tactical sequence is chosen on predicted states. When one prediction misses (an attack leaves its target alive, a
+  // move is refused), later actions were executed against a state they were not chosen for and refused: 2 unloads onto
+  // occupied tiles in lh-standard-medium, and a ship moved onto a pirate's tile.
+  function cargoOnCoast() {
+    const state = makeState('veteran');
+    state.map.tiles['1,1']!.terrain = 'coast';
+    const transport = addUnit(state, 'transport', 'transport', AI, { q: 1, r: 1 }, { cargoUnitIds: ['cargo'] });
+    addUnit(state, 'cargo', 'warrior', AI, transport.position, { transportId: transport.id });
+    addUnit(state, 'target', 'warrior', HUMAN, { q: 6, r: 1 });
+    const plan = makePlan({ kind: 'unit', id: 'target', lastKnownPosition: { q: 6, r: 1 } }, ['cargo'], { objective: 'repel' });
+    return { state, plan };
+  }
+
+  it('keeps a planned action the live state still offers', () => {
+    const { state, plan } = cargoOnCoast();
+    const planned = chooseUnitTacticalAction(context(state, plan), 'cargo');
+    expect(planned.kind).toBe('unload');
+    expect(reconcilePlannedAction(context(state, plan), planned)).toBe(planned);
+  });
+
+  it('re-decides a planned unload whose tile another unit now holds, and the new choice is legal', () => {
+    const { state, plan } = cargoOnCoast();
+    const planned = chooseUnitTacticalAction(context(state, plan), 'cargo');
+    if (planned.kind !== 'unload') throw new Error('fixture: expected an unload');
+    addUnit(state, 'arrived', 'warrior', AI, planned.destination);
+    const live = reconcilePlannedAction(context(state, plan), planned);
+    expect(live).not.toEqual(planned);
+    if (live.kind === 'unload') {
+      expect(canUnloadUnitFromTransport(state, 'transport', 'cargo', live.destination)).toEqual({ ok: true });
+    }
+  });
+
+  it('re-decides a planned attack whose target is gone', () => {
+    const state = makeState('veteran');
+    addUnit(state, 'attacker', 'swordsman', AI, { q: 1, r: 1 });
+    addUnit(state, 'victim', 'warrior', HUMAN, { q: 2, r: 1 });
+    const plan = makePlan({ kind: 'region', id: 'battlefield', anchor: { q: 4, r: 4 } }, ['attacker'], { objective: 'repel' });
+    const planned = chooseUnitTacticalAction(context(state, plan), 'attacker');
+    expect(planned).toMatchObject({ kind: 'attack', targetUnitId: 'victim' });
+    delete state.units.victim;
+    state.civilizations[HUMAN]!.units = [];
+    const live = reconcilePlannedAction(context(state, plan), planned);
+    expect(live.kind).not.toBe('attack');
+    expect(live.unitId).toBe('attacker');
   });
 });

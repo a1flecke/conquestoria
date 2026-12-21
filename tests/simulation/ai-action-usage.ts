@@ -27,7 +27,11 @@ import * as trade from '@/systems/quest-aware-trade-system';
 import * as procurement from '@/systems/resource-procurement';
 import * as founding from '@/systems/city-founding-system';
 import * as workers from '@/systems/worker-action-system';
-import type { GameState } from '@/core/types';
+import * as standingOrders from '@/core/round-phases/per-civ/standing-orders';
+import { getSeenForeignOccupiedKeys } from '@/systems/unit-movement-validation';
+import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
+import { hexKey } from '@/systems/hex-utils';
+import type { GameState, HexCoord } from '@/core/types';
 
 export const inventory = {
   'Ordinary movement': ['move'],
@@ -63,6 +67,8 @@ export type Usage = Record<Family, {
   attempts: number;
   successes: number;
   denials: number;
+  /** Of the denials, those a unit the actor could not see caused (#1934). Every other denial it could have foreseen. */
+  hidden?: number;
   reasons?: Record<string, number>;
 }>;
 export function emptyUsage(): Usage {
@@ -75,6 +81,8 @@ export function mergeUsage(target: Usage, source: Usage) {
     target[family].attempts += source[family].attempts;
     target[family].successes += source[family].successes;
     target[family].denials += source[family].denials;
+    const hidden = (target[family].hidden ?? 0) + (source[family].hidden ?? 0);
+    if (hidden) target[family].hidden = hidden;
     for (const [reason, count] of Object.entries(source[family].reasons ?? {})) {
       const reasons = target[family].reasons ??= {};
       reasons[reason] = (reasons[reason] ?? 0) + count;
@@ -85,15 +93,31 @@ export function mergeUsage(target: Usage, source: Usage) {
 export function usageFailures(usage: Usage, required: readonly Family[]): string[] {
   const errors: string[] = [];
   for (const family of Object.keys(usage) as Family[]) {
-    const { attempts, successes, denials } = usage[family];
+    const { attempts, successes, denials, reasons } = usage[family];
+    const hidden = usage[family].hidden ?? 0;
     if (!successes && (attempts || required.includes(family))) {
       errors.push(family + ': zero uses in ' + attempts + ' attempts');
     }
+    const why = reasons ? ' (' + Object.entries(reasons).map(([reason, count]) => reason + ' ' + count).join(', ') + ')' : '';
+    // #1934: an executor refusal the AI could have foreseen from what it knew is a decision made on the wrong state,
+    // so none is allowed. A 1% allowance hid 160 of them a campaign for months, under the floor of every scenario.
+    if (denials - hidden > 0) errors.push(family + ': ' + (denials - hidden) + '/' + attempts + ' denied for a reason the AI could see' + why);
     // Large samples catch even small systematic drift. No family gets a
     // free first refusal in a small sample.
-    if (denials * 100 > attempts) errors.push(family + ': ' + denials + '/' + attempts + ' denied');
+    if (hidden * 100 > attempts) errors.push(family + ': ' + hidden + '/' + attempts + ' denied by a unit the AI could not see' + why);
   }
   return errors;
+}
+
+/**
+ * #1934: whether a unit the mover's owner could not see, standing on one of `tiles`, caused a refusal. A hidden
+ * blocker is the one refusal the AI cannot foresee: a move into fog finds what was there.
+ */
+export function refusedByHiddenUnit(state: GameState, moverOwner: string, tiles: readonly HexCoord[]): boolean {
+  const seen = getSeenForeignOccupiedKeys(state, moverOwner, moverOwner);
+  const occupancy = buildUnitOccupancy(state.units);
+  return tiles.some(tile => !seen.has(hexKey(tile))
+    && getUnitIdsAtCoord(occupancy, tile).some(id => state.units[id]?.owner !== moverOwner));
 }
 
 // Only observe synchronous executor calls during major AI turns. A simulated
@@ -107,12 +131,13 @@ export function captureAIUsage<T>(
   let active = false;
   const grants = new Set<string>();
   const spies: { mockClear(): void; mockRestore(): void }[] = [];
-  function record(family: Family, accepted: boolean, result?: unknown) {
+  function record(family: Family, accepted: boolean, result?: unknown, hidden = false) {
     const row = usage[family];
     row.attempts++;
     if (accepted) row.successes++;
     else {
       row.denials++;
+      if (hidden) row.hidden = (row.hidden ?? 0) + 1;
       const reason = result && typeof result === 'object' && 'reason' in result ? result.reason : undefined;
       if (typeof reason === 'string') {
         const reasons = row.reasons ??= {};
@@ -139,12 +164,13 @@ export function captureAIUsage<T>(
     module: M, key: K, family: Family | ((...args: Args<M, K>) => Family),
     accepted: (result: Result<M, K>, ...args: Args<M, K>) => boolean,
     attacker?: (...args: Args<M, K>) => string,
+    hidden?: (result: Result<M, K>, ...args: Args<M, K>) => boolean,
   ) {
     wrap(module, key, (invoke, ...args) => {
       const result = invoke();
       if (active) {
         const ok = accepted(result, ...args);
-        record(typeof family === 'string' ? family : family(...args), ok, result);
+        record(typeof family === 'string' ? family : family(...args), ok, result, !ok && !!hidden?.(result, ...args));
         if (ok && attacker && grants.delete(attacker(...args))) usage.seize.successes++;
       }
       return result;
@@ -174,9 +200,19 @@ export function captureAIUsage<T>(
       if (active) onProduction(planned, civId);
       return planned;
     });
-    watch(mobility, 'executeUnitMove', 'move', ok);
+    // #1934: the standing orders (an AI journey's walk) are AI decisions made outside its scheduler turn.
+    wrap(standingOrders, 'applyStandingOrders', (invoke, _state, turn) => {
+      const prior = active;
+      active = turn.civ.isHuman === false;
+      try { return invoke(); } finally { active = prior; }
+    });
+    watch(mobility, 'executeUnitMove', 'move', ok, undefined, (result, state, unitId) =>
+      !result.ok && result.reason === 'occupied' && refusedByHiddenUnit(state, state.units[unitId]?.owner ?? '', result.path.slice(1)));
+    // A caller that asks the resolver first executes the move it was given: refused only if the executor disagrees.
+    watch(mobility, 'executeValidatedUnitMove', 'move', ok);
     watch(transport, 'loadUnitOntoTransport', 'load', ok);
-    watch(transport, 'unloadUnitFromTransport', 'unload', ok);
+    watch(transport, 'unloadUnitFromTransport', 'unload', ok, undefined, (result, state, _transportId, cargoId, destination) =>
+      !result.ok && result.reason === 'destination-occupied' && refusedByHiddenUnit(state, state.units[cargoId]?.owner ?? '', [destination]));
     watch(airborne, 'executeParadrop', 'paradrop', ok);
     watch(airborne, 'executeAirAssault', 'airAssault', ok);
     watch(air, 'resolveAirStrike', 'strike', ok);

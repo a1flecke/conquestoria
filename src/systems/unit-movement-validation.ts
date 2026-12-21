@@ -246,12 +246,7 @@ export function validateUnitMove(
     if (options.actor === 'world') {
       return movementFailure(from, target, path, 'occupied', 'An enemy unit is blocking the way.');
     }
-    const visibility = requireIndex(state.civilizations, options.civId).visibility;
-    for (const [key, ids] of Object.entries(occupancy.unitIdsByHex)) {
-      if (ids.some(id => occupancy.ownersByUnitId[id] !== unit.owner
-        && getVisibility(visibility, requireIndex(state.units, id).position) === 'visible'
-        && !isUnitConcealedFrom(state, requireIndex(state.units, id), unit.owner))) blockedHexKeys.add(key);
-    }
+    for (const key of getSeenForeignOccupiedKeys(state, unit.owner, options.civId, occupancy)) blockedHexKeys.add(key);
     const detour = findPath(from, target, state.map, domain, {
       ...movementContext, blockedHexKeys, deniedOwnerIds: deniedOwners,
     });
@@ -323,6 +318,31 @@ export function validateUnitMove(
   }
 
   return { ok: true, from, to: target, path, cost };
+}
+
+/**
+ * The tiles a unit of another owner holds that `viewerId` can see now: the units a mover may plan around. The resolver
+ * detours around these and no others, so a hidden blocker still stops a move instead of revealing itself through a
+ * changed path; the journey walk plans around the same set (#1934).
+ */
+export function getSeenForeignOccupiedKeys(
+  state: GameState,
+  moverOwner: string,
+  viewerId: string,
+  occupancy = buildUnitOccupancy(state.units),
+): Set<string> {
+  const visibility = state.civilizations[viewerId]?.visibility;
+  const keys = new Set<string>();
+  if (!visibility) return keys;
+  for (const [key, ids] of Object.entries(occupancy.unitIdsByHex)) {
+    if (ids.some(id => {
+      const other = state.units[id];
+      return !!other && other.owner !== moverOwner
+        && getVisibility(visibility, other.position) === 'visible'
+        && !isUnitConcealedFrom(state, other, moverOwner);
+    })) keys.add(key);
+  }
+  return keys;
 }
 
 /**

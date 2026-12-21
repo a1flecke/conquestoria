@@ -44,6 +44,17 @@ function fingerprint() {
   return hash.digest('hex');
 }
 
+/** One completed round of the corpus campaign: improvements, every non-human major, then the world turn. */
+export function runCorpusRound(state: GameState): GameState {
+  const result = runCompletedRound(state, new EventBus(), {
+    improvements: (current, bus) => processImprovementTurns(current, bus),
+    majors: (current, bus) => processNonHumanMajorRound(current, bus).state,
+    world: (current, bus) => processTurn(current, bus),
+  });
+  if (!result.ok) throw result.error;
+  return result.state;
+}
+
 let version: string | undefined;
 
 // Keep undefined keys intact. JSON belongs at the load boundary being tested.
@@ -58,15 +69,7 @@ export function* corpusSnapshots(scenario: Scenario) {
       state = deserialize(readFileSync(path)) as GameState;
     } else {
       state ??= initialState(scenario);
-      for (let step = previous; step < round; step++) {
-        const result = runCompletedRound(state, new EventBus(), {
-          improvements: (current, bus) => processImprovementTurns(current, bus),
-          majors: (current, bus) => processNonHumanMajorRound(current, bus).state,
-          world: (current, bus) => processTurn(current, bus),
-        });
-        if (!result.ok) throw result.error;
-        state = result.state;
-      }
+      for (let step = previous; step < round; step++) state = runCorpusRound(state);
       const temp = path + '.' + process.pid;
       writeFileSync(temp, serialize(state));
       renameSync(temp, path);

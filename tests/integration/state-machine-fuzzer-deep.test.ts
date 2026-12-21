@@ -9,10 +9,11 @@ import { governors, governorVariant } from '../helpers/corpus-governors';
 import { tradeAssignment, routeControls, tradeVariant, routeVariants } from '../helpers/corpus-trade';
 import { checkSeatPrivacy } from '../helpers/seat-privacy';
 import { corpusCases, corpusSnapshots } from '../helpers/state-corpus';
+import { foreseeableAIRefusals } from '../helpers/corpus-ai-refusals';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { simTimeout } from '../helpers/sim-timeout';
-import { tributeDemand, tributeEraVariant } from '../helpers/corpus-orders';
+import { restOrder, tributeDemand, tributeEraVariant, woundedVariant } from '../helpers/corpus-orders';
 import { espionageVariant, missions, goPublic } from '../helpers/corpus-espionage';
 import {
   atWarVariant,
@@ -119,7 +120,10 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
         ...runCorpusActionFamilies(atWarVariant(state), context + ' (all at war)', familyTally),
         ...runCorpusActionFamilies(advanced, context + ' (tribute era)', familyTally, [tributeDemand]),
         ...runCorpusActionFamilies(intelligence, context + ' (espionage)', familyTally, [missions, goPublic]),
+        ...runCorpusActionFamilies(woundedVariant(state), context + ' (wounded)', familyTally, [restOrder]),
       ]).toEqual([]);
+      // #1934: and the next AI round from here meets no executor refusal it could have foreseen.
+      expect(foreseeableAIRefusals(state, context)).toEqual([]);
     }
     expect(rounds).toEqual([1, 25, 80, 160]);
     sweptCampaigns.add(scenario.seed);

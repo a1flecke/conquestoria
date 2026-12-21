@@ -175,6 +175,54 @@ describe('AI modernization', () => {
     expect(fixtureValue(result.state.units.traveler).position).not.toEqual({ q: 0, r: 2 });
   });
 
+  it('keeps a new trip for next turn when the unit cannot afford its first step now (#1934)', () => {
+    // The first step was tried and refused, and the refusal dropped the trip: lh-standard-medium, three a campaign.
+    const state = setup();
+    addCity(state, 'city-a', { q: 0, r: 3 });
+    addObsolete(state, 'traveler', { q: 0, r: 0 }, { movementPointsLeft: 0.5, hasMoved: true });
+    const moves = vi.spyOn(movement, 'executeUnitMove');
+
+    const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
+
+    expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler?.cityId).toBe('city-a');
+    expect(result.state.units.traveler.position).toEqual({ q: 0, r: 0 });
+    expect(moves.mock.results.filter(call => call.type === 'return' && !call.value.ok)).toEqual([]);
+    moves.mockRestore();
+  });
+
+  it('keeps a persisted trip when the unit cannot afford its next step now (#1934)', () => {
+    const state = setup();
+    addCity(state, 'city-a', { q: 0, r: 3 });
+    addObsolete(state, 'traveler', { q: 0, r: 0 }, { movementPointsLeft: 0.5, hasMoved: true });
+    state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler = { cityId: 'city-a', createdTurn: 18 };
+
+    const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
+
+    expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler)
+      .toEqual({ cityId: 'city-a', createdTurn: 18 });
+    expect(result.state.units.traveler.position).toEqual({ q: 0, r: 0 });
+  });
+
+  it('sends no unit aboard a transport on an upgrade trip: it cannot walk until it lands (#1934)', () => {
+    // lh-standard-medium: a cannon aboard a transport was given a trip, its first step refused, the trip dropped.
+    const state = setup();
+    addCity(state, 'city-a', { q: 0, r: 3 });
+    const ship = { ...createUnit('transport', AI, { q: 0, r: 0 }, state.idCounters), id: 'ship', cargoUnitIds: ['traveler'] };
+    state.units.ship = ship;
+    state.civilizations[AI].units.push('ship');
+    addObsolete(state, 'traveler', { q: 0, r: 0 }, { transportId: 'ship' });
+    const walks = vi.spyOn(movement, 'executeUnitMove');
+    const asks = vi.spyOn(movement, 'resolveUnitMoveIntent');
+
+    const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
+
+    expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler).toBeUndefined();
+    for (const spy of [walks, asks]) {
+      expect(spy.mock.calls.filter(call => call[1] === 'traveler')).toEqual([]);
+      spy.mockRestore();
+    }
+  });
+
   it('retains a valid persisted route without oscillating destinations', () => {
     const state = setup();
     addCity(state, 'city-a', { q: 0, r: 2 });
