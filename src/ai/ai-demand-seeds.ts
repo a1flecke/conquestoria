@@ -1,11 +1,16 @@
 import type { GameState, UnitType } from './ai-perception';
-import type { AIStrategicPlan, NationalIntentState } from '@/core/types/ai';
+import type { AIStrategicPlan, AIStrategicRole, NationalIntentState } from '@/core/types/ai';
 import { hasAITradeProcurementNeed } from './ai-trade-strategy';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import type { MajorCivPerception } from './ai-perception';
 import type { AIForceDemand } from './ai-unit-assignment';
-import { getAIStrategicRoles, LAND_RECONNAISSANCE_SOURCE_ID, NAVAL_RECONNAISSANCE_SOURCE_ID } from '@/systems/unit-strategic-roles';
+import {
+  canUnitFulfillAIStrategicRole,
+  getAIStrategicRoles,
+  LAND_RECONNAISSANCE_SOURCE_ID,
+  NAVAL_RECONNAISSANCE_SOURCE_ID,
+} from '@/systems/unit-strategic-roles';
 import { ESPIONAGE_PROCUREMENT_SOURCE_ID, hasQueuedAISpy } from './ai-production';
 import { isAIHostileOwner } from './ai-hostility';
 import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/core/opponent-challenge';
@@ -84,6 +89,33 @@ export function incrementalDemandSeed(
   const ceiling = Math.max(0, Math.floor(cap));
   if (held > ceiling) return [];
   return [{ role, sourceId, priority, desired: Math.min(held + 1, ceiling), assigned: held }];
+}
+
+/**
+ * #1875: a `repel` dropped because assignment staffed it with nobody asks for one unit of each of its roles, unless a
+ * crisis readiness request or a plan that kept the units already asks for that role (one shortage never orders two
+ * units). Never a hull: a pirate response orders a ship only through `naval-crisis-readiness`, from a port that can
+ * reach the pirates (#1866).
+ *
+ * #1934: nor while a unit with the role is free. Assignment would have staffed the repel with it, so nothing can reach
+ * the target, and a unit trained for it could not either. Counting none owned, an unreachable hunt camp ordered one
+ * more frontline unit every round: lh-standard-medium's ai-2 fielded 179 units at five cities.
+ */
+export function droppedRepelDemandSeeds(
+  droppedRepelRoles: ReadonlyMap<AIStrategicRole, string>,
+  context: {
+    crisisNeedsFrontline: boolean;
+    forceDemands: readonly AIForceDemand[];
+    freeUnits: readonly { type: UnitType }[];
+  },
+): PreparedForceDemandSeed[] {
+  return [...droppedRepelRoles]
+    .filter(([role]) => role !== 'naval-combat'
+      && !(role === 'frontline' && context.crisisNeedsFrontline)
+      && !context.forceDemands.some(demand => demand.role === role && demand.missing > 0))
+    .sort(([left], [right]) => left.localeCompare(right))
+    .flatMap(([role, sourceId]) => incrementalDemandSeed(role, sourceId, 90,
+      context.freeUnits.filter(unit => canUnitFulfillAIStrategicRole(unit.type, role)).length, 1));
 }
 
 /**
