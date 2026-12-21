@@ -20,7 +20,8 @@ SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from verification_budget import COST, CPU, RAM, ROOT as ADMISSION_ROOT, mac_value, pressure
+from verification_budget import COST, CPU, RAM, ROOT as ADMISSION_ROOT, current_budget, mac_value, pressure
+from verification_policy import _kind_cost
 from verification_processes import Unobservable, identity, refresh, signal_owned
 
 WINDOWS = {
@@ -326,14 +327,21 @@ def collect_admission(admission_root, procs, children_map, now, window='24h'):
     for idx, job in enumerate(queued_jobs, start=1):
         job['queue_pos'] = idx
 
-    used_cpu = sum(COST.get(j['kind'], (1, 0, '', 1))[0] for j in active_jobs + held_jobs)
-    used_ram = sum(COST.get(j['kind'], (0, 1024, '', 1))[1] for j in active_jobs + held_jobs)
+    cpu_max, ram_max, heavy_slots, _ = current_budget()
+    used_cpu = sum(_kind_cost(j['kind'], heavy_slots)[0] if j['kind'] in COST else 1 for j in active_jobs + held_jobs)
+    used_ram = sum(_kind_cost(j['kind'], heavy_slots)[1] if j['kind'] in COST else 1024 for j in active_jobs + held_jobs)
     return {
         'db_exists': (Path(admission_root) / 'jobs.db').exists(),
         'active': active_jobs,
         'queued': queued_jobs,
         'held': held_jobs,
-        'budget': {'cpu_used': used_cpu, 'cpu_max': CPU, 'ram_used_mib': used_ram, 'ram_max_mib': RAM},
+        'budget': {
+            'cpu_used': used_cpu,
+            'cpu_max': cpu_max,
+            'ram_used_mib': used_ram,
+            'ram_max_mib': ram_max,
+            'heavy_slots': heavy_slots,
+        },
         'history': history_rows,
         'passes': passes_rows,
     }

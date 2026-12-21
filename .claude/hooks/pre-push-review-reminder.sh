@@ -18,6 +18,14 @@ if ! printf '%s' "$cmd_first_line" | grep -qE '(^|[[:space:]&;|]+)(git[[:space:]
   exit 0
 fi
 
+# #2166: `gh pr merge ... --rebase` rebases cleanly server-side on GitHub and
+# rejects conflicting PRs automatically (DIRTY). Blocking it locally whenever
+# origin/main moved by a commit during CI causes multi-agent rebase-chase loops.
+if printf '%s' "$cmd_first_line" | grep -qE '(^|[[:space:]&;|]+)gh[[:space:]]+pr[[:space:]]+merge([[:space:]]|$)' \
+    && printf '%s' "$cmd_first_line" | grep -qE '([[:space:]]|^)--rebase([[:space:]]|$)'; then
+  exit 0
+fi
+
 # Detect the git working directory from the command.
 # Handle "cd /some/path && git push ..." — the hook always runs from
 # $CLAUDE_PROJECT_DIR, not from the shell's cwd at tool-call time, so we must

@@ -99,6 +99,9 @@ fi
 if [ -z "${CI:-}${VERIFICATION_PARENT_TICKET:-}" ]; then
   VERIFICATION_SUITE_OWNER=$$
   export VERIFICATION_SUITE_OWNER
+  if [ -z "${VERIFICATION_CALLER:-}" ] && [ -n "$mode" ]; then
+    export VERIFICATION_CALLER="test:$mode"
+  fi
 fi
 
 # Retain clean results across commits for CI comparisons. Never read these as proofs.

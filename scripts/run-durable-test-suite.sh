@@ -268,6 +268,9 @@ tee_pid=$!
   trap 'hvl_cancel_and_release INT 130' INT
   trap 'hvl_cancel_and_release TERM 143' TERM
   set +e
+  if [ -z "${VERIFICATION_CALLER:-}" ]; then
+    export VERIFICATION_CALLER="durable:$scope"
+  fi
   if [ "$use_lease" -eq 1 ]; then
     DURABLE_FAILURE_KIND_FILE="$failure_kind_file" DURABLE_JOB_PID_FILE="$job_pid_file" \
       sh "$repo_root/scripts/run-under-host-lease.sh" "durable $scope suite" -- "$@"

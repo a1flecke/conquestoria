@@ -157,4 +157,8 @@ multiline_payload_behind="{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":$(
 out=$(run "$multiline_payload_behind")
 [ "$out" = "rc=2" ] || { echo "FAIL: expected block (behind, multi-line cmd), got: $out"; fail=1; }
 
+# ---------- gh pr merge --rebase is allowed even when origin/main moved during CI (#2166) ----------
+out=$(run "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd $behind_repo && gh pr merge 123 --admin --rebase\"}}")
+[ "$out" = "rc=0" ] || { echo "FAIL: expected allow on gh pr merge --rebase (behind), got: $out"; fail=1; }
+
 exit "$fail"
