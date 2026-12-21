@@ -391,7 +391,7 @@ describe('#1064 expansion determinism', () => {
   // a wide active window, not just past the first one. Do not guess these numbers if the
   // seeds, the exploration mechanism, or AI production/spending change -- re-derive them.
   const ROUNDS = 60;      // comfortably past every observed second/third-city round for both seeds
-  const MIDPOINT = 45;    // inside expansion-save-reload's widest active-plan window, 40-57 (re-measured after #1866's land scouts)
+  const MIDPOINT = 33;    // inside expansion-save-reload's widest active-plan window, 30-36 (re-measured after #1934's early wars on an overmatched rival)
 
   it('reaches equivalent state from the same seed with expansion active', () => {
     const a = advance(freshGame('expansion-determinism'), ROUNDS);
