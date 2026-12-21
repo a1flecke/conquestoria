@@ -11,7 +11,7 @@ import { enqueueCityProduction, enqueueResearch } from '@/systems/planning-syste
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import type { DiagnosticsReplayWindow, RecordedIntent } from '@/app/intent-journal';
 
-export interface ReplayStepOutcome {
+interface ReplayStepOutcome {
   readonly seq: number;
   readonly kind: RecordedIntent['kind'];
   readonly applied: boolean;
