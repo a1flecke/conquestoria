@@ -9,7 +9,7 @@
 //     cannot publish or mutate game state, and no system module imports it (pinned by
 //     `architecture/module-rules.mjs`);
 //   - it adds no event and no field to `GameState` or any save; the log lives in memory and leaves
-//     the machine only when the tester presses the export button (`getSaveFileAdapter().exportText`,
+//     the machine only when the tester presses the export button (`SaveRepository.exportTextFile`,
 //     the same local file-save path the save panel uses). There is no network call, no account or
 //     device identifier, and no timestamp that touches simulation state: durations come from an
 //     injectable clock and are reported relative to the recorder's own start.

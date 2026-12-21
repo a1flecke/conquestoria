@@ -15,7 +15,7 @@ import { requireIndex } from '@/systems/record-entry';
  * so no slice imports a peer. `getInfoPanel` exists so no controller calls
  * `document.getElementById` itself (the port-purity test bans that here).
  */
-import type { HexCoord } from '@/core/types';
+import type { HexCoord } from '@/core/types/hex';
 import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 import { explainMovementFailureForViewer } from '@/systems/unit-movement-explainer';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

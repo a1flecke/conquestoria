@@ -38,6 +38,8 @@ import { showCampaignSetup } from '@/ui/campaign-setup';
 import { showHotSeatSetup } from '@/ui/hotseat-setup';
 import { showLegacyOpponentChallengePrompt } from '@/ui/legacy-opponent-challenge-prompt';
 import { beginCampaignEntry } from '@/ui/campaign-entry-flow';
+import { createBeastHoardPanel } from '@/ui/beast-hoard-panel';
+import { createGeneralCandidatePanel } from '@/ui/general-candidate-panel';
 import { openEstablishRoutePanel } from '@/ui/establish-route-panel';
 import { createHomelandPanel } from '@/ui/homeland-panel';
 import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
@@ -153,5 +155,9 @@ export const panelViews: PanelViews = {
       ...handlers,
       showChallengePrompt: showLegacyOpponentChallengePrompt,
     }),
+  },
+  rewardChoices: {
+    beastHoard: (container, preview, onChoose) => createBeastHoardPanel(container, preview, onChoose),
+    generalCandidates: (container, candidates, onChoose) => createGeneralCandidatePanel(container, candidates, onChoose),
   },
 };

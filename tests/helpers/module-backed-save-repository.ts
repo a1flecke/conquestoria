@@ -15,6 +15,7 @@ export function createModuleBackedSaveRepository(): SaveRepository {
     loadSettings: () => saveManager.loadSettings(),
     saveSettings: settings => saveManager.saveSettings(settings),
     exportMostRecentAutoSaveToFile: async () => ({ status: 'cancelled' }),
+    exportTextFile: async () => ({ status: 'cancelled' }),
     importSaveFromFile: async () => ({ status: 'cancelled' }),
     readInvariantJournal: () => saveManager.readInvariantJournal(),
     clearInvariantJournal: () => saveManager.clearInvariantJournal(),

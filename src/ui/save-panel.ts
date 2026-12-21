@@ -4,9 +4,9 @@ import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
 import { reportHandledFailure } from '@/app/diagnostics-journal';
 import { createGuardedAsyncAction } from '@/ui/guarded-async-action';
-import type { SavePanelCallbacks, SavePanelStorage } from '@/app/panel-views-port';
+import type { SavePanelCallbacks, SavePanelStorage } from '@/app/campaign-entry-panel-views';
 
-export type { SavePanelCallbacks, SavePanelStorage } from '@/app/panel-views-port';
+export type { SavePanelCallbacks, SavePanelStorage } from '@/app/campaign-entry-panel-views';
 
 
 

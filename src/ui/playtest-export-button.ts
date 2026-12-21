@@ -3,15 +3,9 @@
 // through the game's notification pipeline, so exporting never shows up in the notification
 // metrics the recorder is measuring.
 import { createGameButton } from '@/ui/ui-kit';
+import type { PlaytestExportButtonCallbacks } from '@/app/panel-views-port';
 
-export type PlaytestExportResult =
-  | { status: 'success' }
-  | { status: 'cancelled' }
-  | { status: 'error'; message: string };
-
-export interface PlaytestExportButtonCallbacks {
-  onExport: () => Promise<PlaytestExportResult>;
-}
+export type { PlaytestExportButtonCallbacks, PlaytestExportResult } from '@/app/panel-views-port';
 
 export function createPlaytestExportButton(
   container: HTMLElement,

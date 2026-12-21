@@ -320,6 +320,8 @@ export interface SaveRepository {
   loadSettings(): Promise<GameState['settings'] | undefined>;
   saveSettings(settings: GameState['settings']): Promise<void>;
   exportMostRecentAutoSaveToFile(): Promise<SaveFileExportOutcome>;
+  /** Writes a text file (a diagnostics bundle, a playtest log) through the platform's local save path. */
+  exportTextFile(fileName: string, text: string): Promise<SaveFileExportOutcome>;
   importSaveFromFile(): Promise<SaveFileImportOutcome>;
   /** #1995: the device-local autosave invariant journal, oldest first. */
   readInvariantJournal(): Promise<InvariantJournalRecord[]>;

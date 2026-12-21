@@ -138,6 +138,7 @@ export function createSaveRepository(getFileAdapter: () => Promise<SaveFileAdapt
     loadSettings,
     saveSettings,
     exportMostRecentAutoSaveToFile: async () => exportMostRecentAutoSave(await getFileAdapter()),
+    exportTextFile: async (fileName, text) => (await getFileAdapter()).exportText(fileName, text),
     importSaveFromFile: async () => importSaveFromFile(await getFileAdapter()),
     readInvariantJournal,
     clearInvariantJournal,

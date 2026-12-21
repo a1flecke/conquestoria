@@ -2,6 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SaveFileAdapter } from '@/platform/save-file-adapter';
 import {
+  createSaveRepository,
   exportMostRecentAutoSave,
   importSaveFromFile,
   parseSaveFile,
@@ -15,7 +16,8 @@ const mocks = vi.hoisted(() => ({
   loadGame: vi.fn(),
 }));
 
-vi.mock('@/storage/save-manager', () => ({
+vi.mock('@/storage/save-manager', async importOriginal => ({
+  ...await importOriginal<typeof import('@/storage/save-manager')>(),
   loadAutoSave: mocks.loadAutoSave,
   listSaves: mocks.listSaves,
   loadGame: mocks.loadGame,
@@ -160,6 +162,15 @@ describe('save-file-transfer', () => {
       'conquestoria-save-turn14.json',
       serializeSaveFile(makeState(14)),
     );
+  });
+
+  it('#2056 B4: the repository writes any text file through the adapter, passing its outcome back', async () => {
+    const adapter = makeAdapter({ exportText: vi.fn(async () => ({ status: 'cancelled' as const })) });
+
+    const result = await createSaveRepository(async () => adapter).exportTextFile('conquestoria-playtest-log.json', '{"a":1}');
+
+    expect(result).toEqual({ status: 'cancelled' });
+    expect(adapter.exportText).toHaveBeenCalledWith('conquestoria-playtest-log.json', '{"a":1}');
   });
 
   it('returns an error when there is no autosave or manual save to export', async () => {
