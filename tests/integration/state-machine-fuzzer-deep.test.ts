@@ -10,6 +10,7 @@ import { aircraftVariant, airStrike, airSupport } from '../helpers/corpus-aircra
 import { airAssault, airborneVariant, paradrop } from '../helpers/corpus-airborne';
 import { commands, donations, commandVariants, contestVariant } from '../helpers/corpus-commands';
 import { governors, governorVariant } from '../helpers/corpus-governors';
+import { autoExplore, journeys } from '../helpers/corpus-automation';
 import { tradeAssignment, routeControls, tradeVariant, routeVariants } from '../helpers/corpus-trade';
 import { checkSeatPrivacy } from '../helpers/seat-privacy';
 import { corpusCases, corpusSnapshots } from '../helpers/state-corpus';
@@ -37,7 +38,7 @@ const familyTally: CorpusFamilyTally = new Map();
 const sweptCampaigns = new Set<string>();
 const graduatedSeeds = new Set<string>();
 const cityFamilies = ['Governor assignment', 'Trade route assignment', 'Trade route owner controls'];
-const automationFamilies = ['Auto-explore', 'Journey / automation orders'];
+const automationFamilies = [autoExplore.family, journeys.family];
 
 afterAll(() => {
   if (sweptCampaigns.size < corpusCases.length) return; // a filtered run (-t) saw only part of the corpus
@@ -86,6 +87,18 @@ describe('corpus action-family coverage (#1985)', () => {
     expect(corpusFamilyCoverageProblems(readInventoryFamilies(), CORPUS_FAMILY_COVERAGE, unregistered)).toEqual([
       '"Rush-buy" is marked registered but CORPUS_ACTION_FAMILIES has no such family',
     ]);
+  });
+
+  it('reports a walker omitted from either automation sweep even when other walkers are probed', () => {
+    const state = createNewGame(undefined, 'missing-walker', 'small');
+    const player = fixtureValue(state.civilizations[state.currentPlayer]);
+    expect(player.units.length).toBeGreaterThan(1);
+    // Leave the unit in the world but drop it from the roster the probes enumerate.
+    const omitted = fixtureValue(player.units.pop());
+    const failures = runCorpusActionFamilies(state, 'missing-walker', new Map(), [autoExplore, journeys]);
+    for (const family of automationFamilies) {
+      expect(failures).toContain(`missing-walker: ${family}: ${state.currentPlayer} skipped ${omitted}`);
+    }
   });
 
   it('fails a registered family the corpus never offers, and a stale known-vacuous entry', () => {
