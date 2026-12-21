@@ -90,6 +90,7 @@
 5 verify-local-dashboard.test.sh
 15 verify-local-status.test.sh
 1 verify-pr.test.sh
+2 weak-assertion-ratchet.test.sh
 2 yarn-install-clean.test.sh
 1 yarn-supply-chain.test.sh
 1 yarn-version-parity.test.sh
