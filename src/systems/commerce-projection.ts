@@ -76,7 +76,8 @@ export function getEntitledTradeDestinations(
   options: { automated?: boolean; originCityId?: string; mode?: TradeRouteModeId } = {},
 ): EntitledTradeDestination[] {
   const unit = state.units[caravanUnitId];
-  if (!unit || !isTradeTraderType(unit.type)) return [];
+  if (!unit || unit.owner !== viewerCivId || !isTradeTraderType(unit.type)) return [];
+  if (options.originCityId && state.cities[options.originCityId]?.owner !== viewerCivId) return [];
 
   const rows: EntitledTradeDestination[] = [];
   // A route needs two different cities, so exclude the chosen origin or the default if none was chosen.

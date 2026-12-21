@@ -5,6 +5,8 @@ import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { runFuzzSession } from '../helpers/state-machine-fuzzer';
 import { assertGameStateInvariants } from '../helpers/game-state-invariants';
 import { checkCorpusProperties } from '../helpers/corpus-properties';
+import { governors, governorVariant } from '../helpers/corpus-governors';
+import { tradeAssignment, routeControls, tradeVariant, routeVariants } from '../helpers/corpus-trade';
 import { checkSeatPrivacy } from '../helpers/seat-privacy';
 import { corpusCases, corpusSnapshots } from '../helpers/state-corpus';
 import { normalizeLoadedState } from '@/storage/save-manager';
@@ -26,10 +28,19 @@ import {
 // Offered/withheld counts of every action family, summed over the campaigns; judged once all of them have run.
 const familyTally: CorpusFamilyTally = new Map();
 const sweptCampaigns = new Set<string>();
+const cityFamilies = ['Governor assignment', 'Trade route assignment', 'Trade route owner controls'];
 
 afterAll(() => {
   if (sweptCampaigns.size < corpusCases.length) return; // a filtered run (-t) saw only part of the corpus
   expect(corpusVacuityProblems(familyTally)).toEqual([]);
+  for (const key of [
+    ...cityFamilies,
+    ...['assign', 'move', 'remove'].map(a => 'Governor assignment: ' + a),
+    ...['pause', 'resume', 'cancel-and-return'].map(a => 'Trade route owner controls: ' + a),
+  ]) {
+    expect(familyTally.get(key)?.offered, key).toBeGreaterThan(0);
+    expect(familyTally.get(key)?.withheld, key).toBeGreaterThan(0);
+  }
   const transitions = ['declare', 'peace', 'settle'].map(action => 'War declaration / peace / settlement: ' + action);
   for (const family of ['Rest order', 'Tribute demand', ...transitions,
     'Espionage missions: placed', 'Espionage missions: remote', 'Go public about a traced incident']) {
@@ -42,7 +53,7 @@ describe('corpus action-family coverage (#1985)', () => {
   it('classifies every action family of docs/action-contract-inventory.md', () => {
     expect(corpusFamilyCoverageProblems(readInventoryFamilies())).toEqual([]);
     for (const family of ['Rest order', 'Tribute demand', 'War declaration / peace / settlement',
-      'Espionage missions', 'Go public about a traced incident']) {
+      'Espionage missions', 'Go public about a traced incident', ...cityFamilies]) {
       expect(CORPUS_FAMILY_COVERAGE[family], family).toEqual({ registered: true });
     }
   });
@@ -87,6 +98,16 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       assertSimulationEquivalent(state, loaded, context);
       checkCorpusProperties(state, 1986 + round);
       checkSeatPrivacy(state, context);
+      const appointed = governorVariant(state);
+      const merchants = tradeVariant(state);
+      assertGameStateInvariants(appointed, context + ' (governors)');
+      assertGameStateInvariants(merchants, context + ' (caravans)');
+      expect(runCorpusActionFamilies(appointed, context + ' (governors)', familyTally, [governors])).toEqual([]);
+      expect(runCorpusActionFamilies(merchants, context + ' (caravans)', familyTally, [tradeAssignment])).toEqual([]);
+      for (const routed of routeVariants(merchants)) {
+        assertGameStateInvariants(routed, context + ' (routes)');
+        expect(runCorpusActionFamilies(routed, context + ' (routes)', familyTally, [routeControls])).toEqual([]);
+      }
       const advanced = tributeEraVariant(state);
       const intelligence = espionageVariant(state);
       assertGameStateInvariants(intelligence, context + ' (espionage)');

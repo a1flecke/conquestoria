@@ -36,6 +36,8 @@ import { applyDiplomaticAction, declareMajorWar, getAvailableDiplomaticActions }
 import { canLoadUnitOntoTransport, isNavalTransportUnit, loadUnitOntoTransport } from '@/systems/transport-system';
 import { isMajorCivOwner } from '@/core/owner-kind';
 import { restOrder, tributeDemand } from './corpus-orders';
+import { governors } from './corpus-governors';
+import { tradeAssignment, routeControls } from './corpus-trade';
 import { warResolution } from './corpus-war';
 import { missions, goPublic } from './corpus-espionage';
 
@@ -258,6 +260,7 @@ const transportLoad: CorpusActionFamily = {
 export const CORPUS_ACTION_FAMILIES: readonly CorpusActionFamily[] = [
   movement, cityAssault, unitAttack, productionQueue, rushBuy, unitUpgrade, governancePolicy, diplomaticActions,
   transportLoad, restOrder, tributeDemand, warResolution, missions, goPublic,
+  governors, tradeAssignment, routeControls,
 ];
 
 /**
@@ -289,12 +292,12 @@ export const CORPUS_FAMILY_COVERAGE: Readonly<Record<string, { registered: true 
   'Journey / automation orders': { deferred: 'an automation order resolved through the movement resolver, which the movement family probes' },
   'Expedition outpost': { deferred: 'not yet registered' },
   'Governance policy': { registered: true },
-  'Governor assignment': { deferred: 'not yet registered' },
+  'Governor assignment': { registered: true },
   'Espionage missions': { registered: true },
   'Go public about a traced incident': { registered: true },
-  'Trade route assignment': { deferred: 'not yet registered' },
+  'Trade route assignment': { registered: true },
   'Instant resource purchase': { deferred: 'contained: the panel wires no purchase callback, so there is no executor to probe' },
-  'Trade route owner controls': { deferred: 'not yet registered' },
+  'Trade route owner controls': { registered: true },
 };
 
 const INVENTORY = 'docs/action-contract-inventory.md';

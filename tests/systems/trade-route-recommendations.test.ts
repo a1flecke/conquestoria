@@ -95,6 +95,15 @@ function makeState(overrides: {
 }
 
 describe('#1504 MR07 — route recommendations are a bounded view over the entitled catalog', () => {
+  it('recommends only routes eligible for the selected purpose', () => {
+    const state = makeState();
+    const food = getTradeRouteRecommendations(state, 'alpha', 'trader-1', { mode: 'domestic-food' });
+    expect(food.profitable.length).toBeGreaterThan(0);
+    for (const entry of Object.values(food).flat()) expect(entry.destination.domestic).toBe(true);
+    const research = getTradeRouteRecommendations(state, 'alpha', 'trader-1', { mode: 'research-exchange' });
+    expect(Object.values(research).flat()).toEqual([]);
+  });
+
   it('recommends only destinations the chooser is entitled to show', () => {
     const state = makeState();
     const recommendations = getTradeRouteRecommendations(state, 'alpha', 'trader-1');
