@@ -3,11 +3,13 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { buildTestBudgetLedger, findProfileBudgetViolations } from './test-budget.mjs';
+import { buildTestBudgetLedger, findProfileBudgetViolations, shardTimingsDigest } from './test-budget.mjs';
 
 /**
  * Writes `scripts/data/test-budget-ledger.json` from a `yarn test:profile:default` run, stamped with the commit the
- * shard allocation in the same `yarn test:ci-shards:allocate` command uses. Exits non-zero, after writing, when a
+ * shard allocation in the same `yarn test:ci-shards:allocate` command uses, and with a digest of that allocation's
+ * `files` table (`--shard-allocation`, written by the step before) so a later hand edit of it is detected. Exits
+ * non-zero, after writing, when a
  * listed test's declared budget is already too small, naming each one (contract: `scripts/test-budget.mjs`).
  */
 
@@ -18,8 +20,9 @@ function argument(flag) {
 
 const input = argument('--input');
 const output = argument('--output');
-if (!input || !output) {
-  console.error('usage: collect-test-budget-ledger.mjs --input <test-budgets.json> --output <ledger.json> [--source-commit <sha>]');
+const shardAllocation = argument('--shard-allocation');
+if (!input || !output || !shardAllocation) {
+  console.error('usage: collect-test-budget-ledger.mjs --input <test-budgets.json> --output <ledger.json> --shard-allocation <ci-test-shards.json> [--source-commit <sha>]');
   process.exit(2);
 }
 
@@ -30,7 +33,15 @@ try {
   }
   const commit = argument('--source-commit') ?? execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   if (!/^[0-9a-f]{40}$/i.test(commit)) throw new Error('--source-commit must be a full Git SHA');
-  const ledger = buildTestBudgetLedger(profile.tests, { commit, timingSource: 'vitest-test-budget-reporter' });
+  const allocation = JSON.parse(readFileSync(shardAllocation, 'utf8'));
+  if (!allocation?.files || Array.isArray(allocation.files) || allocation.source?.commit !== commit) {
+    throw new Error(`${shardAllocation} must be the allocation this run just wrote (a files table stamped with ${commit})`);
+  }
+  const ledger = buildTestBudgetLedger(profile.tests, {
+    commit,
+    timingSource: 'vitest-test-budget-reporter',
+    shardTimingsDigest: shardTimingsDigest(allocation.files),
+  });
   mkdirSync(dirname(output), { recursive: true });
   writeFileSync(output, `${JSON.stringify(ledger, null, 2)}\n`);
   const violations = findProfileBudgetViolations(profile.tests, ledger);

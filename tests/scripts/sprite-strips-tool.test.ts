@@ -290,7 +290,10 @@ img.save(${JSON.stringify(join(sources, 'd.png'))})
     const spec = writeSpec(root, [
       { state: 'idle', file: 'a', cells: 1, fps: 4 },
       { state: 'damage', file: 'd', cells: 2, fps: 1, loop: false },
-      { state: 'walkrig', cells: 8, fps: 10, anchor: 'torso', rig: { sources: ['a', 'd#1'], shafts: 0 } },
+      // Two cells, not eight: each walk frame is about seven full-canvas bicubic rotations, and copying the master's walk
+      // to the tier that will not calibrate is the same at any cell count. Eight made this the suite's slowest Python test
+      // (27 s in a loaded full-suite profile, 4.8 s solo against 2.0 s for two).
+      { state: 'walkrig', cells: 2, fps: 10, anchor: 'torso', rig: { sources: ['a', 'd#1'], shafts: 0 } },
     ]);
     const out = join(root, 'out');
     const r = run(tool, ['build', spec, '--sources', sources, '--out', out]);
