@@ -607,7 +607,10 @@ for _ in range(10_000):
         if kind == 'edit':
             assert all(not (k == 'edit' and t == tree) for k, t, _ in active)
 
-# #2196: every way fits_with_budget refuses has a name, and the fuzz reaches each one.
+# #2196: every way fits_with_budget refuses has a name, and the tests reach each one. Memory runs out only after
+# CPU, a class slot or the heavy slots on every real hardware budget, so its guard is reached by a direct case.
+assert policy.refusal('focused', '/wt/a', [], 'normal', ram_budget=1024) == 'ram-budget'
+refusals_seen.add('ram-budget')
 assert refusals_seen == set(policy.REFUSALS) - {'queued-behind'}, sorted(set(policy.REFUSALS) - refusals_seen)
 
 # #2196, the incident: every slot free, 5-minute load 26.0 on 10 cores. The waiter must say the host is busy and
