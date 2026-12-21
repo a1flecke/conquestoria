@@ -31,6 +31,11 @@ describe('hexKey / parseHexKey', () => {
     expect(hexKey({ q: 3, r: -2 })).toBe('3,-2');
     expect(parseHexKey('3,-2')).toEqual({ q: 3, r: -2 });
   });
+
+  it('throws on incomplete hex keys (#1987)', () => {
+    expect(() => parseHexKey('3')).toThrow('Incomplete hex key: 3');
+    expect(() => parseHexKey('')).toThrow('Incomplete hex key: ');
+  });
 });
 
 describe('hexNeighbors', () => {
@@ -241,6 +246,13 @@ describe('map-aware helpers', () => {
       { neighbor: { q: 1, r: 1 }, direction: 4 },
       { neighbor: { q: 0, r: 1 }, direction: 5 },
     ]);
+  });
+
+  it('mapNeighborEdges keeps vertical neighbors on a width-1 wrapped map while excluding same-row self-loops (#1987)', () => {
+    const edges = mapNeighborEdges(makeMap(1, true), { q: 0, r: 1 });
+    expect(edges.every(e => e.neighbor.r !== 1)).toBe(true);
+    expect(edges.some(e => e.neighbor.r === 0)).toBe(true);
+    expect(edges.some(e => e.neighbor.r === 2)).toBe(true);
   });
 
   it('mapHexesInRange clips to map bounds on a non-wrapping map', () => {
