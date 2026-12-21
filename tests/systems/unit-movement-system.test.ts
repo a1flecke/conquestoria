@@ -923,8 +923,8 @@ describe('river crossing movement cost', () => {
     expect(offered).toBe(true);
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error(result.reason);
-    expect(result.state.units.mover.position).toEqual({ q: 1, r: 2 });
-    expect(result.state.units.mover.movementPointsLeft).toBe(0);
+    expect(result.state.units.mover?.position).toEqual({ q: 1, r: 2 });
+    expect(result.state.units.mover?.movementPointsLeft).toBe(0);
   });
 
   it('naval units pay no river crossing penalty', () => {
