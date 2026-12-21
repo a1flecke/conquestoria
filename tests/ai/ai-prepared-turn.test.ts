@@ -1421,6 +1421,28 @@ describe('prepared major-civilization planning', () => {
     });
   });
 
+  // #1934: a hunt camp no unit can reach left its `repel` unstaffed every round, and the empty repel asked production
+  // for one more frontline unit each time. None of them could reach it either: one civ fielded 179 units at 5 cities.
+  it('trains nothing for a hunt camp that its free units cannot reach (#1934)', () => {
+    const state = createNewGame(undefined, 'prepared-camp-hunt', 'small');
+    state.settings = { ...state.settings, aiPressure: 'full' };
+    const civ = fixtureValue(state.civilizations['ai-1']);
+    const anchor = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'warrior')!.position;
+    const campPosition = fixtureValue(Object.values(state.map.tiles)
+      .filter(tile => !['ocean', 'coast', 'lake'].includes(tile.terrain)
+        && findPath(anchor, tile.coord, state.map, 'land') === null)
+      .sort((left, right) => hexDistance(anchor, left.coord) - hexDistance(anchor, right.coord)
+        || hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]).coord;
+    state.barbarianCamps['hunt-camp'] = { id: 'hunt-camp', position: campPosition, strength: 3, spawnCooldown: 5 };
+    civ.visibility.tiles[hexKey(campPosition)] = 'visible';
+    stageHunt(state, 'bandit-uprising', 'hunt-camp');
+
+    const prepared = prepareMajorCivStrategicPlan(state, 'ai-1');
+
+    expect(prepared.portfolio.primaryPlan?.objective).not.toBe('repel');
+    expect(prepared.forceDemands.filter(demand => demand.role === 'frontline' && demand.missing > 0)).toEqual([]);
+  });
+
   it('drafts no hunt plan when world crises are not aimed at AI civs', () => {
     const state = createNewGame(undefined, 'prepared-beast-hunt-off', 'small');
     state.settings = { ...state.settings, aiPressure: 'off' };

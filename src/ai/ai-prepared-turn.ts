@@ -1241,11 +1241,12 @@ export function prepareMajorCivStrategicPlan(
     warTargetIds: personalityWarTargets,
   });
   const pathfinderJourneys = reconnaissance.pathfinderJourneys;
-  const freeFrontlineUnits = countHomeGuardUnits(perception.ownUnits.filter(unit =>
+  const freeUnits = perception.ownUnits.filter(unit =>
     !unit.transportId
     && !assignedOrRecovering.has(unit.id)
     && !unit.workerTask
-    && !unit.committedToRouteId));
+    && !unit.committedToRouteId);
+  const freeFrontlineUnits = countHomeGuardUnits(freeUnits);
   // #1934: an expansion across water the slot's holder would keep out orders neither its settler nor its hull.
   const readinessDemands = crossingExpansionOutranked(candidates.find(candidate => candidate.objective === 'expand'),
     portfolioResult.portfolio.primaryPlan, portfolioCandidates)
@@ -1294,12 +1295,15 @@ export function prepareMajorCivStrategicPlan(
       // #1875: a `repel` dropped because assignment staffed it with nobody asks for one unit, unless the request
       // above or a plan that kept the units already asks for that role. Never a hull: a pirate response orders a
       // ship only through `naval-crisis-readiness`, from a port that can reach the pirates (#1866).
+      // #1934: nor while a unit with the role is free. Assignment would have staffed the repel with it, so nothing can
+      // reach the target, and a unit trained for it could not either: one more was ordered every round without end.
       ...[...droppedRepelRoles]
         .filter(([role]) => role !== 'naval-combat'
           && !(role === 'frontline' && crisisDispatch.needsFrontline)
           && !assignments.forceDemands.some(demand => demand.role === role && demand.missing > 0))
         .sort(([left], [right]) => left.localeCompare(right))
-        .flatMap(([role, sourceId]) => incrementalDemandSeed(role, sourceId, 90, 0, 1)),
+        .flatMap(([role, sourceId]) => incrementalDemandSeed(role, sourceId, 90,
+          freeUnits.filter(unit => canUnitFulfillAIStrategicRole(unit.type, role)).length, 1)),
       // #1480: the buyer half of the commerce pipeline needs a trader to exist before it can
       // spend anything, and nothing else ever asked production for one. Same incremental,
       // city-bounded shape as workers, and only while real work is material-blocked with at
