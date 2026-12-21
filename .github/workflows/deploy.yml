@@ -326,6 +326,18 @@ jobs:
             yarn immutable-state
           fi
 
+      - name: Check dead code, unused exports and dependencies (#1982)
+        if: matrix.shard == 1
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA:scripts/data/knip-baseline.json" 2>/dev/null; then
+            git show "$BASE_SHA:scripts/data/knip-baseline.json" > "$RUNNER_TEMP/knip-base.json"
+            yarn knip:check --previous "$RUNNER_TEMP/knip-base.json"
+          else
+            yarn knip:check
+          fi
+
       - name: Check source size ceilings
         if: matrix.shard == 1
         env:
