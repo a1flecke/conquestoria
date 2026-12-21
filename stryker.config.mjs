@@ -1,0 +1,35 @@
+/** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
+export default {
+  packageManager: 'yarn',
+  testRunner: 'vitest',
+  // Under Yarn PnP, Stryker's default sandbox copy cannot resolve `.pnp.cjs` outside the worktree.
+  // `scripts/run-mutation-pilot.sh` verifies a clean working tree before running `--inPlace` so
+  // Stryker's automatic restore leaves zero diff.
+  inPlace: true,
+  coverageAnalysis: 'perTest',
+  incremental: true,
+  incrementalFile: '.verification/stryker-incremental.json',
+  mutate: [
+    'src/systems/hex-utils.ts',
+    'src/systems/city-interaction.ts',
+    'src/systems/unit-movement-validation.ts',
+    'src/systems/city-turn.ts',
+    'src/systems/faction-relief.ts',
+    'src/storage/migrations/pipeline.ts',
+  ],
+  vitest: {
+    configFile: 'vitest.config.ts',
+    related: true,
+  },
+  reporters: ['clear-text', 'json'],
+  jsonReporter: {
+    fileName: '.verification/stryker-report.json',
+  },
+  concurrency: 2,
+  timeoutMS: 30000,
+  thresholds: {
+    high: 80,
+    low: 60,
+    break: null,
+  },
+};
