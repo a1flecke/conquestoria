@@ -221,13 +221,21 @@ export interface UnrestReliefBaseline {
   readonly beforeByCity: ReadonlyMap<string, number>;
   readonly beforeTotal: number;
   readonly urgent: boolean;
+  readonly evalContext: ReturnType<typeof createUnrestEvaluationContext>;
 }
 
-export function createUnrestReliefBaseline(state: GameState, civId: string): UnrestReliefBaseline {
+export function createUnrestReliefBaseline(
+  state: GameState,
+  civId: string,
+  precomputedEconomyStatus?: ReturnType<typeof getEconomyStatusForCiv>,
+): UnrestReliefBaseline {
   const ownerHappiness = getCivHappinessFromResources(state, civId);
   const cityIds = state.civilizations[civId]?.cities
     .filter(candidateId => state.cities[candidateId]?.owner === civId) ?? [];
   const evalContext = createUnrestEvaluationContext();
+  if (precomputedEconomyStatus) {
+    evalContext.economyStatusByCivId?.set(civId, precomputedEconomyStatus);
+  }
   const beforeByCity = new Map<string, number>();
   let beforeTotal = 0;
   let urgent = false;
@@ -237,7 +245,7 @@ export function createUnrestReliefBaseline(state: GameState, civId: string): Unr
     beforeTotal += pressure;
     if (pressure >= 0.6 * UNREST_TRIGGER_PRESSURE) urgent = true;
   }
-  return { ownerHappiness, cityIds, beforeByCity, beforeTotal, urgent };
+  return { ownerHappiness, cityIds, beforeByCity, beforeTotal, urgent, evalContext };
 }
 
 // #919 MR2: generic — scores any building registered in UNREST_RELIEF_SOURCES by the
@@ -257,7 +265,8 @@ export function unrestReliefScore(
     : (precomputed ?? createUnrestReliefBaseline(state, civId));
   if (baseline.beforeTotal <= 0) return 0; // nothing to relieve — skip the simulated pass
   const simulatedState = withBuilding(state, cityId, buildingId);
-  const afterContext = createUnrestEvaluationContext();
+  // Adding a building never alters roads or the cached economyStatusByCiv snapshot.
+  const afterContext = baseline.evalContext;
   let after: number;
   if (!BUILDINGS[buildingId]?.nationalProject) {
     const beforeCity = baseline.beforeByCity.get(cityId) ?? 0;

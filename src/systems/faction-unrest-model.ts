@@ -46,12 +46,21 @@ export interface UnrestReliefSource {
   isPotentiallyUseful?(city: City, state: GameState, context: UnrestEvaluationContext): boolean;
 }
 
+export interface UnrestEconomyStatusSnapshot {
+  readonly strainLevel: string;
+  readonly unpaidMaintenance: number;
+}
+
 export interface UnrestEvaluationContext {
   connectedOwnedRoadCityIdsByCivId: Map<string, Set<string>>;
+  economyStatusByCivId?: Map<string, UnrestEconomyStatusSnapshot>;
 }
 
 export function createUnrestEvaluationContext(): UnrestEvaluationContext {
-  return { connectedOwnedRoadCityIdsByCivId: new Map() };
+  return {
+    connectedOwnedRoadCityIdsByCivId: new Map(),
+    economyStatusByCivId: new Map(),
+  };
 }
 
 /**
