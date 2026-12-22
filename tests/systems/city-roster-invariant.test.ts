@@ -26,6 +26,7 @@ import {
 } from '@/systems/breakaway-system';
 import { assertCityRosters } from '../helpers/save-state-invariants';
 import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned } from '../helpers/owned-state';
 
 // #997 — every city-lifecycle transition must leave `city.owner` and the
 // major-civ `cities` rosters in agreement. The invariant itself is owned by
@@ -157,7 +158,7 @@ describe('#997 breakaway and reabsorption keep owner and roster in agreement', (
     const breakawayId = `breakaway-${aiCityId}`;
     fixtureValue(seceded.civilizations['ai-1']).gold = 500;
     ownedDiplomacy(fixtureValue(seceded.civilizations['ai-1'])).relationships[breakawayId] = 80;
-    fixtureValue(seceded.civilizations[breakawayId]).breakaway!.reunification = 60;
+    owned(fixtureValue(seceded.civilizations[breakawayId]), 'breakaway').reunification = 60;
 
     const next = tryReabsorbBreakaway(seceded, 'ai-1', breakawayId);
 

@@ -6,6 +6,7 @@ import { getAvailableTechs } from '@/systems/tech-system';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { auditWithAxe, findPointerOnlyControls, focusIsWithin, tabStops } from './helpers/a11y-audit';
 import { installAutosave } from './helpers/save-fixture';
+import { owned } from '../helpers/owned-state';
 
 // #1459: the hot-seat handoff is the one screen that exists to hide one player's game from the next. These checks
 // cover the keyboard path and what assistive technology can still see while the screen is up.
@@ -15,7 +16,7 @@ const HANDOFF_CLOSE_TIMEOUT_MS = 20_000;
 function hotSeatFixture(): GameState {
   const state = normalizeLoadedState(makeVassalageFixture(true, true));
   fixtureValue(state.civilizations.third).isHuman = true;
-  state.tutorial.active = false;
+  owned(state, 'tutorial').active = false;
   state.settings.tutorialEnabled = false;
   for (const key of Object.keys(state.settings.advisorsEnabled) as Array<keyof typeof state.settings.advisorsEnabled>) {
     state.settings.advisorsEnabled[key] = false;

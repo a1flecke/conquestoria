@@ -12,9 +12,6 @@
     "src/core/types.ts#ActiveEventChain": {
       "writable": 15
     },
-    "src/core/types.ts#ActiveWorldRace": {
-      "writable": 5
-    },
     "src/core/types.ts#AirBaseRef": {
       "writable": 3
     },
@@ -30,38 +27,17 @@
     "src/core/types.ts#BeastsState": {
       "writable": 9
     },
-    "src/core/types.ts#BreakawayMetadata": {
-      "writable": 6
-    },
-    "src/core/types.ts#BuiltNationalProjectRecord": {
-      "writable": 3
-    },
     "src/core/types.ts#City": {
       "writable": 45
-    },
-    "src/core/types.ts#CityFaith": {
-      "writable": 10
     },
     "src/core/types.ts#Civilization": {
       "writable": 63
     },
-    "src/core/types.ts#CompletedLegendaryWonder": {
-      "writable": 3
-    },
     "src/core/types.ts#CrisisForce": {
       "writable": 8
     },
-    "src/core/types.ts#CustomCivDefinition": {
-      "writable": 9
-    },
-    "src/core/types.ts#DestroyedStrongholdRecord": {
-      "writable": 4
-    },
     "src/core/types.ts#DetectedSpyThreat": {
       "writable": 4
-    },
-    "src/core/types.ts#EconomyStatus": {
-      "writable": 7
     },
     "src/core/types.ts#EspionageCivState": {
       "writable": 50
@@ -81,21 +57,6 @@
     "src/core/types.ts#GameState": {
       "writable": 126
     },
-    "src/core/types.ts#GeneralCareerEvent": {
-      "writable": 17
-    },
-    "src/core/types.ts#GeneralDefinition": {
-      "writable": 13
-    },
-    "src/core/types.ts#GeneralHistoryEntry": {
-      "writable": 10
-    },
-    "src/core/types.ts#GeneralProgressState": {
-      "writable": 2
-    },
-    "src/core/types.ts#GeneratedGeneralIdentity": {
-      "writable": 1
-    },
     "src/core/types.ts#HerdRoute": {
       "writable": 4
     },
@@ -113,54 +74,6 @@
     },
     "src/core/types.ts#InterrogationRecord": {
       "writable": 6
-    },
-    "src/core/types.ts#LastSeenCityPresentation": {
-      "writable": 6
-    },
-    "src/core/types.ts#LastSeenTilePresentation": {
-      "writable": 16
-    },
-    "src/core/types.ts#LastSeenUnitPresentation": {
-      "writable": 4
-    },
-    "src/core/types.ts#LastStandHoldState": {
-      "writable": 4
-    },
-    "src/core/types.ts#LegacyLegendaryWonderStartedIntelEntry": {
-      "writable": 10
-    },
-    "src/core/types.ts#LegendaryWonderAvailabilityRecord": {
-      "writable": 1
-    },
-    "src/core/types.ts#LegendaryWonderCompletedIntelEntry": {
-      "writable": 7
-    },
-    "src/core/types.ts#LegendaryWonderDiscoveredSiteRecord": {
-      "writable": 5
-    },
-    "src/core/types.ts#LegendaryWonderHistory": {
-      "writable": 8
-    },
-    "src/core/types.ts#LegendaryWonderHostLocationIntelEntry": {
-      "writable": 10
-    },
-    "src/core/types.ts#LegendaryWonderMilitaryFact": {
-      "writable": 10
-    },
-    "src/core/types.ts#LegendaryWonderNetworkPlanResolutionRecord": {
-      "writable": 6
-    },
-    "src/core/types.ts#LegendaryWonderProject": {
-      "writable": 10
-    },
-    "src/core/types.ts#LegendaryWonderStartedIntelEntry": {
-      "writable": 10
-    },
-    "src/core/types.ts#LegendaryWonderStep": {
-      "writable": 3
-    },
-    "src/core/types.ts#LegendaryWonderTacticalEffectState": {
-      "writable": 7
     },
     "src/core/types.ts#MarketplaceState": {
       "writable": 11
@@ -195,15 +108,6 @@
     "src/core/types.ts#MinorCivState": {
       "writable": 24
     },
-    "src/core/types.ts#OccupiedCityState": {
-      "writable": 2
-    },
-    "src/core/types.ts#PatrolReveal": {
-      "writable": 4
-    },
-    "src/core/types.ts#PendingGeneralCandidateChoice": {
-      "writable": 4
-    },
     "src/core/types.ts#PendingHoardChoice": {
       "writable": 2
     },
@@ -225,12 +129,6 @@
     "src/core/types.ts#QuestTarget": {
       "writable": 10
     },
-    "src/core/types.ts#ReconReveal": {
-      "writable": 4
-    },
-    "src/core/types.ts#Religion": {
-      "writable": 5
-    },
     "src/core/types.ts#RogueElephantHostState": {
       "writable": 14
     },
@@ -249,32 +147,14 @@
     "src/core/types.ts#TechState": {
       "writable": 22
     },
-    "src/core/types.ts#TerritoryFrontierState": {
-      "writable": 8
-    },
     "src/core/types.ts#TradeRoute": {
       "writable": 19
-    },
-    "src/core/types.ts#TribalVillage": {
-      "writable": 2
-    },
-    "src/core/types.ts#TutorialState": {
-      "writable": 4
     },
     "src/core/types.ts#Unit": {
       "writable": 48
     },
-    "src/core/types.ts#UnitLandSupplyStatus": {
-      "writable": 3
-    },
-    "src/core/types.ts#UnitNavalOperations": {
-      "writable": 1
-    },
     "src/core/types.ts#VisibilityMap": {
       "writable": 4
-    },
-    "src/core/types.ts#WorkerTask": {
-      "writable": 2
     },
     "src/core/types/ai.ts#AiGameState": {
       "writable": 7

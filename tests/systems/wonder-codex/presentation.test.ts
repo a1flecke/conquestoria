@@ -6,6 +6,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { getWonderCodexViewModel } from '@/systems/wonder-codex/presentation';
 import { isLegendaryWonderVisibleToPlayer } from '@/systems/legendary-wonder-intel-presentation';
 import { makeLegendaryWonderFixture } from '../helpers/legendary-wonder-fixture';
+import { owned } from '../../helpers/owned-state';
 
 function makeState(): GameState {
   const state = createNewGame(undefined, 'wonder-codex-presentation-test');
@@ -426,7 +427,7 @@ describe('wonder-codex presentation', () => {
 
   it('does not label blocked ready-to-build legendary projects as available', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
-    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'ready_to_build';
 
     const model = getWonderCodexViewModel(state, 'player', { initialWonderId: 'oracle-of-delphi' });
 
@@ -621,7 +622,7 @@ describe('legendary page view-model fields', () => {
       resources: ['stone'],
       hasRiver: true,
     });
-    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'ready_to_build';
     const model = getWonderCodexViewModel(state, 'player', { initialWonderId: 'oracle-of-delphi' });
     expect(model.selectedPage?.canStartBuild).toBe(true);
   });

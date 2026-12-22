@@ -5,6 +5,7 @@ import { getAvailableTechs } from '@/systems/tech-system';
 import { installAutosave } from './helpers/save-fixture';
 import { openPrimaryPanel } from './helpers/primary-action-bar';
 import { addAuditCompact, makeMinorCivLeagueAuditFixture } from '../systems/helpers/minor-civ-league-audit-fixture';
+import { owned } from '../helpers/owned-state';
 
 const CAMPAIGN_READY_TIMEOUT_MS = 45_000;
 
@@ -97,7 +98,7 @@ async function expectCompactSummary(
 function fixture() {
   const { state, firstId, secondId } = makeMinorCivLeagueAuditFixture('mc-496-e2e-disclosure');
   const compacted = addAuditCompact(state, firstId, secondId);
-  compacted.tutorial.active = false;
+  owned(compacted, 'tutorial').active = false;
   compacted.settings.tutorialEnabled = false;
   fixtureValue(compacted.civilizations.player).techState.currentResearch = getAvailableTechs(
     fixtureValue(compacted.civilizations.player).techState,

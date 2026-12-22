@@ -33,6 +33,7 @@ import {
 } from '../helpers/viewer-knowledge-fixtures';
 import { ownedOpponentAI } from '../helpers/owned-state';
 import { ownedPirates } from '../helpers/owned-state';
+import { owned } from '../helpers/owned-state';
 
 function makePlan(
   actorId: string,
@@ -909,7 +910,7 @@ describe('#1002 strategic warnings through the shared viewer-safety harness', ()
       world, viewerId: HUMAN_A,
       hidden: [{ label: 'a unit last seen six turns ago mobilizes', apply: w => assignPlan(w.after, unit.id, barbarian) }],
       earned: [{ label: 'the same unit was scouted five turns ago', apply: w => {
-        fixtureValue(fixtureValue(w.after.civilizations[HUMAN_A]).visibility.lastSeen![key]).observedTurn = 5;
+        owned(fixtureValue(w.after.civilizations[HUMAN_A]).visibility.lastSeen, key).observedTurn = 5;
         assignPlan(w.after, unit.id, barbarian);
       } }],
     });

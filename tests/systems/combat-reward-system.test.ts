@@ -2301,7 +2301,7 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
   const activeHold = (generalDefinitionId?: string) => ({
     formationId: 'f1', defenseBonusMultiplier: 1.15, expiresTurn: 3, generalDefinitionId,
   });
-  const eventsFor = (s: GameState, civId: string, defId: string): GeneralCareerEvent[] => {
+  const eventsFor = (s: GameState, civId: string, defId: string): readonly GeneralCareerEvent[] => {
     const entry = fixtureValue(s.civilizations[civId]).generalHistory?.find(e => e.generalDefinitionId === defId);
     return entry?.careerEvents ?? [];
   };

@@ -3,10 +3,11 @@ import { AdvisorSystem } from '@/app/advisor-system';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
+import { owned } from '../helpers/owned-state';
 
 function makeState(): GameState {
   const state = createNewGame(undefined, 'victory-hint-test');
-  state.tutorial.active = false;
+  owned(state, 'tutorial').active = false;
   state.settings.advisorsEnabled = {
     builder: false, explorer: false, chancellor: false,
     warchief: true, treasurer: false, scholar: false,

@@ -1004,7 +1004,7 @@ describe('#887 MR1 — recordCityCaptureCareerEvents (city-captured attribution)
   const historyEntry = (unitId: string, generalDefinitionId: string) => ({
     unitId, generalDefinitionId, spawnedTurn: 1, careerEvents: [] as GeneralCareerEvent[],
   });
-  const eventsFor = (s: GameState, civId: string, defId: string): GeneralCareerEvent[] =>
+  const eventsFor = (s: GameState, civId: string, defId: string): readonly GeneralCareerEvent[] =>
     fixtureValue(s.civilizations[civId]).generalHistory?.find(e => e.generalDefinitionId === defId)?.careerEvents ?? [];
 
   const baseState = (): GameState => ({

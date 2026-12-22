@@ -62,7 +62,7 @@ export interface WonderCodexPageViewModel extends WonderCodexCatalogEntry {
   knownRivalLandmarkPreview?: KnownRivalLegendaryLandmarkPreviewView;
   videoPreview?: WonderVideoPreviewView;
   canStartBuild?: boolean;
-  questSteps?: Array<{ id: string; description: string; completed: boolean }>;
+  questSteps?: ReadonlyArray<{ readonly id: string; readonly description: string; readonly completed: boolean }>;
   sections: WonderCodexSection[];
   relatedEntries: RelatedWonderCodexEntry[];
   actions: WonderCodexAction[];
@@ -166,7 +166,7 @@ type StatusResult = {
   statusLines: string[];
   actions: WonderCodexAction[];
   canStartBuild: boolean;
-  questSteps?: Array<{ id: string; description: string; completed: boolean }>;
+  questSteps?: ReadonlyArray<{ readonly id: string; readonly description: string; readonly completed: boolean }>;
 };
 
 function buildNaturalStatus(state: GameState, wonderId: string): StatusResult {

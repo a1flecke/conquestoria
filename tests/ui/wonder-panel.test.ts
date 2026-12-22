@@ -11,6 +11,7 @@ import {
   makeWonderPresentationEntry,
   collectText,
 } from './helpers/wonder-panel-fixture';
+import { owned } from '../helpers/owned-state';
 
 describe('wonder-panel', () => {
   afterEach(() => {
@@ -20,8 +21,8 @@ describe('wonder-panel', () => {
   it('renders the seven visible states on their exact project cards', () => {
     const { container, city, state } = makeWonderPanelFixture();
     fixtureValue(state.civilizations.player).techState.completed.push('printing', 'diplomats');
-    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
-    fixtureValue(state.legendaryWonderProjects!['grand-canal']).phase = 'building';
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'ready_to_build';
+    owned(state.legendaryWonderProjects, 'grand-canal').phase = 'building';
     state.legendaryWonderProjects!['world-archive'] = {
       wonderId: 'world-archive',
       ownerId: 'player',
@@ -65,7 +66,7 @@ describe('wonder-panel', () => {
 
   it('labels quest rows with visible and machine-readable completion semantics', () => {
     const { container, state } = makeWonderPanelFixture();
-    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).questSteps = [
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').questSteps = [
       { id: 'discover-natural-wonder', description: 'Discover a natural wonder.', completed: true },
       // The panel refreshes description text from the canonical wonder definition at
       // render time (strategy-game-mechanics.md: "existing seeded projects should
@@ -231,7 +232,7 @@ describe('wonder-panel', () => {
 
   it('allows only one start callback across duplicate guidance and card CTAs', () => {
     const { container, state } = makeWonderPanelFixture();
-    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'ready_to_build';
     const onStartBuild = vi.fn();
     const panel = createWonderPanel(container, state, 'city-river', {
       onStartBuild,
@@ -274,7 +275,7 @@ describe('wonder-panel', () => {
 
   it('shows construction milestone and reward-active completion copy from presentation entries', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
     city.productionQueue = ['legendary:oracle-of-delphi'];
     city.productionProgress = 72;
     state.completedLegendaryWonders = {
@@ -294,7 +295,7 @@ describe('wonder-panel', () => {
 
   it('shows active build progress, ETA, and queue continuity from presentation data', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
     city.productionQueue = ['legendary:oracle-of-delphi', 'library', 'warrior'];
     city.productionProgress = 72;
     city.focus = 'production';
@@ -353,7 +354,7 @@ describe('wonder-panel', () => {
   it('shows concrete eligibility failures and reward summary for the selected project', () => {
     const { container, state } = makeWonderPanelFixture();
     fixtureValue(state.civilizations.player).techState.completed = ['philosophy'];
-    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'completed';
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'completed';
 
     const panel = createWonderPanel(container, state, 'city-river', {
       onStartBuild: () => {},
@@ -528,7 +529,7 @@ describe('wonder-panel', () => {
 
   it('starts construction from the selected city and keeps the panel action explicit', () => {
     const { container, state } = makeWonderPanelFixture();
-    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'ready_to_build';
     const onStartBuild = vi.fn();
 
     const panel = createWonderPanel(container, state, 'city-river', {

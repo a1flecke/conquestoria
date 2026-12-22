@@ -75,11 +75,9 @@ function sanitizeImportedColors(state: GameState): void {
   }
   const customCivs = state.settings?.customCivilizations;
   if (Array.isArray(customCivs)) {
-    for (const def of customCivs) {
-      if (isRecord(def) && def.color !== undefined) {
-        def.color = sanitizeHexColor(def.color);
-      }
-    }
+    state.settings.customCivilizations = customCivs.map(def => (
+      isRecord(def) && 'color' in def ? { ...def, color: sanitizeHexColor(def.color) } : def
+    ));
   }
 }
 

@@ -11,6 +11,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { buildBaselineSave } from '../storage/fixtures/save-compat/baseline';
 import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned } from '../helpers/owned-state';
 
 /**
  * A breakaway hands the seceding city's territory, and every unit of the old owner standing in it,
@@ -126,7 +127,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     fixtureValue(seceded.civilizations[third]).units.push(friend.id);
     ownedDiplomacy(fixtureValue(seceded.civilizations['ai-1'])).relationships[breakawayId] = 80;
     fixtureValue(seceded.civilizations['ai-1']).gold = 1000;
-    fixtureValue(seceded.civilizations[breakawayId]).breakaway!.reunification = 60;
+    owned(fixtureValue(seceded.civilizations[breakawayId]), 'breakaway').reunification = 60;
 
     const reabsorbed = tryReabsorbBreakaway(seceded, 'ai-1', breakawayId, new EventBus());
 
@@ -169,7 +170,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     }
     ownedDiplomacy(fixtureValue(seceded.civilizations['ai-1'])).relationships[breakawayId] = 80;
     fixtureValue(seceded.civilizations['ai-1']).gold = 1000;
-    fixtureValue(seceded.civilizations[breakawayId]).breakaway!.reunification = 60;
+    owned(fixtureValue(seceded.civilizations[breakawayId]), 'breakaway').reunification = 60;
     assertSaveStateInvariants(seceded, 'after the secession');
 
     const reabsorbed = tryReabsorbBreakaway(seceded, 'ai-1', breakawayId, new EventBus());
@@ -197,7 +198,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
 
     ownedDiplomacy(fixtureValue(seceded.civilizations['ai-1'])).relationships[breakawayId] = 80;
     fixtureValue(seceded.civilizations['ai-1']).gold = 1000;
-    fixtureValue(seceded.civilizations[breakawayId]).breakaway!.reunification = 60;
+    owned(fixtureValue(seceded.civilizations[breakawayId]), 'breakaway').reunification = 60;
     const reabsorbed = tryReabsorbBreakaway(seceded, 'ai-1', breakawayId, new EventBus());
     expect(reabsorbed.units[horseman.id]).toMatchObject({ owner: 'ai-1', movementBonus: 1 });
   });

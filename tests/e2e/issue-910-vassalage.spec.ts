@@ -8,6 +8,7 @@ import { getAvailableTechs } from '@/systems/tech-system';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { installAutosave } from './helpers/save-fixture';
 import { openPrimaryPanel } from './helpers/primary-action-bar';
+import { owned } from '../helpers/owned-state';
 
 // This fixture mounts a complete small-map campaign. On GitHub's shared Linux
 // runners, the first mount has legitimately exceeded the default 30-second
@@ -25,7 +26,7 @@ function fixture(vassalHuman = true, overlordHuman = false, hotSeat = false): Ga
   const state = normalizeLoadedState(makeVassalageFixture(vassalHuman, overlordHuman));
   if (!hotSeat) delete state.hotSeat;
   fixtureValue(state.civilizations.third).isHuman = hotSeat;
-  state.tutorial.active = false;
+  owned(state, 'tutorial').active = false;
   state.settings.tutorialEnabled = false;
   for (const key of Object.keys(state.settings.advisorsEnabled) as Array<keyof typeof state.settings.advisorsEnabled>) state.settings.advisorsEnabled[key] = false;
   for (const civ of Object.values(state.civilizations)) {

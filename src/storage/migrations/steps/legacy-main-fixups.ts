@@ -129,7 +129,7 @@ export function migrateLegacyMainFixups(state: GameState): GameState {
   const history = { ...(next.legendaryWonderHistory ?? { destroyedStrongholds: [], discoveredSites: [] }) };
   history.networkPlanResolutions ??= [];
   if (!history.discoveredSites) {
-    const discoveredSites: NonNullable<GameState['legendaryWonderHistory']>['discoveredSites'] = [];
+    const discoveredSites: Array<NonNullable<GameState['legendaryWonderHistory']>['discoveredSites'][number]> = [];
     for (const [wonderId, discoverers] of Object.entries(next.wonderDiscoverers ?? {})) {
       const wonderTile = Object.values(next.map?.tiles ?? {}).find(tile => tile.wonder === wonderId);
       for (const civId of discoverers) {

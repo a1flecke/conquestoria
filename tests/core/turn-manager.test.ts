@@ -29,6 +29,7 @@ import { simTimeout } from '../helpers/sim-timeout';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { ownedAutonomy, ownedOpponentAI } from '../helpers/owned-state';
 import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -1206,7 +1207,7 @@ describe('processTurn', () => {
     const state = makeLegendaryWonderFixture();
     const bus = new EventBus();
 
-    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).questSteps.forEach(step => {
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').questSteps.forEach(step => {
       step.completed = true;
     });
 
@@ -1220,7 +1221,7 @@ describe('processTurn', () => {
     const bus = new EventBus();
     const oracle = getLegendaryWonderDefinition('oracle-of-delphi');
 
-    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
     fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
     fixtureValue(state.cities['city-river']).productionProgress = (oracle?.productionCost ?? 0) - 1;
 
@@ -1238,7 +1239,7 @@ describe('processTurn', () => {
     const oracle = getLegendaryWonderDefinition('oracle-of-delphi');
 
     bus.on('wonder:legendary-completed', event => completedEvents.push(event));
-    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
     fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
     fixtureValue(state.cities['city-river']).productionProgress = (oracle?.productionCost ?? 0) - 1;
 
@@ -1254,7 +1255,7 @@ describe('processTurn', () => {
     const bus = new EventBus();
     const oracle = getLegendaryWonderDefinition('oracle-of-delphi');
 
-    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
     fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
     fixtureValue(state.cities['city-river']).productionProgress = oracle!.productionCost;
 
