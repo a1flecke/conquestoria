@@ -357,12 +357,11 @@ export function assignUnitsToPortfolio(
               || (unit.embarked && !aboardPlanShip(unit))
               || unit.activeOtherDuty
               || heldElsewhere(unit)
-              || !Number.isFinite(travelTurns(unit))
             ) {
               continue;
             }
             const definition = UNIT_DEFINITIONS[unit.type];
-            if (definition.strength <= 0) continue;
+            if (definition.strength <= 0 || !Number.isFinite(travelTurns(unit))) continue;
             if (
               context.requiresEmbarkationByPlanId[plan.id]
               && (definition.domain ?? 'land') === 'land'

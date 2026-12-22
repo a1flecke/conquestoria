@@ -1,5 +1,6 @@
 import type { EventBus } from '@/core/event-bus';
 import type { GameMap, GameState, PersonalityTraits, Unit, UnitType } from '@/core/types';
+import { lazyRecord } from './ai-lazy-record';
 import { chooseWarGarrisons } from '@/ai/ai-home-guard';
 import { crossingExpansionOutranked } from '@/ai/ai-crossing-expansion';
 import { captureForce } from '@/ai/ai-capture-force';
@@ -1003,20 +1004,27 @@ export function prepareMajorCivStrategicPlan(
   const hasOtherDuty = (unit: Unit) => Boolean(
     unit.workerTask || unit.committedToRouteId || previous.upgradeRoutesByUnitId[unit.id],
   );
+  const turnsByRoute = new Map<string, number>();
   const pathTurns = (
     unit: Pick<Unit, 'owner' | 'type' | 'position'>,
     to: HexCoord,
     deniedOwnerIds?: ReadonlySet<string>,
   ): number => {
+    // #1934: re-assigning after a dropped plan asks for the same routes over the same known map.
+    const route = `${unit.owner}|${unit.type}|${hexKey(unit.position)}|${hexKey(to)}|${[...(deniedOwnerIds ?? [])].sort().join(',')}`;
+    const known = turnsByRoute.get(route);
+    if (known !== undefined) return known;
     const definition = UNIT_DEFINITIONS[unit.type];
     const path = findPath(unit.position, to, knownMap, definition.domain ?? 'land', {
       unit,
       completedTechs: civ.techState.completed,
       deniedOwnerIds,
     });
-    return path
+    const turns = path
       ? Math.ceil(Math.max(0, path.length - 1) / Math.max(1, definition.movementPoints))
       : Number.POSITIVE_INFINITY;
+    turnsByRoute.set(route, turns);
+    return turns;
   };
   const crisisDispatch = crisisDispatchPlanCandidates(state, civId, availableRoles, target => {
     const reachable = perception.ownUnits.filter(unit =>
@@ -1091,19 +1099,20 @@ export function prepareMajorCivStrategicPlan(
         transportId: unit.transportId,
         activeOtherDuty: hasOtherDuty(unit),
         ...(warGarrisons.has(unit.id) ? { garrisonCityId: warGarrisons.get(unit.id) } : {}),
-        travelTurnsByPlanId: Object.fromEntries(plans.map(plan => {
+        travelTurnsByPlanId: lazyRecord(plans.map(plan => plan.id), planId => {
+          const plan = plans.find(candidate => candidate.id === planId)!;
           const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
           const denied = state.units[unit.id] ? travelDeniedOwners(requireIndex(state.units, unit.id), plan) : undefined;
           const direct = pathTurns(unit, plan.rallyPoint ?? planTargetPosition(plan), denied);
           const crossing = amphibiousCrossingByPlanId.get(plan.id);
-          if (Number.isFinite(direct) || !crossing) return [plan.id, direct];
-          if (domain === 'land') return [plan.id, pathTurns(unit, crossing.embarkTile, denied)];
-          if (UNIT_DEFINITIONS[unit.type].cargoCapacity === undefined) return [plan.id, direct];
-          return [plan.id, transportCrossingTurns(
+          if (Number.isFinite(direct) || !crossing) return direct;
+          if (domain === 'land') return pathTurns(unit, crossing.embarkTile, denied);
+          if (UNIT_DEFINITIONS[unit.type].cargoCapacity === undefined) return direct;
+          return transportCrossingTurns(
             knownMap, unit, crossing, civ.techState.completed, travelDeniedOwners(unit, plan),
             perception.ownUnits.some(passenger => passenger.transportId === unit.id),
-          )];
-        })),
+          );
+        }),
       })),
       profile: assignmentProfile,
       defenseThreatScoreByPlanId: Object.fromEntries(
