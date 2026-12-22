@@ -10,6 +10,7 @@ import { GRADUATION_MAX_PER_GAME } from '@/systems/minor-civ-graduation-rules';
 import { getGraduateCivId } from '@/systems/minor-civ-graduation-conversion';
 import { GRADUATION_TURN, ripeAndSelectedGraduationState } from '../helpers/graduation-fixture';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
+import { owned } from '../helpers/owned-state';
 
 /**
  * #497 PR 3 -- the `minor-civ-graduation` round phase and the graduated civilization's first AI turns.
@@ -39,7 +40,7 @@ describe('minor-civ-graduation phase (#497)', () => {
 
   it('treats a save that predates the setting as off', () => {
     const { state } = ripeAndSelected(true);
-    delete state.settings.cityStateGraduation;
+    delete owned(state, 'settings').cityStateGraduation;
     const next = processTurn(state, new EventBus());
     expect(graduateIds(next)).toEqual([]);
   });

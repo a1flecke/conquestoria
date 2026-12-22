@@ -370,7 +370,7 @@ describe('DiplomacyActionsController', () => {
       owned(fixtureValue(state.civilizations.player), 'techState').completed.push('pottery');
       grantTestResourceAccess(state, 'player', ['wine']);
       fixtureValue(state.civilizations.player).gold = 99999;
-      fixtureValue(state.minorCivs[mcId]).activeQuests.player = {
+      owned(state.minorCivs, mcId).activeQuests.player = {
         id: 'quest-festival', type: 'sponsor_festival', description: 'Sponsor a festival',
         target: { type: 'sponsor_festival', amount: 50, requiresLuxury: true }, reward: { relationshipBonus: 20 },
         progress: 0, status: 'active', turnIssued: state.turn, expiresOnTurn: state.turn + 20,
@@ -401,7 +401,7 @@ describe('DiplomacyActionsController', () => {
     it('pays reparations, reduces grievance pressure, refreshes, and confirms', () => {
       const { state, mcId } = makeFixture('reparations-ok');
       fixtureValue(state.civilizations.player).gold = 99999;
-      fixtureValue(state.minorCivs[mcId]).regionalGrievanceByCiv = {
+      owned(state.minorCivs, mcId).regionalGrievanceByCiv = {
         player: { targetCivId: 'player', pressure: 40, status: 'wary', lastUpdatedTurn: state.turn, causes: [] },
       };
       const { deps, controller } = build(state);

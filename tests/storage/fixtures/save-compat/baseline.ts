@@ -30,7 +30,7 @@ export interface BaselineSave {
 // The saves pinned by the compatibility matrix predate creation-time economy
 // initialization (#1985). Keep exercising the legacy missing-field path.
 function restoreLegacyMinorCivs(state: GameState): void {
-  for (const minor of Object.values(state.minorCivs)) delete minor.economy;
+  for (const id of Object.keys(state.minorCivs)) delete owned(state.minorCivs, id).economy;
 }
 
 export function buildBaselineSave(seed = 'save-compat-baseline'): BaselineSave {

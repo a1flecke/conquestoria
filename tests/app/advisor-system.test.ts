@@ -38,7 +38,7 @@ describe('AdvisorSystem', () => {
     const state = makeState();
     const [first, second] = Object.keys(state.minorCivs);
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     owned(state, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
@@ -61,7 +61,7 @@ describe('AdvisorSystem', () => {
     const state = makeState();
     state.turn = 20;
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
     state.pirates = createEmptyPirateState();
     ownedPirates(state).factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding', maritimeStage: 2,
@@ -87,7 +87,7 @@ describe('AdvisorSystem', () => {
     const state = makeState();
     state.turn = 20;
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
     state.pirates = createEmptyPirateState();
     ownedPirates(state).intelByCiv.player = {
       'pirate-1': { factionId: 'pirate-1', level: 'rumor', discoveredRound: 20, lastUpdatedRound: 20 },
@@ -112,7 +112,7 @@ describe('AdvisorSystem', () => {
     const state = makeState();
     state.turn = 20;
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: true, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: true, scholar: false, spymaster: false, artisan: false };
     fixtureValue(state.civilizations.player).gold = 0;
     state.pirates = createEmptyPirateState();
     ownedPirates(state).factions['pirate-1'] = {
@@ -166,7 +166,7 @@ describe('AdvisorSystem', () => {
     const state = makeState();
     owned(state, 'tutorial').active = false;
     state.turn = 6; // past domination-hint window (turn <= 5)
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
 
@@ -180,7 +180,7 @@ describe('AdvisorSystem', () => {
     const advisor = new AdvisorSystem(bus, () => {});
     const state = makeState();
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     // Set hostile relationship
     ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = -40;
 
@@ -198,7 +198,7 @@ describe('AdvisorSystem', () => {
     const advisor = new AdvisorSystem(bus, () => {});
     const state = makeState();
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 50;
     ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [];
 
@@ -216,7 +216,7 @@ describe('AdvisorSystem', () => {
     const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity();
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
 
     // Move all player units away from city
     for (const unit of Object.values(state.units)) {
@@ -239,7 +239,7 @@ describe('AdvisorSystem', () => {
     const advisor = new AdvisorSystem(bus, () => {});
     const state = makeState();
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = -60;
 
@@ -256,7 +256,7 @@ describe('AdvisorSystem', () => {
     function unrestState(withMagistracy: boolean): GameState {
       const state = stateWithCity();
       owned(state, 'tutorial').active = false;
-      state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+      owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
       const cityId = fixtureValue(state.civilizations.player).cities[0];
       fixtureValue(state.cities[fixtureValue(cityId)]).unrestLevel = 1;
       ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = []; // keep the unrest message ahead of the war one
@@ -289,8 +289,8 @@ describe('AdvisorSystem', () => {
     const advisor = new AdvisorSystem(bus, () => {});
     const state = makeState();
     owned(state, 'tutorial').active = false;
-    state.settings.tutorialEnabled = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').tutorialEnabled = false;
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
 
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
@@ -319,7 +319,7 @@ describe('AdvisorSystem', () => {
     const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity(); // research needs a city (#1692)
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: true, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: true, spymaster: false, artisan: false };
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['agriculture'];
     owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = null;
     state.turn = 5;
@@ -338,7 +338,7 @@ describe('AdvisorSystem', () => {
     const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity();
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: true, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: true, scholar: false, spymaster: false, artisan: false };
     fixtureValue(state.civilizations.player).gold = 5;
     state.turn = 10;
 
@@ -356,7 +356,7 @@ describe('AdvisorSystem', () => {
     const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity();
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: true, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: true, scholar: false, spymaster: false, artisan: false };
     fixtureValue(state.civilizations.player).gold = 5;
     state.turn = 10;
     state.economyStatusByCiv = { player: { netGoldPerTurn: 2 } } as unknown as typeof state.economyStatusByCiv;
@@ -373,7 +373,7 @@ describe('AdvisorSystem', () => {
     const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity();
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: true, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: true, scholar: false, spymaster: false, artisan: false };
     fixtureValue(state.civilizations.player).gold = 0;
     state.turn = 1;
 
@@ -389,7 +389,7 @@ describe('AdvisorSystem', () => {
     const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity();
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: true, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: true, scholar: false, spymaster: false, artisan: false };
     fixtureValue(state.civilizations.player).gold = 200;
     // Ensure city has empty production queue
     const cityId = fixtureValue(state.civilizations.player).cities[0];
@@ -408,7 +408,7 @@ describe('AdvisorSystem', () => {
     const bus = new EventBus();
     const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity();
-    state.settings.advisorsEnabled = { builder: true, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: true, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     owned(state, 'tutorial').active = true;
     owned(state, 'tutorial').completedSteps = ['welcome', 'found_city', 'explore', 'build_improvement', 'research_tech'];
 
@@ -603,7 +603,7 @@ describe('AdvisorSystem', () => {
     const advisor = new AdvisorSystem(bus, next => { recorded = next; });
     const state = makeState();
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: true, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: true, spymaster: false, artisan: false };
     state.councilMemory = {
       player: {
         entries: [
@@ -650,7 +650,7 @@ describe('SESSION_SHOWN_TIPS deduplication', () => {
     const state = makeState();
     owned(state, 'tutorial').active = false;
     state.turn = 2;
-    state.settings.advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     const bus = new EventBus();
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
@@ -663,7 +663,7 @@ describe('SESSION_SHOWN_TIPS deduplication', () => {
     const state = makeState();
     owned(state, 'tutorial').active = false;
     state.turn = 3;
-    state.settings.advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     const bus = new EventBus();
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
@@ -677,7 +677,7 @@ describe('SESSION_SHOWN_TIPS deduplication', () => {
     const state = makeState();
     owned(state, 'tutorial').active = false;
     state.turn = 3;
-    state.settings.advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     const bus = new EventBus();
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
@@ -690,7 +690,7 @@ describe('SESSION_SHOWN_TIPS deduplication', () => {
     const state = makeState();
     owned(state, 'tutorial').active = false;
     state.turn = 3;
-    state.settings.advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     const bus = new EventBus();
     const advisor = new AdvisorSystem(bus, () => {});
     advisor.check(state);
@@ -704,7 +704,7 @@ describe('SESSION_SHOWN_TIPS deduplication', () => {
     const state = stateWithCity();
     owned(state, 'tutorial').active = false;
     state.turn = 5;
-    state.settings.advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     const civId = state.currentPlayer;
     owned(fixtureValue(state.civilizations[civId]), 'techState').completed = ['bronze-working'];
     // Add a completed mine on an iron tile inside the city's owned territory
@@ -738,7 +738,7 @@ describe('fireResourceDiscoveredTip', () => {
   it('emits advisor:message for a known resource the civ has tech for and returns true', () => {
     const state = makeState();
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     // Give the player the tech needed for iron ('bronze-working')
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['bronze-working'];
     const bus = new EventBus();
@@ -757,7 +757,7 @@ describe('fireResourceDiscoveredTip', () => {
   it('mentions tech requirement when civ lacks the enabling tech', () => {
     const state = makeState();
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
     const bus = new EventBus();
     const messages: any[] = [];
@@ -772,7 +772,7 @@ describe('fireResourceDiscoveredTip', () => {
   it('deduplicates: only fires once per resource per session and returns false on repeat', () => {
     const state = makeState();
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['bronze-working'];
     const bus = new EventBus();
     const messages: any[] = [];
@@ -789,7 +789,7 @@ describe('fireResourceDiscoveredTip', () => {
   it('returns false and does not fire when explorer advisor is disabled', () => {
     const state = makeState();
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['bronze-working'];
     const bus = new EventBus();
     const messages: any[] = [];
@@ -804,7 +804,7 @@ describe('fireResourceDiscoveredTip', () => {
   it('returns false when disabled (not adding to SESSION_SHOWN_TIPS), so it can fire later when enabled', () => {
     const state = makeState();
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['bronze-working'];
     const bus = new EventBus();
 
@@ -812,7 +812,7 @@ describe('fireResourceDiscoveredTip', () => {
     expect(SESSION_SHOWN_TIPS.has('resource-discovered-iron')).toBe(false);
 
     // Now enable the advisor — tip should fire
-    state.settings.advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
     const fired = fireResourceDiscoveredTip('iron', state, bus);
@@ -983,7 +983,7 @@ describe('#544 MR4 — general_last_stand_crisis_hint', () => {
     // turning tutorials off entirely (state.tutorial.active defaults to true
     // with no steps completed, so the trivially-true 'welcome' step would
     // otherwise win the race every time on a fresh fixture).
-    state.settings.advisorsEnabled = {
+    owned(state, 'settings').advisorsEnabled = {
       builder: false, explorer: false, chancellor: false, warchief: true,
       treasurer: false, scholar: false, spymaster: false, artisan: false,
     };
@@ -1071,7 +1071,7 @@ describe('#974 first-bombardment tip', () => {
   it('teaches the bombard-then-capture loop the first time only', () => {
     SESSION_SHOWN_TIPS.clear();
     const state = createNewGame(undefined, 'bombard-tip', 'small');
-    state.settings.advisorsEnabled = { ...state.settings.advisorsEnabled, warchief: true };
+    owned(state, 'settings').advisorsEnabled = { ...state.settings.advisorsEnabled, warchief: true };
     const bus = new EventBus();
     const messages: unknown[] = [];
     bus.on('advisor:message', m => messages.push(m));
@@ -1085,7 +1085,7 @@ describe('#974 first-bombardment tip', () => {
   it('respects the Warchief advisor toggle', () => {
     SESSION_SHOWN_TIPS.clear();
     const state = createNewGame(undefined, 'bombard-tip-off', 'small');
-    state.settings.advisorsEnabled = { ...state.settings.advisorsEnabled, warchief: false };
+    owned(state, 'settings').advisorsEnabled = { ...state.settings.advisorsEnabled, warchief: false };
     const bus = new EventBus();
 
     expect(fireFirstBombardmentTip(state, bus)).toBe(false);
@@ -1118,7 +1118,7 @@ describe('War Chief border warning names only enemies the viewer can see', () =>
     const state = stateWithCity();
     state.turn = 20;
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
     state.barbarianCamps = {};
     const city = state.cities[fixtureValue(fixtureValue(state.civilizations.player).cities[0])];
     const near = { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r };
@@ -1162,7 +1162,7 @@ describe('hot seat: an advisor warning about one seat\'s own empire reaches each
     const state = makeState();
     state.turn = 20;
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     fixtureValue(state.civilizations['ai-1']).isHuman = true;
     const settlerA = Object.values(state.units).find(u => u.owner === 'player' && u.type === 'settler')!;
     const settlerB = Object.values(state.units).find(u => u.owner === 'ai-1' && u.type === 'settler')!;
@@ -1204,9 +1204,9 @@ describe('city-state ally advice names only the bonus the ally really gives', ()
     const advisorSystem = new AdvisorSystem(bus, () => {});
     const state = makeState();
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { ...ADVISORS_OFF, [advisor]: true };
+    owned(state, 'settings').advisorsEnabled = { ...ADVISORS_OFF, [advisor]: true };
     const [allyId] = Object.keys(state.minorCivs);
-    const ally = fixtureValue(state.minorCivs[fixtureValue(allyId)]);
+    const ally = owned(state.minorCivs, fixtureValue(allyId));
     ally.definitionId = definitionId;
     ally.chainStatusByCiv = { ...ally.chainStatusByCiv, player: { ...(ally.chainStatusByCiv.player as any), status: 'allied' } };
     fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(state.cities[ally.cityId]).position)] = 'fog';
@@ -1245,7 +1245,7 @@ describe('the undefended-city warning uses the garrison a capture respects', () 
     const state = stateWithCity();
     state.turn = 10;
     owned(state, 'tutorial').active = false;
-    state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
+    owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
     const cityId = fixtureValue(state.civilizations.player).cities[0];
     const cityKey = hexKey(fixtureValue(state.cities[fixtureValue(cityId)]).position);
     for (const unit of Object.values(state.units)) {

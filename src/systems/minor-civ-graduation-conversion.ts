@@ -118,11 +118,11 @@ export function graduateMinorCiv(state: GameState, minorCivId: string): MinorCiv
   }
 
   // The city-state's own bookkeeping becomes history: independent in name only, holding nothing.
-  retireMinorCiv(next, mc);
-  mc.graduation = { turn: state.turn, civId };
-  mc.units = [];
-  mc.regionalGrievanceByCiv = {};
-  delete mc.economy;
+  retireMinorCiv(next, minorCivId);
+  const { economy: _economy, ...retired } = requireIndex(next.minorCivs, minorCivId);
+  next.minorCivs[minorCivId] = {
+    ...retired, graduation: { turn: state.turn, civId }, units: [], regionalGrievanceByCiv: {},
+  };
 
   for (const [coalitionId, coalition] of Object.entries(next.minorCivCoalitions ?? {})) {
     if (!coalition.memberIds.includes(minorCivId)) continue;

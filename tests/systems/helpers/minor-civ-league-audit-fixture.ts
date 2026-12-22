@@ -23,7 +23,7 @@ export function makeMinorCivLeagueAuditFixture(
   state.opponentChallenge = challenge;
   state.cities[first.cityId]!.position = { q: 8, r: 8 };
   state.cities[second.cityId]!.position = { q: 10, r: 8 };
-  for (const minorCiv of others) minorCiv.isDestroyed = true;
+  for (const minorCiv of others) owned(state.minorCivs, minorCiv.id).isDestroyed = true;
   owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE
     .filter(technology => technology.era === 2)
     .map(technology => technology.id);

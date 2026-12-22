@@ -638,7 +638,7 @@ describe('createMarketplacePanel', () => {
     it('shows service from the completed round without calling the route blocked', () => {
       const state = buildStateWithRoute();
       state.turn = 13;
-      const route = state.marketplace!.tradeRoutes[0]!;
+      const route = fixtureValue(owned(state, 'marketplace').tradeRoutes[0]);
       route.lastProgressTurn = 12;
       route.lastSettledTurn = 12;
       createMarketplacePanel(container, state, { onClose: vi.fn() });
@@ -651,7 +651,7 @@ describe('createMarketplacePanel', () => {
     it('still reports delayed cargo after settlement recorded a blockage', () => {
       const state = buildStateWithRoute();
       state.turn = 13;
-      const route = state.marketplace!.tradeRoutes[0]!;
+      const route = fixtureValue(owned(state, 'marketplace').tradeRoutes[0]);
       route.lastProgressTurn = 11;
       route.lastSettledTurn = 11;
       route.notifiedInterruption = 'blocked';
@@ -677,7 +677,7 @@ describe('createMarketplacePanel', () => {
     it('identifies the end of a trip’s earnings without marking the voyage complete', () => {
       const state = buildStateWithRoute();
       state.turn = 13;
-      const route = state.marketplace!.tradeRoutes[0]!;
+      const route = fixtureValue(owned(state, 'marketplace').tradeRoutes[0]);
       route.serviceRoundsRemaining = 0;
       fixtureValue(state.units.caravan1).routeDirection = 'inbound';
       createMarketplacePanel(container, state, { onClose: vi.fn() });

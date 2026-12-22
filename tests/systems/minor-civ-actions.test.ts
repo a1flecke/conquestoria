@@ -16,7 +16,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 function actionState(seed: string) {
   const state = createNewGame(undefined, seed, 'small');
   const minorCivId = Object.keys(state.minorCivs)[0];
-  const minorCiv = state.minorCivs[fixtureValue(minorCivId)];
+  const minorCiv = owned(state.minorCivs, fixtureValue(minorCivId));
   fixtureValue(state.civilizations.player).gold = 200;
   return { state, minorCivId, minorCiv };
 }

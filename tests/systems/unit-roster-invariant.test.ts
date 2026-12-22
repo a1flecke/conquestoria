@@ -47,7 +47,7 @@ function baseState(seed: string): GameState {
 }
 
 /** The owner's denormalized roster, or `undefined` for a rosterless world actor. */
-function ownerRoster(state: GameState, owner: string): string[] | undefined {
+function ownerRoster(state: GameState, owner: string): readonly string[] | undefined {
   return state.civilizations[owner]?.units ?? state.minorCivs[owner]?.units;
 }
 
@@ -66,7 +66,8 @@ function addUnit(
 ): Unit {
   const unit: Unit = { ...createUnit(type, owner, position, { ...state.idCounters }), id, ...extra };
   state.units[id] = unit;
-  ownerRoster(state, owner)?.push(id);
+  if (state.civilizations[owner]) state.civilizations[owner]!.units.push(id);
+  else if (state.minorCivs[owner]) owned(state.minorCivs, owner).units.push(id);
   return unit;
 }
 

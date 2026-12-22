@@ -1,3 +1,4 @@
+import { owned, ownedFirst } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -21,8 +22,8 @@ function fixture(seed: string): { state: GameState; civId: string; at: Unit['pos
 
 function add(state: GameState, unit: Unit): Unit {
   state.units[unit.id] = unit;
-  const owner = state.civilizations[unit.owner] ?? state.minorCivs[unit.owner];
-  if (owner) owner.units.push(unit.id);
+  if (state.civilizations[unit.owner]) state.civilizations[unit.owner]!.units.push(unit.id);
+  else if (state.minorCivs[unit.owner]) owned(state.minorCivs, unit.owner).units.push(unit.id);
   return unit;
 }
 
@@ -72,8 +73,8 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
 
   it('scrubs a MINOR civ garrison roster (#996)', () => {
     const { state, at } = fixture('removal-minor');
-    const mc = Object.values(state.minorCivs)[0];
-    const unit = add(state, { ...createUnit('warrior', fixtureValue(mc).id, at, counters(510)), id: 'u-minor' });
+    const mc = ownedFirst(state.minorCivs);
+    const unit = add(state, { ...createUnit('warrior', mc.id, at, counters(510)), id: 'u-minor' });
     expect(fixtureValue(mc).units).toContain(unit.id);
 
     const { state: next } = removeUnits(state, [unit.id], { reason: 'destroyed' });

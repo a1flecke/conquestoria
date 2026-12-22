@@ -33,6 +33,7 @@ import { tagLandmassRegions } from '@/systems/landmass-tagger';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import type { OpponentChallenge } from '@/core/types/ai';
+import { draftOf } from '@/core/types/immutability';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
 import { createTechState } from '@/systems/tech-system';
 import { normalizeNationalProjects } from '@/systems/national-project-system';
@@ -237,7 +238,10 @@ function isValidQuestTarget(target: QuestTarget, minorCivId: string): boolean {
 
 function normalizeMinorCivQuestState(state: GameState): GameState {
   const nextState = structuredClone(state);
-  for (const [minorCivId, minorCiv] of Object.entries(nextState.minorCivs ?? {})) {
+  const saved: Partial<GameState> = nextState;
+  for (const [minorCivId, savedMinorCiv] of Object.entries(saved.minorCivs ?? {})) {
+    const minorCiv = draftOf(savedMinorCiv);
+    nextState.minorCivs[minorCivId] = minorCiv;
     minorCiv.activeQuests ??= {};
     minorCiv.chainStatusByCiv ??= {};
     minorCiv.questCooldownUntilByCiv ??= {};

@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { GameState, HexCoord, MinorCivState, Quest, QuestAction, QuestTarget, QuestType } from '@/core/types';
+import type { GameState, HexCoord, Quest, QuestAction, QuestTarget, QuestType } from '@/core/types';
 import { calculateCivEconomy } from './economy-system';
 import { getCivAvailableResources } from './resource-acquisition-system';
 import { RESOURCE_DEFINITIONS } from './resource-definitions';
@@ -18,7 +18,7 @@ import { getVisibility } from './fog-of-war';
 import { mapDistance } from './hex-utils';
 import { findPath } from './unit-pathfinding';
 import { canEstablishRoute } from './trade-caravan-system';
-import { isMinorCivAtWar } from './minor-civ-diplomacy';
+import { isMinorCivAtWar, replaceMinorCiv } from './minor-civ-diplomacy';
 import { areTaggedLandmassesConnected } from './landmass-tagger';
 import {
   ERA_QUEST_TUNING,
@@ -210,36 +210,25 @@ function getIssuerContext(context: QuestGenerationContext) {
 }
 
 /**
- * A copy of the state in which one major civilization's quest records with one city-state can be written without
+ * A copy of the state in which one major civilization's quest records with a city-state can be changed without
  * touching the input (#1934). It copies exactly what a quest transition writes, so everything else is shared:
  *
  * - the state itself and `idCounters` (a new quest id, a reward unit's id);
  * - the major civilization (`gold`; `units`, `techState` are replaced, never mutated);
- * - the city-state and its quest records: `activeQuests`, `chainStatusByCiv`, `questCooldownUntilByCiv`,
- *   `lastNotifiedStatusByCiv` (`diplomacy` is readonly, so it is replaced, never mutated).
+ * - the table of city-states, in which `replaceMinorCiv` puts the changed record (the record itself is readonly).
  *
- * A record the city-state does not have stays absent. Anything else a transition changes (a reward unit in `units`,
+ * Anything else a transition changes (a reward unit in `units`,
  * a quest's own fields) it replaces with a new object. A whole-state `structuredClone` here cost three copies of the
  * world for every AI gift that completed a quest. It lives here, not in a module of its own, so that it adds no new
  * importer of the `@/core/types` compatibility barrel.
  */
-export function withWritableQuestRecords(state: GameState, majorCivId: string, minorCivId: string): GameState {
+export function withWritableQuestRecords(state: GameState, majorCivId: string): GameState {
   const next: GameState = { ...state };
   if (state.idCounters) next.idCounters = { ...state.idCounters };
   const civ = state.civilizations[majorCivId];
   if (civ) next.civilizations = { ...state.civilizations, [majorCivId]: { ...civ } };
-  const minorCiv = state.minorCivs[minorCivId];
-  if (minorCiv) next.minorCivs = { ...state.minorCivs, [minorCivId]: writableQuestRecords(minorCiv) };
+  next.minorCivs = { ...state.minorCivs };
   return next;
-}
-
-function writableQuestRecords(minorCiv: MinorCivState): MinorCivState {
-  const copy: MinorCivState = { ...minorCiv };
-  if (minorCiv.activeQuests) copy.activeQuests = { ...minorCiv.activeQuests };
-  if (minorCiv.chainStatusByCiv) copy.chainStatusByCiv = { ...minorCiv.chainStatusByCiv };
-  if (minorCiv.questCooldownUntilByCiv) copy.questCooldownUntilByCiv = { ...minorCiv.questCooldownUntilByCiv };
-  if (minorCiv.lastNotifiedStatusByCiv) copy.lastNotifiedStatusByCiv = { ...minorCiv.lastNotifiedStatusByCiv };
-  return copy;
 }
 
 function applyProgress(
@@ -248,10 +237,13 @@ function applyProgress(
   actorCivId: string,
   goldCost: number = 0,
 ): GameState {
-  const nextState = withWritableQuestRecords(state, actorCivId, minorCivId);
+  const nextState = withWritableQuestRecords(state, actorCivId);
   if (goldCost > 0) requireIndex(nextState.civilizations, actorCivId).gold -= goldCost;
   const activeQuests = requireIndex(nextState.minorCivs, minorCivId).activeQuests;
-  activeQuests[actorCivId] = { ...requireIndex(activeQuests, actorCivId), progress: requireIndex(activeQuests, actorCivId).progress + 1 };
+  const quest = requireIndex(activeQuests, actorCivId);
+  replaceMinorCiv(nextState, minorCivId, {
+    activeQuests: { ...activeQuests, [actorCivId]: { ...quest, progress: quest.progress + 1 } },
+  });
   return nextState;
 }
 

@@ -19,7 +19,7 @@ function makeEligiblePairState(seed: string) {
   const [first, second, ...others] = Object.values(state.minorCivs);
   state.cities[fixtureValue(first).cityId]!.position = { q: 8, r: 8 };
   state.cities[fixtureValue(second).cityId]!.position = { q: 10, r: 8 };
-  for (const minorCiv of others) minorCiv.isDestroyed = true;
+  for (const minorCiv of others) owned(state.minorCivs, minorCiv.id).isDestroyed = true;
   state.turn = 20;
   owned(state, 'minorCivLeagues').nextCheckTurn = 20;
   owned(state, 'minorCivLeagues').eligibleAfterTurnByMinorCiv = Object.fromEntries(
@@ -146,12 +146,12 @@ describe('minor-civ league lifecycle', () => {
     const third = Object.values(state.minorCivs).find(minorCiv => (
       minorCiv.id !== fixtureValue(first).id && minorCiv.id !== fixtureValue(second).id
     ))!;
-    third.isDestroyed = false;
+    owned(state.minorCivs, third.id).isDestroyed = false;
     state.cities[third.cityId]!.owner = third.id;
     state.cities[third.cityId]!.position = { q: 20, r: 8 };
-    fixtureValue(state.minorCivs[fixtureValue(first).id]).definitionId = 'carthage';
-    fixtureValue(state.minorCivs[fixtureValue(second).id]).definitionId = 'zanzibar';
-    fixtureValue(state.minorCivs[third.id]).definitionId = 'sparta';
+    owned(state.minorCivs, fixtureValue(first).id).definitionId = 'carthage';
+    owned(state.minorCivs, fixtureValue(second).id).definitionId = 'zanzibar';
+    owned(state.minorCivs, third.id).definitionId = 'sparta';
     owned(state, 'minorCivLeagues').eligibleAfterTurnByMinorCiv[third.id] = 0;
 
     const result = processMinorCivLeagueTurn(state);
@@ -211,8 +211,8 @@ describe('minor-civ league lifecycle', () => {
 
   it('uses a strict majority for the founding charter and exposes only settled compact preferences', () => {
     const { state, first, second } = makeEligiblePairState('minor-civ-league-charter');
-    fixtureValue(state.minorCivs[fixtureValue(first).id]).definitionId = 'carthage';
-    fixtureValue(state.minorCivs[fixtureValue(second).id]).definitionId = 'zanzibar';
+    owned(state.minorCivs, fixtureValue(first).id).definitionId = 'carthage';
+    owned(state.minorCivs, fixtureValue(second).id).definitionId = 'zanzibar';
 
     const result = processMinorCivLeagueTurn(state);
 
@@ -227,15 +227,15 @@ describe('minor-civ league lifecycle', () => {
 
   it('raises a legal charter-matching building above the ordinary production choice without changing legality', () => {
     const { state, first, second } = makeEligiblePairState('minor-civ-league-learning-production');
-    fixtureValue(state.minorCivs[fixtureValue(first).id]).definitionId = 'sparta';
-    fixtureValue(state.minorCivs[fixtureValue(second).id]).definitionId = 'carthage';
+    owned(state.minorCivs, fixtureValue(first).id).definitionId = 'sparta';
+    owned(state.minorCivs, fixtureValue(second).id).definitionId = 'carthage';
     state.cities[fixtureValue(first).cityId]!.buildings = ['walls', 'barracks'];
     const existingUnitId = fixtureValue(state.minorCivs[fixtureValue(first).id]).units[0]!;
     state.units['compact-test-extra-unit'] = {
       ...state.units[existingUnitId]!,
       id: 'compact-test-extra-unit',
     };
-    fixtureValue(state.minorCivs[fixtureValue(first).id]).units.push('compact-test-extra-unit');
+    owned(state.minorCivs, fixtureValue(first).id).units.push('compact-test-extra-unit');
     owned(state, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1',
@@ -273,7 +273,7 @@ describe('minor-civ league lifecycle', () => {
       owner: fixtureValue(second).id,
       position: { ...state.cities[fixtureValue(second).cityId]!.position },
     };
-    fixtureValue(state.minorCivs[fixtureValue(second).id]).units = ['compact-peer-unit'];
+    owned(state.minorCivs, fixtureValue(second).id).units = ['compact-peer-unit'];
     const baseline = structuredClone(state);
     owned(baseline, 'minorCivLeagues').leagues['minor-compact-1']!.readiness = { kind: 'quiet' };
 

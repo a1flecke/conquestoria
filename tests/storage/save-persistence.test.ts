@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { resolveCivDefinition } from '@/systems/civ-registry';
-import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';
 const dbState = new Map<string, unknown>();
 
 vi.mock('@/storage/db', () => ({
@@ -267,7 +267,7 @@ describe('save persistence (#38)', () => {
 
   it('keeps an absent legacy minor-civ notification history empty', () => {
     const state = createNewGame(undefined, 'legacy-minor-chain-maps', 'small');
-    const minorCiv = fixtureValue(Object.values(state.minorCivs)[0]);
+    const minorCiv = ownedFirst(state.minorCivs);
     ownedDiplomacy(minorCiv).relationships.player = 35;
     delete (fixtureValue(minorCiv as Partial<typeof minorCiv>)).chainStatusByCiv;
     delete (fixtureValue(minorCiv as Partial<typeof minorCiv>)).questCooldownUntilByCiv;
@@ -392,7 +392,7 @@ describe('save persistence (#38)', () => {
     'preserves %s minor-civ notification history without synthesis',
     (_label, history) => {
       const state = createNewGame(undefined, `minor-civ-history-${_label}`, 'small');
-      const minorCiv = Object.values(state.minorCivs)[0]!;
+      const minorCiv = ownedFirst(state.minorCivs);
       minorCiv.lastNotifiedStatusByCiv = { ...history };
       const saveFile = serializeSaveFile(state);
 
@@ -408,7 +408,7 @@ describe('save persistence (#38)', () => {
 
   it('repairs malformed and eliminated-civ notification history without synthesizing a replacement', () => {
     const state = createNewGame(undefined, 'minor-civ-history-repair', 'small');
-    const minorCiv = Object.values(state.minorCivs)[0]!;
+    const minorCiv = ownedFirst(state.minorCivs);
     const eliminatedCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     state.civilizations[eliminatedCivId]!.isEliminated = true;
     minorCiv.lastNotifiedStatusByCiv = {
@@ -425,7 +425,7 @@ describe('save persistence (#38)', () => {
 
   it('does not add minor-civ notification history while saving and loading', async () => {
     const state = createNewGame(undefined, 'minor-civ-history-store-round-trip', 'small');
-    const minorCiv = Object.values(state.minorCivs)[0]!;
+    const minorCiv = ownedFirst(state.minorCivs);
     minorCiv.lastNotifiedStatusByCiv = {};
 
     await saveGame('minor-civ-history-store', 'Minor civ history', state);
@@ -512,7 +512,7 @@ describe('save persistence (#38)', () => {
 
   it('normalizes missing hidden minor-civ economy state after coalition state', () => {
     const state = createNewGame(undefined, 'minor-economy-legacy', 'small');
-    const minorCiv = Object.values(state.minorCivs)[0];
+    const minorCiv = ownedFirst(state.minorCivs);
     delete (minorCiv as any).economy;
     fixtureValue(minorCiv).regionalGrievanceByCiv = {
       player: {
@@ -566,7 +566,7 @@ describe('save persistence (#38)', () => {
 
   it('round-trips an in-progress levy cooldown and recovery window on the economy state (#951)', () => {
     const state = createNewGame(undefined, 'minor-economy-levy-roundtrip', 'small');
-    const minorCiv = fixtureValue(Object.values(state.minorCivs)[0]);
+    const minorCiv = ownedFirst(state.minorCivs);
     minorCiv.economy = {
       policy: 'recovery',
       posture: 'recovering',
@@ -617,7 +617,7 @@ describe('save persistence (#38)', () => {
 
   it('removes malformed chain metadata without changing treasury or relationship', () => {
     const state = createNewGame(undefined, 'invalid-minor-chain-save', 'small');
-    const minorCiv = Object.values(state.minorCivs)[0];
+    const minorCiv = ownedFirst(state.minorCivs);
     const beforeGold = fixtureValue(state.civilizations.player).gold;
     const beforeRelationship = fixtureValue(minorCiv).diplomacy.relationships.player;
     fixtureValue(minorCiv).activeQuests.player = {
@@ -644,7 +644,7 @@ describe('save persistence (#38)', () => {
 
   it('rejects chain statuses with fields from a different lifecycle state', () => {
     const state = createNewGame(undefined, 'invalid-minor-chain-status-save', 'small');
-    const minorCiv = fixtureValue(Object.values(state.minorCivs)[0]);
+    const minorCiv = ownedFirst(state.minorCivs);
     minorCiv.chainStatusByCiv.player = {
       chainId: 'trade-partnership',
       status: 'pending',
@@ -661,7 +661,7 @@ describe('save persistence (#38)', () => {
 
   it('rejects malformed non-object chain statuses', () => {
     const state = createNewGame(undefined, 'invalid-minor-chain-status-object', 'small');
-    const minorCiv = fixtureValue(Object.values(state.minorCivs)[0]);
+    const minorCiv = ownedFirst(state.minorCivs);
     minorCiv.chainStatusByCiv.player = null as any;
 
     const loaded = normalizeLoadedStateForTest(state);
@@ -671,7 +671,7 @@ describe('save persistence (#38)', () => {
 
   it('rejects normal quests whose target discriminator disagrees with the quest type', () => {
     const state = createNewGame(undefined, 'invalid-normal-quest-target', 'small');
-    const minorCiv = fixtureValue(Object.values(state.minorCivs)[0]);
+    const minorCiv = ownedFirst(state.minorCivs);
     minorCiv.activeQuests.player = {
       id: 'quest-invalid-normal', type: 'gift_gold', description: 'Mismatched target',
       target: { type: 'trade_route', minorCivId: minorCiv.id }, reward: { relationshipBonus: 10 },
@@ -685,7 +685,7 @@ describe('save persistence (#38)', () => {
 
   it('rejects chain state belonging to a different minor-civ archetype', () => {
     const state = createNewGame(undefined, 'invalid-cross-archetype-chain', 'small');
-    const minorCiv = fixtureValue(Object.values(state.minorCivs)[0]);
+    const minorCiv = ownedFirst(state.minorCivs);
     minorCiv.definitionId = 'sparta';
     minorCiv.chainStatusByCiv.player = {
       chainId: 'trade-partnership', status: 'allied', statusTurn: state.turn, earnedTurn: state.turn,
@@ -698,7 +698,7 @@ describe('save persistence (#38)', () => {
 
   it('hydrates remembered camp positions in legacy active quests', () => {
     const state = createNewGame(undefined, 'legacy-camp-quest-position', 'small');
-    const minorCiv = Object.values(state.minorCivs)[0];
+    const minorCiv = ownedFirst(state.minorCivs);
     const camp = Object.values(state.barbarianCamps)[0];
     if (!camp) throw new Error('Expected a generated barbarian camp');
     fixtureValue(minorCiv).activeQuests.player = {

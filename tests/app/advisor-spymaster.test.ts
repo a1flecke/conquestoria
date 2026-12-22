@@ -126,7 +126,7 @@ describe('spymaster advisor', () => {
 
   it('does not trigger if spymaster is disabled', () => {
     const state = makeSpymasterTestState();
-    state.settings.advisorsEnabled.spymaster = false;
+    owned(state, 'settings').advisorsEnabled.spymaster = false;
     state.espionage = {
       player: createEspionageCivState(),
       'ai-egypt': createEspionageCivState(),
@@ -178,7 +178,7 @@ describe('spymaster advisor', () => {
 
   it('warns about unrest when the chancellor advisor is enabled', () => {
     const state = makeSpymasterTestState();
-    state.settings.advisorsEnabled = {
+    owned(state, 'settings').advisorsEnabled = {
       builder: false,
       explorer: false,
       chancellor: true,
@@ -201,7 +201,7 @@ describe('spymaster advisor', () => {
 
   it('warns about revolt when the chancellor advisor is enabled', () => {
     const state = makeSpymasterTestState();
-    state.settings.advisorsEnabled = {
+    owned(state, 'settings').advisorsEnabled = {
       builder: false,
       explorer: false,
       chancellor: true,

@@ -223,7 +223,7 @@ describe('deterministic pirate campaign lifecycle', () => {
 describe('pirate performance budgets', () => {
   it('defers habitat scans, bounds five-faction targeting, and projects Pirate Waters without a tile scan', () => {
     const state = scenarioState();
-    state.settings.mapSize = 'large';
+    owned(state, 'settings').mapSize = 'large';
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys'];
     state.pirates = {
       ...createEmptyPirateState(), activatedTurn: 1, nextSpawnCheckTurn: 100,

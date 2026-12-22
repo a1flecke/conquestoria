@@ -99,7 +99,7 @@ function fixture() {
   const { state, firstId, secondId } = makeMinorCivLeagueAuditFixture('mc-496-e2e-disclosure');
   const compacted = addAuditCompact(state, firstId, secondId);
   owned(compacted, 'tutorial').active = false;
-  compacted.settings.tutorialEnabled = false;
+  owned(compacted, 'settings').tutorialEnabled = false;
   owned(fixtureValue(compacted.civilizations.player), 'techState').currentResearch = getAvailableTechs(
     fixtureValue(compacted.civilizations.player).techState,
   )[0]?.id ?? null;

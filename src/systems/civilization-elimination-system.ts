@@ -1,5 +1,6 @@
-import { requireIndex } from '@/systems/record-entry';
-import type { GameState, LegendaryWonderTacticalEffectState } from '@/core/types';
+import { requireIndex, withoutEntry } from '@/systems/record-entry';
+import { replaceMinorCiv } from '@/systems/minor-civ-diplomacy';
+import type { GameState, LegendaryWonderTacticalEffectState, MinorCivState } from '@/core/types';
 import type { AIStrategicPlan, MajorCivPlanPortfolio } from '@/core/types/ai';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { EventBus } from '@/core/event-bus';
@@ -388,24 +389,30 @@ export function eliminateCivilization(
   // Minor civs: no city-state stays at war with, aggrieved at, offering a quest
   // to, or tracking a quest chain for a dead major civ. Sub-maps are guarded —
   // this runs on load and a legacy save may predate some of them.
-  for (const minorCiv of Object.values(next.minorCivs ?? {})) {
+  const savedState: Partial<GameState> = next;
+  for (const [minorCivId, minorCiv] of Object.entries(savedState.minorCivs ?? {})) {
     const d = minorCiv.diplomacy;
     if (d) {
       const saved: Partial<DiplomacyState> = d;
       const { [civId]: _relationship, ...relationships } = saved.relationships ?? {};
-      minorCiv.diplomacy = {
-        ...d,
-        ...(saved.relationships ? { relationships } : {}),
-        atWarWith: (saved.atWarWith ?? []).filter(id => id !== civId),
-        treaties: (saved.treaties ?? []).filter(t => t.civA !== civId && t.civB !== civId),
-        events: (saved.events ?? []).filter(e => e.otherCiv !== civId),
-      };
+      replaceMinorCiv(next, minorCivId, {
+        diplomacy: {
+          ...d,
+          ...(saved.relationships ? { relationships } : {}),
+          atWarWith: (saved.atWarWith ?? []).filter(id => id !== civId),
+          treaties: (saved.treaties ?? []).filter(t => t.civA !== civId && t.civB !== civId),
+          events: (saved.events ?? []).filter(e => e.otherCiv !== civId),
+        },
+      });
     }
-    if (minorCiv.activeQuests) delete minorCiv.activeQuests[civId];
-    if (minorCiv.regionalGrievanceByCiv) delete minorCiv.regionalGrievanceByCiv[civId];
-    if (minorCiv.chainStatusByCiv) delete minorCiv.chainStatusByCiv[civId];
-    if (minorCiv.questCooldownUntilByCiv) delete minorCiv.questCooldownUntilByCiv[civId];
-    if (minorCiv.lastNotifiedStatusByCiv) delete minorCiv.lastNotifiedStatusByCiv[civId];
+    const savedMinor: Partial<MinorCivState> = minorCiv;
+    replaceMinorCiv(next, minorCivId, {
+      ...(savedMinor.activeQuests ? { activeQuests: withoutEntry(savedMinor.activeQuests, civId) } : {}),
+      ...(savedMinor.regionalGrievanceByCiv ? { regionalGrievanceByCiv: withoutEntry(savedMinor.regionalGrievanceByCiv, civId) } : {}),
+      ...(savedMinor.chainStatusByCiv ? { chainStatusByCiv: withoutEntry(savedMinor.chainStatusByCiv, civId) } : {}),
+      ...(savedMinor.questCooldownUntilByCiv ? { questCooldownUntilByCiv: withoutEntry(savedMinor.questCooldownUntilByCiv, civId) } : {}),
+      ...(savedMinor.lastNotifiedStatusByCiv ? { lastNotifiedStatusByCiv: withoutEntry(savedMinor.lastNotifiedStatusByCiv, civId) } : {}),
+    });
   }
   for (const [coalitionId, coalition] of Object.entries(next.minorCivCoalitions ?? {})) {
     if ((coalition as { targetCivId?: string }).targetCivId === civId) delete next.minorCivCoalitions![coalitionId];

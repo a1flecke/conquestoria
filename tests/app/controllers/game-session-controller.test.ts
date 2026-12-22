@@ -23,6 +23,7 @@ import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 import { mapInputDevices } from '@/input/map-input-devices';
 import { panelViews } from '@/ui/panel-views';
+import { owned } from '../../helpers/owned-state';
 
 vi.mock('@/storage/save-manager', async () => {
   const actual = await vi.importActual<typeof saveManager>('@/storage/save-manager');
@@ -188,7 +189,7 @@ describe('GameSessionController', () => {
 
     it('flipping Superweapons refreshes subscribers, because the HUD strategic-arsenal button is gated on it', () => {
       const state = makeFixture();
-      state.settings.superweapons = 'off';
+      owned(state, 'settings').superweapons = 'off';
       const { deps, published } = openPauseMenu(state);
 
       (document.querySelector('[data-superweapons-option="on"]') as HTMLButtonElement).click();

@@ -91,3 +91,9 @@ export const ownedPirates = ownership<GameState, PirateState>(
   state => state.pirates,
   (state, owned) => { state.pirates = owned; },
 );
+
+/** The first entry of a map (a new game's first city-state), owned by the caller. An empty map fails the test. */
+export function ownedFirst<V extends object>(table: Record<string, V> | undefined): Draft<NonNullable<V>> {
+  const present = fixtureValue(table);
+  return owned(present, fixtureValue(Object.keys(present)[0]));
+}

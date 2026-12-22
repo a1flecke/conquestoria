@@ -20,7 +20,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 describe('ai-hostility', () => {
   it('treats crisis forces as hostile when beast contests are disabled', () => {
     const state = createNewGame('rome', 'crisis-ai-hostility', 'small');
-    state.settings.aiContestsBeasts = false;
+    owned(state, 'settings').aiContestsBeasts = false;
 
     expect(isAIHostileOwner(state, 'player', 'crisis-force')).toBe(true);
   });
@@ -32,7 +32,7 @@ describe('ai-hostility', () => {
 describe('the foe of a civ\'s own hunt crisis', () => {
   function huntState() {
     const state = createNewGame('rome', 'hunt-foe-hostility', 'small');
-    state.settings.aiContestsBeasts = false;
+    owned(state, 'settings').aiContestsBeasts = false;
     state.units['beast-hunt'] = {
       id: 'beast-hunt', type: 'beast_wolf', owner: 'beasts', position: { q: 0, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,

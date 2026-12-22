@@ -3,6 +3,7 @@ import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
 import { deriveSupplyWarningTransitions, applySupplyWarningTransitions } from '@/systems/supply-warning-system';
 import type { GameState } from '@/core/types';
+import { owned } from '../helpers/owned-state';
 
 function withUnitSupply(state: GameState, unitId: string, landSupply: GameState['units'][string]['landSupply']): GameState {
   return { ...state, units: { ...state.units, [unitId]: { ...state.units[unitId]!, landSupply } } };
@@ -103,7 +104,7 @@ describe('deriveSupplyWarningTransitions', () => {
     const warnings = deriveSupplyWarningTransitions(before, after, 'player');
     expect(warnings).toHaveLength(2);
     expect(warnings.filter(w => w.playAudio)).toHaveLength(1);
-    after.settings.supplyWarningPreference = 'critical';
+    owned(after, 'settings').supplyWarningPreference = 'critical';
     expect(deriveSupplyWarningTransitions(before, after, 'player').filter(w => w.playAudio).map(w => w.kind))
       .toEqual(['entering-combat-penalty']);
   });

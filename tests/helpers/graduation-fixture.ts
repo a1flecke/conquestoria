@@ -22,7 +22,7 @@ export function ripeGraduationState(gameId: string): { state: GameState; minorCi
   state.turn = GRADUATION_TURN;
   advancePlayerCivToEra(state, TUNING.minWorldAge);
   for (const civ of Object.values(state.civilizations)) owned(civ, 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed];
-  const minorCiv = state.minorCivs[minorCivId]!;
+  const minorCiv = owned(state.minorCivs, minorCivId);
   minorCiv.foundedTurn = state.turn - TUNING.minAgeTurns;
   ownedDiplomacy(minorCiv).atWarWith = [];
   const city = state.cities[minorCiv.cityId]!;
@@ -35,7 +35,7 @@ export function ripeGraduationState(gameId: string): { state: GameState; minorCi
 export function ripeAndSelectedGraduationState(enabled: boolean): { state: GameState; minorCivId: string } {
   for (let attempt = 0; attempt < 300; attempt += 1) {
     const candidate = ripeGraduationState(`graduation-phase-${attempt}`);
-    candidate.state.settings.cityStateGraduation = enabled ? 'on' : 'off';
+    owned(candidate.state, 'settings').cityStateGraduation = enabled ? 'on' : 'off';
     const plan = planMinorCivGraduations(candidate.state);
     if (plan.status === 'evaluated' && plan.selectedMinorCivId === candidate.minorCivId) return candidate;
   }

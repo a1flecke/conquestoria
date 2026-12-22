@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -267,7 +268,7 @@ describe('#1000 normalizeCargoReciprocity — tolerates hand-edited junk without
       ...anchor, id: 'unit-mc-air', owner: fixtureValue(mcId), transportId: undefined, cargoUnitIds: undefined,
       type: 'biplane', position: { ...anchor.position }, airBase: { kind: 'carrier', unitId: 'unit-ghost-cv' },
     };
-    fixtureValue(state.minorCivs[fixtureValue(mcId)]).units.push('unit-mc-air');
+    owned(state.minorCivs, fixtureValue(mcId)).units.push('unit-mc-air');
     const out = normalizeCargoReciprocity(state);
     expect(out.units['unit-mc-air']).toBeUndefined();
     expect(fixtureValue(out.minorCivs[fixtureValue(mcId)]).units).not.toContain('unit-mc-air');

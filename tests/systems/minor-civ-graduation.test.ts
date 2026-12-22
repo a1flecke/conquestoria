@@ -58,7 +58,7 @@ function eligibleFixture(challenge: OpponentChallenge = 'standard', options: Fix
   }
   addLivingMajors(state, options.extraMajors ?? 0);
   const tuning = MINOR_CIV_GRADUATION_TUNING[challenge];
-  const minorCiv = state.minorCivs[minorCivId]!;
+  const minorCiv = owned(state.minorCivs, minorCivId);
   minorCiv.foundedTurn = state.turn - tuning.minAgeTurns;
   const city = state.cities[minorCiv.cityId]!;
   city.population = getMinorCivPopulationCeiling(state, minorCivId) - tuning.populationHeadroom;
@@ -452,9 +452,9 @@ describe('planMinorCivGraduations (#497)', () => {
       for (const mapSize of ['small', 'medium', 'large'] as const) {
         const cap = GRADUATION_MAX_LIVING_MAJORS[mapSize];
         const atCap = eligibleFixture('standard', { era: 4, extraMajors: cap - 2 }).state;
-        atCap.settings.mapSize = mapSize;
+        owned(atCap, 'settings').mapSize = mapSize;
         const belowCap = eligibleFixture('standard', { era: 4, extraMajors: cap - 3 }).state;
-        belowCap.settings.mapSize = mapSize;
+        owned(belowCap, 'settings').mapSize = mapSize;
 
         expect(planMinorCivGraduations(atCap)).toEqual({ status: 'skipped', turn: 400, reason: 'living-major-cap' });
         expect(planMinorCivGraduations(belowCap).status).toBe('evaluated');
@@ -464,7 +464,7 @@ describe('planMinorCivGraduations (#497)', () => {
     it('does not count an eliminated civilization toward the cap', () => {
       const cap = GRADUATION_MAX_LIVING_MAJORS.small;
       const { state } = eligibleFixture('standard', { era: 4, extraMajors: cap - 2 });
-      state.settings.mapSize = 'small';
+      owned(state, 'settings').mapSize = 'small';
       state.civilizations[`ai-${cap - 1}`]!.isEliminated = true;
 
       expect(planMinorCivGraduations(state).status).toBe('evaluated');

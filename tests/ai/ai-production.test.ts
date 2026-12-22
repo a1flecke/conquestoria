@@ -253,7 +253,7 @@ describe('strategicArsenalValueScore (#545)', () => {
     // separate gate was added to strategicArsenalValueScore itself.
     const state = setupState(['nuclear-weapons', 'nuclear-physics']);
     grantResources(state, ['uranium']);
-    state.settings.superweapons = 'off';
+    owned(state, 'settings').superweapons = 'off';
     ownedDiplomacy(state.civilizations['ai-1']).atWarWith = ['player', 'ai-2', 'ai-3'];
     state.builtNationalProjects = {
       'ai-1:manhattan_project': { civId: 'ai-1', cityId: 'city-a', eraBuilt: 10 },

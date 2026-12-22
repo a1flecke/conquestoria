@@ -1164,7 +1164,7 @@ describe('#544 MR4 — legacy save load with no General heroic-command fields', 
     // Simulate a save from before #545 MR1 shipped -- delete every optional
     // field this arc introduced, even though createNewGame already sets
     // some of them (superweapons: 'on') for a brand-new game.
-    delete (save.settings as Partial<GameState['settings']>).superweapons;
+    delete owned(save, 'settings').superweapons;
     const civId = Object.keys(save.civilizations)[0]!;
     delete (save.civilizations[civId] as Partial<GameState['civilizations'][string]>).strategicArsenal;
     delete (save as Partial<GameState>).builtNationalProjects;

@@ -107,7 +107,7 @@ function collectRemovalClosure(units: Record<string, Unit>, requested: readonly 
   return removedIds;
 }
 
-function scrubRosters<R extends { units: string[] }>(
+function scrubRosters<R extends { units: readonly string[] }>(
   rosters: Record<string, R>,
   removedIds: ReadonlySet<string>,
 ): Record<string, R> {

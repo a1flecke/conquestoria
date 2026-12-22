@@ -20,3 +20,9 @@ export function requireIndex<T extends object | string, K extends keyof T>(sourc
 function isDefined<T>(value: T): value is Exclude<T, undefined> {
   return value !== undefined;
 }
+
+/** `record` without `key`, as a new record; the input is never written. */
+export function withoutEntry<V>(record: Readonly<Record<string, V>>, key: string): Record<string, V> {
+  const { [key]: _removed, ...rest } = record;
+  return rest;
+}

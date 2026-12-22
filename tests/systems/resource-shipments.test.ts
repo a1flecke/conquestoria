@@ -962,7 +962,7 @@ describe('#1125 engineering passage feasibility', () => {
   it('distinguishes a temporary movement delay from a pause or exhausted spending authorization', () => {
     const completed = runEvaluationVoyages(evaluationWorld(true), 22);
     const evaluate = (state: GameState) => evaluateAuthoredPassage(state, authoredPassage, [westCorridor, northCorridor], 22);
-    const route = completed.marketplace!.tradeRoutes[0]!;
+    const route = owned(completed, 'marketplace').tradeRoutes[0]!;
     route.lastProgressTurn = 21;
     expect(evaluate(completed)).toMatchObject({ usefulReach: true, currentFunction: true });
     route.paused = true;
@@ -1051,7 +1051,7 @@ describe('#1125 engineering passage feasibility', () => {
   it('settles older manifests after reload without reconstructing voyage history', () => {
     const loaded = sail(sail(startReceiptVoyage()));
     const routeId = loaded.marketplace!.tradeRoutes[0]!.id;
-    const route = routeOf(loaded, routeId);
+    const route = owned(loaded, 'marketplace').tradeRoutes.find(candidate => candidate.id === routeId)!;
     expect(route.manifest!.items).toHaveLength(1);
     const { freightVoyage: _voyage, ...olderManifest } = route.manifest!;
     route.manifest = olderManifest;
@@ -1092,7 +1092,7 @@ describe('#1125 engineering passage feasibility', () => {
     const alternative = city('alternate-home', BUYER, 2);
     crossed.cities[alternative.id] = alternative;
     crossed.civilizations[BUYER]!.cities.push(alternative.id);
-    const route = crossed.marketplace!.tradeRoutes[0]!;
+    const route = owned(crossed, 'marketplace').tradeRoutes[0]!;
     expect(route.manifest?.freightVoyage?.crossing?.crossed).toBe(true);
     route.cancelPending = true;
     route.returnHomeCityId = alternative.id;

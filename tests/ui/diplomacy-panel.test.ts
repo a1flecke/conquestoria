@@ -536,7 +536,7 @@ describe('diplomacy-panel breakaway rows', () => {
       onMinorCivReparations: mcId => {
         owned(fixtureValue(currentState.minorCivs[mcId]).regionalGrievanceByCiv, 'player').pressure = 5;
         owned(fixtureValue(currentState.minorCivs[mcId]).regionalGrievanceByCiv, 'player').status = 'wary';
-        fixtureValue(currentState.minorCivs[mcId]).economy = { ...fixtureValue(currentState.minorCivs[mcId]).economy!, posture: 'settled' };
+        owned(currentState.minorCivs, mcId).economy = { ...fixtureValue(currentState.minorCivs[mcId]).economy!, posture: 'settled' };
         fixtureValue(currentState.civilizations.player).gold -= 60;
         render();
       },
@@ -955,7 +955,7 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
 
   it('shows a status line for a known civ suffering an active crisis', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
-    state.settings.aiPressureVisibility = true;
+    owned(state, 'settings').aiPressureVisibility = true;
     fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
     addOutsiderCrisis(state);
 
@@ -967,7 +967,7 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
 
   it('does not show a status line when the viewer has not met the crisis-struck civ', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
-    state.settings.aiPressureVisibility = true;
+    owned(state, 'settings').aiPressureVisibility = true;
     // player has NOT met outsider -- shouldListMajorCivForViewer will also hide the row
     // entirely without contact, so this doubles as a "row absent" negative too.
     addOutsiderCrisis(state);
@@ -979,7 +979,7 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
 
   it('does not show a status line for a known civ with no active crisis', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
-    state.settings.aiPressureVisibility = true;
+    owned(state, 'settings').aiPressureVisibility = true;
     fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
@@ -989,7 +989,7 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
 
   it('does not show a status line when aiPressureVisibility is off', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
-    state.settings.aiPressureVisibility = false;
+    owned(state, 'settings').aiPressureVisibility = false;
     fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
     addOutsiderCrisis(state);
 
@@ -1000,7 +1000,7 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
 
   it('re-renders the status line after the crisis resolves (panel-rerender rule)', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
-    state.settings.aiPressureVisibility = true;
+    owned(state, 'settings').aiPressureVisibility = true;
     fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
     addOutsiderCrisis(state);
 
@@ -1018,7 +1018,7 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
   // #526 MR7 Task 7.1: exploit_weakness intel detail line.
   it('shows the intel detail line when the viewer has diplomatic-networks', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
-    state.settings.aiPressureVisibility = true;
+    owned(state, 'settings').aiPressureVisibility = true;
     fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['diplomatic-networks'];
     addOutsiderCrisis(state);
@@ -1031,7 +1031,7 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
 
   it('omits the intel detail line when the viewer lacks diplomatic-networks (negative)', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
-    state.settings.aiPressureVisibility = true;
+    owned(state, 'settings').aiPressureVisibility = true;
     fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
     owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
     addOutsiderCrisis(state);
@@ -1070,8 +1070,8 @@ describe('diplomacy-panel Send Aid button (#526 MR6 Task 6.3)', () => {
 
   function readyState(archetype: 'outbreak' | 'catastrophe' | 'famine' = 'outbreak') {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
-    state.settings.aiPressureVisibility = true;
-    state.settings.aiCrisisInteractions = 'benign';
+    owned(state, 'settings').aiPressureVisibility = true;
+    owned(state, 'settings').aiCrisisInteractions = 'benign';
     fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['medicine', 'trade-routes'];
     addOutsiderCrisis(state, archetype);

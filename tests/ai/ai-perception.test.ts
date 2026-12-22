@@ -147,7 +147,7 @@ describe('major-civilization perception', () => {
 
   it('uses sight and trusted memory for city-state targets', () => {
     const state = makePerceptionState();
-    const minor = Object.values(state.minorCivs).find(entry => !entry.isDestroyed)!;
+    const minor = owned(state.minorCivs, fixtureValue(Object.values(state.minorCivs).find(entry => !entry.isDestroyed)).id);
     const city = state.cities[minor.cityId];
     const guard = createUnit('warrior', minor.id, fixtureValue(city).position, state.idCounters);
     state.units[guard.id] = guard;
@@ -458,7 +458,7 @@ describe('major-civilization perception', () => {
     barbarian.id = 'visible-barbarian';
     remembered.units[barbarian.id] = barbarian;
     fixtureValue(remembered.civilizations[ACTOR]).visibility.tiles[hexKey(barbarian.position)] = 'visible';
-    const minor = Object.values(remembered.minorCivs).find(entry => !entry.isDestroyed)!;
+    const minor = owned(remembered.minorCivs, fixtureValue(Object.values(remembered.minorCivs).find(entry => !entry.isDestroyed)).id);
     const city = remembered.cities[minor.cityId];
     const guard = createUnit('warrior', minor.id, fixtureValue(city).position, remembered.idCounters);
     remembered.units[guard.id] = guard;
