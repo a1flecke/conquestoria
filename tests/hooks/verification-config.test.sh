@@ -278,7 +278,7 @@ printf '%s' "$merge_gate_job" | grep -Fq -- '- tauri-macos-build' || {
   echo "GitHub merge gate does not require the conditional macOS build"
   exit 1
 }
-for contract in "if: needs.tauri-macos-build.result == 'cancelled'" 'actions: read' 'GATE_MACOS_JOB_JSON: ${{ steps.macos-job.outputs.record }}'; do
+for contract in "if: needs.tauri-macos-build.result == 'abandoned' || needs.tauri-macos-build.result == 'cancelled'" 'actions: read' 'GATE_MACOS_JOB_JSON: ${{ steps.macos-job.outputs.record }}'; do
   printf '%s' "$merge_gate_job" | grep -Fq -- "$contract" || {
     echo "GitHub merge gate cannot tell a missing macOS machine from a cancelled build: $contract"
     exit 1

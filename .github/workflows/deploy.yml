@@ -668,11 +668,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # GitHub cancels a job it finds no machine for after 15 minutes. `needs` reports that as plain `cancelled`; only
-      # the job's own record says that no machine ever ran it. If this read fails, the gate fails.
-      - name: Read why the macOS build was cancelled
+      # GitHub gives up on a job it finds no machine for after 15 minutes. `needs` then says `abandoned` (or `cancelled`);
+      # only the job's own record proves that no machine ever ran it. If this read fails, the gate fails.
+      - name: Read why the macOS build did not finish
         id: macos-job
-        if: needs.tauri-macos-build.result == 'cancelled'
+        if: needs.tauri-macos-build.result == 'abandoned' || needs.tauri-macos-build.result == 'cancelled'
         env:
           GH_TOKEN: ${{ github.token }}
           JOBS_PATH: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100
