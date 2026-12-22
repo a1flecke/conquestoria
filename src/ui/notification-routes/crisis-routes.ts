@@ -7,8 +7,7 @@ import { getCrisisFlavor, getCrisisDisplayName } from '@/systems/crisis-flavor-d
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { resolveWorldPressureFlags } from '@/systems/world-pressure-flags';
 import { getWitnessCivIds } from '@/systems/crisis-interaction-system';
-import type { NotificationSink } from './notification-sink';
-import type { CrisisToastCue } from '@/audio/sfx-catalog';
+import type { CrisisToastCue, NotificationSink } from './notification-sink';
 
 type CrisisNotificationCue = CrisisToastCue | 'famine-onset' | 'famine-resolved';
 

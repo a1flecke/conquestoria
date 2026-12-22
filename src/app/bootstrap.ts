@@ -717,6 +717,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     playGeneralAbility: moment => renderLoop.playGeneralAbility(moment),
     showEspionageCaptureChoice: (spyId, spyOwner) => playerActions.showEspionageCaptureChoice(spyId, spyOwner),
     uiLayer,
+    panelViews,
     art,
     playCue: cue => audio.playCue(cue),
     maybeShowPendingHoardChoice: () => maybeShowPendingHoardChoice(),

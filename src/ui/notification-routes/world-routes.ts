@@ -3,18 +3,17 @@ import { requireIndex } from '@/systems/record-entry';
 // #1250: world-scale events — era advance, legendary wonders, world races, strategic warnings. Public
 // ones name no civ; ones that name a civ anonymise it for a viewer who has not met them.
 import type { GameEvents, GameState } from '@/core/types';
-import { getLegendaryWonderNotification } from '@/ui/legendary-wonder-notifications';
-import { presentStrategicWarning } from '@/ui/strategic-warning-presentation';
+import { getLegendaryWonderNotification } from './legendary-wonder-notifications';
+import { presentStrategicWarning } from './strategic-warning-presentation';
 import type { WorldAge } from '@/systems/era-types';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { getWorldRaceDefinition } from '@/systems/world-race-definitions';
 import { getLegacyPathDefinition } from '@/systems/legacy-victory-definitions';
 import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
 import { describeGrandContestResultForViewer, formatEditionLabel } from '@/systems/grand-contest-presentation';
-import { deliverViewerWarning, type NotificationSink } from './notification-sink';
-import type { LOSS_SFX } from '@/audio/sfx-catalog';
+import { deliverViewerWarning, type NotificationSink, type WonderLossToastCue } from './notification-sink';
 
-const WONDER_LOSS_CUE = 'wonder-lost' satisfies keyof typeof LOSS_SFX;
+const WONDER_LOSS_CUE: WonderLossToastCue = 'wonder-lost';
 
 export function routeStrategicWarning(
   event: GameEvents['ai:strategic-warning'],

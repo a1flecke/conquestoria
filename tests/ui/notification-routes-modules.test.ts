@@ -5,10 +5,13 @@ import * as combatRoutes from '@/ui/notification-routes/combat-routes';
 import * as crisisRoutes from '@/ui/notification-routes/crisis-routes';
 import * as diplomacyRoutes from '@/ui/notification-routes/diplomacy-routes';
 import * as empireRoutes from '@/ui/notification-routes/empire-routes';
+import * as espionageAudience from '@/ui/notification-routes/espionage-notification-audience';
 import * as espionageRoutes from '@/ui/notification-routes/espionage-routes';
+import * as legendaryWonderNotifications from '@/ui/notification-routes/legendary-wonder-notifications';
 import * as mapRoutes from '@/ui/notification-routes/map-routes';
 import * as notificationAudience from '@/ui/notification-routes/notification-audience';
 import * as religionRoutes from '@/ui/notification-routes/religion-routes';
+import * as strategicWarningPresentation from '@/ui/notification-routes/strategic-warning-presentation';
 import * as worldRoutes from '@/ui/notification-routes/world-routes';
 
 /**
@@ -48,6 +51,11 @@ const SURFACE: Array<[name: string, module: object, exports: string[]]> = [
     'routeIncidentTraced', 'routeIntelReportAcquired', 'routeOfficialBribed', 'routeOperationLanded', 'routeSabotageReliefDiscovered',
     'routeScandalExposed', 'routeSpyExpelled', 'routeSpyPromoted', 'routeSpyTurned', 'routeWentPublic',
   ]],
+  ['espionage-notification-audience', espionageAudience, [
+    'ESPIONAGE_NOTIFICATION_EVENT_TYPES', 'findUncoveredEspionageNotifications', 'getEspionageNotificationAudience',
+  ]],
+  ['legendary-wonder-notifications', legendaryWonderNotifications, ['getLegendaryWonderNotification']],
+  ['strategic-warning-presentation', strategicWarningPresentation, ['presentStrategicWarning']],
   ['map-routes', mapRoutes, [
     'getTerritoryTileFlippedMessage', 'routeBarbarianSpawned', 'routeTerritoryTileFlipped',
   ]],
@@ -75,7 +83,8 @@ describe('#1250 — the notification routers keep their audited public surface',
     expect(new Set(values).size, 'no export is owned by two modules').toBe(values.length);
     // 62 pre-split exports, of which 1 is a type (NotificationSink) that has no runtime value: 61; +4 tribute routes (#1334); +1 city-state graduation (#497); +1 hostile-operation notice (#419); +3 spy career/counterintelligence notices (#419 Shadows & Secrets).
     // Plus the air-combat spy identification route, and the world-race entry-mooted notice; +2 debrief outcomes (double agent exposed, debrief clean); +6 border-confrontation notices (#1766); +1 Legacy Victory milestone route (#1125); +3 Grand Contest routes (#1693); +1 prize-fade route (#2045).
-    expect(values).toHaveLength(87);
+    // +5 from the three audience and copy leaves moved here from src/ui (#2056 B4).
+    expect(values).toHaveLength(92);
   });
 
   it('the compatibility barrel is gone and must not come back', () => {

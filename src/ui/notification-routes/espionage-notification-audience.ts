@@ -4,13 +4,13 @@ import { getWitnessCivIds } from '@/systems/crisis-interaction-system';
 /**
  * The one authoritative audience contract for espionage notifications (#1201).
  *
- * Before this, every `route*` function in `notification-routing.ts` hand-listed its
+ * Before this, every `route*` function hand-listed its
  * recipients ("Both sides must be told"), so adding a new mission consequence had no
  * generic test that each intended party received exactly one message. Here the
  * recipients and their role are derived from the event's typed parties (plus the
  * existing witness rule), and the routers only turn a role into copy. A new
  * notification event cannot silently omit or duplicate a required party because the
- * exhaustive `ESPIONAGE_NOTIFICATION_ROUTES` record in `notification-routing.ts` is
+ * exhaustive `ESPIONAGE_NOTIFICATION_ROUTES` record in `espionage-routes.ts` is
  * typed over `EspionageNotificationEventType`, and the generic test asserts every
  * route's delivered audience equals this contract's.
  */

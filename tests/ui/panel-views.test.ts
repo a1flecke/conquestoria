@@ -36,6 +36,8 @@ import { createWorldRaceConclusionCeremony } from '@/ui/world-race-conclusion-ce
 import { showGeneralRetirementCeremony } from '@/ui/general-retirement-ceremony';
 import { createGrandContestMedalCeremony } from '@/ui/grand-contest-medal-ceremony';
 import { showVictoryPanel } from '@/ui/victory-panel';
+import { showBeastSightingBanner } from '@/ui/beast-sighting-banner';
+import { showBeastSlayCeremony } from '@/ui/beast-slay-ceremony';
 import { createForeignCityEntryPanel } from '@/ui/foreign-city-entry-panel';
 import { createCityCapturePanel } from '@/ui/city-capture-panel';
 import { createWorkerReplacementConfirmPanel, createWorkerTaskWarningPanel } from '@/ui/worker-task-warning-panel';
@@ -124,6 +126,8 @@ vi.mock('@/ui/world-race-conclusion-ceremony', () => ({ createWorldRaceConclusio
 vi.mock('@/ui/general-retirement-ceremony', () => ({ showGeneralRetirementCeremony: vi.fn() }));
 vi.mock('@/ui/grand-contest-medal-ceremony', () => ({ createGrandContestMedalCeremony: vi.fn() }));
 vi.mock('@/ui/victory-panel', () => ({ showVictoryPanel: vi.fn() }));
+vi.mock('@/ui/beast-sighting-banner', () => ({ showBeastSightingBanner: vi.fn() }));
+vi.mock('@/ui/beast-slay-ceremony', () => ({ showBeastSlayCeremony: vi.fn() }));
 vi.mock('@/ui/foreign-city-entry-panel', () => ({ createForeignCityEntryPanel: vi.fn() }));
 vi.mock('@/ui/city-capture-panel', () => ({ createCityCapturePanel: vi.fn() }));
 vi.mock('@/ui/worker-task-warning-panel', () => ({ createWorkerTaskWarningPanel: vi.fn(), createWorkerReplacementConfirmPanel: vi.fn() }));
@@ -194,6 +198,8 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     ['ceremonies', 'generalRetirement', showGeneralRetirementCeremony, [container, { name: 'Ada' }]],
     ['ceremonies', 'grandContestMedal', createGrandContestMedalCeremony, [container, { contestId: 'g1' }, callbacks]],
     ['ceremonies', 'victory', showVictoryPanel, [container, { winnerName: 'Rome' }]],
+    ['ceremonies', 'beastSlay', showBeastSlayCeremony, [container, { beastName: 'Hydra' }]],
+    ['ceremonies', 'beastSighting', showBeastSightingBanner, [container, { name: 'Hydra' }]],
     ['turnFlow', 'handoff', showTurnHandoff, [container, state, null, null, { initiallyReady: false }]],
     ['turnFlow', 'requiredChoice', createRequiredChoicePanel, [container, { researchChoices: [] }]],
     ['turnFlow', 'closePlanningPanels', closePlanningPanels, [container]],

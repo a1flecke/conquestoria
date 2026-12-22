@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getLegendaryWonderNotification } from '@/ui/legendary-wonder-notifications';
+import { getLegendaryWonderNotification } from '@/ui/notification-routes/legendary-wonder-notifications';
 import { makeLegendaryWonderFixture } from '../systems/helpers/legendary-wonder-fixture';
 
 describe('legendary-wonder-notifications', () => {
