@@ -17,7 +17,7 @@ import { tradeAssignment, routeControls, tradeVariant, routeVariants } from '../
 import { checkSeatPrivacy } from '../helpers/seat-privacy';
 import { corpusCases, corpusSnapshots } from '../helpers/state-corpus';
 import { foreseeableAIRefusals } from '../helpers/corpus-ai-refusals';
-import { recordReportedOrders, unfillableOrders } from '../helpers/corpus-ai-orders';
+import { recordReportedOrders, unfillableOrders, unitsWithTwoMasters } from '../helpers/corpus-ai-orders';
 import { saveAndReload } from '../helpers/save-and-reload';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { simTimeout } from '../helpers/sim-timeout';
@@ -214,6 +214,7 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       ]).toEqual([]);
       // #1934: and the next AI round from here meets no executor refusal it could have foreseen.
       expect(foreseeableAIRefusals(state, context)).toEqual([]);
+      expect(unitsWithTwoMasters(state, context)).toEqual([]);
       // #1934: and no AI goes on ordering a unit it has just been given.
       const orders = unfillableOrders(state, context);
       expect(orders.failures).toEqual([]);

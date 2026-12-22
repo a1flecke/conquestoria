@@ -423,5 +423,12 @@ export function processAIUpgradesInPlace(
     upgradeRoutesByUnitId: { ...portfolio.upgradeRoutesByUnitId },
   };
   working = updatePortfolio(working, civId, portfolio);
+  // #1934: an exploring unit's standing order moves it again at the end of the round. Left on, it walked the unit back
+  // off its trip every round, and the unit neither explored nor reached the city.
+  for (const unitId of Object.keys(portfolio.upgradeRoutesByUnitId)) {
+    const unit = working.units[unitId];
+    if (unit?.automation?.mode !== 'auto-explore') continue;
+    working = { ...working, units: { ...working.units, [unitId]: { ...unit, automation: undefined } } };
+  }
   return { state: working, upgradedUnitIds, routedUnitIds };
 }

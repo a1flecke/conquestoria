@@ -53,6 +53,23 @@ export function unfillableOrders(state: GameState, context: string): { failures:
   return { failures, reported };
 }
 
+/**
+ * #1934: computer units with an errand that still explore. The standing order moves such a unit again at the end of the
+ * round, so the errand and the order pull it back and forth and it never arrives.
+ */
+export function unitsWithTwoMasters(state: GameState, context: string): string[] {
+  return Object.values(state.civilizations).filter(civ => !civ.isHuman).flatMap(civ => {
+    const portfolio = state.opponentAI?.majorCivs[civ.id];
+    if (!portfolio) return [];
+    const errands = [
+      ...Object.keys(portfolio.upgradeRoutesByUnitId),
+      ...[portfolio.primaryPlan, ...Object.values(portfolio.defensePlansByCityId)].flatMap(plan => plan?.assignedUnitIds ?? []),
+    ];
+    return errands.filter(unitId => state.units[unitId]?.automation?.mode === 'auto-explore')
+      .map(unitId => `${context}: ${civ.id} ${unitId}`);
+  });
+}
+
 /** Leaves the plan orders that never stopped where a person can read them; they fail nothing. */
 export function recordReportedOrders(seed: string, reported: readonly string[]): void {
   mkdirSync('.verification/ai-orders', { recursive: true });
