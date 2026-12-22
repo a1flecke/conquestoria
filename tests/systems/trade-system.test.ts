@@ -112,6 +112,13 @@ function makeMinimalState(overrides: Partial<{
   } as any;
 }
 
+/** The unit is committed to the one route that establishing it created, by that route's exact id. */
+function expectCommittedToOnlyRoute(state: GameState, unitId: string): void {
+  const routes = state.marketplace!.tradeRoutes;
+  expect(routes).toHaveLength(1);
+  expect(fixtureValue(state.units[unitId]).committedToRouteId).toBe(routes[0]!.id);
+}
+
 describe('trade-system', () => {
   describe('RESOURCE_DEFINITIONS', () => {
     it('defines 22 resources (10 luxury + 12 strategic)', () => {
@@ -132,15 +139,15 @@ describe('trade-system', () => {
 
       for (const [id, expectedDefinition] of Object.entries(expected)) {
         const definition = RESOURCE_DEFINITIONS.find(resource => resource.id === id);
-        expect(definition, `missing resource ${id}`).toBeDefined();
+        expect(definition?.id, `missing resource ${id}`).toBe(id);
         expect(definition?.basePrice).toBe(expectedDefinition.price);
         expect(definition?.tech).toBe(expectedDefinition.tech);
         expect([...(Array.isArray(definition?.terrain) ? definition.terrain : [definition?.terrain])].sort())
           .toEqual([...expectedDefinition.terrain].sort());
         expect(definition?.requiredImprovement).toBe(expectedDefinition.improvement);
         expect(definition?.effect).toEqual(expectedDefinition.effect);
-        expect((definition as { materialFamily?: string } | undefined)?.materialFamily).toBeTruthy();
-        expect((definition as { codex?: { summary?: string } } | undefined)?.codex?.summary).toBeTruthy();
+        expect((definition as { materialFamily?: string } | undefined)?.materialFamily).toMatch(/\S/);
+        expect((definition as { codex?: { summary?: string } } | undefined)?.codex?.summary).toMatch(/\S/);
 
         const revealTech = TECH_TREE.find(tech => tech.id === expectedDefinition.tech);
         expect(revealTech?.unlocks).toContain(`Reveal ${definition?.name} resource`);
@@ -161,7 +168,7 @@ describe('trade-system', () => {
   describe('catalog integrity — tech and icon fields', () => {
     it('every ResourceDefinition entry has a non-empty tech field', () => {
       for (const r of RESOURCE_DEFINITIONS) {
-        expect(r.tech, `${r.id} missing tech`).toBeTruthy();
+        expect(r.tech, `${r.id} missing tech`).toMatch(/\S/);
       }
     });
 
@@ -174,19 +181,19 @@ describe('trade-system', () => {
 
     it('every ResourceDefinition entry has a non-empty icon field', () => {
       for (const r of RESOURCE_DEFINITIONS) {
-        expect(r.icon, `${r.id} missing icon`).toBeTruthy();
+        expect(r.icon, `${r.id} missing icon`).toMatch(/\S/);
       }
     });
 
     it('RESOURCE_ICONS has a non-empty entry for every resource id', () => {
       for (const r of RESOURCE_DEFINITIONS) {
-        expect(RESOURCE_ICONS[r.id], `RESOURCE_ICONS missing "${r.id}"`).toBeTruthy();
+        expect(RESOURCE_ICONS[r.id], `RESOURCE_ICONS missing "${r.id}"`).toMatch(/\S/);
       }
     });
 
     it('RESOURCE_TECH has a non-empty entry for every resource id', () => {
       for (const r of RESOURCE_DEFINITIONS) {
-        expect(RESOURCE_TECH[r.id], `RESOURCE_TECH missing "${r.id}"`).toBeTruthy();
+        expect(RESOURCE_TECH[r.id], `RESOURCE_TECH missing "${r.id}"`).toMatch(/\S/);
       }
     });
 
@@ -216,7 +223,7 @@ describe('trade-system', () => {
         expect(
           (r as unknown as Record<string, unknown>).requiredImprovement,
           `${r.id} missing requiredImprovement`,
-        ).toBeTruthy();
+        ).toMatch(/\S/);
       }
     });
 
@@ -343,22 +350,22 @@ describe('trade-system', () => {
 
   describe('S5 — caravan trade routes', () => {
     it("'caravan' is in UNIT_DEFINITIONS", () => {
-      expect(UNIT_DEFINITIONS['caravan']).toBeDefined();
+      expect(UNIT_DEFINITIONS['caravan'].type).toBe('caravan');
       expect(UNIT_DEFINITIONS['caravan'].strength).toBe(0);
     });
 
     it("UNIT_DESCRIPTIONS['caravan'] is present", () => {
-      expect(UNIT_DESCRIPTIONS['caravan']).toBeTruthy();
+      expect(UNIT_DESCRIPTIONS['caravan']).toMatch(/\S/);
     });
 
     it("PRODUCTION_ICONS['caravan'] is present", () => {
-      expect((PRODUCTION_ICONS as Record<string, string>)['caravan']).toBeTruthy();
+      expect((PRODUCTION_ICONS as Record<string, string>)['caravan']).toMatch(/\S/);
     });
 
     it("caravan is in TRAINABLE_UNITS gated by trade-routes tech", () => {
       const entries = TRAINABLE_UNITS as any[];
       const entry = entries.find((e: any) => e.type === 'caravan');
-      expect(entry).toBeDefined();
+      expect(entry?.type).toBe('caravan');
       expect(entry.techRequired).toBe('trade-routes');
     });
 
@@ -448,7 +455,7 @@ describe('trade-system', () => {
       const bus = new EventBus();
       const newState = establishRoute(state, 'caravan1', 'city2', bus, 0);
       const unit = newState.units['caravan1'];
-      expect(fixtureValue(unit).committedToRouteId).toBeTruthy();
+      expectCommittedToOnlyRoute(newState, 'caravan1');
       // #1502 MR05: a route no longer carries a finite trip count — the trader repeats until the
       // owner cancels it or it is destroyed — so the committed leg direction is what is asserted.
       expect(['positioning', 'outbound']).toContain(fixtureValue(unit).routeDirection);
@@ -620,8 +627,7 @@ describe('trade-system', () => {
       const state = makeNavalState('naval_trader');
       const bus = new EventBus();
       const newState = establishRoute(state, 'caravan1', 'city2', bus, 0);
-      expect(fixtureValue(newState.units['caravan1']).committedToRouteId).toBeTruthy();
-      expect(newState.marketplace!.tradeRoutes).toHaveLength(1);
+      expectCommittedToOnlyRoute(newState, 'caravan1');
     });
 
     it('getRouteThroughputBonus: naval tier bonuses match TRADE_UNIT_TIER_BONUS and cap at +3', () => {
@@ -655,8 +661,8 @@ describe('trade-system', () => {
       const entries = TRAINABLE_UNITS as any[];
       const fromEntry = entries.find((e: any) => e.type === fromType);
       const toEntry = entries.find((e: any) => e.type === toType);
-      expect(fromEntry).toBeDefined();
-      expect(toEntry).toBeDefined();
+      expect(fromEntry?.type).toBe(fromType);
+      expect(toEntry?.type).toBe(toType);
       expect(fromEntry.upgradesTo).toBe(toType);
       expect(fromEntry.obsoletedByTech).toBe(toEntry.techRequired);
     });
@@ -664,7 +670,7 @@ describe('trade-system', () => {
     it('container_ship is the top tier — no further obsoletedByTech/upgradesTo', () => {
       const entries = TRAINABLE_UNITS as any[];
       const entry = entries.find((e: any) => e.type === 'container_ship');
-      expect(entry).toBeDefined();
+      expect(entry?.type).toBe('container_ship');
       expect(entry.obsoletedByTech).toBeUndefined();
       expect(entry.upgradesTo).toBeUndefined();
     });
@@ -672,13 +678,13 @@ describe('trade-system', () => {
     it.each(['naval_trader', 'steamship_trader', 'cargo_freighter', 'container_ship'] as const)(
       '%s: end-to-end catalog wiring (UNIT_DEFINITIONS, UNIT_DESCRIPTIONS, PRODUCTION_ICONS, TRAINABLE_UNITS coastalRequired)',
       (type) => {
-        expect(UNIT_DEFINITIONS[type]).toBeDefined();
+        expect(UNIT_DEFINITIONS[type].type).toBe(type);
         expect(UNIT_DEFINITIONS[type].domain).toBe('naval');
         expect(UNIT_DEFINITIONS[type].strength).toBe(0);
-        expect(UNIT_DESCRIPTIONS[type]).toBeTruthy();
-        expect((PRODUCTION_ICONS as Record<string, string>)[type]).toBeTruthy();
+        expect(UNIT_DESCRIPTIONS[type]).toMatch(/\S/);
+        expect((PRODUCTION_ICONS as Record<string, string>)[type]).toMatch(/\S/);
         const entry = (TRAINABLE_UNITS as any[]).find((e: any) => e.type === type);
-        expect(entry).toBeDefined();
+        expect(entry?.type).toBe(type);
         expect(entry.coastalRequired).toBe(true);
       },
     );
@@ -715,8 +721,8 @@ describe('trade-system', () => {
       const entries = TRAINABLE_UNITS as any[];
       const fromEntry = entries.find((e: any) => e.type === fromType);
       const toEntry = entries.find((e: any) => e.type === toType);
-      expect(fromEntry).toBeDefined();
-      expect(toEntry).toBeDefined();
+      expect(fromEntry?.type).toBe(fromType);
+      expect(toEntry?.type).toBe(toType);
       expect(fromEntry.upgradesTo).toBe(toType);
       expect(fromEntry.obsoletedByTech).toBe(toEntry.techRequired);
     });
@@ -724,7 +730,7 @@ describe('trade-system', () => {
     it('freight_convoy is the top tier — no further obsoletedByTech/upgradesTo', () => {
       const entries = TRAINABLE_UNITS as any[];
       const entry = entries.find((e: any) => e.type === 'freight_convoy');
-      expect(entry).toBeDefined();
+      expect(entry?.type).toBe('freight_convoy');
       expect(entry.obsoletedByTech).toBeUndefined();
       expect(entry.upgradesTo).toBeUndefined();
     });
@@ -733,20 +739,19 @@ describe('trade-system', () => {
       const state = makeMinimalState();
       const bus = new EventBus();
       const newState = establishRoute(state, 'caravan1', 'city2', bus, 0);
-      expect(fixtureValue(newState.units['caravan1']).committedToRouteId).toBeTruthy();
-      expect(newState.marketplace!.tradeRoutes).toHaveLength(1);
+      expectCommittedToOnlyRoute(newState, 'caravan1');
     });
 
     it.each(['merchant_wagon', 'freight_convoy'] as const)(
       '%s: end-to-end catalog wiring (UNIT_DEFINITIONS, UNIT_DESCRIPTIONS, PRODUCTION_ICONS, TRAINABLE_UNITS)',
       (type) => {
-        expect(UNIT_DEFINITIONS[type]).toBeDefined();
+        expect(UNIT_DEFINITIONS[type].type).toBe(type);
         expect(UNIT_DEFINITIONS[type].domain).toBe('land');
         expect(UNIT_DEFINITIONS[type].strength).toBe(0);
-        expect(UNIT_DESCRIPTIONS[type]).toBeTruthy();
-        expect((PRODUCTION_ICONS as Record<string, string>)[type]).toBeTruthy();
+        expect(UNIT_DESCRIPTIONS[type]).toMatch(/\S/);
+        expect((PRODUCTION_ICONS as Record<string, string>)[type]).toMatch(/\S/);
         const entry = (TRAINABLE_UNITS as any[]).find((e: any) => e.type === type);
-        expect(entry).toBeDefined();
+        expect(entry?.type).toBe(type);
         expect(entry.coastalRequired).toBeUndefined();
       },
     );
@@ -791,8 +796,7 @@ describe('trade-system', () => {
       const state = makeAirState('air_freighter');
       const bus = new EventBus();
       const newState = establishRoute(state, 'caravan1', 'city2', bus, 0);
-      expect(fixtureValue(newState.units['caravan1']).committedToRouteId).toBeTruthy();
-      expect(newState.marketplace!.tradeRoutes).toHaveLength(1);
+      expectCommittedToOnlyRoute(newState, 'caravan1');
     });
 
     it('getRouteThroughputBonus: air tier bonuses match TRADE_UNIT_TIER_BONUS and cap at +3', () => {
@@ -809,8 +813,8 @@ describe('trade-system', () => {
       const entries = TRAINABLE_UNITS as any[];
       const fromEntry = entries.find((e: any) => e.type === fromType);
       const toEntry = entries.find((e: any) => e.type === toType);
-      expect(fromEntry).toBeDefined();
-      expect(toEntry).toBeDefined();
+      expect(fromEntry?.type).toBe(fromType);
+      expect(toEntry?.type).toBe(toType);
       expect(fromEntry.upgradesTo).toBe(toType);
       expect(fromEntry.obsoletedByTech).toBe(toEntry.techRequired);
     });
@@ -818,7 +822,7 @@ describe('trade-system', () => {
     it('global_air_cargo is the top tier — no further obsoletedByTech/upgradesTo', () => {
       const entries = TRAINABLE_UNITS as any[];
       const entry = entries.find((e: any) => e.type === 'global_air_cargo');
-      expect(entry).toBeDefined();
+      expect(entry?.type).toBe('global_air_cargo');
       expect(entry.obsoletedByTech).toBeUndefined();
       expect(entry.upgradesTo).toBeUndefined();
     });
@@ -826,13 +830,13 @@ describe('trade-system', () => {
     it.each(['air_freighter', 'jet_freighter', 'global_air_cargo'] as const)(
       '%s: end-to-end catalog wiring (UNIT_DEFINITIONS, UNIT_DESCRIPTIONS, PRODUCTION_ICONS, TRAINABLE_UNITS domain)',
       (type) => {
-        expect(UNIT_DEFINITIONS[type]).toBeDefined();
+        expect(UNIT_DEFINITIONS[type].type).toBe(type);
         expect(UNIT_DEFINITIONS[type].domain).toBe('air');
         expect(UNIT_DEFINITIONS[type].strength).toBe(0);
-        expect(UNIT_DESCRIPTIONS[type]).toBeTruthy();
-        expect((PRODUCTION_ICONS as Record<string, string>)[type]).toBeTruthy();
+        expect(UNIT_DESCRIPTIONS[type]).toMatch(/\S/);
+        expect((PRODUCTION_ICONS as Record<string, string>)[type]).toMatch(/\S/);
         const entry = (TRAINABLE_UNITS as any[]).find((e: any) => e.type === type);
-        expect(entry).toBeDefined();
+        expect(entry?.type).toBe(type);
         expect(entry.coastalRequired).toBeUndefined();
       },
     );
@@ -1265,7 +1269,7 @@ describe('trade-system', () => {
       const result = advanceRouteRunners(state, bus);
 
       // #1502 MR05: ordinary routes run indefinitely — the trader repeats instead of retiring.
-      expect(result.units['caravan1']).toBeDefined();
+      expect(result.units['caravan1']?.id).toBe('caravan1');
       expect(result.marketplace!.tradeRoutes).toHaveLength(1);
       expect(result.units['caravan1']!.routeDirection).toBe('outbound');
       expect(bus.emit).not.toHaveBeenCalledWith('trade:route-ended', expect.anything());

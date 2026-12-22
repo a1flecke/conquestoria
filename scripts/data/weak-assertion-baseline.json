@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "total": 597,
+  "total": 526,
   "files": {
     "tests/systems/air-mission-failure-contract.test.ts": 1,
     "tests/systems/air-operations-system.test.ts": 2,
@@ -60,7 +60,6 @@
     "tests/systems/espionage-capture.test.ts": 1,
     "tests/systems/espionage-infiltration.test.ts": 6,
     "tests/systems/espionage-stealth.test.ts": 4,
-    "tests/systems/espionage-system.test.ts": 33,
     "tests/systems/espionage-turn-sweep.test.ts": 1,
     "tests/systems/event-chain-choices.test.ts": 1,
     "tests/systems/event-chain-definitions.test.ts": 1,
@@ -134,7 +133,6 @@
     "tests/systems/trade-role-targeting.test.ts": 1,
     "tests/systems/trade-route-quote.test.ts": 1,
     "tests/systems/trade-route-runner.test.ts": 1,
-    "tests/systems/trade-system.test.ts": 38,
     "tests/systems/transport-system.test.ts": 2,
     "tests/systems/unit-chain-integrity.test.ts": 4,
     "tests/systems/unit-lifecycle-system.test.ts": 8,
