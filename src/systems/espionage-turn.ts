@@ -853,20 +853,26 @@ function applySpyTurnEvents(
   return { state, espionageCiv: updatedEsp };
 }
 
+/** Puts `spy` in `civId`'s roster, on the turn's working copy. The roster it replaces is never written. */
+function replaceSpy(state: GameState, civId: string, spy: Spy): void {
+  const espionage = requireIndex(state.espionage!, civId);
+  state.espionage![civId] = { ...espionage, spies: { ...espionage.spies, [spy.id]: spy } };
+}
+
 /** Recall spies whose target city is gone, and embedded spies whose own city fell. */
 function recallSpiesFromLostTargets(state: GameState, civId: string, bus: EventBus): GameState {
   for (const spy of Object.values(requireIndex(state.espionage!, civId).spies)) {
     if ((spy.status === 'stationed' || spy.status === 'on_mission') && spy.targetCityId) {
       const targetCity = state.cities[spy.targetCityId];
       if (!targetCity) {
-        requireIndex(state.espionage!, civId).spies[spy.id] = {
+        replaceSpy(state, civId, {
           ...spy,
           status: 'idle',
           targetCivId: null,
           targetCityId: null,
           position: null,
           currentMission: null,
-        };
+        });
         bus.emit('espionage:spy-recalled', {
           civId, spyId: spy.id, reason: 'city_destroyed',
         });
@@ -876,13 +882,13 @@ function recallSpiesFromLostTargets(state: GameState, civId: string, bus: EventB
     if (spy.status === 'embedded' && spy.targetCityId) {
       const targetCity = state.cities[spy.targetCityId];
       if (!targetCity || targetCity.owner !== civId) {
-        requireIndex(state.espionage!, civId).spies[spy.id] = {
+        replaceSpy(state, civId, {
           ...spy,
           status: 'cooldown',
           cooldownTurns: 5,
           targetCityId: null,
           position: null,
-        };
+        });
         bus.emit('espionage:spy-recalled', {
           civId, spyId: spy.id, reason: 'city_destroyed',
         });
@@ -981,14 +987,14 @@ function applyStationedSpyPassiveAbilities(state: GameState, civId: string, bus:
       const targetCity = state.cities[spy.targetCityId];
       if (!targetCity) {
         // City was destroyed/captured — recall spy to idle
-        requireIndex(state.espionage!, civId).spies[spy.id] = {
+        replaceSpy(state, civId, {
           ...spy,
           status: 'idle',
           targetCivId: null,
           targetCityId: null,
           position: null,
           currentMission: null,
-        };
+        });
         bus.emit('espionage:spy-recalled', {
           civId, spyId: spy.id, reason: 'city_destroyed',
         });

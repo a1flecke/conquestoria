@@ -1308,11 +1308,11 @@ export type SpyMissionType =
   | 'signals_intercept';  // one-time empire-wide snapshot of the target civ's unit positions/health
 
 export interface SpyMission {
-  type: SpyMissionType;
-  turnsRemaining: number;
-  turnsTotal: number;
-  targetCivId: string;
-  targetCityId: string;
+  readonly type: SpyMissionType;
+  readonly turnsRemaining: number;
+  readonly turnsTotal: number;
+  readonly targetCivId: string;
+  readonly targetCityId: string;
 }
 
 export type SpyPromotion = 'infiltrator' | 'handler' | 'sentinel';
@@ -1321,45 +1321,45 @@ export type SpyPromotion = 'infiltrator' | 'handler' | 'sentinel';
 // sentinel:    bonus to counter-intelligence and detection avoidance
 
 export interface Spy {
-  id: string;
-  owner: string;
-  name: string;
-  targetCivId: string | null;
-  targetCityId: string | null;
-  position: HexCoord | null;       // null when idle at home
-  status: SpyStatus;
-  experience: number;              // 0-100
-  currentMission: SpyMission | null;
-  cooldownTurns: number;           // turns until spy can act again after expulsion
-  promotion?: SpyPromotion;          // set once, permanent
-  promotionAvailable: boolean;       // true when XP >= 60 and no promotion yet (unused for now, for future UI)
-  turnedBy?: string;
-  feedsFalseIntel?: boolean;
+  readonly id: string;
+  readonly owner: string;
+  readonly name: string;
+  readonly targetCivId: string | null;
+  readonly targetCityId: string | null;
+  readonly position: HexCoord | null;       // null when idle at home
+  readonly status: SpyStatus;
+  readonly experience: number;              // 0-100
+  readonly currentMission: SpyMission | null;
+  readonly cooldownTurns: number;           // turns until spy can act again after expulsion
+  readonly promotion?: SpyPromotion;          // set once, permanent
+  readonly promotionAvailable: boolean;       // true when XP >= 60 and no promotion yet (unused for now, for future UI)
+  readonly turnedBy?: string;
+  readonly feedsFalseIntel?: boolean;
   /** Turn a captor turned this spy; hidden truth on the owner's record, never rendered (only `capturedOnTurn` is owner-known). */
-  turnedOnTurn?: number;
+  readonly turnedOnTurn?: number;
   /** Reports this turned spy falsified, so an exposure can strike exactly those (hidden truth, never rendered). */
-  falseReports?: FalseReportRef[];
+  readonly falseReports?: readonly FalseReportRef[];
   /** Last turn the owner was told this spy was captured: a fact the owner knows, and the cue to debrief it. */
-  capturedOnTurn?: number;
+  readonly capturedOnTurn?: number;
   /** `capturedOnTurn` of a capture whose turning the owner's Security Bureau already resisted. */
-  resistedTurningOnCapture?: number;
+  readonly resistedTurningOnCapture?: number;
   /** While set, the spy is being debriefed and runs no missions; resolved on this turn. */
-  debriefUntilTurn?: number;
-  lastDebriefTurn?: number;
-  unitType: UnitType;                   // physical unit type — needed to recreate unit on expulsion
-  disguiseAs?: DisguiseType | null;
-  infiltrationCityId?: string | null;  // city spy is currently inside
-  cityVisionTurnsLeft?: number;        // turns of full city-tile vision remaining
-  cooldownMode?: 'stay_low' | 'passive_observe';
-  stolenTechFrom?: Record<string, string[]>; // civId -> techIds already stolen
-  lastSweepTurn?: number;              // turn the spy last ran a sweep (prevents double-sweep)
+  readonly debriefUntilTurn?: number;
+  readonly lastDebriefTurn?: number;
+  readonly unitType: UnitType;                   // physical unit type — needed to recreate unit on expulsion
+  readonly disguiseAs?: DisguiseType | null;
+  readonly infiltrationCityId?: string | null;  // city spy is currently inside
+  readonly cityVisionTurnsLeft?: number;        // turns of full city-tile vision remaining
+  readonly cooldownMode?: 'stay_low' | 'passive_observe';
+  readonly stolenTechFrom?: Readonly<Record<string, readonly string[]>>; // civId -> techIds already stolen
+  readonly lastSweepTurn?: number;              // turn the spy last ran a sweep (prevents double-sweep)
 }
 
 export interface DetectedSpyThreat {
-  cityId: string;
-  foreignCivId: string;
-  detectedTurn: number;
-  expiresOnTurn: number;
+  readonly cityId: string;
+  readonly foreignCivId: string;
+  readonly detectedTurn: number;
+  readonly expiresOnTurn: number;
 }
 
 export type InterrogationIntelType =
@@ -1367,32 +1367,32 @@ export type InterrogationIntelType =
   | 'wonder_in_progress' | 'map_area' | 'tech_hint';
 
 export interface InterrogationIntel {
-  type: InterrogationIntelType;
-  data: Record<string, unknown>;
+  readonly type: InterrogationIntelType;
+  readonly data: Readonly<Record<string, unknown>>;
 }
 
 export interface InterrogationRecord {
-  id: string;
-  spyId: string;
-  spyOwner: string;
-  turnsRemaining: number;
-  extractedIntel: InterrogationIntel[];
+  readonly id: string;
+  readonly spyId: string;
+  readonly spyOwner: string;
+  readonly turnsRemaining: number;
+  readonly extractedIntel: readonly InterrogationIntel[];
 }
 
 export interface EspionageCivState {
-  spies: Record<string, Spy>;
-  maxSpies: number;                // scales with espionage tech
-  counterIntelligence: Record<string, number>; // cityId -> detection score (0-100)
-  detectedThreats?: Record<string, DetectedSpyThreat>;
+  readonly spies: Readonly<Record<string, Spy>>;
+  readonly maxSpies: number;                // scales with espionage tech
+  readonly counterIntelligence: Readonly<Record<string, number>>; // cityId -> detection score (0-100)
+  readonly detectedThreats?: Readonly<Record<string, DetectedSpyThreat>>;
   // #419 PR 2: hostile operations that landed on this civ, with the evidence state. Optional and additive (absent = none).
-  attributedIncidents?: Record<string, OperationIncident>;
-  activeInterrogations?: Record<string, InterrogationRecord>;
-  recentDetections?: Array<{ position: HexCoord; turn: number; wasDisguised: boolean }>;
+  readonly attributedIncidents?: Readonly<Record<string, OperationIncident>>;
+  readonly activeInterrogations?: Readonly<Record<string, InterrogationRecord>>;
+  readonly recentDetections?: ReadonlyArray<{ readonly position: HexCoord; readonly turn: number; readonly wasDisguised: boolean }>;
   // #442 MR2 signals_intercept: latest empire-wide troop snapshot per target civ. A
   // one-shot intel reveal, not an ongoing grant (unlike satellite_surveillance) — each
   // new signals_intercept overwrites the previous snapshot for that target, since a
   // stale disposition list has no value once the target's units have moved.
-  signalsIntelligence?: Record<string, { turn: number; units: Array<{ type: UnitType; position: HexCoord; health: number }> }>;
+  readonly signalsIntelligence?: Readonly<Record<string, { readonly turn: number; readonly units: ReadonlyArray<{ readonly type: UnitType; readonly position: HexCoord; readonly health: number }> }>>;
   // Post-#442 audit fix: monitor_troops/gather_intel/identify_resources/monitor_diplomacy
   // already computed a MissionResult in resolveMissionResult but never persisted or
   // rendered it (dead computed data — see end-to-end-wiring.md). These four fields follow
@@ -1401,7 +1401,7 @@ export interface EspionageCivState {
   //
   // monitor_troops: city-scoped troop observation, keyed by the observed city (a civ can
   // have multiple cities under separate observation).
-  troopObservations?: Record<string, { turn: number; targetCivId: string; units: Array<{ type: UnitType; position: HexCoord; health: number }> }>;
+  readonly troopObservations?: Readonly<Record<string, { readonly turn: number; readonly targetCivId: string; readonly units: ReadonlyArray<{ readonly type: UnitType; readonly position: HexCoord; readonly health: number }> }>>;
   // gather_intel: civ-wide tech/treasury/treaty snapshot, keyed by target civ. Tech
   // progress is summarized as a count + current research rather than the full completed
   // list, to keep the stored payload a small bounded snapshot rather than an
@@ -1411,14 +1411,14 @@ export interface EspionageCivState {
   // world-race-presentation.ts's own header comment). Present only for a race
   // kind the target civ has actually entered (built the component or queued the
   // launch); absent otherwise, so gathering intel on a non-racing civ adds no key.
-  intelReports?: Record<string, {
-    turn: number; completedTechCount: number; currentResearch: string | null; researchProgress: number; treasury: number; treaties: Treaty[];
-    worldRaceProgress?: Partial<Record<WorldRaceKind, { componentBuilt: boolean; launchQueued: boolean; launchProgress: number; launchCost: number }>>;
-  }>;
+  readonly intelReports?: Readonly<Record<string, {
+    readonly turn: number; readonly completedTechCount: number; readonly currentResearch: string | null; readonly researchProgress: number; readonly treasury: number; readonly treaties: readonly Treaty[];
+    readonly worldRaceProgress?: Readonly<Partial<Record<WorldRaceKind, { readonly componentBuilt: boolean; readonly launchQueued: boolean; readonly launchProgress: number; readonly launchCost: number }>>>;
+  }>>;
   // identify_resources: city-territory resource snapshot, keyed by the surveyed city.
-  resourceReports?: Record<string, { turn: number; targetCivId: string; resources: string[] }>;
+  readonly resourceReports?: Readonly<Record<string, { readonly turn: number; readonly targetCivId: string; readonly resources: readonly string[] }>>;
   // monitor_diplomacy: civ-wide relationship/trade-partner snapshot, keyed by target civ.
-  diplomacyReports?: Record<string, { turn: number; relationships: Record<string, number>; tradePartners: string[] }>;
+  readonly diplomacyReports?: Readonly<Record<string, { readonly turn: number; readonly relationships: Record<string, number>; readonly tradePartners: readonly string[] }>>;
 }
 
 export type EspionageState = Record<string, EspionageCivState>;

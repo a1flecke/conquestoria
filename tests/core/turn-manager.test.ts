@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { deriveGeneralCandidateSeed, finalizeOpponentRoundState, processTurn } from '@/core/turn-manager';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
@@ -1971,8 +1972,8 @@ describe('intercept_courier turn-manager wiring (#442 MR1)', () => {
           [targetCivId]: createEspionageCivState(),
         },
       };
-      fixtureValue(state.espionage!.player).spies['spy-1'] = fixtureValue(startMissionState(fixtureValue(state.espionage!.player), 'spy-1', 'intercept_courier').spies['spy-1']);
-      fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).currentMission!.turnsRemaining = 1;
+      owned(state.espionage, 'player').spies['spy-1'] = draftOf(fixtureValue(startMissionState(owned(state.espionage, 'player'), 'spy-1', 'intercept_courier').spies['spy-1']));
+      fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
 
       const bus = new EventBus();
       const result = processTurn(state, bus);

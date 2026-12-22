@@ -36,11 +36,8 @@
     "src/core/types.ts#CrisisForce": {
       "writable": 8
     },
-    "src/core/types.ts#DetectedSpyThreat": {
-      "writable": 4
-    },
     "src/core/types.ts#EspionageCivState": {
-      "writable": 50
+      "writable": 1
     },
     "src/core/types.ts#EventChainChoiceRecord": {
       "writable": 4
@@ -68,12 +65,6 @@
     },
     "src/core/types.ts#HotSeatPlayer": {
       "writable": 5
-    },
-    "src/core/types.ts#InterrogationIntel": {
-      "writable": 3
-    },
-    "src/core/types.ts#InterrogationRecord": {
-      "writable": 6
     },
     "src/core/types.ts#MarketplaceState": {
       "writable": 11
@@ -134,12 +125,6 @@
     },
     "src/core/types.ts#RogueHostTarget": {
       "writable": 3
-    },
-    "src/core/types.ts#Spy": {
-      "writable": 30
-    },
-    "src/core/types.ts#SpyMission": {
-      "writable": 5
     },
     "src/core/types.ts#StampedeState": {
       "writable": 19

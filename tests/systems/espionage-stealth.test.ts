@@ -1,3 +1,5 @@
+import type { EspionageCivState } from '@/core/types';
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/systems/espionage-stealth.test.ts
 import { describe, it, expect } from 'vitest';
@@ -6,7 +8,7 @@ import { getVisibleUnitsForPlayer } from '@/systems/espionage-stealth';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 
 function makeStealthState(disguise?: string): GameState {
-  let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+  let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
   const { state: esp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'stealth-seed');
   civEsp = disguise
     ? setDisguise(esp, 'unit-1', disguise as any)
@@ -91,7 +93,7 @@ describe('getVisibleUnitsForPlayer', () => {
 
   it('stationed spy is not affected by disguise filter (not idle)', () => {
     const state = makeStealthState('barbarian');
-    fixtureValue(fixtureValue(state.espionage!['player']).spies['unit-1']).status = 'stationed';
+    fixtureValue(owned(state.espionage, 'player').spies['unit-1']).status = 'stationed';
     const visible = getVisibleUnitsForPlayer(state.units, state, 'ai-egypt');
     // stationed spy has no physical unit on map but if it were, it would show as-is
     expect(fixtureValue(visible['unit-1']).type).toBe('spy_scout');
@@ -99,7 +101,7 @@ describe('getVisibleUnitsForPlayer', () => {
 
   it('on_mission spy is not filtered — disguise only applies when idle', () => {
     const state = makeStealthState('barbarian');
-    fixtureValue(fixtureValue(state.espionage!['player']).spies['unit-1']).status = 'on_mission' as any;
+    fixtureValue(owned(state.espionage, 'player').spies['unit-1']).status = 'on_mission' as any;
     const visible = getVisibleUnitsForPlayer(state.units, state, 'ai-egypt');
     expect(fixtureValue(visible['unit-1']).type).toBe('spy_scout');
   });
@@ -203,14 +205,14 @@ describe('getVisibleUnitsForPlayer', () => {
 
 describe('setDisguise', () => {
   it('sets disguiseAs on the spy record', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     const { state: esp } = createSpyFromUnit(civEsp, 'spy-x', 'player', 'spy_scout', 'seed-x');
     civEsp = setDisguise(esp, 'spy-x', 'warrior');
     expect(fixtureValue(civEsp.spies['spy-x']).disguiseAs).toBe('warrior');
   });
 
   it('clears disguise when passed null', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     const { state: esp } = createSpyFromUnit(civEsp, 'spy-x', 'player', 'spy_scout', 'seed-x');
     civEsp = setDisguise(esp, 'spy-x', 'warrior');
     civEsp = setDisguise(civEsp, 'spy-x', null);
@@ -223,7 +225,7 @@ describe('setDisguise', () => {
   });
 
   it('throws if spy is not idle', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     const { state: esp } = createSpyFromUnit(civEsp, 'spy-x', 'player', 'spy_scout', 'seed-x');
     civEsp = { ...esp, spies: { ...esp.spies, 'spy-x': { ...fixtureValue(esp.spies['spy-x']), status: 'stationed' as any } } };
     expect(() => setDisguise(civEsp, 'spy-x', 'warrior')).toThrow();

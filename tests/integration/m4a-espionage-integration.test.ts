@@ -1,3 +1,4 @@
+import type { EspionageCivState } from '@/core/types';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/integration/m4a-espionage-integration.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -24,7 +25,7 @@ function makeTestSpy(id: string, owner: string, overrides: Partial<Spy> = {}): S
   };
 }
 
-function addSpy(esp: ReturnType<typeof createEspionageCivState>, spy: Spy): ReturnType<typeof createEspionageCivState> {
+function addSpy(esp: EspionageCivState, spy: Spy): EspionageCivState {
   return { ...esp, spies: { ...esp.spies, [spy.id]: spy } };
 }
 import { getCivDefinition } from '@/systems/civ-definitions';
@@ -172,7 +173,7 @@ describe('espionage integration', () => {
       const spy = makeTestSpy('spy-1', 'player', {
         status: 'stationed', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
       });
-      state.espionage['player'] = addSpy(fixtureValue(state.espionage['player']), spy);
+      state.espionage['player'] = addSpy(owned(state.espionage, 'player'), spy);
 
       const newState = processEspionageTurn(state, bus);
       const updatedSpy = fixtureValue(newState.espionage!['player']).spies[spy.id];
@@ -185,14 +186,14 @@ describe('espionage integration', () => {
       const spy = makeTestSpy('spy-1', 'player', {
         status: 'on_mission', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
       });
-      state.espionage['player'] = addSpy(fixtureValue(state.espionage['player']), spy);
+      state.espionage['player'] = addSpy(owned(state.espionage, 'player'), spy);
       // Force spy to on_mission with 1 turn left
-      fixtureValue(state.espionage['player'].spies[spy.id]).currentMission = {
+      fixtureValue(owned(state.espionage, 'player').spies[spy.id]).currentMission = {
         type: 'gather_intel', turnsRemaining: 1, turnsTotal: 3,
         targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1',
       };
       // Set high counter-intel to force failure
-      fixtureValue(state.espionage['ai-egypt']).counterIntelligence['city-egypt-1'] = 100;
+      owned(state.espionage, 'ai-egypt').counterIntelligence['city-egypt-1'] = 100;
 
       // Run many seeds until we get a capture
       let captureFound = false;
@@ -223,7 +224,7 @@ describe('espionage integration', () => {
       const spy = makeTestSpy('spy-1', 'player', {
         status: 'captured', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
       });
-      state.espionage['player'] = addSpy(fixtureValue(state.espionage['player']), spy);
+      state.espionage['player'] = addSpy(owned(state.espionage, 'player'), spy);
 
       const updated = processEspionageTurn(state, bus);
 
@@ -244,8 +245,8 @@ describe('espionage integration', () => {
       const eSpy = makeTestSpy('spy-e', 'ai-egypt', {
         status: 'stationed', targetCivId: 'player', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
       });
-      state.espionage['player'] = addSpy(fixtureValue(state.espionage['player']), pSpy);
-      state.espionage['ai-egypt'] = addSpy(fixtureValue(state.espionage['ai-egypt']), eSpy);
+      state.espionage['player'] = addSpy(owned(state.espionage, 'player'), pSpy);
+      state.espionage['ai-egypt'] = addSpy(owned(state.espionage, 'ai-egypt'), eSpy);
 
       const newState = processEspionageTurn(state, bus);
       // All spies should transition
@@ -296,7 +297,7 @@ describe('hot seat espionage safety', () => {
     const pSpy = makeTestSpy('spy-p', 'player', {
       status: 'stationed', targetCivId: 'player-2', targetCityId: 'city-rome-1', position: { q: 8, r: 1 },
     });
-    state.espionage['player'] = addSpy(fixtureValue(state.espionage['player']), pSpy);
+    state.espionage['player'] = addSpy(owned(state.espionage, 'player'), pSpy);
 
     // When it's player 2's turn, player 1's spy data should not be accessible
     state.currentPlayer = 'player-2';
@@ -327,8 +328,8 @@ describe('hot seat espionage safety', () => {
     const aSpy = makeTestSpy('spy-a', 'ai-egypt', {
       status: 'stationed', targetCivId: 'player', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
     });
-    state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), pSpy);
-    state.espionage!['ai-egypt'] = addSpy(fixtureValue(state.espionage!['ai-egypt']), aSpy);
+    state.espionage!['player'] = addSpy(owned(state.espionage, 'player'), pSpy);
+    state.espionage!['ai-egypt'] = addSpy(owned(state.espionage, 'ai-egypt'), aSpy);
 
     const newState = processEspionageTurn(state, bus);
 
@@ -356,7 +357,7 @@ describe('M4a full integration', () => {
     const spy = makeTestSpy('spy-lifecycle', 'player', {
       status: 'stationed', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
     });
-    state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
+    state.espionage!['player'] = addSpy(owned(state.espionage, 'player'), spy);
     expect(fixtureValue(state.espionage!['player'].spies[spy.id]).status).toBe('stationed');
 
     // 3. Process turn — spy already stationed, no travel transition needed
@@ -383,7 +384,7 @@ describe('M4a full integration', () => {
     const spy = makeTestSpy('spy-multi', 'player', {
       status: 'stationed', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
     });
-    state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
+    state.espionage!['player'] = addSpy(owned(state.espionage, 'player'), spy);
 
     // Turn 1: spy already stationed
     let s = processEspionageTurn(state, bus);
@@ -428,7 +429,7 @@ describe('M4a full integration', () => {
     const spy = makeTestSpy('spy-passive', 'player', {
       status: 'stationed', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
     });
-    state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
+    state.espionage!['player'] = addSpy(owned(state.espionage, 'player'), spy);
     let s = processEspionageTurn(state, bus);
     expect(fixtureValue(fixtureValue(s.espionage!['player']).spies[spy.id]).status).toBe('stationed');
 
@@ -451,7 +452,7 @@ describe('M4a full integration', () => {
     const spy = makeTestSpy('spy-troop', 'player', {
       status: 'stationed', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
     });
-    state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
+    state.espionage!['player'] = addSpy(owned(state.espionage, 'player'), spy);
 
     // Egypt has a unit near the city (already in makeTestGameState)
     processEspionageTurn(state, bus);
@@ -466,7 +467,7 @@ describe('M4a full integration', () => {
     const spy = makeTestSpy('spy-dest', 'player', {
       status: 'stationed', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
     });
-    state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
+    state.espionage!['player'] = addSpy(owned(state.espionage, 'player'), spy);
 
     // Remove the target city (simulating capture/destruction)
     delete state.cities['city-egypt-1'];
@@ -491,7 +492,7 @@ describe('M4a full integration', () => {
     const spy = makeTestSpy('spy-transit', 'player', {
       status: 'stationed', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
     });
-    state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
+    state.espionage!['player'] = addSpy(owned(state.espionage, 'player'), spy);
     expect(fixtureValue(state.espionage!['player'].spies[spy.id]).status).toBe('stationed');
 
     // Destroy city while spy is stationed
@@ -519,7 +520,7 @@ describe('M4a full integration', () => {
     const state = makeTestGameState();
     state.espionage = initializeEspionage(state);
     const spy = makeTestSpy('spy-serial', 'player');
-    state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
+    state.espionage!['player'] = addSpy(owned(state.espionage, 'player'), spy);
 
     const cloned = structuredClone(state);
     expect(fixtureValue(fixtureValue(cloned.espionage!['player']).spies[spy.id]).id).toBe(spy.id);
@@ -538,7 +539,7 @@ describe('M4a full integration', () => {
           targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1',
         },
       });
-      state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
+      state.espionage!['player'] = addSpy(owned(state.espionage, 'player'), spy);
       return state;
     };
 
@@ -568,7 +569,7 @@ describe('M4a full integration', () => {
     const spy = makeTestSpy('spy-double', 'player', {
       status: 'captured', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1',
     });
-    state.espionage['player'] = addSpy(fixtureValue(state.espionage['player']), spy);
+    state.espionage['player'] = addSpy(owned(state.espionage, 'player'), spy);
 
     state.espionage = turnCapturedSpy(state.espionage, { captorId: 'ai-egypt', spyOwner: 'player', spyId: spy.id, turn: state.turn });
     expect(fixtureValue(fixtureValue(state.espionage['player']).spies[spy.id]).feedsFalseIntel).toBe(true);
@@ -612,7 +613,7 @@ describe('turn manager espionage integration', () => {
     const spy = makeTestSpy('spy-tm', 'player', {
       status: 'stationed', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
     });
-    state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
+    state.espionage!['player'] = addSpy(owned(state.espionage, 'player'), spy);
     expect(fixtureValue(state.espionage!['player'].spies[spy.id]).status).toBe('stationed');
 
     const bus = new EventBus();

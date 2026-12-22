@@ -437,13 +437,16 @@ export function normalizeLoadedState(state: GameState): NormalizedGameState {
   normalized.era ??= 1;
   // Clear stale disguise on spy_scouts — they have no tier-1+ options
   if (normalized.espionage) {
-    for (const espState of Object.values(normalized.espionage)) {
-      for (const [unitId, spyRecord] of Object.entries(espState.spies)) {
-        const unit = normalized.units[unitId];
-        if (unit?.type === 'spy_scout' && spyRecord.disguiseAs != null) {
-          spyRecord.disguiseAs = null;
-        }
-      }
+    for (const [civId, espState] of Object.entries(normalized.espionage)) {
+      normalized.espionage[civId] = {
+        ...espState,
+        spies: Object.fromEntries(Object.entries(espState.spies).map(([unitId, spyRecord]) => [
+          unitId,
+          normalized.units[unitId]?.type === 'spy_scout' && spyRecord.disguiseAs != null
+            ? { ...spyRecord, disguiseAs: null }
+            : spyRecord,
+        ])),
+      };
     }
   }
   // #787 phase 1: derived rebuilds relocated from main.ts's migrateLegacySave().

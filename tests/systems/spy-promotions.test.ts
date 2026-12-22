@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { Spy } from '@/core/types';
@@ -62,7 +63,7 @@ describe('spy promotions', () => {
   });
 
   it('annuvin spies complete missions one turn faster', () => {
-    const { state, spy } = createSpyFromUnit(createEspionageCivState(), 'spy-1', 'player', 'spy_scout', 'seed-1');
+    const { state, spy } = draftOf(createSpyFromUnit(createEspionageCivState(), 'spy-1', 'player', 'spy_scout', 'seed-1'));
     fixtureValue(state.spies[spy.id]).status = 'stationed';
     fixtureValue(state.spies[spy.id]).targetCivId = 'ai-1';
     fixtureValue(state.spies[spy.id]).targetCityId = 'city-1';
@@ -77,7 +78,7 @@ describe('spy promotions', () => {
   });
 
   it('annuvin spies gain bonus XP from successful missions', () => {
-    const { state, spy } = createSpyFromUnit(createEspionageCivState(), 'spy-1', 'player', 'spy_scout', 'seed-1');
+    const { state, spy } = draftOf(createSpyFromUnit(createEspionageCivState(), 'spy-1', 'player', 'spy_scout', 'seed-1'));
     fixtureValue(state.spies[spy.id]).status = 'on_mission';
     fixtureValue(state.spies[spy.id]).currentMission = {
       type: 'gather_intel',

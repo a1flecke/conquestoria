@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
@@ -651,7 +652,7 @@ describe('applyUnitUpgradeToState', () => {
 
   it('synchronizes a matching spy record and does not mutate its input', () => {
     const { state } = setup();
-    fixtureValue(state.espionage!.player).spies['upgrade-unit'] = makeTestSpy({
+    owned(state.espionage, 'player').spies['upgrade-unit'] = makeTestSpy({
       id: 'upgrade-unit',
       unitType: 'spy_scout',
     });
@@ -667,7 +668,7 @@ describe('applyUnitUpgradeToState', () => {
 
 // ─── Obsolescence helpers ───────────────────────────────────────────────────
 
-function makeTestSpy(overrides: Partial<Spy> = {}): Spy {
+function makeTestSpy(overrides: Partial<Draft<Spy>> = {}): Draft<Spy> {
   return {
     id: 'spy1', owner: 'player', name: 'Agent Fox',
     unitType: 'spy_scout', targetCivId: null, targetCityId: null,

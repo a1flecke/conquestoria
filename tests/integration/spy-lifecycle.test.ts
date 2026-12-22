@@ -1,3 +1,4 @@
+import type { EspionageCivState } from '@/core/types';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/integration/spy-lifecycle.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -297,7 +298,7 @@ describe('spy lifecycle integration', () => {
   });
 
   it('cleanupDeadSpyUnit removes Spy record after unit death', () => {
-    const espionage = {
+    const espionage: { player: EspionageCivState } = {
       player: { ...createEspionageCivState(), maxSpies: 1 },
     };
     const { state: espWithSpy } = createSpyFromUnit(

@@ -1,3 +1,4 @@
+import type { EspionageCivState } from '@/core/types';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
@@ -32,7 +33,7 @@ describe('relational penalty by distance', () => {
 
 describe('expelSpy', () => {
   it('sets spy cooldownTurns to 15 and status to cooldown', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     const result = expelSpy(civEsp, 'unit-1', 15);
     expect(fixtureValue(result.spies['unit-1']).status).toBe('cooldown');
@@ -41,7 +42,7 @@ describe('expelSpy', () => {
   });
 
   it('clears infiltrationCityId and targetCivId on expulsion', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     civEsp = {
       ...civEsp,
@@ -53,7 +54,7 @@ describe('expelSpy', () => {
   });
 
   it('clears stale position on expulsion', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     civEsp = {
       ...civEsp,
@@ -66,14 +67,14 @@ describe('expelSpy', () => {
 
 describe('executeSpy', () => {
   it('removes spy record entirely', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     const result = executeSpy(civEsp, 'unit-1');
     expect(result.spies['unit-1']).toBeUndefined();
   });
 
   it('does not remove other spies', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 2 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 2 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed1'));
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-2', 'player', 'spy_scout', 'seed2'));
     const result = executeSpy(civEsp, 'unit-1');
@@ -83,7 +84,7 @@ describe('executeSpy', () => {
 
 describe('interrogation', () => {
   it('starts with 4 turns remaining', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     const result = startInterrogation(civEsp, 'unit-1', 'player');
     const record = Object.values(result.activeInterrogations ?? {})[0]!;
@@ -92,7 +93,7 @@ describe('interrogation', () => {
   });
 
   it('after 4 turns the record is removed', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     let state = startInterrogation(civEsp, 'unit-1', 'player');
     for (let i = 0; i < 4; i++) {
@@ -102,7 +103,7 @@ describe('interrogation', () => {
   });
 
   it('decrements turnsRemaining each call', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     let state = startInterrogation(civEsp, 'unit-1', 'player');
     state = processInterrogation(state, 'seed-1', {} as any).state;
@@ -111,7 +112,7 @@ describe('interrogation', () => {
   });
 
   it('complete flag is true only on the final turn', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     let state = startInterrogation(civEsp, 'unit-1', 'player');
     let complete = false;
@@ -126,7 +127,7 @@ describe('interrogation', () => {
 
 describe('embedSpy', () => {
   it('sets spy status to embedded and sets targetCityId', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     const result = embedSpy(civEsp, 'unit-1', 'city-1', { q: 0, r: 0 });
     expect(fixtureValue(result.spies['unit-1']).status).toBe('embedded');
@@ -134,7 +135,7 @@ describe('embedSpy', () => {
   });
 
   it('embedding boosts CI score for the city', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     const before = civEsp.counterIntelligence['city-1'] ?? 0;
     const result = embedSpy(civEsp, 'unit-1', 'city-1', { q: 0, r: 0 });
@@ -142,7 +143,7 @@ describe('embedSpy', () => {
   });
 
   it('throws if spy is not idle', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     civEsp = embedSpy(civEsp, 'unit-1', 'city-1', { q: 0, r: 0 });
     expect(() => embedSpy(civEsp, 'unit-1', 'city-1', { q: 0, r: 0 })).toThrow();
@@ -151,7 +152,7 @@ describe('embedSpy', () => {
 
 describe('unembedSpy', () => {
   it('sets status to cooldown with cooldownTurns 5', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     civEsp = embedSpy(civEsp, 'unit-1', 'city-1', { q: 0, r: 0 });
     const result = unembedSpy(civEsp, 'unit-1');
@@ -161,7 +162,7 @@ describe('unembedSpy', () => {
   });
 
   it('is a no-op if spy is not embedded', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     const result = unembedSpy(civEsp, 'unit-1');
     expect(fixtureValue(result.spies['unit-1']).status).toBe('idle');
@@ -170,7 +171,7 @@ describe('unembedSpy', () => {
 
 describe('attemptSweep', () => {
   it('returns empty array when no enemy spies are in the city', () => {
-    let ownerEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let ownerEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: ownerEsp } = createSpyFromUnit(ownerEsp, 'spy-own', 'player', 'spy_scout', 'seed'));
     ownerEsp = embedSpy(ownerEsp, 'spy-own', 'city-1', { q: 0, r: 0 });
     const fakeGameState = { espionage: { player: ownerEsp } } as unknown as GameState;
@@ -179,7 +180,7 @@ describe('attemptSweep', () => {
   });
 
   it('returns empty array if spy is not embedded', () => {
-    let ownerEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let ownerEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: ownerEsp } = createSpyFromUnit(ownerEsp, 'spy-own', 'player', 'spy_scout', 'seed'));
     const fakeGameState = { espionage: { player: ownerEsp } } as unknown as GameState;
     const { detectedSpyIds } = attemptSweep(ownerEsp, 'spy-own', 'sweep-seed', fakeGameState);
@@ -187,7 +188,7 @@ describe('attemptSweep', () => {
   });
 
   it('detects an enemy spy in the embedded city when experience is high', () => {
-    let ownerEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let ownerEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: ownerEsp } = createSpyFromUnit(ownerEsp, 'spy-own', 'player', 'spy_scout', 'seed'));
     ownerEsp = {
       ...ownerEsp,
@@ -195,7 +196,7 @@ describe('attemptSweep', () => {
     };
     ownerEsp = embedSpy(ownerEsp, 'spy-own', 'city-1', { q: 0, r: 0 });
 
-    let enemyEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let enemyEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: enemyEsp } = createSpyFromUnit(enemyEsp, 'spy-enemy', 'ai', 'spy_scout', 'seed2'));
     enemyEsp = {
       ...enemyEsp,
@@ -213,7 +214,7 @@ describe('attemptSweep', () => {
   });
 
   it('records lastSweepTurn on the sweeping spy', () => {
-    let ownerEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let ownerEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: ownerEsp } = createSpyFromUnit(ownerEsp, 'spy-own', 'player', 'spy_scout', 'seed'));
     ownerEsp = embedSpy(ownerEsp, 'spy-own', 'city-1', { q: 0, r: 0 });
     const fakeGameState = { turn: 7, espionage: { player: ownerEsp } } as unknown as GameState;
@@ -222,11 +223,11 @@ describe('attemptSweep', () => {
   });
 
   it('does not detect enemy spy in a different city', () => {
-    let ownerEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let ownerEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: ownerEsp } = createSpyFromUnit(ownerEsp, 'spy-own', 'player', 'spy_scout', 'seed'));
     ownerEsp = embedSpy(ownerEsp, 'spy-own', 'city-1', { q: 0, r: 0 });
 
-    let enemyEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let enemyEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: enemyEsp } = createSpyFromUnit(enemyEsp, 'spy-enemy', 'ai', 'spy_scout', 'seed2'));
     enemyEsp = {
       ...enemyEsp,
@@ -302,7 +303,7 @@ function makeIntelGameState(spyOwner: string): GameState {
 describe('intel extraction', () => {
   it('city_location intel names the spy civ city', () => {
     const spyOwner = 'rome';
-    let captorEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let captorEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: captorEsp } = createSpyFromUnit(captorEsp, 'unit-1', spyOwner, 'spy_scout', 'seed'));
     let state = startInterrogation(captorEsp, 'unit-1', spyOwner);
     const gameState = makeIntelGameState(spyOwner);
@@ -322,7 +323,7 @@ describe('intel extraction', () => {
 
   it('tech_hint intel references a tech the spy civ has completed', () => {
     const spyOwner = 'rome';
-    let captorEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let captorEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: captorEsp } = createSpyFromUnit(captorEsp, 'unit-1', spyOwner, 'spy_scout', 'seed'));
     let state = startInterrogation(captorEsp, 'unit-1', spyOwner);
     const gameState = makeIntelGameState(spyOwner);
@@ -343,7 +344,7 @@ describe('intel extraction', () => {
 
   it('extractedIntel accumulates across turns', () => {
     const spyOwner = 'rome';
-    let captorEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let captorEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: captorEsp } = createSpyFromUnit(captorEsp, 'unit-1', spyOwner, 'spy_scout', 'seed'));
     let state = startInterrogation(captorEsp, 'unit-1', spyOwner);
     const gameState = makeIntelGameState(spyOwner);
@@ -364,7 +365,7 @@ describe('intel extraction', () => {
 
 describe('processEspionageTurn embedded spy cleanup', () => {
   function makeEmbedCleanupState(cityExists: boolean, cityOwner: string): GameState {
-    let ownerEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let ownerEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: ownerEsp } = createSpyFromUnit(ownerEsp, 'spy-1', 'player', 'spy_scout', 'seed'));
     ownerEsp = embedSpy(ownerEsp, 'spy-1', 'city-1', { q: 0, r: 0 });
     return {

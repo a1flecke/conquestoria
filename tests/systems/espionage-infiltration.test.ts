@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -95,7 +96,7 @@ function makeMinimalGameState(overrides: Partial<GameState> = {}): GameState {
   } as GameState;
 }
 
-function spyFromUnit(civEsp: ReturnType<typeof createEspionageCivState>, id: string, owner: string, type: Spy['unitType'] = 'spy_scout') {
+function spyFromUnit(civEsp: EspionageCivState, id: string, owner: string, type: Spy['unitType'] = 'spy_scout') {
   return createSpyFromUnit({ ...civEsp, maxSpies: 5 }, id, owner, type, 'test-seed').state;
 }
 
@@ -130,7 +131,7 @@ describe('getInfiltrationSuccessChance', () => {
 // ─── attemptInfiltration ─────────────────────────────────────────────────────
 
 describe('attemptInfiltration', () => {
-  function tryUntil(civEsp: ReturnType<typeof createEspionageCivState>, unitType: Spy['unitType'], predicate: (r: ReturnType<typeof attemptInfiltration>) => boolean) {
+  function tryUntil(civEsp: EspionageCivState, unitType: Spy['unitType'], predicate: (r: ReturnType<typeof attemptInfiltration>) => boolean) {
     for (let i = 0; i < 200; i++) {
       const r = attemptInfiltration(civEsp, 'unit-1', unitType, 'city-enemy-1', { q: 5, r: 3 }, 0, `seed-${i}`);
       if (predicate(r)) return r;
@@ -426,14 +427,14 @@ function makeStationedSpyState(): GameState {
 describe('steal-tech deduplication', () => {
   it('cannot steal the same tech twice from the same civ', () => {
     const state = makeStationedSpyState();
-    fixtureValue(state.espionage!['player']!.spies['spy-1']).stolenTechFrom = { 'ai-egypt': ['mathematics'] };
+    fixtureValue(owned(state.espionage, 'player').spies['spy-1']).stolenTechFrom = { 'ai-egypt': ['mathematics'] };
     const r = resolveMissionResult('steal_tech', 'ai-egypt', 'city-egypt-1', state, 'player', 'spy-1');
     expect(r.stolenTechId).toBe('bronze-working');
   });
 
   it('returns empty when every stealable tech is already recorded', () => {
     const state = makeStationedSpyState();
-    fixtureValue(state.espionage!['player']!.spies['spy-1']).stolenTechFrom = { 'ai-egypt': ['mathematics', 'bronze-working'] };
+    fixtureValue(owned(state.espionage, 'player').spies['spy-1']).stolenTechFrom = { 'ai-egypt': ['mathematics', 'bronze-working'] };
     const r = resolveMissionResult('steal_tech', 'ai-egypt', 'city-egypt-1', state, 'player', 'spy-1');
     expect(r.stolenTechId).toBeUndefined();
   });
@@ -452,8 +453,8 @@ describe('mission success % in panel data', () => {
 
   it('omits missionSuccessChances when no spy is stationed inside a city', () => {
     const state = makeStationedSpyState();
-    fixtureValue(state.espionage!['player']!.spies['spy-1']).status = 'idle';
-    fixtureValue(state.espionage!['player']!.spies['spy-1']).infiltrationCityId = null;
+    fixtureValue(owned(state.espionage, 'player').spies['spy-1']).status = 'idle';
+    fixtureValue(owned(state.espionage, 'player').spies['spy-1']).infiltrationCityId = null;
     const data = getEspionagePanelData(state);
     expect(data.missionSuccessChances).toBeUndefined();
   });
@@ -465,10 +466,10 @@ describe('cooldown-mode toggle and passive detection', () => {
     let captures = 0;
     bus.on('espionage:spy-captured', () => { captures += 1; });
     let s = makeStationedSpyState();
-    fixtureValue(s.espionage!['player']!.spies['spy-1']).status = 'cooldown';
-    fixtureValue(s.espionage!['player']!.spies['spy-1']).cooldownTurns = 50;
-    fixtureValue(s.espionage!['player']!.spies['spy-1']).cooldownMode = 'stay_low';
-    s.espionage!['ai-egypt']!.counterIntelligence = { 'city-egypt-1': 0 };
+    fixtureValue(owned(s.espionage, 'player').spies['spy-1']).status = 'cooldown';
+    fixtureValue(owned(s.espionage, 'player').spies['spy-1']).cooldownTurns = 50;
+    fixtureValue(owned(s.espionage, 'player').spies['spy-1']).cooldownMode = 'stay_low';
+    owned(s.espionage, 'ai-egypt').counterIntelligence = { 'city-egypt-1': 0 };
     for (let i = 0; i < 50; i++) {
       s = { ...s, turn: s.turn + 1 };
       s = processEspionageTurn(s, bus);
@@ -481,10 +482,10 @@ describe('cooldown-mode toggle and passive detection', () => {
     let captures = 0;
     bus.on('espionage:spy-captured', () => { captures += 1; });
     let s = makeStationedSpyState();
-    fixtureValue(s.espionage!['player']!.spies['spy-1']).status = 'cooldown';
-    fixtureValue(s.espionage!['player']!.spies['spy-1']).cooldownTurns = 50;
-    fixtureValue(s.espionage!['player']!.spies['spy-1']).cooldownMode = 'passive_observe';
-    s.espionage!['ai-egypt']!.counterIntelligence = { 'city-egypt-1': 80 };
+    fixtureValue(owned(s.espionage, 'player').spies['spy-1']).status = 'cooldown';
+    fixtureValue(owned(s.espionage, 'player').spies['spy-1']).cooldownTurns = 50;
+    fixtureValue(owned(s.espionage, 'player').spies['spy-1']).cooldownMode = 'passive_observe';
+    owned(s.espionage, 'ai-egypt').counterIntelligence = { 'city-egypt-1': 80 };
     for (let i = 0; i < 50; i++) {
       s = { ...s, turn: s.turn + 1 };
       s = processEspionageTurn(s, bus);
@@ -497,9 +498,9 @@ describe('AI parity — steal-tech dedup', () => {
   it('processEspionageTurn records stolenTechFrom when steal_tech mission completes', () => {
     const bus = new EventBus();
     const state = makeStationedSpyState();
-    const civEsp = state.espionage!['player']!;
+    const civEsp = owned(state.espionage, 'player');
     civEsp.spies['spy-1'] = {
-      ...civEsp.spies['spy-1'],
+      ...fixtureValue(civEsp.spies['spy-1']),
       status: 'on_mission',
       targetCivId: 'ai-egypt',
       targetCityId: 'city-egypt-1',
@@ -507,7 +508,7 @@ describe('AI parity — steal-tech dedup', () => {
         type: 'steal_tech', turnsRemaining: 1, turnsTotal: 6,
         targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1',
       },
-    } as unknown as Spy;
+    };
 
     // Run many turns to find one where mission succeeds
     for (let seed = 0; seed < 30; seed++) {
