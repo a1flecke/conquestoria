@@ -1,5 +1,6 @@
 import type { GameState, UnitType } from './ai-perception';
 import type { AIStrategicPlan, AIStrategicRole, NationalIntentState } from '@/core/types/ai';
+import { HOME_GUARD_ROAMERS } from './ai-home-guard';
 import { hasAITradeProcurementNeed } from './ai-trade-strategy';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
@@ -176,6 +177,88 @@ export const HOME_GUARD_SOFT_CAP = 6;
 /** Below settlement and objective readiness (90), above worker infrastructure (40). */
 export const HOME_GUARD_PRIORITY = 60;
 export const HOME_GUARD_SOURCE_ID = 'home-guard';
+export const CONCURRENT_EXPANSION_SOURCE_ID = 'concurrent-expansion';
+export const CONCURRENT_EXPANSION_MAX_TRAVEL_TURNS = 8;
+
+/**
+ * #1956: multi-slot strategic portfolio — on Standard and Veteran, expansion does not starve
+ * behind a single primary slot when a civ is at peace with majors, still below its expansion
+ * soft cap, has a nearby reachable land site, no active city-defense crisis, and is not in
+ * recovery. Explorer stays gentle.
+ */
+type DemandChallenge = ReturnType<typeof resolveOpponentChallenge>;
+
+export function concurrentExpansionDemandSeeds(params: {
+  challenge: DemandChallenge;
+  atMajorWar: boolean;
+  settlementSite: { id: string } | null;
+  candidates: readonly { objective: string; target: { kind: string; id?: string }; travelTurns: number }[];
+  hasUrgentDefense: boolean;
+  intent: NationalIntentState['current'];
+  ownCityCount: number;
+  expansionSoftCap: number;
+  hasReadinessSettlementDemand: boolean;
+  availableSettlers: number;
+}): PreparedForceDemandSeed[] {
+  if (params.challenge !== 'standard' && params.challenge !== 'veteran') return [];
+  if (params.atMajorWar || !params.settlementSite || params.hasUrgentDefense) return [];
+  if (params.intent === 'recover' || params.ownCityCount >= params.expansionSoftCap) return [];
+  if (params.hasReadinessSettlementDemand) return [];
+  const hasNearbySite = params.candidates.some(candidate =>
+    candidate.objective === 'expand'
+    && candidate.target.kind === 'region'
+    && candidate.target.id === params.settlementSite!.id
+    && candidate.travelTurns <= CONCURRENT_EXPANSION_MAX_TRAVEL_TURNS);
+  if (!hasNearbySite) return [];
+  return incrementalDemandSeed(
+    'settlement',
+    CONCURRENT_EXPANSION_SOURCE_ID,
+    params.challenge === 'veteran' ? 68 : 65,
+    params.availableSettlers,
+    1,
+  );
+}
+
+/**
+ * #1704 / #1956: standing home-guard demand. At peace (and on Explorer), asks for one guard
+ * per city plus the roamer up to `HOME_GUARD_SOFT_CAP`. On Standard and Veteran during a major
+ * war, if any owned city lacks a land combat unit on its tile (and the civ is below the unit
+ * excess cushion), raises priority to 85 and asks for one guard per ungarrisoned city.
+ */
+export function homeGuardDemandSeeds(params: {
+  challenge: DemandChallenge;
+  atMajorWar: boolean;
+  perception: MajorCivPerception;
+  /** #1934: the units that count as guarding (a soldier away on an attack does not). Defaults to every own unit. */
+  guardUnits?: readonly { type: UnitType; transportId?: string }[];
+}): PreparedForceDemandSeed[] {
+  const { challenge, atMajorWar, perception } = params;
+  const guardUnits = params.guardUnits ?? perception.ownUnits;
+  const landCombatTileKeys = atMajorWar && (challenge === 'standard' || challenge === 'veteran')
+    ? new Set(
+        perception.ownUnits
+          .filter(unit => !unit.transportId
+            && UNIT_DEFINITIONS[unit.type].strength > 0
+            && (UNIT_DEFINITIONS[unit.type].domain ?? 'land') === 'land')
+          .map(unit => `${unit.position.q},${unit.position.r}`),
+      )
+    : null;
+  const garrisonedAtWarCount = landCombatTileKeys
+    ? perception.ownCities.filter(city => landCombatTileKeys.has(`${city.position.q},${city.position.r}`)).length
+    : 0;
+  const needsWarGarrison = landCombatTileKeys !== null
+    && garrisonedAtWarCount < perception.ownCities.length
+    && perception.ownUnits.length < perception.ownCities.length * 4 + 4;
+  return incrementalDemandSeed(
+    'frontline',
+    HOME_GUARD_SOURCE_ID,
+    needsWarGarrison ? 85 : HOME_GUARD_PRIORITY,
+    needsWarGarrison ? garrisonedAtWarCount : countHomeGuardUnits(guardUnits),
+    needsWarGarrison
+      ? perception.ownCities.length
+      : Math.min(perception.ownCities.length + HOME_GUARD_ROAMERS, HOME_GUARD_SOFT_CAP),
+  );
+}
 
 /** Land units that can hold or take ground: what a home guard is counted in. */
 export function countHomeGuardUnits(units: readonly { type: UnitType; transportId?: string }[]): number {
@@ -284,6 +367,7 @@ export const PLAN_AGNOSTIC_DEMAND_SOURCE_IDS: ReadonlySet<string> = new Set([
   // #1874: the standing home guard (#1704 A1) and a crisis response nobody could carry out (#1704 B7) were
   // both missing, so the live scheduler dropped each whenever it was a demand's only source.
   HOME_GUARD_SOURCE_ID,
+  CONCURRENT_EXPANSION_SOURCE_ID,
   'crisis-response-readiness',
   'worker-infrastructure',
   'trade-procurement',

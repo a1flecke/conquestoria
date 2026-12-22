@@ -1090,7 +1090,7 @@ describe('happiness building AI scoring (#552)', () => {
     const candidates = generateAIProductionCandidates(state, 'ai-1', 'city-a', [], aggressive);
     const temple = candidates.find(c => c.itemId === 'temple');
     expect(temple).toBeDefined();
-    expect(temple!.economyScore).toBe(economyValue('temple'));
+    expect(temple!.economyScore).toBe(economyValue('temple', undefined, state.opponentChallenge));
   });
 });
 
@@ -1915,5 +1915,19 @@ describe('self-diagnosing computer-player production & refusal attribution (#225
         foreseeable: true,
       }),
     ]);
+  });
+});
+
+describe('economyValue challenge scaling (#1956)', () => {
+  it('keeps explorer identical to default while weighting food and science higher on standard and veteran', () => {
+    const granaryDefault = economyValue('granary');
+    expect(economyValue('granary', undefined, 'explorer')).toBe(granaryDefault);
+    expect(economyValue('granary', undefined, 'standard')).toBeGreaterThan(granaryDefault);
+    expect(economyValue('granary', undefined, 'veteran')).toBeGreaterThan(economyValue('granary', undefined, 'standard'));
+
+    const libraryDefault = economyValue('library');
+    expect(economyValue('library', undefined, 'explorer')).toBe(libraryDefault);
+    expect(economyValue('library', undefined, 'standard')).toBeGreaterThan(libraryDefault);
+    expect(economyValue('library', undefined, 'veteran')).toBeGreaterThan(economyValue('library', undefined, 'standard'));
   });
 });

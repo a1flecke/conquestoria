@@ -84,17 +84,23 @@ export function projectedBuildingMaintenanceImpact(
 // reasonably without a new branch here.
 const MILESTONE_NP_ECONOMY_VALUE = 4;
 
-export function economyValue(buildingId: string, researchValueScore?: number): number {
+export function economyValue(
+  buildingId: string,
+  researchValueScore?: number,
+  challenge?: 'explorer' | 'standard' | 'veteran',
+): number {
   const building = BUILDINGS[buildingId];
   if (building?.nationalProject?.milestone) return MILESTONE_NP_ECONOMY_VALUE;
   const yields = building?.nationalProject
     ? building.civYieldBonus ?? building.yields
     : building?.yields;
+  const foodWeight = challenge === 'veteran' ? 1.9 : challenge === 'standard' ? 1.5 : 1;
+  const scienceWeight = challenge === 'veteran' ? 1.85 : challenge === 'standard' ? 1.5 : 1.25;
   const yieldScore = yields
-    ? (yields.food ?? 0)
+    ? (yields.food ?? 0) * foodWeight
       + (yields.production ?? 0) * 1.25
       + (yields.gold ?? 0) * 1.5
-      + (researchValueScore ?? (yields.science ?? 0) * 1.25)
+      + (researchValueScore ?? (yields.science ?? 0) * scienceWeight)
     : 0;
   // Happiness (#552): weighted flat, same scalar as +1 gold — there is no
   // per-city "need" signal already threaded through this scoring function to

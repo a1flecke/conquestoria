@@ -319,7 +319,7 @@ describe('getExpansionCitySoftCap', () => {
   });
 
   it('is monotonic in expansionDrive', () => {
-    const caps = [0, 0.25, 0.5, 0.75, 1].map(getExpansionCitySoftCap);
+    const caps = [0, 0.25, 0.5, 0.75, 1].map(drive => getExpansionCitySoftCap(drive));
     for (let i = 1; i < caps.length; i++) {
       expect(caps[i]!).toBeGreaterThanOrEqual(caps[i - 1]!);
     }
@@ -384,5 +384,16 @@ describe('module purity', () => {
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/\/\/.*$/gm, '');
     expect(withoutComments).not.toContain('GameState');
+  });
+});
+
+describe('getExpansionCitySoftCap challenge scaling (#1956)', () => {
+  it('leaves explorer and omitted challenge unchanged while adding +1 on standard and veteran', () => {
+    for (const drive of [0, 0.5, 1]) {
+      const base = getExpansionCitySoftCap(drive);
+      expect(getExpansionCitySoftCap(drive, 'explorer')).toBe(base);
+      expect(getExpansionCitySoftCap(drive, 'standard')).toBe(base + 1);
+      expect(getExpansionCitySoftCap(drive, 'veteran')).toBe(base + 1);
+    }
   });
 });

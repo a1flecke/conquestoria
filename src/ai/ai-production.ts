@@ -586,15 +586,12 @@ function generateWithResidual(
     }
   }
 
+  const challenge = state.opponentChallenge;
+  const researchWeight = challenge === 'veteran' ? 1.85 : challenge === 'standard' ? 1.5 : 1.25;
   for (const building of offered.buildings) {
-    const researchValueScore = getMarginalCivResearchGain(state, civId, cityId, building.id, researchBaseline) * 1.25;
-    const economyScore = economyValue(building.id, researchValueScore);
-    const maintenanceImpact = projectedBuildingMaintenanceImpact(
-      state,
-      civId,
-      cityId,
-      building.id,
-    );
+    const researchValueScore = getMarginalCivResearchGain(state, civId, cityId, building.id, researchBaseline) * researchWeight;
+    const economyScore = economyValue(building.id, researchValueScore, challenge);
+    const maintenanceImpact = projectedBuildingMaintenanceImpact(state, civId, cityId, building.id);
     if (!reserveAllows(state, civId, maintenanceImpact, false, economyScore, reserveContext)) continue;
     const cost = getContextualProductionCost(building.id, productionCostContext);
     recordForfeiture(building.id, cost, MAX_BUILDING_FORFEITURE_PENALTY);

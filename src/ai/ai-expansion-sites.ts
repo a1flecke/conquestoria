@@ -64,8 +64,12 @@ export interface AIExpansionSite {
  * else it only weights HOW MUCH. It caps new settling, not empire size -- conquest
  * is unaffected.
  */
-export function getExpansionCitySoftCap(expansionDrive: number): number {
-  return EXPANSION_CITY_SOFT_CAP_BASE + Math.round(expansionDrive * 4);
+export function getExpansionCitySoftCap(
+  expansionDrive: number,
+  challenge?: 'explorer' | 'standard' | 'veteran',
+): number {
+  const challengeBonus = challenge === 'standard' || challenge === 'veteran' ? 1 : 0;
+  return EXPANSION_CITY_SOFT_CAP_BASE + Math.round(expansionDrive * 4) + challengeBonus;
 }
 
 /** The known tiles a land unit reaches from `starts` without entering `avoid`. */

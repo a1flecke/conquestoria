@@ -18,6 +18,14 @@ import {
   sideSettlementSite,
   availableRoleCounts,
 } from '@/ai/ai-prepared-turn';
+import {
+  CONCURRENT_EXPANSION_MAX_TRAVEL_TURNS,
+  CONCURRENT_EXPANSION_SOURCE_ID,
+  PLAN_AGNOSTIC_DEMAND_SOURCE_IDS,
+  concurrentExpansionDemandSeeds,
+  homeGuardDemandSeeds,
+} from '@/ai/ai-demand-seeds';
+import type { MajorCivPerception } from '@/ai/ai-perception';
 import { EXPANSION_SEARCH_RADIUS } from '@/ai/ai-expansion-sites';
 import { PERSONALITY_WAR_MAX_TRAVEL_TURNS } from '@/ai/ai-amphibious-routing';
 import { acceptTributeDemand, demandTribute, getTributeDemandEligibility, refuseTributeDemand } from '@/systems/diplomacy-tribute';
@@ -4211,3 +4219,71 @@ describe('demand saturation invariants (#2251)', () => {
   });
 });
 
+describe('challenge-scaled concurrent expansion and wartime garrison demands (#1956)', () => {
+  const expandCandidate = (id: string, travelTurns: number) => ({
+    objective: 'expand',
+    target: { kind: 'region', id },
+    travelTurns,
+  });
+
+  const baseParams = () => ({
+    challenge: 'standard' as const,
+    atMajorWar: false,
+    settlementSite: { id: 'site-1' },
+    candidates: [expandCandidate('site-1', 4)],
+    hasUrgentDefense: false,
+    intent: 'expand' as const,
+    ownCityCount: 2,
+    expansionSoftCap: 6,
+    hasReadinessSettlementDemand: false,
+    availableSettlers: 0,
+  });
+
+  it('registers CONCURRENT_EXPANSION_SOURCE_ID as a plan-agnostic demand source', () => {
+    expect(PLAN_AGNOSTIC_DEMAND_SOURCE_IDS.has(CONCURRENT_EXPANSION_SOURCE_ID)).toBe(true);
+  });
+
+  it('keeps concurrent expansion off on explorer and emits incremental demand on standard and veteran', () => {
+    expect(concurrentExpansionDemandSeeds({ ...baseParams(), challenge: 'explorer' })).toEqual([]);
+    expect(concurrentExpansionDemandSeeds(baseParams())).toEqual([
+      { role: 'settlement', sourceId: CONCURRENT_EXPANSION_SOURCE_ID, priority: 65, desired: 1, assigned: 0 },
+    ]);
+    expect(concurrentExpansionDemandSeeds({ ...baseParams(), challenge: 'veteran' })).toEqual([
+      { role: 'settlement', sourceId: CONCURRENT_EXPANSION_SOURCE_ID, priority: 68, desired: 1, assigned: 0 },
+    ]);
+  });
+
+  it('skips concurrent expansion during major war, urgent defense, recovery, cap, or distant sites', () => {
+    expect(concurrentExpansionDemandSeeds({ ...baseParams(), atMajorWar: true })).toEqual([]);
+    expect(concurrentExpansionDemandSeeds({ ...baseParams(), hasUrgentDefense: true })).toEqual([]);
+    expect(concurrentExpansionDemandSeeds({ ...baseParams(), intent: 'recover' })).toEqual([]);
+    expect(concurrentExpansionDemandSeeds({ ...baseParams(), ownCityCount: 6, expansionSoftCap: 6 })).toEqual([]);
+    expect(concurrentExpansionDemandSeeds({ ...baseParams(), hasReadinessSettlementDemand: true })).toEqual([]);
+    expect(concurrentExpansionDemandSeeds({
+      ...baseParams(),
+      candidates: [expandCandidate('site-1', CONCURRENT_EXPANSION_MAX_TRAVEL_TURNS + 1)],
+    })).toEqual([]);
+  });
+
+  it('raises wartime garrison priority on standard and veteran while leaving explorer unchanged', () => {
+    const perception = {
+      actorId: 'ai-1',
+      ownCities: [{ id: 'c-0', position: { q: 0, r: 0 } }, { id: 'c-1', position: { q: 5, r: 0 } }],
+      ownUnits: [
+        { id: 'u-0', type: 'warrior', position: { q: 0, r: 0 } },
+        { id: 'u-1', type: 'warrior', position: { q: 10, r: 0 } },
+        { id: 'u-2', type: 'warrior', position: { q: 11, r: 0 } },
+      ],
+    } as unknown as MajorCivPerception;
+
+    expect(homeGuardDemandSeeds({ challenge: 'explorer', atMajorWar: true, perception })).toEqual([
+      { role: 'frontline', sourceId: HOME_GUARD_SOURCE_ID, priority: HOME_GUARD_PRIORITY, desired: 3, assigned: 3 },
+    ]);
+    expect(homeGuardDemandSeeds({ challenge: 'standard', atMajorWar: true, perception })).toEqual([
+      { role: 'frontline', sourceId: HOME_GUARD_SOURCE_ID, priority: 85, desired: 2, assigned: 1 },
+    ]);
+    expect(homeGuardDemandSeeds({ challenge: 'veteran', atMajorWar: true, perception })).toEqual([
+      { role: 'frontline', sourceId: HOME_GUARD_SOURCE_ID, priority: 85, desired: 2, assigned: 1 },
+    ]);
+  });
+});
