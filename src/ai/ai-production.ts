@@ -179,7 +179,7 @@ function validQueuedUnits(
   });
 }
 
-function canMeetProductionDemand(
+export function canMeetProductionDemand(
   entry: AIForceDemand,
   cityId: string,
   unitType: UnitType,
