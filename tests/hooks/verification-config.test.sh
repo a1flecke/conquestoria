@@ -308,6 +308,11 @@ printf '%s' "$deploy_job" | grep -Fq 'needs: [merge-gate]' || {
   echo "Pages deployment does not wait for the aggregate merge gate"
   exit 1
 }
+# A job without a status function is skipped when any ancestor was, so the deploy must judge merge-gate itself.
+printf '%s' "$deploy_job" | grep -Fq "if: always() && needs.merge-gate.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main'" || {
+  echo "Pages deployment is skipped by an optional job, or runs without a passing merge gate"
+  exit 1
+}
 
 pirate_audio_job="$(
   sed -n '/^  pirate-audio-reproducibility:/,/^  web-smoke:/p' "$ROOT/.github/workflows/deploy.yml"

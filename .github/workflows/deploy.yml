@@ -687,7 +687,10 @@ jobs:
         run: node scripts/verify-merge-gate.mjs
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Without a status function here, GitHub skips this job whenever any job behind `merge-gate` was skipped, and
+    # `pirate-audio-reproducibility` is skipped on every push. That stopped every deploy from 2026-09-10 on.
+    # `merge-gate` alone decides which skips are acceptable.
+    if: always() && needs.merge-gate.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       pages: write
       id-token: write
