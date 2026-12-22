@@ -3,7 +3,7 @@ import type { CouncilInterrupt } from '@/core/types/council';
 import { getOwnedCityCount } from '@/systems/city-ownership';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';
 import { majorCivWarOpponentIds } from './owner-kind';
-import { createEmptyOpponentAIState } from './opponent-ai-state';
+import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { draftOf } from './types/immutability';
 
 /** `pending` with `event` queued for `civId`. Pure: `pending` and its lists are never written (#1996). */

@@ -13,7 +13,7 @@ import { buildCombatPresentation } from '@/systems/viewer-event-presentation';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { createSimulationRng } from '@/systems/simulation-rng';
 import { resolveCombatEra } from '@/systems/era-resolution';
-import { resolveChallengeForCiv } from '@/core/opponent-challenge';
+import { resolveChallengeForCiv } from '@/systems/opponent-challenge';
 import {
   applyCityHpRegeneration,
   expireCityBreaches,

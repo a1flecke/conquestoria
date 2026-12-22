@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState, MinorCivState } from '@/core/types';
-import { resolveOpponentChallenge } from '@/core/opponent-challenge';
+import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { isMajorCivOwner } from '@/core/owner-kind';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';

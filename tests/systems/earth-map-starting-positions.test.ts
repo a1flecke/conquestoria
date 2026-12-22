@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { loadGeoMap } from '@/systems/geo-map-loader';
 import { readGeoMapDataFromDisk } from '../helpers/geo-map-data';
-import { EARTH_START_POSITIONS } from '@/systems/earth-start-positions';
+import { EARTH_START_POSITIONS } from '@/systems/earth-start-anchors';
 import { isValidStartTile, hasWorkableSurroundings } from '@/systems/map-validation';
 import { hexKey } from '@/systems/hex-utils';
 

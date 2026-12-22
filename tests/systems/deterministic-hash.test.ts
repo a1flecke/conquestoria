@@ -11,7 +11,7 @@ import {
   rolling31Signed,
   rolling31UnsignedByCodePoint,
 } from '@/systems/deterministic-hash';
-import { createRng } from '@/systems/map-generator';
+import { createRng } from '@/systems/deterministic-rng';
 import { deterministicCombatSeed } from '@/systems/combat-system';
 import { deriveGeneralCandidateSeed } from '@/core/turn-manager';
 import { hashCode } from '@/renderer/sprite-overlay';
@@ -26,7 +26,7 @@ import { hashCode } from '@/renderer/sprite-overlay';
 
 // ---- the verbatim legacy loops (ba3f76d5), kept only to prove the leaf reproduces them --------------------------
 const LEGACY = {
-  // game-state.ts hashSeed (raw loop), map-generator.ts createRng, simulation-rng.ts hashToSeed
+  // game-state.ts hashSeed (raw loop), deterministic-rng.ts createRng, simulation-rng.ts hashToSeed
   rolling31(s: string): number { let h = 0; for (let i = 0; i < s.length; i++) { h = Math.imul(31, h) + s.charCodeAt(i) | 0; } return h; },
   // river-system.ts: the same arithmetic written with a shift
   riverRolling31(seed: string): number { let hash = 0; for (let i = 0; i < seed.length; i++) { hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0; } return hash; },
@@ -220,7 +220,7 @@ const SITES: Array<[path: string, uses: string[]]> = [
   ['src/systems/combat-reward-system.ts', ['lehmerFoldByCodePoint']],
   ['src/systems/combat-system.ts', ['fnv1a32']],
   ['src/systems/great-general-fallback-content.ts', ['fnv1a32']],
-  ['src/systems/map-generator.ts', ['rolling31Signed']],
+  ['src/systems/deterministic-rng.ts', ['rolling31Signed']],
   ['src/systems/pirate-actions.ts', ['fnv1a32CodePointLeadRaw']],
   ['src/systems/pirate-definitions.ts', ['fnv1a32Raw']],
   ['src/systems/river-system.ts', ['rolling31Signed']],

@@ -22,7 +22,7 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, mapDistance } from '@/systems/hex-utils';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/core/opponent-challenge';
+import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';

@@ -5,7 +5,7 @@ import type { CouncilGameState } from '@/core/types/council';
 import type { NotificationLogState } from '@/core/notification-log';
 import { appendNotification } from '@/core/notification-log';
 import { createNewGame } from '@/core/game-state';
-import { resolveOpponentChallenge } from '@/core/opponent-challenge';
+import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 
 /**
  * #1361 — `GameState` is composed from domain-owned slices. Every field keeps its name, optionality and type, so a

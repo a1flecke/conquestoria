@@ -12,7 +12,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { getMovementStepCost, getMovementStepCostFor, maxFiniteMovementStepCost, movementStepCostParamsForType, type MovementStepCostParams, isPassableForParams, hasRoadMovementDiscount } from '@/systems/unit-movement-cost';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPath, findPathToCity, getPathMovementCost } from '@/systems/unit-pathfinding';
-import { seededLcg } from '@/systems/seeded-lcg';
+import { seededLcg } from '@/systems/deterministic-rng';
 import type { GameMap, GameState, HexCoord, HexTile, UnitType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { hexNeighbors, getWrappedHexNeighbors, hexDistance, wrappedHexDistance } from '@/systems/deterministic-hex-plane';

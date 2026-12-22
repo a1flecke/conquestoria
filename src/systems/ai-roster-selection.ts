@@ -6,11 +6,9 @@ import type {
   MapScript,
   StartPlacementMode,
 } from '@/core/types';
-import {
-  getGeographicStartAnchor,
-  getStartPositionDistance,
-  type GeographicMapScript,
-} from '@/systems/map-generator';
+import { getGeographicStartAnchor } from '@/systems/geographic-start-anchors';
+import { getStartPositionDistance } from '@/systems/start-spacing';
+import type { GeographicMapScript } from '@/systems/geo-map-data';
 
 export interface AIRosterSelectionInput {
   definitions: readonly CivDefinition[];

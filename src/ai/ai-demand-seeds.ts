@@ -13,7 +13,7 @@ import {
 } from '@/systems/unit-strategic-roles';
 import { ESPIONAGE_PROCUREMENT_SOURCE_ID, hasQueuedAISpy } from './ai-production';
 import { isAIHostileOwner } from './ai-hostility';
-import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/core/opponent-challenge';
+import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
 
 export interface PreparedForceDemandSeed {
   role: AIForceDemand['role'];

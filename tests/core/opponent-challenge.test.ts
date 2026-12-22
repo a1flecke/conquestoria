@@ -13,7 +13,7 @@ import {
   resolvePressureSeverityForCiv,
   setPendingChallengeForCiv,
   setPendingOpponentChallenge,
-} from '@/core/opponent-challenge';
+} from '@/systems/opponent-challenge';
 
 function stateWith(civChallenge: string | undefined, gameChallenge: string | undefined): GameState {
   return {

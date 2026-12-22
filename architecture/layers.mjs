@@ -12,7 +12,6 @@ const ENGINE_PATHS = [
   '^src/storage/migrations/',
   '^src/systems/map-generator\\.ts$',
   '^src/systems/[^/]+-map-generator\\.ts$',
-  '^src/systems/[^/]+-start-positions\\.ts$',
   '^src/testing/(scenario-builder|scenario-types|scenarios)\\.ts$',
   '^src/testing/scenario-steps/',
 ];

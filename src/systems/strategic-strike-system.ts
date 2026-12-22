@@ -14,7 +14,7 @@ import {
   SACK_GOLD_LOSS_FRACTION,
   type CitySiegeResult,
 } from '@/systems/city-siege-system';
-import { resolveChallengeForCiv, resolvePressureSeverityForCiv } from '@/core/opponent-challenge';
+import { resolveChallengeForCiv, resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { hexKey, mapHexesInRange } from '@/systems/hex-utils';
 

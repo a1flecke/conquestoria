@@ -11,7 +11,7 @@ import type {
 } from '@/core/types';
 import type { AdvisorType } from '@/core/types/council';
 import type { EventBus } from '@/core/event-bus';
-import { createRng } from './map-generator';
+import { createRng } from './deterministic-rng';
 import { mapDistance, parseHexKey } from './hex-utils';
 import { seeTilesWithOtherEyes } from './last-seen-presentation';
 import { modifyRelationship } from './diplomacy-state';

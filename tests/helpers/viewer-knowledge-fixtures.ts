@@ -1,5 +1,5 @@
 import { createHotSeatGame } from '@/core/game-state';
-import { createEmptyOpponentAIState } from '@/core/opponent-ai-state';
+import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import type { GameState, HexCoord, NationalIntent, TreatyType, VisibilityState } from '@/core/types';
 import { recordCivilizationContact } from '@/systems/discovery-system';
 import { hexKey } from '@/systems/hex-utils';

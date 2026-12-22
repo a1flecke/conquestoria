@@ -7,7 +7,7 @@ import {
   type QuestTarget,
   type SaveSlotMeta,
 } from '@/core/types';
-import { isOpponentChallenge } from '@/core/opponent-challenge';
+import { isOpponentChallenge } from '@/systems/opponent-challenge';
 
 export type { GameState, SaveSlotMeta };
 import { drawNextCityName } from '@/systems/city-name-system';
@@ -29,7 +29,8 @@ import { clearStaleSoloPendingEvents } from '@/core/hotseat-events';
 import type { PirateState } from '@/core/pirate-state';
 import type { CombatNotificationFact, NotificationEntry, NotificationLog } from '@/core/notification-log';
 import { tagLandmassRegions } from '@/systems/landmass-tagger';
-import { createEmptyOpponentAIState, normalizeOpponentAIState } from '@/core/opponent-ai-state';
+import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
+import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
 import { createTechState } from '@/systems/tech-system';

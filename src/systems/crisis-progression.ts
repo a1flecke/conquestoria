@@ -10,7 +10,7 @@ import { requireIndex } from '@/systems/record-entry';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import type { ActiveCrisis, BeastLair, City, GameState, HexCoord } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
-import { resolvePressureSeverityForCiv } from '@/core/opponent-challenge';
+import { resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
 import { createPirateFleetNear, pickBanditName } from './threat-pressure-system';
 import { getCrisisFlavor, type CrisisFlavor } from './crisis-flavor-definitions';
 import { createSimulationRng } from './simulation-rng';

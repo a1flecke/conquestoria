@@ -4,7 +4,7 @@ import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { IncidentTracedEvent, OperationIncident, OperationLandedEvent } from '@/core/types/espionage-incident';
 import { modifyRelationship } from './diplomacy-state';
 import { EXPOSE_SCANDAL_PENALTY, getScandalPartnerIds } from './espionage-scandal';
-import { createRng } from './map-generator';
+import { createRng } from './deterministic-rng';
 
 /**
  * Counterintelligence and capture consequences (#1009): sweeps, CI scores, CI

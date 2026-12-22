@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { resolveOpponentChallenge } from '@/core/opponent-challenge';
+import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { isMajorCivOwner } from '@/core/owner-kind';
 import type { GameState } from '@/core/types';
 import { baseNewAirUnit, getAirBaseKind } from '@/systems/air-operations-system';

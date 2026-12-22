@@ -2,7 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { City, CivBonusEffect, GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import type { OpponentChallenge } from '@/core/types/ai';
-import { OPPONENT_CHALLENGE_PROFILES } from '@/core/opponent-challenge';
+import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 import { getCityDefenseBreakdown } from '@/systems/combat-system';
 import { getVeterancyCombatModifier } from '@/systems/veterancy-tiers';
 import { mapDistance, hexKey } from '@/systems/hex-utils';

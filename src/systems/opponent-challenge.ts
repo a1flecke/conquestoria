@@ -1,4 +1,4 @@
-import type { GameState } from './types';
+import type { GameState } from '@/core/types';
 import type { AiGameState, OpponentChallenge } from '@/core/types/ai';
 
 export interface OpponentChallengeProfile {

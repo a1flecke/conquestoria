@@ -10,8 +10,8 @@ import type {
 } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { EventBus } from '@/core/event-bus';
-import { createEmptyOpponentAIState } from '@/core/opponent-ai-state';
-import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/core/opponent-challenge';
+import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
+import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { isAlwaysHostilePair } from '@/core/owner-kind';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';

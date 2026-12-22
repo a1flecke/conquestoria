@@ -1,14 +1,14 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { afterEach, vi } from 'vitest';
 import { createNewGame, createHotSeatGame, createDefaultSettings } from '@/core/game-state';
-import { EARTH_START_POSITIONS } from '@/systems/earth-start-positions';
+import { EARTH_START_POSITIONS } from '@/systems/earth-start-anchors';
 import { restoreGeoStartCapacity, shrinkGeoStartCapacity } from '../helpers/geo-start-capacity-override';
 vi.mock('@/systems/geo-start-capacity-data', async importActual => ({
   GEO_START_CAPACITY: structuredClone((await importActual<typeof import('@/systems/geo-start-capacity-data')>()).GEO_START_CAPACITY),
 }));
 afterEach(() => restoreGeoStartCapacity());
 import type { CustomCivDefinition, GameState, HexCoord, HotSeatConfig, MapScript, ResourceType } from '@/core/types';
-import { getMinimumStartDistance, getStartPositionDistance } from '@/systems/map-generator';
+import { getMinimumStartDistance, getStartPositionDistance } from '@/systems/start-spacing';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
 import { hexKey } from '@/systems/hex-utils';

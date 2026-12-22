@@ -5,7 +5,7 @@ import {
 } from '@/ai/ai-upgrades';
 import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
 import { createNewGame } from '@/core/game-state';
-import { createEmptyMajorCivPlanPortfolio } from '@/core/opponent-ai-state';
+import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { EventBus } from '@/core/event-bus';

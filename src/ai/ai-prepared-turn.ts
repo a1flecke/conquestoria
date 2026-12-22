@@ -86,7 +86,7 @@ import { isAIHostileOwner } from './ai-hostility';
 import { canThreatenCity, isFoundingSiteExposed, visibleWarStrikers } from './ai-founding-safety';
 import {
   resolveOpponentChallenge,
-} from '@/core/opponent-challenge';
+} from '@/systems/opponent-challenge';
 import { getCrisisDispatchCandidates } from './ai-crisis-response';
 import { canStartAiCityStateConquest } from './ai-diplomacy';
 import { isCrisisPressureEligible, isPiratePressureEligible } from '@/systems/world-pressure-eligibility';

@@ -22,7 +22,7 @@ import {
 } from '@/ai/ai-prepared-turn';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
-import { createEmptyMajorCivPlanPortfolio } from '@/core/opponent-ai-state';
+import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
 import type { City, GameEvents, GameState, HexCoord } from '@/core/types';
 import { BUILDINGS, foundCity } from '@/systems/city-system';
 import { resolveCivDefinition } from '@/systems/civ-registry';

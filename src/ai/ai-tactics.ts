@@ -4,7 +4,7 @@ import type { AIStrategicPlan } from '@/core/types/ai';
 import {
   OPPONENT_CHALLENGE_PROFILES,
   resolveOpponentChallenge,
-} from '@/core/opponent-challenge';
+} from '@/systems/opponent-challenge';
 import { buildMajorCivPerception } from './ai-perception';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { getRestAvailability } from '@/systems/supply-combat';
@@ -29,7 +29,7 @@ import {
   getAvailableWorkerActions,
   getKnownTileResourceForWorkerAction,
 } from '@/systems/improvement-system';
-import { createRng } from '@/systems/map-generator';
+import { createRng } from '@/systems/deterministic-rng';
 import {
   canEstablishOutpost,
 } from '@/systems/resource-acquisition-system';

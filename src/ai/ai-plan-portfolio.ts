@@ -11,7 +11,7 @@ import type {
 import { hexKey } from '@/systems/hex-utils';
 import type { CivilizationEra, WorldAge } from '@/systems/era-types';
 import { targetStableKey } from './ai-objective-scoring';
-import { createEmptyMajorCivPlanPortfolio } from '@/core/opponent-ai-state';
+import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
 
 export interface AIPlanCandidate {
   objective: AIStrategicObjective;

@@ -9,7 +9,7 @@ import type {
   Unit,
   WorkerActionType,
 } from '@/core/types';
-import { createRng } from './map-generator';
+import { createRng } from './deterministic-rng';
 import { hexKey, mapDistance } from './hex-utils';
 import {
   IMPROVEMENT_BUILD_TURNS,

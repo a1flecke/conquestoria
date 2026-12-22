@@ -13,7 +13,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { mapDistance } from '@/systems/hex-utils';
 import { findPath } from '@/systems/unit-pathfinding';
 import { executeUnitMove } from '@/systems/unit-movement-system';
-import { resolvePressureSeverityForCiv } from '@/core/opponent-challenge';
+import { resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { getTrainableUnitsForCiv } from '@/systems/city-system';
 import { commitHerdRouteForTurn } from '@/systems/stampede-route-system';

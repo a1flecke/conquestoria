@@ -1,7 +1,7 @@
 import type { ActiveCrisis, City, GameState, HexCoord, HexTile, OpponentChallenge } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/systems/hex-utils';
-import { createEmptyOpponentAIState } from '@/core/opponent-ai-state';
+import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { TECH_TREE } from '@/systems/tech-definitions';
 
 const LANDMASS = 'landmass-1';

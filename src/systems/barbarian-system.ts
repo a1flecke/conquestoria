@@ -2,9 +2,9 @@ import { requireIndex } from '@/systems/record-entry';
 import { rolling31UnsignedByCodePoint } from './deterministic-hash';
 import type { BarbarianCamp, GameMap, GameState, HexCoord, ResourceType, Unit, UnitType } from '@/core/types';
 import type { AIStrategicPlan, OpponentAIState } from '@/core/types/ai';
-import { createEmptyOpponentAIState } from '@/core/opponent-ai-state';
+import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
-import { OPPONENT_CHALLENGE_PROFILES, resolvePressureSeverityForCiv } from '@/core/opponent-challenge';
+import { OPPONENT_CHALLENGE_PROFILES, resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
 import { canAttackByProfileOnMap } from './attack-targeting';
 import {
   hexKey,

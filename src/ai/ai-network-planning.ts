@@ -1,8 +1,8 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
-import { getChallengeProfileForCiv } from '@/core/opponent-challenge';
-import { createRng } from '@/systems/map-generator';
+import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
+import { createRng } from '@/systems/deterministic-rng';
 import { mapDistance } from '@/systems/hex-utils';
 import { isMilitaryUnitType } from '@/systems/unit-modifier-definitions';
 import {

@@ -50,11 +50,11 @@
  "crossLayerEdges": [
   {
    "pair": "ai -> core",
-   "count": 30
+   "count": 16
   },
   {
    "pair": "ai -> systems",
-   "count": 557
+   "count": 572
   },
   {
    "pair": "app -> ai",
@@ -62,7 +62,7 @@
   },
   {
    "pair": "app -> core",
-   "count": 20
+   "count": 18
   },
   {
    "pair": "app -> presentation",
@@ -70,7 +70,7 @@
   },
   {
    "pair": "app -> systems",
-   "count": 346
+   "count": 348
   },
   {
    "pair": "app -> ui",
@@ -94,7 +94,7 @@
   },
   {
    "pair": "core -> systems",
-   "count": 210
+   "count": 217
   },
   {
    "pair": "input -> app",
@@ -170,19 +170,19 @@
   },
   {
    "pair": "storage -> core",
-   "count": 14
+   "count": 12
   },
   {
    "pair": "storage -> systems",
-   "count": 80
+   "count": 83
   },
   {
    "pair": "systems -> core",
-   "count": 98
+   "count": 72
   },
   {
    "pair": "testing -> core",
-   "count": 4
+   "count": 3
   },
   {
    "pair": "testing -> storage",
@@ -190,7 +190,7 @@
   },
   {
    "pair": "testing -> systems",
-   "count": 53
+   "count": 54
   },
   {
    "pair": "testing -> ui",
@@ -202,7 +202,7 @@
   },
   {
    "pair": "ui -> core",
-   "count": 12
+   "count": 10
   },
   {
    "pair": "ui -> storage",
@@ -210,7 +210,7 @@
   },
   {
    "pair": "ui -> systems",
-   "count": 311
+   "count": 313
   }
  ]
 }

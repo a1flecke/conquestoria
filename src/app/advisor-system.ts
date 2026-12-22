@@ -14,7 +14,7 @@ import { EventBus } from '@/core/event-bus';
 import { isAtWar } from '@/systems/diplomacy-queries';
 import { isDiplomaticRequestLive } from '@/systems/diplomacy-requests';
 import { getVassalageEligibility } from '@/systems/diplomacy-vassal-rules';
-import { NEW_WORLD_START_POSITIONS } from '@/systems/new-world-start-positions';
+import { NEW_WORLD_START_POSITIONS } from '@/systems/new-world-start-anchors';
 import { hasDiscoveredMinorCiv } from '@/systems/discovery-system';
 import { isMinorCivAllianceActive } from '@/systems/quest-chain-system';
 import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';

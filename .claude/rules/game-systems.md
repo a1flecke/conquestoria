@@ -23,7 +23,7 @@ split out of this file load for the files they govern; they are listed under thi
   `createRng(\`...${state.turn}...\`)` seed without `gameId`. Enforced under `src/systems`, `src/ai`, `src/core` by
   the `conquestoria/simulation-seeds` lint rule in CI and the edit hook. Older occurrences are listed
   by `path:line` in `.claude/rng-legacy-baseline.txt` (read its header). Exempt: `map-generator.ts` and
-  `river-system.ts` (seeded from the campaign seed before `gameId` exists) and the canonical `seeded-lcg.ts`,
+  `river-system.ts` (seeded from the campaign seed before `gameId` exists) and the canonical `deterministic-rng.ts`,
   `simulation-rng.ts` and `deterministic-hash.ts`.
 - A seed string passed to a legacy espionage helper (`attemptInfiltration`, `attemptSweep`, `processInterrogation`,
   `processSpyTurn`, `createSpyFromUnit`) includes `${state.gameId ?? 'legacy'}` with `state.turn` (#1830).

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CIV_DEFINITIONS } from '@/systems/civ-definitions';
-import { getGeographicStartAnchor, getStartPositionDistance } from '@/systems/map-generator';
+import { getGeographicStartAnchor } from '@/systems/geographic-start-anchors';
+import { getStartPositionDistance } from '@/systems/start-spacing';
 import { selectAIRoster } from '@/systems/ai-roster-selection';
 import { MAP_DIMENSIONS } from '@/core/game-state';
 

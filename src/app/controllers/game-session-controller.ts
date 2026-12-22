@@ -40,7 +40,7 @@ import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import { hexToPixel } from '@/systems/hex-utils';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { installGlobalShortcuts } from '@/app/global-shortcuts';
-import { resolveOpponentChallenge, setPendingOpponentChallenge, resolveChallengeForCiv, setPendingChallengeForCiv } from '@/core/opponent-challenge';
+import { resolveOpponentChallenge, setPendingOpponentChallenge, resolveChallengeForCiv, setPendingChallengeForCiv } from '@/systems/opponent-challenge';
 import { resolveSuperweaponsFlag } from '@/systems/superweapons-flag';
 
 /** The narrow slice of `MapRenderer` this controller needs. */

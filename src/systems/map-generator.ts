@@ -1,28 +1,14 @@
 import { requireIndex } from '@/systems/record-entry';
-import { rolling31Signed } from './deterministic-hash';
+import { createRng } from './deterministic-rng';
 import type { GameMap, HexTile, HexCoord, TerrainType, Elevation, MapScript, ResourceType, LegendaryWonderDefinition } from '@/core/types';
 import { hexKey, mapDistance, mapHexesInRange } from './hex-utils';
 import { generateRivers, applyRiversToMap } from './river-system';
 import { RESOURCE_DEFINITIONS } from './resource-definitions';
 import { LEGENDARY_WONDER_DEFINITIONS } from './legendary-wonder-definitions';
-// Start anchors only: the bulk tile/river data is loaded on demand (geo-map-data.ts, #1456).
-import { EARTH_START_POSITIONS } from './earth-start-positions';
 import { createStartQualityIndex, START_SCORE_WEIGHTS } from './start-quality';
 import { START_SELECTION, selectStartSites, type ScoredSite } from './start-site-selection';
 import { isValidStartTile } from './map-validation';
-import { OLD_WORLD_START_POSITIONS } from './old-world-start-positions';
-import { NEW_WORLD_START_POSITIONS } from './new-world-start-positions';
-
-// Simple seeded PRNG (mulberry32)
-export function createRng(seed: string): () => number {
-  let h = rolling31Signed(seed);
-  return () => {
-    h |= 0; h = h + 0x6D2B79F5 | 0;
-    let t = Math.imul(h ^ h >>> 15, 1 | h);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
+import { getMinimumStartDistance } from './start-spacing';
 
 // Simple 2D value noise for terrain generation
 export function createNoise(rng: () => number) {
@@ -426,40 +412,8 @@ function isTargetResource(resource: string | null, targetIds: Set<ResourceType>)
   return resource !== null && targetIds.has(resource as ResourceType);
 }
 
-export const MIN_MAJOR_CIV_START_DISTANCE = 9;
-
-export function getMinimumStartDistance(_map: Pick<GameMap, 'width' | 'height'>): number {
-  return MIN_MAJOR_CIV_START_DISTANCE;
-}
-
-export function getStartPositionDistance(
-  map: Pick<GameMap, 'width' | 'wrapsHorizontally'>,
-  a: HexCoord,
-  b: HexCoord,
-): number {
-  return mapDistance(map, a, b);
-}
-
 function getCandidateNeighborhood(map: GameMap, coord: HexCoord, range: number): HexCoord[] {
   return mapHexesInRange(map, coord, range);
-}
-
-const GEO_START_TABLES: Partial<Record<MapScript, Record<'small' | 'medium' | 'large', Record<string, HexCoord>>>> = {
-  earth: EARTH_START_POSITIONS,
-  'old-world': OLD_WORLD_START_POSITIONS,
-  'new-world': NEW_WORLD_START_POSITIONS,
-};
-
-export type { GeographicMapScript } from './geo-map-data';
-import type { GeographicMapScript } from './geo-map-data';
-
-export function getGeographicStartAnchor(
-  mapScript: GeographicMapScript,
-  size: 'small' | 'medium' | 'large',
-  civilizationTypeId: string,
-): HexCoord | null {
-  const anchor = GEO_START_TABLES[mapScript]?.[size]?.[civilizationTypeId];
-  return anchor ? { ...anchor } : null;
 }
 
 /**

@@ -17,13 +17,10 @@ import { hasCurrentVisibleEvidence } from '@/systems/viewer-intel';
 import { isLegalSpawnTile } from '@/systems/unit-spawn-placement';
 import { solveMinCostAssignment } from '@/systems/min-cost-assignment';
 import { hexKey } from '@/systems/hex-utils';
-import {
-  createRng,
-  getGeographicStartAnchor,
-  getStartPositionDistance,
-  MIN_MAJOR_CIV_START_DISTANCE,
-  type GeographicMapScript,
-} from '@/systems/map-generator';
+import { createRng } from '@/systems/deterministic-rng';
+import { getGeographicStartAnchor } from '@/systems/geographic-start-anchors';
+import { getStartPositionDistance, MIN_MAJOR_CIV_START_DISTANCE } from '@/systems/start-spacing';
+import type { GeographicMapScript } from '@/systems/geo-map-data';
 import { isValidStartTile } from '@/systems/map-validation';
 import { createStartQualityIndex } from '@/systems/start-quality';
 import { getPolarRowBand } from '@/systems/geo-latitude';

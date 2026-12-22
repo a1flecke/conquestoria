@@ -12,7 +12,7 @@ import { isHostileOwnerTo } from './owner-hostility';
 import { applyCombatOutcomeToState } from './combat-reward-system';
 import { appendLegendaryWonderMilitaryFacts } from './legendary-wonder-history';
 import { applyCitySiegeOutcome, getCityGarrisonUnit, MINOR_CIV_SIEGE_OWNER, resolveCitySiegeDamage, resolveCitySiegeOwner, type CitySiegeResult } from './city-siege-system';
-import { resolveChallengeForCiv } from '@/core/opponent-challenge';
+import { resolveChallengeForCiv } from '@/systems/opponent-challenge';
 import { estimateCombatEraForViewer, resolveCombatEra } from './era-resolution';
 import { resolveCivilizationEra } from './tech-definitions';
 import { recordCampPressureFromAirStrike } from './barbarian-pressure';

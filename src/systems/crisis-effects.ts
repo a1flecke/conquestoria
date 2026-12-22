@@ -2,7 +2,7 @@
 // per-challenge severity onto city yields. Pure queries; no state mutation, no
 // scheduling, no stage transitions (see crisis-lifecycle.ts for those).
 import type { GameState } from '@/core/types';
-import { resolvePressureSeverityForCiv } from '@/core/opponent-challenge';
+import { resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
 import { getCrisisFlavor } from './crisis-flavor-definitions';
 
 // #919 MR1 / #1940: after a remedy completes in a city it cannot be re-infected by the same

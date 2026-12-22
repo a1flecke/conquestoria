@@ -89,7 +89,7 @@
    "reason": "Rationale for symmetric AI/human world-pressure exposure; cited by opponent-challenge.ts and espionage-panel.ts.",
    "issueStates": {},
    "liveReferences": [
-    "src/core/opponent-challenge.ts",
+    "src/systems/opponent-challenge.ts",
     "src/app/view-models/espionage-panel-model.ts"
    ]
   },

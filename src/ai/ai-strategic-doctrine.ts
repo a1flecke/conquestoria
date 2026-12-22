@@ -6,7 +6,7 @@ import { getLegalStrategicLaunchTargets, isStrategicStrikeRetaliation } from '@/
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { mapDistance } from '@/systems/hex-utils';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
-import { OPPONENT_CHALLENGE_PROFILES } from '@/core/opponent-challenge';
+import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 
 // #545 MR5 spec §10: illustrative values made concrete during MR5 planning.
 const VETERAN_FIRST_USE_CAPITAL_HP_THRESHOLD = 20;

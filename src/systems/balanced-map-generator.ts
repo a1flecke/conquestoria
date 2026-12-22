@@ -1,12 +1,8 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexTile, HexCoord, ResourceType } from '@/core/types';
 import { tagLandmassRegions } from './landmass-tagger';
-import {
-  generateBaseTerrain,
-  findStartPositions,
-  placeResources,
-  createRng,
-} from './map-generator';
+import { generateBaseTerrain, findStartPositions, placeResources } from './map-generator';
+import { createRng } from './deterministic-rng';
 import { RESOURCE_DEFINITIONS } from './resource-definitions';
 import { hexKey, mapNeighbors, mapDistance } from './hex-utils';
 import { generateRivers, applyRiversToMap } from './river-system';

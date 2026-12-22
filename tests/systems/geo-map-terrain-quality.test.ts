@@ -13,9 +13,9 @@ import { hexKey } from '@/systems/hex-utils';
 import { getWrappedHexNeighbors, hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { createStartQualityIndex } from '@/systems/start-quality';
 import { isValidStartTile } from '@/systems/map-validation';
-import { EARTH_START_POSITIONS } from '@/systems/earth-start-positions';
-import { OLD_WORLD_START_POSITIONS } from '@/systems/old-world-start-positions';
-import { NEW_WORLD_START_POSITIONS } from '@/systems/new-world-start-positions';
+import { EARTH_START_POSITIONS } from '@/systems/earth-start-anchors';
+import { OLD_WORLD_START_POSITIONS } from '@/systems/old-world-start-anchors';
+import { NEW_WORLD_START_POSITIONS } from '@/systems/new-world-start-anchors';
 import type { GameMap } from '@/core/types';
 import { readGeoMapDataFromDisk } from '../helpers/geo-map-data';
 

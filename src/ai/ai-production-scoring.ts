@@ -15,7 +15,7 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { mapDistance } from '@/systems/hex-utils';
 import { isAIHostileOwner } from './ai-hostility';
 import { buildMajorCivPerceivedUnits } from './ai-perception';
-import { getChallengeProfileForCiv } from '@/core/opponent-challenge';
+import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
 import { getOwnedCities } from '@/systems/city-ownership';
 import { majorCivWarOpponentIds } from '@/core/owner-kind';
 
