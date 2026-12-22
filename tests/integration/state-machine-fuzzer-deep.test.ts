@@ -17,6 +17,7 @@ import { tradeAssignment, routeControls, tradeVariant, routeVariants } from '../
 import { checkSeatPrivacy } from '../helpers/seat-privacy';
 import { corpusCases, corpusSnapshots } from '../helpers/state-corpus';
 import { foreseeableAIRefusals } from '../helpers/corpus-ai-refusals';
+import { recordReportedOrders, unfillableOrders } from '../helpers/corpus-ai-orders';
 import { saveAndReload } from '../helpers/save-and-reload';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { simTimeout } from '../helpers/sim-timeout';
@@ -131,6 +132,7 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
   // The slower campaign took 129.3 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('preserves invariants, load stability, wrap, civ identity and viewer isolation through 160 AI rounds', () => {
     const rounds: number[] = [];
+    const planOrders: string[] = [];
     for (const { round, state } of corpusSnapshots(scenario)) {
       rounds.push(round);
       const context = scenario.seed + ' round ' + round;
@@ -212,7 +214,12 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       ]).toEqual([]);
       // #1934: and the next AI round from here meets no executor refusal it could have foreseen.
       expect(foreseeableAIRefusals(state, context)).toEqual([]);
+      // #1934: and no AI goes on ordering a unit it has just been given.
+      const orders = unfillableOrders(state, context);
+      expect(orders.failures).toEqual([]);
+      planOrders.push(...orders.reported);
     }
+    recordReportedOrders(scenario.seed, planOrders);
     expect(rounds).toEqual([1, 25, 80, 160]);
     sweptCampaigns.add(scenario.seed);
   }, simTimeout(64_655));

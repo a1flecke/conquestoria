@@ -1289,15 +1289,13 @@ describe('prepared major-civilization planning', () => {
           hexDistance(tile.coord, candidate.coord) >= 7
           && findPath(candidate.coord, tile.coord, state.map, 'land') !== null))!;
       const nearTile = landTiles
-        .filter(tile =>
-          hexDistance(targetTile.coord, tile.coord) === 1
-          && findPath(tile.coord, targetTile.coord, state.map, 'land') !== null)
-        .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
+        .filter(tile => hexDistance(targetTile.coord, tile.coord) === 1)
+        .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))
+        .find(tile => findPath(tile.coord, targetTile.coord, state.map, 'land') !== null);
       const farTile = landTiles
-        .filter(tile =>
-          hexDistance(targetTile.coord, tile.coord) >= 7
-          && findPath(tile.coord, targetTile.coord, state.map, 'land') !== null)
-        .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
+        .filter(tile => hexDistance(targetTile.coord, tile.coord) >= 7)
+        .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))
+        .find(tile => findPath(tile.coord, targetTile.coord, state.map, 'land') !== null);
       const nearCity = foundCity(fixtureValue(civ).id, fixtureValue(nearTile).coord, state.map, state.idCounters);
       const farCity = foundCity(fixtureValue(civ).id, fixtureValue(farTile).coord, state.map, state.idCounters);
       state.cities[nearCity.id] = nearCity;

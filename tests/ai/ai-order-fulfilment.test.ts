@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFENSE_OVERFLOW_SOURCE_PREFIX, DOMINATION_THREAT_SOURCE_PREFIX, PLAN_AGNOSTIC_DEMAND_SOURCE_IDS,
 } from '@/ai/ai-demand-seeds';
+import { canMeetProductionDemand } from '@/ai/ai-production';
 import { createNewGame } from '@/core/game-state';
+import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
+import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import type { GameState } from '@/core/types';
 import { missingOrderBoards, ORDER_BOARDS } from '../helpers/ai-order-boards';
 import { fillStandingOrder, unfillableOrders } from '../helpers/corpus-ai-orders';
-import { fillUntilSatisfied, giveUnit } from '../helpers/ai-order-fulfilment';
+import { fillUntilSatisfied, giveUnit, unmetOrders } from '../helpers/ai-order-fulfilment';
 
 describe('filling a unit order and planning again (#1934)', () => {
   const order = (missing: number) => ({
@@ -58,6 +61,27 @@ describe('every standing unit order stops once it is filled (#1934)', () => {
 
     expect(result.asked, 'the board no longer triggers its order').toBe(true);
     expect(result.stillAsking, `still ordering after ${board.maxFills} units`).toEqual([]);
+  });
+});
+
+describe('every unit production may train for an order satisfies it (#1934)', () => {
+  // Overflow is left out because this fills one city, and spies because an operative needs more than its unit.
+  const boards = ORDER_BOARDS.filter(board =>
+    board.source !== DEFENSE_OVERFLOW_SOURCE_PREFIX && board.source !== 'espionage-procurement');
+
+  it.each(boards)('$source', board => {
+    const state = board.build();
+    const civ = state.civilizations['ai-1']!;
+    const order = unmetOrders(state, 'ai-1', board.source)[0]!;
+    const cityId = civ.cities[0] ?? 'none';
+    const position = state.cities[cityId]?.position ?? state.units[civ.units[0]!]!.position;
+    const accepted = TRAINABLE_UNITS.map(({ type }) => type)
+      .filter(type => canMeetProductionDemand(order, cityId, type, getAIStrategicRoles(type), true));
+
+    expect(accepted).not.toEqual([]);
+    expect(accepted.filter(type => fillUntilSatisfied(
+      state, 'ai-1', board.source, current => { giveUnit(current, 'ai-1', type, position); }, board.maxFills,
+    ).stillAsking.length > 0)).toEqual([]);
   });
 });
 
