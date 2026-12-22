@@ -27,8 +27,8 @@ export function makeMinorCivLeagueAuditFixture(
   owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE
     .filter(technology => technology.era === 2)
     .map(technology => technology.id);
-  state.minorCivLeagues!.nextCheckTurn = state.turn;
-  state.minorCivLeagues!.eligibleAfterTurnByMinorCiv = Object.fromEntries(
+  owned(state, 'minorCivLeagues').nextCheckTurn = state.turn;
+  owned(state, 'minorCivLeagues').eligibleAfterTurnByMinorCiv = Object.fromEntries(
     Object.keys(state.minorCivs).map(minorCivId => [minorCivId, 0]),
   );
 
@@ -37,7 +37,7 @@ export function makeMinorCivLeagueAuditFixture(
 
 export function addAuditCompact(state: GameState, firstId: string, secondId: string): GameState {
   const next = structuredClone(state);
-  next.minorCivLeagues!.leagues = {
+  owned(next, 'minorCivLeagues').leagues = {
     'minor-compact-1': {
       id: 'minor-compact-1',
       nameKey: 'amber',

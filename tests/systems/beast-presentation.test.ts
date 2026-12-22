@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getBestiaryEntriesForPlayer, recordBeastSightings } from '@/systems/beast-presentation';
@@ -39,7 +40,7 @@ describe('getBestiaryEntriesForPlayer', () => {
 
   it('reveals name/tier/unitType after sighting, per civ', () => {
     const state = stateWithLair();
-    state.beasts!.sightingsByCiv['player'] = ['giant_boar'];
+    owned(state, 'beasts').sightingsByCiv['player'] = ['giant_boar'];
     const mine = getBestiaryEntriesForPlayer(state, 'player');
     expect(fixtureValue(mine[0]).status).toBe('sighted');
     expect(fixtureValue(mine[0]).name).toBe('Giant Boar');
@@ -51,9 +52,9 @@ describe('getBestiaryEntriesForPlayer', () => {
 
   it('shows slain status with slayer to everyone', () => {
     const state = stateWithLair();
-    fixtureValue(state.beasts!.lairs['lair-giant_boar']).status = 'slain';
-    fixtureValue(state.beasts!.lairs['lair-giant_boar']).slainBy = 'ai-1';
-    fixtureValue(state.beasts!.lairs['lair-giant_boar']).slainTurn = 12;
+    fixtureValue(owned(state, 'beasts').lairs['lair-giant_boar']).status = 'slain';
+    fixtureValue(owned(state, 'beasts').lairs['lair-giant_boar']).slainBy = 'ai-1';
+    fixtureValue(owned(state, 'beasts').lairs['lair-giant_boar']).slainTurn = 12;
     const entries = getBestiaryEntriesForPlayer(state, 'player');
     expect(fixtureValue(entries[0]).status).toBe('slain');
     expect(fixtureValue(entries[0]).name).toBe('Giant Boar');
@@ -69,9 +70,9 @@ describe('getBestiaryEntriesForPlayer', () => {
 
   it('shows slain status for claimed lairs (hoard already taken)', () => {
     const state = stateWithLair();
-    fixtureValue(state.beasts!.lairs['lair-giant_boar']).status = 'claimed';
-    fixtureValue(state.beasts!.lairs['lair-giant_boar']).slainBy = 'player';
-    fixtureValue(state.beasts!.lairs['lair-giant_boar']).slainTurn = 5;
+    fixtureValue(owned(state, 'beasts').lairs['lair-giant_boar']).status = 'claimed';
+    fixtureValue(owned(state, 'beasts').lairs['lair-giant_boar']).slainBy = 'player';
+    fixtureValue(owned(state, 'beasts').lairs['lair-giant_boar']).slainTurn = 5;
     const entries = getBestiaryEntriesForPlayer(state, 'ai-1');
     expect(fixtureValue(entries[0]).status).toBe('slain');
     expect(fixtureValue(entries[0]).name).toBe('Giant Boar');

@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { ActiveCrisis, City, GameState, HexCoord, HexTile, Unit } from '@/core/types';
@@ -647,7 +648,7 @@ describe('getCrisisDispatchCandidates for hunt crises', () => {
 
   it('ignores a hunt aimed at another civ, and one with no foe yet', () => {
     const other = huntState('beast-awakening', 'beast');
-    fixtureValue(other.activeCrises!.hunt).targetCivId = 'ai-2';
+    owned(other.activeCrises, 'hunt').targetCivId = 'ai-2';
     expect(getCrisisDispatchCandidates(other, 'ai-1')).toEqual([]);
     const unspawned = huntState('beast-awakening', 'beast');
     unspawned.activeCrises!.hunt = { ...fixtureValue(unspawned.activeCrises!.hunt), stage: 'active', huntEntityId: undefined };

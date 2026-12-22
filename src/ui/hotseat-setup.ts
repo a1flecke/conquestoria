@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type {
   CustomCivDefinition,
@@ -66,7 +67,7 @@ export function showHotSeatSetup(
   });
   let playerCount = 0;
   let aiCount = 1;
-  const players: HotSeatPlayer[] = [];
+  const players: Array<Draft<HotSeatPlayer>> = [];
   const chosenCivs: string[] = [];
   let customCivilizations: CustomCivDefinition[] = [...(options?.initialCustomCivilizations ?? [])];
   let civDefinitions = getPlayableCivDefinitions({ customCivilizations });
@@ -747,9 +748,9 @@ export function showHotSeatSetup(
         superweaponsSelected = option.value;
         refreshSuperweaponsButtons();
         // review.config was already built by the time this card renders --
-        // mutate it directly so a later click on Start picks up the change,
+        // replace it so a later click on Start picks up the change,
         // rather than the value frozen at buildFinalConfig() time.
-        review.config.settingsOverrides = currentSettingsOverrides();
+        review.config = { ...review.config, settingsOverrides: currentSettingsOverrides() };
       });
       superweaponsButtons.set(option.value, button);
       superweaponsRow.appendChild(button);
@@ -787,7 +788,7 @@ export function showHotSeatSetup(
       button.addEventListener('click', () => {
         graduationSelected = value;
         refreshGraduationButtons();
-        review.config.settingsOverrides = currentSettingsOverrides();
+        review.config = { ...review.config, settingsOverrides: currentSettingsOverrides() };
       });
       graduationButtons.set(value, button);
       graduationRow.appendChild(button);
@@ -826,7 +827,7 @@ export function showHotSeatSetup(
       button.addEventListener('click', () => {
         homelandSelected = value;
         refreshHomelandButtons();
-        review.config.settingsOverrides = currentSettingsOverrides();
+        review.config = { ...review.config, settingsOverrides: currentSettingsOverrides() };
       });
       homelandButtons.set(value, button);
       homelandRow.appendChild(button);
@@ -861,7 +862,7 @@ export function showHotSeatSetup(
       button.addEventListener('click', () => {
         startStyleSelected = value;
         refreshStartStyleButtons();
-        review.config.settingsOverrides = currentSettingsOverrides();
+        review.config = { ...review.config, settingsOverrides: currentSettingsOverrides() };
       });
       startStyleButtons.set(value, button);
       startStyleRow.appendChild(button);

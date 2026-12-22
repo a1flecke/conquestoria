@@ -122,7 +122,7 @@ describe('pirate activation and pressure', () => {
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys', 'navigation', 'triremes'];
     addCity(state, 'wealthy', 'player', { q: 2, r: 2 }, ['stock_exchange', 'marketplace']);
     addCity(state, 'port', 'ai-1', { q: 8, r: 8 });
-    state.marketplace!.tradeRoutes = [{
+    owned(state, 'marketplace').tradeRoutes = [{
       id: 'route-1', fromCityId: 'wealthy', toCityId: 'port', goldPerTrip: 8, turnsPerTrip: 4,
     }];
     expect(calculatePiratePressureGain(state, 3)).toBe(6);

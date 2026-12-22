@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type {
   Building,
@@ -249,7 +250,7 @@ function normalizeEconomyState(value: unknown, state: Pick<GameState, 'turn'>): 
     return defaults;
   }
 
-  const economy: MinorCivEconomyState = {
+  const economy: Draft<MinorCivEconomyState> = {
     policy: typeof value.policy === 'string' && MINOR_CIV_POLICIES.has(value.policy as MinorCivPolicy)
       ? value.policy as MinorCivPolicy
       : defaults.policy,

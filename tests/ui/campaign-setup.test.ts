@@ -511,7 +511,7 @@ describe('campaign-setup', () => {
   });
 
   it('can re-enter solo setup with a newly saved custom civ when the owner refreshes setup state after save', async () => {
-    let latestCustomCivilizations: CustomCivDefinition[] = [];
+    let latestCustomCivilizations: readonly CustomCivDefinition[] = [];
 
     showCampaignSetup(
       document.body,

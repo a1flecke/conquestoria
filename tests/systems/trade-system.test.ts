@@ -29,7 +29,7 @@ import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { hasAITradeRole } from '@/systems/unit-strategic-roles';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
-import { ownedAutonomy, ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedAutonomy, ownedDiplomacy } from '../helpers/owned-state';
 
 // Shared fixture — used by S5 and S6a describe blocks
 function makeTile(q: number, r: number) {
@@ -55,10 +55,10 @@ function makeMinimalState(overrides: Partial<{
     }
   }
   const caravanPos = overrides.caravanPos ?? { q: 0, r: 0 };
-  const marketplace = createMarketplaceState();
-  if (overrides.tradeRoutes) {
-    marketplace.tradeRoutes = overrides.tradeRoutes;
-  }
+  const marketplace = {
+    ...createMarketplaceState(),
+    ...(overrides.tradeRoutes ? { tradeRoutes: overrides.tradeRoutes } : {}),
+  };
   // #1500 MR03: every destination now needs an explored corridor, so these fixtures give both civs
   // ordinary explored knowledge of the whole test map.
   const exploredTiles: Record<string, string> = {};
@@ -326,7 +326,7 @@ describe('trade-system', () => {
         { id: 'r1', fromCityId: cityId, toCityId: cityId, goldPerTrip: 3, turnsPerTrip: 1 },
         { id: 'r2', fromCityId: cityId, toCityId: cityId, goldPerTrip: 3, turnsPerTrip: 1 },
       ];
-      state.marketplace!.tradeRoutes = routes;
+      owned(state, 'marketplace').tradeRoutes = routes;
 
       expect(processTradeRouteIncome(routes, state)).toBe(8);
     });

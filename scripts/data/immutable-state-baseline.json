@@ -6,26 +6,11 @@
     "src/core/notification-log.ts#NotificationLogState": {
       "writable": 2
     },
-    "src/core/types.ts#ActiveCrisis": {
-      "writable": 28
-    },
-    "src/core/types.ts#ActiveEventChain": {
-      "writable": 15
-    },
     "src/core/types.ts#AirBaseRef": {
       "writable": 3
     },
     "src/core/types.ts#BarbarianCamp": {
       "writable": 6
-    },
-    "src/core/types.ts#BarbarianCampPressure": {
-      "writable": 2
-    },
-    "src/core/types.ts#BeastLair": {
-      "writable": 11
-    },
-    "src/core/types.ts#BeastsState": {
-      "writable": 9
     },
     "src/core/types.ts#City": {
       "writable": 45
@@ -33,101 +18,23 @@
     "src/core/types.ts#Civilization": {
       "writable": 63
     },
-    "src/core/types.ts#CrisisForce": {
-      "writable": 8
-    },
     "src/core/types.ts#EspionageCivState": {
       "writable": 1
-    },
-    "src/core/types.ts#EventChainChoiceRecord": {
-      "writable": 4
-    },
-    "src/core/types.ts#GameEvent": {
-      "writable": 7
     },
     "src/core/types.ts#GameMap": {
       "writable": 9
     },
     "src/core/types.ts#GameSettings": {
-      "writable": 31
+      "writable": 30
     },
     "src/core/types.ts#GameState": {
       "writable": 126
     },
-    "src/core/types.ts#HerdRoute": {
-      "writable": 4
-    },
     "src/core/types.ts#HexTile": {
       "writable": 17
     },
-    "src/core/types.ts#HotSeatConfig": {
-      "writable": 9
-    },
-    "src/core/types.ts#HotSeatPlayer": {
-      "writable": 5
-    },
-    "src/core/types.ts#MarketplaceState": {
-      "writable": 11
-    },
-    "src/core/types.ts#MinorCivChainStatus": {
-      "writable": 6
-    },
-    "src/core/types.ts#MinorCivCoalitionRecord": {
-      "writable": 8
-    },
-    "src/core/types.ts#MinorCivEconomyState": {
-      "writable": 15
-    },
-    "src/core/types.ts#MinorCivLeague": {
-      "writable": 7
-    },
-    "src/core/types.ts#MinorCivLeagueReadiness": {
-      "writable": 2
-    },
-    "src/core/types.ts#MinorCivLeagueState": {
-      "writable": 7
-    },
-    "src/core/types.ts#MinorCivRegionalCooldown": {
-      "writable": 4
-    },
-    "src/core/types.ts#MinorCivRegionalGrievance": {
-      "writable": 8
-    },
-    "src/core/types.ts#MinorCivRegionalGrievanceCause": {
-      "writable": 6
-    },
     "src/core/types.ts#MinorCivState": {
       "writable": 24
-    },
-    "src/core/types.ts#PendingHoardChoice": {
-      "writable": 2
-    },
-    "src/core/types.ts#PirateFleet": {
-      "writable": 7
-    },
-    "src/core/types.ts#PurchasedResourceEntry": {
-      "writable": 3
-    },
-    "src/core/types.ts#Quest": {
-      "writable": 2
-    },
-    "src/core/types.ts#QuestBase": {
-      "writable": 10
-    },
-    "src/core/types.ts#QuestReward": {
-      "writable": 4
-    },
-    "src/core/types.ts#QuestTarget": {
-      "writable": 10
-    },
-    "src/core/types.ts#RogueElephantHostState": {
-      "writable": 14
-    },
-    "src/core/types.ts#RogueHostTarget": {
-      "writable": 3
-    },
-    "src/core/types.ts#StampedeState": {
-      "writable": 19
     },
     "src/core/types.ts#TradeRoute": {
       "writable": 19

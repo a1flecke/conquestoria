@@ -592,8 +592,8 @@ describe('save migrations', () => {
       }
     }
     for (const resource of ['coal', 'oil', 'aluminum', 'uranium', 'rare-earth-elements', 'battery-minerals']) {
-      delete legacySave.marketplace!.prices?.[resource];
-      delete legacySave.marketplace!.priceHistory?.[resource];
+      delete owned(legacySave, 'marketplace').prices?.[resource];
+      delete owned(legacySave, 'marketplace').priceHistory?.[resource];
     }
 
     const migrated = migrateSaveToCurrent(legacySave);

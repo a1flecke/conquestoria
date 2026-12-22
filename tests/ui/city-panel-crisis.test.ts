@@ -364,7 +364,7 @@ describe('#590 MR3 — famine crisis chip', () => {
 
   it('shows auto-contain progress once the city has accrued a positive food-surplus streak', () => {
     const { container, city, state } = withFamineCrisis();
-    fixtureValue(state.activeCrises['crisis-1']).famineSurplusStreakByCity = { [city.id]: 2 };
+    owned(state.activeCrises, 'crisis-1').famineSurplusStreakByCity = { [city.id]: 2 };
     fixtureValue(state.civilizations[city.owner]).gold = 1000;
 
     const panel = createCityPanel(container, city, state, {
@@ -430,7 +430,7 @@ describe('#590 MR3 — famine crisis chip', () => {
 
   it('grain shipment underway wording once remedy is funded', () => {
     const { container, city, state } = withFamineCrisis();
-    fixtureValue(state.activeCrises['crisis-1']).remedyCompletionByCity = { [city.id]: state.turn + 2 };
+    owned(state.activeCrises, 'crisis-1').remedyCompletionByCity = { [city.id]: state.turn + 2 };
     fixtureValue(state.civilizations[city.owner]).gold = 1000;
 
     const panel = createCityPanel(container, city, state, {

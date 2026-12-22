@@ -534,8 +534,8 @@ describe('diplomacy-panel breakaway rows', () => {
     const render = (): HTMLElement => createDiplomacyPanel(container, currentState, {
       onAction: () => {},
       onMinorCivReparations: mcId => {
-        fixtureValue(fixtureValue(currentState.minorCivs[mcId]).regionalGrievanceByCiv!.player).pressure = 5;
-        fixtureValue(fixtureValue(currentState.minorCivs[mcId]).regionalGrievanceByCiv!.player).status = 'wary';
+        owned(fixtureValue(currentState.minorCivs[mcId]).regionalGrievanceByCiv, 'player').pressure = 5;
+        owned(fixtureValue(currentState.minorCivs[mcId]).regionalGrievanceByCiv, 'player').status = 'wary';
         fixtureValue(currentState.minorCivs[mcId]).economy = { ...fixtureValue(currentState.minorCivs[mcId]).economy!, posture: 'settled' };
         fixtureValue(currentState.civilizations.player).gold -= 60;
         render();
@@ -1128,7 +1128,7 @@ describe('diplomacy-panel Send Aid button (#526 MR6 Task 6.3)', () => {
 
   it('shows a distinct "already sent aid" help line instead of the pay-gold line once already aided', () => {
     const { container, state } = readyState();
-    state.activeCrises!['crisis-1']!.aidedByCivIds = ['player'];
+    owned(state.activeCrises, 'crisis-1').aidedByCivIds = ['player'];
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {}, onSendAid: () => {} });
 
     expect(panel.textContent).toContain('already sent aid');
@@ -1147,7 +1147,7 @@ describe('diplomacy-panel Send Aid button (#526 MR6 Task 6.3)', () => {
 
   it('keeps the Send Aid button visible but disabled once the actor has already aided this crisis', () => {
     const { container, state } = readyState();
-    state.activeCrises!['crisis-1']!.aidedByCivIds = ['player'];
+    owned(state.activeCrises, 'crisis-1').aidedByCivIds = ['player'];
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {}, onSendAid: () => {} });
 
     const button = panel.querySelector<HTMLButtonElement>('[data-crisis-id="crisis-1"]');

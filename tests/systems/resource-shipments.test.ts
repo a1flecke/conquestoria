@@ -302,7 +302,7 @@ describe('#1125 engineering passage feasibility', () => {
         ...site,
       };
     }
-    state.marketplace!.tradeRoutes = [];
+    owned(state, 'marketplace').tradeRoutes = [];
     const result = establishTradeRoute(state, { ...request, procurement });
     if (!result.ok) throw new Error(result.reason);
     return result.state;
@@ -1127,7 +1127,7 @@ describe('#1125 engineering passage feasibility', () => {
     const shortcut = open && authorized;
     expect(fixture.map.tiles[hexKey(passage)]!.terrain).toBe('grassland');
     const procurement = routeOf(fixture).procurement;
-    fixture.marketplace!.tradeRoutes = [];
+    owned(fixture, 'marketplace').tradeRoutes = [];
     if (docked) {
       // A returning ship begins its next assignment at the water service point.
       expect(fixture.map.tiles['1,1']!.terrain).toBe('coast');

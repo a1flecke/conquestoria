@@ -73,7 +73,7 @@ function placeIronSource(state: GameState, cityId: string): void {
 }
 
 function addPurchasedIronAccess(state: GameState, civId = 'player'): void {
-  state.marketplace!.purchasedResources = [
+  owned(state, 'marketplace').purchasedResources = [
     ...(state.marketplace!.purchasedResources ?? []),
     { civId, resource: 'iron', expiresOnTurn: state.turn + 5 },
   ];

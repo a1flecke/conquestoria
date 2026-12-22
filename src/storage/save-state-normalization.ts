@@ -245,7 +245,8 @@ function normalizeMinorCivQuestState(state: GameState): GameState {
     const definition = MINOR_CIV_DEFINITIONS.find(candidate => candidate.id === minorCiv.definitionId);
     const expectedChainId = definition ? getQuestChainForArchetype(definition.archetype).id : null;
 
-    for (const [majorCivId, quest] of Object.entries(minorCiv.activeQuests ?? {})) {
+    for (const [majorCivId, savedQuest] of Object.entries(minorCiv.activeQuests)) {
+      let quest = savedQuest;
       if (!quest || typeof quest !== 'object' || !quest.target || typeof quest.target !== 'object') {
         delete minorCiv.activeQuests[majorCivId];
         minorCiv.questCooldownUntilByCiv[majorCivId] = nextState.turn + 3;
@@ -253,7 +254,10 @@ function normalizeMinorCivQuestState(state: GameState): GameState {
       }
       if (quest.target.type === 'destroy_camp' && !quest.target.position) {
         const camp = nextState.barbarianCamps?.[quest.target.campId];
-        if (camp) quest.target.position = { ...camp.position };
+        if (camp) {
+          quest = { ...quest, target: { ...quest.target, position: { ...camp.position } } };
+          minorCiv.activeQuests[majorCivId] = quest;
+        }
       }
       const knownQuestType = QUEST_TYPES.includes(quest.type);
       const validReward = Number.isFinite(quest.reward?.relationshipBonus)

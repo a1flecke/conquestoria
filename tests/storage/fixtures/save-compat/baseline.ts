@@ -3,7 +3,7 @@ import type { GameState, HotSeatConfig } from '@/core/types';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import { reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
-import { ownedDiplomacy } from '../../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../../helpers/owned-state';
 
 /**
  * #1006 — the compact current-schema `GameState` every save-compat-matrix case
@@ -66,7 +66,7 @@ export function buildBaselineSave(seed = 'save-compat-baseline'): BaselineSave {
   ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = -80;
 
   // A trade route between the two founded cities (ai-1 is foreign to player).
-  state.marketplace!.tradeRoutes = [{
+  owned(state, 'marketplace').tradeRoutes = [{
     id: 'route-4000',
     fromCityId: playerCityId,
     toCityId: aiCityId,

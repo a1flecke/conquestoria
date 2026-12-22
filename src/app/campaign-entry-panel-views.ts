@@ -42,12 +42,12 @@ export interface CampaignSetupCallbacks {
    */
   onMapScriptChosen?: (mapScript: MapScript) => void;
   onCancel: () => void;
-  onCustomCivilizationsChanged?: (customCivilizations: CustomCivDefinition[]) => void;
+  onCustomCivilizationsChanged?: (customCivilizations: readonly CustomCivDefinition[]) => void;
   initialTitle?: string;
 }
 
 export interface CampaignSetupOptions {
-  initialCustomCivilizations?: CustomCivDefinition[];
+  initialCustomCivilizations?: readonly CustomCivDefinition[];
 }
 
 export interface HotSeatSetupCallbacks {
@@ -57,11 +57,11 @@ export interface HotSeatSetupCallbacks {
   /** The map currently selected (the default on open, then each change): a background-prepare hint, see campaign-setup (#1456). */
   onMapScriptChosen?: (mapScript: MapScript) => void;
   onCancel: () => void;
-  onCustomCivilizationsChanged?: (customCivilizations: CustomCivDefinition[]) => void;
+  onCustomCivilizationsChanged?: (customCivilizations: readonly CustomCivDefinition[]) => void;
 }
 
 export interface HotSeatSetupOptions {
-  initialCustomCivilizations?: CustomCivDefinition[];
+  initialCustomCivilizations?: readonly CustomCivDefinition[];
 }
 
 export type CampaignEntryCandidate =

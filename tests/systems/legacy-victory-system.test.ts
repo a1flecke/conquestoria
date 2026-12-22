@@ -17,7 +17,7 @@ import {
 import { computeLegacyThresholds } from '@/systems/legacy-victory-definitions';
 import { finalizeLegacyVictory } from '@/systems/victory-system';
 import { commitTreatyAgreement } from '@/systems/diplomacy-treaties';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function createBaseTwoMajorState(): GameState {
   const state = createNewGame({
@@ -115,7 +115,7 @@ describe('Legacy Victory System (#1125)', () => {
     expect(evaluateLegacyPath(state, playerId, 'economic').liveStage).toBe(1);
 
     // Stage 3: active routes with >= 60% living majors (both rivals here), high net gold, high treasury, 4 cities.
-    state.marketplace.tradeRoutes.push({
+    owned(state, 'marketplace').tradeRoutes.push({
       id: 'r3',
       fromCityId: playerCities[2]!,
       toCityId: rivalBCities[0]!,

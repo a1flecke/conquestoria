@@ -740,7 +740,7 @@ describe('independent threat pressure governor', () => {
       .toEqual(['barbarian:camp-1', 'beast:lair-giant_boar']);
 
     delete state.barbarianCamps['camp-1'];
-    fixtureValue(state.beasts.lairs['lair-giant_boar']).status = 'slain';
+    fixtureValue(owned(state, 'beasts').lairs['lair-giant_boar']).status = 'slain';
     const resolved = processIndependentThreatPressure(state, new EventBus());
 
     expect(resolved.opponentAI!.pressureByCiv['player-1']).toMatchObject({

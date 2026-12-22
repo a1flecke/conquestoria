@@ -735,7 +735,7 @@ describe('pirate economy modifiers', () => {
     second.id = 'second';
     state.cities.second = second;
     fixtureValue(state.civilizations.player).cities.push('second');
-    state.marketplace!.tradeRoutes = [{
+    owned(state, 'marketplace').tradeRoutes = [{
       id: 'route-1', fromCityId: 'second', toCityId: 'capital', goldPerTrip: 8, turnsPerTrip: 4,
     }];
     const yieldsBefore = calculateProjectedCityYields(state, 'capital');
