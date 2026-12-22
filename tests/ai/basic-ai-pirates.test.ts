@@ -162,7 +162,7 @@ describe('AI pirate response', () => {
     const sameSea = addUnit(state, 'pirate-b', 'pirate_frigate', faction.id, { q: 7, r: 0 });
     faction.shipIds = [otherSea.id, sameSea.id];
     const warship = addUnit(state, 'ai-warship', 'trireme', 'ai-1', { q: 1, r: 0 });
-    const { tiles } = fixtureValue(state.civilizations['ai-1']).visibility;
+    const { tiles } = owned(state.civilizations['ai-1'], 'visibility');
     for (const key of Object.keys(state.map.tiles)) tiles[key] = 'visible';
     revealFaction(state, { observedUnitIds: [otherSea.id, sameSea.id] });
 

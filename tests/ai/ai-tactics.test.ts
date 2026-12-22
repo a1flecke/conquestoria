@@ -2578,7 +2578,7 @@ describe('tactical move rankers preserve distance priority over alphabetical tie
 
   it('a destroyer screens the ship on its own sea, not a nearer one across land (#1934)', () => {
     let state = makeState('veteran');
-    for (const tile of Object.values(state.map.tiles)) if ([0, 5].includes(tile.coord.r)) tile.terrain = 'coast';
+    for (const tile of Object.values(owned(state, 'map').tiles)) if ([0, 5].includes(tile.coord.r)) tile.terrain = 'coast';
     const destroyer = addUnit(state, 'ai-destroyer', 'destroyer', AI, { q: 7, r: 0 });
     addUnit(state, 'other-sea-transport', 'transport', AI, { q: 3, r: 5 });
     const sameSea = addUnit(state, 'same-sea-transport', 'transport', AI, { q: 17, r: 0 });
@@ -2587,8 +2587,8 @@ describe('tactical move rankers preserve distance priority over alphabetical tie
       state = refreshLastSeenPresentationsForCiv(state, AI);
       const key = hexKey(sub.position);
       const seen = fixtureValue(state.civilizations[AI]!.visibility.lastSeen)[key]!;
-      state.civilizations[AI]!.visibility.tiles[key] = 'fog';
-      state.civilizations[AI]!.visibility.lastSeen![key] = {
+      owned(state.civilizations[AI], 'visibility').tiles[key] = 'fog';
+      owned(state.civilizations[AI], 'visibility').lastSeen![key] = {
         ...seen, observedTurn: state.turn, source: 'observed',
         units: [{ id, type: 'submarine', owner: HUMAN, healthBand: 'healthy' }],
       };

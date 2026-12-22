@@ -541,11 +541,11 @@ describe('purposeful AI administrative intel', () => {
   function straitGame(start: HexCoord) {
     const state = createNewGame(undefined, 'spy-across-the-strait', 'small');
     const aiId = 'ai-1';
-    const template = fixtureValue(Object.values(state.map.tiles)[0]);
+    const template = draftOf(fixtureValue(Object.values(state.map.tiles)[0]));
     state.map = { width: 12, height: 5, wrapsHorizontally: false, rivers: [], tiles: {} };
     for (let q = 0; q < 12; q += 1) {
       for (let r = 0; r < 5; r += 1) {
-        state.map.tiles[hexKey({ q, r })] = {
+        owned(state, 'map').tiles[hexKey({ q, r })] = {
           ...template, coord: { q, r }, terrain: r === 2 ? 'ocean' : 'plains', elevation: 'lowland',
           resource: null, improvement: 'none', owner: null, hasRiver: false, wonder: null,
         };
@@ -558,7 +558,7 @@ describe('purposeful AI administrative intel', () => {
     fixtureValue(state.civilizations.player).units = [];
     const civ = fixtureValue(state.civilizations[aiId]);
     civ.knownCivilizations = ['player'];
-    civ.visibility.tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
+    owned(civ, 'visibility').tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
     state.units = { spy: { ...createUnit('spy_scout', aiId, start, state.idCounters), id: 'spy' } };
     civ.units = ['spy'];
     state.espionage ??= {};

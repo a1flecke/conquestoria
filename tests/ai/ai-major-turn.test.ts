@@ -49,6 +49,7 @@ import * as attackExecution from '@/ai/ai-unit-attack-execution';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from '@/ai/ai-operational-routing';
 import { simTimeout } from '../helpers/sim-timeout';
 import { owned, ownedAll, ownedDiplomacy, ownedFirst, ownedOpponentAI } from '../helpers/owned-state';
+import { draftOf } from '@/core/types/immutability';
 
 const AI = 'ai-1';
 const HUMAN = 'player';
@@ -380,8 +381,8 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('retreats to a city it can walk to, not to one nearer the enemy across the water (#1934)', () => {
     let state = makeState();
-    for (const tile of Object.values(state.map.tiles)) if (tile.coord.r === 2) tile.terrain = 'ocean';
-    state.map.tiles = tagLandmassRegions(state.map);
+    for (const tile of Object.values(owned(state, 'map').tiles)) if (tile.coord.r === 2) tile.terrain = 'ocean';
+    owned(state, 'map').tiles = draftOf(tagLandmassRegions(state.map));
     const home = addCity(state, 'home-on-foot', AI, { q: 0, r: 3 });
     addCity(state, 'across-water', AI, { q: 11, r: 1 });
     addUnit(state, 'outmatched', 'swordsman', AI, { q: 7, r: 3 });
