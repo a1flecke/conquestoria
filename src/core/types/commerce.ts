@@ -1,25 +1,26 @@
 import type { ResourceType } from './resources';
 import type { HexCoord } from './hex';
+import type { Draft } from './immutability';
 
 /** A commissioned short passage with two authored water approaches. */
 export interface FreightPassage {
-  id: string;
-  ownerId: string;
-  open: boolean;
-  allowedOperatorIds: string[];
-  approaches: [HexCoord, HexCoord];
+  readonly id: string;
+  readonly ownerId: string;
+  readonly open: boolean;
+  readonly allowedOperatorIds: readonly string[];
+  readonly approaches: readonly [HexCoord, HexCoord];
 }
 
 /** Optional local freight objective. The delivery and operating milestones are independent of victory. */
 export interface FreightProject {
-  ownerId: string;
-  homeCityId: string;
-  goodId: TradeGoodId;
-  buildingId: string;
-  firstDelivery?: { round: number; quantity: number; supplierCityId: string };
-  firstFueledRound?: number;
+  readonly ownerId: string;
+  readonly homeCityId: string;
+  readonly goodId: TradeGoodId;
+  readonly buildingId: string;
+  readonly firstDelivery?: { readonly round: number; readonly quantity: number; readonly supplierCityId: string };
+  readonly firstFueledRound?: number;
   /** Actual city production credited on the first fueled round, if a build accepted it. */
-  firstFueledBuild?: { itemId: string; applied: number };
+  readonly firstFueledBuild?: { readonly itemId: string; readonly applied: number };
 }
 
 /**
@@ -37,104 +38,104 @@ export type TradeGoodId = string;
  * name a known stored-quantity good with a `material` use and a positive safe-integer quantity.
  */
 export interface MaterialCostRow {
-  goodId: TradeGoodId;
-  quantity: number;
+  readonly goodId: TradeGoodId;
+  readonly quantity: number;
 }
 
 /** Native/imported provenance split of stored stock or of a reservation. */
 export interface ReserveBalance {
-  native: number;
-  imported: number;
+  readonly native: number;
+  readonly imported: number;
 }
 
 /** The provenance split a reservation has locked. */
 export interface ReserveAllocation {
-  native: number;
-  imported: number;
+  readonly native: number;
+  readonly imported: number;
 }
 
 /** The production consumer a commitment belongs to (#1506 MR09). */
 export interface ProductionMaterialRef {
-  ownerCivId: string;
-  cityId: string;
+  readonly ownerCivId: string;
+  readonly cityId: string;
   /** Advances whenever the city's active occurrence changes, including identical adjacent units. */
-  occurrence: number;
-  itemId: string;
+  readonly occurrence: number;
+  readonly itemId: string;
 }
 
 export type ReservationReason = 'active-production' | 'migration-grant' | 'protected-reserve';
 
 export interface ReserveReservation {
-  id: string;
-  goodId: TradeGoodId;
-  ownerCivId: string;
-  amount: number;
-  reason: ReservationReason;
+  readonly id: string;
+  readonly goodId: TradeGoodId;
+  readonly ownerCivId: string;
+  readonly amount: number;
+  readonly reason: ReservationReason;
   /** Locked at reservation time: free imported first, then free native. */
-  allocation: ReserveAllocation;
+  readonly allocation: ReserveAllocation;
   /** Required for `active-production` and `migration-grant`. */
-  consumer?: ProductionMaterialRef;
+  readonly consumer?: ProductionMaterialRef;
   /**
    * The restricted transition-assistance portion of `allocation.imported` (#1506 MR09). Only the
    * historical migration may create it; it is consumed first and expires on release.
    */
-  migrationGrantImported?: number;
+  readonly migrationGrantImported?: number;
 }
 
 /** A purchased manifest that will occupy storage on arrival. It is not usable stock yet. */
 export interface IncomingClaim {
-  id: string;
-  goodId: TradeGoodId;
-  ownerCivId: string;
-  amount: number;
-  routeId?: string;
+  readonly id: string;
+  readonly goodId: TradeGoodId;
+  readonly ownerCivId: string;
+  readonly amount: number;
+  readonly routeId?: string;
 }
 
 export interface ReserveLedger {
-  balances: Readonly<Record<TradeGoodId, ReserveBalance>>;
-  reservations: readonly ReserveReservation[];
-  incoming: readonly IncomingClaim[];
+  readonly balances: Readonly<Record<TradeGoodId, ReserveBalance>>;
+  readonly reservations: readonly ReserveReservation[];
+  readonly incoming: readonly IncomingClaim[];
   /** #1506 MR09: the turn this civ last accrued native stock; prevents replaying the phase. */
-  lastAccruedTurn?: number;
+  readonly lastAccruedTurn?: number;
 }
 
 /** One active production item's snapshot of hard terms and the reservations that hold them. */
 export interface ActiveMaterialCommitment {
-  ref: ProductionMaterialRef;
-  recipe: readonly MaterialCostRow[];
+  readonly ref: ProductionMaterialRef;
+  readonly recipe: readonly MaterialCostRow[];
   /** Optional finite soft-material rows reserved alongside the hard recipe (#1507 MR10). */
-  softRows?: readonly MaterialCostRow[];
-  reservationIds: readonly string[];
+  readonly softRows?: readonly MaterialCostRow[];
+  readonly reservationIds: readonly string[];
 }
 
 /** Frozen optional soft-discount terms for the active occurrence (#1507 MR10). */
 export interface ActiveSoftMaterialTerms {
-  itemId: string;
-  occurrence: number;
+  readonly itemId: string;
+  readonly occurrence: number;
   /** Combined multiplier after the shared floor; 1 means no soft term. */
-  multiplier: number;
+  readonly multiplier: number;
   /** Stock rows actually reserved for this occurrence. */
-  rows: readonly MaterialCostRow[];
+  readonly rows: readonly MaterialCostRow[];
   /** Circular Manufacturing advantages used without stock. */
-  substitutions: readonly ResourceType[];
+  readonly substitutions: readonly ResourceType[];
 }
 
 /** Per-city occurrence identity for material commitments (#1506 MR09). */
 export interface CityProductionMaterials {
   /** Advances for every successful queue edit. */
-  queueRevision: number;
+  readonly queueRevision: number;
   /** Advances when the active occurrence changes — not on tail edits. */
-  activeOccurrence: number;
-  commitment: ActiveMaterialCommitment | null;
+  readonly activeOccurrence: number;
+  readonly commitment: ActiveMaterialCommitment | null;
   /** Frozen soft terms for the active item; absent means no frozen term (old saves included). */
-  softTerms?: ActiveSoftMaterialTerms | null;
+  readonly softTerms?: ActiveSoftMaterialTerms | null;
 }
 
 /**
  * Neutral bookkeeping for a city that has never held a material commitment. A pure literal with no
  * imports, so city creation and save migration share one starting state without a core → system edge.
  */
-export function createNeutralCityProductionMaterials(): CityProductionMaterials {
+export function createNeutralCityProductionMaterials(): Draft<CityProductionMaterials> {
   return { queueRevision: 0, activeOccurrence: 0, commitment: null, softTerms: null };
 }
 
@@ -154,20 +155,20 @@ export function createNeutralCityProductionMaterials(): CityProductionMaterials 
  */
 export interface CommerceResourceExportGrant {
   /** The civilization that may export the resource. */
-  grantorCivId: string;
+  readonly grantorCivId: string;
   /** The civilization allowed to receive it. */
-  granteeCivId: string;
-  resource: ResourceType;
+  readonly granteeCivId: string;
+  readonly resource: ResourceType;
 }
 
 export interface CommerceRouteAllowance {
   /** The single route this allowance covers. A different route id is never covered. */
-  routeId: string;
+  readonly routeId: string;
   /** The route owner the allowance was recorded for (hot-seat safe). */
-  civId: string;
-  grantedOnTurn: number;
+  readonly civId: string;
+  readonly grantedOnTurn: number;
   /** The allowance stops granting commerce once `state.turn >= expiresOnTurn`. */
-  expiresOnTurn: number;
+  readonly expiresOnTurn: number;
 }
 
 /**
@@ -176,42 +177,42 @@ export interface CommerceRouteAllowance {
  * partners offers nothing; the protected reserve is counted before exportable surplus is derived.
  */
 export interface CommerceResourcePolicy {
-  civId: string;
-  goodId: TradeGoodId;
+  readonly civId: string;
+  readonly goodId: TradeGoodId;
   /** Native units withheld from export after active domestic commitments. */
-  protectedReserve: number;
+  readonly protectedReserve: number;
   /** Civilizations explicitly allowed to receive this good from `civId`. */
-  partnerCivIds: readonly string[];
+  readonly partnerCivIds: readonly string[];
   /** Optional per-unit tariff, itemized separately from the seller's unit price. */
-  tariffPerUnit?: number;
+  readonly tariffPerUnit?: number;
   /** Required when `tariffPerUnit` is positive. */
-  tariffRecipientCivId?: string;
+  readonly tariffRecipientCivId?: string;
   /** Continuing-access luxury service slots the seller will promise this round. */
-  serviceAllotments?: number;
+  readonly serviceAllotments?: number;
 }
 
 /** One delivered luxury-service coverage window. */
 export interface LuxuryCoverage {
-  goodId: TradeGoodId;
+  readonly goodId: TradeGoodId;
   /** The last turn this coverage is active (inclusive). */
-  expiresOnTurn: number;
+  readonly expiresOnTurn: number;
   /** Suppliers whose deliveries currently extend this good's coverage. */
-  supplierCivIds: readonly string[];
+  readonly supplierCivIds: readonly string[];
 }
 
 /** Per-civ delivered luxury coverage. Native access is not stored here. */
 export interface LuxuryServiceState {
-  coverageByGood: Readonly<Record<TradeGoodId, LuxuryCoverage>>;
+  readonly coverageByGood: Readonly<Record<TradeGoodId, LuxuryCoverage>>;
 }
 
-export type FuelYieldDelta = Partial<Record<'food' | 'production' | 'gold' | 'science', number>>;
+export type FuelYieldDelta = Readonly<Partial<Record<'food' | 'production' | 'gold' | 'science', number>>>;
 
 /** #1512 MR15: optional industrial fuel demand and graceful fallback output. */
 export interface FuelDemand {
-  goodId: TradeGoodId;
-  unitsPerRound: number;
-  poweredYields?: FuelYieldDelta;
-  fallbackYields: FuelYieldDelta;
+  readonly goodId: TradeGoodId;
+  readonly unitsPerRound: number;
+  readonly poweredYields?: FuelYieldDelta;
+  readonly fallbackYields: FuelYieldDelta;
 }
 
 export type MarketPriceBand = 'abundant' | 'normal' | 'tight' | 'capped';
@@ -222,103 +223,103 @@ export type MarketPriceBand = 'abundant' | 'normal' | 'tight' | 'capped';
  * supply or a private buyer term.
  */
 export interface CommerceMarketOffer {
-  offerId: string;
-  supplierCivId: string;
-  goodId: TradeGoodId;
-  turn: number;
-  band: MarketPriceBand;
+  readonly offerId: string;
+  readonly supplierCivId: string;
+  readonly goodId: TradeGoodId;
+  readonly turn: number;
+  readonly band: MarketPriceBand;
   /** Seller's unit price before the itemized tariff. */
-  unitPrice: number;
-  available: number;
-  tariffPerUnit: number;
-  tariffRecipientCivId?: string;
-  eligibleBuyerCivIds: readonly string[];
+  readonly unitPrice: number;
+  readonly available: number;
+  readonly tariffPerUnit: number;
+  readonly tariffRecipientCivId?: string;
+  readonly eligibleBuyerCivIds: readonly string[];
 }
 
 export interface MarketProcurementPolicy {
   /** Inclusive maximum total unit cost (seller price + tariff). */
-  maxUnitPrice: number;
+  readonly maxUnitPrice: number;
   /** Gold that must remain after the purchase. */
-  treasuryFloor: number;
+  readonly treasuryFloor: number;
   /** Shared per-round purchase allowance for every route of this civilization. */
-  roundBudget?: number;
+  readonly roundBudget?: number;
   /** Amount already spent this round; reset by the once-per-round offer snapshot. */
-  spentThisTurn?: number;
+  readonly spentThisTurn?: number;
 }
 
 /** One standing buyer target on a route. Several orders share the route's cargo capacity. */
 export interface ResourceProcurementOrder {
-  goodId: TradeGoodId;
+  readonly goodId: TradeGoodId;
   /** Desired stored + incoming quantity; cargo already bought counts toward it. */
-  targetQuantity: number;
+  readonly targetQuantity: number;
   /** Inclusive maximum total unit cost for this good (seller price + tariff). */
-  maxUnitPrice: number;
+  readonly maxUnitPrice: number;
 }
 
 export interface ResourceProcurementTerms {
-  orders: readonly ResourceProcurementOrder[];
+  readonly orders: readonly ResourceProcurementOrder[];
   /** Optional conservative detour allowance for this route's legs. */
-  detourRounds?: number;
+  readonly detourRounds?: number;
 }
 
 /** One paid claim in a route's manifest. The claim is incoming stock, never usable yet. */
 export interface ResourceManifestItem {
-  claimId: string;
-  goodId: TradeGoodId;
-  quantity: number;
-  unitPrice: number;
-  paid: number;
-  sellerCivId: string;
+  readonly claimId: string;
+  readonly goodId: TradeGoodId;
+  readonly quantity: number;
+  readonly unitPrice: number;
+  readonly paid: number;
+  readonly sellerCivId: string;
   /** Present for a luxury service bundle; activates coverage on home delivery. */
-  serviceTurns?: number;
+  readonly serviceTurns?: number;
 }
 
 export interface FreightVoyagePort {
-  cityId: string;
-  ownerCivId: string;
-  regionKey?: string;
+  readonly cityId: string;
+  readonly ownerCivId: string;
+  readonly regionKey?: string;
 }
 
 /** One authorized entry and its required exit. A completed crossing is retained until settlement. */
 export interface FreightVoyageCrossing {
-  passageId: string;
-  passageOwnerCivId: string;
-  passageHex: string;
-  exitHex: string;
-  crossed: boolean;
+  readonly passageId: string;
+  readonly passageOwnerCivId: string;
+  readonly passageHex: string;
+  readonly exitHex: string;
+  readonly crossed: boolean;
 }
 
 export interface FreightVoyageInTransit {
-  supplier: FreightVoyagePort;
-  home: FreightVoyagePort;
-  crossing?: FreightVoyageCrossing;
+  readonly supplier: FreightVoyagePort;
+  readonly home: FreightVoyagePort;
+  readonly crossing?: FreightVoyageCrossing;
 }
 
 /** Historical evidence for one manifest issuance that reached its intended home. */
 export interface FreightVoyageReceipt {
-  routeId: string;
-  carrierUnitId: string;
-  buyerCivId: string;
-  operatorCivId: string;
-  supplier: FreightVoyagePort;
-  home: FreightVoyagePort;
-  passageId: string;
-  passageOwnerCivId: string;
-  purchaseTurn: number;
-  completedRound: number;
-  stock: readonly { goodId: TradeGoodId; quantity: number }[];
+  readonly routeId: string;
+  readonly carrierUnitId: string;
+  readonly buyerCivId: string;
+  readonly operatorCivId: string;
+  readonly supplier: FreightVoyagePort;
+  readonly home: FreightVoyagePort;
+  readonly passageId: string;
+  readonly passageOwnerCivId: string;
+  readonly purchaseTurn: number;
+  readonly completedRound: number;
+  readonly stock: readonly { readonly goodId: TradeGoodId; readonly quantity: number }[];
 }
 
 /** A route's persisted, owned cargo. It is created at supplier loading and cleared at home delivery. */
 export interface ResourceManifest {
-  ownerCivId: string;
-  routeId: string;
-  carrierUnitId: string;
-  destinationCityId: string;
-  purchaseTurn: number;
-  items: readonly ResourceManifestItem[];
+  readonly ownerCivId: string;
+  readonly routeId: string;
+  readonly carrierUnitId: string;
+  readonly destinationCityId: string;
+  readonly purchaseTurn: number;
+  readonly items: readonly ResourceManifestItem[];
   /** Optional provenance from loading a freight hull with stock. Older cargo settles without it. */
-  freightVoyage?: FreightVoyageInTransit;
+  readonly freightVoyage?: FreightVoyageInTransit;
 }
 
 /**
@@ -326,18 +327,18 @@ export interface ResourceManifest {
  * rounds so a scarce unit rotates between eligible buyers instead of starving the higher id.
  */
 export interface CommerceMarketState {
-  turn: number;
-  offers: readonly CommerceMarketOffer[];
-  serviceCursorByOffer: Readonly<Record<string, number>>;
-  servedByOffer?: Readonly<Record<string, readonly string[]>>;
-  procurementByCiv?: Readonly<Record<string, MarketProcurementPolicy>>;
+  readonly turn: number;
+  readonly offers: readonly CommerceMarketOffer[];
+  readonly serviceCursorByOffer: Readonly<Record<string, number>>;
+  readonly servedByOffer?: Readonly<Record<string, readonly string[]>>;
+  readonly procurementByCiv?: Readonly<Record<string, MarketProcurementPolicy>>;
 }
 
 export interface CommercePermissionsState {
-  resourceExportGrants: CommerceResourceExportGrant[];
-  routeAllowances: CommerceRouteAllowance[];
+  readonly resourceExportGrants: readonly CommerceResourceExportGrant[];
+  readonly routeAllowances: readonly CommerceRouteAllowance[];
   /** #1508 MR11: good-keyed seller policies. Absent on older saves. */
-  resourcePolicies?: CommerceResourcePolicy[];
+  readonly resourcePolicies?: readonly CommerceResourcePolicy[];
 }
 
 /**

@@ -403,17 +403,21 @@ describe('#1125 engineering passage feasibility', () => {
       seller.knownCivilizations = [...(seller.knownCivilizations ?? []), freightPartner];
       ownedDiplomacy(seller).treaties.push({ type: 'trade_agreement', civA: SELLER, civB: freightPartner, turnsRemaining: -1 });
       const permissions = state.commercePermissions!;
-      permissions.resourcePolicies = permissions.resourcePolicies!.map(policy => ({
-        ...policy, partnerCivIds: [...policy.partnerCivIds, freightPartner],
-      }));
+      state.commercePermissions = {
+        ...permissions,
+        resourcePolicies: permissions.resourcePolicies!.map(policy => ({
+          ...policy, partnerCivIds: [...policy.partnerCivIds, freightPartner],
+        })),
+      };
     }
     state.civilizations[northernOperator]!.cities.push(northernHomeId);
     tiles[hexKey(northernPort.position)]!.owner = northernOperator;
     if (claimant) {
-      const channel = tiles[hexKey(authoredPassage.site)]!.freightPassage!;
-      channel.ownerId = BUYER;
-      channel.allowedOperatorIds = claimant === 'shared' ? [freightPartner] : [];
-      tiles[hexKey(authoredPassage.site)]!.owner = BUYER;
+      const site = tiles[hexKey(authoredPassage.site)]!;
+      site.freightPassage = {
+        ...site.freightPassage!, ownerId: BUYER, allowedOperatorIds: claimant === 'shared' ? [freightPartner] : [],
+      };
+      site.owner = BUYER;
     }
     for (const civ of Object.values(state.civilizations)) {
       civ.visibility = { tiles: Object.fromEntries(Object.keys(tiles).map(key => [key, 'visible'])) };
@@ -632,8 +636,8 @@ describe('#1125 engineering passage feasibility', () => {
     buyer.techState.completed.push('harbor-tech', 'banking', 'foraging');
     scenario.cities[BUYER_CITY]!.buildings = ['factory'];
     scenario.cities[northernHomeId]!.buildings = ['bank'];
-    const channel = scenario.map.tiles[hexKey(authoredPassage.site)]!.freightPassage!;
-    channel.ownerId = BUYER;
+    const site = scenario.map.tiles[hexKey(authoredPassage.site)]!;
+    site.freightPassage = { ...site.freightPassage!, ownerId: BUYER };
 
     const waypoint = { q: 0, r: 7 };
     const outpost = { q: 0, r: 9 };
@@ -683,7 +687,7 @@ describe('#1125 engineering passage feasibility', () => {
         ...start.map,
         tiles: {
           ...start.map.tiles,
-          [passageKey]: { ...start.map.tiles[passageKey]!, freightPassage: { ...channel, open: true } },
+          [passageKey]: { ...start.map.tiles[passageKey]!, freightPassage: { ...site.freightPassage, open: true } },
         },
       },
     };
@@ -989,7 +993,7 @@ describe('#1125 engineering passage feasibility', () => {
     expect(evaluate(ready)).toMatchObject({ usefulReach: true, currentFunction: true });
 
     const passageTile = ready.map.tiles[hexKey(authoredPassage.site)]!;
-    passageTile.freightPassage!.allowedOperatorIds = [];
+    passageTile.freightPassage = { ...passageTile.freightPassage!, allowedOperatorIds: [] };
     expect(evaluate(ready)).toMatchObject({ usefulReach: true, currentFunction: false });
   });
 
@@ -1047,9 +1051,10 @@ describe('#1125 engineering passage feasibility', () => {
   it('settles older manifests after reload without reconstructing voyage history', () => {
     const loaded = sail(sail(startReceiptVoyage()));
     const routeId = loaded.marketplace!.tradeRoutes[0]!.id;
-    const manifest = routeOf(loaded, routeId).manifest!;
-    expect(manifest.items).toHaveLength(1);
-    delete manifest.freightVoyage;
+    const route = routeOf(loaded, routeId);
+    expect(route.manifest!.items).toHaveLength(1);
+    const { freightVoyage: _voyage, ...olderManifest } = route.manifest!;
+    route.manifest = olderManifest;
     const delivered = sail(sail(reload(loaded)));
     expect(routeOf(delivered, routeId).manifest).toBeUndefined();
     expect(getReserveBalance(delivered.materialReservesByCiv![BUYER]!, IRON).imported).toBe(5);
