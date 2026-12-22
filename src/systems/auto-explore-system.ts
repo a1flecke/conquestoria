@@ -6,7 +6,7 @@ import { isThreatenedByVisibleHostiles } from '@/systems/movement-safety';
 import { buildUnitOccupancy, getStackRelationship, type UnitOccupancyIndex } from '@/systems/unit-occupancy';
 import { getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
 import { getBlockingMapEntityKeys } from '@/systems/unit-movement-legality';
-import { getMovementRange } from '@/systems/unit-movement-queries';
+import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { executeUnitMove, type ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 import { getDeniedTerritoryOwners, isTileDeniedBy } from '@/systems/territorial-access';
 import { getObservedUnitForViewer } from '@/systems/viewer-intel';
@@ -248,8 +248,8 @@ export function chooseAutoExploreMove(state: GameState, unitId: string, leash?: 
     })),
   } : state.map;
   const occupancy = buildUnitOccupancy(scoutingState.units);
-  const completedTechs = viewer.techState.completed;
-  const best = getMovementRange(unit, movementMap, occupancy.unitIdsByHex, occupancy.ownersByUnitId, undefined, { completedTechs }, blockingKeys, deniedOwners, state.turn)
+  // The range that knows zones of control: they stop the walk itself, so a tile beyond one was chosen and never reached.
+  const best = getMovementRangeDetails({ ...scoutingState, map: movementMap }, unitId).reachable
     // A blocking entity's own tile (e.g. an undefended foreign city) stays in the reachable
     // set for consistency with the rest of the movement system (see getBlockingMapEntityAt),
     // but auto-explore must never nominate it as an ordinary move destination -- entering it
