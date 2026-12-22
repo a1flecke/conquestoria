@@ -121,6 +121,8 @@ export interface AppCompositionDeps {
   /** #2056 B4: starts loading a campaign's map art (the renderer's `warmCampaignAssets`). */
   readonly warmMapAssets: (state: GameState) => Promise<void>;
   readonly inputDevices: MapInputDevices;
+  /** #2056 B4: the platform's one-time startup (offline service worker, desktop menu); the first step of `init()`. */
+  readonly initializePlatform: () => Promise<void>;
   /** #2056 B4: the DOM panels the controllers open (the UI adapter's `panelViews`). */
   readonly panelViews: PanelViews;
   readonly getNotifier: () => Notifier;
@@ -652,6 +654,8 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     renderLoop,
     warmMapAssets,
     inputDevices,
+    panelViews,
+    initializePlatform: deps.initializePlatform,
     audio,
     bus,
     canvas,

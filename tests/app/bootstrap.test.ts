@@ -118,6 +118,7 @@ function makeCompositionDeps(overrides: Partial<AppCompositionDeps> = {}): AppCo
     art: spriteArt,
     warmMapAssets: vi.fn(() => Promise.resolve()),
     inputDevices: mapInputDevices,
+    initializePlatform: () => Promise.resolve(),
     panelViews,
     playtestExportButton: createPlaytestExportButton,
     getNotifier: () => notifier as Notifier,

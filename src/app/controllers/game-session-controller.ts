@@ -16,17 +16,16 @@ import { requireIndex } from '@/systems/record-entry';
  * that `let`, matching Phase 10b's decision to defer the rest of the
  * composition-root move).
  *
- * Everything this file calls that is a pure `@/systems/*`, `@/core/*`,
- * `@/renderer/*`, `@/input/*`, `@/storage/*`, or `@/ui/*` helper is imported
- * directly, matching the precedent set by every prior controller in this
- * arc. Only concrete platform services, sibling controllers, and the
- * main.ts-local functions this phase does NOT move are threaded through as
- * deps.
+ * Pure `@/systems/*` and `@/core/*` helpers are imported directly. Every
+ * adapter (UI, platform, renderer, input, storage, audio) arrives as a dep
+ * behind a port (#2056 B4), as do sibling controllers and the main.ts-local
+ * functions this phase does NOT move.
  */
 import type { EventBus } from '@/core/event-bus';
 import type { AdvisorSystem } from '@/app/advisor-system';
 import type { GameAudio, GameSession, InputCallbacks, MapInputDevices, MapRenderer, Notifier, SaveFileExportOutcome, SaveRepository, SelectionStore } from '@/app/ports';
-import type { VictoryProgressSection } from '@/app/panel-views-port';
+import type { PanelViews, VictoryProgressSection } from '@/app/panel-views-port';
+import type { GameShellOutliner } from '@/app/game-shell-panel-views';
 import type { PanelHost } from '@/app/panel-host';
 import type { PanelRouter } from '@/app/panel-router';
 import type { UserSettingsStore } from '@/app/user-settings-store';
@@ -38,16 +37,9 @@ import type { CampaignEntryController } from '@/app/controllers/campaign-entry-c
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import type { City, GameState, HexCoord } from '@/core/types';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
-import { createGameShell, type GameShellOutliner } from '@/ui/game-shell';
-import { createNotificationCenter } from '@/ui/notification-center';
-import { createIconLegendOverlay } from '@/ui/icon-legend';
-import { showPauseMenu } from '@/ui/pause-menu-panel';
-import { createKeyboardCursorStatus } from '@/ui/keyboard-cursor-status';
 import { hexToPixel } from '@/systems/hex-utils';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { installGlobalShortcuts } from '@/app/global-shortcuts';
-import { registerConquestoriaServiceWorker } from '@/platform/service-worker';
-import { initializeDesktopMenu } from '@/platform/desktop-menu';
 import { resolveOpponentChallenge, setPendingOpponentChallenge, resolveChallengeForCiv, setPendingChallengeForCiv } from '@/core/opponent-challenge';
 import { resolveSuperweaponsFlag } from '@/systems/superweapons-flag';
 
@@ -108,6 +100,9 @@ export interface GameSessionControllerDeps {
   readonly warmMapAssets: (state: GameState) => Promise<void>;
   /** #2056 B4: touch, mouse and keyboard on the map, from `main.ts`. */
   readonly inputDevices: MapInputDevices;
+  readonly panelViews: Pick<PanelViews, 'shell'>;
+  /** #2056 B4: the platform's one-time startup (offline service worker, desktop menu), from `main.ts`. Never rejects. */
+  readonly initializePlatform: () => Promise<void>;
   readonly audio: GameSessionAudio;
   readonly bus: EventBus;
   readonly canvas: HTMLCanvasElement;
@@ -154,6 +149,7 @@ export interface GameSessionControllerDeps {
 }
 
 export function createGameSessionController(deps: GameSessionControllerDeps): GameSessionController {
+  const views = deps.panelViews.shell;
   let inputInitialized = false;
   let projectScenarioProgress: GameSessionController['getVictoryProgressSection'] | undefined;
   let desktopOutliner: GameShellOutliner | undefined;
@@ -165,7 +161,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
   }
 
   function createUI(): void {
-    createGameShell(deps.uiLayer, {
+    views.gameShell(deps.uiLayer, {
       onOpenCouncil: () => deps.router.open('council'),
       onOpenTech: () => deps.router.open('tech'),
       onOpenCity: () => deps.router.open('city-overview'),
@@ -190,7 +186,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         const viewerTechs = new Set<string>(
           deps.session.getState().civilizations[deps.session.getState().currentPlayer]?.techState.completed ?? []
         );
-        const overlay = createIconLegendOverlay(viewerTechs);
+        const overlay = views.iconLegend(viewerTechs);
         deps.uiLayer.appendChild(overlay);
         legendButton?.setAttribute('aria-expanded', 'true');
       },
@@ -217,7 +213,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
       },
       onMapInsetsChange: (bottom, right) => deps.hud.setMapViewportInsets(bottom, right),
       onOpenMenu: () => {
-        showPauseMenu(deps.uiLayer, {
+        views.pauseMenu(deps.uiLayer, {
           saveStorage: deps.saves,
           turn: deps.session.getState().turn,
           civName: requireIndex(deps.session.getState().civilizations, deps.session.getState().currentPlayer).name,
@@ -447,7 +443,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         canHandle: () => !deps.host.isInteractionBlocked(),
       });
       // #1459: keyboard access to the map. Enter reuses the pointer's tap path.
-      const cursorStatus = createKeyboardCursorStatus(deps.uiLayer);
+      const cursorStatus = views.keyboardCursorStatus(deps.uiLayer);
       const mapCursor = deps.inputDevices.installKeyboardMapCursor({
         target: deps.documentRef,
         getState: () => deps.session.getState(),
@@ -495,15 +491,14 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
   }
 
   async function init(): Promise<void> {
-    await registerConquestoriaServiceWorker();
-    await initializeDesktopMenu();
+    await deps.initializePlatform();
 
     window.addEventListener('resize', () => deps.renderLoop.resizeCanvas());
 
     createUI();
-    // #notifications is created by createGameShell() inside createUI(), so notifier
+    // #notifications is created by the game shell inside createUI(), so notifier
     // can only be constructed here, not eagerly at module scope (#787 phase 4).
-    const notifier = createNotificationCenter({
+    const notifier = views.notificationCenter({
       layer: deps.getElementById('notifications') as HTMLElement,
       getState: () => deps.session.getState(),
       recordBookkeeping: deps.recordNotificationBookkeeping,

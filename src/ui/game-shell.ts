@@ -1,16 +1,7 @@
-import type { HexCoord } from '@/core/types/hex';
-import { createDesktopOutliner, type DesktopOutliner } from '@/ui/desktop-outliner';
-import { createPrimaryActionBar, type PrimaryActionBarCallbacks } from '@/ui/primary-action-bar';
+import type { GameShellCallbacks } from '@/app/game-shell-panel-views';
+import { createDesktopOutliner } from '@/ui/desktop-outliner';
+import { createPrimaryActionBar } from '@/ui/primary-action-bar';
 import './game-shell.css';
-
-export type GameShellOutliner = Pick<DesktopOutliner, 'render' | 'isOpen' | 'close' | 'toggle'>;
-
-export interface GameShellCallbacks extends PrimaryActionBarCallbacks {
-  onMapInsetsChange?: (bottom: number, right: number) => void;
-  onSelectOutlinerCity?: (cityId: string, position: HexCoord) => void;
-  onSelectOutlinerUnit?: (unitId: string, position: HexCoord) => void;
-  onOutlinerReady?: (outliner: GameShellOutliner) => void;
-}
 
 let stopLayoutTracking: (() => void) | undefined;
 

@@ -8,6 +8,8 @@ import { createPlaytestExportButton } from '@/ui/playtest-export-button';
 import { registerMinorCivNotificationListeners } from '@/ui/minor-civ-notification-listeners';
 import { warmCampaignAssets } from '@/renderer/campaign-asset-warmup';
 import { getSaveFileAdapter } from '@/platform/save-file-adapter';
+import { registerConquestoriaServiceWorker } from '@/platform/service-worker';
+import { initializeDesktopMenu } from '@/platform/desktop-menu';
 import { AudioSystem } from '@/audio/audio-system';
 import { createSelectionStore } from '@/app/selection-store';
 import { createUserSettingsStore } from '@/app/user-settings-store';
@@ -98,6 +100,10 @@ const composition: AppComposition = createAppComposition({
   art: spriteArt,
   warmMapAssets: warmCampaignAssets,
   inputDevices: mapInputDevices,
+  initializePlatform: async () => {
+    await registerConquestoriaServiceWorker();
+    await initializeDesktopMenu();
+  },
   panelViews,
   getNotifier: () => notifierBox.current!,
   setNotifier: n => { notifierBox.current = n; },

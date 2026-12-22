@@ -22,6 +22,7 @@ import {
 import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 import { mapInputDevices } from '@/input/map-input-devices';
+import { panelViews } from '@/ui/panel-views';
 
 vi.mock('@/storage/save-manager', async () => {
   const actual = await vi.importActual<typeof saveManager>('@/storage/save-manager');
@@ -99,6 +100,8 @@ function baseDeps(state: GameState, overrides: Partial<GameSessionControllerDeps
     renderLoop: fakeRenderer(),
     warmMapAssets: vi.fn(() => Promise.resolve()),
     inputDevices: mapInputDevices,
+    panelViews,
+    initializePlatform: () => Promise.resolve(),
     audio: fakeAudio(),
     bus: new EventBus(),
     canvas: document.createElement('canvas'),
@@ -163,7 +166,12 @@ describe('GameSessionController', () => {
       const toggleButton = document.getElementById('btn-icon-legend') as HTMLButtonElement | null;
       expect(toggleButton).not.toBeNull();
       toggleButton!.click();
-      expect(document.getElementById('icon-legend')).not.toBeNull();
+      const legend = document.getElementById('icon-legend');
+      expect(legend).not.toBeNull();
+      expect(toggleButton!.getAttribute('aria-expanded')).toBe('true');
+      toggleButton!.click();
+      expect(legend!.style.display).toBe('none');
+      expect(toggleButton!.getAttribute('aria-expanded')).toBe('false');
     });
   });
 
@@ -452,6 +460,22 @@ describe('GameSessionController', () => {
       const publishedNotifier = fixtureValue(vi.mocked(deps.setNotifier).mock.calls[0])[0];
       expect(typeof publishedNotifier.toast).toBe('function');
       expect(deps.campaignEntry.showStartSavePanel).toHaveBeenCalledTimes(1);
+    });
+
+    it('#2056 B4: waits for the platform startup before it builds the UI', async () => {
+      let platformReady = (): void => {};
+      const initializePlatform = vi.fn(() => new Promise<void>(resolve => { platformReady = resolve; }));
+      const deps = baseDeps(makeFixture(), { initializePlatform });
+      const init = createGameSessionController(deps).init();
+
+      await Promise.resolve();
+      expect(initializePlatform).toHaveBeenCalledTimes(1);
+      expect(document.getElementById('game-shell')).toBeNull();
+
+      platformReady();
+      await init;
+      expect(document.getElementById('game-shell')).not.toBeNull();
+      expect(deps.setNotifier).toHaveBeenCalledTimes(1);
     });
 
     it('#2056 B4: a dev harness entry replaces the start/save panel and supplies its victory section', async () => {
