@@ -31,7 +31,7 @@ import { resolveCivDefinition } from '@/systems/civ-registry';
 import { appeaseFaction, getCityAppeaseCost } from '@/systems/faction-commands';
 import { setFederalismStance, FEDERALISM_LOCK_TURNS } from '@/systems/faction-federalism';
 import { createEspionageCivState, createSpyFromUnit } from '@/systems/espionage-system';
-import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
+import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-war';
@@ -55,6 +55,7 @@ import type { ResourceType } from '@/core/types';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { assertBilateralWar } from '../helpers/save-state-invariants';
 import { buildKnownPathMap, findLandFrontier } from '@/ai/ai-path-knowledge';
+import { actWhenCornered } from '@/ai/ai-cornered-unit';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { withReportTurn } from '../helpers/domination-intel';
 import { owned, ownedAll, ownedDiplomacy, ownedFirst, ownedOpponentAI } from '../helpers/owned-state';
@@ -3811,6 +3812,54 @@ describe('#1064 idle-unit auto-explore', () => {
     const visibleAfter = Object.values(fixtureValue(civAfter).visibility.tiles).filter(v => v === 'visible').length;
     expect(visibleAfter, 'exploring should reveal at least one new tile').toBeGreaterThan(visibleBefore);
     expect(warriorAfter?.position).not.toEqual(before.position);
+  });
+});
+
+describe('a unit with no plan, no safe tile to explore and an enemy beside it (#1934)', () => {
+  // corpus-rome: a cannon at full health stood beside one barbarian warrior for 28 rounds.
+  function cornered(foe: Parameters<typeof createUnit>[0], foeCount: number) {
+    const state = createNewGame(undefined, 'cornered-cannon', 'small');
+    const civ = fixtureValue(state.civilizations['ai-1']);
+    const home = fixtureValue(state.units[civ.units.find(id => state.units[id]?.type === 'settler')!]).position;
+    for (const id of Object.keys(state.units)) delete state.units[id];
+    state.barbarianCamps = {};
+    for (const coord of mapHexesInRange(state.map, home, 9)) {
+      Object.assign(fixtureValue(state.map.tiles[hexKey(coord)]), { terrain: 'plains', elevation: 'lowland', owner: null, regionKey: 'home', wonder: null });
+      civ.visibility.tiles[hexKey(coord)] = 'visible';
+    }
+    const city = foundCity('ai-1', home, state.map, state.idCounters);
+    state.cities[city.id] = city;
+    civ.cities = [city.id];
+    const guard = { ...createUnit('warrior', 'ai-1', home, state.idCounters), id: 'guard' };
+    const at = mapHexesInRange(state.map, home, 6).find(coord => mapDistance(state.map, coord, home) === 6)!;
+    const cannon = { ...createUnit('cannon', 'ai-1', at, state.idCounters), id: 'cannon' };
+    state.units = { guard, cannon };
+    civ.units = ['guard', 'cannon'];
+    const beside = mapNeighbors(state.map, at)
+      .sort((left, right) => mapDistance(state.map, right, home) - mapDistance(state.map, left, home));
+    for (let index = 0; index < foeCount; index++) {
+      const id = `foe-${index}`;
+      state.units[id] = { ...createUnit(foe, 'barbarian', beside[index]!, state.idCounters), id };
+    }
+    // The civ remembers the ground it no longer sees.
+    return { state: refreshLastSeenPresentationsForCiv(state, 'ai-1'), home };
+  }
+
+  it('attacks when the odds are good', () => {
+    const { state } = cornered('warrior', 1);
+    const after = actWhenCornered(state, 'ai-1', 'cannon', new EventBus());
+    expect(after.units['foe-0']?.health ?? 0).toBeLessThan(100);
+    expect(after.units['cannon']?.automation).toBeUndefined();
+  });
+
+  it('heads home when they are not', () => {
+    const { state, home } = cornered('tank', 2);
+    const after = processAITurn(state, 'ai-1', new EventBus());
+    expect(after.units['foe-0']?.health).toBe(100);
+    const cannon = fixtureValue(after.units['cannon']);
+    expect(cannon.automation?.mode).toBe('journey');
+    const goal = cannon.automation?.mode === 'journey' ? cannon.automation.destination : cannon.position;
+    expect(mapDistance(state.map, goal, home)).toBeLessThan(mapDistance(state.map, cannon.position, home));
   });
 });
 
