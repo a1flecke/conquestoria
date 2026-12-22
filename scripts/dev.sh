@@ -50,6 +50,7 @@ tasks (output is saved to .verification/logs/<task>.log; the last 60 lines are p
   ai-long-status    yarn test:ai-long:status
   web-smoke         yarn test:web-smoke
   web-smoke-cross-engine  yarn test:web-smoke:cross-engine (Chromium + WebKit + Firefox audio compatibility)
+  macos-app         yarn tauri:verify:mac-app (builds the macOS app only if its packaging inputs changed since a build on this Mac, then deletes the output)
   docs-lifecycle    node scripts/docs-lifecycle.mjs check
   verify-impact     yarn verify:impact (read-only: lists the evidence the current change requires)
   yarn-parity       node scripts/check-yarn-version-parity.mjs (read-only Yarn version guard)
@@ -80,7 +81,7 @@ deny() {
 
 is_task() {
   case "$1" in
-    build|typecheck|check|test|test-all|test-regular|hooks|install|setup-hooks|verify-pr|verify-pr-status|verify-status|verify-status-json|verify-metrics|verify-metrics-json|durable|durable-status|ai-playability|ai-playability-status|ai-long|ai-long-status|web-smoke|web-smoke-cross-engine|docs-lifecycle|verify-impact|yarn-parity|known-gap-owners|known-gap-owners-refresh|maintainability-check|maintainability-report|maintainability-baseline|file-size-check|file-size-refresh|strict-index|immutable-state|immutable-state-refresh|knip|knip-refresh|architecture|architecture-prune|src-rules|lint-src) return 0 ;;
+    build|typecheck|check|test|test-all|test-regular|hooks|install|setup-hooks|verify-pr|verify-pr-status|verify-status|verify-status-json|verify-metrics|verify-metrics-json|durable|durable-status|ai-playability|ai-playability-status|ai-long|ai-long-status|web-smoke|web-smoke-cross-engine|macos-app|docs-lifecycle|verify-impact|yarn-parity|known-gap-owners|known-gap-owners-refresh|maintainability-check|maintainability-report|maintainability-baseline|file-size-check|file-size-refresh|strict-index|immutable-state|immutable-state-refresh|knip|knip-refresh|architecture|architecture-prune|src-rules|lint-src) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -150,6 +151,7 @@ execute() {
     ai-long-status) bash "$MISE" yarn test:ai-long:status ;;
     web-smoke) bash "$MISE" yarn test:web-smoke ;;
     web-smoke-cross-engine) bash "$MISE" yarn test:web-smoke:cross-engine ;;
+    macos-app) bash "$MISE" yarn tauri:verify:mac-app ;;
     docs-lifecycle) bash "$MISE" node scripts/docs-lifecycle.mjs check ;;
     verify-impact) bash "$MISE" yarn verify:impact ;;
     yarn-parity) bash "$MISE" node scripts/check-yarn-version-parity.mjs ;;

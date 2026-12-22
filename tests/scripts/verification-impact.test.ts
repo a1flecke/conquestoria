@@ -110,6 +110,7 @@ describe('#1232 verification impact map', () => {
       'performance-paths': 'M:src/core/turn-manager.ts',
       'wonder-content': 'M:src/systems/wonder-definitions.ts',
       'dual-release': 'M:src/platform/browser-save-file-adapter.ts',
+      'macos-app-package': 'M:src-tauri/tauri.conf.json',
       'audio-sfx': 'M:public/audio/sfx/example.ogg',
       'docs-lifecycle': 'M:docs/superpowers/plans/README.md',
       hooks: 'M:tests/hooks/run.sh',
@@ -374,7 +375,7 @@ describe('#2126 CI-only jobs', () => {
 
   it('every CI-only job runs on CI, is required by merge-gate, and is absent from the local push gate', () => {
     expect(entries().map(entry => entry.id)).toEqual(
-      ['intensive-simulations', 'web-smoke', 'security-analysis', 'pirate-audio-reproducibility', 'tauri-macos-build'],
+      ['intensive-simulations', 'web-smoke', 'security-analysis', 'pirate-audio-reproducibility'],
     );
     expect(ciOnlyProblems(entries(), realInputs())).toEqual([]);
   });
@@ -382,7 +383,6 @@ describe('#2126 CI-only jobs', () => {
   it('merge-gate rejects a failure of every CI-only job', () => {
     const workflow = readRepo('.github/workflows/deploy.yml');
     const needs = Object.fromEntries(mergeGateNeeds(workflow).map(job => [job, { result: 'success' } as Record<string, unknown>]));
-    needs['desktop-change-check'] = { result: 'success', outputs: { desktop_changed: 'true' } };
     for (const job of entries().flatMap(entry => entry.jobs)) {
       const result = spawnSync(process.execPath, [resolve(ROOT, 'scripts/verify-merge-gate.mjs')], {
         cwd: ROOT,
@@ -391,7 +391,6 @@ describe('#2126 CI-only jobs', () => {
           ...process.env,
           GATE_NEEDS_JSON: JSON.stringify({ ...needs, [job]: { result: 'failure' } }),
           GATE_EVENT_NAME: 'pull_request',
-          GATE_DESKTOP_CHANGED: 'true',
         },
       });
       expect(result.status, `${job}: ${result.stdout}`).toBe(1);
