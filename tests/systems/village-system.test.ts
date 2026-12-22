@@ -9,6 +9,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { buildUnitOccupancy } from '@/systems/unit-occupancy';
 import { TECH_TREE, getTechById } from '@/systems/tech-system';
 import type { GameState } from '@/core/types';
+import { owned } from '../helpers/owned-state';
 
 /**
  * Hexes holding map units from more than one owner — the exact condition
@@ -266,8 +267,8 @@ describe('visitVillage', () => {
 
   it('science outcome teaches partial progress instead of completing a fresh starter tech', () => {
     const state = makeGameState();
-    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
-    fixtureValue(state.civilizations.player).techState.researchProgress = 0;
+    owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
+    owned(fixtureValue(state.civilizations.player), 'techState').researchProgress = 0;
     state.tribalVillages = {
       'v1': { id: 'v1', position: { q: 5, r: 5 } },
     };
@@ -292,10 +293,10 @@ describe('visitVillage', () => {
     const otherStarterTechs = TECH_TREE
       .filter(tech => tech.prerequisites.length === 0 && tech.id !== 'fire')
       .map(tech => tech.id);
-    fixtureValue(state.civilizations.player).techState.completed = otherStarterTechs;
-    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
-    fixtureValue(state.civilizations.player).techState.researchQueue = ['writing'];
-    fixtureValue(state.civilizations.player).techState.researchProgress = 3;
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = otherStarterTechs;
+    owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
+    owned(fixtureValue(state.civilizations.player), 'techState').researchQueue = ['writing'];
+    owned(fixtureValue(state.civilizations.player), 'techState').researchProgress = 3;
     state.tribalVillages = {
       'v1': { id: 'v1', position: { q: 5, r: 5 } },
     };

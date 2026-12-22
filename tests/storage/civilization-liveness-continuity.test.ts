@@ -32,7 +32,7 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { expectViewerSafety, expectHotSeatDifferential } from '../helpers/viewer-safety';
 import { loadUnitOntoTransport, unloadUnitFromTransport } from '@/systems/transport-system';
 import { simTimeout } from '../helpers/sim-timeout';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function reloadCampaign(state: GameState): GameState {
   const parsed = parseSaveFile(serializeSaveFile(state));
@@ -176,7 +176,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
   it.each(['vassal', 'overlord'] as const)('B: %s elimination clears obligations before reload and further rounds', role => {
     let state = makeSovereigntyFixture();
     state.currentPlayer = 'player-4';
-    fixtureValue(state.civilizations[defender]).techState.completed = TECH_TREE.filter(t => t.era <= 2).map(t => t.id);
+    owned(fixtureValue(state.civilizations[defender]), 'techState').completed = TECH_TREE.filter(t => t.era <= 2).map(t => t.id);
     ownedDiplomacy(fixtureValue(state.civilizations[defender])).vassalage.peakCities = 3;
     const bus = new EventBus();
     state = checked(declareMajorWar(state, actor, 'player-4'), 'B declaration');

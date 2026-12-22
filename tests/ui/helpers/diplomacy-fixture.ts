@@ -1,8 +1,7 @@
 import { fixtureValue } from '../../helpers/fixture-value';
 import type { GameState } from '@/core/types';
 import { makeBreakawayFixture } from '../../systems/helpers/breakaway-fixture';
-import { ownedDiplomacy } from '../../helpers/owned-state';
-import { owned } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 class MockElement {
   children: MockElement[] = [];

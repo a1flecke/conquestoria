@@ -31,9 +31,7 @@ import {
   setNationalIntent,
   signTreatyForTest,
 } from '../helpers/viewer-knowledge-fixtures';
-import { ownedOpponentAI } from '../helpers/owned-state';
-import { ownedPirates } from '../helpers/owned-state';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
 
 function makePlan(
   actorId: string,
@@ -505,7 +503,7 @@ describe('strategic warning transition derivation', () => {
         improvementTurnsLeft: 0,
         owner: 'player',
       };
-      fixtureValue(state.civilizations.player).techState.completed.push('bronze-working');
+      owned(fixtureValue(state.civilizations.player), 'techState').completed.push('bronze-working');
     }
     after.units.raider = {
       id: 'raider',
@@ -552,7 +550,7 @@ describe('strategic warning transition derivation', () => {
         improvementTurnsLeft: 0,
         owner: 'player',
       };
-      fixtureValue(state.civilizations.player).techState.completed.push('bronze-working');
+      owned(fixtureValue(state.civilizations.player), 'techState').completed.push('bronze-working');
     }
     after.units.cargo = {
       id: 'cargo',

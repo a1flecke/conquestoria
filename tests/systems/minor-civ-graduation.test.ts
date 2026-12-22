@@ -21,7 +21,7 @@ import { createSimulationRng } from '@/systems/simulation-rng';
 import { resolveWorldAge } from '@/systems/tech-definitions';
 import { normalizeLoadedStateForTest } from '@/storage/save-manager';
 import { advancePlayerCivToEra, fixturePeacefulIsolated } from './helpers/minor-civ-scenario-fixtures';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const BUILDING_IDS = ['barracks', 'marketplace', 'library', 'granary', 'walls', 'temple', 'workshop', 'harbor'];
 
@@ -54,7 +54,7 @@ function eligibleFixture(challenge: OpponentChallenge = 'standard', options: Fix
   state.turn = 400;
   if (options.era !== undefined) {
     advancePlayerCivToEra(state, options.era);
-    state.civilizations['ai-1']!.techState.completed = [...fixtureValue(state.civilizations.player).techState.completed];
+    owned(state.civilizations['ai-1'], 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed];
   }
   addLivingMajors(state, options.extraMajors ?? 0);
   const tuning = MINOR_CIV_GRADUATION_TUNING[challenge];

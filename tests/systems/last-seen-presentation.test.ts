@@ -20,6 +20,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { updateVisibility } from '@/systems/fog-of-war';
 import { getOwnedUnits } from '@/systems/unit-ownership';
 import type { GameState } from '@/core/types';
+import { owned } from '../helpers/owned-state';
 
 describe('last-seen-presentation', () => {
   it('recognizes only structurally valid observed snapshots as trusted AI intel', () => {
@@ -73,7 +74,7 @@ describe('last-seen-presentation', () => {
     const tile = fixtureValue(state.map.tiles['0,0']);
     tile.owner = 'player';
     tile.hasRoad = true;
-    fixtureValue(state.civilizations['player']).techState.completed.push('railway-expansion');
+    owned(fixtureValue(state.civilizations['player']), 'techState').completed.push('railway-expansion');
 
     const snapshot = createLastSeenTilePresentation(state, 'player', tile);
 

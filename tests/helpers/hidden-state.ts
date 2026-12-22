@@ -2,6 +2,7 @@ import { fixtureValue } from './fixture-value';
 import type { GameState, TerrainType } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';
+import { owned } from './owned-state';
 
 interface PerturbationStats {
   unexploredTilesMutated: number;
@@ -91,7 +92,7 @@ export function perturbHiddenStateForViewer(
     for (const [otherId, otherCiv] of Object.entries(perturbed.civilizations)) {
       if (otherId === viewerId || otherCiv.isEliminated) continue;
       otherCiv.gold += 4321;
-      otherCiv.techState.researchProgress += 25;
+      owned(otherCiv, 'techState').researchProgress += 25;
       stats.hiddenCivsMutated += 1;
     }
   }

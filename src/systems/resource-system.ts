@@ -66,7 +66,7 @@ export function calculateCityYields(
   city: City,
   map: GameMap,
   bonusEffect?: CivBonusEffect,
-  completedTechs: string[] = [],
+  completedTechs: readonly string[] = [],
   techYieldContext: CityTechYieldContext = {},
   currentTurn?: number,
 ): ResourceYield {

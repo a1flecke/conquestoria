@@ -5,6 +5,7 @@ import { createNewGame } from '@/core/game-state';
 import type { City } from '@/core/types';
 import { createNetworkPanel } from '@/ui/network-panel';
 import { getNetworkPanelModel } from '@/app/view-models/network-panel-model';
+import { owned } from '../helpers/owned-state';
 
 function city(): City {
   return {
@@ -20,7 +21,7 @@ describe('network panel', () => {
     const state = createNewGame('rome', 'network-panel-dom', 'small');
     state.cities = { 'city-player': city() };
     fixtureValue(state.civilizations.player).cities = ['city-player'];
-    fixtureValue(state.civilizations.player).techState.completed = ['quantum-computing'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
     const assigned: string[] = [];
     const panel = createNetworkPanel(getNetworkPanelModel(state, 'player'), {
       onAssign: request => assigned.push(request.definitionId), onCancel: () => {}, onSurge: () => {},

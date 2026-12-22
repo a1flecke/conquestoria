@@ -184,7 +184,7 @@ const NO_YIELD: ResourceYield = { food: 0, production: 0, gold: 0, science: 0 };
 
 export function getKnownTileResourceForWorkerAction(
   tile: HexTile,
-  completedTechs: string[],
+  completedTechs: readonly string[],
 ): ResourceType | null {
   if (!tile.resource) return null;
   const definition = RESOURCE_DEFINITIONS.find(resource => resource.id === tile.resource);
@@ -193,7 +193,7 @@ export function getKnownTileResourceForWorkerAction(
 
 function getWorkerActionKnownResource(
   tile: HexTile,
-  completedTechs: string[],
+  completedTechs: readonly string[],
   options: WorkerActionEligibilityOptions,
 ): ResourceType | null {
   if ('knownResource' in options) return options.knownResource ?? null;
@@ -203,7 +203,7 @@ function getWorkerActionKnownResource(
 function hasMatchingKnownResource(
   tile: HexTile,
   type: BuildableImprovementType,
-  completedTechs: string[],
+  completedTechs: readonly string[],
   options: WorkerActionEligibilityOptions,
 ): boolean {
   const resourceSet = RESOURCE_GATED_IMPROVEMENTS.get(type);
@@ -215,7 +215,7 @@ function hasMatchingKnownResource(
 export function canBuildImprovement(
   tile: HexTile,
   type: BuildableImprovementType,
-  completedTechs: string[] = [],
+  completedTechs: readonly string[] = [],
   ownerId?: string,
   options: WorkerActionEligibilityOptions = {},
 ): boolean {
@@ -267,7 +267,7 @@ export type ImprovementWorkerActionType = BuildableImprovementType | 'drain_swam
 
 export function getAvailableWorkerActions(
   tile: HexTile | undefined,
-  completedTechs: string[] = [],
+  completedTechs: readonly string[] = [],
   ownerId?: string,
   options: WorkerActionEligibilityOptions = {},
 ): ImprovementWorkerActionType[] {
@@ -284,7 +284,7 @@ export function getAvailableWorkerActions(
 export function getWorkerActionBlockerReason(
   tile: HexTile | undefined,
   action: ImprovementWorkerActionType,
-  completedTechs: string[] = [],
+  completedTechs: readonly string[] = [],
   ownerId?: string,
   options: WorkerActionEligibilityOptions = {},
 ): WorkerActionBlockerReason {
@@ -362,7 +362,7 @@ export function getWorkerActionLabel(action: ImprovementWorkerActionType): strin
 
 export function getWorkerBlockerHints(
   tile: HexTile | undefined,
-  completedTechs: string[] = [],
+  completedTechs: readonly string[] = [],
   ownerId?: string,
   options: WorkerActionEligibilityOptions = {},
 ): string[] {

@@ -7,7 +7,7 @@ import {
   beginAutonomySurge,
   requestAutonomyPosture,
 } from '@/systems/autonomy-postures';
-import { ownedAutonomy } from '../helpers/owned-state';
+import { owned, ownedAutonomy } from '../helpers/owned-state';
 
 describe('autonomy postures', () => {
   it('defers a posture change until the owner round boundary', () => {
@@ -35,7 +35,7 @@ describe('autonomy postures', () => {
 
   it('allows one Integrated Surge, applies a two-round recovery, then a four-round cooldown', () => {
     const state = createNewGame('rome', 'autonomy-surge', 'small');
-    fixtureValue(state.civilizations.player).techState.completed = ['quantum-computing'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
     ownedAutonomy(state, 'player').plans.fabrication = {
       id: 'fabrication', ownerCivId: 'player', definitionId: 'fabrication-sprint',
       source: { kind: 'city', cityId: 'city-1' }, target: { kind: 'city', cityId: 'city-1' },
@@ -54,7 +54,7 @@ describe('autonomy postures', () => {
 
   it('shortens Surge recovery by one round after Machine Ethics without changing its allowance', () => {
     const state = createNewGame('rome', 'autonomy-machine-ethics', 'small');
-    fixtureValue(state.civilizations.player).techState.completed = ['quantum-computing', 'machine-ethics'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing', 'machine-ethics'];
     ownedAutonomy(state, 'player').plans.fabrication = {
       id: 'fabrication', ownerCivId: 'player', definitionId: 'fabrication-sprint',
       source: { kind: 'city', cityId: 'city-1' }, target: { kind: 'city', cityId: 'city-1' },

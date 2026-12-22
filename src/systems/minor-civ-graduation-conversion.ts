@@ -151,8 +151,7 @@ export function graduateMinorCiv(state: GameState, minorCivId: string): MinorCiv
     .filter(([otherId, other]) => !other.isEliminated && hasDiscoveredMinorCiv(state, otherId, minorCivId))
     .map(([otherId]) => otherId);
 
-  const techState = createTechState();
-  techState.completed = getMinorCivCompletedTechBand(state, minorCivId);
+  const techState = { ...createTechState(), completed: getMinorCivCompletedTechBand(state, minorCivId) };
   const civilization: Civilization = {
     id: civId,
     name: definition.name,

@@ -24,6 +24,7 @@ import {
 import { subscribeRecordingViews } from '../../helpers/session-subscribers';
 import { baseDeps, clearRequiredChoices, fakeRenderer, idCounters, makeFixture } from '../../helpers/turn-flow-harness';
 import { panelViews } from '@/ui/panel-views';
+import { owned } from '../../helpers/owned-state';
 
 vi.mock('@/storage/save-manager', async () => {
   const actual = await vi.importActual<typeof saveManager>('@/storage/save-manager');
@@ -1104,7 +1105,7 @@ describe('createTurnFlowController', () => {
   describe('showRequiredChoicesIfNeeded callbacks (#787 phase 3 -- single-owner commit)', () => {
     it('lets the player return to the map while still requiring the unresolved choice on End Turn', async () => {
       const state = makeFixture();
-      state.civilizations['player']!.techState.currentResearch = null;
+      owned(state.civilizations['player'], 'techState').currentResearch = null;
       const uiLayer = document.createElement('div');
       const host = createPanelHost(uiLayer);
       const deps = baseDeps(state, {
@@ -1133,7 +1134,7 @@ describe('createTurnFlowController', () => {
     it('blocks End Turn for missing research until the player queues a real choice', async () => {
       const state = makeFixture();
       const initialTurn = state.turn;
-      state.civilizations['player']!.techState.currentResearch = null;
+      owned(state.civilizations['player'], 'techState').currentResearch = null;
       const testUiLayer = document.createElement('div');
       const deps = baseDeps(state, {
         uiLayer: testUiLayer,
@@ -1341,7 +1342,7 @@ describe('createTurnFlowController', () => {
 
     it('waits while a required choice (research) is on screen, so the two never fight for the screen', () => {
       const state = makeFixture();
-      fixtureValue(state.civilizations.player).techState.currentResearch = null;
+      owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = null;
       const deps = baseDeps(state);
       expect(createTurnFlowController(deps).showRequiredChoicesIfNeeded()).toBe(true);
       expect(deps.maybeShowHomelandChoice).not.toHaveBeenCalled();

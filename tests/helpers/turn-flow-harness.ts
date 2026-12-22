@@ -13,6 +13,7 @@ import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import { panelViews } from '@/ui/panel-views';
 import type { TurnFlowControllerDeps, TurnFlowRenderer, TurnFlowAudio } from '@/app/controllers/turn-flow-controller';
 import { createModuleBackedSaveRepository } from './module-backed-save-repository';
+import { owned } from './owned-state';
 
 /**
  * Shared fixtures for the turn-flow controller tests: a small solo game with its required choices cleared (so
@@ -27,7 +28,7 @@ import { createModuleBackedSaveRepository } from './module-backed-save-repositor
  */
 export function clearRequiredChoices(state: GameState, civId: string): void {
   const civ = fixtureValue(state.civilizations[civId]);
-  civ.techState.currentResearch = getAvailableTechs(civ.techState)[0]?.id ?? null;
+  owned(civ, 'techState').currentResearch = getAvailableTechs(civ.techState)[0]?.id ?? null;
   for (const city of Object.values(state.cities)) {
     if (city.owner === civId && city.productionQueue.length === 0) {
       city.productionQueue = ['warrior'];

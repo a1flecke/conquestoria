@@ -4,6 +4,7 @@ import { hexKey } from '@/systems/hex-utils';
 import * as supplySources from '@/systems/supply-sources';
 import * as supplyNaval from '@/systems/supply-naval';
 import { getSupplyOverlayPresentationForViewer } from '@/systems/supply-overlay-presentation';
+import { owned } from '../helpers/owned-state';
 
 function makeOverlayState(): GameState {
   const owner = 'rome';
@@ -97,7 +98,7 @@ describe('getSupplyOverlayPresentationForViewer', () => {
 
   it('a tile made full coverage only by the road extension (#544 MR1.1) is presented as full through the real overlay pipeline, not just at the lower-level resolver', () => {
     const state = makeOverlayState();
-    state.civilizations.rome!.techState.completed = ['military-logistics'];
+    owned(state.civilizations.rome, 'techState').completed = ['military-logistics'];
     // City at (5,5), radius 3 -- (5,9) is distance 4, outside base radius,
     // reachable only via the road-tier (+1) extension.
     state.map.tiles[hexKey({ q: 5, r: 9 })]!.hasRoad = true;

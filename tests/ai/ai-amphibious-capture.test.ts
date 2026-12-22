@@ -30,8 +30,7 @@ import { normalizeLoadedState } from '@/storage/save-manager';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { assertAirBaseIntegrity, assertBilateralWar, assertCargoReciprocity } from '../helpers/save-state-invariants';
-import { ownedOpponentAI } from '../helpers/owned-state';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
 
 /**
  * #1434 -- an AI force that has to cross water must finish the job. Every scenario drives
@@ -418,7 +417,7 @@ describe('an operation across water is staffed through the real planning path (#
     for (const key of isle) state.map.tiles[key]!.regionKey = 'isle';
     state.map.tiles['5,0']!.resource = 'cattle';
     // #1866: an expedition is sent only to a resource it could claim, which takes the resource's tech.
-    fixtureValue(state.civilizations[AI]).techState.completed.push('domestication');
+    owned(fixtureValue(state.civilizations[AI]), 'techState').completed.push('domestication');
     const city = foundCity(AI, { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
     fixtureValue(state.civilizations[AI]).cities = [city.id];
@@ -456,7 +455,7 @@ describe('#1866 major-war crossing readiness', () => {
     const state = makeState({});
     const civ = state.civilizations[AI]!;
     civ.civType = 'mongolia';
-    civ.techState.completed = TECH_TREE.filter(tech => tech.era <= 7).map(tech => tech.id);
+    owned(civ, 'techState').completed = TECH_TREE.filter(tech => tech.era <= 7).map(tech => tech.id);
     civ.knownCivilizations = [HUMAN];
     ownedDiplomacy(civ).relationships[HUMAN] = -50;
     const home = addCity(state, 'ai-home', AI, { q: 0, r: 0 });
@@ -523,7 +522,7 @@ describe('#1866 major-war crossing readiness', () => {
   it('requests one ocean scout when it has neither a suitable hull nor one in production', () => {
     const { state } = unchartedCrossing();
     const civ = state.civilizations[AI]!;
-    civ.techState.completed = ['frigate-construction'];
+    owned(civ, 'techState').completed = ['frigate-construction'];
     civ.knownCivilizations = [];
     civ.gold = 500;
     const city = state.cities[civ.cities[0]!]!;
@@ -642,7 +641,7 @@ describe('#1875 an unstaffed crisis response does not take over an invasion', ()
     }
     const civ = state.civilizations[AI]!;
     civ.civType = 'mongolia';
-    civ.techState.completed = TECH_TREE.filter(tech => tech.era <= 7).map(tech => tech.id);
+    owned(civ, 'techState').completed = TECH_TREE.filter(tech => tech.era <= 7).map(tech => tech.id);
     civ.knownCivilizations = [HUMAN];
     state.settings = { ...state.settings, aiPressure: 'full' };
     addCity(state, 'ai-home', AI, { q: 0, r: 0 });

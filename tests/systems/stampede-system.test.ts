@@ -18,6 +18,7 @@ import {
 } from '@/systems/stampede-system';
 import { hasActiveHerdingInsight } from '@/systems/world-actor-queries';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { owned } from '../helpers/owned-state';
 
 describe('Stampede state', () => {
   it('reports a single target-scoped lifecycle transition from the mutation boundary', () => {
@@ -349,7 +350,7 @@ describe('Stampede recurrence', () => {
       const techs = getEraAdvancementTechs(era);
       return techs.slice(0, Math.ceil(techs.length * 0.6)).map(tech => tech.id);
     });
-    fixtureValue(state.civilizations.player).techState.completed = completed;
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = completed;
 
     expect(processStampedeScheduling(state).stampedes?.player).toBeUndefined();
   });

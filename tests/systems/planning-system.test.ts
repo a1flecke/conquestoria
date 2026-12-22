@@ -22,6 +22,7 @@ import {
   reorderCityProduction,
   setIdleProduction,
 } from '@/systems/planning-system';
+import { owned } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -255,7 +256,7 @@ describe('planning-system city queues', () => {
     const state = createNewGame(undefined, 'idle-settler-era-seed', 'small');
     const playerId = state.currentPlayer;
     state.era = 4;
-    fixtureValue(state.civilizations[playerId]).techState.completed = TECH_TREE
+    owned(fixtureValue(state.civilizations[playerId]), 'techState').completed = TECH_TREE
       .filter(tech => tech.era <= 4 && tech.countsForEraAdvancement !== false)
       .map(tech => tech.id);
     const settlerId = fixtureValue(state.civilizations[playerId]).units.find(unitId => state.units[unitId]?.type === 'settler');

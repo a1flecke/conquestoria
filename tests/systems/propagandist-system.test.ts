@@ -9,7 +9,7 @@ import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
 import { hexKey } from '@/systems/hex-utils';
 import { hexNeighbors } from '@/systems/deterministic-hex-plane';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function city(id: string, owner: string, q: number): City {
   return {
@@ -59,14 +59,14 @@ describe('Propagandist actions', () => {
   it('Digital Democracy makes Rally remove an additional five pressure without strengthening Undermine', () => {
     const state = stateWithCities();
     fixtureValue(state.cities.own).spyUnrestBonus = 20;
-    fixtureValue(state.civilizations.player).techState.completed = ['digital-democracy'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['digital-democracy'];
 
     const rally = usePropagandistAction(state, 'propagandist', 'rally', 'own');
 
     expect(rally).toMatchObject({ ok: true });
     expect(fixtureValue(rally.state.cities.own).spyUnrestBonus).toBe(5);
     const fresh = stateWithCities();
-    fixtureValue(fresh.civilizations.player).techState.completed = ['digital-democracy'];
+    owned(fixtureValue(fresh.civilizations.player), 'techState').completed = ['digital-democracy'];
     expect(fixtureValue(usePropagandistAction(fresh, 'propagandist', 'undermine', 'enemy').state.cities.enemy).spyUnrestBonus).toBe(10);
   });
 
@@ -86,7 +86,7 @@ describe('Propagandist actions', () => {
 
   it('Contemplative Technology reduces incoming Undermine pressure without blocking a legal action', () => {
     const state = stateWithCities();
-    fixtureValue(state.civilizations['ai-1']).techState.completed = ['contemplative-technology'];
+    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = ['contemplative-technology'];
 
     const result = usePropagandistAction(state, 'propagandist', 'undermine', 'enemy');
 

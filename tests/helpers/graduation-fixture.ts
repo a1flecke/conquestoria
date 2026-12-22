@@ -4,7 +4,7 @@ import { getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system
 import { planMinorCivGraduations } from '@/systems/minor-civ-graduation';
 import { MINOR_CIV_GRADUATION_TUNING } from '@/systems/minor-civ-graduation-rules';
 import { advancePlayerCivToEra, fixturePeacefulIsolated } from '../systems/helpers/minor-civ-scenario-fixtures';
-import { ownedDiplomacy } from './owned-state';
+import { owned, ownedDiplomacy } from './owned-state';
 
 /**
  * City-state graduation (#497) test fixture: a ripe, peaceful city-state on a cadence turn, and a search for a campaign
@@ -21,7 +21,7 @@ export function ripeGraduationState(gameId: string): { state: GameState; minorCi
   state.opponentChallenge = 'standard';
   state.turn = GRADUATION_TURN;
   advancePlayerCivToEra(state, TUNING.minWorldAge);
-  for (const civ of Object.values(state.civilizations)) civ.techState.completed = [...fixtureValue(state.civilizations.player).techState.completed];
+  for (const civ of Object.values(state.civilizations)) owned(civ, 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed];
   const minorCiv = state.minorCivs[minorCivId]!;
   minorCiv.foundedTurn = state.turn - TUNING.minAgeTurns;
   ownedDiplomacy(minorCiv).atWarWith = [];

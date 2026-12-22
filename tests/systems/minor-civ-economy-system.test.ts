@@ -27,7 +27,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { advancePlayerCivToEra as setPlayerCivEra, fixtureCoastal } from './helpers/minor-civ-scenario-fixtures';
 import { simTimeout } from '../helpers/sim-timeout';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('minor-civ economy normalization', () => {
   it('does not change city queue, production progress, units, or regional grievance', () => {
@@ -62,7 +62,7 @@ describe('minor-civ economy helpers', () => {
     const state = createNewGame(undefined, 'minor-economy-tech-band', 'small');
     const minorCiv = Object.values(state.minorCivs)[0];
     state.era = 2;
-    fixtureValue(state.civilizations.player).techState.completed = getEraAdvancementTechs(2)
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = getEraAdvancementTechs(2)
       .slice(0, Math.ceil(getEraAdvancementTechs(2).length * 0.5))
       .map(tech => tech.id);
     const city = state.cities[fixtureValue(minorCiv).cityId];

@@ -42,7 +42,7 @@ vi.mock('@/ui/establish-route-panel', () => ({
 }));
 import { openEstablishRoutePanel } from '@/ui/establish-route-panel';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 function makeFixture(seed = 'diplomacy-actions-controller'): { state: GameState; aiCivId: string; mcId: string } {
   const state = createNewGame(undefined, seed, 'small');
@@ -55,7 +55,7 @@ function makeFixture(seed = 'diplomacy-actions-controller'): { state: GameState;
 
 /** #1221: the executor enforces the same unlock gate the panel does, so an alliance test must have earned it. */
 function grantAllianceUnlock(state: GameState): void {
-  fixtureValue(state.civilizations.player).techState.completed.push(...ALLIANCE_TECHS);
+  owned(fixtureValue(state.civilizations.player), 'techState').completed.push(...ALLIANCE_TECHS);
 }
 
 function makeDeps(state: GameState, overrides: Partial<DiplomacyActionsControllerDeps> = {}) {
@@ -367,7 +367,7 @@ describe('DiplomacyActionsController', () => {
   describe('handleSponsorFestival', () => {
     it('deducts gold, completes the quest transition, refreshes, and confirms', () => {
       const { state, mcId } = makeFixture('sponsor-festival-ok');
-      fixtureValue(state.civilizations.player).techState.completed.push('pottery');
+      owned(fixtureValue(state.civilizations.player), 'techState').completed.push('pottery');
       grantTestResourceAccess(state, 'player', ['wine']);
       fixtureValue(state.civilizations.player).gold = 99999;
       fixtureValue(state.minorCivs[mcId]).activeQuests.player = {
@@ -430,7 +430,7 @@ describe('DiplomacyActionsController', () => {
       const targetCityId = 'crisis-city';
       placeCity(state, targetCityId, aiCivId, { q: 3, r: 3 });
       fixtureValue(state.civilizations.player).gold = overrides.actorGold ?? 99999;
-      fixtureValue(state.civilizations.player).techState.completed = overrides.actorTechs ?? ['medicine'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = overrides.actorTechs ?? ['medicine'];
       state.activeCrises = {
         'crisis-1': {
           id: 'crisis-1',

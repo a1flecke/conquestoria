@@ -10,6 +10,7 @@ import { buildProductionCostContext, getProductionCostForCivItem } from '@/syste
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { getQueueMoveConsequence, getQueueRemoveConsequence, removeCityProductionItem, reorderCityProduction } from '@/systems/planning-system';
 import { getRushBuyQuote } from '@/systems/economy-system';
+import { owned } from '../helpers/owned-state';
 
 const CIV = 'ai-1';
 const CITY = 'city-a';
@@ -150,7 +151,7 @@ describe('getProductionDecision (production-decision arc)', () => {
 
   it('previews the stored progress the one-turn cap forfeits, and 3D Printing gold, exactly as the turn applies it', () => {
     const state = setup('pd-forfeit');
-    state.civilizations[CIV]!.techState.completed.push('3d-printing');
+    owned(state.civilizations[CIV], 'techState').completed.push('3d-printing');
     city(state).productionQueue = ['warrior', 'workshop'];
     const cost = getProductionDecision(state, CIV, CITY, { productionPerTurn: 20 })!.cost;
     city(state).productionProgress = cost + 30; // already paid for, plus 30 stored

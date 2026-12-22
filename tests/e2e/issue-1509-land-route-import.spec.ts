@@ -4,7 +4,7 @@ import { createScenarioState, findVisibleOwnedCity, installAutosave } from './he
 import { openPrimaryPanel, requestEndTurn, revealPrimaryTask } from './helpers/primary-action-bar';
 import { hexKey } from '@/systems/hex-utils';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #1509 MR12 — a live land-route import.
@@ -51,10 +51,10 @@ function buildFixture() {
   const servicePosition = { q: sellerPosition.q, r: sellerPosition.r - 1 };
   state.map.tiles[hexKey(servicePosition)] = { ...sellerTile, coord: servicePosition, owner: null } as never;
 
-  player.techState.completed = [...new Set([...player.techState.completed, 'bronze-working'])];
-  player.techState.currentResearch = 'natural-philosophy';
-  player.techState.researchProgress = 0;
-  seller.techState.completed = [...new Set([...seller.techState.completed, 'bronze-working'])];
+  owned(player, 'techState').completed = [...new Set([...player.techState.completed, 'bronze-working'])];
+  owned(player, 'techState').currentResearch = 'natural-philosophy';
+  owned(player, 'techState').researchProgress = 0;
+  owned(seller, 'techState').completed = [...new Set([...seller.techState.completed, 'bronze-working'])];
   // Each side holds its own record, naming itself as civA, as `commitTreatyAgreement` writes them (#1995).
   ownedDiplomacy(player).treaties = [...player.diplomacy.treaties,
     { type: 'trade_agreement' as const, civA: player.id, civB: seller.id, turnsRemaining: -1 }];

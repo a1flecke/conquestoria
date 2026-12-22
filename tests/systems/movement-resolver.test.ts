@@ -18,6 +18,7 @@ import {
 } from '@/systems/unit-movement-system';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
+import { owned } from '../helpers/owned-state';
 
 function grasslandMap(w: number, h: number): GameMap {
   const tiles: GameMap['tiles'] = {};
@@ -241,7 +242,7 @@ describe('a Seize the Moment grant is the second named walking exception (#1807)
 
   it('two half-cost road steps are one granted budget spent as movement, and no attack follows it', () => {
     const { state, unitId } = makeState({ movementPointsLeft: 1 });
-    fixtureValue(state.civilizations.player).techState.completed = ['military-logistics'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['military-logistics'];
     for (const key of ['1,0', '2,0']) {
       state.map.tiles[key] = { ...state.map.tiles[key]!, hasRoad: true };
     }

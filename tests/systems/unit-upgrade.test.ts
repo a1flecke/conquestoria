@@ -19,6 +19,7 @@ import {
 import { TECH_TREE, resolveCivilizationEra } from '@/systems/tech-definitions';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';
 import { assertAirBaseIntegrity, assertCargoReciprocity } from '../helpers/save-state-invariants';
+import { owned } from '../helpers/owned-state';
 
 const TECH_ERA_BY_ID = new Map(TECH_TREE.map(tech => [tech.id, tech.era]));
 
@@ -273,7 +274,7 @@ describe('trainedFromBuilding upgrade gate (Stealth Airbase)', () => {
     source.type = 'bomber';
     state.units = { [source.id]: source };
     civ.units = [source.id];
-    civ.techState.completed = completedTechs;
+    owned(civ, 'techState').completed = completedTechs;
     civ.gold = 1000;
 
     const result = applyUnitUpgradeToState(state, 'upgrade-unit', 'stealth_bomber');
@@ -293,7 +294,7 @@ describe('trainedFromBuilding upgrade gate (Stealth Airbase)', () => {
     source.type = 'bomber';
     state.units = { [source.id]: source };
     civ.units = [source.id];
-    civ.techState.completed = completedTechs;
+    owned(civ, 'techState').completed = completedTechs;
     civ.gold = 1000;
 
     const result = applyUnitUpgradeToState(state, 'upgrade-unit', 'stealth_bomber');
@@ -327,7 +328,7 @@ describe('applyUnitUpgradeToState', () => {
     source.health = 41;
     state.units = { [source.id]: source };
     civ.units = [source.id];
-    civ.techState.completed = ['espionage-scouting', 'espionage-informants'];
+    owned(civ, 'techState').completed = ['espionage-scouting', 'espionage-informants'];
     civ.gold = 100;
     return { state, city, source };
   }
@@ -401,7 +402,7 @@ describe('applyUnitUpgradeToState', () => {
     state.opponentChallenge = challenge;
     fixtureValue(state.units['upgrade-unit']).type = 'knight';
     fixtureValue(state.civilizations.player).gold = 1000;
-    fixtureValue(state.civilizations.player).techState.completed = [
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [
       'animal-husbandry', 'bronze-working', 'iron-forging', 'rifle-tactics', 'professional-army',
     ];
     grantTestResourceAccess(state, 'player', ['horses', 'iron']);
@@ -426,7 +427,7 @@ describe('applyUnitUpgradeToState', () => {
     const { state } = setup();
     fixtureValue(state.units['upgrade-unit']).type = 'knight';
     fixtureValue(state.civilizations.player).gold = 1000;
-    fixtureValue(state.civilizations.player).techState.completed = [
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [
       'animal-husbandry', 'bronze-working', 'iron-forging', 'rifle-tactics', 'professional-army',
     ];
     grantTestResourceAccess(state, 'player', ['horses', 'iron']);
@@ -459,7 +460,7 @@ describe('applyUnitUpgradeToState', () => {
     const { state } = setup();
     fixtureValue(state.units['upgrade-unit']).type = 'frigate';
     fixtureValue(state.civilizations.player).gold = 1000;
-    fixtureValue(state.civilizations.player).techState.completed = [
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [
       'steam-power', 'ironclad-warships',
     ];
     grantTestResourceAccess(state, 'player', ['coal']);
@@ -482,7 +483,7 @@ describe('applyUnitUpgradeToState', () => {
     const noCoal = setup();
     fixtureValue(noCoal.state.units['upgrade-unit']).type = 'frigate';
     fixtureValue(noCoal.state.civilizations.player).gold = 1000;
-    fixtureValue(noCoal.state.civilizations.player).techState.completed = ['steam-power', 'ironclad-warships'];
+    owned(fixtureValue(noCoal.state.civilizations.player), 'techState').completed = ['steam-power', 'ironclad-warships'];
     const withoutCoal = evaluateUnitUpgrade(noCoal.state, 'upgrade-unit', 'ironclad');
     expect(withoutCoal.cost).toBeGreaterThan(withCoal.cost);
   });
@@ -491,7 +492,7 @@ describe('applyUnitUpgradeToState', () => {
     const { state } = setup();
     fixtureValue(state.units['upgrade-unit']).type = 'knight';
     fixtureValue(state.civilizations.player).gold = 1000;
-    fixtureValue(state.civilizations.player).techState.completed = [
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [
       'animal-husbandry', 'bronze-working', 'iron-forging', 'rifle-tactics', 'professional-army',
     ];
     grantTestResourceAccess(state, 'player', ['horses', 'iron']);
@@ -536,7 +537,7 @@ describe('applyUnitUpgradeToState', () => {
   it('reports an overlapping source and target technology requirement only once', () => {
     const { state, city } = setup();
     fixtureValue(state.units['upgrade-unit']).type = 'archer';
-    fixtureValue(state.civilizations.player).techState.completed = [];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
     city.buildings = [];
 
     const missing = evaluateUnitUpgrade(state, 'upgrade-unit', 'crossbowman').missing;
@@ -553,7 +554,7 @@ describe('applyUnitUpgradeToState', () => {
       : entry);
     fixtureValue(state.units['upgrade-unit']).type = 'tank';
     fixtureValue(state.civilizations.player).gold = 1000;
-    fixtureValue(state.civilizations.player).techState.completed = ['tank-warfare', 'armored-tactics', 'helicopter-warfare'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['tank-warfare', 'armored-tactics', 'helicopter-warfare'];
     city.buildings = ['helicopter_base'];
     for (const id of ['helicopter-1', 'helicopter-2']) {
       state.units[id] = {
@@ -571,7 +572,7 @@ describe('applyUnitUpgradeToState', () => {
     const { state, city } = setup();
     fixtureValue(state.units['upgrade-unit']).type = 'armored_car' as any;
     fixtureValue(state.civilizations.player).gold = 1000;
-    fixtureValue(state.civilizations.player).techState.completed = ['motorized-transport', 'helicopter-warfare'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['motorized-transport', 'helicopter-warfare'];
     city.buildings = ['helicopter_base'];
     for (const id of ['helicopter-1', 'helicopter-2']) {
       state.units[id] = { ...fixtureValue(state.units['upgrade-unit']), id, type: 'attack_helicopter', airBase: { kind: 'city', cityId: city.id } };
@@ -585,7 +586,7 @@ describe('applyUnitUpgradeToState', () => {
     const { state, city } = setup();
     fixtureValue(state.units['upgrade-unit']).type = 'armored_car' as any;
     fixtureValue(state.civilizations.player).gold = 1000;
-    fixtureValue(state.civilizations.player).techState.completed = ['motorized-transport', 'helicopter-warfare'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['motorized-transport', 'helicopter-warfare'];
     city.buildings = ['helicopter_base'];
     expect(applyUnitUpgradeToState(state, 'upgrade-unit', 'attack_helicopter').state.units['upgrade-unit'])
       .toMatchObject({ type: 'attack_helicopter', airBase: { kind: 'city', cityId: city.id } });
@@ -595,7 +596,7 @@ describe('applyUnitUpgradeToState', () => {
     const { state, city } = setup();
     fixtureValue(state.units['upgrade-unit']).type = 'armored_car' as any;
     fixtureValue(state.civilizations.player).gold = 1000;
-    fixtureValue(state.civilizations.player).techState.completed = ['motorized-transport', 'helicopter-warfare'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['motorized-transport', 'helicopter-warfare'];
     city.buildings = ['helicopter_base'];
     fixtureValue(state.units['upgrade-unit']).transportId = 'ship-1';
     state.units['ship-1'] = {
@@ -779,7 +780,7 @@ describe('an upgrade carries only the bonuses its new type would be trained with
     const unit = { ...anchor, id: 'upgrade-unit', type, movementBonus: undefined, hasActed: false };
     state.units = { [unit.id]: unit };
     civ.units = [unit.id];
-    civ.techState.completed = TECH_TREE.map(tech => tech.id);
+    owned(civ, 'techState').completed = TECH_TREE.map(tech => tech.id);
     civ.gold = 100_000;
     return { state, city };
   }

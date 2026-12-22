@@ -72,7 +72,7 @@ function hasAllPrerequisites(tech: Tech, ids: Set<string>): boolean {
   return tech.prerequisites.every(prereq => ids.has(prereq));
 }
 
-function moveQueuedId<T>(items: T[], fromIndex: number, toIndex: number): T[] {
+function moveQueuedId<T>(items: readonly T[], fromIndex: number, toIndex: number): T[] {
   if (
     fromIndex < 0
     || toIndex < 0

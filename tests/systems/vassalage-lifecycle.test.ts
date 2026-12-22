@@ -5,7 +5,7 @@ import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest
 import { processVassalageTribute } from '@/systems/diplomacy-vassal-rules';
 import { makeVassalageFixture } from './helpers/vassalage-fixture';
 import type { GameState } from '@/core/types';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const offer = (state: GameState, bus = new EventBus()) => applyDiplomaticAction(state, 'vassal', 'overlord', 'offer_vassalage', bus).state;
 
@@ -84,7 +84,7 @@ describe('#910 live formation', () => {
   it.each(['era', 'peak', 'loss', 'unmet', 'own-vassal', 'own-overlord', 'recipient-vassal', 'cityless'] as const)('blocks ineligible %s proposal', reason => {
     const state = makeVassalageFixture();
     const vassal = state.civilizations.vassal;
-    if (reason === 'era') fixtureValue(vassal).techState.completed = [];
+    if (reason === 'era') owned(fixtureValue(vassal), 'techState').completed = [];
     if (reason === 'peak') ownedDiplomacy(fixtureValue(vassal)).vassalage.peakCities = 1;
     if (reason === 'loss') { ownedDiplomacy(fixtureValue(vassal)).vassalage.peakCities = 2; ownedDiplomacy(fixtureValue(vassal)).vassalage.peakMilitary = 2; }
     if (reason === 'unmet') { fixtureValue(vassal).knownCivilizations = []; fixtureValue(vassal).visibility.tiles = {}; fixtureValue(state.civilizations.overlord).knownCivilizations = [];  }

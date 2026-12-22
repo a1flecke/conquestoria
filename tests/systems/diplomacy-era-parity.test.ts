@@ -8,7 +8,7 @@ import { evaluateDiplomacy } from '@/ai/ai-diplomacy';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
 import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/tech-definitions';
 import { civilizationEraFromNumber } from '@/systems/era-types';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const LAGGARD = 'player';
 
@@ -34,10 +34,10 @@ function laggardWorldState(seed: string): GameState {
   const advanced = techsThroughEra(4);
   for (const civ of Object.values(state.civilizations)) {
     if (civ.id === LAGGARD) continue;
-    civ.techState.completed = [...advanced];
+    owned(civ, 'techState').completed = [...advanced];
   }
   state.era = resolveWorldAge(state);
-  fixtureValue(state.civilizations[LAGGARD]).techState.completed = [];
+  owned(fixtureValue(state.civilizations[LAGGARD]), 'techState').completed = [];
   return state;
 }
 
@@ -104,7 +104,7 @@ describe('#1027 — diplomacy action gates must use the acting civ\'s own era', 
   it('NAP: the diplomacy-tech bypass still works below the era gate', () => {
     const state = laggardWorldState('nap-tech-bypass');
     const civ = fixtureValue(state.civilizations[LAGGARD]);
-    civ.techState.completed = ['diplomacy-tech'];
+    owned(civ, 'techState').completed = ['diplomacy-tech'];
     const civEra = resolveCivilizationEra(civ.techState.completed);
     expect(civEra).toBe(1);
 
@@ -115,7 +115,7 @@ describe('#1027 — diplomacy action gates must use the acting civ\'s own era', 
   it('NAP: available once the civ actually reaches era 2', () => {
     const state = laggardWorldState('nap-era-gate');
     const civ = fixtureValue(state.civilizations[LAGGARD]);
-    civ.techState.completed = techsThroughEra(2);
+    owned(civ, 'techState').completed = techsThroughEra(2);
     const civEra = resolveCivilizationEra(civ.techState.completed);
     expect(civEra).toBeGreaterThanOrEqual(2);
 
@@ -137,7 +137,7 @@ describe('#1027 — diplomacy action gates must use the acting civ\'s own era', 
   it('Trade Agreement: tech bypass works; relationship <= 0 still blocks it', () => {
     const state = laggardWorldState('trade-tech-bypass');
     const civ = fixtureValue(state.civilizations[LAGGARD]);
-    civ.techState.completed = ['currency'];
+    owned(civ, 'techState').completed = ['currency'];
     const civEra = resolveCivilizationEra(civ.techState.completed);
 
     ownedDiplomacy(civ).relationships['ai-1'] = 50;
@@ -163,7 +163,7 @@ describe('#1027 — diplomacy action gates must use the acting civ\'s own era', 
   it('Open Borders / Alliance: the political-philosophy tech bypass still works', () => {
     const state = laggardWorldState('alliance-tech-bypass');
     const civ = fixtureValue(state.civilizations[LAGGARD]);
-    civ.techState.completed = ['political-philosophy'];
+    owned(civ, 'techState').completed = ['political-philosophy'];
     const civEra = resolveCivilizationEra(civ.techState.completed);
 
     const actions = getAvailableActions(civ.diplomacy, 'ai-1', { completedTechs: civ.techState.completed, civilizationEra: civEra, hasArmsControlTreaty: false });
@@ -174,7 +174,7 @@ describe('#1027 — diplomacy action gates must use the acting civ\'s own era', 
   it('Alliance: an already-signed alliance is never offered again', () => {
     const state = laggardWorldState('alliance-duplicate');
     const civ = fixtureValue(state.civilizations[LAGGARD]);
-    civ.techState.completed = techsThroughEra(4);
+    owned(civ, 'techState').completed = techsThroughEra(4);
     ownedDiplomacy(civ).treaties = [{ type: 'alliance', civA: LAGGARD, civB: 'ai-1', turnsRemaining: -1 }];
     const civEra = resolveCivilizationEra(civ.techState.completed);
 
@@ -193,7 +193,7 @@ describe('#1027 — diplomacy action gates must use the acting civ\'s own era', 
     // Advance every OTHER civ further, changing World Age but not this civ's own era.
     for (const other of Object.values(state.civilizations)) {
       if (other.id === LAGGARD) continue;
-      other.techState.completed = techsThroughEra(8);
+      owned(other, 'techState').completed = techsThroughEra(8);
     }
     const higherWorldAge = resolveWorldAge(state);
     expect(higherWorldAge).toBeGreaterThan(state.era);
@@ -208,7 +208,7 @@ describe('#1027 — diplomacy action gates must use the acting civ\'s own era', 
     const before = getAvailableActions(fixtureValue(civ).diplomacy, 'ai-1', { completedTechs: fixtureValue(civ).techState.completed, civilizationEra: resolveCivilizationEra(fixtureValue(civ).techState.completed), hasArmsControlTreaty: false });
     expect(before).not.toContain('non_aggression_pact');
 
-    fixtureValue(civ).techState.completed = techsThroughEra(2);
+    owned(fixtureValue(civ), 'techState').completed = techsThroughEra(2);
     const worldAgeUnchanged = resolveWorldAge(state);
     expect(worldAgeUnchanged).toBe(state.era);
 

@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createNeutralCityProductionMaterials } from '@/core/types/commerce';
 import { createScenarioState, installAutosave } from './helpers/save-fixture';
 import { openPrimaryPanel, requestEndTurn } from './helpers/primary-action-bar';
+import { owned } from '../helpers/owned-state';
 
 /**
  * #1507 MR10 — the live finite soft-material term.
@@ -17,8 +18,8 @@ function buildFixture() {
   const state = createScenarioState('unit');
   delete state.opponentChallenge;
   const civ = fixtureValue(state.civilizations[state.currentPlayer]);
-  civ.techState.completed = [...new Set([...civ.techState.completed, 'steam-power', 'steel-production'])];
-  civ.techState.currentResearch = 'natural-philosophy';
+  owned(civ, 'techState').completed = [...new Set([...civ.techState.completed, 'steam-power', 'steel-production'])];
+  owned(civ, 'techState').currentResearch = 'natural-philosophy';
 
   const city = Object.values(state.cities).find(candidate => candidate.owner === state.currentPlayer);
   if (!city) throw new Error('fixture requires a player city');

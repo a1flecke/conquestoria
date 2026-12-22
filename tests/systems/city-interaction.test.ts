@@ -8,7 +8,7 @@ import { resolveCityInteraction } from '@/systems/city-interaction';
 import { beginMajorCityAssault } from '@/systems/city-capture-system';
 import { canUnitAttackTarget } from '@/systems/attack-targeting';
 import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -269,7 +269,7 @@ describe('#966 resolveCityInteraction', () => {
     it('names fortifications as the cause when they absorb the shot entirely', () => {
       const { state, unit } = scenario({ attackerType: 'archer', attackerPos: { q: 1, r: 0 } });
       state.cities.target = { ...fixtureValue(state.cities.target), buildings: ['walls', 'star_fort'] };
-      fixtureValue(state.civilizations['ai-1']).techState.completed = ['fortification-engineering'];
+      owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = ['fortification-engineering'];
 
       expect(kinds(state, unit).available).not.toContain('bombard');
       expect(kinds(state, unit).denied.bombard).toBe("This city's fortifications absorb your bombardment.");

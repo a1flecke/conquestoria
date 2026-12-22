@@ -20,7 +20,7 @@ import {
   createPlayerActionController,
   type PlayerActionControllerDeps,
 } from '@/app/controllers/player-action-controller';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 function fakeFailedMove(message: string): ExecuteUnitMoveResult {
   return {
@@ -802,7 +802,7 @@ describe('PlayerActionController', () => {
       source.health = 41;
       state.units = { [source.id]: source };
       civ.units = [source.id];
-      civ.techState.completed = ['espionage-scouting', 'espionage-informants'];
+      owned(civ, 'techState').completed = ['espionage-scouting', 'espionage-informants'];
       civ.gold = 100;
       return { state };
     }
@@ -824,7 +824,7 @@ describe('PlayerActionController', () => {
 
     it('returns false and does not commit when the upgrade is not legal', () => {
       const { state } = setupUpgrade('upgrade-illegal');
-      fixtureValue(state.civilizations.player).techState.completed = []; // revoke the required tech
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = []; // revoke the required tech
       const { deps, controller } = build(state);
 
       const result = controller.executeUpgrade('upgrade-unit', 'spy_informant');

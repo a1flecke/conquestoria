@@ -40,6 +40,7 @@ import {
   type CampaignCivCounters,
   type CampaignRoundSample,
 } from './campaign-sample';
+import { owned } from '../helpers/owned-state';
 
 export type AIPersonality =
   | 'aggressive'
@@ -564,10 +565,10 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     const eraNineTechs = TECH_TREE.filter(tech => tech.era <= 9).map(tech => tech.id);
     state.era = 9;
     for (const civ of Object.values(state.civilizations)) {
-      civ.techState.completed = [...eraNineTechs];
-      civ.techState.currentResearch = null;
-      civ.techState.researchQueue = [];
-      civ.techState.researchProgress = 0;
+      owned(civ, 'techState').completed = [...eraNineTechs];
+      owned(civ, 'techState').currentResearch = null;
+      owned(civ, 'techState').researchQueue = [];
+      owned(civ, 'techState').researchProgress = 0;
       civ.gold = 1_000;
       if (civ.isHuman) continue;
       const warrior = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'warrior');

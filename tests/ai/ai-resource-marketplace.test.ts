@@ -6,7 +6,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { getAIProcurementTerms, processAIResourceMarketplace } from '@/ai/ai-resource-marketplace';
 import { refreshMarketOffers, setCommerceResourcePolicy } from '@/systems/resource-market-offers';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('processAIResourceMarketplace — MR01 containment (#1498)', () => {
   it('does not buy instant resource access even when every legacy purchase condition holds', () => {
@@ -26,13 +26,13 @@ describe('processAIResourceMarketplace — MR01 containment (#1498)', () => {
     state.cities[aiCity.id] = aiCity;
     fixtureValue(ai).cities = [aiCity.id];
     fixtureValue(ai).gold = 100;
-    fixtureValue(ai).techState.completed = ['bronze-working', 'steel-production'];
+    owned(fixtureValue(ai), 'techState').completed = ['bronze-working', 'steel-production'];
     fixtureValue(state.map.tiles[hexKey(aiCity.position)]).resource = null;
 
     const sellerCity = foundCity(fixtureValue(player).id, playerSettler.position, state.map, state.idCounters);
     state.cities[sellerCity.id] = sellerCity;
     fixtureValue(player).cities = [sellerCity.id];
-    fixtureValue(player).techState.completed = ['bronze-working', 'steel-production'];
+    owned(fixtureValue(player), 'techState').completed = ['bronze-working', 'steel-production'];
     const sellerTile = fixtureValue(state.map.tiles[hexKey(sellerCity.position)]);
     sellerTile.resource = 'iron';
     sellerTile.improvement = 'none';

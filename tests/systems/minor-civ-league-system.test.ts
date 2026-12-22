@@ -12,7 +12,7 @@ import { chooseMinorCivQueueItem, evaluateMinorCivEconomyPosture } from '@/syste
 import { MINOR_CIV_LEAGUE_RULES } from '@/systems/minor-civ-league-definitions';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { TECH_TREE } from '@/systems/tech-definitions';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function makeEligiblePairState(seed: string) {
   const state = createNewGame(undefined, seed, 'medium');
@@ -37,7 +37,7 @@ describe('minor-civ league lifecycle', () => {
     const { state, first, second } = makeEligiblePairState(`minor-civ-league-delay-${challenge}`);
     state.turn = 40;
     state.opponentChallenge = challenge;
-    fixtureValue(state.civilizations.player).techState.completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
     state.minorCivLeagues!.leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
@@ -55,7 +55,7 @@ describe('minor-civ league lifecycle', () => {
   it('records concern from a member war with a mature major and withholds preparation through the warning delay', () => {
     const { state, first, second } = makeEligiblePairState('minor-civ-league-concern');
     state.turn = 40;
-    fixtureValue(state.civilizations.player).techState.completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
     state.minorCivLeagues!.leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
@@ -77,7 +77,7 @@ describe('minor-civ league lifecycle', () => {
   it('moves to cooling immediately when the last mature concern source makes peace', () => {
     const { state, first, second } = makeEligiblePairState('minor-civ-league-cooling');
     state.turn = 40;
-    fixtureValue(state.civilizations.player).techState.completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
     state.minorCivLeagues!.leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
@@ -256,7 +256,7 @@ describe('minor-civ league lifecycle', () => {
   it('changes a settled peer to a legal defensive production choice only after the full warning', () => {
     const { state, first, second } = makeEligiblePairState('minor-civ-league-defense-production');
     state.turn = 42;
-    fixtureValue(state.civilizations.player).techState.completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
     state.minorCivLeagues!.leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',

@@ -41,7 +41,7 @@ export function getMovementCostForUnit(
 }
 
 export interface UnitMovementContext {
-  completedTechs?: string[];
+  completedTechs?: readonly string[];
   freightPassageVisibility?: VisibilityMap;
 }
 

@@ -144,9 +144,6 @@
     "src/core/types.ts#StampedeState": {
       "writable": 19
     },
-    "src/core/types.ts#TechState": {
-      "writable": 22
-    },
     "src/core/types.ts#TradeRoute": {
       "writable": 19
     },

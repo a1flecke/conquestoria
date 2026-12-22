@@ -4,7 +4,7 @@ import type { GameState, UnitType } from '@/core/types';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { hexKey } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 // #1334: shared fixture for the tribute tests (a strong demander facing a weaker target it can see).
 export const DEMANDER = 'player';
@@ -28,7 +28,7 @@ export function makeTributeState(): GameState {
   state.turn = 20;
   const demander = state.civilizations[DEMANDER];
   const target = state.civilizations[TARGET];
-  fixtureValue(demander).techState.completed = techsThroughEra(3);
+  owned(fixtureValue(demander), 'techState').completed = techsThroughEra(3);
   fixtureValue(demander).knownCivilizations = [TARGET];
   fixtureValue(target).knownCivilizations = [DEMANDER];
   ownedDiplomacy(fixtureValue(demander)).relationships[TARGET] = 0;

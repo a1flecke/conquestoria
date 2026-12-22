@@ -20,7 +20,7 @@ import {
   type ViewerSurface,
   type WorldMutation,
 } from '../../helpers/viewer-safety';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 /**
  * #1002 differential cover for what the diplomacy controller tells a seat (#901, #1221).
@@ -121,7 +121,7 @@ function buildState(): GameState {
   addCiv(state, THIRD, 'Thirdfolk');
   for (const civ of Object.values(state.civilizations)) {
     civ.knownCivilizations = [];
-    civ.techState.completed.push(...ALLIANCE_TECHS);
+    owned(civ, 'techState').completed.push(...ALLIANCE_TECHS);
   }
   recordCivilizationContact(state, 'player', AI);
   return state;

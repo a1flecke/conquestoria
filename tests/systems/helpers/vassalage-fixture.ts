@@ -4,7 +4,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import type { GameState } from '@/core/types';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 export function makeVassalageFixture(vassalHuman = true, overlordHuman = true): GameState {
   const state = createHotSeatGame({
@@ -35,7 +35,7 @@ export function makeVassalageFixture(vassalHuman = true, overlordHuman = true): 
     state.cities[city.id] = city;
     civ.cities = [city.id];
     civ.knownCivilizations = ['vassal', 'overlord', 'third'].filter(other => other !== id);
-    civ.techState.completed = TECH_TREE.filter(tech => tech.era <= 2).map(tech => tech.id);
+    owned(civ, 'techState').completed = TECH_TREE.filter(tech => tech.era <= 2).map(tech => tech.id);
     ownedDiplomacy(civ).vassalage.peakCities = id === 'vassal' ? 3 : 1;
     ownedDiplomacy(civ).vassalage.peakMilitary = id === 'vassal' ? 6 : 4;
     civ.units = [];

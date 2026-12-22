@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { resolveCivDefinition } from '@/systems/civ-registry';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 const dbState = new Map<string, unknown>();
 
 vi.mock('@/storage/db', () => ({
@@ -988,7 +988,7 @@ describe('save persistence (#38)', () => {
     const city = foundCity('player', tile.coord, state.map, state.idCounters);
     state.cities = { [city.id]: city };
     fixtureValue(state.civilizations.player).cities = [city.id];
-    fixtureValue(state.civilizations.player).techState.completed = ['horseback-riding', 'tactics'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['horseback-riding', 'tactics'];
     const handler = { ...createUnit('beast_handler', 'player', city.position, state.idCounters), id: 'handler' };
     const elephant = { ...createUnit('war_elephant' as any, 'player', city.position, state.idCounters), id: 'elephant' };
     state.units = { handler, elephant };
@@ -1006,7 +1006,7 @@ describe('save persistence (#38)', () => {
 
   it('adds an empty research queue when loading older saves', async () => {
     const state = createNewGame('rome', 'legacy-research-queue-seed');
-    delete (fixtureValue(state.civilizations.player).techState as Partial<(typeof state.civilizations)[string]['techState']>).researchQueue;
+    Reflect.deleteProperty(owned(state.civilizations.player, 'techState'), 'researchQueue');
 
     await saveGame('slot-legacy-research-queue', 'Legacy Research Queue Save', state);
     const loaded = await loadGame('slot-legacy-research-queue');

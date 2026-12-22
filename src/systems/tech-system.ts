@@ -1,9 +1,10 @@
+import type { Draft } from '@/core/types/immutability';
 import type { Tech, TechState } from '@/core/types';
 import { TECH_TREE } from './tech-definitions';
 
 export { TECH_TREE };
 
-export function createTechState(): TechState {
+export function createTechState(): Draft<TechState> {
   return {
     completed: [],
     currentResearch: null,
@@ -188,7 +189,7 @@ export function getTechById(id: string): Tech | undefined {
  * purposes MUST go through this function instead (turn-manager, tech-progression, tech-panel,
  * pacing ETA estimates) so the discount is never silently bypassed.
  */
-export function getEffectiveTechCost(tech: Tech, completedTechs: string[]): number {
+export function getEffectiveTechCost(tech: Tech, completedTechs: readonly string[]): number {
   if (tech.track === 'science' && completedTechs.includes('cloud-computing')) {
     return Math.ceil(tech.cost * 0.85);
   }

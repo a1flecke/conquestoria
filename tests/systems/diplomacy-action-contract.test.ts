@@ -24,7 +24,7 @@ import {
 } from '@/systems/diplomacy-actions';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { expectViewerSafety, type ViewerSurface, type WorldMutation } from '../helpers/viewer-safety';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const ALL_ACTIONS: readonly DiplomaticAction[] = [
   'declare_war', 'request_peace', 'non_aggression_pact', 'trade_agreement', 'open_borders', 'alliance',
@@ -47,7 +47,7 @@ function meet(state: GameState): GameState {
 }
 
 function unlock(state: GameState, era: number): GameState {
-  fixtureValue(state.civilizations.player).techState.completed = TECH_TREE.filter(tech => tech.era <= era).map(tech => tech.id);
+  owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era <= era).map(tech => tech.id);
   return state;
 }
 
@@ -77,7 +77,7 @@ const SCENARIOS: Array<[string, () => GameState]> = [
   ['met, no techs', () => meet(baseGame())],
   ['met, only the non-aggression tech', () => {
     const state = meet(baseGame());
-    fixtureValue(state.civilizations.player).techState.completed = [...NAP_TECHS];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [...NAP_TECHS];
     return state;
   }],
   ['met, era 4 techs', () => unlock(meet(baseGame()), 4)],

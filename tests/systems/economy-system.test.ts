@@ -34,7 +34,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey } from '@/systems/hex-utils';
 import { getMajorCivBlockadeCityIds } from '@/systems/blockade-system';
 import { CITY_LEVY_GOLD_BONUS } from '@/systems/city-levy-system';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function makeState(): GameState {
   const state = createNewGame(undefined, 'economy-test', 'small');
@@ -128,7 +128,7 @@ describe('economy maintenance', () => {
   it('exempts an obsolete building from upkeep with reason "obsolete" (#443)', () => {
     const state = makeState();
     city(state).buildings = ['cavalry-academy'];
-    fixtureValue(state.civilizations.player).techState.completed.push('tank-warfare');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('tank-warfare');
 
     const breakdown = calculateCityBuildingMaintenance(state, 'capital');
     const row = breakdown.rows.find(r => r.id === 'cavalry-academy');
@@ -605,7 +605,7 @@ describe('the round credits the civ-wide gold the economy projection promises', 
    * each already counted by `projectCivGrossGold` and each never credited by `addGoldBonuses`.
    */
   function makeTurn(state: GameState, completedTechs: string[] = []): CivTurn {
-    fixtureValue(state.civilizations.player).techState.completed = completedTechs;
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = completedTechs;
     const civ = fixtureValue(state.civilizations.player);
     return {
       civId: 'player',

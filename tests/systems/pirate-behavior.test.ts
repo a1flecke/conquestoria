@@ -25,9 +25,7 @@ import {
   getMajorCivBlockadeCityIds,
 } from '@/systems/blockade-system';
 import { simTimeout } from '../helpers/sim-timeout';
-import { ownedOpponentAI } from '../helpers/owned-state';
-import { ownedDiplomacy } from '../helpers/owned-state';
-import { ownedPirates } from '../helpers/owned-state';
+import { ownedDiplomacy, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
 
 function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terrain']]>, width = 20): GameMap {
   return {

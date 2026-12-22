@@ -20,7 +20,7 @@ import {
   type AISimulationOptions,
 } from './ai-playability-fixture';
 import type { CampaignRoundSample } from './campaign-sample';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #1693: hand the campaign an AI spy that is already in a mission-ready position.
@@ -36,7 +36,7 @@ function seedMissionReadyAiSpy(state: GameState): GameState {
   const target = Object.values(state.cities)
     .filter(city => city.owner !== spyOwner)
     .sort((left, right) => left.id.localeCompare(right.id))[0]!;
-  spyCiv.techState.completed = [
+  owned(spyCiv, 'techState').completed = [
     ...new Set([...spyCiv.techState.completed, 'espionage-scouting', 'espionage-informants']),
   ];
   const created = createSpyFromUnit(
@@ -321,7 +321,7 @@ describe('purposeful AI playability simulation', () => {
         // the beaten-down rival a real war leaves behind.
         civ.knownCivilizations = [...new Set([...(civ.knownCivilizations ?? []), rival.id])];
         rival.knownCivilizations = [...new Set([...(rival.knownCivilizations ?? []), civ.id])];
-        rival.techState.completed = [...new Set([
+        owned(rival, 'techState').completed = [...new Set([
           ...rival.techState.completed,
           ...TECH_TREE.filter(tech => tech.era <= 2).map(tech => tech.id),
         ])];

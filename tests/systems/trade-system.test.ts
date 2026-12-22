@@ -29,8 +29,7 @@ import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { hasAITradeRole } from '@/systems/unit-strategic-roles';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
-import { ownedAutonomy } from '../helpers/owned-state';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { ownedAutonomy, ownedDiplomacy } from '../helpers/owned-state';
 
 // Shared fixture — used by S5 and S6a describe blocks
 function makeTile(q: number, r: number) {

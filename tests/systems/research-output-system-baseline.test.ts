@@ -14,7 +14,7 @@ import {
   computeResearchScoringBaseline,
   getMarginalCivResearchGain,
 } from '@/systems/research-output-system';
-import { ownedAutonomy } from '../helpers/owned-state';
+import { owned, ownedAutonomy } from '../helpers/owned-state';
 
 const CIV = 'player';
 const ORDINARY_BUILDING = 'library'; // techRequired: 'writing', no nationalProject flag
@@ -31,7 +31,7 @@ function multiCityState() {
     tile.terrain = 'grassland';
     tile.owner = null;
   }
-  civ.techState.completed = ['writing', 'stone-weapons'];
+  owned(civ, 'techState').completed = ['writing', 'stone-weapons'];
 
   const cityIds: string[] = [];
   const positions = [{ q: 0, r: 0 }, { q: 4, r: 0 }, { q: 0, r: 4 }];
@@ -118,7 +118,7 @@ describe('#1069 -- research scoring baseline equivalence', () => {
 
   it('falls back to the full recompute when the civ has an active network-governance bonus', () => {
     const { state, civ } = multiCityState();
-    civ.techState.completed.push('network-governance');
+    owned(civ, 'techState').completed.push('network-governance');
     const baseline = computeResearchScoringBaseline(state, CIV);
     expect(baseline.networkGovernanceBonusActive).toBe(true);
     const cityId = civ.cities[0]!;
@@ -193,7 +193,7 @@ describe('#1069 -- research scoring baseline equivalence', () => {
 
   it('short-circuits inert non-science buildings with 0 calculateCityYields calls while preserving tech-modified buildings', () => {
     const { state, civ } = multiCityState();
-    civ.techState.completed.push('classical-music-form');
+    owned(civ, 'techState').completed.push('classical-music-form');
     const baseline = computeResearchScoringBaseline(state, CIV);
     const cityId = civ.cities[0]!;
 

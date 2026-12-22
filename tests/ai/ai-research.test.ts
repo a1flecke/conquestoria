@@ -22,7 +22,7 @@ import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { simulateResearchQueueTiming } from '@/systems/tech-progression';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const realCalculateCivResearchOutput = researchOutput.calculateCivResearchOutput;
 
@@ -503,7 +503,7 @@ describe('AI strategic research planning', () => {
   it('ignores a rival hidden completed-tech list when prepared intel is unchanged', () => {
     const first = createNewGame(undefined, 'research-hidden-first', 'small');
     const second = structuredClone(first);
-    fixtureValue(second.civilizations.player).techState.completed = ['cyber-warfare', 'stealth-technology'];
+    owned(fixtureValue(second.civilizations.player), 'techState').completed = ['cyber-warfare', 'stealth-technology'];
     const prepared = prepareMajorCivStrategicPlan(first, 'ai-1');
 
     const firstResult = applyAIResearch(first, 'ai-1', prepared, neutral);
@@ -542,9 +542,9 @@ describe('AI strategic research planning', () => {
   it('preserves valid active research, progress, and queue', () => {
     const state = createNewGame(undefined, 'research-commitment', 'small');
     const civ = fixtureValue(state.civilizations['ai-1']);
-    civ.techState.currentResearch = 'fire';
-    civ.techState.researchProgress = 3;
-    civ.techState.researchQueue = ['writing'];
+    owned(civ, 'techState').currentResearch = 'fire';
+    owned(civ, 'techState').researchProgress = 3;
+    owned(civ, 'techState').researchQueue = ['writing'];
     const before = structuredClone(civ.techState);
     const prepared = prepareMajorCivStrategicPlan(state, civ.id);
 
@@ -576,7 +576,7 @@ describe('AI keeps a technology queued when the active one would finish with sci
   }
 
   function aiTech(state: GameState, civId = 'ai-1') {
-    return fixtureValue(state.civilizations[civId]).techState;
+    return owned(state.civilizations[civId], 'techState');
   }
 
   it('queues exactly one more legal technology when the active one would overflow', () => {

@@ -18,7 +18,7 @@ import {
   isMinorCivAllianceActive,
   reconcileMinorCivQuestTurn,
 } from '@/systems/quest-chain-system';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function chainState(seed: string, definitionId = 'alexandria') {
   const state = createNewGame(undefined, seed, 'small');
@@ -126,7 +126,7 @@ describe('minor-civ quest-chain state machine', () => {
 
   it('floors final relationship, stores alliance, and never rewards twice', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-final-alliance');
-    fixtureValue(state.civilizations.player).techState.completed.push('pottery');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
     ownedDiplomacy(fixtureValue(minorCiv)).relationships.player = 40;
     fixtureValue(minorCiv).activeQuests.player = {
@@ -262,7 +262,7 @@ describe('free-unit quest reward placement', () => {
     const { state, minorCivId } = rewardState('quest-free-unit-norse');
     const quest = fixtureValue(state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player!;
     fixtureValue(state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player = { ...quest, reward: { relationshipBonus: 5, science: 50 } };
-    const techState = fixtureValue(state.civilizations.player).techState;
+    const techState = owned(state.civilizations.player, 'techState');
     techState.completed = techState.completed.filter(id => id !== 'gathering');
     techState.currentResearch = 'gathering';
     techState.researchProgress = 0;
@@ -369,7 +369,7 @@ describe('quest transitions copy only the records they write (#1934)', () => {
     minorCiv.activeQuests.player = {
       ...normalGiftQuest(state.turn, 10), reward: { relationshipBonus: 10, freeUnit: 'warrior', science: 50 },
     };
-    const techState = fixtureValue(state.civilizations.player).techState;
+    const techState = owned(state.civilizations.player, 'techState');
     techState.completed = techState.completed.filter(id => id !== 'gathering');
     techState.currentResearch = 'gathering';
     techState.researchProgress = 0;
@@ -394,7 +394,7 @@ describe('quest transitions copy only the records they write (#1934)', () => {
 
   it('the final festival stores the alliance without writing to the input', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-copy-alliance');
-    fixtureValue(state.civilizations.player).techState.completed.push('pottery');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
     ownedDiplomacy(fixtureValue(minorCiv)).relationships.player = 40;
     fixtureValue(minorCiv).activeQuests.player = {

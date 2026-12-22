@@ -356,11 +356,11 @@ describe('legendary-wonder-system', () => {
     let eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('manhattan-project');
 
-    fixtureValue(state.civilizations.player).techState.completed.push('nuclear-weapons');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('nuclear-weapons');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('manhattan-project');
 
-    fixtureValue(state.civilizations.player).techState.completed.push('nuclear-physics');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('nuclear-physics');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
 
     expect(eligible).toContain('manhattan-project');
@@ -375,11 +375,11 @@ describe('legendary-wonder-system', () => {
     let eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('internet');
 
-    fixtureValue(state.civilizations.player).techState.completed.push('arpanet');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('arpanet');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('internet');
 
-    fixtureValue(state.civilizations.player).techState.completed.push('satellite-television');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('satellite-television');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
 
     expect(eligible).toContain('internet');
@@ -514,11 +514,11 @@ describe('legendary-wonder-system', () => {
     let eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('storm-signal-spire');
 
-    fixtureValue(state.civilizations.player).techState.completed.push('radio-broadcast');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('radio-broadcast');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('storm-signal-spire');
 
-    fixtureValue(state.civilizations.player).techState.completed.push('wireless-telegraph');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('wireless-telegraph');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
 
     expect(eligible).toContain('storm-signal-spire');
@@ -1439,7 +1439,7 @@ describe('legendary-wonder-system', () => {
 
   it('requires a coastal trade route for tidecaller bastion', () => {
     const state = makeLegendaryWonderFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['caravels', 'fortresses'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['caravels', 'fortresses'];
     fixtureValue(state.cities['city-river']).ownedTiles.push({ q: 2, r: 1 });
     state.map.tiles['2,1'] = {
       ...fixtureValue(state.map.tiles['2,2']),
@@ -1543,7 +1543,7 @@ describe('legendary-wonder-system', () => {
 
   it('requires an overseas trade route for leviathan drydock', () => {
     const state = makeLegendaryWonderFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['caravels', 'harbor-building'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['caravels', 'harbor-building'];
     fixtureValue(state.cities['city-river']).ownedTiles.push({ q: 2, r: 1 });
     state.map.tiles['2,1'] = {
       ...fixtureValue(state.map.tiles['2,2']),
@@ -1641,7 +1641,7 @@ describe('legendary-wonder-system — research_count baselines', () => {
   it('does not let the 10 pre-existing science techs count toward the step (negative)', () => {
     const { state, key } = seedCodexEternal(PRE_QUESTING_SCIENCE);
     // Only 3 new techs since baseline — short of targetCount 4.
-    fixtureValue(state.civilizations.player).techState.completed.push(...POST_QUESTING_SCIENCE.slice(0, 3));
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push(...POST_QUESTING_SCIENCE.slice(0, 3));
 
     const result = tickLegendaryWonderProjects(state, new EventBus());
     const project = result.legendaryWonderProjects![key];
@@ -1651,7 +1651,7 @@ describe('legendary-wonder-system — research_count baselines', () => {
 
   it('completes the step once 4 more science techs are researched since questing began', () => {
     const { state, key } = seedCodexEternal(PRE_QUESTING_SCIENCE);
-    fixtureValue(state.civilizations.player).techState.completed.push(...POST_QUESTING_SCIENCE);
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push(...POST_QUESTING_SCIENCE);
 
     const result = tickLegendaryWonderProjects(state, new EventBus());
     const project = result.legendaryWonderProjects![key];
@@ -1661,7 +1661,7 @@ describe('legendary-wonder-system — research_count baselines', () => {
 
   it('getResearchCountProgress reports current/target consistent with completion', () => {
     const { state, key } = seedCodexEternal(PRE_QUESTING_SCIENCE);
-    fixtureValue(state.civilizations.player).techState.completed.push(...POST_QUESTING_SCIENCE.slice(0, 3));
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push(...POST_QUESTING_SCIENCE.slice(0, 3));
     const project = state.legendaryWonderProjects![key];
     const definition = getLegendaryWonderProjectDefinition(state, 'codex-eternal');
     const step = definition!.questSteps.find(candidate => candidate.id === 'science-techs')!;

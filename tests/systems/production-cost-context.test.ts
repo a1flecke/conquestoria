@@ -28,6 +28,7 @@ import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/te
 import { civilizationEraFromNumber } from '@/systems/era-types';
 import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
 import { hexKey } from '@/systems/hex-utils';
+import { owned } from '../helpers/owned-state';
 
 const LAGGARD = 'player';
 const SRC = resolve(__dirname, '../../src');
@@ -63,7 +64,7 @@ function laggardWorldState(
   const advanced = techsThroughEra(5);
   for (const civ of Object.values(state.civilizations)) {
     if (civ.id === LAGGARD) continue;
-    civ.techState.completed = [...advanced];
+    owned(civ, 'techState').completed = [...advanced];
   }
   state.era = resolveWorldAge(state);
 
@@ -75,7 +76,7 @@ function laggardWorldState(
   laggard.gold = 5000;
   // Few enough era-1 techs to stay in era 1; enough to unlock the axeman and
   // reveal the copper on the city centre that a resource advantage needs.
-  laggard.techState.completed = ['stone-weapons'];
+  owned(laggard, 'techState').completed = ['stone-weapons'];
   fixtureValue(state.map.tiles[hexKey(city.position)]).resource = 'copper';
   // Tribal Muster Ground: era-1/2 melee units train 10% cheaper empire-wide.
   state.builtNationalProjects = {
@@ -215,7 +216,7 @@ describe('#984 F — the builder discards no existing modifier', () => {
 
   it('carries the reward charges the completion threshold already spends', () => {
     const { state, city } = laggardWorldState('reward-charges');
-    fixtureValue(state.civilizations[LAGGARD]).techState.completed = ['stone-weapons', 'horseback-riding'];
+    owned(fixtureValue(state.civilizations[LAGGARD]), 'techState').completed = ['stone-weapons', 'horseback-riding'];
     state.stampedes = {
       ...(state.stampedes ?? {}),
       [LAGGARD]: {
@@ -307,7 +308,7 @@ describe('#984 — the canonical path stays canonical', () => {
 describe('#984 — a single-use reward charge is projected once, not per item', () => {
   it('does not discount two queued Beast Handlers with one Herding Insight charge', () => {
     const { state, city } = laggardWorldState('one-shot-charge');
-    fixtureValue(state.civilizations[LAGGARD]).techState.completed = ['stone-weapons', 'horseback-riding'];
+    owned(fixtureValue(state.civilizations[LAGGARD]), 'techState').completed = ['stone-weapons', 'horseback-riding'];
     state.stampedes = {
       ...(state.stampedes ?? {}),
       [LAGGARD]: {

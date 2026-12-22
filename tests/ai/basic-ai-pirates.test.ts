@@ -10,8 +10,7 @@ import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { ownedDiplomacy } from '../helpers/owned-state';
-import { ownedPirates } from '../helpers/owned-state';
+import { ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 function fixture(): GameState {
   const state = createNewGame(undefined, 'ai-pirates', 'small');

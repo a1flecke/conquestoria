@@ -15,6 +15,7 @@ import {
   type ViewerSurface,
   type WorldMutation,
 } from '../../helpers/viewer-safety';
+import { owned } from '../../helpers/owned-state';
 
 vi.mock('@/ui/espionage-panel', async () => {
   const actual = await vi.importActual<typeof import('@/ui/espionage-panel')>('@/ui/espionage-panel');
@@ -64,7 +65,7 @@ function buildWorld(): GameState {
   };
   for (const civ of Object.values(state.civilizations)) {
     civ.knownCivilizations = [];
-    civ.techState.completed = ['satellite-surveillance', 'cyber-intelligence'];
+    owned(civ, 'techState').completed = ['satellite-surveillance', 'cyber-intelligence'];
     for (const key of Object.keys(civ.visibility.tiles)) civ.visibility.tiles[key] = 'unexplored';
   }
   addCity(state, makeCity('known-city', AI, 'Knownville', { q: 2, r: 2 }));

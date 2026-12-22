@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { initializeLegacyOpponentChallenge } from '@/storage/save-state-normalization';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('legacy opponent challenge migration', () => {
   it('initializes the selected challenge and exactly two grace rounds', () => {
@@ -19,10 +19,10 @@ describe('legacy opponent challenge migration', () => {
   it('preserves research, queues, units, cities, wars, resources, and save identity', () => {
     const legacy = createNewGame(undefined, 'legacy-challenge-content', 'small');
     delete legacy.opponentChallenge;
-    fixtureValue(legacy.civilizations.player).techState.completed = ['fire'];
-    fixtureValue(legacy.civilizations.player).techState.currentResearch = 'writing';
-    fixtureValue(legacy.civilizations.player).techState.researchProgress = 9;
-    fixtureValue(legacy.civilizations.player).techState.researchQueue = ['wheel'];
+    owned(fixtureValue(legacy.civilizations.player), 'techState').completed = ['fire'];
+    owned(fixtureValue(legacy.civilizations.player), 'techState').currentResearch = 'writing';
+    owned(fixtureValue(legacy.civilizations.player), 'techState').researchProgress = 9;
+    owned(fixtureValue(legacy.civilizations.player), 'techState').researchQueue = ['wheel'];
     ownedDiplomacy(fixtureValue(legacy.civilizations.player)).atWarWith = ['ai-1'];
     const before = {
       gameId: legacy.gameId,

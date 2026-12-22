@@ -49,11 +49,11 @@ export function isCityMaturityTech(techId: string): boolean {
   return Boolean(tech?.countsForCityMaturity || INITIAL_CITY_MATURITY_TECH_IDS.has(techId));
 }
 
-export function countCityMaturityTechs(completedTechs: string[]): number {
+export function countCityMaturityTechs(completedTechs: readonly string[]): number {
   return completedTechs.filter(isCityMaturityTech).length;
 }
 
-function hasMaturityTechAtEra(completedTechs: string[], era: number): boolean {
+function hasMaturityTechAtEra(completedTechs: readonly string[], era: number): boolean {
   return completedTechs.some(techId => {
     const tech = getTechById(techId);
     return tech?.era === era && isCityMaturityTech(techId);
@@ -64,7 +64,7 @@ export function getCityMaturityDefinition(id: CityMaturity): CityMaturityDefinit
   return CITY_MATURITY_DEFINITIONS.find(def => def.id === id) ?? requireIndex(CITY_MATURITY_DEFINITIONS, 0);
 }
 
-export function resolveCityMaturity(population: number, completedTechs: string[]): CityMaturity {
+export function resolveCityMaturity(population: number, completedTechs: readonly string[]): CityMaturity {
   const qualifyingCount = countCityMaturityTechs(completedTechs);
   let result: CityMaturity = 'outpost';
   for (const definition of CITY_MATURITY_DEFINITIONS) {
@@ -85,7 +85,7 @@ export interface CityMaturityApplicationResult {
   changed: boolean;
 }
 
-export function applyCityMaturity(city: City, completedTechs: string[]): CityMaturityApplicationResult {
+export function applyCityMaturity(city: City, completedTechs: readonly string[]): CityMaturityApplicationResult {
   const current = resolveCityMaturity(city.population, completedTechs);
   const previous = city.maturity ?? INITIAL_CITY_MATURITY;
   return {

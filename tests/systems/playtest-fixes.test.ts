@@ -10,6 +10,7 @@ import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import type { GameMap, HexTile } from '@/core/types';
 import type { NotificationEntry } from '@/core/notification-log';
+import { owned } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -292,7 +293,7 @@ describe('slice 4 council wonder guidance', () => {
       }
     }
     const city = cityId ? state.cities[cityId] : undefined;
-    fixtureValue(state.civilizations.player).techState.completed = ['gathering', 'philosophy', 'sacred-sites'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['gathering', 'philosophy', 'sacred-sites'];
     if (city) {
       for (const coord of city.ownedTiles) {
         const key = `${coord.q},${coord.r}`;

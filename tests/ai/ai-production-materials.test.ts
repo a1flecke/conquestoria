@@ -14,6 +14,7 @@ import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { getCityMaterialProjection } from '@/systems/city-production-materials';
 import { getMaterialRecipe } from '@/systems/resource-material-costs';
 import { getRecommendedIdleCityChoice } from '@/systems/planning-system';
+import { owned } from '../helpers/owned-state';
 
 /**
  * #1506 MR09 task 10 — AI funds useful work without stalling.
@@ -57,7 +58,7 @@ function setupState(cityIds = ['city-a']): GameState {
       if (tile) tile.resource = null;
     }
   }
-  civ.techState.completed = ['bronze-working'];
+  owned(civ, 'techState').completed = ['bronze-working'];
   civ.gold = 500;
   state.materialReservesByCiv = {
     ...(state.materialReservesByCiv ?? {}),
@@ -193,7 +194,7 @@ describe('#1506 MR09 task 10 — AI material-aware selection', () => {
 
   it('keeps late-era land/economic alternatives when no aluminum or uranium can be had', () => {
     const state = setupState();
-    fixtureValue(state.civilizations['ai-1']).techState.completed = [
+    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = [
       'bronze-working', 'aluminium-smelting', 'nuclear-physics', 'siege-warfare', 'writing', 'masonry',
     ];
     const after = applyAIProduction(state, 'ai-1', [demand('siege')], calm);

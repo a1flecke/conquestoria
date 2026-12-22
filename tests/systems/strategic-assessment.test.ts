@@ -8,7 +8,7 @@ import {
 } from '../helpers/viewer-knowledge-fixtures';
 import { addCity, pickSites, twoCityWorld } from '../helpers/assessment-fixtures';
 import { expectViewerSafety, expectHotSeatDifferential, type ViewerSurface } from '../helpers/viewer-safety';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('buildStrategicAssessment (#1236)', () => {
   it('names the starving SECOND city, not the first roster city (#1229 regression)', () => {
@@ -74,7 +74,7 @@ describe('buildStrategicAssessment (#1236)', () => {
         netGoldPerTurn: -7, unpaidMaintenance: 7, strainLevel: 'critical',
       },
     };
-    fixtureValue(state.civilizations[HUMAN_A]).techState.currentResearch = 'pottery';
+    owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').currentResearch = 'pottery';
     const unitId = 'unit-supply-test';
     state.units[unitId] = {
       id: unitId, type: 'warrior', owner: HUMAN_A, position: { q: 0, r: 0 }, movementPointsLeft: 0,
@@ -104,7 +104,7 @@ describe('buildStrategicAssessment (#1236)', () => {
 
   it('reports wasted science when no research is chosen, with the tech panel as destination', () => {
     const state = twoCityWorld(false);
-    fixtureValue(state.civilizations[HUMAN_A]).techState.currentResearch = null;
+    owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').currentResearch = null;
 
     const science = buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'science');
 
@@ -114,7 +114,7 @@ describe('buildStrategicAssessment (#1236)', () => {
 
   it('reports no science constraint while a technology is being researched', () => {
     const state = twoCityWorld(false);
-    fixtureValue(state.civilizations[HUMAN_A]).techState.currentResearch = 'pottery';
+    owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').currentResearch = 'pottery';
 
     expect(buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'science')).toBeUndefined();
   });
@@ -162,7 +162,7 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
 
   function world(): GameState {
     const state = twoCityWorld(true);
-    fixtureValue(state.civilizations[HUMAN_A]).techState.completed.push('space-exploration');
+    owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').completed.push('space-exploration');
     return state;
   }
 
@@ -180,7 +180,7 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
           apply: s => {
             const [site] = pickSites(s, 3).slice(2);
             addCity(s, AI_B, fixtureValue(site), 'city-hidden', 'grassland');
-            fixtureValue(s.civilizations[AI_B]).techState.completed.push('space-exploration');
+            owned(fixtureValue(s.civilizations[AI_B]), 'techState').completed.push('space-exploration');
             s.builtNationalProjects = { ...s.builtNationalProjects, [`${AI_B}:space_program_initiative`]: { civId: AI_B, buildingId: 'space_program_initiative', cityId: 'city-hidden', builtEra: 11 } as never };
           },
         },

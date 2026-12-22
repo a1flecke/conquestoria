@@ -11,6 +11,7 @@ import { getCityMaterialProjection } from '@/systems/city-production-materials';
 import { getReserveSuppliesRows } from '@/systems/resource-reserve-presentation';
 import { resourceGoodId, standardQuantityProfile } from '@/systems/trade-good-definitions';
 import { getMaterialRecipe } from '@/systems/resource-material-costs';
+import { owned } from '../helpers/owned-state';
 
 /**
  * #1506 MR09 task 11 — the measured hard-material pacing contract.
@@ -49,8 +50,8 @@ function world(options: {
   civ.cities = [city.id];
   civ.units = civ.units.filter(id => id !== settler.id);
   delete state.units[settler.id];
-  civ.techState.completed = options.techs;
-  civ.techState.currentResearch = 'natural-philosophy';
+  owned(civ, 'techState').completed = options.techs;
+  owned(civ, 'techState').currentResearch = 'natural-philosophy';
   state.currentPlayer = civ.id;
 
   for (const tile of Object.values(state.map.tiles)) {

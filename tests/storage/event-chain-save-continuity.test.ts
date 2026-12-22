@@ -9,6 +9,7 @@ import { normalizeLoadedStateForTest } from '@/storage/save-manager';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import type { GameState, HexCoord } from '@/core/types';
+import { owned } from '../helpers/owned-state';
 
 function findLandCoord(state: GameState): HexCoord {
   const tile = Object.values(state.map.tiles).find(t => t.terrain !== 'ocean' && t.terrain !== 'coast');
@@ -23,7 +24,7 @@ function eligibleGame(seed: string): { state: GameState; civId: string } {
   city.id = 'capital';
   state.cities = { capital: city };
   fixtureValue(state.civilizations[civId]).cities = ['capital'];
-  fixtureValue(state.civilizations[civId]).techState.completed = getEraAdvancementTechs(2).map(t => t.id);
+  owned(fixtureValue(state.civilizations[civId]), 'techState').completed = getEraAdvancementTechs(2).map(t => t.id);
   fixtureValue(state.civilizations[civId]).gold = 1;
   return { state, civId };
 }

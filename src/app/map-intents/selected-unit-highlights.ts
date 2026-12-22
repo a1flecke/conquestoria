@@ -54,7 +54,7 @@ function isCityTile(state: GameState, coord: HexCoord): boolean {
 function isPlausibleWorkerActionTile(
   state: GameState,
   coord: HexCoord,
-  completedTechs: string[],
+  completedTechs: readonly string[],
 ): boolean {
   const tile = state.map.tiles[hexKey(coord)];
   if (!tile) return false;

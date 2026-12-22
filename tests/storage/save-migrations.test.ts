@@ -27,8 +27,7 @@ import { getEffectiveTechCost, getTechById } from '@/systems/tech-system';
 import { PRE_V24_TECH_COST_BY_ID } from '@/storage/research-cost-migration-v24';
 import { migrateMinorCivFoundedTurn } from '@/storage/migrations/steps/minor-civ-founded-turn';
 import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/systems/improvement-system';
-import { ownedAutonomy } from '../helpers/owned-state';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedAutonomy, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('save migration registry integrity (#1004)', () => {
   // CURRENT_SAVE_SCHEMA_VERSION was extracted to the dependency-free leaf
@@ -275,7 +274,7 @@ describe('save migrations', () => {
     save.units = { [source.id]: source };
     civ.units = [source.id];
     civ.gold = 100;
-    civ.techState.completed = ['espionage-scouting', 'espionage-informants'];
+    owned(civ, 'techState').completed = ['espionage-scouting', 'espionage-informants'];
     if (schema === 'legacy') delete (save as Partial<GameState>).saveSchemaVersion;
 
     const upgraded = applyUnitUpgradeToState(migrateSaveToCurrent(save), source.id, 'spy_informant');
@@ -290,7 +289,7 @@ describe('save migrations', () => {
     const legacy = createNewGame('rome', 'dual-era-migration', 'small');
     legacy.saveSchemaVersion = 4;
     legacy.era = 9;
-    for (const civ of Object.values(legacy.civilizations)) civ.techState.completed = [];
+    for (const civ of Object.values(legacy.civilizations)) owned(civ, 'techState').completed = [];
 
     const migrated = migrateSaveToCurrent(legacy);
     expect(migrated.saveSchemaVersion).toBe(CURRENT_SAVE_SCHEMA_VERSION);
@@ -377,7 +376,7 @@ describe('save migrations', () => {
     city.productionQueue = ['warrior', 'biplane', 'archer'];
     savedGame.cities = { [city.id]: city };
     fixtureValue(savedGame.civilizations.player).cities = [city.id];
-    fixtureValue(savedGame.civilizations.player).techState.completed = ['aviation', 'air-superiority'];
+    owned(fixtureValue(savedGame.civilizations.player), 'techState').completed = ['aviation', 'air-superiority'];
 
     const migrated = migrateSaveToCurrent(savedGame);
     expect(migrated.cities[city.id]?.productionQueue).toEqual(['warrior', 'wwii_fighter', 'archer']);
@@ -579,7 +578,7 @@ describe('save migrations', () => {
 
   it('tolerates incomplete legacy technology state before later normalization', () => {
     const legacySave = createNewGame('rome', 'partial-tech-state', 'small');
-    delete (fixtureValue(legacySave.civilizations.player).techState as Partial<(typeof legacySave.civilizations)[string]['techState']>).researchQueue;
+    Reflect.deleteProperty(owned(legacySave.civilizations.player, 'techState'), 'researchQueue');
 
     expect(() => migrateSaveToCurrent(legacySave)).not.toThrow();
   });

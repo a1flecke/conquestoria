@@ -1,7 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
-import { ownedOpponentAI } from '../helpers/owned-state';
-import { ownedPirates } from '../helpers/owned-state';
+import { owned, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
 
 vi.mock('@/storage/db', () => ({
   dbGet: vi.fn(),
@@ -119,7 +118,7 @@ describe('completed-round pirate coordinator', () => {
       lastWarningTurnByKey: {},
       lastStrategicAudioTurn: null,
     };
-    fixtureValue(state.civilizations.player).techState.completed = ['galleys'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys'];
     state.pirates = {
       ...createEmptyPirateState(),
       activatedTurn: 1,
@@ -283,7 +282,7 @@ describe('completed-round pirate coordinator', () => {
   it('advances factions with deterministic mixed-fleet reinforcements without upgrading old ships', () => {
     const state = fixture();
     ownedPirates(state).nextSpawnCheckTurn = 99;
-    fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'navigation', 'triremes'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys', 'navigation', 'triremes'];
     const oldShip = addUnit(state, 'old-galley', 'pirate_galley', 'pirate-1', { q: 6, r: 5 });
     const current = faction({
       kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100,
@@ -313,7 +312,7 @@ describe('completed-round pirate coordinator', () => {
   it('hands the fleet\'s raid to a ship still in the fleet when the refit retires its leader', () => {
     const state = fixture();
     ownedPirates(state).nextSpawnCheckTurn = 99;
-    fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'navigation', 'triremes'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys', 'navigation', 'triremes'];
     const ships = ['a-galley', 'b-galley', 'c-galley'].map((id, index) =>
       addUnit(state, id, 'pirate_galley', 'pirate-1', { q: 6, r: 4 + index }));
     const current = faction({
@@ -339,7 +338,7 @@ describe('completed-round pirate coordinator', () => {
       const state = fixture();
       state.turn = turn;
       ownedPirates(state).nextSpawnCheckTurn = 99;
-      fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'navigation', 'triremes', 'caravels'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys', 'navigation', 'triremes', 'caravels'];
       const flagship = addUnit(state, 'flagship', 'pirate_frigate', 'pirate-1', { q: 9, r: 9 });
       const current = faction({
         kind: 'deep-sea-flotilla', flagshipUnitId: flagship.id, relocation: { planned: null, lastRelocatedRound: null },
@@ -363,7 +362,7 @@ describe('completed-round pirate coordinator', () => {
     const state = fixture();
     for (const tile of Object.values(state.map.tiles)) if (tile.terrain === 'coast') tile.terrain = 'ocean';
     ownedPirates(state).nextSpawnCheckTurn = 99;
-    fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'navigation', 'triremes'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys', 'navigation', 'triremes'];
     const current = faction({ kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100 }, []);
     current.behavior = 'blockading';
     current.maritimeStage = 2;
@@ -379,7 +378,7 @@ describe('completed-round pirate coordinator', () => {
   it('retires implausibly ancient hulls at Stage 5 while preserving aging frigates', () => {
     const state = fixture();
     ownedPirates(state).nextSpawnCheckTurn = 99;
-    fixtureValue(state.civilizations.player).techState.completed = [
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [
       'galleys', 'navigation', 'triremes', 'caravels', 'amphibious-warfare',
     ];
     addUnit(state, 'ancient-galley', 'pirate_galley', 'pirate-1', { q: 6, r: 6 });
@@ -405,7 +404,7 @@ describe('completed-round pirate coordinator', () => {
   it('defers maritime-stage reinforcement when no legal water placement exists', () => {
     const state = fixture();
     ownedPirates(state).nextSpawnCheckTurn = 99;
-    fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'navigation'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys', 'navigation'];
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
     addUnit(state, 'old-galley', 'pirate_galley', 'pirate-1', { q: 6, r: 6 });
     const current = faction({
@@ -425,7 +424,7 @@ describe('completed-round pirate coordinator', () => {
   it('does not enter blockading behavior before maritime Stage 2', () => {
     const state = fixture();
     ownedPirates(state).nextSpawnCheckTurn = 99;
-    fixtureValue(state.civilizations.player).techState.completed = ['galleys'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys'];
     addUnit(state, 'galley', 'pirate_galley', 'pirate-1', { q: 6, r: 6 });
     const current = faction({
       kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100,
@@ -474,8 +473,8 @@ describe('completed-round pirate coordinator', () => {
   it('activates a legacy campaign past Galleys and warns each viewer once without consuming a spawn check', () => {
     const state = fixture();
     state.pirates = createEmptyPirateState();
-    fixtureValue(state.civilizations.player).techState.completed.push('galleys');
-    fixtureValue(state.civilizations['ai-1']).techState.completed.push('galleys');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('galleys');
+    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed.push('galleys');
 
     const first = processPiratesForCompletedRound(state, new EventBus());
     const replay = processPiratesForCompletedRound(first.state, new EventBus());
@@ -491,7 +490,7 @@ describe('completed-round pirate coordinator', () => {
   it('does not recreate activation-warning state for an eliminated civilization', () => {
     const state = fixture();
     state.pirates = createEmptyPirateState();
-    fixtureValue(state.civilizations.player).techState.completed.push('galleys');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('galleys');
     fixtureValue(state.civilizations['ai-1']).isEliminated = true;
     const original = structuredClone(state);
     const first = processPiratesForCompletedRound(state, new EventBus()).state;
@@ -673,7 +672,7 @@ describe('pirate naval siege (#522)', () => {
   it('sacks (never destroys) a civ\'s last remaining city even past the destruction era', () => {
     const state = siegeReadyState(2);
     state.era = 12;
-    fixtureValue(state.civilizations.player).techState.completed = completedTechsForEra(12);
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = completedTechsForEra(12);
     state.opponentChallenge = 'veteran';
 
     const result = processPiratesForCompletedRound(state, new EventBus());
@@ -686,7 +685,7 @@ describe('pirate naval siege (#522)', () => {
   it('destroys a non-last city past the destruction era and emits pirate:city-destroyed', () => {
     const state = siegeReadyState(2);
     state.era = 12;
-    fixtureValue(state.civilizations.player).techState.completed = completedTechsForEra(12);
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = completedTechsForEra(12);
     state.opponentChallenge = 'veteran';
     state.cities.second = { ...state.cities.port!, id: 'second', hp: 100, position: { q: 8, r: 8 } };
     fixtureValue(state.civilizations.player).cities = ['port', 'second'];
@@ -709,7 +708,7 @@ describe('pirate naval siege (#522)', () => {
   it('destroys a non-last city even when the owner roster is stale and lists only one (#1274)', () => {
     const state = siegeReadyState(2);
     state.era = 12;
-    fixtureValue(state.civilizations.player).techState.completed = completedTechsForEra(12);
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = completedTechsForEra(12);
     state.opponentChallenge = 'veteran';
     // Authoritative ownership: the player owns TWO cities (port + second)...
     state.cities.second = { ...state.cities.port!, id: 'second', hp: 100, position: { q: 8, r: 8 } };
@@ -729,7 +728,7 @@ describe('pirate naval siege (#522)', () => {
   it('sacks the authoritative last city even when the owner roster overcounts (#1274)', () => {
     const state = siegeReadyState(2);
     state.era = 12;
-    fixtureValue(state.civilizations.player).techState.completed = completedTechsForEra(12);
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = completedTechsForEra(12);
     state.opponentChallenge = 'veteran';
     // Authoritative ownership: the player owns ONLY port...
     // ...but the roster overcounts with a city that no longer exists.

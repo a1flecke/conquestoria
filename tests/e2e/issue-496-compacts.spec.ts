@@ -100,7 +100,7 @@ function fixture() {
   const compacted = addAuditCompact(state, firstId, secondId);
   owned(compacted, 'tutorial').active = false;
   compacted.settings.tutorialEnabled = false;
-  fixtureValue(compacted.civilizations.player).techState.currentResearch = getAvailableTechs(
+  owned(fixtureValue(compacted.civilizations.player), 'techState').currentResearch = getAvailableTechs(
     fixtureValue(compacted.civilizations.player).techState,
   )[0]?.id ?? null;
   fixtureValue(compacted.civilizations.player).visibility.tiles[hexKey(compacted.cities[compacted.minorCivs[firstId]!.cityId]!.position)] = 'fog';

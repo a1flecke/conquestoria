@@ -7,6 +7,7 @@ import {
   type WorldRacePresentationForViewer,
 } from '@/systems/world-race-presentation';
 import { expectViewerSafety, expectHotSeatDifferential, type ViewerSurface } from '../helpers/viewer-safety';
+import { owned } from '../helpers/owned-state';
 
 const RACE: WorldRaceKind = 'first-satellite';
 const UNLOCK_TECH = 'space-exploration';
@@ -268,7 +269,7 @@ describe('#992 world race viewer-safety matrix', () => {
     expect(getWorldRacePresentationForViewer(world, 'p1', RACE).unlocked).toBe(false);
 
     // The unlocking civ (ai-2) is never named in the projection -- only the boolean flips.
-    world.civilizations['ai-2']!.techState.completed.push(UNLOCK_TECH);
+    owned(world.civilizations['ai-2'], 'techState').completed.push(UNLOCK_TECH);
     const presentation = getWorldRacePresentationForViewer(world, 'p1', RACE);
     expect(presentation.unlocked).toBe(true);
     expect(JSON.stringify(presentation)).not.toContain('ai-2');

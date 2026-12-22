@@ -27,7 +27,7 @@ import {
   makeMet,
   signTreatyForTest,
 } from '../helpers/viewer-knowledge-fixtures';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('diplomacy-panel cityless rivals', () => {
   it('keeps a met cityless rival with a settler in the visible diplomacy list', () => {
@@ -1020,7 +1020,7 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
     state.settings.aiPressureVisibility = true;
     fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
-    fixtureValue(state.civilizations.player).techState.completed = ['diplomatic-networks'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['diplomatic-networks'];
     addOutsiderCrisis(state);
     fixtureValue(state.cities['outsider-city']).name = 'Alexandria';
 
@@ -1033,7 +1033,7 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
     state.settings.aiPressureVisibility = true;
     fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
-    fixtureValue(state.civilizations.player).techState.completed = [];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
     addOutsiderCrisis(state);
     fixtureValue(state.cities['outsider-city']).name = 'Alexandria';
 
@@ -1073,7 +1073,7 @@ describe('diplomacy-panel Send Aid button (#526 MR6 Task 6.3)', () => {
     state.settings.aiPressureVisibility = true;
     state.settings.aiCrisisInteractions = 'benign';
     fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
-    fixtureValue(state.civilizations.player).techState.completed = ['medicine', 'trade-routes'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['medicine', 'trade-routes'];
     addOutsiderCrisis(state, archetype);
     return { container, state };
   }
@@ -1109,7 +1109,7 @@ describe('diplomacy-panel Send Aid button (#526 MR6 Task 6.3)', () => {
 
   it('disables the button and names the specific missing tech in the help text (not a vague "requires tech")', () => {
     const { container, state } = readyState();
-    fixtureValue(state.civilizations.player).techState.completed = [];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {}, onSendAid: () => {} });
 
     const button = panel.querySelector<HTMLButtonElement>('[data-crisis-id="crisis-1"]');
@@ -1119,7 +1119,7 @@ describe('diplomacy-panel Send Aid button (#526 MR6 Task 6.3)', () => {
 
   it('still shows the gold cost in the button label when disabled for a reason other than affordability', () => {
     const { container, state } = readyState();
-    fixtureValue(state.civilizations.player).techState.completed = [];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {}, onSendAid: () => {} });
 
     const button = panel.querySelector<HTMLButtonElement>('[data-crisis-id="crisis-1"]');
@@ -1164,7 +1164,7 @@ describe('diplomacy-panel Send Aid button (#526 MR6 Task 6.3)', () => {
 
   it('works for a catastrophe crisis, requiring trade-routes instead of medicine', () => {
     const { container, state } = readyState('catastrophe');
-    fixtureValue(state.civilizations.player).techState.completed = ['medicine']; // missing trade-routes
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['medicine']; // missing trade-routes
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {}, onSendAid: () => {} });
 
     const button = panel.querySelector<HTMLButtonElement>('[data-crisis-id="crisis-1"]');
@@ -1181,7 +1181,7 @@ describe('diplomacy-panel Send Aid button (#526 MR6 Task 6.3)', () => {
 
   it('#590 MR3: famine requires medicine, same as outbreak', () => {
     const { container, state } = readyState('famine');
-    fixtureValue(state.civilizations.player).techState.completed = ['trade-routes']; // missing medicine
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['trade-routes']; // missing medicine
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {}, onSendAid: () => {} });
 
     const button = panel.querySelector<HTMLButtonElement>('[data-crisis-id="crisis-1"]');

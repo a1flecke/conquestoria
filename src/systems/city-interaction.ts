@@ -49,7 +49,7 @@ export interface CityInteraction {
  * A minor civ (city-state) has no `Civilization` record and therefore no `techState`, so
  * `?? []` is what makes a city-state resolvable at all rather than a silent no-op.
  */
-export function getCityDefenderTechs(state: GameState, city: City): string[] {
+export function getCityDefenderTechs(state: GameState, city: City): readonly string[] {
   return state.civilizations[city.owner]?.techState.completed ?? [];
 }
 

@@ -22,7 +22,7 @@ function hotSeatFixture(): GameState {
     state.settings.advisorsEnabled[key] = false;
   }
   for (const civ of Object.values(state.civilizations)) {
-    civ.techState.currentResearch = getAvailableTechs(civ.techState)[0]?.id ?? null;
+    owned(civ, 'techState').currentResearch = getAvailableTechs(civ.techState)[0]?.id ?? null;
     for (const id of civ.cities) fixtureValue(state.cities[id]).productionQueue = ['warrior'];
   }
   for (const unit of Object.values(state.units)) { unit.hasActed = true; unit.hasMoved = true; }

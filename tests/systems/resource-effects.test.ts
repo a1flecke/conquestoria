@@ -9,7 +9,7 @@ import type { GameState, ResourceYield } from '@/core/types';
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
 
-function sumWorkedEffects(state: GameState, completed: string[] = []): ResourceYield {
+function sumWorkedEffects(state: GameState, completed: readonly string[] = []): ResourceYield {
   const city = state.cities['city-1'];
   const bonus: ResourceYield = { food: 0, production: 0, gold: 0, science: 0 };
   if (!city) return bonus;

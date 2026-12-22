@@ -99,7 +99,7 @@ export const OPEN_BORDERS_PROPOSAL_MIN_RELATIONSHIP = 25;
 export function evaluateDiplomacy(
   personality: PersonalityTraits,
   diplomacy: DiplomacyState,
-  completedTechs: string[],
+  completedTechs: readonly string[],
   civilizationEra: CivilizationEra,
   militaryStrengths: Record<string, MilitaryStrengthEstimate>,
   selfStrength: MilitaryStrengthEstimate,

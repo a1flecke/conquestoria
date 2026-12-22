@@ -88,7 +88,7 @@ export function enqueueCityProduction(state: GameState, cityId: string, itemId: 
   return { ok: true, state: next };
 }
 
-export function moveQueuedId<T>(items: T[], fromIndex: number, toIndex: number): T[] {
+export function moveQueuedId<T>(items: readonly T[], fromIndex: number, toIndex: number): T[] {
   if (
     fromIndex < 0
     || toIndex < 0
@@ -159,7 +159,7 @@ export function removeCityProductionItem(city: City, index: number): City {
   };
 }
 
-export function removeQueuedId<T>(items: T[], index: number): T[] {
+export function removeQueuedId<T>(items: readonly T[], index: number): T[] {
   return items.filter((_, currentIndex) => currentIndex !== index);
 }
 

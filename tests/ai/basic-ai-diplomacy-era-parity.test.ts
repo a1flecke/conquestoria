@@ -5,7 +5,7 @@ import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import { processAITurn } from '@/ai/basic-ai';
 import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/tech-definitions';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const LAGGARD = 'ai-1';
 const TARGET = 'ai-2';
@@ -34,10 +34,10 @@ function laggardAiWorldState(seed: string): GameState {
     gameTitle: 'basic-ai-diplomacy-era-parity',
   });
   const advanced = techsThroughEra(4);
-  fixtureValue(state.civilizations.player).techState.completed = [...advanced];
-  fixtureValue(state.civilizations[TARGET]).techState.completed = [...advanced];
-  fixtureValue(state.civilizations['ai-3']).techState.completed = [...advanced];
-  fixtureValue(state.civilizations[LAGGARD]).techState.completed = [];
+  owned(fixtureValue(state.civilizations.player), 'techState').completed = [...advanced];
+  owned(fixtureValue(state.civilizations[TARGET]), 'techState').completed = [...advanced];
+  owned(fixtureValue(state.civilizations['ai-3']), 'techState').completed = [...advanced];
+  owned(fixtureValue(state.civilizations[LAGGARD]), 'techState').completed = [];
   fixtureValue(state.civilizations[LAGGARD]).civType = 'greece'; // diplomacyFocus 0.9 -- clears the >0.4 NAP bar unambiguously
   fixtureValue(state.civilizations[TARGET]).civType = 'egypt'; // diplomacyFocus 0.7 -- clears evaluateTreatyConsent's >0.3 NAP bar
   state.era = resolveWorldAge(state);

@@ -11,7 +11,7 @@ import {
   performMinorCivReparations,
   setMinorCivWarState,
 } from '@/systems/minor-civ-actions';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function actionState(seed: string) {
   const state = createNewGame(undefined, seed, 'small');
@@ -61,7 +61,7 @@ describe('minor-civ actions', () => {
 
   it('does not consume luxury access on festival completion', () => {
     const { state, minorCivId, minorCiv } = actionState('minor-action-festival-luxury');
-    fixtureValue(state.civilizations.player).techState.completed.push('pottery');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
     fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-festival', type: 'sponsor_festival', description: 'Sponsor a festival',
@@ -80,7 +80,7 @@ describe('minor-civ actions', () => {
   it('rejects a festival atomically when luxury exists but gold is insufficient', () => {
     const { state, minorCivId, minorCiv } = actionState('minor-action-festival-no-gold');
     fixtureValue(state.civilizations.player).gold = 25;
-    fixtureValue(state.civilizations.player).techState.completed.push('pottery');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
     fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-festival', type: 'sponsor_festival', description: 'Sponsor a festival',

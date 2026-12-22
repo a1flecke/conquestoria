@@ -20,6 +20,7 @@ import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/systems/hex-utils';
 import { hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { owned } from '../helpers/owned-state';
 
 const calm: PersonalityTraits = { traits: [], warLikelihood: 0, diplomacyFocus: 0, expansionDrive: 0 };
 
@@ -52,7 +53,7 @@ function setupState(completed: string[] = []): GameState {
     const tile = state.map.tiles[hexKey(coord)];
     if (tile && (tile.terrain === 'coast' || tile.terrain === 'ocean')) tile.terrain = 'plains';
   }
-  civ.techState.completed = [...completed];
+  owned(civ, 'techState').completed = [...completed];
   // Sufficient treasury so synthetic all-buildings fixtures (200+ advanced buildings across 2 cities)
   // stay unstrained unless the test explicitly injects strain().
   civ.gold = 2000;
@@ -84,8 +85,8 @@ function strain(state: GameState): void {
 function withResearch(state: GameState): void {
   const civ = fixtureValue(state.civilizations['ai-1']);
   // The costliest tech in the tree, so one turn's science cannot finish it and progress stays comparable.
-  civ.techState.currentResearch = fixtureValue([...TECH_TREE].sort((a, b) => b.cost - a.cost)[0]).id;
-  civ.techState.researchProgress = 0;
+  owned(civ, 'techState').currentResearch = fixtureValue([...TECH_TREE].sort((a, b) => b.cost - a.cost)[0]).id;
+  owned(civ, 'techState').researchProgress = 0;
 }
 
 function allTechIds(): string[] {
@@ -130,7 +131,7 @@ describe('AI idle-production fallback', () => {
 
   it('does not strand output in science when no research remains', () => {
     const state = setupMatureState(allTechIds());
-    fixtureValue(state.civilizations['ai-1']).techState.currentResearch = null;
+    owned(fixtureValue(state.civilizations['ai-1']), 'techState').currentResearch = null;
     expect(getAvailableTechs(fixtureValue(state.civilizations['ai-1']).techState)).toEqual([]);
     expect(chooseAIIdleProductionMode(state, 'ai-1')).toBe('gold');
     expect(generateAIProductionCandidates(state, 'ai-1', 'city-a', [], calm)).toEqual([]);

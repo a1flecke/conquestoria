@@ -14,6 +14,7 @@ import {
   assertDiplomacyRequestsAndVictoryIntegrity,
   GameStateInvariantError,
 } from './game-state-invariants';
+import { owned } from './owned-state';
 
 describe('assertGameStateInvariants unified oracle (#1957)', () => {
   it('passes on fresh solo and hot-seat games including save/load round-trip', () => {
@@ -55,7 +56,7 @@ describe('assertGameStateInvariants unified oracle (#1957)', () => {
   it('catches research-queue prerequisite violations (#1755)', () => {
     const state = createNewGame(undefined, 'oracle-tech-seed', 'small');
     // Queue an advanced tech whose prerequisites are not satisfied
-    fixtureValue(state.civilizations.player).techState.researchQueue = ['iron_working'];
+    owned(fixtureValue(state.civilizations.player), 'techState').researchQueue = ['iron_working'];
     expect(() => assertResearchQueueLegality(state)).toThrow(GameStateInvariantError);
   });
 

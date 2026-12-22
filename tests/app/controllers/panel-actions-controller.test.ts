@@ -20,9 +20,7 @@ import {
   createPanelActionsController,
   type PanelActionsControllerDeps,
 } from '@/app/controllers/panel-actions-controller';
-import { ownedContest } from '../../helpers/owned-state';
-import { ownedDiplomacy } from '../../helpers/owned-state';
-import { ownedPirates } from '../../helpers/owned-state';
+import { owned, ownedContest, ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';
 
 vi.mock('@/ui/pacing-debug-panel', () => ({ createPacingDebugPanel: vi.fn() }));
 vi.mock('@/ui/bestiary-panel', () => ({ createBestiaryPanel: vi.fn() }));
@@ -778,7 +776,7 @@ describe('PanelActionsController', () => {
 
     it('onQueueResearch publishes the queued tech through session subscribers', () => {
       const { state } = makeFixture('tech-panel-queue-publish');
-      fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+      owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
       const { deps, controller } = build(state);
       const listener = vi.fn();
       deps.session.subscribe(listener);
@@ -793,8 +791,8 @@ describe('PanelActionsController', () => {
 
     it('reorders and removes queued research via the real planning-system helpers', () => {
       const { state } = makeFixture('tech-panel-reorder');
-      fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
-      fixtureValue(state.civilizations.player).techState.researchQueue = ['writing', 'wheel'];
+      owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
+      owned(fixtureValue(state.civilizations.player), 'techState').researchQueue = ['writing', 'wheel'];
       const { deps, controller } = build(state);
 
       controller.openTechPanel();
@@ -812,8 +810,8 @@ describe('PanelActionsController', () => {
 
     it('#1755: cascades dependent tech removal and blocks prerequisite-violating reorders in the controller', () => {
       const { state } = makeFixture('tech-panel-prereq-cascade');
-      fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
-      fixtureValue(state.civilizations.player).techState.researchQueue = ['writing', 'mathematics', 'wheel'];
+      owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
+      owned(fixtureValue(state.civilizations.player), 'techState').researchQueue = ['writing', 'mathematics', 'wheel'];
       const { deps, controller } = build(state);
 
       controller.openTechPanel();
@@ -833,8 +831,8 @@ describe('PanelActionsController', () => {
 
     it('#915: queue handlers return the freshly committed state for the panel to re-render', () => {
       const { state } = makeFixture('tech-panel-fresh-state');
-      fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
-      fixtureValue(state.civilizations.player).techState.researchQueue = ['writing', 'wheel'];
+      owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
+      owned(fixtureValue(state.civilizations.player), 'techState').researchQueue = ['writing', 'wheel'];
       const { deps, controller } = build(state);
 
       controller.openTechPanel();
@@ -899,7 +897,7 @@ describe('PanelActionsController', () => {
 
     it('opens the Network panel directly for a drone controller source once autonomy is activated', () => {
       const { state } = makeFixture('network-intent-drone');
-      fixtureValue(state.civilizations.player).techState.completed = ['quantum-computing'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
       placeUnit(state, 'drone_controller', 'drone-1', { q: 5, r: 4 });
       const { controller } = build(state);
 
@@ -911,7 +909,7 @@ describe('PanelActionsController', () => {
 
     it('opens the intent panel for a real cyber unit source once autonomy is activated', () => {
       const { state } = makeFixture('network-intent-cyber');
-      fixtureValue(state.civilizations.player).techState.completed = ['quantum-computing'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
       placeUnit(state, 'cyber_unit', 'cyber-1', { q: 5, r: 4 });
       const { deps, controller } = build(state);
 
@@ -934,7 +932,7 @@ describe('PanelActionsController', () => {
 
     it('builds the panel from real network state once autonomy is activated and commits posture changes', () => {
       const { state } = makeFixture('network-panel-active');
-      fixtureValue(state.civilizations.player).techState.completed = ['quantum-computing'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
       state.autonomyByCiv = { player: createEmptyAutonomyCivState() };
       const { deps, controller } = build(state);
 
@@ -1227,7 +1225,7 @@ describe('PanelActionsController', () => {
 
     it('onStartMission commits the started mission and publishes through session subscribers', () => {
       const { state } = makeFixture('espionage-start-mission-publish');
-      fixtureValue(state.civilizations.player).techState.completed = ['espionage-scouting'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['espionage-scouting'];
       placeSpy(state, 'spy-1', { status: 'stationed', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const { deps, controller } = build(state);
       const listener = vi.fn();
@@ -1396,7 +1394,7 @@ describe('PanelActionsController', () => {
 
     it('starts a real placed-spy mission chosen via window.prompt without prompting for a target', () => {
       const { state } = makeFixture('espionage-start-mission');
-      fixtureValue(state.civilizations.player).techState.completed = ['espionage-scouting'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['espionage-scouting'];
       placeSpy(state, 'spy-1', { status: 'stationed', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const promptSpy = vi.spyOn(window, 'prompt').mockReturnValue('scout_area');
       const { deps, controller } = build(state);
@@ -1419,7 +1417,7 @@ describe('PanelActionsController', () => {
     // again once the spy is already on a mission. That used to throw out of the click handler.
     it('warns instead of throwing when a stale Start Mission click reaches a spy that is no longer stationed (#1222)', () => {
       const { state } = makeFixture('espionage-stale-start-mission');
-      fixtureValue(state.civilizations.player).techState.completed = ['espionage-scouting'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['espionage-scouting'];
       placeSpy(state, 'spy-1', { status: 'stationed', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const promptSpy = vi.spyOn(window, 'prompt').mockImplementation((_msg, defaultValue) => defaultValue ?? null);
       const { deps, controller } = build(state);
@@ -1446,7 +1444,7 @@ describe('PanelActionsController', () => {
 
     it('warns instead of throwing when the spy is recalled while the mission prompt is open (#1222)', () => {
       const { state } = makeFixture('espionage-recalled-mid-prompt');
-      fixtureValue(state.civilizations.player).techState.completed = ['espionage-scouting'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['espionage-scouting'];
       placeSpy(state, 'spy-1', { status: 'stationed', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const { deps, controller } = build(state);
       const listener = vi.fn();
@@ -1488,7 +1486,7 @@ describe('PanelActionsController', () => {
       state.civilizations[otherAiId] = {
         ...structuredClone(state.civilizations[aiCivId]!), id: otherAiId, name: 'Strangers', cities: [], units: [],
       };
-      fixtureValue(state.civilizations.player).techState.completed = ['satellite-surveillance', 'cyber-intelligence'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['satellite-surveillance', 'cyber-intelligence'];
       for (const civ of Object.values(state.civilizations)) civ.knownCivilizations = [];
       for (const key of Object.keys(fixtureValue(state.civilizations.player).visibility.tiles)) {
         fixtureValue(state.civilizations.player).visibility.tiles[key] = 'unexplored';
@@ -1588,7 +1586,7 @@ describe('PanelActionsController', () => {
 
     it('warns when the spy behind a stale Start Mission click no longer exists (#1222)', () => {
       const { state } = makeFixture('espionage-stale-missing-spy');
-      fixtureValue(state.civilizations.player).techState.completed = ['espionage-scouting'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['espionage-scouting'];
       const { deps, controller } = build(state);
 
       controller.openEspionagePanel();
@@ -1603,7 +1601,7 @@ describe('PanelActionsController', () => {
 
     it('does not offer a placed-spy mission to an idle spy it could not start (#1222)', () => {
       const { state } = makeFixture('espionage-idle-spy-offer');
-      fixtureValue(state.civilizations.player).techState.completed = ['espionage-scouting'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['espionage-scouting'];
       placeSpy(state, 'spy-1', { status: 'idle', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const promptSpy = vi.spyOn(window, 'prompt').mockImplementation((_msg, defaultValue) => defaultValue ?? null);
       const { deps, controller } = build(state);

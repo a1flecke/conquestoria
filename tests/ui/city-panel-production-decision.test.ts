@@ -12,6 +12,7 @@ import { collectText, makeWonderPanelFixture } from './helpers/wonder-panel-fixt
 import { describeHeadChangeLoss, describeProductionDecision, headChangeConfirmLabel } from '@/ui/production-decision-copy';
 import { getProductionDecision } from '@/systems/production-decision';
 import { simTimeout } from '../helpers/sim-timeout';
+import { owned } from '../helpers/owned-state';
 
 const cb = () => ({ onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} });
 
@@ -237,7 +238,7 @@ describe('city panel: overflow, estimates and conversion honesty', () => {
     expect(forfeit).toContain('Build something bigger');
 
     // ... and with it, names the gold.
-    fixtureValue(state.civilizations[state.currentPlayer]).techState.completed.push('3d-printing');
+    owned(fixtureValue(state.civilizations[state.currentPlayer]), 'techState').completed.push('3d-printing');
     city.productionProgress = getProductionCostForCivItem(state, state.currentPlayer, city.id, 'warrior') + 25;
     const withTech = createCityPanel(container, city, state, cb());
     expect(withTech.querySelector('[data-overflow-note]')!.textContent).toContain('3D Printing turns it into about 6 gold');

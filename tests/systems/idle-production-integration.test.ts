@@ -5,6 +5,7 @@ import { processTurn } from '@/core/turn-manager';
 import { foundCity } from '@/systems/city-system';
 import { generateMap } from '@/systems/map-generator';
 import type { GameState } from '@/core/types';
+import { owned } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -47,11 +48,11 @@ describe('idle production — turn-manager wiring', () => {
 
   it('increases research progress when idle city has idleProduction science', () => {
     const scienceState = makeIdleProductionState('science');
-    fixtureValue(scienceState.civilizations['player']).techState.currentResearch = 'fire';
+    owned(fixtureValue(scienceState.civilizations['player']), 'techState').currentResearch = 'fire';
     const withIdle = processTurn(scienceState, new EventBus());
 
     const noneState = makeIdleProductionState(null);
-    fixtureValue(noneState.civilizations['player']).techState.currentResearch = 'fire';
+    owned(fixtureValue(noneState.civilizations['player']), 'techState').currentResearch = 'fire';
     const withoutIdle = processTurn(noneState, new EventBus());
 
     expect(fixtureValue(withIdle.civilizations['player']).techState.researchProgress)

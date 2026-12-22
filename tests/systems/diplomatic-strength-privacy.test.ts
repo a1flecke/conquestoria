@@ -5,6 +5,7 @@ import type { GameState, LastSeenTilePresentation, UnitType } from '@/core/types
 import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
 import { hexKey } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { owned } from '../helpers/owned-state';
 
 // #1334: the shared diplomatic strength is a function of what the viewer legitimately knows. Hidden enemy military
 // must not move it; a unit the viewer can see (or remembers inside the decay window) must.
@@ -73,7 +74,7 @@ describe('shared diplomatic strength is viewer-safe (#1334)', () => {
     const base = makeState();
     const changed = makeState();
     fixtureValue(changed.civilizations[TARGET]).gold = 99999;
-    fixtureValue(changed.civilizations[TARGET]).techState.completed = ['cyber-warfare', 'jet-aviation'];
+    owned(fixtureValue(changed.civilizations[TARGET]), 'techState').completed = ['cyber-warfare', 'jet-aviation'];
     expect(estimate(changed)).toEqual(estimate(base));
   });
 

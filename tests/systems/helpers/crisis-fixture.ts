@@ -3,6 +3,7 @@ import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/systems/hex-utils';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { TECH_TREE } from '@/systems/tech-definitions';
+import { owned } from '../../helpers/owned-state';
 
 const LANDMASS = 'landmass-1';
 
@@ -261,7 +262,7 @@ export function makeCrisisFixture({
     .filter(tech => tech.era <= era && tech.countsForEraAdvancement !== false)
     .map(tech => tech.id);
   for (const civilization of Object.values(state.civilizations)) {
-    civilization.techState.completed = [...completedForEra];
+    owned(civilization, 'techState').completed = [...completedForEra];
   }
 
   return { state, civId };

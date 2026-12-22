@@ -10,8 +10,7 @@ import { getNationalProjectCivYieldBonus } from '@/systems/national-project-syst
 import { createUnit } from '@/systems/unit-lifecycle';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { buildBaselineSave } from '../storage/fixtures/save-compat/baseline';
-import { ownedDiplomacy } from '../helpers/owned-state';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * A breakaway hands the seceding city's territory, and every unit of the old owner standing in it,

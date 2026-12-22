@@ -17,6 +17,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { AI_A, HUMAN_A, HUMAN_B } from '../helpers/viewer-knowledge-fixtures';
 import { twoCityWorld } from '../helpers/assessment-fixtures';
 import { blockadeByMajorCiv } from '../helpers/blockade-fixture';
+import { owned } from '../helpers/owned-state';
 
 type TestSession = Pick<GameSession, 'getState' | 'subscribe'> & { publish(next: GameState): void };
 
@@ -270,7 +271,7 @@ describe('createPlaytestRecorder (#1244)', () => {
 
   it('records a useful victory-lane change, but never counts what predates recording as a change', () => {
     const before = twoCityWorld(false);
-    fixtureValue(before.civilizations[HUMAN_A]).techState.completed.push('space-exploration');
+    owned(fixtureValue(before.civilizations[HUMAN_A]), 'techState').completed.push('space-exploration');
     const after = structuredClone(before);
     after.builtNationalProjects = {
       [`${HUMAN_A}:space_program_initiative`]: { civId: HUMAN_A, buildingId: 'space_program_initiative', cityId: 'city-a-first', builtEra: 11 } as never,

@@ -6,8 +6,7 @@ import {
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
-import { ownedOpponentAI } from '../helpers/owned-state';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
 
 function stateWithDefeatedActor() {
   const state = createHotSeatGame({

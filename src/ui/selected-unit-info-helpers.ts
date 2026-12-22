@@ -122,7 +122,7 @@ export const WORKER_ACTIONS: ImprovementWorkerActionType[] = [
 
 export function chooseWorkerBlockerReason(
   tile: GameState['map']['tiles'][string] | undefined,
-  completedTechs: string[],
+  completedTechs: readonly string[],
   ownerId: string,
   options: WorkerActionEligibilityOptions,
 ): WorkerActionBlockerReason {

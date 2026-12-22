@@ -20,7 +20,7 @@ describe('wonder-panel', () => {
 
   it('renders the seven visible states on their exact project cards', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed.push('printing', 'diplomats');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('printing', 'diplomats');
     owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'ready_to_build';
     owned(state.legendaryWonderProjects, 'grand-canal').phase = 'building';
     state.legendaryWonderProjects!['world-archive'] = {
@@ -353,7 +353,7 @@ describe('wonder-panel', () => {
 
   it('shows concrete eligibility failures and reward summary for the selected project', () => {
     const { container, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['philosophy'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['philosophy'];
     owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'completed';
 
     const panel = createWonderPanel(container, state, 'city-river', {
@@ -369,7 +369,7 @@ describe('wonder-panel', () => {
 
   it('shows live missing-tech requirements for late-era wonders in the panel', () => {
     const { container, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed = [];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
 
     const seededState = initializeLegendaryWonderProjectsForCity(state, 'player', 'city-river');
     const panel = createWonderPanel(container, seededState, 'city-river', {
@@ -386,7 +386,7 @@ describe('wonder-panel', () => {
 
   it('does not overwhelm the player with an undifferentiated list of wonders', () => {
     const { container, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed = [
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [
       'philosophy',
       'sacred-sites',
       'city-planning',
@@ -821,7 +821,7 @@ describe('wonder-panel', () => {
 
   it('Start Construction and Close buttons have styled background and color', () => {
     const { container, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['masonry', 'writing', 'calendar'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['masonry', 'writing', 'calendar'];
     state.wonderDiscoverers = { 'natural-1': ['player'] };
     const seededState = initializeLegendaryWonderProjectsForCity(state, 'player', 'city-river');
     const panel = createWonderPanel(container, seededState, 'city-river', {

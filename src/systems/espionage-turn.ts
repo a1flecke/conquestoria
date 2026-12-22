@@ -316,8 +316,9 @@ function applySpyTurnEvents(
         if (evt.missionType === 'steal_tech' && result.stolenTechId) {
           const stolenId = result.stolenTechId as string;
           let completedStolenTech = false;
-          if (!requireIndex(state.civilizations, civId).techState.completed.includes(stolenId)) {
-            requireIndex(state.civilizations, civId).techState.completed.push(stolenId);
+          const thief = requireIndex(state.civilizations, civId);
+          if (!thief.techState.completed.includes(stolenId)) {
+            thief.techState = { ...thief.techState, completed: [...thief.techState.completed, stolenId] };
             bus.emit('tech:completed', { civId, techId: stolenId });
             completedStolenTech = true;
           }

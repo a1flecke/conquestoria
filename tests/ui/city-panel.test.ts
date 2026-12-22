@@ -19,8 +19,7 @@ import { CITY_LEVY_GOLD_BONUS, setCityLevy } from '@/systems/city-levy-system';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';
 import { collectText, makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import type { City, HexCoord, ResourceType, Unit } from '@/core/types';
-import { ownedDiplomacy } from '../helpers/owned-state';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function activeCityGrid(container: HTMLElement): HTMLElement {
   const panel = container.querySelector<HTMLElement>('[id="city-panel"]');
@@ -67,7 +66,7 @@ describe('city panel build access', () => {
 describe('city-panel national projects', () => {
   it('#927: exposes Regional Capital in a non-capital city but never in the true capital', () => {
     const { container, city: capital, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed = TECH_TREE
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE
       .filter(tech => tech.era <= 4 && tech.countsForEraAdvancement !== false)
       .map(tech => tech.id);
     const regionalCity: City = {
@@ -118,7 +117,7 @@ describe('city-panel national projects', () => {
 
   it('renders Bunker only after Reinforced Concrete and Walls, with its full defensive rule', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed.push('reinforced-concrete');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('reinforced-concrete');
     city.buildings.push('walls');
 
     const unlockedPanel = createCityPanel(container, city, state, {
@@ -142,7 +141,7 @@ describe('city-panel national projects', () => {
 
   it('renders Coastal Battery and its naval-only rule only for a researched coastal city', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed.push('naval-armor');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('naval-armor');
     const coast = hexNeighbors(city.position)[0]!;
     state.map.tiles[hexKey(coast)] = {
       coord: coast, terrain: 'coast', elevation: 'lowland', resource: null,
@@ -209,7 +208,7 @@ describe('city-panel national projects', () => {
 
   it('renders War Elephant public tactical facts in the live production catalog', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['tactics'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['tactics'];
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {},
     });
@@ -222,7 +221,7 @@ describe('city-panel national projects', () => {
 
   it('shows the current player’s Recovered Harnesses status and discounted War Elephant cost', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['tactics'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['tactics'];
     state.rogueElephantHosts = {
       player: {
         targetCivId: 'player', phase: 'resolved', completed: true, outcome: 'dispersed',
@@ -241,7 +240,7 @@ describe('city-panel national projects', () => {
 
   it('renders Intelligence Officer public tactical facts in the live production catalog', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['covert-operations'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['covert-operations'];
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {},
     });
@@ -254,7 +253,7 @@ describe('city-panel national projects', () => {
 
   it('renders Station Chief public tactical facts in the live production catalog', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['counterintelligence'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['counterintelligence'];
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {},
     });
@@ -267,7 +266,7 @@ describe('city-panel national projects', () => {
 
   it('keeps a partially satisfied conjunctive unit gate visible with every ordered technology state', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['archery'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['archery'];
     const archer = TRAINABLE_UNITS.find(unit => unit.type === 'archer')!;
     const original = archer.requiredTechs;
     archer.requiredTechs = ['bronze-working'];
@@ -315,7 +314,7 @@ describe('city-panel national projects', () => {
 
   it('keeps SAM Site visible with its missing local building prerequisites', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['radar-systems', 'rocketry'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['radar-systems', 'rocketry'];
     city.buildings = [];
 
     const panel = createCityPanel(container, city, state, {
@@ -331,7 +330,7 @@ describe('city-panel national projects', () => {
 
   it('refreshes the open city panel immediately after queuing a SAM Site', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['radar-systems', 'rocketry'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['radar-systems', 'rocketry'];
     city.buildings = ['anti_air_battery', 'radar_station'];
 
     const panel = createCityPanel(container, city, state, {
@@ -350,7 +349,7 @@ describe('city-panel national projects', () => {
 
   it('uses the active hot-seat owner\'s SAM research without leaking another human\'s Rocketry', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['radar-systems', 'rocketry'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['radar-systems', 'rocketry'];
     state.civilizations['player-2'] = {
       ...structuredClone(fixtureValue(state.civilizations.player)),
       id: 'player-2',
@@ -379,7 +378,7 @@ describe('city-panel national projects', () => {
       id: 'player-2', isHuman: true,
       techState: { ...fixtureValue(state.civilizations.player).techState, completed: ['archery'] },
     };
-    fixtureValue(state.civilizations.player).techState.completed = ['archery', 'bronze-working'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['archery', 'bronze-working'];
     city.owner = 'player-2';
     state.currentPlayer = 'player-2';
     const archer = TRAINABLE_UNITS.find(unit => unit.type === 'archer')!;
@@ -398,7 +397,7 @@ describe('city-panel national projects', () => {
 
   it('renders Cuirassier only for the hot-seat owner with both gates and resources', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed = [
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [
       'animal-husbandry', 'bronze-working', 'rifle-tactics', 'professional-army',
     ];
     grantTestResourceAccess(state, 'player', ['horses', 'iron']);
@@ -431,7 +430,7 @@ describe('city-panel national projects', () => {
   it('renders the Cavalry Academy heavy-mounted discount in the live Cuirassier cost and ETA', () => {
     const { container, city, state } = makeWonderPanelFixture();
     city.buildings = ['cavalry-academy'];
-    fixtureValue(state.civilizations.player).techState.completed = [
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [
       'animal-husbandry', 'bronze-working', 'rifle-tactics', 'professional-army',
     ];
     grantTestResourceAccess(state, 'player', ['horses', 'iron']);
@@ -470,7 +469,7 @@ describe('city-panel national projects', () => {
 
   it('keeps a conjunctively gated building reachable in the explanatory catalog', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['writing'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['writing'];
     const library = fixtureValue(BUILDINGS.library);
     const original = library.requiredTechs;
     library.requiredTechs = ['mathematics'];
@@ -509,7 +508,7 @@ describe('city-panel national projects', () => {
   it('labels national-project yields as empire-wide', () => {
     const { container, city, state } = makeWonderPanelFixture();
     state.era = 1;
-    fixtureValue(state.civilizations.player).techState.completed.push('gathering');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('gathering');
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {},
@@ -524,7 +523,7 @@ describe('city-panel national projects', () => {
   it('hides an empire-unique project already queued by another city', () => {
     const { container, city, state } = makeWonderPanelFixture();
     state.era = 1;
-    fixtureValue(state.civilizations.player).techState.completed.push('gathering');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('gathering');
     state.cities['city-two'] = {
       ...structuredClone(city),
       id: 'city-two',
@@ -688,7 +687,7 @@ describe('city-panel obsolete-building badge — #443', () => {
   it('shows the obsolete badge and "Obsolete — no upkeep" text for a built, now-obsolete building', () => {
     const { container, city, state } = makeWonderPanelFixture();
     city.buildings = ['cavalry-academy'];
-    fixtureValue(state.civilizations[state.currentPlayer]).techState.completed.push('tank-warfare');
+    owned(fixtureValue(state.civilizations[state.currentPlayer]), 'techState').completed.push('tank-warfare');
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {},
@@ -756,7 +755,7 @@ describe('city-panel legendary wonders', () => {
   it('does not crowd the compact Build list with far-future blocked wonders', () => {
     const { container, city, state } = makeWonderPanelFixture();
     state.era = 1;
-    fixtureValue(state.civilizations.player).techState.completed = [];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
     state.legendaryWonderProjects = undefined;
 
     const panel = createCityPanel(container, city, state, {
@@ -1042,7 +1041,7 @@ describe('city-panel navigation', () => {
     city.workedTiles = [];
     city.ownedTiles = [city.position];
     state.era = 3;
-    fixtureValue(state.civilizations[state.currentPlayer]).techState.completed = TECH_TREE
+    owned(fixtureValue(state.civilizations[state.currentPlayer]), 'techState').completed = TECH_TREE
       .filter(tech => tech.era <= 3 && tech.countsForEraAdvancement !== false)
       .map(tech => tech.id);
 
@@ -1933,7 +1932,7 @@ describe('city-panel build list icons', () => {
 describe('city-panel coastal unit gating', () => {
   it('shows Transport only for coastal cities with Galleys', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations[state.currentPlayer]).techState.completed = ['galleys'];
+    owned(fixtureValue(state.civilizations[state.currentPlayer]), 'techState').completed = ['galleys'];
     city.productionQueue = [];
     city.ownedTiles = [city.position];
 
@@ -1976,7 +1975,7 @@ describe('city-panel locked section — S4b', () => {
     const { container, state } = makeWonderPanelFixture();
     // Inject tech + resources onto the current player
     const civId = state.currentPlayer;
-    fixtureValue(state.civilizations[civId]).techState.completed = options.completedTechs ?? ['stone-weapons'];
+    owned(fixtureValue(state.civilizations[civId]), 'techState').completed = options.completedTechs ?? ['stone-weapons'];
 
     // Add a mine tile with copper if requested (makes getCivAvailableResources return copper)
     if (options.resources?.length) {
@@ -2152,7 +2151,7 @@ describe('city-panel locked frustration tip', () => {
     const { container, state } = makeWonderPanelFixture();
     const civId = state.currentPlayer;
     // 'stone-weapons' tech unlocks Axeman which needs copper → creates a locked item
-    fixtureValue(state.civilizations[civId]).techState.completed = ['stone-weapons'];
+    owned(fixtureValue(state.civilizations[civId]), 'techState').completed = ['stone-weapons'];
     const city = Object.values(state.cities).find(c => c.owner === civId)!;
     return { container, city, state };
   }
@@ -2366,7 +2365,7 @@ describe('locked section — MR4 Find Resources button', () => {
   } = {}) {
     const { container, state } = makeWonderPanelFixture();
     const civId = state.currentPlayer;
-    fixtureValue(state.civilizations[civId]).techState.completed = options.completedTechs ?? ['stone-weapons'];
+    owned(fixtureValue(state.civilizations[civId]), 'techState').completed = options.completedTechs ?? ['stone-weapons'];
 
     if (options.resourceTile) {
       const { coord, resource, visible } = options.resourceTile;
@@ -2707,7 +2706,7 @@ describe('city-panel Citizens tab', () => {
 describe('city-panel tech-yield breakdown', () => {
   it('shows a "From technology" breakdown line when a river tech is completed', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed.push('hydraulics');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('hydraulics');
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {},
@@ -2864,7 +2863,7 @@ describe('city-panel unrest recommendations — #919 MR3', () => {
     city.unrestLevel = 1;
     // A wide empire without Magistracy → the sprawl rows resolve to research-magistracy (research-first).
     const civ = fixtureValue(state.civilizations[state.currentPlayer]);
-    civ.techState.completed = ['tribal-council', 'code-of-laws'];
+    owned(civ, 'techState').completed = ['tribal-council', 'code-of-laws'];
     for (let i = 0; i < 12; i++) {
       const id = `filler-${i}`;
       state.cities[id] = { ...city, id, name: id, unrestLevel: 0, buildings: [] };
@@ -2921,7 +2920,7 @@ describe('city-panel unrest recommendations — #919 MR3', () => {
 
   it('#926: rush-buying Military Administration refreshes this panel with its relief row', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['civil-service'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['civil-service'];
     city.unrestLevel = 1;
     city.conquestTurn = state.turn;
     city.productionQueue = ['military-administration'];
@@ -3035,7 +3034,7 @@ describe('city-panel warhead arsenal visibility (#545)', () => {
     const civId = state.currentPlayer;
     // nuclear-weapons gates warhead's own techRequired; nuclear-physics gates the
     // uranium resource definition itself (RESOURCE_DEFINITIONS).
-    fixtureValue(state.civilizations[civId]).techState.completed.push('nuclear-weapons', 'nuclear-physics');
+    owned(fixtureValue(state.civilizations[civId]), 'techState').completed.push('nuclear-weapons', 'nuclear-physics');
     grantTestResourceAccess(state, civId, ['uranium']);
     // Base capacity (1, from Manhattan Project) + nuclear_arsenal (+2) + missile_silo
     // (+1) = 4; arsenal at 2 -- comfortably under capacity, so warhead is available
@@ -3056,7 +3055,7 @@ describe('city-panel warhead arsenal visibility (#545)', () => {
   it('the warhead arsenal line reflects the effective (treaty, not just physical) cap (#545 MR6)', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const civId = state.currentPlayer;
-    fixtureValue(state.civilizations[civId]).techState.completed.push('nuclear-weapons', 'nuclear-physics');
+    owned(fixtureValue(state.civilizations[civId]), 'techState').completed.push('nuclear-weapons', 'nuclear-physics');
     grantTestResourceAccess(state, civId, ['uranium']);
     // Physical capacity: base 1 + nuclear_arsenal (+2) + missile_silo (+1) = 4.
     // An active arms-control pact caps at 3 -- stricter than physical capacity
@@ -3084,7 +3083,7 @@ describe('city-panel warhead arsenal visibility (#545)', () => {
   it('the locked-item reason for warhead reflects the effective (treaty) cap once actually at capacity (#545 MR6)', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const civId = state.currentPlayer;
-    fixtureValue(state.civilizations[civId]).techState.completed.push('nuclear-weapons', 'nuclear-physics');
+    owned(fixtureValue(state.civilizations[civId]), 'techState').completed.push('nuclear-weapons', 'nuclear-physics');
     grantTestResourceAccess(state, civId, ['uranium']);
     // Physical capacity 4 (base 1 + nuclear_arsenal 2 + missile_silo 1), but a
     // treaty cap of 2 is stricter and already reached -- the item must appear
@@ -3110,7 +3109,7 @@ describe('city-panel warhead arsenal visibility (#545)', () => {
   it('the locked-item reason for warhead reflects the setting, not a stale capacity number, when superweapons is off (#545 MR7)', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const civId = state.currentPlayer;
-    fixtureValue(state.civilizations[civId]).techState.completed.push('nuclear-weapons', 'nuclear-physics');
+    owned(fixtureValue(state.civilizations[civId]), 'techState').completed.push('nuclear-weapons', 'nuclear-physics');
     grantTestResourceAccess(state, civId, ['uranium']);
     city.buildings.push('nuclear_arsenal', 'missile_silo');
     state.builtNationalProjects = {
@@ -3197,7 +3196,7 @@ describe('#984 city-panel production cost parity', () => {
   it('displays the same cost the completion threshold and rush-buy quote use', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const civ = fixtureValue(state.civilizations.player);
-    civ.techState.completed = ['stone-weapons', 'bronze-working'];
+    owned(civ, 'techState').completed = ['stone-weapons', 'bronze-working'];
     // `spearman` is era-1/2 melee (so the muster ground applies) and needs no
     // strategic resource, so the discount is the only modifier in play.
     civ.gold = 5000;
@@ -3303,7 +3302,7 @@ describe('#1506 MR09 — upgrade rows carry material shortages', () => {
   function upgradePanelFixture() {
     const fixture = makeWonderPanelFixture();
     const { city, state } = fixture;
-    fixtureValue(state.civilizations.player).techState.completed = [
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [
       ...new Set([
         ...fixtureValue(state.civilizations.player).techState.completed,
         'animal-husbandry', 'bronze-working', 'iron-forging', 'rifle-tactics', 'professional-army',

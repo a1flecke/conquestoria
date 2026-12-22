@@ -7,7 +7,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { resolveMapTapIntent } from '@/app/map-intents/map-tap-intent';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -618,7 +618,7 @@ describe('selected-unit-highlights', () => {
     expect(buildSelectedUnitHighlights(state, 'transport').movementRange.map(hexKey)).toContain('1,0');
 
     // Ocean is never highlighted for a coastal-only hull, even with every relevant tech completed.
-    fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'celestial-navigation'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys', 'celestial-navigation'];
     expect(buildSelectedUnitHighlights(state, 'transport').movementRange.map(hexKey)).not.toContain('2,0');
   });
 

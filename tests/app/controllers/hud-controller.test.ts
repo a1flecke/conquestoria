@@ -18,6 +18,7 @@ import {
   type HudControllerDeps,
   type HudRenderer,
 } from '@/app/controllers/hud-controller';
+import { owned } from '../../helpers/owned-state';
 
 function makeFixture(): GameState {
   const state = createNewGame(undefined, 'hud-controller', 'small');
@@ -186,7 +187,7 @@ describe('HudController', () => {
         { name: 'Bob', slotId: 'player-2', civType: 'rome', isHuman: true },
       ],
     };
-    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+    owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
     state.civilizations['player-2'] = {
       ...structuredClone(fixtureValue(state.civilizations.player)),
       id: 'player-2',
@@ -354,7 +355,7 @@ describe('HudController', () => {
 
   it('the research button names the current research, and closing the breakdown returns focus to it', () => {
     const state = makeFixture();
-    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+    owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
     const deps = baseDeps(state);
     createHudController(deps).update();
     const science = calculateCivResearchOutput(state, 'player').finalScience;
@@ -484,7 +485,7 @@ describe('HudController', () => {
 
     it('shows Off once researched, and toggles to On via a real click, refreshing itself through session.commit', () => {
       const state = makeFixture();
-      fixtureValue(state.civilizations.player).techState.completed = [...fixtureValue(state.civilizations.player).techState.completed, 'decolonization'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed, 'decolonization'];
       const deps = baseDeps(state);
       const hud = createHudController(deps);
       hud.update();
@@ -505,7 +506,7 @@ describe('HudController', () => {
 
     it('is disabled with a title naming the unlock turn while the post-toggle lock is active', () => {
       const state = makeFixture();
-      fixtureValue(state.civilizations.player).techState.completed = [...fixtureValue(state.civilizations.player).techState.completed, 'decolonization'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed, 'decolonization'];
       fixtureValue(state.civilizations.player).federalismEnabled = true;
       fixtureValue(state.civilizations.player).federalismChangedTurn = state.turn; // just toggled -> locked
       const deps = baseDeps(state);

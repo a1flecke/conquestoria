@@ -5,6 +5,7 @@ import { getEffectiveTechCost, getTechById } from '@/systems/tech-system';
 import { RECOMMENDED_TECH_COST_BY_ID } from '../fixtures/research-cost-retune-v24';
 import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/storage/save-migrations';
 import { PRE_V24_TECH_COST_BY_ID } from '@/storage/research-cost-migration-v24';
+import { owned } from '../helpers/owned-state';
 
 function legacyResearchSave(techId: string, progress: number, completed: string[] = []) {
   const save = createNewGame('rome', `research-cost-v24-${techId}-${progress}`, 'small');
@@ -70,7 +71,7 @@ describe('save migration 24 — research cost retune', () => {
   it('leaves unknown or empty active research untouched and is idempotent', () => {
     const unknown = legacyResearchSave('not-a-tech', 42);
     const empty = legacyResearchSave('bronze-working', 7);
-    fixtureValue(empty.civilizations.player).techState.currentResearch = null;
+    owned(fixtureValue(empty.civilizations.player), 'techState').currentResearch = null;
 
     const migratedUnknown = migrateSaveToCurrent(unknown);
     const migratedEmpty = migrateSaveToCurrent(empty);

@@ -11,7 +11,7 @@ export const OUTBREAK_CURE_IMMUNITY_TURNS = 10;
 export const OUTBREAK_CURE_IMMUNITY_TURNS_EPIDEMIC_CONTROL = 16;
 
 export function cureImmunityWindow(
-  civ: { techState: { completed: string[] } } | undefined,
+  civ: { techState: { completed: readonly string[] } } | undefined,
 ): number {
   return civ?.techState.completed.includes('epidemic-control')
     ? OUTBREAK_CURE_IMMUNITY_TURNS_EPIDEMIC_CONTROL

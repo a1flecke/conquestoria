@@ -29,7 +29,7 @@ import type { DiplomacyState } from '@/core/types/diplomacy';
 import { makeBreakawayFixture } from './helpers/breakaway-fixture';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { foundCity } from '@/systems/city-system';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function makeWarState(): GameState {
   const state = createNewGame(undefined, 'peace-request-test', 'small');
@@ -403,7 +403,7 @@ describe('diplomacy-system', () => {
       const state = createNewGame(undefined, 'treaty-decline-test', 'small');
       fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
       fixtureValue(state.civilizations['ai-1']).knownCivilizations = ['player'];
-      fixtureValue(state.civilizations.player).techState.completed = [...NAP_TECHS]; // #1221: the executor enforces the unlock gate
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = [...NAP_TECHS]; // #1221: the executor enforces the unlock gate
       // Deeply negative relationship forces evaluateTreatyConsent's NAP branch to refuse
       // ('relations-too-strained') regardless of the AI civ's personality diplomacyFocus.
       ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = -80;
@@ -425,7 +425,7 @@ describe('diplomacy-system', () => {
       const state = createNewGame(undefined, 'vassalage-decline-test', 'small');
       fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
       fixtureValue(state.civilizations['ai-1']).knownCivilizations = ['player'];
-      fixtureValue(state.civilizations.player).techState.completed = TECH_TREE.filter(tech => tech.era <= 2).map(tech => tech.id);
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 2).map(tech => tech.id);
       ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage = {
         overlord: null, vassals: [], protectionScore: 100, protectionTimers: [], peakCities: 4, peakMilitary: 0,
       };
@@ -592,7 +592,7 @@ describe('diplomacy-system', () => {
       state.era = 3;
       fixtureValue(state.civilizations['ai-1']).knownCivilizations = ['player'];
       fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
-      fixtureValue(state.civilizations['ai-1']).techState.completed = [...TRADE_TECHS]; // #1221: the executor enforces the unlock gate
+      owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = [...TRADE_TECHS]; // #1221: the executor enforces the unlock gate
       ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 30;
       ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 30;
 

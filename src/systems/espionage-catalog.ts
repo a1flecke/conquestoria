@@ -142,7 +142,7 @@ const BRIBE_OFFICIAL_MISSIONS: SpyMissionType[] = ['bribe_official'];
 const EXPOSE_SCANDAL_MISSIONS: SpyMissionType[] = ['expose_scandal'];
 const SIGNALS_INTERCEPT_MISSIONS: SpyMissionType[] = ['signals_intercept'];
 
-export function getAvailableMissions(completedTechs: string[]): SpyMissionType[] {
+export function getAvailableMissions(completedTechs: readonly string[]): SpyMissionType[] {
   const missions: SpyMissionType[] = [];
   if (STAGE_1_TECHS.some(t => completedTechs.includes(t))) missions.push(...STAGE_1_MISSIONS);
   if (STAGE_2_TECHS.some(t => completedTechs.includes(t))) missions.push(...STAGE_2_MISSIONS);

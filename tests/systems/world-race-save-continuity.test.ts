@@ -6,6 +6,7 @@ import { EventBus } from '@/core/event-bus';
 import { foundCity } from '@/systems/city-system';
 import { getWorldRacePresentationForViewer } from '@/systems/world-race-presentation';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
+import { owned } from '../helpers/owned-state';
 
 function ensureCity(state: ReturnType<typeof createNewGame>, civId: string): string {
   const civ = state.civilizations[civId]!;
@@ -34,8 +35,8 @@ describe('world race save/reload continuity (#992)', () => {
     const state = createNewGame('rome', 'world-race-save-continuity');
     const civId = 'player';
     const rivalId = 'ai-1';
-    state.civilizations[civId]!.techState.completed = ['space-exploration'];
-    state.civilizations[rivalId]!.techState.completed = ['space-exploration'];
+    owned(state.civilizations[civId], 'techState').completed = ['space-exploration'];
+    owned(state.civilizations[rivalId], 'techState').completed = ['space-exploration'];
 
     const cityId = ensureCity(state, civId);
     const rivalCityId = ensureCity(state, rivalId);
@@ -101,7 +102,7 @@ describe('Science Victory save/reload continuity (#986)', () => {
     const state = createNewGame('rome', 'science-victory-save-continuity');
     const winnerId = 'player';
     const cityId = ensureCity(state, winnerId);
-    state.civilizations[winnerId]!.techState.completed = ['mars-mission-architecture'];
+    owned(state.civilizations[winnerId], 'techState').completed = ['mars-mission-architecture'];
     state.builtNationalProjects = {
       [`${winnerId}:interstellar_launch_program`]: { civId: winnerId, cityId, eraBuilt: 13 },
     };

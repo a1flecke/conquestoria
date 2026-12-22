@@ -6,6 +6,7 @@ import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/systems/hex-utils';
 import { createTerritoryInspectionPanel } from '@/ui/territory-inspection-panel';
 import { makeLegendaryWonderFixture } from '../systems/helpers/legendary-wonder-fixture';
+import { owned } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -150,7 +151,7 @@ describe('createTerritoryInspectionPanel', () => {
     // Replace resource with a valid ResourceType
     state.map.tiles['6,5'] = { ...fixtureValue(state.map.tiles['6,5']), resource: 'gems' };
     // Grant the enabling tech (gems → mining-tech)
-    fixtureValue(state.civilizations.player).techState.completed = ['mining-tech'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['mining-tech'];
 
     const panel = createTerritoryInspectionPanel(state, { q: 6, r: 5 }, 'player');
 

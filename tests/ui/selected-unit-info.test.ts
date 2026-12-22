@@ -10,6 +10,7 @@ import { resolveTradeOrigin } from '@/systems/trade-route-contract';
 import { foundCity } from '@/systems/city-system';
 import { registerCrisisForce } from '@/systems/crisis-force-system';
 import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
+import { owned } from '../helpers/owned-state';
 
 class MockElement {
   tagName: string;
@@ -915,7 +916,7 @@ describe('selected-unit role presentation', () => {
 
   it('renders War Elephant public tactical facts for its owner', () => {
     const state = createNewGame(undefined, 'war-elephant-role-presentation', 'small');
-    fixtureValue(state.civilizations.player).techState.completed = ['tactics'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['tactics'];
     const unit = { ...createUnit('war_elephant' as any, 'player', { q: 1, r: 1 }, state.idCounters), id: 'war-elephant' };
     state.currentPlayer = 'player';
     state.units = { [unit.id]: unit };
@@ -996,7 +997,7 @@ describe('selected-unit role presentation', () => {
   it('keeps War Elephant tactical facts public without leaking its owner-only Tactics state in hot seat', () => {
     const state = createNewGame(undefined, 'war-elephant-hot-seat-role', 'small');
     state.civilizations['player-2'] = { ...structuredClone(fixtureValue(state.civilizations.player)), id: 'player-2', isHuman: true };
-    fixtureValue(state.civilizations.player).techState.completed = ['tactics'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['tactics'];
     const unit = { ...createUnit('war_elephant' as any, 'player', { q: 1, r: 1 }, state.idCounters), id: 'war-elephant' };
     state.currentPlayer = 'player-2';
     state.units = { [unit.id]: unit };
@@ -1645,7 +1646,7 @@ describe('renderSelectedUnitInfo - worker actions', () => {
 
   it('surfaces the plain-language Fort action once Fortresses is researched', () => {
     const state = makeWorkerState({ terrain: 'plains' });
-    fixtureValue(state.civilizations.player).techState.completed = ['fortresses'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['fortresses'];
     state.cities = {
       capital: { id: 'capital', owner: 'player', position: { q: 0, r: 1 } },
     } as unknown as GameState['cities'];
@@ -1661,7 +1662,7 @@ describe('renderSelectedUnitInfo - worker actions', () => {
 
   it('explains why a researched Fort is unavailable beside another Fort', () => {
     const state = makeWorkerState({ terrain: 'plains' });
-    fixtureValue(state.civilizations.player).techState.completed = ['fortresses'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['fortresses'];
     state.cities = {
       capital: { id: 'capital', owner: 'player', position: { q: 0, r: 1 } },
     } as unknown as GameState['cities'];
@@ -1680,7 +1681,7 @@ describe('renderSelectedUnitInfo - worker actions', () => {
 
   it('shows the exact empire Fort cap when a Worker cannot build another Fort', () => {
     const state = makeWorkerState({ terrain: 'plains' });
-    fixtureValue(state.civilizations.player).techState.completed = ['fortresses'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['fortresses'];
     state.cities = {
       capital: { id: 'capital', owner: 'player', position: { q: 0, r: 1 } },
     } as unknown as GameState['cities'];
@@ -1699,7 +1700,7 @@ describe('renderSelectedUnitInfo - worker actions', () => {
 
   it('does not recommend frontier placement after the absolute Fort cap is full', () => {
     const state = makeWorkerState({ terrain: 'plains' });
-    fixtureValue(state.civilizations.player).techState.completed = ['fortresses'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['fortresses'];
     state.cities = Object.fromEntries([0, 1, 2].map(index => [`city-${index}`, {
       id: `city-${index}`, owner: 'player', position: { q: index * 10, r: 1 },
     }])) as unknown as GameState['cities'];
@@ -1720,7 +1721,7 @@ describe('renderSelectedUnitInfo - worker actions', () => {
 
   it('shows a Fort build progress status after the Worker has spent its action', () => {
     const state = makeWorkerState({ terrain: 'plains', improvement: 'fort', improvementTurnsLeft: 3, improvementOwner: 'player' }, { hasActed: true, movementPointsLeft: 0 });
-    fixtureValue(state.civilizations.player).techState.completed = ['fortresses'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['fortresses'];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'worker-1', {
@@ -3101,7 +3102,7 @@ describe('renderSelectedUnitInfo — Cyber Unit intent launcher', () => {
       },
     };
     fixtureValue(state.civilizations.player).units = ['cyber'];
-    fixtureValue(state.civilizations.player).techState.completed = ['quantum-computing'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
     const onOpenNetworkIntent = vi.fn();
     const container = new MockElement('div');
 
@@ -3112,7 +3113,7 @@ describe('renderSelectedUnitInfo — Cyber Unit intent launcher', () => {
     launcher?.click();
     expect(onOpenNetworkIntent).toHaveBeenCalledWith('cyber');
 
-    fixtureValue(state.civilizations.player).techState.completed = [];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'cyber', { onOpenNetworkIntent });
     expect(collectAllText(container)).not.toContain('Set Network Intent');
   });
@@ -3124,7 +3125,7 @@ describe('renderSelectedUnitInfo — Cyber Unit intent launcher', () => {
       controller: { ...createUnit('drone_controller', 'player', { q: 1, r: 1 }, state.idCounters), id: 'controller' },
     };
     fixtureValue(state.civilizations.player).units = ['controller'];
-    fixtureValue(state.civilizations.player).techState.completed = ['quantum-computing'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
     const onOpenNetworkIntent = vi.fn();
     const container = new MockElement('div');
 
@@ -3398,7 +3399,7 @@ describe('renderSelectedUnitInfo — Air Assault button (#543 Phase 2)', () => {
 
   it('does not show an Air Assault button (enabled or disabled) before the owner has researched Helicopter Warfare, even for an otherwise-eligible unit', () => {
     const state = makeAirAssaultInfantryState();
-    state.civilizations['player']!.techState.completed = [];
+    owned(state.civilizations['player'], 'techState').completed = [];
     const container = new MockElement('div');
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'inf-1', { onStartAirAssault: vi.fn() });
 

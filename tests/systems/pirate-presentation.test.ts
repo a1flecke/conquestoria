@@ -8,8 +8,7 @@ import {
   getPirateWatersPresentation,
   refreshPirateIntel,
 } from '@/systems/pirate-presentation';
-import { ownedDiplomacy } from '../helpers/owned-state';
-import { ownedPirates } from '../helpers/owned-state';
+import { ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 function fixture(): GameState {
   const state = createNewGame(undefined, 'pirate-presentation', 'small');

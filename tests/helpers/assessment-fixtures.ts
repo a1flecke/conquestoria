@@ -4,6 +4,7 @@ import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/systems/hex-utils';
 import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { HUMAN_A, createTwoViewerWorld } from './viewer-knowledge-fixtures';
+import { owned } from './owned-state';
 
 /**
  * #1236/#1237 — a hot-seat world whose first viewer owns exactly two cities, so a test can say
@@ -61,7 +62,7 @@ export function twoCityWorld(secondStarves: boolean): GameState {
   const [first, second] = pickSites(state, 2);
   // A healthy baseline is researching: with no research chosen, science is discarded and the
   // assessment (correctly) reports it.
-  fixtureValue(state.civilizations[HUMAN_A]).techState.currentResearch = 'pottery';
+  owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').currentResearch = 'pottery';
   // Ids are chosen so the HEALTHY city is first in every roster.
   addCity(state, HUMAN_A, fixtureValue(first), 'city-a-first', 'grassland');
   addCity(state, HUMAN_A, fixtureValue(second), 'city-b-second', secondStarves ? 'desert' : 'grassland');

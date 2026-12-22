@@ -65,7 +65,7 @@ describe('council-panel', () => {
 
   it('keeps wonder recommendations playful but bounded', () => {
     const { state, container } = makeCouncilFixture();
-    fixtureValue(state.civilizations.player).techState.completed = [
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [
       'philosophy',
       'sacred-sites',
       'city-planning',
@@ -125,7 +125,7 @@ describe('council-panel', () => {
       }
     }
     const city = cityId ? state.cities[cityId] : undefined;
-    fixtureValue(state.civilizations.player).techState.completed = ['gathering', 'philosophy', 'sacred-sites'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['gathering', 'philosophy', 'sacred-sites'];
     if (city) {
       for (const coord of city.ownedTiles) {
         const key = `${coord.q},${coord.r}`;
@@ -336,7 +336,7 @@ describe('council-panel pre-existing actionLabel card wiring', () => {
     }
     if (!cityId) throw new Error('expected player city for wonder recommendation test');
     const city = state.cities[cityId];
-    fixtureValue(state.civilizations.player).techState.completed = ['gathering', 'philosophy', 'sacred-sites'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['gathering', 'philosophy', 'sacred-sites'];
     for (const coord of fixtureValue(city).ownedTiles) {
       const key = `${coord.q},${coord.r}`;
       if (state.map.tiles[key]) {

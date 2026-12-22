@@ -12,6 +12,7 @@ import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import { getUnpaintedBuildingId } from '../helpers/unpainted-buildings';
 import { simTimeout } from '../helpers/sim-timeout';
+import { owned } from '../helpers/owned-state';
 
 // #620 / #1535: every production list in the city panel shows a building's art or a unit's real sprite, not its emoji.
 
@@ -21,7 +22,7 @@ const noopCallbacks = { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose:
 // enough for the unit-row test to stay well inside the 5 s test timeout on a slow runner; only the building chooser test widens it.
 function panelFixture(maxEra = 4) {
   const fixture = makeWonderPanelFixture();
-  fixtureValue(fixture.state.civilizations.player).techState.completed = TECH_TREE
+  owned(fixtureValue(fixture.state.civilizations.player), 'techState').completed = TECH_TREE
     .filter(tech => tech.era <= maxEra && tech.countsForEraAdvancement !== false)
     .map(tech => tech.id);
   fixture.city.buildings = [];
@@ -157,7 +158,7 @@ describe('locked-items list (#1535)', () => {
   function lockedPanel() {
     const fixture = panelFixture();
     // Era 5 techs are done but no building is: Apothecary House (art) needs a Herbalist, so it is listed as locked.
-    fixtureValue(fixture.state.civilizations.player).techState.completed = TECH_TREE
+    owned(fixtureValue(fixture.state.civilizations.player), 'techState').completed = TECH_TREE
       .filter(tech => tech.era <= 5 && tech.countsForEraAdvancement !== false)
       .map(tech => tech.id);
     const panel = createCityPanel(fixture.container, fixture.city, fixture.state, noopCallbacks);

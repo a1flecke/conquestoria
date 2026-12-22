@@ -8,6 +8,7 @@ import { calculateCityYields } from '@/systems/resource-system';
 import { foundCity } from '@/systems/city-system';
 import { createNewGame } from '@/core/game-state';
 import type { GameMap, GameState, HexTile } from '@/core/types';
+import { owned } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -183,7 +184,7 @@ describe('processWonderDiscovery', () => {
 
   it('science bonus falls back to gold when no active research', () => {
     const state = makeGameState();
-    fixtureValue(state.civilizations.player).techState.currentResearch = null;
+    owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = null;
     processWonderDiscovery(state, 'player', 'aurora_fields'); // +40 science -> gold fallback
     expect(fixtureValue(state.civilizations.player).gold).toBe(40);
   });

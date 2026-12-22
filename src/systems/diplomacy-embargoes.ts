@@ -10,7 +10,7 @@ import type { CivilizationEra } from '@/systems/era-types';
 export const EMBARGO_TECHS = ['currency', 'banking'];
 
 export function canProposeEmbargo(
-  completedTechs: string[],
+  completedTechs: readonly string[],
   /** The acting civilization's own technology-derived era. Never World Age. */
   civilizationEra: CivilizationEra,
   treaties: Treaty[],
