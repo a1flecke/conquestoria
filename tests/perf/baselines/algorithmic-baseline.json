@@ -3,7 +3,7 @@
   "areas": {
     "aiRound@e1": {
       "blockingEntityAtCalls": 331,
-      "cityYieldCalls": 1676,
+      "cityYieldCalls": 797,
       "civEconomyCalls": 10,
       "economyStatusCalls": 38,
       "failedSearchPops": 0,
@@ -21,7 +21,7 @@
     },
     "aiRound@e2": {
       "blockingEntityAtCalls": 488,
-      "cityYieldCalls": 3994,
+      "cityYieldCalls": 1395,
       "civEconomyCalls": 10,
       "economyStatusCalls": 49,
       "failedSearchPops": 45,
@@ -110,7 +110,7 @@
   "budgets": {
     "aiRound": {
       "blockingEntityAtCalls": 732,
-      "cityYieldCalls": 5991,
+      "cityYieldCalls": 2093,
       "civEconomyCalls": 15,
       "economyStatusCalls": 74,
       "heapPops": 1077,
@@ -156,7 +156,7 @@
     }
   },
   "ratios": {
-    "aiRoundCityYieldCalls": 3.1,
+    "aiRoundCityYieldCalls": 2.28,
     "aiRoundCloneBytes": 1.95,
     "aiRoundE1PopsPerFailedSearch": 0,
     "aiRoundE1PopsPerRouteStep": 1.96,
