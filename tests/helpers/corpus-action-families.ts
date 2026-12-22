@@ -17,7 +17,9 @@ import { deepFreeze } from '@/systems/published-state-freeze';
 import { collectGameStateViolations, formatGameStateViolations } from '@/systems/state-invariants';
 import { hexKey, mapNeighbors } from '@/systems/hex-utils';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { executeUnitMove, resolveUnitMoveIntent } from '@/systems/unit-movement-system';
+import { getPlayerMovementRange } from '@/systems/unit-movement-explainer';
+import { executeUnitMove } from '@/systems/unit-movement-system';
+import { assertRejectedByEveryExecutor } from './rejected-action-bypass';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { beginMajorCityAssault, resolveMajorCityCapture } from '@/systems/city-capture-system';
@@ -83,7 +85,7 @@ function majorIds(state: GameState): string[] {
 
 const at = (coord: HexCoord) => `(${coord.q},${coord.r})`;
 
-const movement: CorpusActionFamily = {
+export const movement: CorpusActionFamily = {
   family: 'Ordinary movement',
   probes: (state, actorId) => {
     const actor = moveActor(state, actorId);
@@ -94,28 +96,39 @@ const movement: CorpusActionFamily = {
       occupiedBy.set(key, [...(occupiedBy.get(key) ?? []), other.owner]);
     }
     return ownUnits(state, actorId).flatMap(unit => {
-      const reachable = getMovementRangeDetails(state, unit.id).reachable;
-      const offered = new Set(reachable.map(hexKey));
-      // Every offered hex, and every withheld neighbour: the resolver is the executor's legality.
+      const range = getMovementRangeDetails(state, unit.id);
+      const preview = actor === 'player' ? getPlayerMovementRange(state, unit.id, range) : range;
+      const offered = new Set(preview.reachable.map(hexKey));
+      // Try even distant tiles withheld from the player, plus every neighbouring denial.
       const candidates = new Map<string, HexCoord>();
-      for (const coord of [...reachable, ...mapNeighbors(state.map, unit.position)]) candidates.set(hexKey(coord), coord);
-      return [...candidates.values()]
-        // A blocking entity's tile is a tap target (city or camp), never a move; the assault family owns it. A tile
-        // holding another owner's unit is a terminal BFS entry for an attack tap; the attack family owns it.
-        .filter(coord => !getBlockingMapEntityAt(state, unit, coord))
-        .filter(coord => !(occupiedBy.get(hexKey(coord)) ?? []).some(owner => owner !== actorId))
-        .map(coord => ({
-          label: `${actorId} moves ${unit.type} ${unit.id} to ${at(coord)}`,
+      for (const coord of [...range.reachable, ...mapNeighbors(state.map, unit.position)]) candidates.set(hexKey(coord), coord);
+      return [...candidates.values()].flatMap((coord): CorpusProbe[] => {
+        const label = `${actorId} moves ${unit.type} ${unit.id} to ${at(coord)}`;
+        const blocker = getBlockingMapEntityAt(state, unit, coord);
+        // A city or camp may be an assault tap. Ordinary arrival must still fail for every actor.
+        if (blocker) return [{
+          label,
+          action: blocker.reason,
+          offered: false,
+          execute: () => {
+            assertRejectedByEveryExecutor(label, (['player', 'ai', 'automation'] as const).map(source => ({
+              executor: source,
+              attempt: () => executeUnitMove(state, unit.id, coord, { actor: source, civId: actorId, bus: silentBus() }),
+            })), blocker.reason);
+            return { ok: false, reason: blocker.reason };
+          },
+        }];
+        // Foreign units in the range are attack taps, covered by the attack family.
+        if (occupiedBy.get(hexKey(coord))?.some(owner => owner !== actorId)) return [];
+        return [{
+          label,
           offered: offered.has(hexKey(coord)),
           execute: (): Execution => {
-            if (!offered.has(hexKey(coord))) {
-              const refusal = resolveUnitMoveIntent(state, unit.id, coord, { actor, civId: actorId });
-              return refusal.ok ? { ok: true } : { ok: false, reason: refusal.reason };
-            }
             const result = executeUnitMove(state, unit.id, coord, { actor, civId: actorId, bus: silentBus() });
             return result.ok ? { ok: true, state: result.state } : { ok: false, reason: result.reason };
           },
-        }));
+        }];
+      });
     });
   },
 };

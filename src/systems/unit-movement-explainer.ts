@@ -1,10 +1,32 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { getVisibility } from './fog-of-war';
-import { hexKey } from './hex-utils';
+import { hexKey, mapDistance } from './hex-utils';
 import { getZoneOfControlAt } from './zone-of-control-system';
 import { isUnitConcealedFrom } from './concealment';
 import { resolveUnitMoveIntent, type MovementRejection } from './unit-movement-validation';
-import type { MovementBlockerReason } from './unit-movement-queries';
+import { getMovementRangeDetails, type MovementBlockerReason, type MovementRangeDetails } from './unit-movement-queries';
+
+/**
+ * The range search includes assault taps and ignores the player's one-step exploration rule.
+ * Ask the executor's resolver about the actual route, including unseen intermediate steps on
+ * the way to a remembered tile. Retain adjacent attack taps even when ordinary entry is denied.
+ */
+export function getPlayerMovementRange(
+  state: GameState,
+  unitId: string,
+  range = getMovementRangeDetails(state, unitId),
+): MovementRangeDetails {
+  const unit = state.units[unitId];
+  if (!unit) return { reachable: [], zocLimited: [] };
+  const reachable = range.reachable.filter(to => {
+    const result = resolveUnitMoveIntent(state, unitId, to, { actor: 'player', civId: unit.owner });
+    if (result.ok) return true;
+    return mapDistance(state.map, unit.position, to) === 1
+      && (result.reason === 'occupied' || result.reason === 'foreign-city' || result.reason === 'barbarian-camp');
+  });
+  const offered = new Set(reachable.map(hexKey));
+  return { reachable, zocLimited: range.zocLimited.filter(coord => offered.has(hexKey(coord))) };
+}
 
 /**
  * The player-facing "why can't I move there?" answer (#1025 MR4, made path-aware by #1002).

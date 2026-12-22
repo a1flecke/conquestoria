@@ -15,24 +15,22 @@ export interface RejectedActionExecutorAttempt {
 }
 
 /**
- * Runs every named executor's attempt at one denied action, collecting every executor that
- * wrongly succeeded rather than stopping at the first — a family with two bypasses should not
- * hide the second behind the first.
+ * Collect all bypasses. For a shared blocker, an unrelated refusal also fails the proof.
  */
 export function assertRejectedByEveryExecutor(
   familyLabel: string,
   attempts: ReadonlyArray<RejectedActionExecutorAttempt>,
+  expectedReason?: string,
 ): void {
-  const bypassed: string[] = [];
+  if (!attempts.length) throw new Error(`${familyLabel}: no executors attempted`);
+  const failures: string[] = [];
   for (const { executor, attempt } of attempts) {
     const result = attempt();
     if (result.ok) {
-      bypassed.push(executor);
+      failures.push(`${executor} accepted`);
+    } else if (expectedReason !== undefined && result.reason !== expectedReason) {
+      failures.push(`${executor} refused with ${result.reason ?? 'no reason'}, expected ${expectedReason}`);
     }
   }
-  if (bypassed.length > 0) {
-    throw new Error(
-      `${familyLabel}: canonical legality rejected this action, but the following executor(s) let it succeed anyway: ${bypassed.join(', ')}`,
-    );
-  }
+  if (failures.length) throw new Error(`${familyLabel}: ${failures.join(', ')}`);
 }

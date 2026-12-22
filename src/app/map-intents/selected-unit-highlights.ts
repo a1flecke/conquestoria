@@ -4,7 +4,7 @@ import { getAttackTargets, type AttackTarget } from '@/systems/attack-targeting'
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, mapDistance } from '@/systems/hex-utils';
 import { getAvailableWorkerActions, getKnownTileResourceForWorkerAction } from '@/systems/improvement-system';
-import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
+import { getPlayerMovementRange } from '@/systems/unit-movement-explainer';
 import {
   getLandUnitWaterRecovery,
   NO_LAND_UNIT_WATER_RECOVERY,
@@ -106,13 +106,6 @@ function cityOffersAnAction(state: GameState, unit: GameState['units'][string], 
   return city !== undefined && resolveCityInteraction(state, unit, city).available.length > 0;
 }
 
-function isPreviewableMoveDestination(state: GameState, from: HexCoord, to: HexCoord): boolean {
-  const visibility = state.civilizations[state.currentPlayer]?.visibility;
-  if (!visibility || getVisibility(visibility, to) !== 'unexplored') return true;
-  const distance = mapDistance(state.map, from, to);
-  return distance === 1;
-}
-
 export function buildSelectedUnitHighlights(state: GameState, unitId: string): SelectedUnitHighlightResult {
   const unit = state.units[unitId];
   if (!unit || unit.owner !== state.currentPlayer) {
@@ -134,11 +127,7 @@ export function buildSelectedUnitHighlights(state: GameState, unitId: string): S
     };
   }
 
-  const detailedRange = getMovementRangeDetails(state, unitId);
-  const movementRange = detailedRange.reachable
-    .filter(coord => isPreviewableMoveDestination(state, unit.position, coord));
-  const zocLimitedRange = detailedRange.zocLimited
-    .filter(coord => isPreviewableMoveDestination(state, unit.position, coord));
+  const { reachable: movementRange, zocLimited: zocLimitedRange } = getPlayerMovementRange(state, unitId);
   // #974: city targets are derived from the single city-action resolver rather than a
   // `domain === 'naval'` guess. That guess was doubly wrong: it highlighted a city for a
   // Frigate whose tap then produced a rejected move (a lie on the map), and it hid the city

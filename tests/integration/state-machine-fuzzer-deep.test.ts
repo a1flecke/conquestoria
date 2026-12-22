@@ -24,6 +24,7 @@ import { espionageVariant, missions, goPublic } from '../helpers/corpus-espionag
 import {
   atWarVariant,
   cityAssault,
+  movement,
   CORPUS_ACTION_FAMILIES,
   CORPUS_FAMILY_COVERAGE,
   corpusFamilyCoverageProblems,
@@ -44,6 +45,7 @@ afterAll(() => {
   if (sweptCampaigns.size < corpusCases.length) return; // a filtered run (-t) saw only part of the corpus
   expect(corpusVacuityProblems(familyTally)).toEqual([]);
   expect(familyTally.get(cityAssault.family + ': airfield')?.offered, 'airfield capture').toBeGreaterThan(0);
+  expect(familyTally.get(movement.family + ': foreign-city')?.withheld, 'ordinary city entry').toBeGreaterThan(0);
   expect(graduatedSeeds.size, 'graduated save round trips').toBeGreaterThan(0);
   for (const key of [
     'Grand Contest donation', ...['rally', 'last-stand', 'seize', 'breach'].map(a => 'Great General abilities: ' + a),
@@ -130,7 +132,7 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
         const siege = airfieldAssault(state);
         if (siege) {
           assertGameStateInvariants(siege, context + ' (airfield)');
-          expect(runCorpusActionFamilies(siege, context + ' (airfield)', familyTally, [cityAssault])).toEqual([]);
+          expect(runCorpusActionFamilies(siege, context + ' (airfield)', familyTally, [cityAssault, movement])).toEqual([]);
         }
       }
       if (round === 160) {
