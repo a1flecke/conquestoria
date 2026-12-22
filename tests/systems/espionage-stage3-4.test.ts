@@ -1,4 +1,4 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import { getAvailableMissions, resolveMissionResult } from '@/systems/espionage-system';
@@ -175,9 +175,9 @@ describe('espionage stage 3-4 missions', () => {
 
   it('fund_rebels does nothing against a stable city', () => {
     const state = makeState();
-    fixtureValue(state.cities['city-ai']).unrestLevel = 0;
-    fixtureValue(state.cities['city-ai']).unrestTurns = 0;
-    fixtureValue(state.cities['city-ai']).spyUnrestBonus = 0;
+    owned(state.cities, 'city-ai').unrestLevel = 0;
+    owned(state.cities, 'city-ai').unrestTurns = 0;
+    owned(state.cities, 'city-ai').spyUnrestBonus = 0;
 
     const result = resolveMissionResult('fund_rebels', 'ai-1', 'city-ai', state, 'player', 'spy-1');
 

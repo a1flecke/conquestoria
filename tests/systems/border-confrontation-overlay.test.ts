@@ -81,7 +81,7 @@ describe('border tension overlay (#1766)', () => {
 
   it('follows the map seam', () => {
     const state = world({ rivalAt: { q: WIDTH - 1, r: 4 } });
-    fixtureValue(state.cities['c-p']).position = { q: 0, r: 4 };
+    owned(state.cities, 'c-p').position = { q: 0, r: 4 };
     expect(keys(state, 'player').has(`${WIDTH - 1},4`)).toBe(true);
   });
 
@@ -91,7 +91,7 @@ describe('border tension overlay (#1766)', () => {
 
   it('never emits off-map tiles when a threatened city sits near the map edge', () => {
     const state = world({ rivalAt: { q: 5, r: 0 } });
-    fixtureValue(state.cities['c-p']).position = { q: 4, r: 0 };
+    owned(state.cities, 'c-p').position = { q: 4, r: 0 };
     const tiles = getBorderTensionPresentationForViewer(state, 'player').tiles;
     expect(tiles.length).toBeGreaterThan(0);
     expect(tiles.every(t => Boolean(state.map.tiles[hexKey(t.coord)]))).toBe(true);

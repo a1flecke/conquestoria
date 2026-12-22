@@ -96,7 +96,7 @@ describe('end-to-end: completing Interstellar Launch Program through processTurn
     const winnerId = 'player';
     const cityId = ensureCity(state, winnerId);
     owned(state.civilizations[winnerId], 'techState').completed = ['mars-mission-architecture'];
-    state.cities[cityId]!.buildings = [...state.cities[cityId]!.buildings, 'interstellar_launch_program'];
+    owned(state.cities, cityId).buildings = [...state.cities[cityId]!.buildings, 'interstellar_launch_program'];
     state.builtNationalProjects = {
       [`${winnerId}:interstellar_launch_program`]: { civId: winnerId, cityId, eraBuilt: 13 },
     };
@@ -113,8 +113,8 @@ describe('end-to-end: completing Interstellar Launch Program through processTurn
     const state = createNewGame('rome', 'science-victory-e2e-in-progress');
     const cityId = ensureCity(state, 'player');
     owned(state.civilizations.player, 'techState').completed = ['mars-mission-architecture'];
-    state.cities[cityId]!.productionQueue = ['interstellar_launch_program'];
-    state.cities[cityId]!.productionProgress = 50;
+    owned(state.cities, cityId).productionQueue = ['interstellar_launch_program'];
+    owned(state.cities, cityId).productionProgress = 50;
 
     const result = processTurn(state, new EventBus());
 

@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -21,7 +22,7 @@ function objectiveState(seed: string) {
   const state = createNewGame(undefined, seed, 'small');
   const minorCivId = fixtureValue(Object.keys(state.minorCivs)[0]);
   const minorCiv = state.minorCivs[fixtureValue(minorCivId)];
-  const city = state.cities[fixtureValue(minorCiv).cityId];
+  const city = owned(state.cities, fixtureValue(minorCiv).cityId);
   owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'visible';
   return { state, minorCivId, city };
 }
@@ -105,7 +106,7 @@ describe('quest objective feasibility', () => {
     const { state } = objectiveState('quest-caravan-serial');
     const reference = buildReferenceEconomyCity(9);
     state.map = reference.map;
-    const city = { ...reference.city, owner: 'player' };
+    const city = { ...draftOf(reference.city), owner: 'player' };
     state.cities = { [city.id]: city };
     for (const tile of Object.values(owned(state, 'map').tiles)) tile.owner = 'player';
     fixtureValue(state.civilizations.player).cities = [city.id];

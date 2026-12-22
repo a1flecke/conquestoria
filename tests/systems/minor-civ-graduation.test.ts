@@ -60,7 +60,7 @@ function eligibleFixture(challenge: OpponentChallenge = 'standard', options: Fix
   const tuning = MINOR_CIV_GRADUATION_TUNING[challenge];
   const minorCiv = owned(state.minorCivs, minorCivId);
   minorCiv.foundedTurn = state.turn - tuning.minAgeTurns;
-  const city = state.cities[minorCiv.cityId]!;
+  const city = owned(state.cities, minorCiv.cityId);
   city.population = getMinorCivPopulationCeiling(state, minorCivId) - tuning.populationHeadroom;
   city.buildings = BUILDING_IDS.slice(0, tuning.minBuildings);
   return { state, minorCivId, minorCiv, city, tuning };

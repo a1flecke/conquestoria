@@ -599,7 +599,7 @@ describe('independent threat pressure governor', () => {
       state.turn = 30;
       state.era = 3;
       fixtureValue(state.civilizations['player-3']).isEliminated = true;
-      fixtureValue(state.cities['city-2']).position = { q: 8, r: 0 };
+      owned(state.cities, 'city-2').position = { q: 8, r: 0 };
       fixtureValue(state.civilizations['player-1']).lastCombatTurnByLandmass = { 'continent-0': 0 };
       fixtureValue(state.civilizations['player-2']).lastCombatTurnByLandmass = { 'continent-0': 0 };
       owned(state, 'map').tiles = draftOf(Object.fromEntries(Array.from({ length: 9 }, (_, q) => [

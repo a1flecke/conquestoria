@@ -11,6 +11,7 @@
 // owns the one-time 35→36 seed + active-work grants. Game creation must not import the migration graph,
 // and migration must not re-run creation's seed on an already-current save.
 import type { GameState } from '@/core/types';
+import { replaceCity } from '@/systems/city-ownership';
 import {
   createNeutralCityProductionMaterials,
   type CityProductionMaterials,
@@ -85,10 +86,8 @@ export function initializeMaterialState(state: GameState): void {
   }
   state.materialReservesByCiv = ledgers;
 
-  for (const city of Object.values(state.cities)) {
-    if (!city.productionMaterials) {
-      city.productionMaterials = createNeutralCityMaterials();
-    }
+  for (const [cityId, city] of Object.entries(state.cities)) {
+    if (!city.productionMaterials) replaceCity(state, cityId, { productionMaterials: createNeutralCityMaterials() });
   }
 }
 

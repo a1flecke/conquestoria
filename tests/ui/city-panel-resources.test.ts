@@ -37,7 +37,7 @@ function makeStateWithSilk(): GameState {
     wonder: null,
     owner: 'player',
   };
-  fixtureValue(state.cities['city-river']).workedTiles = [{ q: 2, r: 2 }, { q: 2, r: 3 }];
+  owned(state.cities, 'city-river').workedTiles = [{ q: 2, r: 2 }, { q: 2, r: 3 }];
   return state;
 }
 
@@ -58,7 +58,7 @@ function makeStateWithGems(): GameState {
     wonder: null,
     owner: 'player',
   };
-  fixtureValue(state.cities['city-river']).workedTiles = [{ q: 2, r: 2 }, { q: 2, r: 3 }];
+  owned(state.cities, 'city-river').workedTiles = [{ q: 2, r: 2 }, { q: 2, r: 3 }];
   return state;
 }
 
@@ -79,7 +79,7 @@ function makeStateWithGoldResource(): GameState {
     wonder: null,
     owner: 'player',
   };
-  fixtureValue(state.cities['city-river']).workedTiles = [{ q: 2, r: 2 }, { q: 2, r: 3 }];
+  owned(state.cities, 'city-river').workedTiles = [{ q: 2, r: 2 }, { q: 2, r: 3 }];
   return state;
 }
 
@@ -147,7 +147,7 @@ describe('city panel resource bonus section', () => {
 
   it('does not show an owned but unworked resource as a city bonus', () => {
     const state = makeStateWithGems();
-    fixtureValue(state.cities['city-river']).workedTiles = [{ q: 2, r: 2 }];
+    owned(state.cities, 'city-river').workedTiles = [{ q: 2, r: 2 }];
     const container = document.getElementById('panel-root')!;
     createCityPanel(container, fixtureValue(state.cities['city-river']), state, noopCallbacks);
     const text = container.textContent ?? '';

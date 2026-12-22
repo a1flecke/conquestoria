@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
@@ -375,7 +376,7 @@ describe('getCivResourceYieldBonus', () => {
       tileImprovementTurnsLeft: 0, tileTerrain: 'hills',
       completed: ['bronze-working'],
     });
-    fixtureValue(state.cities['city-1']).workedTiles = [fixtureValue(state.cities['city-1']).position];
+    owned(state.cities, 'city-1').workedTiles = [fixtureValue(state.cities['city-1']).position];
     state.materialReservesByCiv = {
       player: {
         balances: { 'resource:iron': { native: 0, imported: 10 } },

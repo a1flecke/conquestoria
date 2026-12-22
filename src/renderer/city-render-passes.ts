@@ -81,7 +81,7 @@ export type CityRenderPass = {
   draw: (ctx: CanvasRenderingContext2D, item: CityRenderItem) => void;
 };
 
-export function getProductionBadgeIcon(city: { productionQueue: string[] }): string | null {
+export function getProductionBadgeIcon(city: { readonly productionQueue: readonly string[] }): string | null {
   return city.productionQueue.length > 0 ? CITY_BADGE_GLYPHS.production : null;
 }
 

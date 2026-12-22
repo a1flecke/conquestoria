@@ -1,5 +1,4 @@
-import type { Draft } from '@/core/types/immutability';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -150,7 +149,7 @@ describe('major-civilization perception', () => {
   it('uses sight and trusted memory for city-state targets', () => {
     const state = makePerceptionState();
     const minor = owned(state.minorCivs, fixtureValue(Object.values(state.minorCivs).find(entry => !entry.isDestroyed)).id);
-    const city = state.cities[minor.cityId];
+    const city = owned(state.cities, minor.cityId);
     const guard = createUnit('warrior', minor.id, fixtureValue(city).position, state.idCounters);
     state.units[guard.id] = guard;
     minor.units.push(guard.id);
@@ -302,11 +301,11 @@ describe('major-civilization perception', () => {
   it('keeps own cities and units exact while returning defensive copies', () => {
     const state = makePerceptionState();
     const templateCity = Object.values(state.cities)[0];
-    const ownCity = structuredClone(templateCity);
-    fixtureValue(ownCity).id = 'ai-perception-city';
-    fixtureValue(ownCity).owner = ACTOR;
-    state.cities[fixtureValue(ownCity).id] = fixtureValue(ownCity);
-    fixtureValue(state.civilizations[ACTOR]).cities.push(fixtureValue(ownCity).id);
+    const ownCity = draftOf(fixtureValue(templateCity));
+    ownCity.id = 'ai-perception-city';
+    ownCity.owner = ACTOR;
+    state.cities[ownCity.id] = ownCity;
+    fixtureValue(state.civilizations[ACTOR]).cities.push(ownCity.id);
 
     const facts = buildMajorCivPerception(state, ACTOR);
     const ownUnit = facts.ownUnits[0];

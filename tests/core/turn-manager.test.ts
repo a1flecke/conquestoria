@@ -1221,8 +1221,8 @@ describe('processTurn', () => {
     const oracle = getLegendaryWonderDefinition('oracle-of-delphi');
 
     owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
-    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
-    fixtureValue(state.cities['city-river']).productionProgress = (oracle?.productionCost ?? 0) - 1;
+    owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
+    owned(state.cities, 'city-river').productionProgress = (oracle?.productionCost ?? 0) - 1;
 
     const result = processTurn(state, bus);
 
@@ -1239,8 +1239,8 @@ describe('processTurn', () => {
 
     bus.on('wonder:legendary-completed', event => completedEvents.push(event));
     owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
-    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
-    fixtureValue(state.cities['city-river']).productionProgress = (oracle?.productionCost ?? 0) - 1;
+    owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
+    owned(state.cities, 'city-river').productionProgress = (oracle?.productionCost ?? 0) - 1;
 
     processTurn(state, bus);
 
@@ -1255,8 +1255,8 @@ describe('processTurn', () => {
     const oracle = getLegendaryWonderDefinition('oracle-of-delphi');
 
     owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
-    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
-    fixtureValue(state.cities['city-river']).productionProgress = oracle!.productionCost;
+    owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
+    owned(state.cities, 'city-river').productionProgress = oracle!.productionCost;
 
     const result = processTurn(state, bus);
 
@@ -1278,7 +1278,7 @@ describe('processTurn', () => {
     city.productionProgress = 4;
     state.cities[city.id] = city;
     fixtureValue(playerCiv).cities.push(city.id);
-    fixtureValue(state.cities[city.id]).productionDisabledTurns = 3;
+    owned(state.cities, city.id).productionDisabledTurns = 3;
 
     const turn1 = processTurn(state, bus);
     expect(fixtureValue(turn1.cities[city.id]).productionProgress).toBe(4);

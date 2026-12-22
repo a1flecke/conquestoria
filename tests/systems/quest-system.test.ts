@@ -69,8 +69,9 @@ function taggedTradeRouteState(
       '2,0': landTile(destination, destinationRegion),
     },
   };
-  fixtureValue(minorCity).position = destination;
-  const playerCity = { ...fixtureValue(minorCity), id: 'player-port', owner: 'player', position: source };
+  const portCity = owned(state.cities, fixtureValue(minorCity).id);
+  portCity.position = destination;
+  const playerCity = { ...portCity, id: 'player-port', owner: 'player', position: source };
   state.cities[playerCity.id] = playerCity;
   fixtureValue(state.civilizations.player).cities = [playerCity.id];
   owned(fixtureValue(state.civilizations.player), 'techState').completed = ['trade-routes'];
@@ -257,7 +258,7 @@ describe('quest system', () => {
         ],
       }, 'hot-seat-trade-route-feasibility');
       const minorCivId = Object.keys(state.minorCivs)[0]!;
-      const minorCity = state.cities[state.minorCivs[minorCivId]!.cityId]!;
+      const minorCity = owned(state.cities, state.minorCivs[minorCivId]!.cityId);
       const source = { q: 0, r: 0 };
       const destination = { q: 2, r: 0 };
       const landTile = (coord: { q: number; r: number }): Draft<HexTile> => ({

@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { DetectedSpyThreat, EspionageCivState, EspionageState, GameState } from '@/core/types';
+import type { City, DetectedSpyThreat, EspionageCivState, EspionageState, GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { IncidentTracedEvent, OperationIncident, OperationLandedEvent } from '@/core/types/espionage-incident';
 import { modifyRelationship } from './diplomacy-state';
@@ -96,7 +96,7 @@ export function setCounterIntelligence(
 
 export function applyBuildingCI(
   cityId: string,
-  city: { buildings: string[] },
+  city: Pick<City, 'buildings'>,
   civEsp: EspionageCivState,
   completedTechs: readonly string[],
 ): EspionageCivState {

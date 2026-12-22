@@ -1768,7 +1768,7 @@ describe('#927 Rung 5 — Railway Administration unrest relief', () => {
   it('does not touch Empire overextension, war weariness, or recent conquest', () => {
     const state = connectedRailState(['military-logistics', 'railway-expansion']);
     ownedDiplomacy(state.civilizations.player).atWarWith = ['ai-1'];
-    state.cities['city-1']!.conquestTurn = 9;
+    owned(state.cities, 'city-1').conquestTurn = 9;
     const rows = getUnrestPressureBreakdown('city-1', state);
     expect(rows.find(r => r.label === 'War weariness')?.amount).toBe(8);
     expect(rows.find(r => r.label === 'Recent conquest')?.amount).toBe(25);
@@ -1982,7 +1982,7 @@ describe('#927 Rung 6 (final) — Federal Autonomy', () => {
           const state = withCivFields(withCompleted(makeState({ cityCount: 10, cityPosition: { q: 21, r: 0 },
             capitalPosition: { q: 0, r: 0 } }), techs), { federalismEnabled: true });
           addOwnedRoadChain(state, 21);
-          const city = state.cities['city-1']!;
+          const city = owned(state.cities, 'city-1');
           city.population = population;
           city.buildings = courthouse ? ['courthouse'] : [];
           if (regional) {

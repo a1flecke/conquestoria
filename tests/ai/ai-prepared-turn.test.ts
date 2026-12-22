@@ -2267,7 +2267,7 @@ describe('#1064 bounded force demands', () => {
         if (tile.resource === 'iron') tile.resource = null;
       }
       const head = options.head === undefined ? 'steel_mill' : options.head;
-      if (head) state.cities[fixtureValue(civ).cities[0]!]!.productionQueue = [head];
+      if (head) owned(state.cities, fixtureValue(civ).cities[0]!).productionQueue = [head];
       const partners = options.partners ?? ['player'];
       for (const partner of partners) {
         const treaty = {
@@ -3144,7 +3144,7 @@ describe('#1064 expand objective candidates', () => {
       // canonically illegal despite still passing the belief layer's own
       // terrain/coastal checks in isolation.
       const [minorCivId, minorCiv] = Object.entries(state.minorCivs)[0]!;
-      const minorCivCity = state.cities[minorCiv.cityId]!;
+      const minorCivCity = owned(state.cities, minorCiv.cityId);
       const relocated: HexCoord = { q: coastalAnchor.q + 2, r: coastalAnchor.r };
       setTerrain(state, relocated, 'grassland');
       owned(state, 'map').tiles[hexKey(minorCivCity.position)]!.owner = null;

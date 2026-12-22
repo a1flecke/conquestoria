@@ -376,7 +376,7 @@ describe('#843 getBlockingMapEntityAt', () => {
 
   it('returns null for the unit\'s own city', () => {
     const state = undefendedCityRangeState();
-    state.cities['undefended-city']!.owner = 'player';
+    owned(state.cities, 'undefended-city').owner = 'player';
     const unit = state.units.mover;
     expect(getBlockingMapEntityAt(state, fixtureValue(unit), { q: 2, r: 0 })).toBeNull();
   });
@@ -387,7 +387,7 @@ describe('#843 getBlockingMapEntityAt', () => {
   // in the root-cause writeup but never had its own automated proof; this closes that gap.
   it('blocks an undefended minor-civ (city-state) city the same as a major-civ one', () => {
     const state = undefendedCityRangeState({ q: 0, r: 0 });
-    state.cities['undefended-city']!.owner = 'mc-warriors';
+    owned(state.cities, 'undefended-city').owner = 'mc-warriors';
     const unit = state.units.mover;
 
     expect(getBlockingMapEntityAt(state, fixtureValue(unit), { q: 2, r: 0 })).toEqual({

@@ -82,7 +82,7 @@ export function makeCouncilFixture(options: CouncilFixtureOptions = {}): { state
   if (options.duplicateCityNames) {
     const playerCity = Object.values(state.cities).find(city => city.owner === 'player');
     if (playerCity) {
-      playerCity.name = 'Rome';
+      owned(state.cities, playerCity.id).name = 'Rome';
     }
   }
 
@@ -98,9 +98,10 @@ export function makeCouncilFixture(options: CouncilFixtureOptions = {}): { state
     }
     if (playerCity) {
       // Starving (population outruns the desert's food): a food constraint below the "quiet" interrupt floor.
-      playerCity.population = 3;
-      playerCity.food = 0;
-      playerCity.foodNeeded = 20;
+      const starving = owned(state.cities, playerCity.id);
+      starving.population = 3;
+      starving.food = 0;
+      starving.foodNeeded = 20;
       for (const coord of playerCity.ownedTiles) {
         const key = `${coord.q},${coord.r}`;
         if (state.map.tiles[key]) {

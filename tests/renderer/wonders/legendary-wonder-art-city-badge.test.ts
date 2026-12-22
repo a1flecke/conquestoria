@@ -1,3 +1,4 @@
+import { cityStub } from '../../helpers/city-stub';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { drawCityProductionBadgePass, type CityRenderItem } from '@/renderer/city-render-passes';
 import { spriteCache } from '@/renderer/sprites/sprite-loader';
@@ -96,7 +97,7 @@ describe('city production badge shows queued legendary wonder art (#613)', () =>
 
   const badge = (queue: string[], owner = 'player') => {
     const ctx = new MockCtx();
-    const city = { id: 'city-1', owner, productionQueue: queue, idleProduction: null, unrestLevel: 0 } as CityRenderItem['city'];
+    const city = cityStub({ id: 'city-1', owner, productionQueue: queue, idleProduction: null, unrestLevel: 0 });
     drawCityProductionBadgePass(ctx as unknown as CanvasRenderingContext2D, makeItem({ city }));
     return ctx;
   };

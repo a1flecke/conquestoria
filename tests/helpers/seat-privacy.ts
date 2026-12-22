@@ -1,3 +1,4 @@
+import { owned } from './owned-state';
 import { fixtureValue } from './fixture-value';
 import { expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -126,7 +127,7 @@ export function checkSeatPrivacy(state: GameState, context: string) {
     const [capitalId] = own.cities;
     const capital = capitalId === undefined ? undefined : perturbed.cities[capitalId];
     if (capital) {
-      capital.name += ' (renamed)';
+      owned(perturbed.cities, capital.id).name += ' (renamed)';
       expect(drawOperations(perturbed, viewer), label + ' visible city name').not.toEqual(changed.operations);
     }
   }

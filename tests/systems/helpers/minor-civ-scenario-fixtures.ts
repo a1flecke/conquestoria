@@ -89,7 +89,7 @@ export function fixtureMilitaristic(seed: string): MinorCivFixture {
 
 export function fixturePoorStruggling(seed: string): MinorCivFixture {
   const fixture = firstMinorCiv(createNewGame(undefined, seed, 'small'));
-  const city = fixtureValue(fixture.state.cities[fixtureValue(fixture.state.minorCivs[fixture.minorCivId]).cityId]);
+  const city = owned(fixture.state.cities, fixtureValue(fixture.state.minorCivs[fixture.minorCivId]).cityId);
   city.population = 1;
   city.food = 0;
   return fixture;
@@ -132,7 +132,7 @@ export function fixtureCoalitionMember(seed: string): MinorCivFixture {
     throw new Error('coalition fixture requires at least two minor civs on a medium map');
   }
   for (const id of [aId, bId]) {
-    fixtureValue(state.cities[fixtureValue(state.minorCivs[id]).cityId]).population = 4;
+    owned(state.cities, fixtureValue(state.minorCivs[id]).cityId).population = 4;
     owned(state.minorCivs, id).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player', pressure: 75, status: 'coalition-talks', lastUpdatedTurn: state.turn, causes: [],

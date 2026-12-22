@@ -17,8 +17,8 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 function makeEligiblePairState(seed: string) {
   const state = createNewGame(undefined, seed, 'medium');
   const [first, second, ...others] = Object.values(state.minorCivs);
-  state.cities[fixtureValue(first).cityId]!.position = { q: 8, r: 8 };
-  state.cities[fixtureValue(second).cityId]!.position = { q: 10, r: 8 };
+  owned(state.cities, fixtureValue(first).cityId).position = { q: 8, r: 8 };
+  owned(state.cities, fixtureValue(second).cityId).position = { q: 10, r: 8 };
   for (const minorCiv of others) owned(state.minorCivs, minorCiv.id).isDestroyed = true;
   state.turn = 20;
   owned(state, 'minorCivLeagues').nextCheckTurn = 20;
@@ -147,8 +147,8 @@ describe('minor-civ league lifecycle', () => {
       minorCiv.id !== fixtureValue(first).id && minorCiv.id !== fixtureValue(second).id
     ))!;
     owned(state.minorCivs, third.id).isDestroyed = false;
-    state.cities[third.cityId]!.owner = third.id;
-    state.cities[third.cityId]!.position = { q: 20, r: 8 };
+    owned(state.cities, third.cityId).owner = third.id;
+    owned(state.cities, third.cityId).position = { q: 20, r: 8 };
     owned(state.minorCivs, fixtureValue(first).id).definitionId = 'carthage';
     owned(state.minorCivs, fixtureValue(second).id).definitionId = 'zanzibar';
     owned(state.minorCivs, third.id).definitionId = 'sparta';
@@ -229,7 +229,7 @@ describe('minor-civ league lifecycle', () => {
     const { state, first, second } = makeEligiblePairState('minor-civ-league-learning-production');
     owned(state.minorCivs, fixtureValue(first).id).definitionId = 'sparta';
     owned(state.minorCivs, fixtureValue(second).id).definitionId = 'carthage';
-    state.cities[fixtureValue(first).cityId]!.buildings = ['walls', 'barracks'];
+    owned(state.cities, fixtureValue(first).cityId).buildings = ['walls', 'barracks'];
     const existingUnitId = fixtureValue(state.minorCivs[fixtureValue(first).id]).units[0]!;
     state.units['compact-test-extra-unit'] = {
       ...state.units[existingUnitId]!,
@@ -265,7 +265,7 @@ describe('minor-civ league lifecycle', () => {
     };
     ownedDiplomacy(fixtureValue(state.minorCivs[fixtureValue(first).id])).atWarWith = ['player'];
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [fixtureValue(first).id];
-    state.cities[fixtureValue(second).cityId]!.buildings = ['dock', 'monument', 'temple', 'library'];
+    owned(state.cities, fixtureValue(second).cityId).buildings = ['dock', 'monument', 'temple', 'library'];
     const firstUnit = state.units[fixtureValue(state.minorCivs[fixtureValue(first).id]).units[0]!];
     state.units['compact-peer-unit'] = {
       ...fixtureValue(firstUnit),

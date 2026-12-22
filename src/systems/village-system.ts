@@ -1,6 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, GameState, TechState, Unit, TribalVillage } from '@/core/types';
 import type { VillageOutcomeType } from '@/core/types/world';
+import { replaceCity } from './city-ownership';
 import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
 import { createUnit } from './unit-lifecycle';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from './unit-occupancy';
@@ -123,7 +124,7 @@ export function visitVillage(
         }
       }
       if (nearestCity) {
-        nearestCity.food += amount;
+        replaceCity(state, nearestCity.id, { food: nearestCity.food + amount });
         message = `The villagers share food with ${nearestCity.name}! +${amount} food.`;
       } else {
         // Fallback: gold

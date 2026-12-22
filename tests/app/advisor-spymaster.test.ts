@@ -188,7 +188,7 @@ describe('spymaster advisor', () => {
       spymaster: false,
       artisan: false,
     };
-    fixtureValue(state.cities['city-player-1']).unrestLevel = 1;
+    owned(state.cities, 'city-player-1').unrestLevel = 1;
 
     const messages: any[] = [];
     bus.on('advisor:message', (data) => messages.push(data));
@@ -211,7 +211,7 @@ describe('spymaster advisor', () => {
       spymaster: false,
       artisan: false,
     };
-    fixtureValue(state.cities['city-player-1']).unrestLevel = 2;
+    owned(state.cities, 'city-player-1').unrestLevel = 2;
 
     const messages: any[] = [];
     bus.on('advisor:message', (data) => messages.push(data));

@@ -6,9 +6,6 @@
     "src/core/notification-log.ts#NotificationLogState": {
       "writable": 2
     },
-    "src/core/types.ts#City": {
-      "writable": 45
-    },
     "src/core/types.ts#Civilization": {
       "writable": 63
     },

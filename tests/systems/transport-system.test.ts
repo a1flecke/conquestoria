@@ -241,7 +241,7 @@ describe('transport system', () => {
     const rider = fixtureValue(s.units['warrior-1']);
     hull.position = rider.position;
     const check = () => canLoadUnitOntoTransport(s, rider.id, hull.id);
-    const port = fixtureValue(s.cities['city-1']);
+    const port = owned(s.cities, 'city-1');
     port.owner = 'rival';
     expect(check()).toMatchObject({ ok: false, reason: 'not-adjacent-to-shore' });
     port.owner = rider.owner;

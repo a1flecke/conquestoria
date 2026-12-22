@@ -343,7 +343,7 @@ describe('trade-route contract — domains and wrapping', () => {
   it('requires a real naval port at both endpoints and keeps air commerce available', () => {
     const noPort = makeState({ waterColumn: 2, unitType: 'naval_trader', unitPosition: { q: 2, r: 1 } });
     // Move the foreign destination inland so no water tile is adjacent to it.
-    noPort.cities['beta-city']!.position = { q: 4, r: 2 };
+    owned(noPort.cities, 'beta-city').position = { q: 4, r: 2 };
     owned(noPort, 'map').tiles['4,2'] = {
       ...draftOf(noPort.map.tiles['4,0']!),
       coord: { q: 4, r: 2 },

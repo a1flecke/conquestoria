@@ -31,7 +31,7 @@ function fixture(vassalHuman = true, overlordHuman = false, hotSeat = false): Ga
   for (const key of Object.keys(state.settings.advisorsEnabled) as Array<keyof typeof state.settings.advisorsEnabled>) owned(state, 'settings').advisorsEnabled[key] = false;
   for (const civ of Object.values(state.civilizations)) {
     owned(civ, 'techState').currentResearch = getAvailableTechs(civ.techState)[0]?.id ?? null;
-    for (const id of civ.cities) fixtureValue(state.cities[id]).productionQueue = ['warrior'];
+    for (const id of civ.cities) owned(state.cities, id).productionQueue = ['warrior'];
   }
   for (const unit of ownedAll(state.units)) { unit.hasActed = true; unit.hasMoved = true; }
   return state;

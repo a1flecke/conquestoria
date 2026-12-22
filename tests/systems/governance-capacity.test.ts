@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
 import { getGovernanceCapacity, getGovernanceLoad, getGovernancePosture, GOVERNOR_LOAD_COST } from '@/systems/governance-capacity';
 import { makeGovernanceTestState } from './helpers/governance-fixture';
@@ -45,11 +46,11 @@ describe('#987 governance capacity/load', () => {
 
   it('infrastructure adds capacity from Courthouse, Regional Capital, and the two ladder techs, capped at +4', () => {
     const withCourthouse = makeGovernanceTestState();
-    withCourthouse.cities['city-1']!.buildings = ['courthouse'];
+    owned(withCourthouse.cities, 'city-1').buildings = ['courthouse'];
     expect(getGovernanceCapacity(withCourthouse, 'player').byCategory.infrastructure).toBe(1);
 
     const withAll = makeGovernanceTestState({ completedTechs: ['separation-of-powers', 'railway-expansion'] });
-    withAll.cities['city-1']!.buildings = ['courthouse', 'regional_capital'];
+    owned(withAll.cities, 'city-1').buildings = ['courthouse', 'regional_capital'];
     expect(getGovernanceCapacity(withAll, 'player').byCategory.infrastructure).toBe(4);
   });
 

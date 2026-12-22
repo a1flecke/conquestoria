@@ -25,7 +25,7 @@ export function ripeGraduationState(gameId: string): { state: GameState; minorCi
   const minorCiv = owned(state.minorCivs, minorCivId);
   minorCiv.foundedTurn = state.turn - TUNING.minAgeTurns;
   ownedDiplomacy(minorCiv).atWarWith = [];
-  const city = state.cities[minorCiv.cityId]!;
+  const city = owned(state.cities, minorCiv.cityId);
   city.population = getMinorCivPopulationCeiling(state, minorCivId) - TUNING.populationHeadroom;
   city.buildings = BUILDING_IDS.slice(0, TUNING.minBuildings);
   return { state, minorCivId };

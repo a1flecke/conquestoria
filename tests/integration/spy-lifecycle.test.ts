@@ -141,7 +141,7 @@ describe('spy lifecycle integration', () => {
 
   it('trains spy_intelligence_officer and creates matching Spy record with same id', () => {
     const state = makeBaseState();
-    fixtureValue(state.cities['city-player']).productionQueue = ['spy_intelligence_officer'];
+    owned(state.cities, 'city-player').productionQueue = ['spy_intelligence_officer'];
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['covert-operations'];
     const bus = new EventBus();
     const newState = processTurn(state, bus);
@@ -156,7 +156,7 @@ describe('spy lifecycle integration', () => {
 
   it('trains spy_station_chief and creates matching Spy record with same id', () => {
     const state = makeBaseState();
-    fixtureValue(state.cities['city-player']).productionQueue = ['spy_station_chief'];
+    owned(state.cities, 'city-player').productionQueue = ['spy_station_chief'];
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['counterintelligence'];
     const bus = new EventBus();
     const newState = processTurn(state, bus);

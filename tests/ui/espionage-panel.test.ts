@@ -606,7 +606,7 @@ describe('espionage-panel', () => {
         coord: { q: 9, r: 9 }, terrain: 'plains', elevation: 'lowland', resource: 'gold',
         improvement: 'none', owner: 'ai-egypt', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
       };
-      fixtureValue(state.cities['city-egypt-1']).ownedTiles = [{ q: 9, r: 9 }];
+      owned(state.cities, 'city-egypt-1').ownedTiles = [{ q: 9, r: 9 }];
       const data = getEspionagePanelData(state);
       expect(data.resourceReports).toEqual([
         { targetCivId: 'ai-egypt', targetCivName: 'Egypt', cityId: 'city-egypt-1', cityName: 'Thebes', turn: 4, resources: ['iron'] },
@@ -639,7 +639,7 @@ describe('espionage-panel', () => {
       it('reveals the infiltrated city production queue with the tech and a stationed spy', () => {
         const state = makeEspUiState();
         owned(fixtureValue(state.civilizations.player), 'techState').completed = ['espionage-scouting', 'cyber-intelligence'];
-        fixtureValue(state.cities['city-egypt-1']).productionQueue = ['granary'];
+        owned(state.cities, 'city-egypt-1').productionQueue = ['granary'];
         const spy = makeTestSpy('spy-1', 'player', { status: 'stationed', infiltrationCityId: 'city-egypt-1', targetCivId: 'ai-egypt' });
         state.espionage!['player'] = addSpy(owned(state.espionage, 'player'), spy);
 
@@ -649,7 +649,7 @@ describe('espionage-panel', () => {
 
       it('does not reveal the queue without cyber-intelligence', () => {
         const state = makeEspUiState();
-        fixtureValue(state.cities['city-egypt-1']).productionQueue = ['granary'];
+        owned(state.cities, 'city-egypt-1').productionQueue = ['granary'];
         const spy = makeTestSpy('spy-1', 'player', { status: 'stationed', infiltrationCityId: 'city-egypt-1', targetCivId: 'ai-egypt' });
         state.espionage!['player'] = addSpy(owned(state.espionage, 'player'), spy);
 
@@ -660,7 +660,7 @@ describe('espionage-panel', () => {
       it('does not reveal the queue for a spy that is not stationed/embedded', () => {
         const state = makeEspUiState();
         owned(fixtureValue(state.civilizations.player), 'techState').completed = ['espionage-scouting', 'cyber-intelligence'];
-        fixtureValue(state.cities['city-egypt-1']).productionQueue = ['granary'];
+        owned(state.cities, 'city-egypt-1').productionQueue = ['granary'];
         const spy = makeTestSpy('spy-1', 'player', { status: 'idle' });
         state.espionage!['player'] = addSpy(owned(state.espionage, 'player'), spy);
 
@@ -1027,7 +1027,7 @@ describe('espionage-panel', () => {
     it('#1335: preview odds apply the scoped Cyber Defense Center defense to passive-intel missions only', () => {
       const state = makeEspUiState();
       owned(fixtureValue(state.civilizations.player), 'techState').completed = ['espionage-informants', 'satellite-surveillance'];
-      fixtureValue(state.cities['city-egypt-1']).buildings = ['cyber_defense_center'];
+      owned(state.cities, 'city-egypt-1').buildings = ['cyber_defense_center'];
       const spy = makeTestSpy('spy-intel', 'player', {
         status: 'stationed', infiltrationCityId: 'city-egypt-1', targetCivId: 'ai-egypt',
         targetCityId: null, experience: 0,

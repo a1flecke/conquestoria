@@ -34,7 +34,7 @@ export function airfieldAssault(snapshot: GameState): GameState | undefined {
       isLegalSpawnTile(snapshot, { ownerId: attacker.id, unitType: 'warrior', stacking: 'empty-only' }, coord));
     if (!position) continue;
     const state = structuredClone(declareMajorWar(structuredClone(snapshot), attacker.id, city.owner));
-    fixtureValue(state.cities[city.id]).buildings.push('airfield');
+    owned(state.cities, city.id).buildings.push('airfield');
     const plane = createUnit('biplane', city.owner, city.position, state.idCounters);
     const based = baseNewAirUnit(state, city.id, plane);
     if (!based.ok) throw new Error(based.reason);
@@ -57,7 +57,7 @@ export function graduatedCampaign(snapshot: GameState): GameState | undefined {
   for (const [id, minor] of Object.entries(snapshot.minorCivs)) {
     if (minor.isDestroyed || !snapshot.cities[minor.cityId]) continue;
     const state = structuredClone(snapshot);
-    const city = fixtureValue(state.cities[minor.cityId]);
+    const city = owned(state.cities, minor.cityId);
     owned(state.minorCivs, id).foundedTurn = state.turn - tuning.minAgeTurns;
     city.population = Math.max(city.population, getMinorCivPopulationCeiling(state, id));
     for (const building of ['barracks', 'marketplace', 'library', 'granary', 'walls', 'temple']) {

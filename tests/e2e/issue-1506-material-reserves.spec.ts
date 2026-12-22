@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createNeutralCityProductionMaterials } from '@/core/types/commerce';
 import { createScenarioState, installAutosave } from './helpers/save-fixture';
 import { openPrimaryPanel, requestEndTurn } from './helpers/primary-action-bar';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedFirst } from '../helpers/owned-state';
 
 /**
  * #1506 MR09 task 9 — the live Supplies reserve model and city material rows.
@@ -24,8 +24,7 @@ function buildFixture() {
   owned(civ, 'techState').completed = [...new Set([...civ.techState.completed, 'bronze-working'])];
   owned(civ, 'techState').currentResearch = 'natural-philosophy';
 
-  const city = Object.values(state.cities).find(candidate => candidate.owner === state.currentPlayer);
-  if (!city) throw new Error('fixture requires a player city');
+  const city = ownedFirst(state.cities, candidate => candidate.owner === state.currentPlayer);
   city.productionQueue = ['swordsman', 'granary'];
   city.productionProgress = 0;
   city.productionMaterials = createNeutralCityProductionMaterials();

@@ -1,3 +1,4 @@
+import { owned } from './owned-state';
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import {
@@ -26,7 +27,7 @@ export function airborneVariant(snapshot: GameState, building: 'airfield' | 'hel
       && !getAirBaseKind(state, { kind: 'city', cityId: c.id })
       && isLegalSpawnTile(state, { ownerId: civ.id, unitType, stacking: 'same-owner' }, c.position));
     if (!city) continue;
-    city.buildings.push(building);
+    owned(state.cities, city.id).buildings.push(building);
     const passenger = createUnit(unitType, civ.id, city.position, state.idCounters);
     state.units[passenger.id] = passenger;
     civ.units.push(passenger.id);

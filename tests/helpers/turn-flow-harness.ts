@@ -31,7 +31,7 @@ export function clearRequiredChoices(state: GameState, civId: string): void {
   owned(civ, 'techState').currentResearch = getAvailableTechs(civ.techState)[0]?.id ?? null;
   for (const city of Object.values(state.cities)) {
     if (city.owner === civId && city.productionQueue.length === 0) {
-      city.productionQueue = ['warrior'];
+      owned(state.cities, city.id).productionQueue = ['warrior'];
     }
   }
 }

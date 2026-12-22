@@ -176,7 +176,7 @@ describe('#1002 legendary-wonder rival intel through the shared viewer-safety ha
       world: base,
       viewerId: 'player',
       hidden: [
-        { label: 'the rival renames the host city after the intel was learned', apply: s => { s.cities['city-rival']!.name = 'New Name'; } },
+        { label: 'the rival renames the host city after the intel was learned', apply: s => { owned(s.cities, 'city-rival').name = 'New Name'; } },
         { label: 'the rival city is lost from view (all tiles unexplored)', apply: s => {
           owned(s.civilizations.player, 'visibility').tiles = { ...fixtureValue(s.civilizations.player).visibility.tiles, '5,5': 'unexplored' };
         } },

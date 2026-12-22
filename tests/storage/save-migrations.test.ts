@@ -340,7 +340,7 @@ describe('save migrations', () => {
   it('#688 Tank Depot infrastructure is definition data and survives save normalization unchanged', () => {
     const savedGame = createNewGame('rome', 'tank-depot-save-compatibility', 'small');
     const cityId = Object.keys(savedGame.cities)[0]!;
-    savedGame.cities[cityId]!.buildings = ['tank_depot'];
+    owned(savedGame.cities, cityId).buildings = ['tank_depot'];
     const loaded = migrateSaveToCurrent(structuredClone(savedGame));
     expect(loaded.saveSchemaVersion).toBe(CURRENT_SAVE_SCHEMA_VERSION);
     expect(loaded.cities[cityId]!.buildings).toEqual(['tank_depot']);
@@ -350,7 +350,7 @@ describe('save migrations', () => {
   it('#693 Bunker infrastructure is definition data and survives save normalization unchanged', () => {
     const savedGame = createNewGame('rome', 'bunker-save-compatibility', 'small');
     const cityId = Object.keys(savedGame.cities)[0]!;
-    savedGame.cities[cityId]!.buildings = ['walls', 'star_fort', 'bunker'];
+    owned(savedGame.cities, cityId).buildings = ['walls', 'star_fort', 'bunker'];
     const loaded = migrateSaveToCurrent(structuredClone(savedGame));
 
     expect(loaded.saveSchemaVersion).toBe(CURRENT_SAVE_SCHEMA_VERSION);
@@ -361,7 +361,7 @@ describe('save migrations', () => {
   it('#926 Military Administration is definition data and survives save normalization unchanged', () => {
     const savedGame = createNewGame('rome', 'military-administration-save-compatibility', 'small');
     const cityId = Object.keys(savedGame.cities)[0]!;
-    savedGame.cities[cityId]!.buildings = ['military-administration'];
+    owned(savedGame.cities, cityId).buildings = ['military-administration'];
 
     const loaded = migrateSaveToCurrent(structuredClone(savedGame));
 
@@ -615,7 +615,7 @@ describe('save migrations', () => {
   it('grandfathers a schema-v1 hard-resource queue once', () => {
     const legacySave = createNewGame('rome', 'legacy-resource-queue', 'small');
     legacySave.saveSchemaVersion = 1;
-    const city = Object.values(legacySave.cities)[0]!;
+    const city = ownedFirst(legacySave.cities);
     city.productionQueue = ['oil_refinery'];
 
     const migrated = migrateSaveToCurrent(legacySave);
@@ -625,7 +625,7 @@ describe('save migrations', () => {
   it('grandfathers pre-retime queued Cavalry exactly once without making new early Cavalry legal', () => {
     const legacySave = createNewGame('rome', 'legacy-cavalry-queue', 'small');
     legacySave.saveSchemaVersion = 9; // schema 10 owns the Cavalry retime
-    const city = Object.values(legacySave.cities)[0]!;
+    const city = ownedFirst(legacySave.cities);
     city.productionQueue = ['cavalry', 'cavalry'];
     city.productionProgress = 80;
 
@@ -641,7 +641,7 @@ describe('save migrations', () => {
   it('grandfathers schema-10 queued Knights exactly once after the Cuirassier retime', () => {
     const legacySave = createNewGame('rome', 'legacy-knight-queue', 'small');
     legacySave.saveSchemaVersion = 10;
-    const city = Object.values(legacySave.cities)[0]!;
+    const city = ownedFirst(legacySave.cities);
     city.productionQueue = ['knight', 'knight'];
 
     const migrated = migrateSaveToCurrent(legacySave);
@@ -657,7 +657,7 @@ describe('save migrations', () => {
   it('removes malformed legacy Cavalry grace data from an otherwise current save', () => {
     const save = createNewGame('rome', 'malformed-cavalry-grace', 'small');
     save.saveSchemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
-    const city = Object.values(save.cities)[0]!;
+    const city = ownedFirst(save.cities);
     city.legacyTechGrace = { cavalry: true } as unknown as string[];
 
     const migrated = migrateSaveToCurrent(save);
@@ -669,7 +669,7 @@ describe('save migrations', () => {
   it('retains only Cavalry in persisted retime grace data', () => {
     const save = createNewGame('rome', 'wrong-unit-cavalry-grace', 'small');
     save.saveSchemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
-    const city = Object.values(save.cities)[0]!;
+    const city = ownedFirst(save.cities);
     city.legacyTechGrace = ['horseman', 'cavalry'];
 
     const migrated = migrateSaveToCurrent(save);

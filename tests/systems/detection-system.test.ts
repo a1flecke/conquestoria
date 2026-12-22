@@ -232,7 +232,7 @@ describe('scout_hound detection', () => {
       const state = buildDetectionState(`seed-transported-hound-${i}`, { scoutHound: true });
       state.turn = i + 1;
       owned(state.units, 'unit-hound-1').transportId = 'transport-1';
-      fixtureValue(state.cities['city-enemy']).position = { q: 8, r: 0 };
+      owned(state.cities, 'city-enemy').position = { q: 8, r: 0 };
       const next = processDetection(state, new EventBus());
       detections += next.espionage?.['ai-egypt']?.recentDetections?.length ?? 0;
     }
@@ -245,7 +245,7 @@ describe('scout_hound detection', () => {
       const s = buildDetectionState(`seed-hound-${i}`, { scoutHound: true });
       s.turn = i + 1;
       // Move enemy city far away so only the scout_hound path can trigger detection
-      fixtureValue(s.cities['city-enemy']).position = { q: 8, r: 0 };
+      owned(s.cities, 'city-enemy').position = { q: 8, r: 0 };
       const bus = new EventBus();
       const next = processDetection(s, bus);
       if ((next.espionage?.['ai-egypt']?.recentDetections ?? []).length > 0) {
@@ -329,7 +329,7 @@ describe('unique detection unit detection rates', () => {
     for (let i = 0; i < 200; i++) {
       const s = buildDetectionState(`seed-warden-${i}`, { detectionUnit: 'shadow_warden' });
       s.turn = i + 1;
-      fixtureValue(s.cities['city-enemy']).position = { q: 8, r: 0 };
+      owned(s.cities, 'city-enemy').position = { q: 8, r: 0 };
       const bus = new EventBus();
       const next = processDetection(s, bus);
       if ((next.espionage?.['ai-egypt']?.recentDetections ?? []).length > 0) {
@@ -346,7 +346,7 @@ describe('unique detection unit detection rates', () => {
     for (let i = 0; i < 200; i++) {
       const s = buildDetectionState(`seed-warhound-${i}`, { detectionUnit: 'war_hound' });
       s.turn = i + 1;
-      fixtureValue(s.cities['city-enemy']).position = { q: 8, r: 0 };
+      owned(s.cities, 'city-enemy').position = { q: 8, r: 0 };
       const bus = new EventBus();
       const next = processDetection(s, bus);
       if ((next.espionage?.['ai-egypt']?.recentDetections ?? []).length > 0) {

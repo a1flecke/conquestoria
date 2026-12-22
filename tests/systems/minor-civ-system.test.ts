@@ -359,7 +359,7 @@ describe('minor civ turn processing', () => {
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
     setTargetCivEra(state, 2);
-    const city = fixtureValue(state.cities[fixtureValue(mc).cityId]);
+    const city = owned(state.cities, fixtureValue(mc).cityId);
     city.productionQueue = ['warrior'];
     city.productionProgress = 999;
     fixtureValue(mc).economy = { policy: 'defense', posture: 'mobilizing', lastProcessedTurn: 0 };
@@ -379,7 +379,7 @@ describe('minor civ turn processing', () => {
     const mcId = Object.keys(state.minorCivs)[0]!;
     setTargetCivEra(state, 2);
     const mc = owned(state.minorCivs, mcId);
-    const city = fixtureValue(state.cities[fixtureValue(mc).cityId]);
+    const city = owned(state.cities, fixtureValue(mc).cityId);
     city.population = 4;
     city.productionQueue = ['warrior'];
     city.productionProgress = 999;
@@ -404,7 +404,7 @@ describe('minor civ turn processing', () => {
     const state = createNewGame(undefined, 'minor-economy-local-defense', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
-    const city = state.cities[fixtureValue(mc).cityId];
+    const city = owned(state.cities, fixtureValue(mc).cityId);
     const distant = createUnit('warrior', 'barbarian', { q: fixtureValue(city).position.q + 9, r: fixtureValue(city).position.r }, state.idCounters);
     distant.id = 'distant-raider';
     state.units[distant.id] = distant;
@@ -942,8 +942,8 @@ describe('conquest mechanics', () => {
     const conquered = state.minorCivs[fixtureValue(mcIds[0])];
     const nearby = state.minorCivs[fixtureValue(mcIds[1])];
     const distant = state.minorCivs[fixtureValue(mcIds[2])];
-    fixtureValue(state.cities[fixtureValue(nearby).cityId]).position = { ...fixtureValue(state.cities[fixtureValue(conquered).cityId]).position, q: fixtureValue(state.cities[fixtureValue(conquered).cityId]).position.q + 11 };
-    fixtureValue(state.cities[fixtureValue(distant).cityId]).position = { ...fixtureValue(state.cities[fixtureValue(conquered).cityId]).position, q: fixtureValue(state.cities[fixtureValue(conquered).cityId]).position.q + 20 };
+    owned(state.cities, fixtureValue(nearby).cityId).position = { ...fixtureValue(state.cities[fixtureValue(conquered).cityId]).position, q: fixtureValue(state.cities[fixtureValue(conquered).cityId]).position.q + 11 };
+    owned(state.cities, fixtureValue(distant).cityId).position = { ...fixtureValue(state.cities[fixtureValue(conquered).cityId]).position, q: fixtureValue(state.cities[fixtureValue(conquered).cityId]).position.q + 20 };
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [fixtureValue(conquered).id];
 
     const result = conquestMinorCiv(state, fixtureValue(conquered).id, 'player');
@@ -964,7 +964,7 @@ describe('conquest mechanics', () => {
     const mcIds = Object.keys(state.minorCivs);
     const conquered = state.minorCivs[fixtureValue(mcIds[0])];
     const nearby = state.minorCivs[fixtureValue(mcIds[1])];
-    fixtureValue(state.cities[fixtureValue(nearby).cityId]).position = { ...fixtureValue(state.cities[fixtureValue(conquered).cityId]).position, q: fixtureValue(state.cities[fixtureValue(conquered).cityId]).position.q + 11 };
+    owned(state.cities, fixtureValue(nearby).cityId).position = { ...fixtureValue(state.cities[fixtureValue(conquered).cityId]).position, q: fixtureValue(state.cities[fixtureValue(conquered).cityId]).position.q + 11 };
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [fixtureValue(conquered).id];
 
     const result = conquestMinorCiv(state, fixtureValue(conquered).id, 'player');
@@ -980,7 +980,7 @@ describe('conquest mechanics', () => {
     const mcIds = Object.keys(state.minorCivs);
     const conquered = state.minorCivs[fixtureValue(mcIds[0])];
     const nearby = state.minorCivs[fixtureValue(mcIds[1])];
-    fixtureValue(state.cities[fixtureValue(nearby).cityId]).position = { ...fixtureValue(state.cities[fixtureValue(conquered).cityId]).position, q: fixtureValue(state.cities[fixtureValue(conquered).cityId]).position.q + 11 };
+    owned(state.cities, fixtureValue(nearby).cityId).position = { ...fixtureValue(state.cities[fixtureValue(conquered).cityId]).position, q: fixtureValue(state.cities[fixtureValue(conquered).cityId]).position.q + 11 };
     ownedDiplomacy(fixtureValue(state.civilizations[aiId])).atWarWith = [fixtureValue(conquered).id];
 
     const result = conquestMinorCiv(state, fixtureValue(conquered).id, aiId);
@@ -1046,7 +1046,7 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
     const mcIds = Object.keys(state.minorCivs);
     const absorbed = state.minorCivs[fixtureValue(mcIds[0])];
     const nearby = state.minorCivs[fixtureValue(mcIds[1])];
-    fixtureValue(state.cities[fixtureValue(nearby).cityId]).position = { ...fixtureValue(state.cities[fixtureValue(absorbed).cityId]).position, q: fixtureValue(state.cities[fixtureValue(absorbed).cityId]).position.q + 11 };
+    owned(state.cities, fixtureValue(nearby).cityId).position = { ...fixtureValue(state.cities[fixtureValue(absorbed).cityId]).position, q: fixtureValue(state.cities[fixtureValue(absorbed).cityId]).position.q + 11 };
 
     const result = peacefullyAbsorbMinorCiv(state, fixtureValue(absorbed).id, 'player');
 
@@ -1074,7 +1074,7 @@ describe('emergency levy (#951)', () => {
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
     setTargetCivEra(state, 4);
-    fixtureValue(state.cities[fixtureValue(mc).cityId]).population = 4;
+    owned(state.cities, fixtureValue(mc).cityId).population = 4;
     fixtureValue(mc).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',
@@ -1099,7 +1099,7 @@ describe('emergency levy (#951)', () => {
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
     setTargetCivEra(state, 4);
-    const city = state.cities[fixtureValue(mc).cityId];
+    const city = owned(state.cities, fixtureValue(mc).cityId);
     fixtureValue(city).population = 3;
     fixtureValue(mc).regionalGrievanceByCiv = {
       player: {
@@ -1134,7 +1134,7 @@ describe('emergency levy (#951)', () => {
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
     setTargetCivEra(state, 3);
-    fixtureValue(state.cities[fixtureValue(mc).cityId]).population = 2;
+    owned(state.cities, fixtureValue(mc).cityId).population = 2;
     fixtureValue(mc).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',
@@ -1175,7 +1175,7 @@ describe('emergency levy (#951)', () => {
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
     setTargetCivEra(state, 4);
-    fixtureValue(state.cities[fixtureValue(mc).cityId]).population = 4;
+    owned(state.cities, fixtureValue(mc).cityId).population = 4;
     fixtureValue(mc).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',
@@ -1201,7 +1201,7 @@ describe('emergency levy (#951)', () => {
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
     setTargetCivEra(state, 4);
-    const city = fixtureValue(state.cities[fixtureValue(mc).cityId]);
+    const city = owned(state.cities, fixtureValue(mc).cityId);
     city.population = 4;
     const extraGarrison = createUnit('warrior', mcId, city.position, mkC());
     extraGarrison.id = 'extra-garrison';
@@ -1276,7 +1276,7 @@ describe('emergency levy (#951)', () => {
     const [a, b] = Object.keys(state.minorCivs);
     setTargetCivEra(state, 2);
     for (const id of [a, b]) {
-      fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(id)]).cityId]).population = 3;
+      owned(state.cities, fixtureValue(state.minorCivs[fixtureValue(id)]).cityId).population = 3;
       owned(state.minorCivs, fixtureValue(id)).regionalGrievanceByCiv = {
         player: {
           targetCivId: 'player',
@@ -1306,7 +1306,7 @@ describe('emergency levy (#951)', () => {
     state.turn = 10;
     const [a, b] = Object.keys(state.minorCivs);
     for (const id of [a, b]) {
-      fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(id)]).cityId]).population = 3;
+      owned(state.cities, fixtureValue(state.minorCivs[fixtureValue(id)]).cityId).population = 3;
       owned(state.minorCivs, fixtureValue(id)).regionalGrievanceByCiv = {
         player: {
           targetCivId: 'player',
@@ -1343,7 +1343,7 @@ describe('emergency levy (#951)', () => {
     state.era = 2;
     const [a, b] = Object.keys(state.minorCivs);
     for (const id of [a, b]) {
-      fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(id)]).cityId]).population = 2;
+      owned(state.cities, fixtureValue(state.minorCivs[fixtureValue(id)]).cityId).population = 2;
       for (const unitId of fixtureValue(state.minorCivs[fixtureValue(id)]).units) delete state.units[unitId];
       owned(state.minorCivs, fixtureValue(id)).units = [];
       owned(state.minorCivs, fixtureValue(id)).garrisonCooldown = 5;
@@ -1568,7 +1568,7 @@ describe('a city-state that grows this round settles its borders this round', ()
     const { createRoundPhaseContext } = await import('@/core/round-phases');
     const state = createNewGame(undefined, 'city-state-growth-borders', 'small');
     const minorCiv = Object.values(state.minorCivs).find(mc => state.cities[mc.cityId])!;
-    const city = state.cities[minorCiv.cityId]!;
+    const city = owned(state.cities, minorCiv.cityId);
     // One more citizen raises its border pressure (one per two citizens); a full granary makes it grow now.
     city.population = 3;
     city.food = city.foodNeeded * 10;

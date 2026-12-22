@@ -259,7 +259,7 @@ describe('AdvisorSystem', () => {
       owned(state, 'tutorial').active = false;
       owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
       const cityId = fixtureValue(state.civilizations.player).cities[0];
-      fixtureValue(state.cities[fixtureValue(cityId)]).unrestLevel = 1;
+      owned(state.cities, fixtureValue(cityId)).unrestLevel = 1;
       ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = []; // keep the unrest message ahead of the war one
       if (withMagistracy) {
         owned(fixtureValue(state.civilizations.player), 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed, 'magistracy'];
@@ -394,7 +394,7 @@ describe('AdvisorSystem', () => {
     fixtureValue(state.civilizations.player).gold = 200;
     // Ensure city has empty production queue
     const cityId = fixtureValue(state.civilizations.player).cities[0];
-    fixtureValue(state.cities[fixtureValue(cityId)]).productionQueue = [];
+    owned(state.cities, fixtureValue(cityId)).productionQueue = [];
 
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
@@ -419,7 +419,7 @@ describe('AdvisorSystem', () => {
     fixtureValue(state.civilizations.player).cities.push(secondCity.id);
 
     const firstCityId = fixtureValue(state.civilizations.player).cities[0];
-    fixtureValue(state.cities[fixtureValue(firstCityId)]).productionQueue = ['warrior'];
+    owned(state.cities, fixtureValue(firstCityId)).productionQueue = ['warrior'];
 
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));

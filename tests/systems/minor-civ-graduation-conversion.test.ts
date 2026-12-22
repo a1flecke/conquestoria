@@ -33,7 +33,7 @@ function ripeFixture() {
   owned(state.civilizations['ai-1'], 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed];
   const minorCiv = owned(state.minorCivs, minorCivId);
   minorCiv.foundedTurn = state.turn - TUNING.minAgeTurns;
-  const city = state.cities[minorCiv.cityId]!;
+  const city = owned(state.cities, minorCiv.cityId);
   city.population = getMinorCivPopulationCeiling(state, minorCivId) - TUNING.populationHeadroom;
   city.buildings = BUILDING_IDS.slice(0, TUNING.minBuildings);
   return { state, minorCivId, minorCiv, city };
@@ -278,7 +278,7 @@ describe('minor-civ-graduation-integrity (#497)', () => {
     ['a record that is not destroyed', (s: GameState, id: string) => { owned(s.minorCivs, id).isDestroyed = false; }],
     ['a record that still lists units', (s: GameState, id: string) => { owned(s.minorCivs, id).units = ['unit-x']; }],
     ['a civilization that forgot where it came from', (s: GameState, _id: string, civId: string) => { delete s.civilizations[civId]!.graduatedFrom; }],
-    ['a city the graduate does not own', (s: GameState, id: string) => { s.cities[s.minorCivs[id]!.cityId]!.owner = 'player'; }],
+    ['a city the graduate does not own', (s: GameState, id: string) => { owned(s.cities, s.minorCivs[id]!.cityId).owner = 'player'; }],
     ['a war list that still names the old id', (s: GameState, id: string) => { ownedDiplomacy(s.civilizations.player).atWarWith = [id]; }],
     ['a coalition that still lists the old id', (s: GameState, id: string) => { s.minorCivCoalitions = { c: { id: 'c', targetCivId: 'player', memberIds: [id], status: 'forming', createdTurn: 1, updatedTurn: 1, cooldownUntilTurn: 0 } }; }],
   ])('rejects %s', (_name, corrupt) => {
@@ -304,7 +304,7 @@ describe('conversion across the long-run fixtures (#497)', () => {
       for (const civ of Object.values(state.civilizations)) ownedDiplomacy(civ).atWarWith = civ.diplomacy.atWarWith.filter(id => id !== minorCivId);
       state.minorCivCoalitions = {};
       mc.regionalGrievanceByCiv = {};
-      const city = state.cities[mc.cityId]!;
+      const city = owned(state.cities, mc.cityId);
       city.population = getMinorCivPopulationCeiling(state, minorCivId);
       city.buildings = BUILDING_IDS.slice(0, TUNING.minBuildings);
       // The starting world must be fully valid (#1648), so a violation afterwards is the conversion's own.
@@ -323,8 +323,8 @@ describe('conversion across the long-run fixtures (#497)', () => {
     state.turn = 400;
     const mc = owned(state.minorCivs, minorCivId);
     mc.foundedTurn = 200;
-    state.cities[mc.cityId]!.population = getMinorCivPopulationCeiling(state, minorCivId);
-    state.cities[mc.cityId]!.buildings = BUILDING_IDS.slice(0, TUNING.minBuildings);
+    owned(state.cities, mc.cityId).population = getMinorCivPopulationCeiling(state, minorCivId);
+    owned(state.cities, mc.cityId).buildings = BUILDING_IDS.slice(0, TUNING.minBuildings);
     expect(graduateMinorCiv(state, minorCivId)).toEqual({ ok: false, reason: 'under-threat' });
   });
 

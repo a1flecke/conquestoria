@@ -335,7 +335,7 @@ describe('air-strike forecast (#1213)', () => {
         viewerId: 'player',
         hidden: [
           { label: 'the enemy researches a tech', apply: w => { owned(w.civilizations.enemy, 'techState').completed.push('radar'); } },
-          { label: 'an unseen enemy SAM-style building appears at the enemy base', apply: w => { w.cities['enemy-base']!.buildings.push('sam_site'); } },
+          { label: 'an unseen enemy SAM-style building appears at the enemy base', apply: w => { owned(w.cities, 'enemy-base').buildings.push('sam_site'); } },
           { label: 'the enemy fighter\'s intercept stance, strain and spent-this-turn marker change', apply: w => {
             const f = owned(w.units, 'fighter'); f.airStrain = 7; f.interceptedTurn = w.turn; f.airMission = undefined;
           } },
@@ -398,7 +398,7 @@ describe('air-strike forecast (#1213)', () => {
       world: airWorld({ target: 'city' }),
       viewerId: 'player',
       hidden: [{ label: 'the city owner researches a defensive tech', apply: w => { owned(w.civilizations.enemy, 'techState').completed.push('steel-plate-armor'); owned(w.civilizations.enemy, 'techState').completed.push('gunpowder'); } }],
-      earned: [{ label: 'the city is visibly wounded', apply: w => { w.cities['enemy-city']!.hp = 40; } }],
+      earned: [{ label: 'the city is visibly wounded', apply: w => { owned(w.cities, 'enemy-city').hp = 40; } }],
     });
   });
 
@@ -442,8 +442,8 @@ describe('air-strike forecast (#1213)', () => {
 
   it('#1830: city target forecasts and executes with parity against a hostile city-state (minor civ)', () => {
     const state = airWorld({ target: 'city', fighter: false });
-    state.cities['enemy-city']!.owner = 'mc-sparta';
-    state.cities['enemy-city']!.name = 'Sparta';
+    owned(state.cities, 'enemy-city').owner = 'mc-sparta';
+    owned(state.cities, 'enemy-city').name = 'Sparta';
     delete state.civilizations.enemy;
     ownedDiplomacy(state.civilizations.player).atWarWith = ['mc-sparta'];
     state.minorCivs = {

@@ -60,12 +60,11 @@ export function ensureGameIdentity(state: GameState): GameState {
 }
 
 function migrateLegacyPlanningState(state: GameState): GameState {
-  for (const city of Object.values(state.cities ?? {})) {
-    city.productionQueue ??= [];
-    if (city.productionQueue.length > 4) {
-      city.productionQueue = city.productionQueue.slice(0, 4);
-    }
-  }
+  const savedGame: Partial<GameState> = state;
+  const cities = Object.fromEntries(Object.entries(savedGame.cities ?? {}).map(([cityId, city]) => {
+    const saved: Partial<City> = city;
+    return [cityId, { ...city, productionQueue: (saved.productionQueue ?? []).slice(0, 4) }];
+  }));
 
   for (const civ of Object.values(state.civilizations ?? {})) {
     civ.techState ??= createTechState();
@@ -73,7 +72,7 @@ function migrateLegacyPlanningState(state: GameState): GameState {
     if (!saved.researchQueue) civ.techState = { ...civ.techState, researchQueue: [] };
   }
 
-  return state;
+  return { ...state, cities };
 }
 
 function migrateStripCityGrid(state: GameState): GameState {
@@ -527,8 +526,9 @@ export function migrateLegacyNamingState(state: GameState): GameState {
 
   const sortedCities = Object.entries(state.cities).sort(([leftId], [rightId]) => compareLegacyCityIds(leftId, rightId));
   const usedNames = new Set<string>();
+  const cities = { ...state.cities };
 
-  for (const [, city] of sortedCities) {
+  for (const [cityId, city] of sortedCities) {
     const nameIsUnique = !usedNames.has(city.name);
 
     // A city's name belongs to its founding culture, not necessarily its
@@ -542,14 +542,15 @@ export function migrateLegacyNamingState(state: GameState): GameState {
     }
 
     const namingInfo = getCityNamingInfo(state, city.owner);
-    city.name = drawNextCityName(namingInfo.civType, usedNames, {
+    const name = drawNextCityName(namingInfo.civType, usedNames, {
       namingPool: namingInfo.namingPool,
       civName: namingInfo.civName,
     });
-    usedNames.add(city.name);
+    cities[cityId] = { ...city, name };
+    usedNames.add(name);
   }
 
-  return state;
+  return { ...state, cities };
 }
 
 export function initializeLegacyOpponentChallenge(

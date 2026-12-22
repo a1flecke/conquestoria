@@ -9,7 +9,7 @@ import {
 } from '@/ai/ai-trade-strategy';
 import { refreshMarketOffers, setCommerceResourcePolicy } from '@/systems/resource-market-offers';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const IRON = resourceGoodId('iron');
 const COAL = resourceGoodId('coal');
@@ -50,7 +50,7 @@ function world(options: { war?: boolean; offers?: boolean } = {}): GameState {
     [`${S2}-city`]: city(`${S2}-city`, S2, 4),
     [`${THREAT}-city`]: city(`${THREAT}-city`, THREAT, 6),
   };
-  cities[`${AI}-city`]!.productionQueue = ['steel_mill'];
+  owned(cities, `${AI}-city`).productionQueue = ['steel_mill'];
   const civs: Record<string, Civilization> = {
     [AI]: { ...civ(AI, 500, ['bronze-working', 'steel-production', 'steam-power'], [S1, S2, THREAT]), units: ['trader'] },
     [S1]: civ(S1, 100, ['bronze-working'], [AI]),

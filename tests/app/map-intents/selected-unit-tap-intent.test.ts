@@ -244,8 +244,8 @@ describe('selected-unit-tap-intent', () => {
 
   it('returns move when a melee unit taps a non-adjacent hostile city inside movement range', () => {
     const state = makeTapAssaultFixture();
-    fixtureValue(state.cities.enemyCity).position = { q: 2, r: 0 };
-    fixtureValue(state.cities.enemyCity).ownedTiles = [{ q: 2, r: 0 }];
+    owned(state.cities, 'enemyCity').position = { q: 2, r: 0 };
+    owned(state.cities, 'enemyCity').ownedTiles = [{ q: 2, r: 0 }];
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
 
@@ -260,8 +260,8 @@ describe('selected-unit-tap-intent', () => {
   it('returns move when an ordinary archer taps a non-adjacent hostile city', () => {
     const state = makeTapAssaultFixture();
     state.units['unit-1'] = { ...createUnit('archer', 'player', { q: 0, r: 0 }, mkC()), id: 'unit-1', movementPointsLeft: 2 };
-    fixtureValue(state.cities.enemyCity).position = { q: 2, r: 0 };
-    fixtureValue(state.cities.enemyCity).ownedTiles = [{ q: 2, r: 0 }];
+    owned(state.cities, 'enemyCity').position = { q: 2, r: 0 };
+    owned(state.cities, 'enemyCity').ownedTiles = [{ q: 2, r: 0 }];
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
 

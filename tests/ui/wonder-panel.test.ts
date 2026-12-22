@@ -563,9 +563,9 @@ describe('wonder-panel', () => {
 
   it('shows grand canal as incomplete when only another city is developed', () => {
     const { container, state } = makeWonderPanelFixture();
-    fixtureValue(state.cities['city-river']).buildings = ['granary'];
-    fixtureValue(state.cities['city-rival']).owner = 'player';
-    fixtureValue(state.cities['city-rival']).buildings = ['granary', 'market', 'library'];
+    owned(state.cities, 'city-river').buildings = ['granary'];
+    owned(state.cities, 'city-rival').owner = 'player';
+    owned(state.cities, 'city-rival').buildings = ['granary', 'market', 'library'];
     fixtureValue(state.civilizations.player).cities = ['city-river', 'city-rival'];
     // MR11's era-1/2 wonders otherwise outrank Grand Canal (era 4) in the recommended
     // list; mark them completed-elsewhere so this test keeps exercising Grand Canal's

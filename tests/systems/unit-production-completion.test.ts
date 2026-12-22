@@ -66,7 +66,7 @@ function fixtureFor(type: UnitType, seed = 'unit-lifecycle'): Fixture {
   state.cities[cityId] = { ...fixtureValue(state.cities[cityId]), buildings: [...fixtureValue(state.cities[cityId]).buildings] };
   const definition = UNIT_DEFINITIONS[type];
   if (definition.airOperation) {
-    fixtureValue(state.cities[cityId]).buildings.push(fixtureValue(definition.airOperation.baseKinds[0]));
+    owned(state.cities, cityId).buildings.push(fixtureValue(definition.airOperation.baseKinds[0]));
   }
   if (definition.domain === 'naval') {
     // #1725: a hull needs a genuinely coastal port; make this fixture city one.
@@ -352,7 +352,7 @@ describe('completeUnitProduction — gene therapy charges only the units it appl
   function fixtureWithGeneTherapy(type: UnitType, seed: string): Fixture {
     const fixture = fixtureFor(type, seed);
     owned(fixtureValue(fixture.state.civilizations[fixture.civId]), 'techState').completed.push('gene-therapy');
-    fixtureValue(fixture.state.cities[fixture.cityId]).buildings.push('gene_therapy_clinic');
+    owned(fixture.state.cities, fixture.cityId).buildings.push('gene_therapy_clinic');
     return fixture;
   }
 

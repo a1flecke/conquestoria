@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
 import { GOVERNANCE_POLICY_DEFINITIONS } from '@/systems/governance-policy-definitions';
 import {
@@ -44,7 +45,7 @@ describe('#987 governance policy system', () => {
     // capital), the rest at the capital itself so governance load stays low
     // enough (distanceLoad=1) to actually afford the policy being toggled.
     const state = makeGovernanceTestState({ cityCount: 7, spacingQ: 0 });
-    state.cities['city-7']!.position = { q: 6, r: 0 };
+    owned(state.cities, 'city-7').position = { q: 6, r: 0 };
     const before = getUnrestPressureBreakdown('city-7', state);
     const overextensionBefore = before.find(r => r.label === 'Empire overextension')?.amount;
     const distanceBefore = before.find(r => r.label === 'Distance from capital')?.amount;

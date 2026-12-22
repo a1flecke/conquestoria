@@ -166,8 +166,8 @@ describe('council system', () => {
     expect(readyToLaunch?.summary).toContain('Queue the launch');
     expect(readyToLaunch?.actionLabel).toBeUndefined();
 
-    state.cities[cityId]!.productionQueue = ['first_satellite_launch'];
-    state.cities[cityId]!.productionProgress = 100;
+    owned(state.cities, cityId).productionQueue = ['first_satellite_launch'];
+    owned(state.cities, cityId).productionProgress = 100;
     const launching = buildCouncilAgenda(state, 'player').toWin
       .find(card => card.id === 'worldrace-first-satellite');
     expect(launching?.actionLabel).toBeUndefined();

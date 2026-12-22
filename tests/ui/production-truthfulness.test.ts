@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
@@ -27,7 +28,7 @@ import { owned } from '../helpers/owned-state';
 const CITY = 'city-t';
 const noop = { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {}, onRushBuyActiveProduction: () => {} };
 
-function game(seed: string): { state: GameState; city: City } {
+function game(seed: string): { state: GameState; city: Draft<City> } {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, gameTitle: seed, seed });
   const civ = fixtureValue(state.civilizations.player);
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
@@ -255,7 +256,7 @@ describe('purity, save/reload and hot seat', () => {
     const one = hot.civilizations['player-1']!;
     const two = hot.civilizations['player-2']!;
     const settler = (civ: typeof one) => civ.units.map(id => hot.units[id]).find(unit => unit?.type === 'settler')!;
-    const make = (civ: typeof one, id: string): City => {
+    const make = (civ: typeof one, id: string): Draft<City> => {
       const found = foundCity(civ.id, settler(civ).position, hot.map, hot.idCounters);
       found.id = id;
       found.productionQueue = ['warrior', 'workshop'];

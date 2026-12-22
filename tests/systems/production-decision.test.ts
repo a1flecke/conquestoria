@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -37,7 +38,7 @@ function setup(seed: string): GameState {
   return state;
 }
 
-const city = (state: GameState): City => state.cities[CITY]!;
+const city = (state: GameState): Draft<City> => owned(state.cities, CITY);
 
 /** Run the real city turn with exactly `production` and return what actually happened. */
 function realTurn(state: GameState, production: number) {
@@ -76,7 +77,7 @@ describe('getProductionDecision (production-decision arc)', () => {
     expect(decision.rush.redundant).toBe(false);
 
     // The real turns agree: two turns of 3 do not finish a cost-8 item, three do.
-    let c = city(state);
+    let c: City = city(state);
     for (let turn = 1; turn <= 3; turn++) {
       const result = processCity(c, state.map, 0, 3, buildProductionCostContext(state, CIV, CITY));
       if (turn < decision.turnsToComplete!) expect(result.completedUnit).toBeNull();

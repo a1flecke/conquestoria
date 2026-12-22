@@ -72,8 +72,8 @@ describe('crisis scheduler', () => {
     const { state } = makeCrisisFixture({ unrestCityCount: 2, adjacentUnrestCities: false });
     owned(state, 'map').wrapsHorizontally = true;
     const width = state.map.width;
-    fixtureValue(state.cities.c2).position = { q: 0, r: 0 };
-    fixtureValue(state.cities.c3).position = { q: width - 1, r: 0 };
+    owned(state.cities, 'c2').position = { q: 0, r: 0 };
+    owned(state.cities, 'c3').position = { q: width - 1, r: 0 };
 
     expect(countUnrestGroups(state, 'p1')).toBe(1);
   });

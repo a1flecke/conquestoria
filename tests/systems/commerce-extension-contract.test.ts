@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, Civilization, GameState, TradeRoute } from '@/core/types';
 import type { TradeGoodDefinition } from '@/systems/trade-good-definitions';
@@ -206,7 +207,7 @@ describe('#1515 MR18 — commerce extension contract', () => {
 
   it('applies the existing danger adapter to a fixture route without a new branch', () => {
     const state = world(TOOLS.id);
-    state.cities[SELLER_CITY]!.position = { q: 4, r: 0 };
+    owned(state.cities, SELLER_CITY).position = { q: 4, r: 0 };
     const map = state.map!;
     const tiles: Record<string, unknown> = {};
     for (let q = 0; q < 8; q++) {

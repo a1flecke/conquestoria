@@ -159,9 +159,9 @@ describe('getRemoteMissionTargetsForViewer (#1780)', () => {
       viewerId: HUMAN_A,
       hidden: [
         { label: 'an unmet empire founds another city', apply: w => addCity(w, AI_B, 'city-epsilon', 'Epsilon', landSites(w, 6)[5]!) },
-        { label: 'an unmet empire\'s city is renamed', apply: w => { w.cities['city-gamma']!.name = 'Renamed'; } },
+        { label: 'an unmet empire\'s city is renamed', apply: w => { owned(w.cities, 'city-gamma').name = 'Renamed'; } },
         { label: 'the viewer discovers a city of an unmet empire', apply: w => discover(w, HUMAN_A, 'city-gamma') },
-        { label: 'a met empire\'s unfound city is renamed', apply: w => { w.cities['city-beta']!.name = 'Hidden'; } },
+        { label: 'a met empire\'s unfound city is renamed', apply: w => { owned(w.cities, 'city-beta').name = 'Hidden'; } },
         { label: 'another human meets an empire', apply: w => makeMet(w, HUMAN_B, AI_B) },
       ],
       earned: [

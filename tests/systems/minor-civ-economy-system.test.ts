@@ -34,7 +34,7 @@ describe('minor-civ economy normalization', () => {
   it('does not change city queue, production progress, units, or regional grievance', () => {
     const state = createNewGame(undefined, 'minor-economy-normalize-system', 'small');
     const minorCiv = ownedFirst(state.minorCivs);
-    const city = fixtureValue(state.cities[fixtureValue(minorCiv).cityId]);
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     city.productionQueue = ['walls'];
     city.productionProgress = 7;
     fixtureValue(minorCiv).regionalGrievanceByCiv = {
@@ -225,7 +225,7 @@ describe('minor-civ hidden production', () => {
   it('processes real city production and completes a minor-civ building', () => {
     const state = createNewGame(undefined, 'minor-economy-building', 'small');
     const minorCiv = ownedFirst(state.minorCivs);
-    const city = state.cities[fixtureValue(minorCiv).cityId];
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     const legalBuilding = getMinorCivBuildCandidates(state, fixtureValue(minorCiv).id).buildings[0]!.id;
     fixtureValue(city).productionQueue = [legalBuilding];
     fixtureValue(city).productionProgress = 999;
@@ -244,7 +244,7 @@ describe('minor-civ hidden production', () => {
   it('completes a minor-civ unit into state.units and mc.units with no same-turn action', () => {
     const state = createNewGame(undefined, 'minor-economy-unit', 'small');
     const minorCiv = ownedFirst(state.minorCivs);
-    const city = fixtureValue(state.cities[fixtureValue(minorCiv).cityId]);
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     city.productionQueue = ['warrior'];
     city.productionProgress = 999;
     fixtureValue(minorCiv).economy = { policy: 'defense', posture: 'mobilizing', lastProcessedTurn: 0 };
@@ -263,7 +263,7 @@ describe('minor-civ hidden production', () => {
   it('stores pending unit spawn when city and adjacent tiles are occupied', () => {
     const state = createNewGame(undefined, 'minor-economy-pending-spawn', 'small');
     const minorCiv = ownedFirst(state.minorCivs);
-    const city = fixtureValue(state.cities[fixtureValue(minorCiv).cityId]);
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     city.productionQueue = ['warrior'];
     city.productionProgress = 999;
     fixtureValue(minorCiv).economy = { policy: 'defense', posture: 'mobilizing', lastProcessedTurn: 0 };
@@ -290,7 +290,7 @@ describe('minor-civ hidden production', () => {
   it('retries pending spawns before adding more production progress and clears after creation', () => {
     const state = createNewGame(undefined, 'minor-economy-pending-retry', 'small');
     const minorCiv = ownedFirst(state.minorCivs);
-    const city = fixtureValue(state.cities[fixtureValue(minorCiv).cityId]);
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     city.productionQueue = ['walls'];
     city.productionProgress = 0;
     fixtureValue(minorCiv).economy = {
@@ -313,7 +313,7 @@ describe('minor-civ hidden production', () => {
   it('does not process destroyed or captured city-states', () => {
     const state = createNewGame(undefined, 'minor-economy-captured-skip', 'small');
     const minorCiv = Object.values(state.minorCivs)[0];
-    const city = state.cities[fixtureValue(minorCiv).cityId];
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     const legalBuilding = getMinorCivBuildCandidates(state, fixtureValue(minorCiv).id).buildings[0]!.id;
     fixtureValue(city).owner = 'player';
     fixtureValue(city).productionQueue = [legalBuilding];
@@ -327,7 +327,7 @@ describe('minor-civ hidden production', () => {
   it('does not replace an active legal hidden queue item just because the decision interval elapsed', () => {
     const state = createNewGame(undefined, 'minor-economy-preserve-queue', 'small');
     const minorCiv = ownedFirst(state.minorCivs);
-    const city = state.cities[fixtureValue(minorCiv).cityId];
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     const legalBuilding = getMinorCivBuildCandidates(state, fixtureValue(minorCiv).id).buildings[0]!.id;
     fixtureValue(city).productionQueue = [legalBuilding];
     fixtureValue(city).productionProgress = 1;
@@ -388,7 +388,7 @@ describe('#952 — naval/air exclusion from minor-civ production', () => {
 // city.ownedTiles is only the geometric founding claim radius — tile.owner is a separate map
 // field that a freshly placed minor civ never claims (getWorkableTilesForCity requires
 // tile.owner === city.owner), so a realistic high-yield growth fixture must set both.
-function boostCityToGrassland(state: ReturnType<typeof createNewGame>, cityOwner: string, ownedTiles: { q: number; r: number }[]): void {
+function boostCityToGrassland(state: ReturnType<typeof createNewGame>, cityOwner: string, ownedTiles: readonly { q: number; r: number }[]): void {
   for (const coord of ownedTiles) {
     const key = hexKey(coord);
     owned(state, 'map').tiles[key] = { ...draftOf(fixtureValue(state.map.tiles[key])), terrain: 'grassland', resource: null, owner: cityOwner };
@@ -438,7 +438,7 @@ describe('#948 — minor-civ population ceiling', () => {
   it('grows normally below the ceiling', () => {
     const state = createNewGame(undefined, 'minor-pop-grow-below-cap', 'small');
     const minorCiv = Object.values(state.minorCivs)[0];
-    const city = fixtureValue(state.cities[fixtureValue(minorCiv).cityId]);
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     city.population = 4;
     city.food = city.foodNeeded - 1;
     boostCityToGrassland(state, fixtureValue(minorCiv).id, city.ownedTiles);
@@ -451,7 +451,7 @@ describe('#948 — minor-civ population ceiling', () => {
   it('stops growth exactly at the ceiling and does not exceed it', () => {
     const state = createNewGame(undefined, 'minor-pop-stop-at-cap', 'small');
     const minorCiv = Object.values(state.minorCivs)[0];
-    const city = state.cities[fixtureValue(minorCiv).cityId];
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     boostCityToGrassland(state, fixtureValue(minorCiv).id, fixtureValue(city).ownedTiles);
     fixtureValue(city).population = 6; // era-1/2 ceiling
     fixtureValue(city).food = fixtureValue(city).foodNeeded - 1;
@@ -464,7 +464,7 @@ describe('#948 — minor-civ population ceiling', () => {
   it('does not bank food beyond the growth threshold while capped', () => {
     const state = createNewGame(undefined, 'minor-pop-no-food-banking', 'small');
     const minorCiv = Object.values(state.minorCivs)[0];
-    const city = state.cities[fixtureValue(minorCiv).cityId];
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     boostCityToGrassland(state, fixtureValue(minorCiv).id, fixtureValue(city).ownedTiles);
     fixtureValue(city).population = 6;
     fixtureValue(city).food = 0;
@@ -484,7 +484,7 @@ describe('#948 — minor-civ population ceiling', () => {
   it('preserves an over-cap legacy population without shrinking it, and blocks further growth', () => {
     const state = createNewGame(undefined, 'minor-pop-over-cap-legacy', 'small');
     const minorCiv = Object.values(state.minorCivs)[0];
-    const city = state.cities[fixtureValue(minorCiv).cityId];
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     boostCityToGrassland(state, fixtureValue(minorCiv).id, fixtureValue(city).ownedTiles);
     fixtureValue(city).population = 9; // above the era-1/2 ceiling of 6, simulating a pre-patch save
     fixtureValue(city).food = fixtureValue(city).foodNeeded - 1;
@@ -497,7 +497,7 @@ describe('#948 — minor-civ population ceiling', () => {
   it('resumes growth once the era-scaled ceiling rises above the current population', () => {
     const state = createNewGame(undefined, 'minor-pop-resume-after-era', 'small');
     const minorCiv = Object.values(state.minorCivs)[0];
-    const city = state.cities[fixtureValue(minorCiv).cityId];
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     boostCityToGrassland(state, fixtureValue(minorCiv).id, fixtureValue(city).ownedTiles);
     fixtureValue(city).population = 6;
     fixtureValue(city).food = fixtureValue(city).foodNeeded - 1;
@@ -505,7 +505,7 @@ describe('#948 — minor-civ population ceiling', () => {
     expect(fixtureValue(capped.state.cities[fixtureValue(city).id]).population).toBe(6);
 
     const nextState = capped.state;
-    fixtureValue(nextState.cities[fixtureValue(city).id]).food = fixtureValue(nextState.cities[fixtureValue(city).id]).foodNeeded - 1;
+    owned(nextState.cities, fixtureValue(city).id).food = fixtureValue(nextState.cities[fixtureValue(city).id]).foodNeeded - 1;
     nextState.cities['pressure-source'] = {
       id: 'pressure-source', owner: 'player', position: { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r },
     } as never;
@@ -520,7 +520,7 @@ describe('#948 — minor-civ population ceiling', () => {
   it('produces a deterministic result from identical starting state', () => {
     const state = createNewGame(undefined, 'minor-pop-deterministic-turn', 'small');
     const minorCiv = Object.values(state.minorCivs)[0];
-    const city = state.cities[fixtureValue(minorCiv).cityId];
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     boostCityToGrassland(state, fixtureValue(minorCiv).id, fixtureValue(city).ownedTiles);
     fixtureValue(city).population = 5;
     fixtureValue(city).food = 3;
@@ -629,7 +629,7 @@ describe('#951 — emergency levy eligibility', () => {
     state.era = era;
     const minorCiv = ownedFirst(state.minorCivs);
     setPlayerCivEra(state, era);
-    const city = state.cities[fixtureValue(minorCiv).cityId];
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     fixtureValue(city).population = 4;
     fixtureValue(minorCiv).regionalGrievanceByCiv = {
       player: {
@@ -661,7 +661,7 @@ describe('#951 — emergency levy eligibility', () => {
   it('is not eligible in an era-1 region even under severe pressure (early-game safety)', () => {
     const state = createNewGame(undefined, 'mc-levy-era-one-embargo', 'small');
     const minorCiv = ownedFirst(state.minorCivs);
-    fixtureValue(state.cities[fixtureValue(minorCiv).cityId]).population = 4;
+    owned(state.cities, fixtureValue(minorCiv).cityId).population = 4;
     // No era advancement at all — pressureEra resolves to 1. Pressure itself (unlike grievance
     // *status*) is not era-gated, so a high-pressure record is the way to reach severeThreat=true
     // while still exercising the era-1 embargo specifically, rather than falling through to the
@@ -858,7 +858,7 @@ describe('#954 — cap-respecting unit completion when posture/cap drops mid-pro
   it('dequeues an already-queued unit rather than completing it once the live cap drops below the current count', () => {
     const state = createNewGame(undefined, 'mc-954-dequeue-overcap', 'small');
     const minorCiv = ownedFirst(state.minorCivs);
-    const city = state.cities[fixtureValue(minorCiv).cityId];
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     // Standard-difficulty settled cap is 2; 3 living units simulates units legitimately built
     // during an earlier 'mobilizing' phase (cap 4) that now outnumber the peaceful 'settled' cap
     // — exactly the interaction #954 is about. No war/threat/grievance/coalition is set, so this
@@ -881,7 +881,7 @@ describe('#954 — cap-respecting unit completion when posture/cap drops mid-pro
   it('still completes a queued unit that stays within the live cap', () => {
     const state = createNewGame(undefined, 'mc-954-under-cap-completes', 'small');
     const minorCiv = ownedFirst(state.minorCivs);
-    const city = fixtureValue(state.cities[fixtureValue(minorCiv).cityId]);
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     // Only the default 1 garrison unit — well under the settled cap of 2.
     city.productionQueue = ['warrior'];
     city.productionProgress = 999;
@@ -898,7 +898,7 @@ describe('#954 — cap-respecting unit completion when posture/cap drops mid-pro
   it('still completes a queued unit that stays within the elevated mobilizing cap', () => {
     const state = createNewGame(undefined, 'mc-954-mobilizing-cap-completes', 'small');
     const minorCiv = ownedFirst(state.minorCivs);
-    const city = state.cities[fixtureValue(minorCiv).cityId];
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     // Standard-difficulty mobilizing cap is 4. 3 living units + 1 queued = 4, exactly at cap —
     // proves the fix checks the LIVE (current, elevated-by-war) cap, not an overly conservative
     // fixed value.
@@ -920,7 +920,7 @@ describe('#954 — cap-respecting unit completion when posture/cap drops mid-pro
   it('carries existing production progress into the next queue item rather than resetting it', () => {
     const state = createNewGame(undefined, 'mc-954-progress-carries', 'small');
     const minorCiv = ownedFirst(state.minorCivs);
-    const city = state.cities[fixtureValue(minorCiv).cityId];
+    const city = owned(state.cities, fixtureValue(minorCiv).cityId);
     addExtraUnits(state, fixtureValue(minorCiv).id, 2);
     const legalBuilding = getMinorCivBuildCandidates(state, fixtureValue(minorCiv).id).buildings[0]!.id;
     fixtureValue(city).productionQueue = ['warrior', legalBuilding];

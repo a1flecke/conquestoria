@@ -1,6 +1,7 @@
 import type { City, GameMap, GameState, HexCoord } from '@/core/types';
 import { createNeutralCityProductionMaterials } from '@/core/types/commerce';
 import type { IdCounters } from '@/core/types/ids';
+import type { Draft } from '@/core/types/immutability';
 import { hexKey, mapHexesInRange, mapNeighbors, wrapHexCoord } from './hex-utils';
 import { drawNextCityName, DEFAULT_CITY_NAMES } from './city-name-system';
 import { INITIAL_CITY_FOCUS, INITIAL_CITY_MATURITY } from './city-maturity-system';
@@ -22,7 +23,7 @@ export interface FoundCityOptions {
   foundingProductionBonus?: number;
 }
 
-export function foundCity(owner: string, position: HexCoord, map: GameMap, counters: IdCounters, options: FoundCityOptions = {}): City {
+export function foundCity(owner: string, position: HexCoord, map: GameMap, counters: IdCounters, options: FoundCityOptions = {}): Draft<City> {
   const canonicalPosition = map.wrapsHorizontally ? wrapHexCoord(position, map.width) : { ...position };
   const name = drawNextCityName(options.civType ?? owner, options.usedNames ?? new Set<string>(), {
     namingPool: options.namingPool,

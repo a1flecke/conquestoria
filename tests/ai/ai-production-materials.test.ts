@@ -69,7 +69,7 @@ function setupState(cityIds = ['city-a']): GameState {
 
 /** One revealed, usable city-center iron source and the requested native stock. */
 function withIron(state: GameState, native: number, sourceCityId = 'city-a'): GameState {
-  const city = state.cities[sourceCityId];
+  const city = owned(state.cities, sourceCityId);
   const tile = owned(state, 'map').tiles[hexKey(fixtureValue(city).position)];
   if (tile) tile.resource = 'iron';
   if (!fixtureValue(city).ownedTiles.some(coord => coord.q === fixtureValue(city).position.q && coord.r === fixtureValue(city).position.r)) {
@@ -106,7 +106,7 @@ function queueHead(state: GameState, cityId: string, itemId: string, progress = 
 }
 
 function queued(state: GameState, cityId: string): string[] {
-  return fixtureValue(state.cities[cityId]).productionQueue;
+  return owned(state.cities, cityId).productionQueue;
 }
 
 describe('#1506 MR09 task 10 — AI material-aware selection', () => {

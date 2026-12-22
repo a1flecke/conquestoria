@@ -1,4 +1,4 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, TerrainType } from '@/core/types';
@@ -29,7 +29,7 @@ import { owned } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
-function addCity(state: GameState, owner: string, q: number, r: number): City {
+function addCity(state: GameState, owner: string, q: number, r: number): Draft<City> {
   const city = foundCity(owner, { q, r }, state.map, state.idCounters);
   state.cities[city.id] = city;
   state.civilizations[owner]?.cities.push(city.id);

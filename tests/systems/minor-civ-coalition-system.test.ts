@@ -15,8 +15,8 @@ it.each([false, true])('conquest across opposite edges respects wrapsHorizontall
   const [fallen, observer] = Object.values(state.minorCivs).filter(minor => !minor.isDestroyed);
   expect(state.map.width - 1).toBeGreaterThan(MINOR_CIV_REGIONAL_GRIEVANCE_RADIUS);
   owned(state, 'map').wrapsHorizontally = wrapsHorizontally;
-  fixtureValue(state.cities[fixtureValue(fallen).cityId]).position = { q: 0, r: 2 };
-  fixtureValue(state.cities[fixtureValue(observer).cityId]).position = { q: state.map.width - 1, r: 2 };
+  owned(state.cities, fixtureValue(fallen).cityId).position = { q: 0, r: 2 };
+  owned(state.cities, fixtureValue(observer).cityId).position = { q: state.map.width - 1, r: 2 };
   expect(fixtureValue(observer).regionalGrievanceByCiv?.player).toBeUndefined();
   const result = applyRegionalGrievanceForMinorCivConquest(state, fixtureValue(fallen).id, 'player');
   const grievance = fixtureValue(result.minorCivs[fixtureValue(observer).id]).regionalGrievanceByCiv?.player;

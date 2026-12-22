@@ -74,7 +74,7 @@ function requiresResource(itemId: string, resource: ResourceType): boolean {
   });
 }
 
-function getBuildingDiscountMultiplier(itemId: string, cityBuildings: string[]): number {
+function getBuildingDiscountMultiplier(itemId: string, cityBuildings: readonly string[]): number {
   let best = 1;
   if (MELEE_RANGED_UNIT_TYPES.includes(itemId)) {
     if (cityBuildings.includes('armory'))      best = Math.min(best, 0.85);

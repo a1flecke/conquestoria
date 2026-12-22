@@ -16,8 +16,8 @@ const CITY = 'city-a-first';
 function restless(level: 1 | 2 = 1): GameState {
   const state = twoCityWorld(false);
   state.turn = 20;
-  fixtureValue(state.cities[CITY]).unrestLevel = level;
-  fixtureValue(state.cities[CITY]).unrestTurns = 3;
+  owned(state.cities, CITY).unrestLevel = level;
+  owned(state.cities, CITY).unrestTurns = 3;
   return state;
 }
 
@@ -61,7 +61,7 @@ describe('unrest copy comes from the canonical pressure rows (#1356)', () => {
 
   it('names Recent conquest from its canonical row, with the canonical amount', () => {
     const state = restless();
-    fixtureValue(state.cities[CITY]).conquestTurn = state.turn - 2;
+    owned(state.cities, CITY).conquestTurn = state.turn - 2;
     const row = getUnrestPressureBreakdown(CITY, state).find(r => r.label === 'Recent conquest')!;
     expect(row.amount).toBeGreaterThan(0);
     expect(unrest(state).why).toContain(`Recent conquest (+${row.amount})`);
@@ -69,20 +69,20 @@ describe('unrest copy comes from the canonical pressure rows (#1356)', () => {
 
   it('shows Imperial Levy through its own row alongside Recent conquest, and drops it when the levy goes', () => {
     const state = restless();
-    fixtureValue(state.cities[CITY]).conquestTurn = state.turn - 2;
-    fixtureValue(state.cities[CITY]).levy = 'light';
+    owned(state.cities, CITY).conquestTurn = state.turn - 2;
+    owned(state.cities, CITY).levy = 'light';
     const levy = getUnrestPressureBreakdown(CITY, state).find(r => r.label === 'Imperial Levy')!;
     expect(levy.amount).toBeGreaterThan(0);
     expect(unrest(state).why).toContain(`Imperial Levy (+${levy.amount})`);
     expect(unrest(state).why).toContain('Recent conquest');
-    delete fixtureValue(state.cities[CITY]).levy;
+    delete owned(state.cities, CITY).levy;
     expect(unrest(state).why).not.toContain('Imperial Levy');
   });
 
   it('does not promote the levy above a larger real pressure, and shows only the two strongest', () => {
     const state = restless();
-    fixtureValue(state.cities[CITY]).conquestTurn = state.turn - 2;
-    fixtureValue(state.cities[CITY]).levy = 'light';
+    owned(state.cities, CITY).conquestTurn = state.turn - 2;
+    owned(state.cities, CITY).levy = 'light';
     ownedDiplomacy(fixtureValue(state.civilizations[HUMAN_A])).atWarWith = [AI_A];
     ownedDiplomacy(fixtureValue(state.civilizations[AI_A])).atWarWith = [HUMAN_A];
     const rows = getTopUnrestPressureCauses(getUnrestPressureBreakdown(CITY, state));
@@ -104,7 +104,7 @@ describe('unrest copy comes from the canonical pressure rows (#1356)', () => {
 
   it('changes when the canonical row changes', () => {
     const state = restless();
-    fixtureValue(state.cities[CITY]).conquestTurn = state.turn - 2;
+    owned(state.cities, CITY).conquestTurn = state.turn - 2;
     const first = unrest(state).why;
     owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').completed = [...fixtureValue(state.civilizations[HUMAN_A]).techState.completed, 'constitutional-law'];
     const halved = getUnrestPressureBreakdown(CITY, state).find(r => r.label === 'Recent conquest')!;
@@ -114,7 +114,7 @@ describe('unrest copy comes from the canonical pressure rows (#1356)', () => {
 
   it('reaches the Council card unchanged', () => {
     const state = restless();
-    fixtureValue(state.cities[CITY]).conquestTurn = state.turn - 2;
+    owned(state.cities, CITY).conquestTurn = state.turn - 2;
     const agenda = buildCouncilAgenda(state, HUMAN_A);
     const card = [...agenda.doNow, ...agenda.soon].find(c => c.id === 'constraint-unrest')!;
     expect(card.summary).toContain('Recent conquest');
@@ -122,7 +122,7 @@ describe('unrest copy comes from the canonical pressure rows (#1356)', () => {
 
   it('is deterministic and does not mutate the state', () => {
     const state = restless();
-    fixtureValue(state.cities[CITY]).conquestTurn = state.turn - 2;
+    owned(state.cities, CITY).conquestTurn = state.turn - 2;
     const before = JSON.stringify(state);
     expect(unrest(state)).toEqual(unrest(state));
     expect(JSON.stringify(state)).toBe(before);

@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { draftOf } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
@@ -195,7 +196,7 @@ describe('council-memory', () => {
       subjects: { cityId },
     });
     state.councilMemory = remembered;
-    fixtureValue(state.cities[cityId]).owner = 'ai-1';
+    owned(state.cities, cityId).owner = 'ai-1';
 
     const evicted = evictObsoleteCouncilMemory(state, 'player');
     expect(fixtureValue(evicted.player).entries.find(e => e.key === 'fortify-rome')?.outcome).toBe('obsolete');
@@ -213,7 +214,7 @@ describe('council-memory', () => {
       subjects: { cityId },
     });
     state.councilMemory = remembered;
-    fixtureValue(state.cities[cityId]).name = 'New Harbor';
+    owned(state.cities, cityId).name = 'New Harbor';
 
     const formatted = formatCouncilMemoryEntry(fixtureValue(fixtureValue(remembered.player).entries[0]), state, 'player');
     expect(formatted).toContain('New Harbor');

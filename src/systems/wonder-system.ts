@@ -6,7 +6,7 @@ import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
 import { createRng } from './deterministic-rng';
 import { applyResearchBonus } from './tech-system';
 import { recordLegendaryWonderDiscoverySite } from './legendary-wonder-history';
-import { getOwnedCities } from './city-ownership';
+import { getOwnedCities, replaceCity } from './city-ownership';
 
 const WONDER_COUNTS = { small: 5, medium: 8, large: 15 } as const;
 
@@ -125,7 +125,7 @@ export function processWonderDiscovery(
           }
 
           if (nearestCity) {
-            nearestCity.productionProgress += scaledAmount;
+            replaceCity(state, nearestCity.id, { productionProgress: nearestCity.productionProgress + scaledAmount });
           }
           break;
         }

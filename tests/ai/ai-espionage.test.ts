@@ -415,7 +415,7 @@ describe('AI espionage decisions', () => {
       ];
       // Annuvin is the aggressive persona, which ranks the stage-5/7 operations first.
       fixtureValue(state.civilizations['ai-egypt']).civType = 'annuvin';
-      fixtureValue(state.cities['city-player-1']).productionDisabledTurns = options.lockoutTurns ?? 0;
+      owned(state.cities, 'city-player-1').productionDisabledTurns = options.lockoutTurns ?? 0;
       let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
       ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'spy-repeat', 'ai-egypt', 'spy_agent', 'seed-repeat'));
       aiEsp = {
@@ -740,7 +740,7 @@ describe('AI mission start events (#1693)', () => {
     });
     // A full-strength cyber-attack lockout cannot be improved by repeating it, so the
     // AI falls through to the next ranked remote mission.
-    fixtureValue(state.cities['city-player-1']).productionDisabledTurns = 3;
+    owned(state.cities, 'city-player-1').productionDisabledTurns = 3;
 
     const { events, after } = runTurn(state);
 

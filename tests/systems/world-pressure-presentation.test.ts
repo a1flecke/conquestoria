@@ -135,7 +135,7 @@ describe('getWorldPressurePresentationForViewer', () => {
   it('includes severity + infected city names when the viewer has diplomatic-networks', () => {
     const state = baseCrisisState();
     fixtureValue(state.civilizations.viewer).techState = { completed: ['diplomatic-networks'], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as unknown as GameState['civilizations'][string]['techState'];
-    fixtureValue(state.cities['ai-city']).name = 'Alexandria';
+    owned(state.cities, 'ai-city').name = 'Alexandria';
     const result = getWorldPressurePresentationForViewer(state, 'viewer');
     expect(fixtureValue(result.statusLinesByCivId['ai-1']).detail).toContain('Alexandria');
   });

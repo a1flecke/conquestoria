@@ -222,7 +222,7 @@ describe('campaign ending: when the race result and the terminal result are publ
     const state = createNewGame('rome', 'campaign-ending-timing');
     const cityId = ensureCity(state, 'player');
     owned(state.civilizations.player, 'techState').completed = ['mars-mission-architecture'];
-    state.cities[cityId]!.buildings = [...state.cities[cityId]!.buildings, 'interstellar_launch_program'];
+    owned(state.cities, cityId).buildings = [...state.cities[cityId]!.buildings, 'interstellar_launch_program'];
     state.builtNationalProjects = { 'player:interstellar_launch_program': { civId: 'player', cityId, eraBuilt: 13 } };
     const bus = new EventBus();
     const events = observe(bus);
