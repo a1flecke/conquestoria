@@ -208,27 +208,30 @@ export function eliminateCivilization(
   const removedSpyIds = Object.keys(next.espionage?.[civId]?.spies ?? {});
   if (next.espionage) {
     delete next.espionage[civId];
-    for (const espionage of Object.values(next.espionage)) {
-      for (const [spyId, spy] of Object.entries(espionage.spies)) {
-        if (spy.targetCivId !== civId) continue;
-        espionage.spies[spyId] = {
-          ...spy,
-          targetCivId: null,
-          targetCityId: null,
-          infiltrationCityId: null,
-          currentMission: null,
-          status: 'idle',
-          position: null,
-        };
-      }
-      espionage.detectedThreats = Object.fromEntries(
-        Object.entries(espionage.detectedThreats ?? {})
-          .filter(([, threat]) => threat.foreignCivId !== civId),
-      );
-      espionage.activeInterrogations = Object.fromEntries(
-        Object.entries(espionage.activeInterrogations ?? {})
-          .filter(([, interrogation]) => interrogation.spyOwner !== civId),
-      );
+    for (const [otherId, espionage] of Object.entries(next.espionage)) {
+      next.espionage[otherId] = {
+        ...espionage,
+        spies: Object.fromEntries(Object.entries(espionage.spies).map(([spyId, spy]) => [
+          spyId,
+          spy.targetCivId !== civId ? spy : {
+            ...spy,
+            targetCivId: null,
+            targetCityId: null,
+            infiltrationCityId: null,
+            currentMission: null,
+            status: 'idle',
+            position: null,
+          },
+        ])),
+        detectedThreats: Object.fromEntries(
+          Object.entries(espionage.detectedThreats ?? {})
+            .filter(([, threat]) => threat.foreignCivId !== civId),
+        ),
+        activeInterrogations: Object.fromEntries(
+          Object.entries(espionage.activeInterrogations ?? {})
+            .filter(([, interrogation]) => interrogation.spyOwner !== civId),
+        ),
+      };
     }
   }
 

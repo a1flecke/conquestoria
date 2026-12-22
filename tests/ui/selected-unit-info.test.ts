@@ -1,3 +1,4 @@
+import type { EspionageCivState } from '@/core/types';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, expectTypeOf, beforeEach, afterEach, vi } from 'vitest';
 import { renderSelectedUnitInfo, type SelectedUnitInfoCallbacks } from '@/ui/selected-unit-info';
@@ -1122,7 +1123,7 @@ function makeSpyState(
   spyStatus: string = 'idle',
   spyType: 'spy_scout' | 'spy_informant' | 'spy_agent' | 'spy_operative' | 'spy_hacker' = 'spy_scout',
 ): GameState {
-  let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+  let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
   const { state: esp } = createSpyFromUnit(civEsp, 'unit-1', 'player', spyType, 'seed');
   civEsp = { ...esp, spies: { ...esp.spies, 'unit-1': { ...fixtureValue(esp.spies['unit-1']), status: spyStatus as any } } };
   return {
@@ -1475,7 +1476,7 @@ describe('renderSelectedUnitInfo — spy disguise buttons', () => {
   });
 
   it('marks the active disguise with a checkmark', () => {
-    let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     const { state: esp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_informant', 'seed');
     civEsp = setDisguise(esp, 'unit-1', 'barbarian');
     const gameState = makeSpyState([], 'idle', 'spy_informant');

@@ -371,7 +371,7 @@ describe('AI espionage decisions', () => {
         owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [
           'espionage-scouting', 'espionage-informants', 'spy-networks', 'covert-operations',
         ];
-        let aiEsp = { ...createEspionageCivState(), maxSpies: 1 };
+        let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
         ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'spy-embed', 'ai-egypt', 'spy_agent', `seed-${turn}`));
         aiEsp = {
           ...aiEsp,
@@ -416,7 +416,7 @@ describe('AI espionage decisions', () => {
       // Annuvin is the aggressive persona, which ranks the stage-5/7 operations first.
       fixtureValue(state.civilizations['ai-egypt']).civType = 'annuvin';
       fixtureValue(state.cities['city-player-1']).productionDisabledTurns = options.lockoutTurns ?? 0;
-      let aiEsp = { ...createEspionageCivState(), maxSpies: 1 };
+      let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
       ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'spy-repeat', 'ai-egypt', 'spy_agent', 'seed-repeat'));
       aiEsp = {
         ...aiEsp,
@@ -578,7 +578,7 @@ describe('AI mission start consumes the typed start-mission result (#1222)', () 
   function stateWithSpy(spyOverrides: Record<string, unknown>): GameState {
     const state = makeAiTestState();
     owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = ['espionage-scouting', 'espionage-informants'];
-    let aiEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'spy-1', 'ai-egypt', 'spy_agent', 'seed-1222'));
     aiEsp = { ...aiEsp, spies: { 'spy-1': { ...fixtureValue(aiEsp.spies['spy-1']), currentMission: null, ...spyOverrides } } };
     state.espionage = { ...state.espionage, 'ai-egypt': aiEsp };
@@ -627,7 +627,7 @@ describe('AI mission start events (#1693)', () => {
     owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed =
       options.techs ?? ['espionage-scouting', 'espionage-informants'];
     if (options.civType) fixtureValue(state.civilizations['ai-egypt']).civType = options.civType;
-    let aiEsp = { ...createEspionageCivState(), maxSpies: options.spies.length };
+    let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: options.spies.length };
     // Stage 3+ makes the defensive-stationing pass embed an idle spy in the capital
     // before mission selection runs; a non-zero capital counter-intelligence stops it.
     if (fixtureValue(state.civilizations['ai-egypt']).techState.completed.includes('spy-networks')) {
@@ -841,7 +841,7 @@ describe('AI capture verdict', () => {
   it('resolves a captured enemy spy (expel/execute/interrogate) so it is no longer captured', () => {
     // Place a player spy in 'captured' status targeting ai-egypt
     const state = makeAiTestState();
-    let playerEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let playerEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: playerEsp } = createSpyFromUnit(playerEsp, 'spy-p1', 'player', 'spy_scout', 'seed-p1'));
     playerEsp = {
       ...playerEsp,
@@ -873,7 +873,7 @@ describe('AI capture verdict', () => {
     ownedDiplomacy(fixtureValue(state.civilizations['ai-egypt'])).relationships['player'] = 50;
     ownedDiplomacy(fixtureValue(state.civilizations['ai-egypt'])).atWarWith = [];
 
-    let playerEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let playerEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: playerEsp } = createSpyFromUnit(playerEsp, 'spy-expel', 'player', 'spy_scout', 'seed-expel'));
     playerEsp = {
       ...playerEsp,
@@ -996,7 +996,7 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
         owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [
           'espionage-scouting', 'espionage-informants', 'spy-networks', 'covert-operations',
         ];
-        let aiEsp = { ...createEspionageCivState(), maxSpies: 1 };
+        let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
         ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'spy-embed', 'ai-egypt', 'spy_agent', `seed-${turn}`));
         aiEsp = {
           ...aiEsp,
@@ -1048,7 +1048,7 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
       onTestFinished(() => { submit.mockRestore(); });
       const bus = new EventBus();
       const spent = goPublicState();
-      const attributed = fixtureValue(spent.espionage!['ai-egypt']).attributedIncidents!;
+      const attributed = owned(spent.espionage, 'ai-egypt').attributedIncidents!;
       attributed['inc-rival-14'] = { ...fixtureValue(attributed['inc-rival-14']), usedTurn: 15 };
       expect(applyAiGoPublic(spent, 'ai-egypt', bus)).toBe(spent);
       const unproven = withIncidents(goPublicState(), [incident('rival', 14)]);
@@ -1137,7 +1137,7 @@ describe('AI counter-intelligence sweeps', () => {
   function guardedCapital(turn: number): GameState {
     const state = makeAiTestState();
     state.turn = turn;
-    let aiEsp = { ...createEspionageCivState(), maxSpies: 2 };
+    let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 2 };
     ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'spy-guard', 'ai-egypt', 'spy_scout', 'guard'));
     aiEsp = {
       ...aiEsp,
@@ -1148,7 +1148,7 @@ describe('AI counter-intelligence sweeps', () => {
         },
       },
     };
-    let playerEsp = { ...createEspionageCivState(), maxSpies: 1 };
+    let playerEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: playerEsp } = createSpyFromUnit(playerEsp, 'spy-in', 'player', 'spy_scout', 'in'));
     playerEsp = {
       ...playerEsp,
@@ -1173,12 +1173,12 @@ describe('AI counter-intelligence sweeps', () => {
   // the city. The AI sweeps a guarded city every AI_SWEEP_INTERVAL_TURNS instead.
   it('waits AI_SWEEP_INTERVAL_TURNS between sweeps of the same city', () => {
     const state = guardedCapital(20);
-    fixtureValue(fixtureValue(state.espionage!['ai-egypt']).spies['spy-guard']).lastSweepTurn = 20 - AI_SWEEP_INTERVAL_TURNS + 1;
+    fixtureValue(owned(state.espionage, 'ai-egypt').spies['spy-guard']).lastSweepTurn = 20 - AI_SWEEP_INTERVAL_TURNS + 1;
     const early = processAITurn(state, 'ai-egypt', new EventBus());
     expect(fixtureValue(fixtureValue(early.espionage!['ai-egypt']).spies['spy-guard']).lastSweepTurn).toBe(20 - AI_SWEEP_INTERVAL_TURNS + 1);
 
     const due = guardedCapital(20);
-    fixtureValue(fixtureValue(due.espionage!['ai-egypt']).spies['spy-guard']).lastSweepTurn = 20 - AI_SWEEP_INTERVAL_TURNS;
+    fixtureValue(owned(due.espionage, 'ai-egypt').spies['spy-guard']).lastSweepTurn = 20 - AI_SWEEP_INTERVAL_TURNS;
     expect(fixtureValue(fixtureValue(processAITurn(due, 'ai-egypt', new EventBus()).espionage!['ai-egypt']).spies['spy-guard']).lastSweepTurn).toBe(20);
   });
 
@@ -1201,7 +1201,7 @@ describe('AI debriefs a spy that came back from capture', () => {
   function stationedAiSpy(overrides: Partial<EspionageCivState['spies'][string]>): GameState {
     const state = makeAiTestState();
     state.turn = 30;
-    let aiEsp = { ...createEspionageCivState(), maxSpies: 2 };
+    let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 2 };
     ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'spy-out', 'ai-egypt', 'spy_scout', 'out'));
     aiEsp = {
       ...aiEsp,

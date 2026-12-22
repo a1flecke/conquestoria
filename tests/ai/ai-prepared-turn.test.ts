@@ -241,7 +241,7 @@ describe('prepared major-civilization planning', () => {
 
     it('never exceeds the tech-gated spy slot count', () => {
       const { state, civ } = spyProcurementGame();
-      fixtureValue(state.espionage![fixtureValue(civ).id]).maxSpies = 1;
+      owned(state.espionage, fixtureValue(civ).id).maxSpies = 1;
       const created = createSpyFromUnit(
         fixtureValue(state.espionage![fixtureValue(civ).id]), 'only-slot-spy', fixtureValue(civ).id, 'spy_informant', 'only-slot',
       );

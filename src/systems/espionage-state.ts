@@ -1,5 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { EspionageCivState, EspionageState, GameState } from '@/core/types';
+import type { Draft } from '@/core/types/immutability';
 import { ESPIONAGE_TECH_MAX_SPIES } from './espionage-catalog';
 
 /**
@@ -8,7 +9,7 @@ import { ESPIONAGE_TECH_MAX_SPIES } from './espionage-catalog';
  */
 // --- State creation ---
 
-export function createEspionageCivState(): EspionageCivState {
+export function createEspionageCivState(): Draft<EspionageCivState> {
   return {
     spies: {},
     maxSpies: 0,

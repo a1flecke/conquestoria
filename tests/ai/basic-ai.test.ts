@@ -1369,7 +1369,7 @@ function makeLegendaryWonderAiFixture(options: { duplicateLostRace?: boolean } =
     };
     fixtureValue(state.civilizations['ai-1']).cities.push('city-ai-2');
     fixtureValue(state.civilizations.player).cities.push('city-player-2');
-    fixtureValue(state.espionage!['ai-1']).spies['spy-ai-2'] = {
+    owned(state.espionage, 'ai-1').spies['spy-ai-2'] = {
       id: 'spy-ai-2',
       owner: 'ai-1',
       name: 'Agent Ember',

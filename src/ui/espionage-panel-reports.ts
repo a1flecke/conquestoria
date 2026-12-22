@@ -147,7 +147,7 @@ export function appendTracedIncidents(
 
 export function appendRecentDetections(
   parent: HTMLElement,
-  detections: Array<{ position: { q: number; r: number }; turn: number; wasDisguised: boolean }>,
+  detections: ReadonlyArray<{ readonly position: { q: number; r: number }; readonly turn: number; readonly wasDisguised: boolean }>,
 ): void {
   const block = createEl('section');
   block.dataset.section = 'recent-detections';
@@ -381,7 +381,7 @@ function formatIntelItem(item: InterrogationIntel): string {
   }
 }
 
-function showIntelModal(intel: InterrogationIntel[]): void {
+function showIntelModal(intel: readonly InterrogationIntel[]): void {
   const existing = document.getElementById('intel-modal');
   if (existing) existing.remove();
 

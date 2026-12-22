@@ -30,15 +30,15 @@ export function applyResearchCompletionConsequences(
 
   const civEspionage = nextState.espionage?.[civId];
   if (!civEspionage) return nextState;
-  let spies = civEspionage.spies;
-  for (const [spyId, spy] of Object.entries(spies)) {
+  const expired = new Set<string>();
+  for (const [spyId, spy] of Object.entries(civEspionage.spies)) {
     if (!obsoletedTypes.includes(spy.unitType)) continue;
     if (spy.status !== 'embedded' && spy.status !== 'stationed' && spy.status !== 'on_mission') continue;
-    if (spies === civEspionage.spies) spies = { ...civEspionage.spies };
-    delete spies[spyId];
+    expired.add(spyId);
     bus?.emit('espionage:spy-expired', { civId, spyId, spyName: spy.name, unitType: spy.unitType });
   }
-  if (spies === civEspionage.spies) return nextState;
+  if (expired.size === 0) return nextState;
+  const spies = Object.fromEntries(Object.entries(civEspionage.spies).filter(([spyId]) => !expired.has(spyId)));
   return {
     ...nextState,
     espionage: { ...nextState.espionage, [civId]: { ...civEspionage, spies } },

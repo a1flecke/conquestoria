@@ -64,7 +64,7 @@ export interface EspionagePanelData {
   defendingCityIds: string[];
   disabledAdvisors: AdvisorType[];
   threatBoard: Array<{ cityId: string; foreignCivId: string; confidence: 'detected' }>;
-  recentDetections: Array<{ position: { q: number; r: number }; turn: number; wasDisguised: boolean }>;
+  recentDetections: ReadonlyArray<{ readonly position: { readonly q: number; readonly r: number }; readonly turn: number; readonly wasDisguised: boolean }>;
   missionSuccessChances?: Partial<Record<SpyMissionType, number>>;
   missionSuccessBreakdown?: Partial<Record<SpyMissionType, string>>;
   currentTurn: number;
@@ -89,7 +89,7 @@ export interface EspionagePanelData {
   // names here so the panel never needs to re-read live target state.
   troopReports: Array<{ targetCivId: string; targetCivName: string; cityId: string; cityName: string; turn: number; unitCount: number }>;
   intelReports: Array<{ targetCivId: string; targetCivName: string; turn: number; completedTechCount: number; currentResearch: string | null; treasury: number; treatyCount: number }>;
-  resourceReports: Array<{ targetCivId: string; targetCivName: string; cityId: string; cityName: string; turn: number; resources: string[] }>;
+  resourceReports: Array<{ targetCivId: string; targetCivName: string; cityId: string; cityName: string; turn: number; resources: readonly string[] }>;
   diplomacyReports: Array<{ targetCivId: string; targetCivName: string; turn: number; relationships: Array<{ civId: string; civName: string; value: number }>; tradePartnerNames: string[] }>;
 }
 

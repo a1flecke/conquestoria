@@ -27,7 +27,7 @@ import {
 import { subscribeRecordingViews } from '../../helpers/session-subscribers';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 import { panelViews } from '@/ui/panel-views';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 function makeFixture(): GameState {
   const state = createNewGame(undefined, 'selection-controller', 'small');
@@ -72,7 +72,7 @@ function tryUntilInfiltrate(
     state.cities['enemy-city'] = { ...template, id: 'enemy-city', owner: 'ai-1', position: { q: 0, r: 0 } };
     placePlayerUnit(state, uid, { type: unitType, position: SPY_POST });
     state.espionage = { player: createEspionageCivState() };
-    fixtureValue(state.espionage.player).spies[uid] = {
+    owned(state.espionage, 'player').spies[uid] = {
       id: uid, owner: 'player', name: 'Agent', unitType,
       targetCivId: null, targetCityId: null, position: null,
       status: 'idle', experience: 0, currentMission: null,
@@ -719,7 +719,7 @@ describe('SelectionController', () => {
       const state = makeFixture();
       placePlayerUnit(state, 'spy-1', { type: 'spy_informant', position: { q: 0, r: 0 } });
       state.espionage = { player: createEspionageCivState() };
-      fixtureValue(state.espionage.player).spies['spy-1'] = {
+      owned(state.espionage, 'player').spies['spy-1'] = {
         id: 'spy-1', owner: 'player', name: 'Agent', unitType: 'spy_informant',
         targetCivId: null, targetCityId: null, position: null,
         status: 'idle', experience: 0, currentMission: null,
@@ -829,7 +829,7 @@ describe('SelectionController', () => {
       state.cities['enemy-city'] = { ...template, id: 'enemy-city', owner: 'ai-1', position: { q: 0, r: 0 } };
       placePlayerUnit(state, 'far-spy', { type: 'spy_scout', position: { q: 3, r: 0 } });
       state.espionage = { player: createEspionageCivState() };
-      fixtureValue(state.espionage.player).spies['far-spy'] = {
+      owned(state.espionage, 'player').spies['far-spy'] = {
         id: 'far-spy', owner: 'player', name: 'Agent', unitType: 'spy_scout',
         targetCivId: null, targetCityId: null, position: null,
         status: 'idle', experience: 0, currentMission: null,
@@ -863,7 +863,7 @@ describe('SelectionController', () => {
       fixtureValue(state.civilizations.player).cities = ['friendly-city'];
       placePlayerUnit(state, 'spy-1', { type: 'spy_scout', position: { q: 0, r: 0 } });
       state.espionage = { player: createEspionageCivState() };
-      fixtureValue(state.espionage.player).spies['spy-1'] = {
+      owned(state.espionage, 'player').spies['spy-1'] = {
         id: 'spy-1', owner: 'player', name: 'Agent', unitType: 'spy_scout',
         targetCivId: null, targetCityId: null, position: null,
         status: 'idle', experience: 0, currentMission: null,

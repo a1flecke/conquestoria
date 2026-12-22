@@ -18,7 +18,7 @@ import {
   type ViewerSurface,
   type WorldMutation,
 } from '../../helpers/viewer-safety';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 /**
  * #1002 differential cover for what the player-action controller tells a seat.
@@ -150,12 +150,12 @@ describe('what the player-action controller tells a seat is viewer-safe (differe
       viewerId: 'player',
       hidden: [
         edit('the spy was on a different mission', w => {
-          w.state.espionage![AI]!.spies['spy-1']!.currentMission = { type: 'steal_tech', turnsRemaining: 3 } as never;
-          w.state.espionage![AI]!.spies['spy-1']!.status = 'on_mission';
+          owned(w.state.espionage, AI).spies['spy-1']!.currentMission = { type: 'steal_tech', turnsRemaining: 3 } as never;
+          owned(w.state.espionage, AI).spies['spy-1']!.status = 'on_mission';
         }),
-        edit('the spy was more experienced', w => { w.state.espionage![AI]!.spies['spy-1']!.experience = 90; }),
-        edit('the spy was aimed at a different city', w => { w.state.espionage![AI]!.spies['spy-1']!.targetCityId = 'elsewhere'; }),
-        edit('the spy was feeding false intelligence', w => { w.state.espionage![AI]!.spies['spy-1']!.feedsFalseIntel = true; }),
+        edit('the spy was more experienced', w => { owned(w.state.espionage, AI).spies['spy-1']!.experience = 90; }),
+        edit('the spy was aimed at a different city', w => { owned(w.state.espionage, AI).spies['spy-1']!.targetCityId = 'elsewhere'; }),
+        edit('the spy was feeding false intelligence', w => { owned(w.state.espionage, AI).spies['spy-1']!.feedsFalseIntel = true; }),
         edit('the spy was disguised', w => {
           const record = w.state.espionage![AI]!;
           const idle = { ...record, spies: { ...record.spies, 'spy-1': { ...record.spies['spy-1']!, status: 'idle' as const } } };
@@ -170,8 +170,8 @@ describe('what the player-action controller tells a seat is viewer-safe (differe
         }),
       ],
       earned: [
-        edit('the captured spy has a different name', w => { w.state.espionage![AI]!.spies['spy-1']!.name = 'Agent Zed'; }),
-        edit('the spy was caught inside a city', w => { w.state.espionage![AI]!.spies['spy-1']!.infiltrationCityId = 'a-city'; }),
+        edit('the captured spy has a different name', w => { owned(w.state.espionage, AI).spies['spy-1']!.name = 'Agent Zed'; }),
+        edit('the spy was caught inside a city', w => { owned(w.state.espionage, AI).spies['spy-1']!.infiltrationCityId = 'a-city'; }),
       ],
     });
   });

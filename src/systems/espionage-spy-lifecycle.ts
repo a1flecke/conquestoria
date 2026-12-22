@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type {
   DisguiseType,
@@ -38,10 +39,10 @@ export function createSpyFromUnit(
   owner: string,
   unitType: UnitType,
   seed: string,
-): { state: EspionageCivState; spy: Spy } {
+): { state: EspionageCivState; spy: Draft<Spy> } {
   const rng = createRng(seed);
   const nameIndex = Math.floor(rng() * SPY_NAMES.length);
-  const spy: Spy = {
+  const spy: Draft<Spy> = {
     id: unitId,
     owner,
     name: `Agent ${SPY_NAMES[nameIndex]}`,

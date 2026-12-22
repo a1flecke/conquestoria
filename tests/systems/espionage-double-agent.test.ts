@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -55,7 +56,7 @@ function fixture(spyOverrides: Partial<Spy> = {}) {
 /** Run one mission to a success (the first turn whose draw succeeds), returning the resulting state. */
 function succeed(base: GameState, missionType: SpyMissionType): GameState {
   for (let turn = 1; turn <= 200; turn++) {
-    const started = startMissionState(fixtureValue(base.espionage!.player), 'spy-1', missionType);
+    const started = draftOf(startMissionState(fixtureValue(base.espionage!.player), 'spy-1', missionType));
     fixtureValue(started.spies['spy-1']).currentMission!.turnsRemaining = 1;
     const state: GameState = { ...base, turn, espionage: { ...base.espionage!, player: started } };
     const bus = new EventBus();
@@ -198,7 +199,7 @@ describe('capture and turning', () => {
       },
     };
     for (let turn = 1; turn <= 300; turn++) {
-      const started = startMissionState(fixtureValue(base.espionage!.player), 'spy-1', 'gather_intel');
+      const started = draftOf(startMissionState(fixtureValue(base.espionage!.player), 'spy-1', 'gather_intel'));
       fixtureValue(started.spies['spy-1']).currentMission!.turnsRemaining = 1;
       const bus = new EventBus();
       let captured = false;

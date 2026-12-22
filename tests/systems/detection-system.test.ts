@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/systems/detection-system.test.ts
 import { describe, it, expect } from 'vitest';
@@ -147,7 +148,7 @@ describe('passive baseline detection', () => {
 
   it('does not detect a spy that is stationed (not idle)', () => {
     const state = buildDetectionState('seed-stationed');
-    fixtureValue(fixtureValue(state.espionage!['player']).spies['unit-spy-1']).status = 'stationed';
+    fixtureValue(owned(state.espionage, 'player').spies['unit-spy-1']).status = 'stationed';
     const bus = new EventBus();
     const next = processDetection(state, bus);
     expect(next.espionage?.['ai-egypt']?.recentDetections ?? []).toHaveLength(0);
@@ -260,13 +261,13 @@ describe('scout_hound detection', () => {
     const state = buildDetectionState('seed-hound-far', { scoutHound: true });
     // Move spy out of hound's vision range (visionRange: 3 → place spy at distance 4)
     fixtureValue(state.units['unit-spy-1']).position = { q: 4, r: 1 };
-    fixtureValue(fixtureValue(state.espionage!['player']).spies['unit-spy-1']).status = 'idle';
+    fixtureValue(owned(state.espionage, 'player').spies['unit-spy-1']).status = 'idle';
     // Ensure spy is no longer adjacent to enemy city so passive detection also won't fire
     let detections = 0;
     for (let i = 0; i < 50; i++) {
       const s = buildDetectionState(`seed-hound-far-${i}`, { scoutHound: true });
       fixtureValue(s.units['unit-spy-1']).position = { q: 4, r: 1 };
-      fixtureValue(fixtureValue(s.espionage!['player']).spies['unit-spy-1']).status = 'idle';
+      fixtureValue(owned(s.espionage, 'player').spies['unit-spy-1']).status = 'idle';
       const b = new EventBus();
       const next = processDetection(s, b);
       if ((next.espionage?.['ai-egypt']?.recentDetections ?? []).length > 0) {

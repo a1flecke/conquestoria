@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/systems/espionage-system.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -42,7 +43,7 @@ import { autoExposeConfirmedIncidents, getGoPublicDenial, getOperationAttributio
 import { getEspionagePanelData } from '@/ui/espionage-panel';
 import { routeIncidentTraced, routeOperationLanded, routeWentPublic } from '@/ui/notification-routes/espionage-routes';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 
 // MR1: legacy fixture helper for tests that need a spy in state without going through city production
@@ -512,7 +513,7 @@ describe('satellite surveillance scoped defense — viewer safety (#1335)', () =
       hidden: [{
         label: 'the watcher renames its spy and raises its experience (unearned by the defender)',
         apply: (w) => {
-          const spy = fixtureValue(w.espionage![attackerId]).spies['spy-viewer']!;
+          const spy = owned(w.espionage, attackerId).spies['spy-viewer']!;
           spy.name = 'Renamed Watcher';
           spy.experience = 99;
         },
@@ -520,7 +521,7 @@ describe('satellite surveillance scoped defense — viewer safety (#1335)', () =
       earned: [{
         label: 'the defender records a detected threat in its own city',
         apply: (w) => {
-          const esp = fixtureValue(w.espionage![defenderId]);
+          const esp = owned(w.espionage, defenderId);
           esp.detectedThreats = {
             ...(esp.detectedThreats ?? {}),
             'detected-1': { cityId: defenderCityId, foreignCivId: attackerId, detectedTurn: w.turn, expiresOnTurn: w.turn + 5 },
@@ -968,7 +969,7 @@ describe('flip_loyalty gating and end-to-end resolution (#524 MR2a)', () => {
         },
       };
       // force resolution this turn by setting turnsRemaining to 1
-      fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).currentMission!.turnsRemaining = 1;
+      fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
 
       // Mirrors turn-manager.ts: espionage-system.ts cannot import
       // transferCapturedCityOwnership directly (import cycle through city-system.ts),
@@ -998,7 +999,7 @@ describe('flip_loyalty gating and end-to-end resolution (#524 MR2a)', () => {
 
   it('never flips the target civ\'s capital, even across many resolution attempts', () => {
     const { state: baseState, capitalId } = makeFlipLoyaltyFixture();
-    const stationed = fixtureValue(baseState.espionage?.player?.spies['spy-1']);
+    const stationed = fixtureValue(owned(baseState.espionage, 'player').spies['spy-1']);
     stationed.targetCityId = capitalId;
     stationed.infiltrationCityId = capitalId;
     stationed.position = fixtureValue(baseState.cities[capitalId]).position;
@@ -1016,7 +1017,7 @@ describe('flip_loyalty gating and end-to-end resolution (#524 MR2a)', () => {
           },
         },
       };
-      fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).currentMission!.turnsRemaining = 1;
+      fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
 
       const bus = new EventBus();
       const pendingFlips: Array<{ civId: string; victimCivId: string; cityId: string }> = [];
@@ -1047,7 +1048,7 @@ describe('flip_loyalty gating and end-to-end resolution (#524 MR2a)', () => {
           },
         },
       };
-      fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).currentMission!.turnsRemaining = 1;
+      fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
 
       // Deliberately no caller-applied transferCapturedCityOwnership: the espionage
       // turn must own the authoritative state transition.
@@ -1202,7 +1203,7 @@ describe('era 5 missions — intercept_courier and bribe_official (#442 MR1)', (
             },
           },
         };
-        fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).currentMission!.turnsRemaining = 1;
+        fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
 
         const bus = new EventBus();
         const pendingIntercepts: Array<{ civId: string; targetCivId: string; routeId: string }> = [];
@@ -1248,7 +1249,7 @@ describe('era 5 missions — intercept_courier and bribe_official (#442 MR1)', (
             },
           },
         };
-        fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).currentMission!.turnsRemaining = 1;
+        fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
 
         // No caller-applied removeRouteById here: the espionage turn owns the removal.
         const result = processEspionageTurn(state, new EventBus());
@@ -1304,7 +1305,7 @@ describe('era 5 missions — intercept_courier and bribe_official (#442 MR1)', (
             },
           },
         };
-        fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).currentMission!.turnsRemaining = 1;
+        fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
 
         const bus = new EventBus();
         const result = processEspionageTurn(state, bus);
@@ -1486,7 +1487,7 @@ describe('era 8-9 missions — expose_scandal and signals_intercept (#442 MR2)',
             },
           },
         };
-        fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).currentMission!.turnsRemaining = 1;
+        fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
 
         const bus = new EventBus();
         const pendingExposures: Array<{ civId: string; targetCivId: string; partnerCivIds: string[] }> = [];
@@ -1562,7 +1563,7 @@ describe('era 8-9 missions — expose_scandal and signals_intercept (#442 MR2)',
             },
           },
         };
-        fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).currentMission!.turnsRemaining = 1;
+        fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
 
         const bus = new EventBus();
         const result = processEspionageTurn(state, bus);
@@ -1671,7 +1672,7 @@ describe('informational mission report persistence (post-#442 audit fix)', () =>
           },
         },
       };
-      fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).currentMission!.turnsRemaining = 1;
+      fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
 
       const bus = new EventBus();
       const acquired: Acquired[] = [];
@@ -1795,7 +1796,7 @@ describe('informational mission report persistence (post-#442 audit fix)', () =>
             },
           },
         };
-        fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).currentMission!.turnsRemaining = 1;
+        fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
         const result = processEspionageTurn(state, new EventBus());
         const report = fixtureValue(result.espionage!.player)[reportField as keyof EspionageCivState] as Record<string, unknown> | undefined;
         if (report && Object.keys(report).length > 0) found = report;
@@ -1879,13 +1880,13 @@ describe('espionage diplomatic consequences', () => {
 
   describe('counter-intelligence', () => {
     it('setCounterIntelligence updates city CI score', () => {
-      let state = createEspionageCivState();
+      let state: EspionageCivState = createEspionageCivState();
       state = setCounterIntelligence(state, 'city-1', 50);
       expect(state.counterIntelligence['city-1']).toBe(50);
     });
 
     it('CI score clamps to 0-100', () => {
-      let state = createEspionageCivState();
+      let state: EspionageCivState = createEspionageCivState();
       state = setCounterIntelligence(state, 'city-1', 150);
       expect(state.counterIntelligence['city-1']).toBe(100);
       state = setCounterIntelligence(state, 'city-1', -10);
@@ -2157,7 +2158,7 @@ function makeFixture(seed: string, queue: string[] = ['warrior']): Fixture {
 }
 
 function withMission(fixture: Fixture, mission: SpyMissionType, turn: number): GameState {
-  const esp = startMissionState(fixtureValue(fixture.base.espionage![fixture.attackerId]), 'spy-1', mission);
+  const esp = draftOf(startMissionState(fixtureValue(fixture.base.espionage![fixture.attackerId]), 'spy-1', mission));
   fixtureValue(esp.spies['spy-1']).currentMission!.turnsRemaining = 1;
   return { ...fixture.base, turn, espionage: { ...fixture.base.espionage, [fixture.attackerId]: esp } };
 }
@@ -2177,7 +2178,7 @@ function runUntilLanded(fixture: Fixture, mission: SpyMissionType) {
 describe('hostile operation notices (#419)', () => {
   it('restores an infiltrated agent to its original station after remote success', () => {
     const fixture = makeFixture('remote-restore');
-    const spy = fixtureValue(fixture.base.espionage?.[fixture.attackerId]?.spies['spy-1']);
+    const spy = fixtureValue(owned(fixture.base.espionage, fixture.attackerId).spies['spy-1']);
     const target = fixtureValue(fixture.base.cities[fixture.cityId]);
     const station = { ...target, id: 'original-station' };
     fixture.base.cities[station.id] = station;
@@ -2192,7 +2193,7 @@ describe('hostile operation notices (#419)', () => {
 
   it('a successful remote operation does not station the agent in the attacked city', () => {
     const fixture = makeFixture('remote-no-infiltration');
-    const spy = fixtureValue(fixture.base.espionage?.[fixture.attackerId]?.spies['spy-1']);
+    const spy = fixtureValue(owned(fixture.base.espionage, fixture.attackerId).spies['spy-1']);
     spy.status = 'idle';
     spy.position = null;
     const outcome = runUntilLanded(fixture, 'cyber_attack');
@@ -2424,7 +2425,7 @@ describe('notice viewer safety (#419)', () => {
       mutation: {
         label: 'the victim detects the attacker\'s spy in the struck city',
         apply: (w) => {
-          fixtureValue(w.espionage![targetId]).detectedThreats = { t1: { cityId, foreignCivId: attackerId, detectedTurn: w.turn, expiresOnTurn: w.turn + 5 } };
+          owned(w.espionage, targetId).detectedThreats = { t1: { cityId, foreignCivId: attackerId, detectedTurn: w.turn, expiresOnTurn: w.turn + 5 } };
         },
       },
     });
@@ -2439,7 +2440,7 @@ describe('notice viewer safety (#419)', () => {
       hidden: [{
         label: 'the attacker renames its spy and gains experience (unearned by the victim)',
         apply: (w) => {
-          const spy = fixtureValue(w.espionage![attackerId]).spies['spy-1']!;
+          const spy = owned(w.espionage, attackerId).spies['spy-1']!;
           spy.name = 'Renamed';
           spy.experience = 90;
         },
@@ -2447,7 +2448,7 @@ describe('notice viewer safety (#419)', () => {
       earned: [{
         label: 'the victim detects a spy of the attacker in the struck city',
         apply: (w) => {
-          const esp: EspionageCivState = fixtureValue(w.espionage![targetId]);
+          const esp = owned(w.espionage, targetId);
           esp.detectedThreats = { t1: { cityId, foreignCivId: attackerId, detectedTurn: w.turn, expiresOnTurn: w.turn + 5 } };
         },
       }],

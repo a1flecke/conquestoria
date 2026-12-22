@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { Camera } from '@/app/view-models/camera';
@@ -400,7 +401,7 @@ describe('drawCities — explicit city render pass contract', () => {
     const { state, city } = addVisiblePlayerCityWithWonder(
       createNewGame(undefined, 'city-pass-spy-intel', 'small'),
     );
-    fixtureValue(state.espionage!.player).spies.infiltrator = {
+    owned(state.espionage, 'player').spies.infiltrator = {
       id: 'infiltrator',
       owner: 'player',
       name: 'Infiltrator',
@@ -415,8 +416,8 @@ describe('drawCities — explicit city render pass contract', () => {
       unitType: 'spy_scout',
       infiltrationCityId: city.id,
     };
-    fixtureValue(state.espionage!.player).spies.sentinel = {
-      ...fixtureValue(fixtureValue(state.espionage!.player).spies.infiltrator),
+    owned(state.espionage, 'player').spies.sentinel = {
+      ...fixtureValue(owned(state.espionage, 'player').spies.infiltrator),
       id: 'sentinel',
       name: 'Sentinel',
       targetCivId: null,
@@ -445,7 +446,7 @@ describe('drawCities — explicit city render pass contract', () => {
     const { state, city } = addVisiblePlayerCityWithWonder(
       createNewGame(undefined, 'city-pass-spy-fog', 'small'),
     );
-    fixtureValue(state.espionage!.player).spies.infiltrator = {
+    owned(state.espionage, 'player').spies.infiltrator = {
       id: 'infiltrator',
       owner: 'player',
       name: 'Infiltrator',
