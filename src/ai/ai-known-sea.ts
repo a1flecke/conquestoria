@@ -1,7 +1,13 @@
-import type { GameMap } from '@/core/types';
 import type { HexCoord } from '@/core/types/hex';
 import { requireIndex, entryOf } from '@/systems/record-entry';
 import { hexKey, mapDistance, mapNeighbors } from '@/systems/hex-utils';
+
+interface SeaMap {
+  readonly width: number;
+  readonly height: number;
+  readonly wrapsHorizontally: boolean;
+  readonly tiles: Readonly<Record<string, { readonly terrain: string } | undefined>>;
+}
 
 const isSea = (terrain: string | undefined) => terrain === 'ocean' || terrain === 'coast';
 
@@ -10,7 +16,7 @@ const isSea = (terrain: string | undefined) => terrain === 'ocean' || terrain ==
  * land). Every sea tile counts, whatever the hull may enter and whoever is in the way, so the answer never leaves out
  * a place the ship could reach. #1866/#1922.
  */
-export function knownSeaKeys(map: GameMap, start: HexCoord): ReadonlySet<string> {
+export function knownSeaKeys(map: SeaMap, start: HexCoord): ReadonlySet<string> {
   const sea = new Set([hexKey(start)]);
   const queue = [start];
   for (let index = 0; index < queue.length; index += 1) {
@@ -25,7 +31,7 @@ export function knownSeaKeys(map: GameMap, start: HexCoord): ReadonlySet<string>
 }
 
 /** Is `target` on this sea, or a coastal tile beside it? */
-export function isOnSea(map: GameMap, sea: ReadonlySet<string>, target: HexCoord): boolean {
+export function isOnSea(map: SeaMap, sea: ReadonlySet<string>, target: HexCoord): boolean {
   return sea.has(hexKey(target)) || mapNeighbors(map, target).some(neighbor => sea.has(hexKey(neighbor)));
 }
 
@@ -36,7 +42,7 @@ export function isOnSea(map: GameMap, sea: ReadonlySet<string>, target: HexCoord
  * When none is known to be on the ship's sea (the water between is unexplored), the nearest of the first tier stands.
  */
 export function nearestSeaTarget<T extends { readonly position: HexCoord }>(
-  map: GameMap,
+  map: SeaMap,
   from: HexCoord,
   tiers: readonly (readonly T[])[],
 ): T | undefined {

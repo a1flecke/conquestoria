@@ -51,9 +51,8 @@ import {
   getKnownPerceivedUnits, getOperationalRoute, getPickupShore, knownBlockedHexKeys, knownStructureBlockedHexKeys,
   liveBlockingEntityHexKeys, planTransportShips, withKnownMapSession, type AIOperationalRouting,
 } from './ai-operational-routing';
-import { nearestSeaTarget } from './ai-known-sea';
 import { buildKnownPathMap } from './ai-path-knowledge';
-import { chooseNavalHomeRoute } from './ai-naval-homeward';
+import { chooseNavalHomeRoute, nearestTargetBySea } from './ai-naval-homeward';
 import { getEncirclingRoute } from './ai-encirclement';
 import { landHomewardStep } from './ai-land-homeward';
 
@@ -1305,12 +1304,8 @@ function rankBlockadeReliefMoves(context: AITacticalContext, unit: Unit): Ranked
   const state = context.state;
   const blockaded = new Set(getMajorCivBlockadeCityIds(state));
   if (blockaded.size === 0) return [];
-  const ports = Object.values(state.cities)
-    .filter(candidate => candidate.owner === context.actorId && blockaded.has(candidate.id))
-    .sort((a, b) => a.id.localeCompare(b.id));
-  if (ports.length === 0) return [];
-  const knownMap = getKnownPathMap(state, context.actorId, context.routing ?? createOperationalRouting());
-  const city = nearestSeaTarget(knownMap, unit.position, [ports]);
+  const city = nearestTargetBySea(context, unit, Object.values(state.cities)
+    .filter(candidate => candidate.owner === context.actorId && blockaded.has(candidate.id)));
   if (!city) return [];
   return routedTacticalDestinations(context, unit, city.position)
     .map(({ destination, progress }) => ranked(
@@ -1516,11 +1511,7 @@ function rankDestroyerEscortMoves(
     && UNIT_DEFINITIONS[candidate.type].domain === 'naval'
     && UNIT_DEFINITIONS[candidate.type].strength === 0
     && remembered.some(sighting => mapDistance(context.state.map, sighting.position!, candidate.position) <= 4));
-  if (vulnerableCivilians.length === 0) return [];
-  const knownMap = getKnownPathMap(context.state, context.actorId, context.routing ?? createOperationalRouting());
-  const nearestTarget = nearestSeaTarget(
-    knownMap, unit.position, [vulnerableCivilians.sort((left, right) => left.id.localeCompare(right.id))],
-  );
+  const nearestTarget = nearestTargetBySea(context, unit, vulnerableCivilians);
   if (!nearestTarget) return [];
   const progressByKey = new Map(
     routedTacticalDestinations(context, unit, nearestTarget.position)
