@@ -920,6 +920,46 @@ describe('prepared major-civilization planning', () => {
       expect(candidate!.score).toBeGreaterThan(0);
     });
 
+    it('does not count a soldier away on an attack as a home guard while at war (#1934)', () => {
+      // lh-veteran-small: 12 soldiers at 5 cities, five of them out on a capture, and cities stood empty with no guard
+      // asked for: the count held every soldier the civ owned.
+      const { state, civ: found } = warIntentState('war-intent-aggressive', { civType: 'mongolia', relationship: -50 });
+      const civ = fixtureValue(found);
+      const atWar = draftOf(declareMajorWar(state, civ.id, 'player'));
+      const warCiv = fixtureValue(atWar.civilizations[civ.id]);
+      const home = fixtureValue(atWar.cities[fixtureValue(warCiv.cities[0])]).position;
+      const read = () => {
+        const prepared = prepareMajorCivStrategicPlan(atWar, civ.id);
+        const plan = prepared.portfolio.primaryPlan;
+        const away = new Set(plan ? prepared.assignments.assignmentsByPlanId[plan.id] ?? [] : []);
+        const guards = prepared.perception.ownUnits.filter(unit => countHomeGuardUnits([unit]) > 0);
+        return {
+          objective: plan?.objective,
+          planShort: prepared.forceDemands.some(demand => demand.role === 'frontline' && demand.missing > 0
+            && !demand.sourcePlanIds.includes(HOME_GUARD_SOURCE_ID)),
+          away: guards.filter(unit => away.has(unit.id)).length,
+          atHome: guards.filter(unit => !away.has(unit.id)).length,
+          asks: prepared.forceDemands.some(demand => demand.sourcePlanIds.includes(HOME_GUARD_SOURCE_ID) && demand.missing > 0),
+        };
+      };
+      const wanted = warCiv.cities.length + 1;
+      let sawAsk = false;
+      for (let i = 0; i < 12; i++) {
+        const now = read();
+        expect(now.objective).toBe('capture');
+        if (!now.planShort && now.away > 0 && now.away + now.atHome >= wanted) {
+          expect(now.asks).toBe(now.atHome < wanted);
+          sawAsk ||= now.asks;
+        }
+        const warrior = createUnit('warrior', civ.id, home, atWar.idCounters);
+        warrior.id = `war-guard-${i}`;
+        atWar.units[warrior.id] = warrior;
+        warCiv.units.push(warrior.id);
+      }
+      expect(sawAsk).toBe(true);
+      expect(read()).toMatchObject({ asks: false });
+    });
+
     it('staffs the capture through the target\'s closed border it is about to open (#1693)', () => {
       // At peace the rival's territory is closed to armed units, so costing the units through it made every route
       // infinite: nothing was assigned, the plan never advanced to declare the war, and its demand trained soldiers

@@ -4,7 +4,7 @@
   "shrinkAllowance": 25,
   "files": {
     "src/ai/ai-major-turn.ts": 1075,
-    "src/ai/ai-prepared-turn.ts": 1404,
+    "src/ai/ai-prepared-turn.ts": 1406,
     "src/ai/ai-tactics.ts": 1680,
     "src/ai/basic-ai.ts": 1950,
     "src/core/types.ts": 2629,
