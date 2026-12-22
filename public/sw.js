@@ -54,7 +54,10 @@ const PRECACHE_URLS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(PRECACHE_URLS);
+      // The host lets browsers reuse a file for ten minutes without asking. A plain request here would store the page
+      // the browser still holds as the new version, and that page keeps loading the old game. `no-cache` asks the
+      // server first; an unchanged file costs one small "not modified" reply.
+      return cache.addAll(PRECACHE_URLS.map((url) => new Request(url, { cache: 'no-cache' })));
     })
   );
   self.skipWaiting();
