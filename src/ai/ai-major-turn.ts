@@ -66,6 +66,7 @@ import { executeAIUnitAttack, occupyMajorCity } from './ai-unit-attack-execution
 import { isAIHostileOwner } from './ai-hostility';
 import { processAIUpgradesInPlace } from './ai-upgrades';
 import { createOperationalRouting, getOperationalRoute, type AIOperationalRouting } from './ai-operational-routing';
+import { getEncirclingRoute } from './ai-encirclement';
 
 export interface ProcessMajorCivStrategicTurnResult {
   state: GameState;
@@ -778,6 +779,8 @@ function actionAdvancesPlan(
       }
       const route = getOperationalRoute(before, unit, target, routing);
       if ((route?.findIndex(position => hexKey(position) === hexKey(moved.position)) ?? -1) > 0) return true;
+      const encirclingRoute = getEncirclingRoute(before, plan, unit, routing);
+      if ((encirclingRoute?.findIndex(position => hexKey(position) === hexKey(moved.position)) ?? -1) > 0) return true;
       const regroupingRoute = getOperationalRegroupingRoute({ state: before, actorId: plan.actorId, plan,
         assignedUnitIds: plan.assignedUnitIds, routing }, unit);
       return (regroupingRoute?.findIndex(position => hexKey(position) === hexKey(moved.position)) ?? -1) > 0;

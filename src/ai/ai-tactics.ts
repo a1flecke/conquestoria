@@ -77,6 +77,7 @@ import {
 } from './ai-operational-routing';
 import { buildKnownPathMap } from './ai-path-knowledge';
 import { chooseNavalHomeRoute } from './ai-naval-homeward';
+import { getEncirclingRoute } from './ai-encirclement';
 
 
 
@@ -1321,6 +1322,12 @@ function rankMoves(
   // Gathering at a pickup shore is itself the regrouping, so it is not held to the assembled-force envelope.
   const destinations = candidates.filter(destination => progress(destination) > 0
     && (meeting !== null || supportRemainsCohesive(context, unit, destination)));
+  if (route && destinations.length === 0 && context.allowOffensiveActions !== false) {
+    // #2210: friends hold the way in, so take a free side of the city.
+    getEncirclingRoute(context.state, context.plan, unit, routing)?.slice(1)
+      .forEach((coord, index) => progressByKey.set(hexKey(coord), index + 1));
+    destinations.push(...candidates.filter(coord => progress(coord) > 0 && supportRemainsCohesive(context, unit, coord)));
+  }
   if (route !== undefined && destinations.length === 0) {
     // Cohesion is a destination constraint for an assembled force. A force
     // already split beyond that envelope must be allowed to close the gap.
