@@ -207,4 +207,80 @@ describe('auto-explore-system', () => {
     const tail = trajectory.slice(-20);
     expect(new Set(tail).size).toBe(tail.length);
   });
+
+  describe('walks to unexplored land instead of facing it across water (#2210)', () => {
+    /** Explored plains everywhere on a wide map, a scout at (10,4), and nothing unexplored yet. */
+    function chartedPlain(): { state: GameState; unitId: string } {
+      const state = createNewGame({
+        civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Cape', seed: 'auto-explore-cape', opponentChallenge: 'standard',
+      });
+      state.units = {};
+      state.cities = {};
+      state.barbarianCamps = {};
+      state.minorCivs = {};
+      state.map.wrapsHorizontally = false;
+      state.map.rivers = [];
+      for (const tile of Object.values(state.map.tiles)) {
+        Object.assign(tile, { terrain: 'plains', elevation: 'lowland', owner: null, improvement: 'none', resource: null, hasRiver: false });
+      }
+      for (const civ of Object.values(state.civilizations)) { civ.units = []; civ.cities = []; }
+      const player = fixtureValue(state.civilizations.player);
+      player.visibility.tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'fog' as const]));
+      const scout = { ...createUnit('scout', 'player', { q: 10, r: 4 }, state.idCounters), id: 'scout' };
+      state.units.scout = { ...scout, automation: { mode: 'auto-explore', startedTurn: 0, lastTargets: [] } };
+      player.units = ['scout'];
+      return { state, unitId: 'scout' };
+    }
+
+    /** Runs the standing order round by round until the scout has seen `target`, and says where it stood each round. */
+    function exploreUntilSeen(initial: GameState, unitId: string, target: string, maxRounds: number): string[] {
+      let state = initial;
+      const stops: string[] = [];
+      for (let round = 0; round < maxRounds; round++) {
+        if (fixtureValue(state.civilizations.player).visibility.tiles[target] !== 'unexplored') return stops;
+        const unit = fixtureValue(state.units[unitId]);
+        state = { ...state, turn: state.turn + 1, units: { ...state.units, [unitId]: { ...unit, movementPointsLeft: 3, hasActed: false } } };
+        const result = applyAutoExploreOrder(state, unitId);
+        if (result) state = result.state;
+        stops.push(hexKey(fixtureValue(state.units[unitId]).position));
+      }
+      return stops;
+    }
+
+    it('goes round a bay to the unexplored shore on its far side', () => {
+      const { state, unitId } = chartedPlain();
+      // A bay five tiles wide east of the scout, open to the south and closed by land in the north (r <= 1).
+      for (const tile of Object.values(state.map.tiles)) {
+        if (tile.coord.r >= 2 && tile.coord.q >= 11 && tile.coord.q <= 15) tile.terrain = 'coast';
+      }
+      fixtureValue(state.civilizations.player).visibility.tiles['16,4'] = 'unexplored';
+      const stops = exploreUntilSeen(state, unitId, '16,4', 12);
+      expect(stops.length, stops.join(' ')).toBeLessThan(12);
+    });
+
+    it('goes to look at a fogged sea edge when no unexplored land is left in reach', () => {
+      const { state, unitId } = chartedPlain();
+      for (const tile of Object.values(state.map.tiles)) {
+        if (tile.coord.r >= 13) tile.terrain = 'ocean';
+      }
+      fixtureValue(state.civilizations.player).visibility.tiles['10,13'] = 'unexplored';
+      const stops = exploreUntilSeen(state, unitId, '10,13', 8);
+      expect(stops.length, stops.join(' ')).toBeLessThan(8);
+    });
+
+    it('does not aim for land it could only reach through a border closed to it', () => {
+      const { state, unitId } = chartedPlain();
+      // An armed land unit may not enter the rival's strip; the land behind it is out of reach, the open land west is not.
+      const guard = fixtureValue(state.units[unitId]);
+      state.units[unitId] = { ...guard, type: 'warrior' };
+      for (const tile of Object.values(state.map.tiles)) {
+        if (tile.coord.q >= 12 && tile.coord.q <= 14) tile.owner = 'ai-1';
+      }
+      const visibility = fixtureValue(state.civilizations.player).visibility.tiles;
+      visibility['15,4'] = 'unexplored';
+      visibility['4,4'] = 'unexplored';
+      const stops = exploreUntilSeen(state, unitId, '4,4', 10);
+      expect(stops.length, stops.join(' ')).toBeLessThan(10);
+    });
+  });
 });
