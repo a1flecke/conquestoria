@@ -67,9 +67,10 @@ export function shareMinorAndAlliedVision(state: GameState, turn: CivTurn): void
     .filter(mc => !mc.isDestroyed)
     .map(mc => state.cities[mc.cityId]?.position)
     .filter(Boolean) as HexCoord[];
-  revealMinorCivCities(live.visibility, mcCityPositions, state.map);
+  const beforeSharing = revealMinorCivCities(live.visibility, mcCityPositions, state.map);
 
   // Shared vision for friendly minor civs
+  const sharedPositions: HexCoord[] = [];
   for (const mc of Object.values(state.minorCivs)) {
     if (mc.isDestroyed) continue;
     const rel = mc.diplomacy.relationships[civId] ?? 0;
@@ -78,7 +79,7 @@ export function shareMinorAndAlliedVision(state: GameState, turn: CivTurn): void
         state.cities[mc.cityId]?.position,
         ...mc.units.map(uid => state.units[uid]?.position),
       ].filter(Boolean) as HexCoord[];
-      applySharedVision(live.visibility, mcPositions, state.map);
+      sharedPositions.push(...mcPositions);
     }
   }
 
@@ -93,9 +94,10 @@ export function shareMinorAndAlliedVision(state: GameState, turn: CivTurn): void
       const allyCityPositions = (state.civilizations[allyId]?.cities ?? [])
         .map(cid => state.cities[cid]?.position)
         .filter(Boolean) as HexCoord[];
-      applySharedVision(live.visibility, allyCityPositions, state.map);
+      sharedPositions.push(...allyCityPositions);
     }
   }
+  live.visibility = applySharedVision(beforeSharing, sharedPositions, state.map);
 }
 
 /**

@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -69,7 +70,7 @@ describe('crisis scheduler', () => {
 
   it('merges unrest cities that are only far apart by raw distance, adjacent across the wrap seam (issue #520)', () => {
     const { state } = makeCrisisFixture({ unrestCityCount: 2, adjacentUnrestCities: false });
-    state.map.wrapsHorizontally = true;
+    owned(state, 'map').wrapsHorizontally = true;
     const width = state.map.width;
     fixtureValue(state.cities.c2).position = { q: 0, r: 0 };
     fixtureValue(state.cities.c3).position = { q: width - 1, r: 0 };

@@ -27,7 +27,7 @@ function multiCityState() {
   state.cities = {};
   civ.units = [];
   civ.cities = [];
-  for (const tile of Object.values(state.map.tiles)) {
+  for (const tile of Object.values(owned(state, 'map').tiles)) {
     tile.terrain = 'grassland';
     tile.owner = null;
   }

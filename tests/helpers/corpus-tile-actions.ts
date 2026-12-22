@@ -1,3 +1,4 @@
+import { owned } from './owned-state';
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
@@ -30,7 +31,7 @@ export function tileActionVariant(snapshot: GameState): GameState {
         : t.improvement === 'none' && !t.resource)
         && isLegalSpawnTile(state, { unitType, ownerId: civ.id, stacking: 'empty-only' }, t.coord, index));
       if (!tile) continue;
-      if (unitType === 'warrior') tile.hasRoad = true;
+      if (unitType === 'warrior') owned(state, 'map').tiles[hexKey(tile.coord)]!.hasRoad = true;
       const unit = createUnit(unitType, civ.id, tile.coord, state.idCounters);
       state.units[unit.id] = unit;
       civ.units.push(unit.id);

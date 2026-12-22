@@ -55,7 +55,7 @@ function makeGiftFixture(options: { discovered: boolean; atWar?: boolean }): Gam
       atWarWith: [...fixtureValue(state.civilizations.player).diplomacy.atWarWith, 'mc-sparta'],
     };
   }
-  if (options.discovered) fixtureValue(state.civilizations.player).visibility.tiles['6,0'] = 'fog';
+  if (options.discovered) owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
   fixtureValue(state.civilizations.player).gold = 100;
   return state;
 }

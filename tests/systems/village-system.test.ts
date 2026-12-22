@@ -152,7 +152,7 @@ describe('visitVillage', () => {
     const visitors = Object.values(state.units).find(u => u.owner === 'player')!;
     visitors.position = villagePosition;
     for (const coord of [villagePosition, ...mapNeighbors(state.map, villagePosition)]) {
-      state.map.tiles[hexKey(coord)] = {
+      owned(state, 'map').tiles[hexKey(coord)] = {
         coord, terrain: 'grassland', elevation: 'lowland', resource: null,
         improvement: 'none', improvementTurnsLeft: 0, hasRiver: false, wonder: null, owner: null,
       } as never;
@@ -177,7 +177,7 @@ describe('visitVillage', () => {
     visitors.position = villagePosition;
     const neighbors = mapNeighbors(state.map, villagePosition);
     for (const coord of [villagePosition, ...neighbors]) {
-      state.map.tiles[hexKey(coord)] = {
+      owned(state, 'map').tiles[hexKey(coord)] = {
         coord, terrain: 'grassland', elevation: 'lowland', resource: null,
         improvement: 'none', improvementTurnsLeft: 0, hasRiver: false, wonder: null, owner: null,
       } as never;

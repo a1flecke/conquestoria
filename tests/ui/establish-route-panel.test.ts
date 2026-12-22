@@ -189,7 +189,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
     const alpha = state.civilizations.alpha!;
     owned(alpha, 'techState').completed.push('bronze-working', 'steam-power');
     alpha.knownCivilizations!.push('gamma');
-    alpha.visibility.tiles['5,0'] = 'fog';
+    owned(alpha, 'visibility').tiles['5,0'] = 'fog';
     ownedDiplomacy(alpha).treaties.push({
       type: 'trade_agreement', civA: 'alpha', civB: 'gamma', turnsRemaining: -1,
     });
@@ -472,7 +472,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
     const state = makeState({ unitPosition: { q: 0, r: 1 } });
     state.units['trader-1']!.type = 'naval_trader';
     for (const key of ['0,1', '1,1', '2,1', '3,1', '4,1']) {
-      state.map.tiles[key]!.terrain = 'coast';
+      owned(state, 'map').tiles[key]!.terrain = 'coast';
     }
     openEstablishRoutePanel(container, state, 'trader-1', vi.fn());
 

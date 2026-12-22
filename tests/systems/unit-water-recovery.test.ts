@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -31,7 +32,7 @@ function recoveryState(type: UnitType = 'warrior'): GameState {
   state.currentPlayer = 'player';
   state.units = { subject: unit };
   fixtureValue(state.civilizations.player).units = ['subject'];
-  state.map.tiles = {
+  owned(state, 'map').tiles = {
     '1,1': tile({ q: 1, r: 1 }, 'coast'),
     '2,1': tile({ q: 2, r: 1 }, 'plains'),
     '1,2': tile({ q: 1, r: 2 }, 'coast'),
@@ -79,7 +80,7 @@ describe('land-unit water recovery', () => {
     ['air unit on water', 'observation_balloon', true],
   ] as const)('returns none for %s', (_label, type, keepWater) => {
     const state = recoveryState(type);
-    if (!keepWater) state.map.tiles['1,1'] = tile({ q: 1, r: 1 }, 'plains');
+    if (!keepWater) owned(state, 'map').tiles['1,1'] = tile({ q: 1, r: 1 }, 'plains');
 
     const result = getLandUnitWaterRecovery(state, 'subject', [{ q: 2, r: 1 }]);
 

@@ -4,6 +4,7 @@
  * `resolveUnitMoveIntent`, not a second legality implementation. This pins that every
  * resolver rejection for an explored destination surfaces the identical explainer code.
  */
+import type { Draft } from '@/core/types/immutability';
 import { describe, it, expect } from 'vitest';
 import type { GameMap, GameState } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
@@ -13,8 +14,8 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-system';
 
-function grassland(w: number, h: number): GameMap {
-  const tiles: GameMap['tiles'] = {};
+function grassland(w: number, h: number): Draft<GameMap> {
+  const tiles: Draft<GameMap['tiles']> = {};
   for (let q = 0; q < w; q++) for (let r = 0; r < h; r++) {
     tiles[hexKey({ q, r })] = {
       coord: { q, r }, terrain: 'grassland', elevation: 'lowland', resource: null,

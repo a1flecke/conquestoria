@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -51,7 +52,7 @@ function fixture(
     const tile = state.map.tiles[hexKey(coord)];
     if (tile?.resource === 'iron') delete (tile as { resource?: string }).resource;
   }
-  fixtureValue(state.map.tiles[hexKey(city.position)]).resource = 'iron';
+  fixtureValue(owned(state, 'map').tiles[hexKey(city.position)]).resource = 'iron';
 
   city.productionQueue = options.queue ?? ['swordsman'];
   city.productionProgress = options.progress ?? 40;
@@ -108,7 +109,7 @@ describe('#1506 MR09 — rush-buy pays the hard recipe atomically', () => {
     fixtureValue(state.civilizations[foreignCivId]).units.push(blocker.id);
     for (const coord of mapNeighbors(state.map, fixtureValue(city).position)) {
       const key = hexKey(coord);
-      if (state.map.tiles[key]) state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'ocean', elevation: 'lowland' };
+      if (state.map.tiles[key]) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]), terrain: 'ocean', elevation: 'lowland' };
     }
     const occurrence = fixtureValue(state.cities[cityId]).productionMaterials!.activeOccurrence;
     const goldBefore = fixtureValue(state.civilizations.player).gold;

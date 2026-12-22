@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
@@ -19,7 +20,7 @@ const HOT_SEAT_CONFIG = {
 };
 
 function setTerrain(state: GameState, position: HexCoord, terrain: 'ocean' | 'plains'): void {
-  fixtureValue(state.map.tiles[hexKey(position)]).terrain = terrain;
+  fixtureValue(owned(state, 'map').tiles[hexKey(position)]).terrain = terrain;
 }
 
 function placeUnit(state: GameState, civId: string, type: UnitType, position: HexCoord): Unit {
@@ -62,7 +63,7 @@ describe('viewer event presentation', () => {
       { q: 3, r: 0 },
       { q: 4, r: 0 },
     ];
-    fixtureValue(state.civilizations.player).visibility.tiles = {
+    owned(state.civilizations.player, 'visibility').tiles = {
       '0,0': 'visible',
       '1,0': 'visible',
       '2,0': 'fog',
@@ -82,10 +83,10 @@ describe('viewer event presentation', () => {
     const state = createNewGame(undefined, 'viewer-hidden', 'small');
     const unit = Object.values(state.units).find(candidate => candidate.owner !== 'player')!;
     const path = [{ q: 0, r: 0 }, { q: 1, r: 0 }];
-    fixtureValue(state.civilizations.player).visibility.tiles = { '0,0': 'fog', '1,0': 'fog' };
+    owned(state.civilizations.player, 'visibility').tiles = { '0,0': 'fog', '1,0': 'fog' };
     const presentation = buildMovePresentationByViewer(state, unit, path);
-    fixtureValue(state.civilizations.player).visibility.tiles['0,0'] = 'visible';
-    fixtureValue(state.civilizations.player).visibility.tiles['1,0'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['0,0'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['1,0'] = 'visible';
 
     expect(presentation.player).toBeUndefined();
   });
@@ -136,7 +137,7 @@ describe('hot-seat submarine visibility isolation (#542)', () => {
     // p2 has no detector unit at all, but does have ordinary fog visibility of the tile
     // (e.g. from a scout that has since moved away) -- the reveal is a GameState fact,
     // not scoped to whichever civ "caused" it.
-    fixtureValue(state.civilizations.p2).visibility.tiles[hexKey(sub.position)] = 'visible';
+    owned(state.civilizations.p2, 'visibility').tiles[hexKey(sub.position)] = 'visible';
 
     expect(isUnitConcealedFrom(state, sub, 'p2')).toBe(false);
   });
@@ -145,8 +146,8 @@ describe('hot-seat submarine visibility isolation (#542)', () => {
     const { state, sub } = hotSeatStateWithThirdCivSubmarine();
     sub.revealedThisTurn = true;
     const defender = placeUnit(state, 'p1', 'galley', { q: 1, r: 0 });
-    fixtureValue(state.civilizations.p1).visibility.tiles[hexKey(sub.position)] = 'visible';
-    fixtureValue(state.civilizations.p2).visibility.tiles[hexKey(sub.position)] = 'visible';
+    owned(state.civilizations.p1, 'visibility').tiles[hexKey(sub.position)] = 'visible';
+    owned(state.civilizations.p2, 'visibility').tiles[hexKey(sub.position)] = 'visible';
 
     const presentation = buildCombatPresentation(
       state,

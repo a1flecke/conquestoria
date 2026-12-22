@@ -139,7 +139,7 @@ describe('#996 creation keeps owner and roster in agreement', () => {
     const city = foundCity('player', { ...settler.position }, state.map, mkCounters());
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
-    state.map.tiles[hexKey(city.position)]!.owner = 'player';
+    owned(state, 'map').tiles[hexKey(city.position)]!.owner = 'player';
 
     const next = spawnGeneralForCiv(state, 'player', fixtureValue(GENERAL_DEFINITIONS[0]).id);
     const generalId: string = fixtureValue(next.civilizations.player).generalHistory!.at(-1)!.unitId;
@@ -225,7 +225,7 @@ describe('#996 upgrade leaves ownership and roster identity unchanged', () => {
     const city = foundCity('player', position, state.map, mkCounters());
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
-    state.map.tiles[hexKey(position)]!.owner = 'player';
+    owned(state, 'map').tiles[hexKey(position)]!.owner = 'player';
     fixtureValue(state.civilizations.player).gold = 10000;
     owned(fixtureValue(state.civilizations.player), 'techState').completed = [
       'espionage-scouting',
@@ -311,11 +311,11 @@ describe('#996 cargo keeps ownership and roster membership', () => {
     const anchor = Object.values(state.units).find(u => u.owner === 'player')!;
     const coast = { q: anchor.position.q + 1, r: anchor.position.r };
     const pad = { q: anchor.position.q + 1, r: anchor.position.r + 1 };
-    state.map.tiles[hexKey(coast)] = {
+    owned(state, 'map').tiles[hexKey(coast)] = {
       coord: coast, terrain: 'coast', elevation: 'lowland', resource: null, improvement: 'none',
       owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
     };
-    state.map.tiles[hexKey(pad)] = {
+    owned(state, 'map').tiles[hexKey(pad)] = {
       coord: pad, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none',
       owner: 'player', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
     };

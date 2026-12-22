@@ -100,7 +100,7 @@ function setupState(
     state.cities[cityId] = city;
     civ.cities.push(cityId);
     for (const coord of [city.position, ...hexNeighbors(city.position)]) {
-      const tile = state.map.tiles[hexKey(coord)];
+      const tile = owned(state, 'map').tiles[hexKey(coord)];
       if (tile && (tile.terrain === 'coast' || tile.terrain === 'ocean')) {
         tile.terrain = 'plains';
       }
@@ -116,7 +116,7 @@ function matureCityState(): GameState {
   const state = setupState(reference.completedTechs);
   state.map = reference.map;
   const city = state.cities['city-a'] = { ...reference.city, id: 'city-a', owner: 'ai-1' };
-  for (const tile of Object.values(state.map.tiles)) tile.owner = 'ai-1';
+  for (const tile of Object.values(owned(state, 'map').tiles)) tile.owner = 'ai-1';
   city.productionProgress = calculateProjectedCityYields(state, city.id).production;
   return state;
 }
@@ -141,7 +141,7 @@ function makeCoastal(state: GameState, cityId = 'city-a'): void {
   const city = state.cities[cityId];
   const neighbor = hexNeighbors(fixtureValue(city).position)[0];
   const key = hexKey(fixtureValue(neighbor));
-  if (state.map.tiles[key]) state.map.tiles[key].terrain = 'coast';
+  if (state.map.tiles[key]) owned(state, 'map').tiles[key]!.terrain = 'coast';
 }
 
 describe('strategicArsenalValueScore (#545)', () => {
@@ -319,13 +319,13 @@ describe('AI strategic production', () => {
     bomber.id = 'visible-hostile-bomber';
     state.units[bomber.id] = bomber;
     fixtureValue(state.civilizations.player).units.push(bomber.id);
-    state.civilizations['ai-1']!.visibility.tiles[hexKey(bomber.position)] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(bomber.position)] = 'visible';
 
     const visibleThreat = generateAIProductionCandidates(state, 'ai-1', 'city-a', [], aggressive)
       .find(candidate => candidate.itemId === 'sam_site')!;
     expect(visibleThreat.airDefenseThreatScore).toBe(120);
 
-    state.civilizations['ai-1']!.visibility.tiles[hexKey(bomber.position)] = 'fog';
+    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(bomber.position)] = 'fog';
     const hiddenThreat = generateAIProductionCandidates(state, 'ai-1', 'city-a', [], aggressive)
       .find(candidate => candidate.itemId === 'sam_site')!;
     expect(hiddenThreat.airDefenseThreatScore).toBe(0);
@@ -337,9 +337,9 @@ describe('AI strategic production', () => {
     makeCoastal(state);
     const observed = { q: 8, r: 4 };
     state.civilizations['ai-1']!.knownCivilizations = ['player'];
-    state.civilizations['ai-1']!.visibility.tiles[hexKey(observed)] = 'fog';
+    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(observed)] = 'fog';
     const tile = state.map.tiles[hexKey(observed)];
-    state.civilizations['ai-1']!.visibility.lastSeen = {
+    owned(state.civilizations['ai-1'], 'visibility').lastSeen = {
       [hexKey(observed)]: {
         coord: { ...observed },
         terrain: fixtureValue(tile).terrain,
@@ -373,9 +373,9 @@ describe('AI strategic production', () => {
     makeCoastal(state);
     const observed = { q: 8, r: 4 };
     state.civilizations['ai-1']!.knownCivilizations = ['player'];
-    state.civilizations['ai-1']!.visibility.tiles[hexKey(observed)] = 'fog';
+    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(observed)] = 'fog';
     const tile = state.map.tiles[hexKey(observed)];
-    state.civilizations['ai-1']!.visibility.lastSeen = {
+    owned(state.civilizations['ai-1'], 'visibility').lastSeen = {
       [hexKey(observed)]: {
         coord: { ...observed },
         terrain: fixtureValue(tile).terrain,
@@ -1492,9 +1492,9 @@ describe('AI carrier deck composition nudging (#582)', () => {
 
     const observed = { q: 8, r: 4 };
     state.civilizations['ai-1']!.knownCivilizations = ['player'];
-    state.civilizations['ai-1']!.visibility.tiles[hexKey(observed)] = 'fog';
+    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(observed)] = 'fog';
     const tile = state.map.tiles[hexKey(observed)];
-    state.civilizations['ai-1']!.visibility.lastSeen = {
+    owned(state.civilizations['ai-1'], 'visibility').lastSeen = {
       [hexKey(observed)]: {
         coord: { ...observed },
         terrain: fixtureValue(tile).terrain,
@@ -1535,9 +1535,9 @@ describe('AI carrier deck composition nudging (#582)', () => {
 
       const observed = { q: 8, r: 4 };
       state.civilizations['ai-1']!.knownCivilizations = ['player'];
-      state.civilizations['ai-1']!.visibility.tiles[hexKey(observed)] = 'fog';
+      owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(observed)] = 'fog';
       const tile = state.map.tiles[hexKey(observed)];
-      state.civilizations['ai-1']!.visibility.lastSeen = {
+      owned(state.civilizations['ai-1'], 'visibility').lastSeen = {
         [hexKey(observed)]: {
           coord: { ...observed },
           terrain: fixtureValue(tile).terrain,

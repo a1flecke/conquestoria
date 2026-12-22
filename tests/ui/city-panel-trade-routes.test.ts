@@ -72,7 +72,7 @@ describe('city-panel Trade Routes section', () => {
     state.marketplace = { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0, tradeRoutes: [] };
     // Make city's own tile coastal (city-river sits at 2,2 — neighbor 3,2 becomes ocean).
     const oceanCoord: HexCoord = { q: 3, r: 2 };
-    state.map.tiles['3,2'] = {
+    owned(state, 'map').tiles['3,2'] = {
       coord: oceanCoord, terrain: 'ocean', elevation: 'lowland', resource: null,
       improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
     };
@@ -289,7 +289,7 @@ describe('city-panel Trade Routes section', () => {
     const target = state.cities[cityId]!;
     // Make the city coastal: one neighbour becomes ocean.
     const coastal: HexCoord = { q: target.position.q + 1, r: target.position.r };
-    state.map.tiles[`${coastal.q},${coastal.r}`] = {
+    owned(state, 'map').tiles[`${coastal.q},${coastal.r}`] = {
       coord: coastal, terrain: 'ocean', elevation: 'lowland', resource: null,
       improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
     } as never;

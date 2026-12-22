@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, it, expect, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { generateSummary, clearEventsForPlayer } from '@/core/hotseat-events';
@@ -34,8 +35,8 @@ describe('combat presentation', () => {
     const state = createTwoViewerWorld('post-combat-disguise');
     const spy = createUnit('spy_scout', AI_A, { q: 2, r: 2 }, state.idCounters);
     const opponent = createUnit('warrior', HUMAN_B, { q: 3, r: 2 }, state.idCounters);
-    state.map.tiles['2,2']!.terrain = 'plains';
-    state.map.tiles['3,2']!.terrain = 'plains';
+    owned(state, 'map').tiles['2,2']!.terrain = 'plains';
+    owned(state, 'map').tiles['3,2']!.terrain = 'plains';
     state.units = { ...state.units, [spy.id]: spy, [opponent.id]: opponent };
     state.civilizations[AI_A]!.units.push(spy.id);
     state.civilizations[HUMAN_B]!.units.push(opponent.id);

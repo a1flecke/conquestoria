@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { resolvePatrolMission, getLegalAirMissionTargets, getAirBaseRoster, getAirBaseCapacity } from '@/systems/air-operations-system';
 import { isSubmarineConcealedFrom } from '@/systems/concealment';
@@ -19,7 +20,7 @@ describe('carrier air wing save/load round-trip (#582)', () => {
     const city = foundCity('player', startingPosition, state.map, state.idCounters);
     state.cities[city.id] = city;
     playerCiv.cities = [city.id];
-    state.map.tiles[hexKey(city.position)]!.owner = 'player';
+    owned(state, 'map').tiles[hexKey(city.position)]!.owner = 'player';
 
     const carrierId = `unit-${state.idCounters.nextUnitId++}`;
     state.units[carrierId] = {

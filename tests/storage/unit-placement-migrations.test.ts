@@ -1,3 +1,5 @@
+import { draftOf } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -43,7 +45,7 @@ describe('schema 39 — spies leave foreign cities', () => {
   it('sends the spy home when nothing next to the city can hold it', () => {
     const { state, spyId, cityId, homeId } = withParkedSpy('spy-migration-home');
     for (const coord of hexNeighbors(fixtureValue(state.cities[cityId]).position)) {
-      const tile = state.map.tiles[hexKey(coord)];
+      const tile = owned(state, 'map').tiles[hexKey(coord)];
       if (tile) tile.terrain = 'ocean';
     }
 
@@ -86,7 +88,7 @@ describe('schema 40 — ships float on water they can sail', () => {
     const city = state.cities[baseline.playerCityId];
     // A port only counts when the city is genuinely coastal.
     const neighbour = hexNeighbors(fixtureValue(city).position).find(coord => state.map.tiles[hexKey(coord)])!;
-    state.map.tiles[hexKey(neighbour)] = { ...fixtureValue(state.map.tiles[hexKey(neighbour)]), terrain: 'coast' };
+    owned(state, 'map').tiles[hexKey(neighbour)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(neighbour)])), terrain: 'coast' };
     const ship = createUnit('trireme', 'player', fixtureValue(city).position, state.idCounters);
     state.units[ship.id] = ship;
     fixtureValue(state.civilizations.player).units.push(ship.id);

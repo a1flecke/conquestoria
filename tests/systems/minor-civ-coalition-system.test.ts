@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -13,7 +14,7 @@ it.each([false, true])('conquest across opposite edges respects wrapsHorizontall
   const state = createNewGame(undefined, 'coalition-peace', 'small');
   const [fallen, observer] = Object.values(state.minorCivs).filter(minor => !minor.isDestroyed);
   expect(state.map.width - 1).toBeGreaterThan(MINOR_CIV_REGIONAL_GRIEVANCE_RADIUS);
-  state.map.wrapsHorizontally = wrapsHorizontally;
+  owned(state, 'map').wrapsHorizontally = wrapsHorizontally;
   fixtureValue(state.cities[fixtureValue(fallen).cityId]).position = { q: 0, r: 2 };
   fixtureValue(state.cities[fixtureValue(observer).cityId]).position = { q: state.map.width - 1, r: 2 };
   expect(fixtureValue(observer).regionalGrievanceByCiv?.player).toBeUndefined();

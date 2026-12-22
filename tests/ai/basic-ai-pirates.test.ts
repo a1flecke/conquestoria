@@ -10,7 +10,7 @@ import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 function fixture(): GameState {
   const state = createNewGame(undefined, 'ai-pirates', 'small');
@@ -19,7 +19,7 @@ function fixture(): GameState {
   state.map = { width: 8, height: 4, wrapsHorizontally: false, rivers: [], tiles: {} };
   for (let q = 0; q < 8; q += 1) {
     for (let r = 0; r < 4; r += 1) {
-      state.map.tiles[`${q},${r}`] = {
+      owned(state, 'map').tiles[`${q},${r}`] = {
         coord: { q, r }, terrain: r === 1 ? 'plains' : 'ocean', elevation: 'lowland',
         resource: null, improvement: 'none', owner: null, improvementTurnsLeft: 0,
         hasRiver: false, wonder: null,
@@ -76,7 +76,7 @@ describe('AI pirate response', () => {
     faction.shipIds = [pirate.id];
     const ship = addUnit(state, 'escort', 'trireme', 'ai-1', { q: 0, r: 0 });
     ship.health = 10;
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey(pirate.position)] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(pirate.position)] = 'visible';
     revealFaction(state, { observedUnitIds: [pirate.id] });
     const moves = vi.spyOn(movement, 'executeUnitMove');
     try {
@@ -119,7 +119,7 @@ describe('AI pirate response', () => {
     const known = fixture();
     addFaction(known);
     const knownShip = addUnit(known, 'hunter', 'trireme', 'ai-1', { q: 0, r: 0 });
-    fixtureValue(known.civilizations['ai-1']).visibility.tiles['6,1'] = 'visible';
+    owned(known.civilizations['ai-1'], 'visibility').tiles['6,1'] = 'visible';
     revealFaction(known, {
       lastKnownHeadquarters: { kind: 'coastal-enclave', position: { q: 6, r: 1 }, observedRound: 20, integrityBand: 'healthy' },
     });
@@ -134,7 +134,7 @@ describe('AI pirate response', () => {
     const pirateShip = addUnit(state, 'pirate-a', 'pirate_frigate', faction.id, { q: 3, r: 0 });
     faction.shipIds = [pirateShip.id];
     const warship = addUnit(state, 'ai-warship', 'trireme', 'ai-1', { q: 0, r: 0 });
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey(pirateShip.position)] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(pirateShip.position)] = 'visible';
     // No lastKnownHeadquarters -> the higher-priority headquarters-assault goal doesn't
     // apply, isolating the blockading/besieging-ship targeting tier this fix touches.
     revealFaction(state, { knownBehavior: 'besieging', observedUnitIds: [pirateShip.id] });
@@ -170,8 +170,8 @@ describe('AI pirate response', () => {
     const second = addUnit(state, 'pirate-b', 'pirate_frigate', faction.id, { q: 2, r: 0 });
     addUnit(state, 'ai-warship', 'trireme', 'ai-1', { q: 4, r: 0 });
     faction.shipIds = [first.id, second.id];
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey(first.position)] = 'visible';
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey(second.position)] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(first.position)] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(second.position)] = 'visible';
     revealFaction(state, { observedUnitIds: [first.id, second.id] });
 
     const paid = applyPirateAiResponse(state, 'ai-1', new EventBus());
@@ -203,7 +203,7 @@ describe('AI pirate response', () => {
       ownedTiles: [{ q: 4, r: 1 }], workedTiles: [], focus: 'balanced', maturity: 'town',
       unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
     };
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles['4,1'] = 'fog';
+    owned(state.civilizations['ai-1'], 'visibility').tiles['4,1'] = 'fog';
     revealFaction(state, {
       knownMaritimeStage: 5,
       lastKnownHeadquarters: { kind: 'deep-sea-flotilla', position: { q: 5, r: 0 }, observedRound: 20 },
@@ -231,7 +231,7 @@ describe('AI pirate response', () => {
       maritimeStage: 2, shipIds: [flagship.id],
       headquarters: { kind: 'deep-sea-flotilla', flagshipUnitId: flagship.id, relocation: { planned: null, lastRelocatedRound: null } },
     });
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles['2,0'] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles['2,0'] = 'visible';
     revealFaction(state, { observedUnitIds: [flagship.id] });
 
     const result = applyPirateAiResponse(state, 'ai-1', new EventBus());
@@ -249,7 +249,7 @@ describe('AI pirate response', () => {
     const weak = addUnit(state, 'a-galley', 'pirate_galley', 'pirate-1', { q: 2, r: 0 });
     const strong = addUnit(state, 'b-corsair', 'pirate_corsair', 'pirate-1', { q: 2, r: 0 });
     addFaction(state, { shipIds: [weak.id, strong.id], maritimeStage: 2 });
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles['2,0'] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles['2,0'] = 'visible';
     revealFaction(state, { observedUnitIds: [weak.id, strong.id] });
 
     const result = applyPirateAiResponse(state, 'ai-1', new EventBus());
@@ -264,7 +264,7 @@ describe('AI pirate response', () => {
     const galley = addUnit(state, 'galley', 'pirate_galley', 'pirate-1', { q: 2, r: 0 });
     addFaction(state, { shipIds: [galley.id], maritimeStage: 2 });
     // The target tile is not visible to the actor: the player could not order this attack either.
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles['2,0'] = 'fog';
+    owned(state.civilizations['ai-1'], 'visibility').tiles['2,0'] = 'fog';
     revealFaction(state, { observedUnitIds: [galley.id] });
 
     const result = applyPirateAiResponse(state, 'ai-1', new EventBus());
@@ -282,7 +282,7 @@ describe('AI pirate response', () => {
       maritimeStage: 5, shipIds: [flagship.id],
       headquarters: { kind: 'deep-sea-flotilla', flagshipUnitId: flagship.id, relocation: { planned: null, lastRelocatedRound: null } },
     });
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles['2,0'] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles['2,0'] = 'visible';
     revealFaction(state, { knownMaritimeStage: 5, observedUnitIds: [flagship.id] });
 
     const result = applyPirateAiResponse(state, 'ai-1', new EventBus());
@@ -298,7 +298,7 @@ describe('AI pirate response', () => {
       shipIds: [],
       headquarters: { kind: 'coastal-enclave', position: { q: 6, r: 1 }, integrity: 1, maxIntegrity: 100 },
     });
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles['6,1'] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles['6,1'] = 'visible';
     revealFaction(state, {
       lastKnownHeadquarters: { kind: 'coastal-enclave', position: { q: 6, r: 1 }, observedRound: 20, integrityBand: 'critical' },
     });

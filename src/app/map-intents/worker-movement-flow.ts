@@ -17,8 +17,7 @@ export function confirmBusyWorkerMove(
   if (!validation.ok) {
     return { ...validation, state };
   }
-  abandonWorkerTask(state, unitId);
-  const result = executeUnitMove(state, unitId, to, options);
+  const result = executeUnitMove(abandonWorkerTask(state, unitId), unitId, to, options);
   if (!result.ok) return { ...result, state };
   return { ...result, state: result.state };
 }

@@ -72,23 +72,18 @@ export type ExecuteUnitMoveResult =
     }
   | MovementRejection;
 
-export function abandonWorkerTask(state: GameState, unitId: string): void {
+/** `state` with the unit's job cancelled and the work it had begun on the tile gone. */
+export function abandonWorkerTask(state: GameState, unitId: string): GameState {
   const unit = state.units[unitId];
-  if (!unit?.workerTask) return;
+  if (!unit?.workerTask) return state;
   const key = hexKey(unit.workerTask.coord);
   const tile = state.map.tiles[key];
-  if (isWorkerTaskInProgress(tile, unit.workerTask)) {
-    if (unit.workerTask.action === 'build_road') {
-      tile!.roadTurnsLeft = 0;
-    } else {
-      tile!.improvement = 'none';
-      tile!.improvementTurnsLeft = 0;
-    }
-  }
-  state.units = {
-    ...state.units,
-    [unitId]: { ...unit, workerTask: undefined },
-  };
+  const units = { ...state.units, [unitId]: { ...unit, workerTask: undefined } };
+  if (!tile || !isWorkerTaskInProgress(tile, unit.workerTask)) return { ...state, units };
+  const cleared: HexTile = unit.workerTask.action === 'build_road'
+    ? { ...tile, roadTurnsLeft: 0 }
+    : { ...tile, improvement: 'none', improvementTurnsLeft: 0 };
+  return { ...state, units, map: { ...state.map, tiles: { ...state.map.tiles, [key]: cleared } } };
 }
 
 function getCivCityPositions(state: GameState, civId: string): HexCoord[] {

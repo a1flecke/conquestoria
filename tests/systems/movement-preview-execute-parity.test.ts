@@ -7,6 +7,7 @@
  * construction, but a per-destination cross-check closes the gap between "shares primitives"
  * and "agrees on every answer" — the exact distinction #843 was originally about.
  */
+import type { Draft } from '@/core/types/immutability';
 import { describe, it, expect } from 'vitest';
 import type { GameMap, GameState, HexCoord } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
@@ -24,8 +25,8 @@ import { processTurn } from '@/core/turn-manager';
 import { assertPreviewExecutable } from '../helpers/preview-execute-parity';
 import { ownedPirates } from '../helpers/owned-state';
 
-function grasslandMap(w: number, h: number): GameMap {
-  const tiles: GameMap['tiles'] = {};
+function grasslandMap(w: number, h: number): Draft<GameMap> {
+  const tiles: Draft<GameMap['tiles']> = {};
   for (let q = 0; q < w; q++) {
     for (let r = 0; r < h; r++) {
       tiles[hexKey({ q, r })] = {

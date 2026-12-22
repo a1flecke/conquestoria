@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -96,10 +97,10 @@ describe('getCrisisDispatchCandidates', () => {
       },
     };
     state.cities = { 'ai-city': { id: 'ai-city', owner: 'ai-1', position: { q: 4, r: 1 } } } as unknown as GameState['cities'];
-    state.map.tiles = {
+    owned(state, 'map').tiles = draftOf({
       '3,1': { coord: { q: 3, r: 1 }, improvement: 'none', improvementTurnsLeft: 0 },
       '3,2': { coord: { q: 3, r: 2 }, improvement: 'fort', improvementTurnsLeft: 0 },
-    } as unknown as GameState['map']['tiles'];
+    } as unknown as GameState['map']['tiles']);
     state.stampedes = {
       'ai-1': {
         targetCivId: 'ai-1', forceId: 'stampede-ai-1-4', phase: 'active', eligibleTurns: 0,
@@ -119,9 +120,9 @@ describe('getCrisisDispatchCandidates', () => {
     // A visible herd alone is insufficient for the AI to infer its next move:
     // the committed route must also be earned-visible to the targeted civ.
     expect(getCrisisDispatchCandidates(state, 'ai-1')).toEqual([]);
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles['3,1'] = 'visible';
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles['2,2'] = 'visible';
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles['3,2'] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles['3,1'] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles['2,2'] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles['3,2'] = 'visible';
     const visibleCandidates = getCrisisDispatchCandidates(state, 'ai-1');
     expect(visibleCandidates).toEqual(expect.arrayContaining([
       expect.objectContaining({ kind: 'stampede', sourceId: 'stampede-ai-1-4', targetUnitId: 'herd' }),
@@ -139,7 +140,7 @@ describe('getCrisisDispatchCandidates', () => {
     expect(getCrisisDispatchCandidates(state, 'ai-1').find(candidate => 'targetUnitId' in candidate && candidate.targetUnitId === 'herd')!.score)
       .toBe(scoreBeforeHiddenUnit);
 
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles = {};
+    owned(state.civilizations['ai-1'], 'visibility').tiles = {};
     expect(getCrisisDispatchCandidates(state, 'ai-1')).toEqual([]);
   });
 
@@ -162,7 +163,7 @@ describe('getCrisisDispatchCandidates', () => {
     expect(getCrisisDispatchCandidates(state, 'ai-1')).toContainEqual(
       expect.objectContaining({ kind: 'rogue-elephant-host', sourceId: 'host', targetUnitId: 'elephant' }),
     );
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles = {};
+    owned(state.civilizations['ai-1'], 'visibility').tiles = {};
     expect(getCrisisDispatchCandidates(state, 'ai-1')).toEqual([]);
   });
 });
@@ -291,14 +292,14 @@ describe('getCrisisResponseActions', () => {
 // #526 MR4 — AI catastrophe restoration: pair idle workers with the nearest
 // canRestoreLand-eligible tile in a catastrophe crisis's tileKeys, gated by
 // crisisResponseDelayTurns like the other response actions.
-function plainTile(coord: HexCoord, owner: string | null): HexTile {
+function plainTile(coord: HexCoord, owner: string | null): Draft<HexTile> {
   return {
     coord, terrain: 'grassland', elevation: 'lowland', resource: null,
     improvement: 'none', owner, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
   };
 }
 
-function devastatedTile(coord: HexCoord, owner: string, devastatedUntilTurn = 100): HexTile {
+function devastatedTile(coord: HexCoord, owner: string, devastatedUntilTurn = 100): Draft<HexTile> {
   return { ...plainTile(coord, owner), devastatedUntilTurn };
 }
 
@@ -443,7 +444,7 @@ function buildRestorationScenario(challenge: 'veteran' | 'explorer'): { state: G
   const devastatedPos: HexCoord = { q: 3, r: 0 };
   const city = makeE2ECity('ai-capital', civId, cityPos);
 
-  const tiles: Record<string, HexTile> = { ...base.map.tiles };
+  const tiles: Draft<Record<string, HexTile>> = { ...draftOf(base.map.tiles) };
   for (let q = -1; q <= 3; q++) {
     const coord: HexCoord = { q, r: 0 };
     tiles[hexKey(coord)] = {
@@ -641,7 +642,7 @@ describe('getCrisisDispatchCandidates for hunt crises', () => {
   it('needs the foe to be visible now (no unearned exact targets)', () => {
     for (const [flavor, entity] of [['beast-awakening', 'beast'], ['corsair-armada', 'fleet'], ['bandit-uprising', 'camp']]) {
       const state = huntState(fixtureValue(flavor), fixtureValue(entity));
-      fixtureValue(state.civilizations['ai-1']).visibility.tiles = {};
+      owned(state.civilizations['ai-1'], 'visibility').tiles = {};
       expect(getCrisisDispatchCandidates(state, 'ai-1')).toEqual([]);
     }
   });

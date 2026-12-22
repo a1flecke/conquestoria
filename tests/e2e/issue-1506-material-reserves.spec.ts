@@ -32,7 +32,7 @@ function buildFixture() {
   if (!city.ownedTiles.some(coord => coord.q === city.position.q && coord.r === city.position.r)) {
     city.ownedTiles.push({ ...city.position });
   }
-  const center = state.map.tiles[`${city.position.q},${city.position.r}`];
+  const center = owned(state, 'map').tiles[`${city.position.q},${city.position.r}`];
   if (center) center.resource = 'iron';
 
   state.materialReservesByCiv = {

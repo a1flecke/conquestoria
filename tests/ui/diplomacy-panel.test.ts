@@ -96,7 +96,7 @@ describe('diplomacy-panel breakaway rows', () => {
       includeBreakaway: true,
       includeThirdCiv: true,
     });
-    delete fixtureValue(state.civilizations.player).visibility.tiles['4,0'];
+    delete owned(state.civilizations.player, 'visibility').tiles['4,0'];
 
     const panel = createDiplomacyPanel(container, state, {
       onAction: () => {},
@@ -187,7 +187,7 @@ describe('diplomacy-panel breakaway rows', () => {
       position: { q: 6, r: 0 },
       ownedTiles: [{ q: 6, r: 0 }],
     };
-    fixtureValue(state.civilizations.player).visibility.tiles['6,0'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
     state.cities.rome = {
       ...fixtureValue(state.cities['city-border']),
       id: 'rome',
@@ -308,7 +308,7 @@ describe('diplomacy-panel breakaway rows', () => {
       position: { q: 6, r: 0 },
       ownedTiles: [{ q: 6, r: 0 }],
     };
-    fixtureValue(state.civilizations.player).visibility.tiles['6,0'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
 
     const presentation = getMinorCivPresentationForPlayer(state, 'player', 'mc-sparta');
     const panel = createDiplomacyPanel(container, state, {
@@ -340,7 +340,7 @@ describe('diplomacy-panel breakaway rows', () => {
     state.cities['mc-carthage-city'] = {
       ...fixtureValue(state.cities['city-border']), id: 'mc-carthage-city', owner: 'mc-carthage', position: { q: 7, r: 0 }, ownedTiles: [{ q: 7, r: 0 }],
     };
-    fixtureValue(state.civilizations.player).visibility.tiles['6,0'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
     state.minorCivLeagues = {
       leagues: {
         'minor-compact-1': {
@@ -382,7 +382,7 @@ describe('diplomacy-panel breakaway rows', () => {
       ...fixtureValue(state.cities['city-border']), id: 'mc-city', owner: 'mc-alexandria',
       position: { q: 6, r: 0 }, ownedTiles: [{ q: 6, r: 0 }],
     };
-    fixtureValue(state.civilizations.player).visibility.tiles['6,0'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
     const festival = panel.querySelector<HTMLButtonElement>('[data-action="sponsor-festival"]');
@@ -419,7 +419,7 @@ describe('diplomacy-panel breakaway rows', () => {
       ...fixtureValue(state.cities['city-border']), id: 'mc-city', owner: 'mc-sparta',
       position: { q: 6, r: 0 }, ownedTiles: [{ q: 6, r: 0 }],
     };
-    fixtureValue(state.civilizations.player).visibility.tiles['6,0'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
     let repaired: string | null = null;
 
     const panel = createDiplomacyPanel(container, state, {
@@ -458,8 +458,8 @@ describe('diplomacy-panel breakaway rows', () => {
       ...fixtureValue(state.cities['city-border']), id: 'mc-city-2', owner: 'mc-carthage',
       position: { q: 7, r: 0 }, ownedTiles: [{ q: 7, r: 0 }],
     };
-    fixtureValue(state.civilizations.player).visibility.tiles['6,0'] = 'visible';
-    fixtureValue(state.civilizations.player).visibility.tiles['7,0'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['7,0'] = 'visible';
     const scrollIntoView = vi.fn();
     (window.HTMLElement.prototype as unknown as { scrollIntoView: () => void }).scrollIntoView = scrollIntoView;
 
@@ -500,7 +500,7 @@ describe('diplomacy-panel breakaway rows', () => {
       ...fixtureValue(state.cities['city-border']), id: 'mc-city', owner: 'mc-sparta',
       position: { q: 6, r: 0 }, ownedTiles: [{ q: 6, r: 0 }],
     };
-    fixtureValue(state.civilizations.player).visibility.tiles['6,0'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
 
@@ -529,7 +529,7 @@ describe('diplomacy-panel breakaway rows', () => {
       ...fixtureValue(state.cities['city-border']), id: 'mc-city', owner: 'mc-sparta',
       position: { q: 6, r: 0 }, ownedTiles: [{ q: 6, r: 0 }],
     };
-    fixtureValue(state.civilizations.player).visibility.tiles['6,0'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
     let currentState = state;
     const render = (): HTMLElement => createDiplomacyPanel(container, currentState, {
       onAction: () => {},
@@ -578,7 +578,7 @@ describe('diplomacy-panel breakaway rows', () => {
       ...fixtureValue(state.cities['city-border']), id: 'mc-city', owner: 'mc-sparta',
       position: { q: 6, r: 0 }, ownedTiles: [{ q: 6, r: 0 }],
     };
-    fixtureValue(state.civilizations['player-2']).visibility.tiles['6,0'] = 'fog';
+    owned(state.civilizations['player-2'], 'visibility').tiles['6,0'] = 'fog';
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
 
@@ -1551,7 +1551,7 @@ describe('diplomacy-panel border tension', () => {
 
   it('tells the player their troops near a rival city are souring the rival', () => {
     const { container, state } = stateWithWarriorNearOutsiderCity();
-    fixtureValue(state.civilizations.player).visibility.tiles['6,0'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
     expect(panel.innerHTML).toContain('Your troops near their cities are souring their opinion of you.');
   });
@@ -1574,7 +1574,7 @@ describe('diplomacy-panel border tension', () => {
     const hidden = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
     expect(hidden.innerHTML).not.toContain('Demand withdrawal');
 
-    fixtureValue(state.civilizations.player).visibility.tiles[`${unit.position.q},${unit.position.r}`] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[`${unit.position.q},${unit.position.r}`] = 'visible';
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
     expect(panel.innerHTML).toContain('Demand withdrawal');
     expect(panel.innerHTML).toContain('Their armed units are near your cities');

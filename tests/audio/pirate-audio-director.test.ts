@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PirateAudioDirector } from '@/audio/pirate-audio-director';
@@ -103,7 +104,7 @@ describe('PirateAudioDirector', () => {
     expect(loader.get).toHaveBeenCalledWith(PIRATE_HEADQUARTERS_SFX.ambience.file);
     expect(mixer.setAmbienceLoop).toHaveBeenCalledOnce();
 
-    fixtureValue(state.civilizations.player).visibility.tiles['2,2'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['2,2'] = 'fog';
     expect(await director.startHeadquartersAmbience('pirate-1')).toBe(false);
     expect(mixer.stopAmbience).toHaveBeenCalledOnce();
   });

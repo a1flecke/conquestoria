@@ -64,7 +64,7 @@ function world(options: {
     const coord = tiles[index] ?? hexNeighbors(city.position)[index];
     if (!coord) break;
     if (!city.ownedTiles.some(candidate => hexKey(candidate) === hexKey(coord))) city.ownedTiles.push(coord);
-    const tile = state.map.tiles[hexKey(coord)];
+    const tile = owned(state, 'map').tiles[hexKey(coord)];
     if (!tile) continue;
     tile.resource = source.resource;
     tile.improvement = source.improvement as never;

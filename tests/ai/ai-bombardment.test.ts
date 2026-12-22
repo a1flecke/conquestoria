@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -6,7 +7,7 @@ import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { rankUnitTacticalActions, AI_BOMBARDMENT_FOLLOWUP_RADIUS, type AITacticalContext } from '@/ai/ai-tactics';
 import { resolveCityInteraction } from '@/systems/city-interaction';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -20,7 +21,7 @@ function siegeState(options: {
   state.currentPlayer = 'ai-1';
   state.turn = 12;
   for (let q = 0; q <= 10; q += 1) {
-    state.map.tiles[`${q},0`] = { ...state.map.tiles[`${q},0`]!, terrain: 'plains' };
+    owned(state, 'map').tiles[`${q},0`] = { ...draftOf(state.map.tiles[`${q},0`]!), terrain: 'plains' };
   }
 
   const siege = {

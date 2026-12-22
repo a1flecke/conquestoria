@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { placeWonders, processWonderDiscovery, processWonderEffects, getWonderVisionBonus, getWonderCombatBonus } from '@/systems/wonder-system';
@@ -89,10 +90,10 @@ describe('placeWonders across the horizontal wrap seam', () => {
    * and none accept grassland, so a grassland map with exactly one hills tile
    * makes placement deterministic.
    */
-  function makeSeamMap(hillsCoord: { q: number; r: number }): GameMap {
+  function makeSeamMap(hillsCoord: { q: number; r: number }): Draft<GameMap> {
     const width = 12;
     const height = 5;
-    const tiles: Record<string, HexTile> = {};
+    const tiles: Draft<Record<string, HexTile>> = {};
     for (let q = 0; q < width; q++) {
       for (let r = 0; r < height; r++) {
         tiles[hexKey({ q, r })] = {
@@ -205,7 +206,7 @@ describe('Wonder yields in calculateCityYields', () => {
     state.cities[city.id] = city;
 
     // Place a wonder on one of the city's owned tiles
-    const ownedTile = fixtureValue(state.map.tiles[hexKey(fixtureValue(city.ownedTiles[0]))]);
+    const ownedTile = fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(city.ownedTiles[0]))]);
     ownedTile.wonder = 'crystal_caverns'; // +0F/+1P/+3G/+0S
     city.workedTiles = [ownedTile.coord];
 
@@ -217,7 +218,7 @@ describe('Wonder yields in calculateCityYields', () => {
 describe('Wonder Effects', () => {
   it('healing effect adds HP to units on wonder tile (capped at 100)', () => {
     const state = makeGameState();
-    const forestTile = Object.values(state.map.tiles).find(t => t.terrain === 'forest')!;
+    const forestTile = Object.values(owned(state, 'map').tiles).find(t => t.terrain === 'forest')!;
     forestTile.wonder = 'ancient_forest';
 
     const unit = Object.values(state.units).find(u => u.owner === 'player')!;
@@ -230,7 +231,7 @@ describe('Wonder Effects', () => {
 
   it('healing does not exceed 100 HP', () => {
     const state = makeGameState();
-    const forestTile = Object.values(state.map.tiles).find(t => t.terrain === 'forest')!;
+    const forestTile = Object.values(owned(state, 'map').tiles).find(t => t.terrain === 'forest')!;
     forestTile.wonder = 'ancient_forest';
 
     const unit = Object.values(state.units).find(u => u.owner === 'player')!;
@@ -243,7 +244,7 @@ describe('Wonder Effects', () => {
 
   it('eruption effect can destroy adjacent improvements', () => {
     const state = makeGameState();
-    const volcanicTile = Object.values(state.map.tiles).find(t => t.terrain === 'volcanic');
+    const volcanicTile = Object.values(owned(state, 'map').tiles).find(t => t.terrain === 'volcanic');
     if (!volcanicTile) return; // skip if no volcanic terrain in test map
 
     volcanicTile.wonder = 'great_volcano';
@@ -251,7 +252,7 @@ describe('Wonder Effects', () => {
     // Set up an improvement on an adjacent tile
     const neighbors = hexNeighbors(volcanicTile.coord);
     for (const n of neighbors) {
-      const nTile = state.map.tiles[hexKey(n)];
+      const nTile = owned(state, 'map').tiles[hexKey(n)];
       if (nTile && nTile.terrain !== 'ocean' && nTile.terrain !== 'mountain') {
         nTile.improvement = 'farm';
         nTile.improvementTurnsLeft = 0;

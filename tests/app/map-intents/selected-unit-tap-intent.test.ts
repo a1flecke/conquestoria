@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -6,7 +7,7 @@ import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { resolveSelectedUnitTapIntent } from '@/app/map-intents/selected-unit-tap-intent';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -67,8 +68,8 @@ describe('selected-unit-tap-intent', () => {
     const state = makeTapAssaultFixture();
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
-    state.map.tiles['0,0'] = { ...fixtureValue(state.map.tiles['0,0']), terrain: 'coast' };
-    state.map.tiles['1,0'] = { ...fixtureValue(state.map.tiles['1,0']), terrain: 'plains' };
+    owned(state, 'map').tiles['0,0'] = { ...draftOf(fixtureValue(state.map.tiles['0,0'])), terrain: 'coast' };
+    owned(state, 'map').tiles['1,0'] = { ...draftOf(fixtureValue(state.map.tiles['1,0'])), terrain: 'plains' };
     state.units.transport = {
       ...createUnit('troop_transport', 'player', { q: 0, r: 0 }, mkC()),
       id: 'transport',

@@ -3,6 +3,8 @@
  * generic movement resolver must never walk it. Found by the AI-long matrix: the AI explore loop
  * put a jet fighter on auto-explore and it left its base city.
  */
+import type { Draft } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, GameState } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
@@ -15,8 +17,8 @@ import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { assertAirBaseIntegrity } from '../helpers/save-state-invariants';
 
-function grassland(w: number, h: number): GameMap {
-  const tiles: GameMap['tiles'] = {};
+function grassland(w: number, h: number): Draft<GameMap> {
+  const tiles: Draft<GameMap['tiles']> = {};
   for (let q = 0; q < w; q++) for (let r = 0; r < h; r++) {
     tiles[hexKey({ q, r })] = {
       coord: { q, r }, terrain: 'grassland', elevation: 'lowland', resource: null,
@@ -67,7 +69,7 @@ describe('a based aircraft is never walked (#1331)', () => {
     state.units[jetId] = { ...state.units[jetId]!, automation: { mode: 'auto-explore', startedTurn: 1, lastTargets: [] } };
     // Leave frontier tiles unexplored so auto-explore has somewhere it would want to go.
     for (const key of Object.keys(state.map.tiles)) {
-      if (state.map.tiles[key]!.coord.q >= 3) state.civilizations['civ-a']!.visibility.tiles[key] = 'unexplored';
+      if (state.map.tiles[key]!.coord.q >= 3) owned(state.civilizations['civ-a'], 'visibility').tiles[key] = 'unexplored';
     }
     const before = { ...state.units[jetId]!.position };
     applyAutoExploreOrder(state, jetId);

@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexCoord, HexTile } from '@/core/types';
@@ -8,7 +9,7 @@ import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { createStartQualityIndex } from '@/systems/start-quality';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 
-function tile(coord: HexCoord, terrain: HexTile['terrain']): HexTile {
+function tile(coord: HexCoord, terrain: HexTile['terrain']): Draft<HexTile> {
   return {
     coord, terrain, elevation: 'lowland', resource: null, improvement: 'none', owner: null,
     improvementTurnsLeft: 0, hasRiver: false, wonder: null,
@@ -16,8 +17,8 @@ function tile(coord: HexCoord, terrain: HexTile['terrain']): HexTile {
 }
 
 /** Grassland everywhere; the starts differ only in how many resources already surround them. */
-function world(): GameMap {
-  const tiles: Record<string, HexTile> = {};
+function world(): Draft<GameMap> {
+  const tiles: Draft<Record<string, HexTile>> = {};
   for (let r = 0; r < 14; r++) {
     for (let q = 0; q < 60; q++) tiles[hexKey({ q, r })] = tile({ q, r }, 'grassland');
   }
@@ -26,7 +27,7 @@ function world(): GameMap {
 
 const STARTS = [{ q: 6, r: 7 }, { q: 22, r: 7 }, { q: 38, r: 7 }, { q: 54, r: 7 }];
 
-function seedResources(map: GameMap, start: HexCoord, count: number): void {
+function seedResources(map: Draft<GameMap>, start: HexCoord, count: number): void {
   const spots = [{ q: 3, r: 0 }, { q: -3, r: 0 }, { q: 0, r: 3 }, { q: 0, r: -3 }];
   for (const spot of spots.slice(0, count)) fixtureValue(map.tiles[hexKey({ q: start.q + spot.q, r: start.r + spot.r })]).resource = 'silk';
 }
@@ -80,7 +81,7 @@ describe('Fair start top-up (design 2026-11-25, B3)', () => {
     const map = world();
     const option = { q: 30, r: 2 };
     for (const start of STARTS) seedResources(map, start, 3);
-    normaliseFairStarts(map, STARTS, [...STARTS, option], createRng('fair-option'));
+    normaliseFairStarts(map, STARTS, [...draftOf(STARTS), option], createRng('fair-option'));
     expect(resourcesNear(map, option).length).toBeGreaterThan(0);
     for (const start of STARTS) expect(resourcesNear(map, start)).toHaveLength(0);
   });

@@ -37,7 +37,7 @@ export function makeTributeState(): GameState {
   fixtureValue(target).gold = 100;
   for (let i = 0; i < 6; i++) addUnit(state, DEMANDER, 'swordsman', { q: 1 + i, r: 1 }, `tribute-own-${i}`);
   const seen = addUnit(state, TARGET, 'warrior', TARGET_SPOT, 'tribute-target-seen');
-  fixtureValue(demander).visibility.tiles[hexKey(seen.position)] = 'visible';
+  owned(demander, 'visibility').tiles[hexKey(seen.position)] = 'visible';
   return state;
 }
 
@@ -45,6 +45,6 @@ export function makeTributeState(): GameState {
 /** The target can see the demander's units (so its own perception of the demander is usable). */
 export function letTargetSeeDemander(state: GameState): void {
   for (const id of fixtureValue(state.civilizations[DEMANDER]).units) {
-    fixtureValue(state.civilizations[TARGET]).visibility.tiles[hexKey(fixtureValue(state.units[id]).position)] = 'visible';
+    owned(state.civilizations[TARGET], 'visibility').tiles[hexKey(fixtureValue(state.units[id]).position)] = 'visible';
   }
 }

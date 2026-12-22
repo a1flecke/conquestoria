@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
@@ -5,7 +6,7 @@ import { getSupplyOverlayPresentationForViewer } from '@/systems/supply-overlay-
 import { deriveSupplyWarningTransitions } from '@/systems/supply-warning-system';
 
 function makeTwoCivState(): GameState {
-  const map: GameMap = { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} };
+  const map: Draft<GameMap> = { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} };
   for (let q = 0; q < 10; q++) {
     for (let r = 0; r < 10; r++) {
       const coord = { q, r };

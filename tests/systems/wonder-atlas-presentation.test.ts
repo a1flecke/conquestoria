@@ -10,12 +10,12 @@ import { owned } from '../helpers/owned-state';
 
 function makeAtlasState(): GameState {
   const state = createNewGame(undefined, 'wonder-atlas-presentation-test');
-  for (const tile of Object.values(state.map.tiles)) {
+  for (const tile of Object.values(owned(state, 'map').tiles)) {
     tile.wonder = null;
     tile.owner = null;
   }
 
-  const tile = fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]);
+  const tile = fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]);
   tile.wonder = 'great_volcano';
   tile.owner = 'ai-1';
   state.discoveredWonders = {};
@@ -67,8 +67,8 @@ describe('wonder-atlas-presentation', () => {
     const state = makeAtlasState();
     state.discoveredWonders.great_volcano = 'player';
     state.wonderDiscoverers.great_volcano = ['player'];
-    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).terrain = 'volcanic';
-    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).owner = 'ai-1';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).terrain = 'volcanic';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).owner = 'ai-1';
 
     const volcano = getWonderAtlasEntries(state, 'player')
       .find(entry => entry.kind === 'natural' && entry.wonderId === 'great_volcano');
@@ -80,7 +80,7 @@ describe('wonder-atlas-presentation', () => {
 
   it('omits View on map when a discovered wonder has no resolvable coordinate', () => {
     const state = makeAtlasState();
-    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).wonder = null;
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).wonder = null;
     state.discoveredWonders.great_volcano = 'player';
     state.wonderDiscoverers.great_volcano = ['player'];
 

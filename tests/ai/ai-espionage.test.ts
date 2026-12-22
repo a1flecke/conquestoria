@@ -542,7 +542,7 @@ describe('AI espionage decisions', () => {
 
     it('#1780: never aims a remote mission at a city it has not found', () => {
       const state = remoteFallbackState();
-      fixtureValue(state.civilizations['ai-egypt']).visibility.tiles = {};
+      owned(state.civilizations['ai-egypt'], 'visibility').tiles = {};
 
       const after = processAITurn(state, 'ai-egypt', new EventBus());
 
@@ -1085,13 +1085,13 @@ describe('AI infiltration from the adjacent tile', () => {
     state.turn = turn;
     for (const coord of [CITY, { q: 1, r: 0 }, { q: 1, r: -1 }, { q: 0, r: -1 }, { q: -1, r: 0 }, { q: -1, r: 1 }, { q: 0, r: 1 }]) {
       const open = hexKey(coord) === hexKey(OPEN) || hexKey(coord) === hexKey(CITY);
-      state.map.tiles[hexKey(coord)] = {
+      owned(state, 'map').tiles[hexKey(coord)] = {
         coord, terrain: open ? 'plains' : 'ocean', elevation: 'lowland', resource: null, improvement: 'none',
         owner: 'player', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
       };
     }
     // Three tiles from the city and four from the spy: out of its sight, inside the scout's report.
-    state.map.tiles['-3,0'] = {
+    owned(state, 'map').tiles['-3,0'] = {
       coord: { q: -3, r: 0 }, terrain: 'ocean', elevation: 'lowland', resource: null, improvement: 'none',
       owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
     };
@@ -1254,11 +1254,11 @@ describe('AI spy movement skips a city it already covers (#1723)', () => {
     };
     fixtureValue(state.civilizations.player).cities = ['city-player-1', 'city-player-2'];
     for (let q = -1; q <= 6; q++) {
-      state.map.tiles[hexKey({ q, r: 0 })] = {
+      owned(state, 'map').tiles[hexKey({ q, r: 0 })] = {
         coord: { q, r: 0 }, terrain: 'plains', elevation: 'lowland', resource: null, improvement: 'none',
         owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
       };
-      fixtureValue(state.civilizations['ai-egypt']).visibility.tiles[hexKey({ q, r: 0 })] = 'visible';
+      owned(state.civilizations['ai-egypt'], 'visibility').tiles[hexKey({ q, r: 0 })] = 'visible';
     }
     state.units['spy-free'] = { ...createUnit('spy_scout', 'ai-egypt', SPY_AT, { ...state.idCounters }), id: 'spy-free' };
     fixtureValue(state.civilizations['ai-egypt']).units = ['spy-free'];

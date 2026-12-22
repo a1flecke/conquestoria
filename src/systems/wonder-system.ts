@@ -1,5 +1,6 @@
+import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
-import type { GameMap, HexCoord, GameState, ResourceYield } from '@/core/types';
+import type { GameMap, HexCoord, HexTile, GameState, ResourceYield } from '@/core/types';
 import { WONDER_DEFINITIONS, getWonderDefinition } from './wonder-definitions';
 import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
 import { createRng } from './deterministic-rng';
@@ -19,7 +20,7 @@ function shuffle<T>(arr: T[], rng: () => number): T[] {
 }
 
 export function placeWonders(
-  map: GameMap,
+  map: Draft<GameMap>,
   startPositions: HexCoord[],
   mapSize: 'small' | 'medium' | 'large',
   seed: string,
@@ -168,16 +169,17 @@ export function processWonderEffects(state: GameState, rng: () => number): Erupt
       case 'eruption': {
         if (effectRng() < wonder.effect.chance) {
           const affected: HexCoord[] = [];
+          const destroyed: Record<string, HexTile> = {};
           const neighbors = mapNeighbors(state.map, tile.coord);
           for (const n of neighbors) {
             const nTile = state.map.tiles[hexKey(n)];
             if (nTile && nTile.improvement !== 'none') {
-              nTile.improvement = 'none';
-              nTile.improvementTurnsLeft = 0;
+              destroyed[hexKey(n)] = { ...nTile, improvement: 'none', improvementTurnsLeft: 0 };
               affected.push(n);
             }
           }
           if (affected.length > 0) {
+            state.map = { ...state.map, tiles: { ...state.map.tiles, ...destroyed } };
             eruptions.push({ wonderId: tile.wonder, position: tile.coord, tilesAffected: affected });
           }
         }

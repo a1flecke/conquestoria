@@ -35,7 +35,7 @@ function setup(challenge: 'explorer' | 'standard' | 'veteran' = 'veteran') {
   fixtureValue(civ).cities = [];
   fixtureValue(civ).gold = 500;
   owned(fixtureValue(civ), 'techState').completed = ['espionage-scouting', 'espionage-informants'];
-  for (const tile of Object.values(state.map.tiles)) {
+  for (const tile of Object.values(owned(state, 'map').tiles)) {
     tile.terrain = 'grassland';
     tile.owner = null;
   }
@@ -49,7 +49,7 @@ function addCity(state: GameState, id: string, position: HexCoord) {
   city.id = id;
   state.cities[id] = city;
   fixtureValue(state.civilizations[AI]).cities.push(id);
-  fixtureValue(state.map.tiles[hexKey(position)]).owner = AI;
+  fixtureValue(owned(state, 'map').tiles[hexKey(position)]).owner = AI;
   return city;
 }
 
@@ -155,7 +155,7 @@ describe('AI modernization', () => {
     addCity(state, 'home', { q: 2, r: 0 });
     addObsolete(state, 'traveler', { q: 0, r: 0 });
     const position = { q: 1, r: 0 };
-    fixtureValue(state.civilizations[AI]).visibility.tiles[hexKey(position)] = 'visible';
+    owned(state.civilizations[AI], 'visibility').tiles[hexKey(position)] = 'visible';
     state.barbarianCamps.camp = { id: 'camp', position, strength: 4, spawnCooldown: 3 };
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
     expect(result.routedUnitIds).toEqual(['traveler']);
@@ -312,7 +312,7 @@ describe('AI modernization', () => {
     addObsolete(state, 'traveler', { q: 0, r: 0 });
     for (const key of Object.keys(state.map.tiles)) {
       if (key !== hexKey({ q: 0, r: 0 }) && key !== hexKey({ q: 3, r: 0 })) {
-        delete state.map.tiles[key];
+        delete owned(state, 'map').tiles[key];
       }
     }
 
@@ -456,7 +456,7 @@ describe('AI modernization', () => {
   describe('#1864 -- trip length is judged in movement points, not steps', () => {
     // spy_scout: movementPoints 2, hills cost 2 per step. 6 turns = 12 points, 9 turns = 18.
     function hillsEverywhere(state: GameState) {
-      for (const tile of Object.values(state.map.tiles)) tile.terrain = 'hills';
+      for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'hills';
     }
 
     it('refuses a new trip of 12 hill steps (24 points), which counted as 6 turns by steps', () => {
@@ -489,7 +489,7 @@ describe('AI modernization', () => {
       // 3 turns); the plain city is 4 steps away (4 points, 2 turns). By steps both were 2 turns
       // and the shorter path, the hill city, won.
       hillsEverywhere(state);
-      for (let q = 1; q <= 4; q++) fixtureValue(state.map.tiles[hexKey({ q, r: 0 })]).terrain = 'grassland';
+      for (let q = 1; q <= 4; q++) fixtureValue(owned(state, 'map').tiles[hexKey({ q, r: 0 })]).terrain = 'grassland';
       addCity(state, 'hill-city', { q: 0, r: 3 });
       addCity(state, 'plain-city', { q: 4, r: 0 });
       addObsolete(state, 'traveler', { q: 0, r: 0 });

@@ -11,7 +11,7 @@ import {
   getZoneOfControlAt,
   isZocEligibleCombatUnit,
 } from '@/systems/zone-of-control-system';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -25,8 +25,8 @@ describe('zone of control', () => {
 
   it('finds a hostile same-domain source across the horizontal wrap', () => {
     const state = createNewGame(undefined, 'zoc-wrap', 'small');
-    state.map.width = 5;
-    state.map.wrapsHorizontally = true;
+    owned(state, 'map').width = 5;
+    owned(state, 'map').wrapsHorizontally = true;
     const mover = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'mover' };
     const enemy = { ...createUnit('warrior', 'ai-1', { q: 4, r: 0 }, mkC()), id: 'enemy' };
     state.units = { mover, enemy };

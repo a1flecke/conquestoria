@@ -109,7 +109,7 @@ describe('#1506 MR09 task 8 — Supplies reserve rows', () => {
     const base = gameWithTwoCities('reserve-supplies-exact');
     let state = prepare(base.state);
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['bronze-working'];
-    fixtureValue(state.map.tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
+    fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
     const consumer = { ownerCivId: 'player', cityId: base.a, occurrence: 1, itemId: 'swordsman' };
     state = withLedger(state, ledger(
       { [iron]: { native: 14, imported: 0 } },
@@ -145,7 +145,7 @@ describe('#1506 MR09 task 8 — Supplies reserve rows', () => {
   it('labels migration assistance and reports storage capping separately', () => {
     const base = gameWithTwoCities('reserve-supplies-grant-cap');
     let state = prepare(base.state);
-    fixtureValue(state.map.tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
+    fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
     const consumer = { ownerCivId: 'player', cityId: base.a, occurrence: 1, itemId: 'swordsman' };
     state = withLedger(state, ledger(
       { [iron]: { native: 39, imported: 0 }, [copper]: { native: 0, imported: 8 } },
@@ -206,7 +206,7 @@ describe('#1506 MR09 task 8 — city material queue rows', () => {
   it('shows the active owned reservation as funded even when national free stock is zero', () => {
     const base = gameWithTwoCities('reserve-city-owned');
     let state = prepare(base.state);
-    fixtureValue(state.map.tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
+    fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
     state = withLedger(state, ledger({ [iron]: { native: 10, imported: 0 } }));
     const enqueued = enqueueCityProduction(state, base.a, 'swordsman');
     expect(enqueued.ok).toBe(true);
@@ -236,7 +236,7 @@ describe('#1506 MR09 task 8 — city material queue rows', () => {
   it('shows a second city waiting for the full recipe the first city already reserved', () => {
     const base = gameWithTwoCities('reserve-city-second');
     let state = prepare(base.state);
-    fixtureValue(state.map.tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
+    fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
     state = withLedger(state, ledger({ [iron]: { native: 10, imported: 0 } }));
     state = enqueueCityProduction(state, base.a, 'swordsman').state;
     const waiting = enqueueCityProduction(state, base.b, 'swordsman');
@@ -262,7 +262,7 @@ describe('#1506 MR09 task 8 — city material queue rows', () => {
   it('marks a tail entry as planned and never as reserved', () => {
     const base = gameWithTwoCities('reserve-city-tail');
     let state = prepare(base.state);
-    fixtureValue(state.map.tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
+    fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
     state = withLedger(state, ledger({ [iron]: { native: 10, imported: 0 } }));
     state = enqueueCityProduction(state, base.a, 'swordsman').state;
     // A tail item does not claim anything, even with no free stock left.
@@ -291,7 +291,7 @@ describe('#1506 MR09 task 8 — city material queue rows', () => {
     const base = gameWithTwoCities('reserve-city-negative-controls');
     let state = prepare(base.state);
     // Access exists (city center deposit) but there is no stored stock: source-only is not funded.
-    fixtureValue(state.map.tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
+    fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
     state = withLedger(state, ledger({ [iron]: { native: 0, imported: 0 } }));
     state = enqueueCityProduction(state, base.a, 'swordsman').state;
     let row = getCityMaterialQueueRows(state, 'player', base.a)![0];
@@ -363,7 +363,7 @@ describe('#1506 MR09 task 8 — city material queue rows', () => {
   it('updates both city forecasts and Supplies after a release', () => {
     const base = gameWithTwoCities('reserve-city-release');
     let state = prepare(base.state);
-    fixtureValue(state.map.tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
+    fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
     state = withLedger(state, ledger({ [iron]: { native: 10, imported: 0 } }));
     state = enqueueCityProduction(state, base.a, 'swordsman').state;
     state = enqueueCityProduction(state, base.b, 'swordsman').state;
@@ -384,7 +384,7 @@ describe('#1506 MR09 task 8 — production decision waits honestly', () => {
   it('withholds a completion estimate for a waiting head and reports production-only effort', () => {
     const base = gameWithTwoCities('reserve-decision-waiting');
     let state = prepare(base.state);
-    fixtureValue(state.map.tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
+    fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
     state = withLedger(state, ledger({ [iron]: { native: 9, imported: 0 } }));
     state = enqueueCityProduction(state, base.a, 'swordsman').state;
 
@@ -403,7 +403,7 @@ describe('#1506 MR09 task 8 — production decision waits honestly', () => {
   it('keeps the normal completion estimate for a funded head', () => {
     const base = gameWithTwoCities('reserve-decision-funded');
     let state = prepare(base.state);
-    fixtureValue(state.map.tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
+    fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
     state = withLedger(state, ledger({ [iron]: { native: 10, imported: 0 } }));
     state = enqueueCityProduction(state, base.a, 'swordsman').state;
 
@@ -418,7 +418,7 @@ describe('#1506 MR09 task 8 — viewer scoping', () => {
   it('does not let a rival stock, source or reveal change the viewer’s Supplies rows', () => {
     const base = gameWithTwoCities('reserve-viewer-supplies');
     let state = prepare(base.state);
-    fixtureValue(state.map.tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
+    fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
     state = withLedger(state, ledger({ [iron]: { native: 10, imported: 0 } }));
 
     const surface: ViewerSurface<GameState, ReturnType<typeof getReserveSuppliesRows>> = {
@@ -434,7 +434,7 @@ describe('#1506 MR09 task 8 — viewer scoping', () => {
           'ai-1': ledger({ [copper]: { native: 40, imported: 0 } }),
         };
         const rivalCity = Object.values(world.cities).find(city => city.owner === 'ai-1');
-        if (rivalCity) fixtureValue(world.map.tiles[hexKey(rivalCity.position)]).resource = 'copper';
+        if (rivalCity) fixtureValue(owned(world, 'map').tiles[hexKey(rivalCity.position)]).resource = 'copper';
       },
     });
 
@@ -452,7 +452,7 @@ describe('#1506 MR09 task 8 — viewer scoping', () => {
   it('shows a hot-seat viewer their own new reveal and nothing to the other seat', () => {
     const base = gameWithTwoCities('reserve-viewer-hotseat');
     let state = prepare(base.state);
-    fixtureValue(state.map.tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
+    fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
     state = withLedger(state, ledger({ [iron]: { native: 10, imported: 0 } }));
 
     const surface: ViewerSurface<GameState, ReturnType<typeof getReserveSuppliesRows>> = {

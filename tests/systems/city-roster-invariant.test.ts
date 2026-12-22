@@ -49,7 +49,7 @@ function placeCity(state: GameState, id: string, owner: string, position: HexCoo
   state.cities[id] = city;
   fixtureValue(state.civilizations[owner]).cities.push(id);
   for (const coord of city.ownedTiles) {
-    const tile = state.map.tiles[hexKey(coord)];
+    const tile = owned(state, 'map').tiles[hexKey(coord)];
     if (tile) tile.owner = owner;
   }
 }

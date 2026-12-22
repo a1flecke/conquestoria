@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, HexTile, Unit } from '@/core/types';
@@ -19,9 +20,9 @@ import { assertAirBaseIntegrity, assertCargoReciprocity } from '../helpers/save-
 import { EventBus } from '@/core/event-bus';
 import { commitTreatyAgreement, breakTreaty } from '@/systems/diplomacy-treaties';
 import { canClaimTile } from '@/systems/city-territory-system';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
-function tile(coord: HexCoord, terrain: HexTile['terrain'] = 'grassland', owner: string | null = null): HexTile {
+function tile(coord: HexCoord, terrain: HexTile['terrain'] = 'grassland', owner: string | null = null): Draft<HexTile> {
   return {
     coord,
     terrain,
@@ -75,7 +76,7 @@ function city(overrides: Partial<City>): City {
 }
 
 function state(overrides: Partial<GameState> = {}): GameState {
-  const map: GameMap = {
+  const map: Draft<GameMap> = {
     width: 5,
     height: 5,
     wrapsHorizontally: false,
@@ -182,7 +183,7 @@ describe('transport system', () => {
     };
     ownedDiplomacy(fixtureValue(start.civilizations.player)).atWarWith = ['ai-1'];
     ownedDiplomacy(fixtureValue(start.civilizations['ai-1'])).atWarWith = ['player'];
-    fixtureValue(start.civilizations.player).visibility.tiles = { '1,-1': 'visible' };
+    owned(start.civilizations.player, 'visibility').tiles = { '1,-1': 'visible' };
 
     expect(getEmbarkedAssaultTarget(start, cargo.id, defender.position, { viewerId: 'player' }))
       .toMatchObject({ ok: true, targetType: 'unit', targetUnitId: defender.id, transportId: transport.id });
@@ -244,7 +245,7 @@ describe('transport system', () => {
     port.owner = 'rival';
     expect(check()).toMatchObject({ ok: false, reason: 'not-adjacent-to-shore' });
     port.owner = rider.owner;
-    const water = fixtureValue(s.map.tiles['1,0']);
+    const water = fixtureValue(owned(s, 'map').tiles['1,0']);
     water.terrain = 'grassland';
     expect(check()).toMatchObject({ ok: false, reason: 'not-adjacent-to-shore' });
     water.terrain = 'coast';
@@ -691,7 +692,7 @@ describe('transport system', () => {
 
     it('rejects unload onto a foreign, unallied city with the foreign-city reason', () => {
       const ready = readyLoadedState(s => {
-        s.map.tiles['1,-1'] = tile({ q: 1, r: -1 }, 'grassland', 'ai-1');
+        owned(s, 'map').tiles['1,-1'] = draftOf(tile({ q: 1, r: -1 }, 'grassland', 'ai-1'));
         s.cities['city-2'] = city({ id: 'city-2', name: 'Foehaven', owner: 'ai-1', position: { q: 1, r: -1 }, ownedTiles: [{ q: 1, r: -1 }] });
         s.civilizations['ai-1'] = {
           ...fixtureValue(s.civilizations.player),
@@ -849,7 +850,7 @@ describe('#871 cargo unload obeys closed borders', () => {
       },
     };
     // (1,-1) becomes the rival's land; (0,1) stays the player's own shore.
-    ready.map.tiles['1,-1'] = tile({ q: 1, r: -1 }, 'grassland', 'ai-1');
+    owned(ready, 'map').tiles['1,-1'] = draftOf(tile({ q: 1, r: -1 }, 'grassland', 'ai-1'));
     ready.civilizations['ai-1'] = {
       ...fixtureValue(ready.civilizations.player),
       id: 'ai-1', name: 'AI', isHuman: false, cities: [], units: [],
@@ -877,7 +878,7 @@ describe('#871 cargo unload obeys closed borders', () => {
     let ready = loadedNextToRival(s => {
       // Coast is claimable by city territory; a naval hull may enter it without
       // an agreement, but its carried army has never occupied foreign land.
-      fixtureValue(s.map.tiles['1,0']).owner = 'ai-1';
+      fixtureValue(owned(s, 'map').tiles['1,0']).owner = 'ai-1';
     });
     expect(canClaimTile(ready.map.tiles['1,0'])).toBe(true);
     if (access === 'revoked') {
@@ -932,7 +933,7 @@ describe('#871 cargo unload obeys closed borders', () => {
       ...loaded.state,
       units: { ...loaded.state.units, 'worker-1': { ...loaded.state.units['worker-1']!, hasMoved: false, hasActed: false, movementPointsLeft: 2 } },
     };
-    ready.map.tiles['1,-1'] = tile({ q: 1, r: -1 }, 'grassland', 'ai-1');
+    owned(ready, 'map').tiles['1,-1'] = draftOf(tile({ q: 1, r: -1 }, 'grassland', 'ai-1'));
     ready.civilizations['ai-1'] = {
       ...fixtureValue(ready.civilizations.player), id: 'ai-1', name: 'AI', isHuman: false, cities: [], units: [],
       diplomacy: createDiplomacyState(['player', 'ai-1'], 'ai-1'),

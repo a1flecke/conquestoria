@@ -10,7 +10,7 @@ import { createGeneralCommands } from '@/app/controllers/selection-commands-gene
 import type { SelectionCommonDeps, SelectionCore } from '@/app/controllers/selection-shared';
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import { panelViews } from '@/ui/panel-views';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 // #889: a player-issued command is announced on the bus once, after the state is committed, and only when it did something.
 
@@ -199,7 +199,7 @@ describe('general command controller (#889)', () => {
       fixtureValue(state.civilizations.player).units = ['gen-1'];
       ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
       ownedDiplomacy(state.civilizations['ai-1']).atWarWith = ['player'];
-      fixtureValue(state.civilizations.player).visibility.tiles[`${city.position.q},${city.position.r}`] = 'visible';
+      owned(state.civilizations.player, 'visibility').tiles[`${city.position.q},${city.position.r}`] = 'visible';
       return state;
     }
 

@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
@@ -280,7 +281,7 @@ describe('buildCombatContextForDefender parity (human vs world-actor paths)', ()
     expect(humanContext.attackerModifiers?.mult).toBeCloseTo(1.2);
     expect(worldContext.attackerModifiers?.mult).toBeCloseTo(1.2);
 
-    state.map.tiles['0,0']!.terrain = 'forest';
+    owned(state, 'map').tiles['0,0']!.terrain = 'forest';
     expect(buildCombatContextForDefender(state, humanAttacker, defender).attackerModifiers?.mult).toBeCloseTo(0.85);
     expect(buildCombatContextForDefender(state, worldAttacker, defender).attackerModifiers?.mult).toBeCloseTo(0.85);
   });

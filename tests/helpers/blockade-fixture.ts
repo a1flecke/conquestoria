@@ -2,7 +2,7 @@ import { fixtureValue } from './fixture-value';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { hexKey, mapNeighbors } from '@/systems/hex-utils';
 import { AI_A, HUMAN_A } from './viewer-knowledge-fixtures';
-import { ownedDiplomacy } from './owned-state';
+import { owned, ownedDiplomacy } from './owned-state';
 
 // #1355: shared fixture -- a hostile major civ's fleet around one of the viewer's coastal cities.
 export function ring(state: GameState, center: HexCoord): { adjacent: HexCoord[]; outer: HexCoord[] } {
@@ -13,7 +13,7 @@ export function ring(state: GameState, center: HexCoord): { adjacent: HexCoord[]
 }
 
 export function addShip(state: GameState, owner: string, type: UnitType, position: HexCoord, id: string): void {
-  fixtureValue(state.map.tiles[hexKey(position)]).terrain = 'ocean';
+  fixtureValue(owned(state, 'map').tiles[hexKey(position)]).terrain = 'ocean';
   state.units[id] = {
     id, type, owner, position, movementPointsLeft: 4, health: 100, experience: 0,
     hasMoved: false, hasActed: false, isResting: false,

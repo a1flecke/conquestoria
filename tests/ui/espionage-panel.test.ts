@@ -602,7 +602,7 @@ describe('espionage-panel', () => {
       };
       // A new resource is discovered in the city's territory after the report was
       // captured -- the stored snapshot must not silently pick it up.
-      state.map.tiles['9,9'] = {
+      owned(state, 'map').tiles['9,9'] = {
         coord: { q: 9, r: 9 }, terrain: 'plains', elevation: 'lowland', resource: 'gold',
         improvement: 'none', owner: 'ai-egypt', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
       };

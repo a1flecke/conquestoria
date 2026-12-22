@@ -10,11 +10,10 @@ import { getSeenForeignOccupiedKeys } from '@/systems/unit-movement-validation';
 /** Terrain and ownership actually observed by this actor, shared by planning and tactics. */
 export function buildKnownPathMap(state: Readonly<GameState>, civId: string): GameMap {
   const actor = state.civilizations[civId];
-  const knownMap: GameMap = { ...state.map, tiles: {}, rivers: [] };
-  if (!actor) return knownMap;
+  if (!actor) return { ...state.map, tiles: {}, rivers: [] };
   // Last-seen tiles remember the presence of a river, not its exact edge. Never
   // consult a hidden live edge to optimize a belief route.
-  knownMap.rivers = state.map.rivers.filter(edge =>
+  const rivers = state.map.rivers.filter(edge =>
     getVisibility(actor.visibility, edge.from) === 'visible'
     || getVisibility(actor.visibility, edge.to) === 'visible');
   // #1934: this runs for every routing question of every AI turn. It walks the round's saved tile key list (the keys
@@ -23,7 +22,7 @@ export function buildKnownPathMap(state: Readonly<GameState>, civId: string): Ga
   const visibilityTiles = actor.visibility.tiles;
   const lastSeen = actor.visibility.lastSeen;
   const tiles = state.map.tiles;
-  const known = knownMap.tiles;
+  const known: Record<string, HexTile> = {};
   const keys = mapTileKeys(tiles);
   const coordKey = mapTileCoordKeys(tiles);
   for (let index = 0; index < keys.length; index++) {
@@ -52,7 +51,7 @@ export function buildKnownPathMap(state: Readonly<GameState>, civId: string): Ga
       regionKey: tile.regionKey,
     };
   }
-  return knownMap;
+  return { ...state.map, tiles: known, rivers };
 }
 
 /**

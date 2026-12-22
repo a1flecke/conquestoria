@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
-import type { Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { createEmptyPirateState, type PirateBehavior, type PirateFactionState } from '@/core/pirate-state';
 import {
   assaultPirateEnclave,
@@ -17,9 +17,9 @@ import {
   payPirateTribute,
 } from '@/systems/pirate-actions';
 import { getPirateBounty, getPirateTributeCost } from '@/systems/pirate-definitions';
-import { ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
-function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terrain']]>): GameMap {
+function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terrain']]>): Draft<GameMap> {
   return {
     width: 16,
     height: 16,
@@ -32,7 +32,7 @@ function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terra
   };
 }
 
-function oceanAndEnclaveMap(): GameMap {
+function oceanAndEnclaveMap(): Draft<GameMap> {
   const entries: Array<[number, number, 'ocean' | 'coast' | 'plains']> = [];
   for (let q = 0; q < 12; q++) {
     for (let r = 0; r < 12; r++) entries.push([q, r, 'ocean']);
@@ -111,9 +111,9 @@ function addFaction(state: GameState, value = faction()): Draft<PirateFactionSta
 function revealKnownCoastalTarget(state: GameState): void {
   ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 0;
   addCity(state, 'target-port', 'ai-1', { q: 8, r: 8 });
-  state.map.tiles['8,8'] = { ...fixtureValue(state.map.tiles['8,8']), terrain: 'plains' };
-  state.map.tiles['8,7'] = { ...fixtureValue(state.map.tiles['8,7']), terrain: 'coast' };
-  fixtureValue(state.civilizations.player).visibility.tiles['8,8'] = 'fog';
+  owned(state, 'map').tiles['8,8'] = { ...draftOf(fixtureValue(state.map.tiles['8,8'])), terrain: 'plains' };
+  owned(state, 'map').tiles['8,7'] = { ...draftOf(fixtureValue(state.map.tiles['8,7'])), terrain: 'coast' };
+  owned(state.civilizations.player, 'visibility').tiles['8,8'] = 'fog';
 }
 
 describe('pirate tribute', () => {
@@ -220,8 +220,8 @@ describe('pirate contracts', () => {
     addUnit(state, 'flagship', 'pirate_mothership', current.id, { q: 4, r: 4 });
     ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 0;
     addCity(state, 'target-port', 'ai-1', { q: 8, r: 8 });
-    state.map.tiles['8,8'] = { ...fixtureValue(state.map.tiles['8,8']), terrain: 'plains' };
-    state.map.tiles['8,7'] = { ...fixtureValue(state.map.tiles['8,7']), terrain: 'coast' };
+    owned(state, 'map').tiles['8,8'] = { ...draftOf(fixtureValue(state.map.tiles['8,8'])), terrain: 'plains' };
+    owned(state, 'map').tiles['8,7'] = { ...draftOf(fixtureValue(state.map.tiles['8,7'])), terrain: 'coast' };
 
     // Unexplored (absent key) is NOT knowledge — the query must answer through
     // `getVisibility`, where "absent" means `unexplored`, not a false positive.
@@ -229,7 +229,7 @@ describe('pirate contracts', () => {
     expect(getPirateContractQuote(state, current.id, 'player', 'ai-1').available).toBe(false);
 
     // Seen-then-fogged is earned knowledge and must still count.
-    fixtureValue(state.civilizations.player).visibility.tiles['8,8'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['8,8'] = 'fog';
     expect(getPirateContractQuote(state, current.id, 'player', 'ai-1').available).toBe(true);
   });
 

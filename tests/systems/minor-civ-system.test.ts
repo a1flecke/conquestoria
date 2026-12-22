@@ -75,11 +75,11 @@ describe('allied free-unit city placement', () => {
     for (const coord of mapNeighbors(state.map, city.position)) {
       const key = hexKey(coord);
       if (!state.map.tiles[key]) continue;
-      state.map.tiles[key] = blockNeighbours
+      owned(state, 'map').tiles[key] = draftOf(blockNeighbours
         ? { ...state.map.tiles[key], terrain: 'ocean', elevation: 'lowland' }
         : coord === exit
           ? { ...state.map.tiles[key], terrain: 'grassland', elevation: 'lowland' }
-          : state.map.tiles[key];
+          : state.map.tiles[key]);
     }
     return { state, civId, allyBonus, city, exit };
   }
@@ -156,7 +156,7 @@ const PATCH_TERRAIN: TerrainType[] = ['grassland', 'forest', 'hills', 'plains'];
 
 /** Paints a radius-2 patch of mixed, workable land (non-wrapping offsets clipped to the map). */
 function paintLandPatch(state: GameState, centre: { q: number; r: number }): void {
-  for (const tile of Object.values(state.map.tiles)) {
+  for (const tile of Object.values(owned(state, 'map').tiles)) {
     const dq = tile.coord.q - centre.q;
     const dr = tile.coord.r - centre.r;
     if ((Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2 <= 2) {
@@ -167,12 +167,12 @@ function paintLandPatch(state: GameState, centre: { q: number; r: number }): voi
 
 function oceanWorld(seed: string): GameState {
   const state = createNewGame(undefined, seed, 'small');
-  state.map.wrapsHorizontally = false;
+  owned(state, 'map').wrapsHorizontally = false;
   state.units = { settler: createUnit('settler', 'player', { q: 0, r: 5 }, state.idCounters) };
   state.cities = {};
   fixtureValue(state.civilizations.player).cities = [];
   state.barbarianCamps = {};
-  for (const tile of Object.values(state.map.tiles)) {
+  for (const tile of Object.values(owned(state, 'map').tiles)) {
     tile.terrain = 'ocean';
     tile.wonder = null;
     tile.resource = null;
@@ -184,7 +184,7 @@ describe('minor civ placement: start-quality floor (design 2026-11-25, B5)', () 
   it('places a city-state on livable land, never on a one-tile island', () => {
     const state = oceanWorld('mc-floor-islet');
     paintLandPatch(state, { q: 15, r: 15 });
-    fixtureValue(state.map.tiles['25,25']).terrain = 'plains';
+    fixtureValue(owned(state, 'map').tiles['25,25']).terrain = 'plains';
     const result = placeMinorCivs(state, 'small');
     const index = createStartQualityIndex(state.map);
     const cities = Object.values(result.minorCivs).map(mc => result.cities[mc.cityId]);
@@ -197,8 +197,8 @@ describe('minor civ placement: start-quality floor (design 2026-11-25, B5)', () 
 
   it('places no city-state rather than a stranded one when only islets exist', () => {
     const state = oceanWorld('mc-floor-none');
-    fixtureValue(state.map.tiles['15,15']).terrain = 'plains';
-    fixtureValue(state.map.tiles['25,25']).terrain = 'grassland';
+    fixtureValue(owned(state, 'map').tiles['15,15']).terrain = 'plains';
+    fixtureValue(owned(state, 'map').tiles['25,25']).terrain = 'grassland';
     const result = placeMinorCivs(state, 'small');
     expect(Object.keys(result.minorCivs)).toEqual([]);
   });
@@ -256,12 +256,12 @@ describe('minor civ placement', () => {
 
   it('does not reject a far-edge candidate on a non-wrapping map (issue #520 regression: findValidPosition previously called wrappedHexDistance unconditionally)', () => {
     const state = createNewGame(undefined, 'mc-nonwrap-edge', 'small');
-    state.map.wrapsHorizontally = false;
+    owned(state, 'map').wrapsHorizontally = false;
     const width = state.map.width;
     state.units = { settler: createUnit('settler', 'player', { q: 0, r: 5 }, state.idCounters) };
     state.cities = {};
     fixtureValue(state.civilizations.player).cities = [];
-    for (const tile of Object.values(state.map.tiles)) {
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'ocean';
       tile.wonder = null;
     }
@@ -645,7 +645,7 @@ describe('minor civ turn processing', () => {
     const state = createNewGame(undefined, 'mc-turn-immutable', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     const city = state.cities[fixtureValue(state.minorCivs[fixtureValue(mcId)]).cityId];
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'fog';
     const before = structuredClone(state);
 
     const result = processMinorCivTurn(state, new EventBus());
@@ -690,7 +690,7 @@ describe('minor civ turn processing', () => {
     owned(state.minorCivs, mcId).definitionId = 'carthage';
     fixtureValue(state.civilizations.player).gold = 500;
     const city = state.cities[fixtureValue(state.minorCivs[mcId]).cityId];
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'fog';
 
     let questIssued = false;
     const localBus = new EventBus();
@@ -1459,7 +1459,7 @@ describe('scuffles between minor civs', () => {
 
   it('resolves scuffle combat between cities that are only far apart by raw distance, adjacent across the wrap seam (issue #520)', () => {
     const state = createNewGame(undefined, 'mc-scuffle-wrap', 'small');
-    state.map.wrapsHorizontally = true;
+    owned(state, 'map').wrapsHorizontally = true;
     const width = state.map.width;
     // #982: minor-civ-scuffle-trigger's roll is now gameId-rooted (was
     // `turn*16807 + mc.id.charCodeAt(3)`, ignoring gameId entirely -- which is

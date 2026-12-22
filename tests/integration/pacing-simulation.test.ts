@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -21,7 +22,7 @@ describe('pacing simulation', () => {
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
     for (const coord of city.ownedTiles) {
-      fixtureValue(state.map.tiles[hexKey(coord)]).owner = 'player';
+      fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).owner = 'player';
     }
     fixtureValue(state.cities[city.id]).productionQueue = ['warrior'];
     owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
@@ -64,8 +65,8 @@ describe('pacing simulation', () => {
     player.cities.push(city.id);
     for (const coord of city.ownedTiles) {
       const key = hexKey(coord);
-      state.map.tiles[key] = {
-        ...fixtureValue(state.map.tiles[key]),
+      owned(state, 'map').tiles[key] = {
+        ...draftOf(fixtureValue(state.map.tiles[key])),
         terrain: 'grassland',
         resource: null,
         improvement: 'none',
@@ -119,7 +120,7 @@ describe('pacing simulation', () => {
     const city = foundCity('player', fixtureValue(state.units[settlerId!]).position, state.map, state.idCounters);
     state.cities[city.id] = city;
     player.cities.push(city.id);
-    for (const coord of city.ownedTiles) fixtureValue(state.map.tiles[hexKey(coord)]).owner = 'player';
+    for (const coord of city.ownedTiles) fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).owner = 'player';
     owned(player, 'techState').completed = ['stone-weapons'];
     owned(player, 'techState').currentResearch = 'bronze-working';
     owned(player, 'techState').researchProgress = 0;

@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexTile, TerrainType } from '@/core/types';
@@ -12,14 +13,14 @@ function buildMap(
   fill: TerrainType,
   paint: (q: number, r: number) => TerrainType | undefined = () => undefined,
   wrapsHorizontally = false,
-): GameMap {
-  const tiles: Record<string, HexTile> = {};
+): Draft<GameMap> {
+  const tiles: Draft<Record<string, HexTile>> = {};
   for (let r = 0; r < height; r++) {
     for (let q = 0; q < width; q++) {
-      tiles[`${q},${r}`] = {
+      tiles[`${q},${r}`] = draftOf({
         coord: { q, r }, terrain: paint(q, r) ?? fill, elevation: 'lowland', resource: null,
         improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
-      } as HexTile;
+      } as HexTile);
     }
   }
   return { width, height, tiles, wrapsHorizontally, rivers: [] };

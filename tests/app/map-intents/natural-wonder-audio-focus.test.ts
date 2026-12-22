@@ -1,3 +1,4 @@
+import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '../../../src/core/game-state';
@@ -7,9 +8,9 @@ import { hexKey } from '../../../src/systems/hex-utils';
 
 function stateWithWonder(): GameState {
   const state = createNewGame(undefined, 'natural-wonder-audio-focus-test');
-  for (const tile of Object.values(state.map.tiles)) tile.wonder = null;
+  for (const tile of Object.values(owned(state, 'map').tiles)) tile.wonder = null;
   const coord = { q: 0, r: 0 };
-  fixtureValue(state.map.tiles[hexKey(coord)]).wonder = 'great_volcano';
+  fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).wonder = 'great_volcano';
   state.discoveredWonders.great_volcano = 'player';
   state.wonderDiscoverers.great_volcano = ['player'];
   fixtureValue(state.civilizations.player).visibility = {

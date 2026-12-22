@@ -1,5 +1,6 @@
+import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
-import type { GameMap, HexCoord } from '@/core/types';
+import type { GameMap, HexCoord, HexTile } from '@/core/types';
 import { getLandTerrain, placeResources, createNoise } from './map-generator';
 import { createRng } from './deterministic-rng';
 import { parseHexKey, hexKey } from './hex-utils';
@@ -12,7 +13,7 @@ export function generateContinentMap(
   width: number,
   height: number,
   seed: string,
-): { map: GameMap; continentHexes: Set<string> } {
+): { map: Draft<GameMap>; continentHexes: Set<string> } {
   const rng = createRng(seed);
 
   const landNoiseFn    = createNoise(createRng(seed + '-land'));
@@ -113,7 +114,7 @@ export function generateContinentMap(
 
   // Build tiles
   const allLand = new Set([...continentHexes, ...islandHexes]);
-  const tiles: Record<string, import('@/core/types').HexTile> = {};
+  const tiles: Record<string, Draft<HexTile>> = {};
 
   function hasOceanNeighbor(q: number, r: number): boolean {
     for (const [dq, dr] of [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]] as const) {
@@ -161,7 +162,7 @@ export function generateContinentMap(
   }
 
   // Resources on continent
-  const continentTiles: Record<string, import('@/core/types').HexTile> = {};
+  const continentTiles: Record<string, Draft<HexTile>> = {};
   for (const key of continentHexes) {
     if (tiles[key]) continentTiles[key] = tiles[key];
   }
@@ -177,11 +178,11 @@ export function generateContinentMap(
     }
   }
 
-  const mapWithRivers: GameMap = { width, height, tiles, wrapsHorizontally: true, rivers: [] };
+  const mapWithRivers: Draft<GameMap> = { width, height, tiles, wrapsHorizontally: true, rivers: [] };
   const rivers = generateRivers(mapWithRivers, seed);
   applyRiversToMap(mapWithRivers, rivers);
 
   const taggedTiles = tagLandmassRegions(mapWithRivers);
-  const map: GameMap = { ...mapWithRivers, tiles: taggedTiles };
+  const map: Draft<GameMap> = { ...mapWithRivers, tiles: taggedTiles };
   return { map, continentHexes };
 }

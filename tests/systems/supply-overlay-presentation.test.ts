@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { describe, expect, it, vi } from 'vitest';
 import type { City, GameMap, GameState } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
@@ -8,7 +9,7 @@ import { owned } from '../helpers/owned-state';
 
 function makeOverlayState(): GameState {
   const owner = 'rome';
-  const map: GameMap = { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} };
+  const map: Draft<GameMap> = { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} };
   for (let q = 0; q < 10; q++) {
     for (let r = 0; r < 10; r++) {
       const coord = { q, r };
@@ -50,14 +51,14 @@ describe('getSupplyOverlayPresentationForViewer', () => {
 
   it('never includes a tile the viewer cannot currently see', () => {
     const state = makeOverlayState();
-    state.civilizations.rome!.visibility.tiles[hexKey({ q: 5, r: 6 })] = 'fog';
+    owned(state.civilizations.rome, 'visibility').tiles[hexKey({ q: 5, r: 6 })] = 'fog';
     const result = getSupplyOverlayPresentationForViewer(state, 'rome');
     expect(result.tiles.some(t => t.coord.q === 5 && t.coord.r === 6)).toBe(false);
   });
 
   it('never includes another civ\'s territory or sources, even in-range and visible', () => {
     const state = makeOverlayState();
-    state.map.tiles[hexKey({ q: 5, r: 5 })]!.owner = 'carthage';
+    owned(state, 'map').tiles[hexKey({ q: 5, r: 5 })]!.owner = 'carthage';
     state.cities.c1!.owner = 'carthage';
     const result = getSupplyOverlayPresentationForViewer(state, 'rome');
     expect(result.sources).toHaveLength(0);
@@ -84,7 +85,7 @@ describe('getSupplyOverlayPresentationForViewer', () => {
 
   it('marks a shore-supplied unit\'s tile as full coverage even outside the viewer\'s own territory', () => {
     const state = makeOverlayState();
-    state.map.tiles[hexKey({ q: 0, r: 0 })]!.owner = null;
+    owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]!.owner = null;
     state.units.landing1 = {
       id: 'landing1', owner: 'rome', type: 'warrior', position: { q: 0, r: 0 },
       health: 100, movementPointsLeft: 1,
@@ -101,7 +102,7 @@ describe('getSupplyOverlayPresentationForViewer', () => {
     owned(state.civilizations.rome, 'techState').completed = ['military-logistics'];
     // City at (5,5), radius 3 -- (5,9) is distance 4, outside base radius,
     // reachable only via the road-tier (+1) extension.
-    state.map.tiles[hexKey({ q: 5, r: 9 })]!.hasRoad = true;
+    owned(state, 'map').tiles[hexKey({ q: 5, r: 9 })]!.hasRoad = true;
     const withoutRoad = getSupplyOverlayPresentationForViewer(makeOverlayState(), 'rome');
     expect(withoutRoad.tiles.find(t => t.coord.q === 5 && t.coord.r === 9)?.coverage).toBe('stable-unsupported');
 

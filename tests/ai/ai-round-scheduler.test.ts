@@ -132,7 +132,7 @@ describe('AI round scheduler', () => {
     fixtureValue(state.civilizations.player).units = [...fixtureValue(state.civilizations.player).units, 'target-1'];
     ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiId];
-    state.civilizations[aiId]!.visibility.tiles['4,2'] = 'visible';
+    owned(state.civilizations[aiId], 'visibility').tiles['4,2'] = 'visible';
     const plan: Draft<AIStrategicPlan> = {
       id: 'plan-1', actorId: aiId, objective: 'capture',
       target: { kind: 'unit', id: 'target-1', lastKnownPosition: { q: 4, r: 2 } },
@@ -916,7 +916,7 @@ describe('AI round scheduler', () => {
       seed: 'scheduler-stale-resource',
     });
     state.turn = 0;
-    const targetTile = fixtureValue(Object.values(state.map.tiles)[0]);
+    const targetTile = fixtureValue(Object.values(owned(state, 'map').tiles)[0]);
     targetTile.resource = 'iron';
     targetTile.owner = null;
     const executed: Array<{
@@ -958,7 +958,7 @@ describe('AI round scheduler', () => {
         });
         if (value.civId === 'ai-1') {
           const next = structuredClone(current);
-          fixtureValue(next.map.tiles[`${targetTile.coord.q},${targetTile.coord.r}`]).owner = 'player';
+          fixtureValue(owned(next, 'map').tiles[`${targetTile.coord.q},${targetTile.coord.r}`]).owner = 'player';
           return { state: next };
         }
         return { state: current };
@@ -1088,7 +1088,7 @@ describe('#544 MR5 — General command runs during the AI round', () => {
     fixtureValue(state.civilizations.player).units = [...fixtureValue(state.civilizations.player).units, 'target-1'];
     ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiId];
-    state.civilizations[aiId]!.visibility.tiles['4,2'] = 'visible';
+    owned(state.civilizations[aiId], 'visibility').tiles['4,2'] = 'visible';
     const mobilizingPlan: Draft<AIStrategicPlan> = {
       id: 'plan-mob', actorId: aiId, objective: 'capture',
       target: { kind: 'unit', id: 'target-1', lastKnownPosition: { q: 4, r: 2 } },

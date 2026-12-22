@@ -89,7 +89,7 @@ function fixture(): { before: GameState; after: GameState; aiId: string; aiUnitI
 }
 
 function setVisibility(state: GameState, viewerId: string, coord: HexCoord, value: 'visible' | 'fog' | 'unexplored'): void {
-  fixtureValue(state.civilizations[viewerId]).visibility.tiles[`${coord.q},${coord.r}`] = value;
+  owned(state.civilizations[viewerId], 'visibility').tiles[`${coord.q},${coord.r}`] = value;
 }
 
 function dominationWarningFixture(): { before: GameState; after: GameState } {
@@ -284,7 +284,7 @@ describe('strategic warning transition derivation', () => {
     const { before, after, aiId, aiUnitId } = fixture();
     const unit = after.units[aiUnitId];
     setVisibility(after, 'player', fixtureValue(unit).position, 'fog');
-    fixtureValue(after.civilizations.player).visibility.lastSeen = {
+    owned(after.civilizations.player, 'visibility').lastSeen = {
       [`${fixtureValue(unit).position.q},${fixtureValue(unit).position.r}`]: {
         coord: fixtureValue(unit).position,
         terrain: fixtureValue(after.map.tiles[`${fixtureValue(unit).position.q},${fixtureValue(unit).position.r}`]).terrain,
@@ -421,7 +421,7 @@ describe('strategic warning transition derivation', () => {
   it('requires locally scouted raiders before exposing a barbarian resource warning', () => {
     const { before, after } = fixture();
     const resourceCoord = fixtureValue(after.cities[fixtureValue(after.civilizations.player).cities[0]!]).position;
-    fixtureValue(after.map.tiles[`${resourceCoord.q},${resourceCoord.r}`]).resource = 'iron';
+    fixtureValue(owned(after, 'map').tiles[`${resourceCoord.q},${resourceCoord.r}`]).resource = 'iron';
     setVisibility(after, 'player', resourceCoord, 'visible');
     const raiderId = 'barbarian-raider';
     after.units[raiderId] = {
@@ -463,8 +463,8 @@ describe('strategic warning transition derivation', () => {
     // never warned. They warn the first round they are seen, and not again while they stay in view.
     const { before, after } = fixture();
     const resourceCoord = fixtureValue(after.cities[fixtureValue(after.civilizations.player).cities[0]!]).position;
-    fixtureValue(after.map.tiles[`${resourceCoord.q},${resourceCoord.r}`]).resource = 'iron';
-    fixtureValue(after.map.tiles[`${resourceCoord.q},${resourceCoord.r}`]).owner = 'player';
+    fixtureValue(owned(after, 'map').tiles[`${resourceCoord.q},${resourceCoord.r}`]).resource = 'iron';
+    fixtureValue(owned(after, 'map').tiles[`${resourceCoord.q},${resourceCoord.r}`]).owner = 'player';
     const raiderId = 'barbarian-raider';
     after.units[raiderId] = {
       id: raiderId, type: 'warrior', owner: 'barbarian', position: { q: resourceCoord.q + 1, r: resourceCoord.r },
@@ -496,8 +496,8 @@ describe('strategic warning transition derivation', () => {
     const coord = city.ownedTiles[0]!;
     const key = `${coord.q},${coord.r}`;
     for (const state of [before, after]) {
-      state.map.tiles[key] = {
-        ...fixtureValue(state.map.tiles[key]),
+      owned(state, 'map').tiles[key] = {
+        ...draftOf(fixtureValue(state.map.tiles[key])),
         resource: 'iron',
         improvement: 'mine',
         improvementTurnsLeft: 0,
@@ -543,8 +543,8 @@ describe('strategic warning transition derivation', () => {
     const coord = city.ownedTiles[0]!;
     const key = `${coord.q},${coord.r}`;
     for (const state of [before, after]) {
-      state.map.tiles[key] = {
-        ...fixtureValue(state.map.tiles[key]),
+      owned(state, 'map').tiles[key] = {
+        ...draftOf(fixtureValue(state.map.tiles[key])),
         resource: 'iron',
         improvement: 'mine',
         improvementTurnsLeft: 0,
@@ -844,7 +844,7 @@ describe('#1002 strategic warnings through the shared viewer-safety harness', ()
     const unit = Object.values(after.units).find(u => u.owner === AI_A && u.type !== 'settler')!;
     unit.type = kind === 'forest' ? 'swordsman' : 'submarine';
     fixtureValue(after.civilizations[AI_A]).civType = 'lothlorien';
-    fixtureValue(after.map.tiles[hexKey(unit.position)]).terrain = kind === 'forest' ? 'forest' : 'ocean';
+    fixtureValue(owned(after, 'map').tiles[hexKey(unit.position)]).terrain = kind === 'forest' ? 'forest' : 'ocean';
     const observer = Object.values(after.units).find(u => u.owner === HUMAN_B && u.type !== 'settler')!;
     observer.type = kind === 'forest' ? 'scout' : 'destroyer';
     observer.position = { q: unit.position.q + 1, r: unit.position.r };
@@ -878,7 +878,7 @@ describe('#1002 strategic warnings through the shared viewer-safety harness', ()
     const unit = Object.values(world.after.units).find(u => u.owner === AI_A && u.type !== 'settler')!;
     unit.type = 'infantry';
     const ship = { ...unit, id: 'transport', type: 'transport' as const, cargoUnitIds: [unit.id] };
-    fixtureValue(world.after.map.tiles[hexKey(ship.position)]).terrain = 'coast';
+    fixtureValue(owned(world.after, 'map').tiles[hexKey(ship.position)]).terrain = 'coast';
     world.after.units[ship.id] = ship;
     fixtureValue(world.after.civilizations[AI_A]).units.push(ship.id);
     unit.transportId = ship.id;
@@ -903,7 +903,7 @@ describe('#1002 strategic warnings through the shared viewer-safety harness', ()
     const sighting = createLastSeenTilePresentation(after, HUMAN_A, fixtureValue(after.map.tiles[key]));
     expect(sighting.units?.map(u => u.id)).toContain(unit.id);
     setVisibility(after, HUMAN_A, unit.position, 'fog');
-    fixtureValue(after.civilizations[HUMAN_A]).visibility.lastSeen = { [key]: { ...sighting, observedTurn: 4 } };
+    owned(after.civilizations[HUMAN_A], 'visibility').lastSeen = { [key]: { ...draftOf(sighting), observedTurn: 4 } };
     expectViewerSafety(presentedWarnings, {
       world, viewerId: HUMAN_A,
       hidden: [{ label: 'a unit last seen six turns ago mobilizes', apply: w => assignPlan(w.after, unit.id, barbarian) }],

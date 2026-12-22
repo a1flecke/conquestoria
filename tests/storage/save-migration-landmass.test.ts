@@ -1,3 +1,5 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, HexTile } from '@/core/types';
@@ -14,7 +16,7 @@ import { vi } from 'vitest';
 import { normalizeLoadedStateForTest } from '@/storage/save-manager';
 
 function makeLegacyState(): GameState {
-  const tiles: Record<string, HexTile> = {
+  const tiles: Draft<Record<string, HexTile>> = {
     '0,0': { coord: { q:0, r:0 }, terrain: 'grassland', elevation: 'lowland', resource: null,
       improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null },
     '1,0': { coord: { q:1, r:0 }, terrain: 'plains', elevation: 'lowland', resource: null,
@@ -86,8 +88,8 @@ describe('normalizeLandmassKeys migration', () => {
 
   it('is idempotent — already-tagged tiles are not re-tagged', () => {
     const state = makeLegacyState();
-    state.map.tiles['0,0'] = { ...fixtureValue(state.map.tiles['0,0']), regionKey: 'continent-0' };
-    state.map.tiles['1,0'] = { ...fixtureValue(state.map.tiles['1,0']), regionKey: 'continent-0' };
+    owned(state, 'map').tiles['0,0'] = { ...draftOf(fixtureValue(state.map.tiles['0,0'])), regionKey: 'continent-0' };
+    owned(state, 'map').tiles['1,0'] = { ...draftOf(fixtureValue(state.map.tiles['1,0'])), regionKey: 'continent-0' };
 
     const normalized = normalizeLoadedStateForTest(state);
     expect(fixtureValue(normalized.map.tiles['0,0']).regionKey).toBe('continent-0');

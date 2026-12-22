@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -14,7 +15,7 @@ function getFirstMinorCivId(state: GameState): string {
 
 function discoverMinorCiv(state: GameState, viewerCivId: string, minorCivId: string): void {
   const city = state.cities[fixtureValue(state.minorCivs[minorCivId]).cityId];
-  fixtureValue(state.civilizations[viewerCivId]).visibility.tiles[hexKey(fixtureValue(city).position)] = 'fog';
+  owned(state.civilizations[viewerCivId], 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'fog';
 }
 
 function hotSeatState(seed: string): GameState {

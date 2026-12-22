@@ -1,3 +1,5 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
 import {
   explainMovementFailureForViewer,
@@ -13,14 +15,14 @@ import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
 import { expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
 
 function zocState(): { state: GameState; mover: ReturnType<typeof createUnit> } {
-  const tiles: GameMap['tiles'] = {};
+  const tiles: Draft<GameMap['tiles']> = {};
   for (let q = 0; q < 6; q++) for (let r = 0; r < 3; r++) {
     tiles[hexKey({ q, r })] = {
       coord: { q, r }, terrain: 'grassland', elevation: 'lowland', resource: null,
       improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, hasRoad: false, wonder: null,
     };
   }
-  const map: GameMap = { width: 6, height: 3, wrapsHorizontally: false, tiles, rivers: [] };
+  const map: Draft<GameMap> = { width: 6, height: 3, wrapsHorizontally: false, tiles, rivers: [] };
   const c = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
   const mover = createUnit('warrior', 'civ-a', { q: 0, r: 0 }, c);
   mover.movementPointsLeft = 4;
@@ -43,7 +45,7 @@ function zocState(): { state: GameState; mover: ReturnType<typeof createUnit> } 
 describe('#1025 MR4 / #1002 — viewer redaction', () => {
   function waterWorld(vis: Vis): MoveWorld {
     const world = movementWorld({ to: { q: 1, r: 0 }, width: 3, visibility: { '1,0': vis } });
-    world.state.map.tiles['1,0'] = { ...world.state.map.tiles['1,0']!, terrain: 'coast' };
+    owned(world.state, 'map').tiles['1,0'] = { ...draftOf(world.state.map.tiles['1,0']!), terrain: 'coast' };
     return world;
   }
 
@@ -118,14 +120,14 @@ function movementWorld(options: {
   terrain?: GameMap['tiles'][string]['terrain'];
 }): MoveWorld {
   const width = options.width ?? 6;
-  const tiles: GameMap['tiles'] = {};
+  const tiles: Draft<GameMap['tiles']> = {};
   for (let q = 0; q < width; q++) for (let r = 0; r < 2; r++) {
     tiles[hexKey({ q, r })] = {
       coord: { q, r }, terrain: options.terrain ?? 'grassland', elevation: 'lowland', resource: null,
       improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, hasRoad: false, wonder: null,
     };
   }
-  const map: GameMap = { width, height: 2, wrapsHorizontally: false, tiles, rivers: [] };
+  const map: Draft<GameMap> = { width, height: 2, wrapsHorizontally: false, tiles, rivers: [] };
   const counters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
   const mover = createUnit(options.moverType ?? 'warrior', 'civ-a', { q: 0, r: 0 }, counters);
   mover.movementPointsLeft = 6;
@@ -165,7 +167,7 @@ function placeCamp(world: MoveWorld, at: { q: number; r: number }): void {
 }
 
 function setVis(world: MoveWorld, at: { q: number; r: number }, vis: Vis): void {
-  world.state.civilizations['civ-a']!.visibility.tiles[hexKey(at)] = vis;
+  owned(world.state.civilizations['civ-a'], 'visibility').tiles[hexKey(at)] = vis;
 }
 
 function enemyUnitId(world: MoveWorld): string {
@@ -234,7 +236,7 @@ describe('#1002 — path-aware movement redaction', () => {
     // make it genuinely impassable (mountain is merely expensive, not impassable, and still fit
     // this land warrior's budget exactly) so this scenario stays truly blocked, matching the
     // test's actual intent (a fogged camp is still explained), not an incidental now-legal detour.
-    world.state.map.tiles['1,1'] = { ...world.state.map.tiles['1,1']!, terrain: 'ocean' };
+    owned(world.state, 'map').tiles['1,1'] = { ...draftOf(world.state.map.tiles['1,1']!), terrain: 'ocean' };
     expect(movementExplainerSurface.project(world, 'civ-a')?.code).toBe('barbarian-camp');
   });
 

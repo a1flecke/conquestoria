@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -143,7 +144,7 @@ describe('city-panel national projects', () => {
     const { container, city, state } = makeWonderPanelFixture();
     owned(fixtureValue(state.civilizations.player), 'techState').completed.push('naval-armor');
     const coast = hexNeighbors(city.position)[0]!;
-    state.map.tiles[hexKey(coast)] = {
+    owned(state, 'map').tiles[hexKey(coast)] = {
       coord: coast, terrain: 'coast', elevation: 'lowland', resource: null,
       improvement: 'none', owner: city.owner, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
     } as never;
@@ -154,7 +155,7 @@ describe('city-panel national projects', () => {
     expect(coastalPanel.querySelector('[data-item-id="coastal_battery"]')).toBeTruthy();
     expect(collectText(coastalPanel)).toContain('Naval defense +8. First naval hit each turn returns 20% damage (max 12).');
 
-    state.map.tiles[hexKey(coast)] = { ...state.map.tiles[hexKey(coast)]!, terrain: 'plains' };
+    owned(state, 'map').tiles[hexKey(coast)] = { ...draftOf(state.map.tiles[hexKey(coast)]!), terrain: 'plains' };
     const inlandPanel = createCityPanel(container, city, state, {
       onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {},
     });
@@ -163,7 +164,7 @@ describe('city-panel national projects', () => {
 
   it('shows the current hot-seat empire Fort capacity without exposing another player\'s forts', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    state.map.tiles['3,2'] = {
+    owned(state, 'map').tiles['3,2'] = {
       coord: { q: 3, r: 2 }, terrain: 'plains', elevation: 'lowland', resource: null,
       improvement: 'fort', improvementTurnsLeft: 0, owner: city.owner, hasRiver: false, wonder: null,
     } as any;
@@ -178,7 +179,7 @@ describe('city-panel national projects', () => {
     const { container, city, state } = makeWonderPanelFixture();
     state.civilizations['player-2'] = { ...structuredClone(fixtureValue(state.civilizations.player)), id: 'player-2', isHuman: true };
     city.owner = 'player-2';
-    state.map.tiles['3,2'] = {
+    owned(state, 'map').tiles['3,2'] = {
       coord: { q: 3, r: 2 }, terrain: 'plains', elevation: 'lowland', resource: null,
       improvement: 'fort', improvementTurnsLeft: 0, owner: 'player-2', hasRiver: false, wonder: null,
     } as any;
@@ -1220,8 +1221,8 @@ describe('city-panel navigation', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const farm = { q: city.position.q + 1, r: city.position.r };
     const coast = { q: city.position.q, r: city.position.r + 1 };
-    state.map.tiles[hexKey(farm)] = {
-      ...state.map.tiles[hexKey(farm)],
+    owned(state, 'map').tiles[hexKey(farm)] = {
+      ...draftOf(state.map.tiles[hexKey(farm)]),
       coord: farm,
       terrain: 'grassland',
       elevation: 'lowland',
@@ -1232,8 +1233,8 @@ describe('city-panel navigation', () => {
       wonder: null,
       resource: null,
     };
-    state.map.tiles[hexKey(coast)] = {
-      ...state.map.tiles[hexKey(coast)],
+    owned(state, 'map').tiles[hexKey(coast)] = {
+      ...draftOf(state.map.tiles[hexKey(coast)]),
       coord: coast,
       terrain: 'coast',
       elevation: 'lowland',
@@ -1263,8 +1264,8 @@ describe('city-panel navigation', () => {
   it('shows mine yield bonus in worked-land tile row', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const hillTile = { q: city.position.q + 1, r: city.position.r };
-    state.map.tiles[hexKey(hillTile)] = {
-      ...state.map.tiles[hexKey(hillTile)],
+    owned(state, 'map').tiles[hexKey(hillTile)] = {
+      ...draftOf(state.map.tiles[hexKey(hillTile)]),
       coord: hillTile,
       terrain: 'hills',
       elevation: 'highland',
@@ -1292,8 +1293,8 @@ describe('city-panel navigation', () => {
   it('shows lumber camp label without underscores in worked-land tile row', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const forestTile = { q: city.position.q + 1, r: city.position.r };
-    state.map.tiles[hexKey(forestTile)] = {
-      ...state.map.tiles[hexKey(forestTile)],
+    owned(state, 'map').tiles[hexKey(forestTile)] = {
+      ...draftOf(state.map.tiles[hexKey(forestTile)]),
       coord: forestTile,
       terrain: 'forest',
       elevation: 'lowland',
@@ -1342,8 +1343,8 @@ describe('city-panel navigation', () => {
     const claimed = { q: city.position.q + 1, r: city.position.r };
     const otherCity = { ...city, id: 'city-other', name: 'Corinth', workedTiles: [claimed] };
     state.cities[otherCity.id] = otherCity;
-    state.map.tiles[hexKey(claimed)] = {
-      ...state.map.tiles[hexKey(claimed)],
+    owned(state, 'map').tiles[hexKey(claimed)] = {
+      ...draftOf(state.map.tiles[hexKey(claimed)]),
       coord: claimed,
       terrain: 'grassland',
       elevation: 'lowland',
@@ -1374,8 +1375,8 @@ describe('city-panel navigation', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const foodTile = { q: city.position.q + 1, r: city.position.r };
     const productionTile = { q: city.position.q, r: city.position.r + 1 };
-    state.map.tiles[hexKey(foodTile)] = {
-      ...state.map.tiles[hexKey(foodTile)],
+    owned(state, 'map').tiles[hexKey(foodTile)] = {
+      ...draftOf(state.map.tiles[hexKey(foodTile)]),
       coord: foodTile,
       terrain: 'grassland',
       elevation: 'lowland',
@@ -1386,8 +1387,8 @@ describe('city-panel navigation', () => {
       wonder: null,
       resource: null,
     };
-    state.map.tiles[hexKey(productionTile)] = {
-      ...state.map.tiles[hexKey(productionTile)],
+    owned(state, 'map').tiles[hexKey(productionTile)] = {
+      ...draftOf(state.map.tiles[hexKey(productionTile)]),
       coord: productionTile,
       terrain: 'hills',
       elevation: 'lowland',
@@ -1447,8 +1448,8 @@ describe('city-panel navigation', () => {
   it('working, unworking, and reworking a tile keeps Grid open and updates visible state', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const target = { q: city.position.q + 1, r: city.position.r };
-    state.map.tiles[hexKey(target)] = {
-      ...state.map.tiles[hexKey(target)],
+    owned(state, 'map').tiles[hexKey(target)] = {
+      ...draftOf(state.map.tiles[hexKey(target)]),
       coord: target,
       terrain: 'grassland',
       elevation: 'lowland',
@@ -1503,8 +1504,8 @@ describe('city-panel navigation', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const workedTile = { q: city.position.q + 1, r: city.position.r };
     const spareTile = { q: city.position.q, r: city.position.r + 1 };
-    state.map.tiles[hexKey(workedTile)] = {
-      ...state.map.tiles[hexKey(workedTile)],
+    owned(state, 'map').tiles[hexKey(workedTile)] = {
+      ...draftOf(state.map.tiles[hexKey(workedTile)]),
       coord: workedTile,
       terrain: 'grassland',
       elevation: 'lowland',
@@ -1515,8 +1516,8 @@ describe('city-panel navigation', () => {
       wonder: null,
       resource: null,
     };
-    state.map.tiles[hexKey(spareTile)] = {
-      ...state.map.tiles[hexKey(spareTile)],
+    owned(state, 'map').tiles[hexKey(spareTile)] = {
+      ...draftOf(state.map.tiles[hexKey(spareTile)]),
       coord: spareTile,
       terrain: 'hills',
       elevation: 'lowland',
@@ -1633,8 +1634,8 @@ describe('city-panel navigation', () => {
     const claimed = { q: city.position.q + 1, r: city.position.r };
     const otherCity = { ...city, id: 'city-other', name: 'Corinth', workedTiles: [claimed] };
     state.cities[otherCity.id] = otherCity;
-    state.map.tiles[hexKey(claimed)] = {
-      ...state.map.tiles[hexKey(claimed)],
+    owned(state, 'map').tiles[hexKey(claimed)] = {
+      ...draftOf(state.map.tiles[hexKey(claimed)]),
       coord: claimed,
       terrain: 'grassland',
       elevation: 'lowland',
@@ -1945,7 +1946,7 @@ describe('city-panel coastal unit gating', () => {
     expect(inlandText).not.toContain('Transport');
 
     // Place coast tile adjacent to city (q:2,r:2) so isCityCoastal sees it
-    state.map.tiles['2,1'] = {
+    owned(state, 'map').tiles['2,1'] = {
       coord: { q: 2, r: 1 },
       terrain: 'coast',
       elevation: 'lowland',
@@ -1981,7 +1982,7 @@ describe('city-panel locked section — S4b', () => {
     if (options.resources?.length) {
       const tileCoord = { q: 99, r: 0 };
       const tileKey = '99,0'; // unique key unlikely to conflict
-      state.map.tiles[tileKey] = {
+      owned(state, 'map').tiles[tileKey] = {
         coord: tileCoord,
         terrain: 'hills',
         elevation: 'lowland',
@@ -2370,7 +2371,7 @@ describe('locked section — MR4 Find Resources button', () => {
     if (options.resourceTile) {
       const { coord, resource, visible } = options.resourceTile;
       const key = hexKey(coord);
-      state.map.tiles[key] = {
+      owned(state, 'map').tiles[key] = {
         coord,
         terrain: 'hills',
         elevation: 'lowland',
@@ -2382,7 +2383,7 @@ describe('locked section — MR4 Find Resources button', () => {
         wonder: null,
       };
       if (visible) {
-        fixtureValue(state.civilizations[civId]).visibility.tiles[key] = 'visible';
+        owned(state.civilizations[civId], 'visibility').tiles[key] = 'visible';
       }
     }
 
@@ -2561,7 +2562,7 @@ describe('locked section — MR4 Find Resources button', () => {
       resourceTile: { coord: tileCoord, resource: 'copper', visible: false },
     });
     const civId = state.currentPlayer;
-    fixtureValue(state.civilizations[civId]).visibility.tiles[hexKey(tileCoord)] = 'fog';
+    owned(state.civilizations[civId], 'visibility').tiles[hexKey(tileCoord)] = 'fog';
 
     const capturedHighlights: HexCoord[] = [];
     const panel = createCityPanel(container, city, state, {
@@ -2677,14 +2678,14 @@ describe('city-panel Citizens tab', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const workedTile = { q: city.position.q + 1, r: city.position.r };
     const spareTile = { q: city.position.q, r: city.position.r + 1 };
-    state.map.tiles[hexKey(workedTile)] = {
-      ...state.map.tiles[hexKey(workedTile)],
+    owned(state, 'map').tiles[hexKey(workedTile)] = {
+      ...draftOf(state.map.tiles[hexKey(workedTile)]),
       coord: workedTile, terrain: 'grassland', elevation: 'lowland',
       owner: city.owner, improvement: 'none', improvementTurnsLeft: 0,
       hasRiver: false, wonder: null, resource: null,
     };
-    state.map.tiles[hexKey(spareTile)] = {
-      ...state.map.tiles[hexKey(spareTile)],
+    owned(state, 'map').tiles[hexKey(spareTile)] = {
+      ...draftOf(state.map.tiles[hexKey(spareTile)]),
       coord: spareTile, terrain: 'hills', elevation: 'lowland',
       owner: city.owner, improvement: 'none', improvementTurnsLeft: 0,
       hasRiver: false, wonder: null, resource: null,
@@ -3237,7 +3238,7 @@ describe('city-panel naval blockade (#1333)', () => {
   it('tells the blockaded city owner the consequence and never leaks it to another viewer', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const owner = city.owner;
-    state.map.tiles['3,2'] = { ...fixtureValue(state.map.tiles['2,2']), coord: { q: 3, r: 2 }, terrain: 'ocean', owner: null };
+    owned(state, 'map').tiles['3,2'] = { ...draftOf(fixtureValue(state.map.tiles['2,2'])), coord: { q: 3, r: 2 }, terrain: 'ocean', owner: null };
     ownedDiplomacy(fixtureValue(state.civilizations[owner])).atWarWith = ['rival'];
     ownedDiplomacy(fixtureValue(state.civilizations.rival)).atWarWith = [owner];
     for (const [id, position] of [['e1', { q: 3, r: 2 }], ['e2', { q: 4, r: 2 }]] as const) {

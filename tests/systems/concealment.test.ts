@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -17,7 +18,7 @@ function setup(): GameState {
 }
 
 function setTerrain(state: GameState, position: HexCoord, terrain: 'ocean' | 'plains'): void {
-  fixtureValue(state.map.tiles[hexKey(position)]).terrain = terrain;
+  fixtureValue(owned(state, 'map').tiles[hexKey(position)]).terrain = terrain;
 }
 
 function placeUnit(state: GameState, civId: string, type: UnitType, position: HexCoord): Unit {

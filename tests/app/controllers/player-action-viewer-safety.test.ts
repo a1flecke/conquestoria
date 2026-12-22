@@ -1,4 +1,3 @@
-import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, vi, afterEach } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -182,7 +181,7 @@ describe('what the player-action controller tells a seat is viewer-safe (differe
     placeUnit(state, 'warrior', AI, 'defender-1', { q: 1, r: 0 });
     state.units['defender-1']!.health = 1;
     bilateralWar(state, 'player', AI);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey({ q: 1, r: 0 })] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey({ q: 1, r: 0 })] = 'visible';
     expectViewerSafety(surface, {
       world: { state, script: [{ op: 'attack', attackerId: 'attacker-1', targetKey: hexKey({ q: 1, r: 0 }) }] },
       viewerId: 'player',

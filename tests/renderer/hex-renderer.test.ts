@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { Camera } from '@/app/view-models/camera';
@@ -67,8 +68,8 @@ class MockCanvasContext {
   }
 }
 
-function makeMap(): GameMap {
-  return {
+function makeMap(): Draft<GameMap> {
+  return draftOf({
     width: 2,
     height: 1,
     wrapsHorizontally: false,
@@ -93,7 +94,7 @@ function makeMap(): GameMap {
         improvementTurnsLeft: 0,
       },
     },
-  } as unknown as GameMap;
+  } as unknown as GameMap);
 }
 
 function makeCamera(): Camera {
@@ -135,7 +136,7 @@ describe('hex renderer privacy', () => {
       approaches: [{ q: 0, r: 0 }, { q: 2, r: 0 }] as [HexTile['coord'], HexTile['coord']],
     };
     fixtureValue(map.tiles['1,0']).freightPassage = passage;
-    const visibility: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' } };
+    const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' } };
     const paint = (viewer: string, intel: VisibilityMap) => {
       const ctx = new MockCanvasContext();
       drawHexMap(ctx as unknown as CanvasRenderingContext2D, map, makeCamera(), undefined, undefined, viewer, intel);
@@ -170,21 +171,21 @@ describe('hex renderer privacy', () => {
   });
 
   it('derives a visible Citadel marker from the Fort owner, not the viewer', () => {
-    const tile: HexTile = { ...fixtureValue(makeMap().tiles['1,0']), improvement: 'fort', owner: 'ai-1' };
+    const tile: Draft<HexTile> = { ...fixtureValue(makeMap().tiles['1,0']), improvement: 'fort', owner: 'ai-1' };
 
     expect(getFortMarkerTierForPresentation(tile, 'live', { player: ['fortification-engineering'], 'ai-1': [] })).toBe('fort');
     expect(getFortMarkerTierForPresentation(tile, 'live', { player: [], 'ai-1': ['fortification-engineering'] })).toBe('citadel');
   });
 
   it('does not update a fogged Fort marker from unearned owner research', () => {
-    const tile: HexTile = { ...fixtureValue(makeMap().tiles['1,0']), improvement: 'fort', owner: 'ai-1' };
+    const tile: Draft<HexTile> = { ...fixtureValue(makeMap().tiles['1,0']), improvement: 'fort', owner: 'ai-1' };
 
     expect(getFortMarkerTierForPresentation(tile, 'last-seen', { 'ai-1': ['fortification-engineering'] })).toBe('fort');
   });
 
   it('draws foreign ownership borders on visible tiles', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    const visibility: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'visible' } };
+    const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible', '1,0': 'visible' } };
 
     drawHexMap(ctx, makeMap(), makeCamera(), undefined, undefined, 'player', visibility);
 
@@ -193,7 +194,7 @@ describe('hex renderer privacy', () => {
 
   it('does not draw foreign ownership borders on fogged tiles', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    const visibility: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'fog' } };
+    const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible', '1,0': 'fog' } };
 
     drawHexMap(ctx, makeMap(), makeCamera(), undefined, undefined, 'player', visibility);
 
@@ -202,7 +203,7 @@ describe('hex renderer privacy', () => {
 
   it('keeps player ownership borders on fogged tiles', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    const visibility: VisibilityMap = {
+    const visibility: Draft<VisibilityMap> = {
       tiles: { '0,0': 'fog', '1,0': 'unexplored' },
       lastSeen: {
         '0,0': {
@@ -228,7 +229,7 @@ describe('hex renderer privacy', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const map = makeMap();
     fixtureValue(map.tiles['0,0']).wonder = 'great_volcano';
-    const visibility: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'visible' } };
+    const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible', '1,0': 'visible' } };
 
     drawHexMap(ctx, map, makeCamera(), undefined, undefined, 'player', visibility);
 
@@ -237,7 +238,7 @@ describe('hex renderer privacy', () => {
 
   it('does not reveal the current beast-lair marker through fog without stored lair intel', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    const visibility: VisibilityMap = {
+    const visibility: Draft<VisibilityMap> = {
       tiles: { '0,0': 'fog', '1,0': 'unexplored' },
       lastSeen: {
         '0,0': {
@@ -269,7 +270,7 @@ describe('hex renderer privacy', () => {
 
   it('draws only visible minor-civ territory hexes', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    const visibility: VisibilityMap = {
+    const visibility: Draft<VisibilityMap> = {
       tiles: {
         '0,0': 'visible',
         '1,0': 'visible',
@@ -340,8 +341,8 @@ function makeResourceMap(opts: {
   resource?: string | null;
   improvement?: string;
   improvementTurnsLeft?: number;
-} = {}): GameMap {
-  return {
+} = {}): Draft<GameMap> {
+  return draftOf({
     width: 1,
     height: 1,
     wrapsHorizontally: false,
@@ -360,11 +361,11 @@ function makeResourceMap(opts: {
         wonder: null,
       },
     },
-  } as unknown as GameMap;
+  } as unknown as GameMap);
 }
 
 describe('resource icon rendering', () => {
-  const visibleAll: VisibilityMap = { tiles: { '0,0': 'visible' } };
+  const visibleAll: Draft<VisibilityMap> = { tiles: { '0,0': 'visible' } };
 
   it('draws resource icon when viewer has the enabling tech', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
@@ -418,7 +419,7 @@ describe('resource icon rendering', () => {
   it('does not draw resource icon for unexplored tiles (presentation layer nullifies resource)', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const map = makeResourceMap({ resource: 'stone' });
-    const unexplored: VisibilityMap = { tiles: { '0,0': 'unexplored' } };
+    const unexplored: Draft<VisibilityMap> = { tiles: { '0,0': 'unexplored' } };
 
     // viewerTechs has 'gathering' — but the presentation tile has resource:null from unknownTile()
     drawHexMap(ctx, map, makeCamera(), undefined, undefined, 'player', unexplored, new Set(['gathering']));
@@ -429,7 +430,7 @@ describe('resource icon rendering', () => {
   it('draws resource icon on last-seen tile when viewer has the enabling tech', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const map = makeResourceMap({ resource: 'stone' });
-    const fog: VisibilityMap = {
+    const fog: Draft<VisibilityMap> = {
       tiles: { '0,0': 'fog' },
       lastSeen: {
         '0,0': {
@@ -481,7 +482,7 @@ describe('resource icon rendering', () => {
   it('does not draw resource icon on last-seen tile when viewer lacks the enabling tech', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const map = makeResourceMap({ resource: 'stone' });
-    const fog: VisibilityMap = {
+    const fog: Draft<VisibilityMap> = {
       tiles: { '0,0': 'fog' },
       lastSeen: {
         '0,0': {
@@ -505,7 +506,7 @@ describe('resource icon rendering', () => {
 });
 
 describe('terrain label hierarchy', () => {
-  const visibleAll: VisibilityMap = { tiles: { '0,0': 'visible' } };
+  const visibleAll: Draft<VisibilityMap> = { tiles: { '0,0': 'visible' } };
 
   it('keeps an empty control tile labeled', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
@@ -664,8 +665,8 @@ describe('drawRoads', () => {
 });
 
 describe('drawRoads rail visual', () => {
-  function makeRailMap(secondTileOwner: string | null, secondTileHasRoad: boolean): GameMap {
-    return {
+  function makeRailMap(secondTileOwner: string | null, secondTileHasRoad: boolean): Draft<GameMap> {
+    return draftOf({
       width: 2,
       height: 1,
       wrapsHorizontally: false,
@@ -674,7 +675,7 @@ describe('drawRoads rail visual', () => {
         '0,0': { coord: { q: 0, r: 0 }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none', owner: 'player', improvementTurnsLeft: 0, hasRiver: false, wonder: null, hasRoad: true },
         '1,0': { coord: { q: 1, r: 0 }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none', owner: secondTileOwner, improvementTurnsLeft: 0, hasRiver: false, wonder: null, hasRoad: secondTileHasRoad },
       },
-    } as unknown as GameMap;
+    } as unknown as GameMap);
   }
 
   it('draws rail art (drawImage) when both segment endpoints are rail', async () => {
@@ -730,8 +731,8 @@ describe('drawRoads rail visual', () => {
 });
 
 describe('devastated tile tint (MR2 catastrophe crises)', () => {
-  function makeDevastationMap(devastatedUntilTurn: number | undefined): GameMap {
-    return {
+  function makeDevastationMap(devastatedUntilTurn: number | undefined): Draft<GameMap> {
+    return draftOf({
       width: 2,
       height: 1,
       wrapsHorizontally: false,
@@ -744,12 +745,12 @@ describe('devastated tile tint (MR2 catastrophe crises)', () => {
           devastatedUntilTurn,
         },
       },
-    } as unknown as GameMap;
+    } as unknown as GameMap);
   }
 
   it('draws the devastation tint on a live, currently-devastated tile', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    const visibility: VisibilityMap = { tiles: { '0,0': 'visible' } };
+    const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible' } };
     drawHexMap(ctx, makeDevastationMap(50), makeCamera(), undefined, undefined, 'player', visibility, new Set(), new Set(), 40);
     const mockCtx = ctx as unknown as MockCanvasContext;
     expect(mockCtx.fillCalls).toContain('rgba(40,30,20,0.45)');
@@ -757,7 +758,7 @@ describe('devastated tile tint (MR2 catastrophe crises)', () => {
 
   it('does not tint a tile whose devastation has already passed', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    const visibility: VisibilityMap = { tiles: { '0,0': 'visible' } };
+    const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible' } };
     drawHexMap(ctx, makeDevastationMap(40), makeCamera(), undefined, undefined, 'player', visibility, new Set(), new Set(), 40);
     const mockCtx = ctx as unknown as MockCanvasContext;
     expect(mockCtx.fillCalls).not.toContain('rgba(40,30,20,0.45)');
@@ -765,7 +766,7 @@ describe('devastated tile tint (MR2 catastrophe crises)', () => {
 
   it('does not tint a non-devastated tile', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    const visibility: VisibilityMap = { tiles: { '0,0': 'visible' } };
+    const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible' } };
     drawHexMap(ctx, makeDevastationMap(undefined), makeCamera(), undefined, undefined, 'player', visibility, new Set(), new Set(), 40);
     const mockCtx = ctx as unknown as MockCanvasContext;
     expect(mockCtx.fillCalls).not.toContain('rgba(40,30,20,0.45)');
@@ -773,7 +774,7 @@ describe('devastated tile tint (MR2 catastrophe crises)', () => {
 
   it('never reveals a devastated tile through fog (last-seen presentation has no devastation field)', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    const visibility: VisibilityMap = {
+    const visibility: Draft<VisibilityMap> = {
       tiles: { '0,0': 'fog' },
       lastSeen: {
         '0,0': {
@@ -818,10 +819,10 @@ describe('ambient-region terrain culling (#1439 phase 6)', () => {
     wonder?: string | null;
   }
 
-  function makeTiledMap(specs: TileSpec[], options: { width?: number; wrapsHorizontally?: boolean } = {}): GameMap {
-    const tiles: Record<string, HexTile> = {};
+  function makeTiledMap(specs: TileSpec[], options: { width?: number; wrapsHorizontally?: boolean } = {}): Draft<GameMap> {
+    const tiles: Draft<Record<string, HexTile>> = {};
     for (const spec of specs) {
-      tiles[`${spec.q},0`] = {
+      tiles[`${spec.q},0`] = draftOf({
         coord: { q: spec.q, r: 0 },
         terrain: spec.terrain ?? 'grassland',
         elevation: 'lowland',
@@ -832,18 +833,18 @@ describe('ambient-region terrain culling (#1439 phase 6)', () => {
         resource: null,
         hasRiver: false,
         wonder: spec.wonder ?? null,
-      } as unknown as HexTile;
+      } as unknown as HexTile);
     }
-    return {
+    return draftOf({
       width: options.width ?? specs.length,
       height: 1,
       wrapsHorizontally: options.wrapsHorizontally ?? false,
       rivers: [],
       tiles,
-    } as unknown as GameMap;
+    } as unknown as GameMap);
   }
 
-  function visibleMap(...keys: string[]): VisibilityMap {
+  function visibleMap(...keys: string[]): Draft<VisibilityMap> {
     return { tiles: Object.fromEntries(keys.map(key => [key, 'visible'])) };
   }
 
@@ -946,7 +947,7 @@ describe('ambient-region terrain culling (#1439 phase 6)', () => {
   it('culls by geometry alone, independent of fog, last-seen or unexplored visibility', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const region: PaintBounds[] = [{ x0: 18, y0: -6, x1: 18.3, y1: 6 }];
-    const visibility: VisibilityMap = {
+    const visibility: Draft<VisibilityMap> = {
       tiles: { '0,0': 'visible', '1,0': 'fog', '2,0': 'unexplored' },
       lastSeen: {
         '1,0': {
@@ -1121,11 +1122,11 @@ describe('ambient-region road culling (#1439 phase 7)', () => {
     tiles: TileSpec[];
     width?: number;
     wrapsHorizontally?: boolean;
-  }): GameMap {
-    const tiles: Record<string, HexTile> = {};
+  }): Draft<GameMap> {
+    const tiles: Draft<Record<string, HexTile>> = {};
     for (const spec of options.tiles) {
       const r = spec.r ?? 0;
-      tiles[`${spec.q},${r}`] = {
+      tiles[`${spec.q},${r}`] = draftOf({
         coord: { q: spec.q, r },
         terrain: spec.terrain ?? 'grassland',
         elevation: 'lowland',
@@ -1137,15 +1138,15 @@ describe('ambient-region road culling (#1439 phase 7)', () => {
         hasRiver: false,
         hasRoad: spec.hasRoad ?? false,
         wonder: null,
-      } as unknown as HexTile;
+      } as unknown as HexTile);
     }
-    return {
+    return draftOf({
       width: options.width ?? options.tiles.length,
       height: 1,
       wrapsHorizontally: options.wrapsHorizontally ?? false,
       rivers: [],
       tiles,
-    } as unknown as GameMap;
+    } as unknown as GameMap);
   }
 
   const roadTiles = (...qs: number[]): TileSpec[] => qs.map(q => ({ q, hasRoad: true }));
@@ -1159,7 +1160,7 @@ describe('ambient-region road culling (#1439 phase 7)', () => {
     const actual = new LineworkContext();
     drawRoads(asCtx(expected), map, camera, new Set());
     const read = vi.fn(() => 'visible');
-    const visibility: VisibilityMap = { tiles: new Proxy({}, { get: read }) };
+    const visibility: Draft<VisibilityMap> = { tiles: new Proxy({}, { get: read }) };
     const candidates = collectVisibleMapTiles(map, camera, undefined, camera.hexSize * camera.zoom * 2);
     drawRoads(asCtx(actual), map, camera, new Set(), visibility, {}, undefined, candidates);
     expect(expected.roadStrokes()).toBeGreaterThan(0);
@@ -1288,7 +1289,7 @@ describe('ambient-region road culling (#1439 phase 7)', () => {
 
   it('culls by geometry alone, independent of fog, last-seen and unexplored visibility', () => {
     const map = makeLineworkMap({ tiles: roadTiles(0, 1) });
-    const visibility: VisibilityMap = {
+    const visibility: Draft<VisibilityMap> = {
       tiles: { '0,0': 'visible', '1,0': 'fog' },
       lastSeen: {
         '1,0': {

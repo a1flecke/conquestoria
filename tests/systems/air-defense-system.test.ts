@@ -98,7 +98,7 @@ describe('resolveAirDefenseCoverage', () => {
   it('does not cover a defender beyond the SAM Site radius or reveal it to an unseeing viewer', () => {
     const next = state();
     next.cities.alpha!.buildings = ['anti_air_battery', 'radar_station', 'sam_site'];
-    next.civilizations.attacker!.visibility.tiles = {};
+    owned(next.civilizations.attacker, 'visibility').tiles = {};
 
     expect(resolveAirDefenseCoverage(next, { ...defender, position: { q: 4, r: 0 } }, 'defender').flatDefenseModifier).toBe(0);
     expect(getKnownAirDefenseProviders(next, 'attacker').some(provider => provider.id === 'city:alpha:sam_site')).toBe(false);
@@ -113,7 +113,7 @@ describe('resolveAirDefenseCoverage', () => {
 
   it('does not expose a provider that the viewer has not observed', () => {
     const hidden = state();
-    hidden.civilizations.attacker!.visibility.tiles = {};
+    owned(hidden.civilizations.attacker, 'visibility').tiles = {};
 
     expect(resolveAirDefenseCoverage(hidden, defender, 'attacker')).toEqual({ flatDefenseModifier: 8, facts: [], providers: [] });
   });
@@ -237,7 +237,7 @@ describe('getHostileAirDefenseThreat (#543 paradrop flak)', () => {
 describe('getKnownHostileAirDefenseThreat (#543 paradrop flak preview)', () => {
   it('withholds an undiscovered hostile AA provider from the viewer-scoped preview', () => {
     const unseen = state();
-    unseen.civilizations.attacker!.visibility.tiles = {};
+    owned(unseen.civilizations.attacker, 'visibility').tiles = {};
     const droppingUnit = { id: 'para-1', owner: 'attacker', type: 'paratrooper', position: { q: 1, r: 0 } } as Unit;
 
     const known = getKnownHostileAirDefenseThreat(unseen, droppingUnit, { q: 1, r: 0 }, 'attacker');

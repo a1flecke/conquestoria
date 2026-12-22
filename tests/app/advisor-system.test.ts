@@ -45,7 +45,7 @@ describe('AdvisorSystem', () => {
         memberIds: [fixtureValue(first), fixtureValue(second)].sort(), formedTurn: 20, readiness: { kind: 'quiet' },
       },
     };
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(first)]).cityId]).position)] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(first)]).cityId]).position)] = 'fog';
     const messages: any[] = [];
     bus.on('advisor:message', message => messages.push(message));
 
@@ -710,7 +710,7 @@ describe('SESSION_SHOWN_TIPS deduplication', () => {
     // Add a completed mine on an iron tile inside the city's owned territory
     const cityId = fixtureValue(state.civilizations[civId]).cities[0];
     const tileCoord = { q: 99, r: 0 };
-    state.map.tiles['99,0'] = {
+    owned(state, 'map').tiles['99,0'] = {
       coord: tileCoord, terrain: 'hills', elevation: 'lowland',
       resource: 'iron' as never, improvement: 'mine', owner: civId,
       improvementTurnsLeft: 0, hasRiver: false, wonder: null,
@@ -1122,7 +1122,7 @@ describe('War Chief border warning names only enemies the viewer can see', () =>
     state.barbarianCamps = {};
     const city = state.cities[fixtureValue(fixtureValue(state.civilizations.player).cities[0])];
     const near = { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r };
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(near)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(near)] = 'visible';
     const foreign: Unit = {
       id: 'foreign-unit', type: 'warrior', owner: 'ai-1', position: near, health: 100,
       movementPointsLeft: 1, hasActed: false, hasMoved: false, experience: 0, isResting: false,
@@ -1209,7 +1209,7 @@ describe('city-state ally advice names only the bonus the ally really gives', ()
     const ally = owned(state.minorCivs, fixtureValue(allyId));
     ally.definitionId = definitionId;
     ally.chainStatusByCiv = { ...ally.chainStatusByCiv, player: { ...(ally.chainStatusByCiv.player as any), status: 'allied' } };
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(state.cities[ally.cityId]).position)] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(state.cities[ally.cityId]).position)] = 'fog';
     const messages: string[] = [];
     bus.on('advisor:message', message => messages.push(message.message));
     advisorSystem.check(state);

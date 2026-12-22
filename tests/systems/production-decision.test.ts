@@ -28,7 +28,7 @@ function setup(seed: string): GameState {
   state.cities[CITY] = city;
   civ.cities.push(CITY);
   for (const coord of [city.position, ...hexNeighbors(city.position)]) {
-    const tile = state.map.tiles[hexKey(coord)];
+    const tile = owned(state, 'map').tiles[hexKey(coord)];
     if (tile && (tile.terrain === 'coast' || tile.terrain === 'ocean')) tile.terrain = 'plains';
   }
   civ.units = civ.units.filter(id => state.units[id]?.type !== 'settler');

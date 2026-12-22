@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import {
   BARBARIAN_ARCHETYPES,
@@ -92,7 +93,7 @@ describe('#1089 BARBARIAN_ARCHETYPE_DEFINITIONS', () => {
 });
 
 describe('#1089 findPredatorHuntTarget', () => {
-  const map: GameMap = generateMap(20, 20, 'predator-hunt-test');
+  const map: Draft<GameMap> = generateMap(20, 20, 'predator-hunt-test');
   for (const tile of Object.values(map.tiles)) tile.terrain = 'grassland';
   const isCombatCapable = () => true;
 

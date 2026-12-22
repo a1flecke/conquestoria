@@ -591,7 +591,7 @@ describe('trade-system', () => {
     function makeNavalState(unitType: 'caravan' | 'naval_trader' = 'naval_trader'): GameState {
       const state = makeMinimalState();
       for (let r = 0; r < 5; r++) {
-        state.map.tiles[`1,${r}`] = { coord: { q: 1, r }, terrain: 'ocean', elevation: 'lowland', improvement: 'none', improvementTurnsLeft: 0, owner: null, resource: null, hasRiver: false, wonder: null };
+        owned(state, 'map').tiles[`1,${r}`] = { coord: { q: 1, r }, terrain: 'ocean', elevation: 'lowland', improvement: 'none', improvementTurnsLeft: 0, owner: null, resource: null, hasRiver: false, wonder: null };
       }
       state.units['caravan1'] = { ...fixtureValue(state.units['caravan1']), type: unitType };
       return state;
@@ -775,7 +775,7 @@ describe('trade-system', () => {
     function makeAirState(unitType: 'caravan' | 'air_freighter' = 'air_freighter'): GameState {
       const state = makeMinimalState();
       for (let r = 0; r < 5; r++) {
-        state.map.tiles[`1,${r}`] = { coord: { q: 1, r }, terrain: 'ocean', elevation: 'lowland', improvement: 'none', improvementTurnsLeft: 0, owner: null, resource: null, hasRiver: false, wonder: null };
+        owned(state, 'map').tiles[`1,${r}`] = { coord: { q: 1, r }, terrain: 'ocean', elevation: 'lowland', improvement: 'none', improvementTurnsLeft: 0, owner: null, resource: null, hasRiver: false, wonder: null };
       }
       state.units['caravan1'] = { ...fixtureValue(state.units['caravan1']), type: unitType };
       return state;

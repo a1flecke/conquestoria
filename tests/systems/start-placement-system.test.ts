@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { simTimeout } from '../helpers/sim-timeout';
@@ -20,7 +21,7 @@ const { tiles: EARTH_TILES, rivers: EARTH_RIVERS } = readGeoMapDataFromDisk('ear
 const { tiles: OLD_WORLD_TILES, rivers: OLD_WORLD_RIVERS } = readGeoMapDataFromDisk('old-world');
 const { tiles: NEW_WORLD_TILES, rivers: NEW_WORLD_RIVERS } = readGeoMapDataFromDisk('new-world');
 
-function largeEarth(): GameMap {
+function largeEarth(): Draft<GameMap> {
   return loadGeoMap(
     EARTH_TILES.large,
     EARTH_RIVERS.large,
@@ -29,7 +30,7 @@ function largeEarth(): GameMap {
   );
 }
 
-function tile(q: number, r: number): HexTile {
+function tile(q: number, r: number): Draft<HexTile> {
   return {
     coord: { q, r },
     terrain: 'grassland',
@@ -95,7 +96,7 @@ describe('civilization start placement', () => {
     // A radius-4 island of mixed land in a 20x20 sea: its centre passes the start-quality floor (design
     // 2026-11-25), but no two tiles are the required 9 apart, so the failure under test is spacing.
     const MIXED = ['grassland', 'forest', 'hills', 'plains'] as const;
-    const tiles: Record<string, HexTile> = {};
+    const tiles: Draft<Record<string, HexTile>> = {};
     for (let q = 0; q < 20; q++) {
       for (let r = 0; r < 20; r++) {
         const value = tile(q, r);
@@ -107,7 +108,7 @@ describe('civilization start placement', () => {
         tiles[`${q},${r}`] = value;
       }
     }
-    const map: GameMap = {
+    const map: Draft<GameMap> = {
       width: 20,
       height: 20,
       wrapsHorizontally: false,

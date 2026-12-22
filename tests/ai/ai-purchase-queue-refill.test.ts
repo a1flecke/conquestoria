@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, expect, it, vi } from 'vitest';
 import { processAITurn } from '@/ai/basic-ai';
 import { refillAIQueuesEmptiedByPurchase } from '@/ai/ai-production';
@@ -33,7 +34,7 @@ function setupAICity(seed: string): GameState {
   state.cities[city.id] = city;
   civ.cities = [city.id];
   for (const coord of [city.position, ...hexNeighbors(city.position)]) {
-    const tile = state.map.tiles[hexKey(coord)];
+    const tile = owned(state, 'map').tiles[hexKey(coord)];
     if (tile && (tile.terrain === 'coast' || tile.terrain === 'ocean')) tile.terrain = 'plains';
   }
   civ.units = civ.units.filter(id => state.units[id]?.type !== 'settler');

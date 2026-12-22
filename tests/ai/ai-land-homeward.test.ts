@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { rankUnitTacticalActions } from '@/ai/ai-tactics';
 import { createNewGame } from '@/core/game-state';
@@ -17,8 +17,8 @@ function acrossTheBay(): GameState {
     civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Homeward', seed: 'ai-land-homeward', opponentChallenge: 'standard',
   });
   Object.assign(state, { units: {}, cities: {}, barbarianCamps: {}, minorCivs: {} });
-  state.map.wrapsHorizontally = false;
-  state.map.rivers = [];
+  owned(state, 'map').wrapsHorizontally = false;
+  owned(state, 'map').rivers = [];
   for (const tile of Object.values(state.map.tiles)) {
     const bay = tile.coord.q >= 3 && tile.coord.r >= 4 && tile.coord.r <= 5;
     Object.assign(tile, { terrain: bay ? 'coast' : 'grassland', elevation: 'lowland', owner: null, improvement: 'none', resource: null, hasRiver: false });
@@ -29,7 +29,7 @@ function acrossTheBay(): GameState {
   }
   ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [HUMAN];
   ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [AI];
-  fixtureValue(state.civilizations[AI]).visibility.tiles = Object.fromEntries(
+  owned(state.civilizations[AI], 'visibility').tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
   const home = foundCity(AI, { q: 4, r: 8 }, state.map, state.idCounters);
   home.id = 'home';
@@ -72,7 +72,7 @@ describe('a wounded land unit walks home (#2210)', () => {
   it('stays put to recover once it stands on its own land', () => {
     const state = acrossTheBay();
     wounded(state, { q: 4, r: 7 });
-    fixtureValue(state.map.tiles['4,7']).owner = AI;
+    fixtureValue(owned(state, 'map').tiles['4,7']).owner = AI;
     const best = fixtureValue(rankUnitTacticalActions({ state, actorId: AI, plan, assignedUnitIds: ['hurt'] }, 'hurt')[0]);
     expect(['rest', 'hold']).toContain(best.action.kind);
   });

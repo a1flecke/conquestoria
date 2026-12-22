@@ -130,8 +130,8 @@ describe('graduateMinorCiv (#497)', () => {
     function withExploration(state: GameState, minorCivId: string, civId: string, kind: 'visible' | 'fog' | 'unexplored') {
       const position = state.cities[state.minorCivs[minorCivId]!.cityId]!.position;
       const key = `${position.q},${position.r}`;
-      if (kind === 'unexplored') delete state.civilizations[civId]!.visibility.tiles[key];
-      else state.civilizations[civId]!.visibility.tiles[key] = kind;
+      if (kind === 'unexplored') delete owned(state.civilizations[civId], 'visibility').tiles[key];
+      else owned(state.civilizations[civId], 'visibility').tiles[key] = kind;
     }
 
     it('keeps contact, both ways, with exactly the majors that had discovered the city-state', () => {

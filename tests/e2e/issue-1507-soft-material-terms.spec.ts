@@ -29,7 +29,7 @@ function buildFixture() {
 
   // #1516 MR19: a real coal outpost replaces the retired purchased-access shortcut.
   const coalKey = `${city.position.q},${city.position.r}`;
-  state.map.tiles[coalKey] = { ...state.map.tiles[coalKey], resource: 'coal' } as never;
+  owned(state, 'map').tiles[coalKey] = { ...state.map.tiles[coalKey], resource: 'coal' } as never;
   state.materialReservesByCiv = {
     [state.currentPlayer]: {
       balances: { 'resource:coal': { native: 5, imported: 0 } },

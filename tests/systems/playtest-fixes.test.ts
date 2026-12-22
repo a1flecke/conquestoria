@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { healUnit, restUnit, canHeal, HEAL_PASSIVE, HEAL_RESTING, HEAL_IN_CITY, HEAL_IN_TERRITORY } from '@/systems/unit-healing';
@@ -15,13 +16,13 @@ import { owned } from '../helpers/owned-state';
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
 // --- Combat balance helpers ---
-const makePlainsTile = (q: number, r: number): HexTile => ({
+const makePlainsTile = (q: number, r: number): Draft<HexTile> => ({
   coord: { q, r }, terrain: 'plains', elevation: 'flat' as any,
   resource: null, improvement: 'none', improvementTurnsLeft: 0,
   owner: null, hasRiver: false, wonder: null,
 });
 
-const makeMap = (): GameMap => ({
+const makeMap = (): Draft<GameMap> => ({
   width: 10, height: 10, wrapsHorizontally: false, rivers: [],
   tiles: { '1,0': makePlainsTile(1, 0) },
 });
@@ -264,9 +265,9 @@ describe('slice 2 council guidance', () => {
     for (const coord of fixtureValue(state.cities[city.id]).ownedTiles) {
       const key = `${coord.q},${coord.r}`;
       if (state.map.tiles[key]) {
-        state.map.tiles[key].terrain = 'desert';
-        state.map.tiles[key].improvement = 'none';
-        state.map.tiles[key].improvementTurnsLeft = 0;
+        owned(state, 'map').tiles[key]!.terrain = 'desert';
+        owned(state, 'map').tiles[key]!.improvement = 'none';
+        owned(state, 'map').tiles[key]!.improvementTurnsLeft = 0;
       }
     }
 
@@ -298,8 +299,8 @@ describe('slice 4 council wonder guidance', () => {
       for (const coord of city.ownedTiles) {
         const key = `${coord.q},${coord.r}`;
         if (state.map.tiles[key]) {
-          state.map.tiles[key].resource = 'stone';
-          state.map.tiles[key].improvement = 'quarry';
+          owned(state, 'map').tiles[key]!.resource = 'stone';
+          owned(state, 'map').tiles[key]!.improvement = 'quarry';
         }
       }
     }

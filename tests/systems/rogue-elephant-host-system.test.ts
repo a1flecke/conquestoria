@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import {
@@ -55,7 +56,7 @@ describe('Rogue Elephant Host definitions', () => {
     const neighbours = mapNeighbors(state.map, city.position).filter(position => state.map.tiles[hexKey(position)]);
     for (const position of neighbours) {
       const key = hexKey(position);
-      state.map.tiles[key] = { ...fixtureValue(state.map.tiles[key]), terrain: 'plains' };
+      owned(state, 'map').tiles[key] = { ...draftOf(fixtureValue(state.map.tiles[key])), terrain: 'plains' };
     }
     state.units = {};
     for (const civ of Object.values(state.civilizations)) civ.units = [];
@@ -79,13 +80,13 @@ describe('Rogue Elephant Host definitions', () => {
     owned(state.civilizations[targetCivId], 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
     const city = foundCity(targetCivId, { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities = { [city.id]: city };
-    state.map.wrapsHorizontally = true;
+    owned(state, 'map').wrapsHorizontally = true;
     const wrappedQ = state.map.width - 1;
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'ocean';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'ocean';
     const wrapped = mapNeighbors(state.map, city.position).filter(position => position.q === wrappedQ).slice(0, 2);
     expect(wrapped).toHaveLength(2);
     for (const position of wrapped) {
-      state.map.tiles[hexKey(position)] = { ...state.map.tiles[hexKey(position)]!, terrain: 'plains' };
+      owned(state, 'map').tiles[hexKey(position)] = { ...draftOf(state.map.tiles[hexKey(position)]!), terrain: 'plains' };
     }
     state.units = {};
     for (const civ of Object.values(state.civilizations)) civ.units = [];
@@ -111,7 +112,7 @@ describe('Rogue Elephant Host definitions', () => {
     state.cities = { [city.id]: city };
     for (const position of mapNeighbors(state.map, city.position)) {
       const key = hexKey(position);
-      if (state.map.tiles[key]) state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'plains' };
+      if (state.map.tiles[key]) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]), terrain: 'plains' };
     }
     state.units = Object.fromEntries(Object.entries(state.units).filter(([, unit]) =>
       !mapNeighbors(state.map, city.position).some(position => hexKey(position) === hexKey(unit.position)),
@@ -146,7 +147,7 @@ describe('Rogue Elephant Host definitions', () => {
     state.cities[city.id] = city;
     for (const position of mapNeighbors(state.map, city.position)) {
       const key = hexKey(position);
-      if (state.map.tiles[key]) state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'plains' };
+      if (state.map.tiles[key]) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]), terrain: 'plains' };
     }
     state.units = Object.fromEntries(Object.entries(state.units).filter(([, unit]) =>
       !mapNeighbors(state.map, city.position).some(position => hexKey(position) === hexKey(unit.position)),
@@ -166,7 +167,7 @@ describe('Rogue Elephant Host definitions', () => {
     const approaches = mapNeighbors(state.map, city.position)
       .filter(position => state.map.tiles[hexKey(position)])
       .sort((left, right) => hexKey(left).localeCompare(hexKey(right)));
-    for (const position of approaches) state.map.tiles[hexKey(position)] = { ...state.map.tiles[hexKey(position)]!, terrain: 'plains' };
+    for (const position of approaches) owned(state, 'map').tiles[hexKey(position)] = { ...draftOf(state.map.tiles[hexKey(position)]!), terrain: 'plains' };
     const guarded = approaches[0]!;
     const weak = approaches[1]!;
     const guard = createUnit('warrior', targetCivId, guarded, state.idCounters);
@@ -186,7 +187,7 @@ describe('Rogue Elephant Host definitions', () => {
     state.cities = { [city.id]: city };
     for (const position of mapNeighbors(state.map, city.position)) {
       const key = hexKey(position);
-      if (state.map.tiles[key]) state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'plains' };
+      if (state.map.tiles[key]) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]), terrain: 'plains' };
     }
     state.units = Object.fromEntries(Object.entries(state.units).filter(([, unit]) =>
       !mapNeighbors(state.map, city.position).some(position => hexKey(position) === hexKey(unit.position)),
@@ -221,7 +222,7 @@ describe('Rogue Elephant Host definitions', () => {
     state.cities = { [city.id]: city };
     for (const position of mapNeighbors(state.map, city.position)) {
       const key = hexKey(position);
-      if (state.map.tiles[key]) state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'plains' };
+      if (state.map.tiles[key]) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]), terrain: 'plains' };
     }
     state.units = Object.fromEntries(Object.entries(state.units).filter(([, unit]) =>
       !mapNeighbors(state.map, city.position).some(position => hexKey(position) === hexKey(unit.position)),
@@ -245,8 +246,8 @@ describe('Rogue Elephant Host definitions', () => {
     const artillery = createUnit('rocket_artillery', aiCivId, artilleryPos, active.idCounters);
     active.units[artillery.id] = artillery;
     active.civilizations[aiCivId]!.units.push(artillery.id);
-    active.civilizations[aiCivId]!.visibility.tiles[hexKey(elephant.position)] = 'visible';
-    active.civilizations[aiCivId]!.visibility.tiles[hexKey(handler.position)] = 'visible';
+    owned(active.civilizations[aiCivId], 'visibility').tiles[hexKey(elephant.position)] = 'visible';
+    owned(active.civilizations[aiCivId], 'visibility').tiles[hexKey(handler.position)] = 'visible';
     // Ensure handler is adjacent to elephant so bounded splash can hit it.
     const adjToElephant = mapNeighbors(active.map, elephant.position).find(pos =>
       active.map.tiles[hexKey(pos)]
@@ -254,7 +255,7 @@ describe('Rogue Elephant Host definitions', () => {
       && !Object.values(active.units).some(u => u.id !== handler.id && hexKey(u.position) === hexKey(pos)),
     )!;
     active.units[handler.id] = { ...handler, position: adjToElephant };
-    active.civilizations[aiCivId]!.visibility.tiles[hexKey(adjToElephant)] = 'visible';
+    owned(active.civilizations[aiCivId], 'visibility').tiles[hexKey(adjToElephant)] = 'visible';
 
     const bus = new EventBus();
     const resolvedEvents: CombatResult[] = [];

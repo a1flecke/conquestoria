@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -251,7 +252,7 @@ describe('#1125 engineering passage feasibility', () => {
     if (longer) rows[1] = 'HoooXoooS';
     const width = rows[1]!.length;
     const supplier = { q: width - 1, r: 1 };
-    const tiles: GameState['map']['tiles'] = {};
+    const tiles: Draft<GameState['map']['tiles']> = {};
     rows.forEach((row, r) => [...row.padEnd(width, '.')].forEach((tile, q) => {
       const coord = { q, r };
       tiles[hexKey(coord)] = {
@@ -296,7 +297,7 @@ describe('#1125 engineering passage feasibility', () => {
     const state = { ...createNewGame('rome', 'freight-receipts', 'small'), ...fixture };
     for (const [cityId, regionKey] of [[BUYER_CITY, 'west-coast'], [SELLER_CITY, 'east-coast']] as const) {
       const site = state.cities[cityId]!;
-      state.map.tiles[hexKey(site.position)]!.regionKey = regionKey;
+      owned(state, 'map').tiles[hexKey(site.position)]!.regionKey = regionKey;
       state.cities[cityId] = {
         ...foundCity(site.owner, site.position, state.map, state.idCounters),
         ...site,
@@ -354,7 +355,7 @@ describe('#1125 engineering passage feasibility', () => {
   ): GameState {
     const state = passageWorld(open);
     const shift = ({ q, r }: { q: number; r: number }) => ({ q, r: r + 4 });
-    const tiles = Object.fromEntries(Object.values(state.map.tiles).map(tile => {
+    const tiles = draftOf(Object.fromEntries(Object.values(owned(state, 'map').tiles).map(tile => {
       const coord = shift(tile.coord);
       const channel = tile.freightPassage;
       if (!channel) return [hexKey(coord), { ...tile, coord }];
@@ -363,18 +364,18 @@ describe('#1125 engineering passage feasibility', () => {
         coord,
         freightPassage: { ...channel, approaches: [shift(channel.approaches[0]), shift(channel.approaches[1])] },
       }];
-    })) as GameState['map']['tiles'];
+    })) as GameState['map']['tiles']);
     for (let r = 0; r < 4; r++) {
       for (let q = 0; q < state.map.width; q++) {
         const coord = { q, r };
         const isPort = r === 2 && q === 0;
-        tiles[hexKey(coord)] = {
+        tiles[hexKey(coord)] = draftOf({
           ...state.map.tiles['0,0']!,
           coord,
           terrain: q === 1 ? 'coast' : 'grassland',
           owner: null,
           ...(isPort ? { regionKey: northernRegion } : {}),
-        };
+        });
       }
     }
     tiles['1,4']!.terrain = 'coast';
@@ -430,7 +431,7 @@ describe('#1125 engineering passage feasibility', () => {
     const live = startReceiptVoyage({ orders: [{ goodId: westernGood, targetQuantity, maxUnitPrice: 100 }] }, state);
     // A saved authored map must tag all land. Otherwise the legacy load repair retags the
     // entire map and future voyages stop matching the scenario's named economic regions.
-    for (const tile of Object.values(live.map.tiles)) {
+    for (const tile of Object.values(owned(live, 'map').tiles)) {
       if (tile.terrain !== 'coast' && tile.terrain !== 'ocean') tile.regionKey ??= 'interior';
     }
     const result = establishTradeRoute({ ...live, currentPlayer: northernOperator }, {
@@ -636,14 +637,14 @@ describe('#1125 engineering passage feasibility', () => {
     owned(buyer, 'techState').completed.push('harbor-tech', 'banking', 'foraging');
     scenario.cities[BUYER_CITY]!.buildings = ['factory'];
     scenario.cities[northernHomeId]!.buildings = ['bank'];
-    const site = scenario.map.tiles[hexKey(authoredPassage.site)]!;
+    const site = owned(scenario, 'map').tiles[hexKey(authoredPassage.site)]!;
     site.freightPassage = { ...site.freightPassage!, ownerId: BUYER };
 
     const waypoint = { q: 0, r: 7 };
     const outpost = { q: 0, r: 9 };
     const outpostKey = hexKey(outpost);
     const resource = 'ivory';
-    scenario.map.tiles[outpostKey] = { ...scenario.map.tiles[outpostKey]!, terrain: 'forest', resource };
+    owned(scenario, 'map').tiles[outpostKey] = { ...draftOf(scenario.map.tiles[outpostKey]!), terrain: 'forest', resource };
     const bus = new EventBus();
     const moveOptions = { actor: 'player', civId: BUYER } as const;
     const expeditionOrder = enqueueCityProduction(scenario, BUYER_CITY, 'expedition');
@@ -992,7 +993,7 @@ describe('#1125 engineering passage feasibility', () => {
     expect(ready.units[replacementId]!.routeDirection).toBe('outbound');
     expect(evaluate(ready)).toMatchObject({ usefulReach: true, currentFunction: true });
 
-    const passageTile = ready.map.tiles[hexKey(authoredPassage.site)]!;
+    const passageTile = owned(ready, 'map').tiles[hexKey(authoredPassage.site)]!;
     passageTile.freightPassage = { ...passageTile.freightPassage!, allowedOperatorIds: [] };
     expect(evaluate(ready)).toMatchObject({ usefulReach: true, currentFunction: false });
   });
@@ -1226,7 +1227,7 @@ describe('#1125 engineering passage feasibility', () => {
     expect(executeUnitMove(state, traderId, passage, options)).toMatchObject({ ok: true, to: passage });
 
     state.units[traderId] = { ...trader, owner: SELLER, position: approach };
-    state.civilizations[SELLER]!.visibility.tiles[hexKey(passage)] = 'unexplored';
+    owned(state.civilizations[SELLER], 'visibility').tiles[hexKey(passage)] = 'unexplored';
     expect(getMovementRangeDetails(state, traderId).reachable).not.toContainEqual(passage);
     expect(executeUnitMove(state, traderId, passage, options)).toMatchObject({ ok: false });
   });
@@ -1245,7 +1246,7 @@ describe('#1125 engineering passage feasibility', () => {
   it('requires enough movement to sail around to a designated approach', () => {
     const state = passageWorld(true);
     const wrongSide = { q: 4, r: 2 };
-    state.map.tiles[hexKey(wrongSide)]!.terrain = 'coast';
+    owned(state, 'map').tiles[hexKey(wrongSide)]!.terrain = 'coast';
     state.units[traderId] = { ...state.units[traderId]!, position: wrongSide, movementPointsLeft: 1 };
     expect(buildSelectedUnitHighlights(state, traderId).movementRange).not.toContainEqual(passage);
     const options = { actor: 'player', civId: BUYER } as const;

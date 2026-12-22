@@ -70,12 +70,12 @@ function makeState(options: Options): GameState {
   state.units = {};
   state.cities = {};
   state.barbarianCamps = {};
-  state.map.wrapsHorizontally = false;
+  owned(state, 'map').wrapsHorizontally = false;
   const land = new Set(['0,0', '5,0', '0,4']);
   if (options.landing) land.add('4,1');
   if (options.strandedLanding) land.add('2,1');
   if (options.inland) INLAND_ISLAND.forEach(key => land.add(key));
-  for (const [key, tile] of Object.entries(state.map.tiles)) {
+  for (const [key, tile] of Object.entries(owned(state, 'map').tiles)) {
     tile.terrain = land.has(key) ? 'grassland' : 'coast';
     tile.elevation = 'lowland';
     tile.owner = null;
@@ -84,7 +84,7 @@ function makeState(options: Options): GameState {
     tile.improvementTurnsLeft = 0;
   }
   for (const civ of Object.values(state.civilizations)) { civ.units = []; civ.cities = []; }
-  fixtureValue(state.civilizations[AI]).visibility.tiles = Object.fromEntries(
+  owned(state.civilizations[AI], 'visibility').tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
   return state;
 }
@@ -101,7 +101,7 @@ function addCity(state: GameState, id: string, owner: string, position: HexCoord
   city.id = id;
   state.cities[id] = city;
   state.civilizations[owner]?.cities.push(id);
-  fixtureValue(state.map.tiles[hexKey(position)]).owner = owner;
+  fixtureValue(owned(state, 'map').tiles[hexKey(position)]).owner = owner;
   return city;
 }
 
@@ -380,7 +380,7 @@ describe('#1434 amphibious city capture', () => {
     const adjacent = nextTurn(moveTransport(boarded.state, 'ship', { q: 4, r: 0 }));
     const context = { state: adjacent, actorId: AI, plan, assignedUnitIds: ['captor', 'ship'], allowOffensiveActions: true };
     expect(rankUnitTacticalActions(context, 'captor').map(ranked => ranked.action.kind)).toContain('capture-city');
-    fixtureValue(adjacent.civilizations[AI]).visibility.tiles['5,0'] = 'fog';
+    owned(adjacent.civilizations[AI], 'visibility').tiles['5,0'] = 'fog';
     expect(rankUnitTacticalActions(context, 'captor').map(ranked => ranked.action.kind)).not.toContain('capture-city');
   });
 
@@ -412,10 +412,10 @@ describe('an operation across water is staffed through the real planning path (#
     const state = makeState({});
     const home = ['0,0', '0,1'];
     const isle = ['4,0', '5,0'];
-    for (const key of [...home, ...isle]) state.map.tiles[key]!.terrain = 'grassland';
-    for (const key of home) state.map.tiles[key]!.regionKey = 'home';
-    for (const key of isle) state.map.tiles[key]!.regionKey = 'isle';
-    state.map.tiles['5,0']!.resource = 'cattle';
+    for (const key of [...home, ...isle]) owned(state, 'map').tiles[key]!.terrain = 'grassland';
+    for (const key of home) owned(state, 'map').tiles[key]!.regionKey = 'home';
+    for (const key of isle) owned(state, 'map').tiles[key]!.regionKey = 'isle';
+    owned(state, 'map').tiles['5,0']!.resource = 'cattle';
     // #1866: an expedition is sent only to a resource it could claim, which takes the resource's tech.
     owned(fixtureValue(state.civilizations[AI]), 'techState').completed.push('domestication');
     const city = foundCity(AI, { q: 0, r: 0 }, state.map, state.idCounters);
@@ -460,17 +460,17 @@ describe('#1866 major-war crossing readiness', () => {
     ownedDiplomacy(civ).relationships[HUMAN] = -50;
     const home = addCity(state, 'ai-home', AI, { q: 0, r: 0 });
     const rival = addCity(state, CITY, HUMAN, { q: 5, r: 0 });
-    state.map.tiles['0,0']!.regionKey = 'home';
-    state.map.tiles['5,0']!.regionKey = 'rival';
-    for (const [key, tile] of Object.entries(state.map.tiles)) {
+    owned(state, 'map').tiles['0,0']!.regionKey = 'home';
+    owned(state, 'map').tiles['5,0']!.regionKey = 'rival';
+    for (const [key, tile] of Object.entries(owned(state, 'map').tiles)) {
       tile.regionKey = key === '0,0' ? 'home' : key === '5,0' ? 'rival' : undefined;
       if (['2,0', '3,0'].includes(key)) tile.terrain = 'ocean';
       else if (!['1,0', '4,0'].includes(key)) tile.terrain = 'grassland';
     }
-    civ.visibility.tiles = Object.fromEntries(
+    owned(civ, 'visibility').tiles = Object.fromEntries(
       ['0,0', '1,0', '2,0', '3,0', '4,0', '5,0'].map(key => [key, 'visible' as const]),
     );
-    civ.visibility.lastSeen = {};
+    owned(civ, 'visibility').lastSeen = {};
     addUnit(state, 'tank-1', 'tank', AI, home.position);
     addUnit(state, 'tank-2', 'tank', AI, home.position);
     const ship = hull ? addUnit(state, 'ship', hull, AI, { q: 1, r: 0 }) : undefined;
@@ -480,8 +480,8 @@ describe('#1866 major-war crossing readiness', () => {
   function unchartedCrossing(hull?: UnitType) {
     const fixture = peacefulCrossing();
     const { state, civ } = fixture;
-    civ.visibility.tiles = { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' };
-    civ.visibility.lastSeen = {};
+    owned(civ, 'visibility').tiles = { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' };
+    owned(civ, 'visibility').lastSeen = {};
     const ship = hull ? addUnit(state, 'recon-hull', hull, AI, { q: 1, r: 0 }) : undefined;
     if (ship) civ.visibility = updateVisibility(civ.visibility, [ship], state.map).visibility;
     return { ...fixture, ship };
@@ -532,8 +532,8 @@ describe('#1866 major-war crossing readiness', () => {
       entry.sourcePlanIds.includes('naval-reconnaissance'));
     // A reported hostile more than three travel turns inland should not cancel port scouting.
     const distant = { q: 0, r: 10 };
-    state.map.tiles[hexKey(distant)]!.terrain = 'grassland';
-    civ.visibility.tiles[hexKey(distant)] = 'visible';
+    owned(state, 'map').tiles[hexKey(distant)]!.terrain = 'grassland';
+    owned(civ, 'visibility').tiles[hexKey(distant)] = 'visible';
     addUnit(state, 'distant-raider', 'warrior', 'barbarian', distant);
     expect(buildMajorCivPerception(state, AI).units).toContainEqual(
       expect.objectContaining({ id: 'distant-raider', position: distant }),
@@ -591,14 +591,14 @@ describe('#1866 major-war crossing readiness', () => {
 
   it('uses the longer sea crossing when the nearer landfall cannot reach the target', () => {
     const { state, civ, rival, ship } = peacefulCrossing('galleon');
-    const nearLandfall = state.map.tiles['2,0']!;
+    const nearLandfall = owned(state, 'map').tiles['2,0']!;
     nearLandfall.terrain = 'grassland';
     nearLandfall.regionKey = 'rival';
-    state.map.tiles['3,0']!.terrain = 'grassland';
-    delete civ.visibility.tiles['3,0'];
+    owned(state, 'map').tiles['3,0']!.terrain = 'grassland';
+    delete owned(civ, 'visibility').tiles['3,0'];
     for (const key of ['1,1', '2,1', '3,1', '4,1']) {
-      state.map.tiles[key]!.terrain = 'coast';
-      civ.visibility.tiles[key] = 'visible';
+      owned(state, 'map').tiles[key]!.terrain = 'coast';
+      owned(civ, 'visibility').tiles[key] = 'visible';
     }
     const knownMap = buildKnownPathMap(state, AI);
     expect(findPath(nearLandfall.coord, rival.position, knownMap, 'land')).toBeNull();
@@ -615,7 +615,7 @@ describe('#1866 major-war crossing readiness', () => {
     const { state, rival } = peacefulCrossing('galleon');
     const observed = refreshLastSeenPresentationsForCiv(state, AI);
     const civ = observed.civilizations[AI]!;
-    for (const q of [2, 3, 4, 5]) civ.visibility.tiles[q + ',0'] = 'fog';
+    for (const q of [2, 3, 4, 5]) owned(civ, 'visibility').tiles[q + ',0'] = 'fog';
     const draft = prepareMajorCivStrategicPlan(observed, AI);
     expect(draft.perception.knownCities.find(city => city.id === rival.id))
       .toMatchObject({ position: rival.position, confidence: 'remembered' });
@@ -633,8 +633,8 @@ describe('#1875 an unstaffed crisis response does not take over an invasion', ()
 
   function invasionAtSea(spareTanks: number, threat: 'host' | 'camp' = 'host'): GameState {
     let state = makeState({ landing: true });
-    state.map.tiles['0,1']!.terrain = 'grassland';
-    for (const [key, tile] of Object.entries(state.map.tiles)) {
+    owned(state, 'map').tiles['0,1']!.terrain = 'grassland';
+    for (const [key, tile] of Object.entries(owned(state, 'map').tiles)) {
       tile.regionKey = ['0,0', '0,1'].includes(key) ? 'home'
         : ['5,0', '4,1'].includes(key) ? 'rival'
           : undefined;
@@ -723,7 +723,7 @@ describe('#1875 an unstaffed crisis response does not take over an invasion', ()
 
   it('does not hold a camp clearing as its plan when the only clearer is recovering', () => {
     const state = makeState({});
-    state.map.tiles['0,1']!.terrain = 'grassland';
+    owned(state, 'map').tiles['0,1']!.terrain = 'grassland';
     addCity(state, 'ai-home', AI, { q: 0, r: 0 });
     addCity(state, 'human-home', HUMAN, { q: 5, r: 0 });
     addUnit(state, 'home-warrior', 'warrior', AI, { q: 0, r: 0 });

@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -670,7 +671,7 @@ describe('the round credits the civ-wide gold the economy projection promises', 
   it('credits postal-service road-tile gold into the round income', () => {
     const state = makeState();
     let roaded = 0;
-    for (const tile of Object.values(state.map.tiles)) {
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
       if (roaded >= 3) break;
       tile.hasRoad = true;
       tile.owner = 'player';
@@ -694,8 +695,8 @@ describe('the round credits the civ-wide gold the economy projection promises', 
     second.id = 'second';
     state.cities.second = second;
     fixtureValue(state.civilizations.player).cities.push('second');
-    state.map.tiles['3,2']!.hasRoad = true;
-    state.map.tiles['4,2']!.hasRoad = true;
+    owned(state, 'map').tiles['3,2']!.hasRoad = true;
+    owned(state, 'map').tiles['4,2']!.hasRoad = true;
     const turn = makeTurn(state, ['courier-network']);
 
     // Prerequisite: the projection displays the promised income (+1 per connected city).
@@ -771,7 +772,7 @@ describe('major-civ naval blockade economy reuse (#1333)', () => {
     city(state).buildings = ['marketplace'];
     for (const coord of [{ q: 3, r: 2 }, { q: 4, r: 2 }]) {
       const key = hexKey(coord);
-      if (state.map.tiles[key]) state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'ocean' };
+      if (state.map.tiles[key]) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]), terrain: 'ocean' };
     }
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];

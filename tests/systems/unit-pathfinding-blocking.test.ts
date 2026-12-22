@@ -13,13 +13,14 @@
  * passed in as plain data (`blockedHexKeys: ReadonlySet<string>`) by the one caller allowed to
  * know about both: `unit-movement-validation.ts`.
  */
+import type { Draft } from '@/core/types/immutability';
 import { describe, it, expect } from 'vitest';
 import type { GameMap, HexTile } from '@/core/types';
 import { findPath } from '@/systems/unit-pathfinding';
 import { hexKey } from '@/systems/hex-utils';
 
-function buildMap(specs: Record<string, HexTile['terrain']>): GameMap {
-  const tiles: GameMap['tiles'] = {};
+function buildMap(specs: Record<string, HexTile['terrain']>): Draft<GameMap> {
+  const tiles: Draft<GameMap['tiles']> = {};
   let maxQ = 0;
   let maxR = 0;
   for (const [key, terrain] of Object.entries(specs)) {
@@ -38,7 +39,7 @@ function buildMap(specs: Record<string, HexTile['terrain']>): GameMap {
  * A 4x3 grassland strip. The direct route from (0,1) to (3,1) runs straight through (1,1) and
  * (2,1); a detour exists via row 0 or row 2 at one extra step of cost.
  */
-function stripMap(): GameMap {
+function stripMap(): Draft<GameMap> {
   const spec: Record<string, HexTile['terrain']> = {};
   for (let q = 0; q <= 3; q++) {
     for (let r = 0; r <= 2; r++) {

@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, MinorCivPolicy, MinorCivPosture } from '@/core/types';
@@ -199,7 +200,7 @@ export function fixtureCoastal(seed: string): MinorCivFixture {
     throw new Error('coastal fixture requires at least one in-bounds neighbor tile');
   }
   const key = hexKey(neighbor);
-  fixture.state.map.tiles[key] = { ...fixtureValue(fixture.state.map.tiles[key]), terrain: 'coast' };
+  owned(fixture.state, 'map').tiles[key] = { ...draftOf(fixtureValue(fixture.state.map.tiles[key])), terrain: 'coast' };
   return fixture;
 }
 

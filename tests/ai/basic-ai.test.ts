@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { vi } from 'vitest';
 import * as tradeExecutor from '@/systems/quest-aware-trade-system';
@@ -68,9 +69,9 @@ describe('#1784 city-state conquest through the AI turn', () => {
     const civ = fixtureValue(state.civilizations[aiId]);
     civ.civType = 'zulu';
     owned(civ, 'techState').completed = [1, 2].flatMap(era => getEraAdvancementTechs(era).map(tech => tech.id));
-    civ.visibility.tiles = {};
-    civ.visibility.lastSeen = {};
-    const localTiles = Object.values(state.map.tiles)
+    owned(civ, 'visibility').tiles = {};
+    owned(civ, 'visibility').lastSeen = {};
+    const localTiles = Object.values(owned(state, 'map').tiles)
       .filter(tile => mapDistance(state.map, tile.coord, fixtureValue(target).position) <= 6);
     const ownSite = localTiles.find(tile => mapDistance(state.map, tile.coord, fixtureValue(target).position) === 4
       && !Object.values(state.cities).some(city => hexKey(city.position) === hexKey(tile.coord)))!;
@@ -80,12 +81,12 @@ describe('#1784 city-state conquest through the AI turn', () => {
       tile.terrain = 'grassland';
       tile.owner = null;
       tile.resource = null;
-      civ.visibility.tiles[hexKey(tile.coord)] = 'visible';
+      owned(civ, 'visibility').tiles[hexKey(tile.coord)] = 'visible';
     }
-    fixtureValue(state.map.tiles[hexKey(fixtureValue(target).position)]).owner = minor.id;
+    fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(target).position)]).owner = minor.id;
     if (unreachable) {
       for (const coord of mapNeighbors(state.map, fixtureValue(target).position)) {
-        fixtureValue(state.map.tiles[hexKey(coord)]).terrain = 'ocean';
+        fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).terrain = 'ocean';
       }
     }
     const city = foundCity(aiId, ownSite.coord, state.map, state.idCounters);
@@ -146,7 +147,7 @@ describe('#1784 city-state conquest through the AI turn', () => {
 
     // Close the land approach and return the force to the far side of it.
     const approach = mapNeighbors(atWar.map, fixtureValue(target).position);
-    for (const coord of approach) fixtureValue(atWar.map.tiles[hexKey(coord)]).terrain = 'ocean';
+    for (const coord of approach) fixtureValue(owned(atWar, 'map').tiles[hexKey(coord)]).terrain = 'ocean';
     for (const unitId of fixtureValue(atWar.civilizations[aiId]).units) {
       fixtureValue(atWar.units[unitId]).position = { ...fixtureValue(state.units[unitId]).position };
     }
@@ -155,7 +156,7 @@ describe('#1784 city-state conquest through the AI turn', () => {
     expect(fixtureValue(peace.civilizations[aiId]).diplomacy.atWarWith).not.toContain(minorId);
     expect(fixtureValue(peace.minorCivs[minorId]).diplomacy.atWarWith).not.toContain(aiId);
 
-    for (const coord of approach) fixtureValue(peace.map.tiles[hexKey(coord)]).terrain = 'grassland';
+    for (const coord of approach) fixtureValue(owned(peace, 'map').tiles[hexKey(coord)]).terrain = 'grassland';
     const next = processNextTurn(peace);
     expect(fixtureValue(next.civilizations[aiId]).diplomacy.events.filter(event => event.otherCiv === minorId)
       .map(event => event.type)).toEqual(['war_declared', 'peace_made']);
@@ -218,7 +219,7 @@ describe('purposeful AI war gating', () => {
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities = [city.id];
     fixtureValue(state.civilizations[aiId]).knownCivilizations = ['player'];
-    fixtureValue(state.civilizations[aiId]).visibility.tiles[hexKey(city.position)] = 'visible';
+    owned(state.civilizations[aiId], 'visibility').tiles[hexKey(city.position)] = 'visible';
     const portfolio = createEmptyMajorCivPlanPortfolio();
     portfolio.primaryPlan = {
       id: 'capture-player',
@@ -320,7 +321,7 @@ describe('purposeful AI administrative intel', () => {
     state.cities[city.id] = city;
     civ.cities = [city.id];
     owned(civ, 'techState').completed = ['gathering', 'siege-warfare'];
-    const tile = fixtureValue(state.map.tiles[hexKey(city.position)]);
+    const tile = fixtureValue(owned(state, 'map').tiles[hexKey(city.position)]);
     tile.resource = 'stone';
     tile.owner = civ.id;
     // #1506 task 10: selection funds the whole recipe, so give the AI real stone, not just access.
@@ -447,16 +448,16 @@ describe('purposeful AI administrative intel', () => {
         ]),
     );
 
-    const resourceTile = Object.values(state.map.tiles).find(tile => {
+    const resourceTile = Object.values(owned(state, 'map').tiles).find(tile => {
       const distance = hexDistance(city.position, tile.coord);
       return distance >= 2 && distance <= 8;
     });
     if (!resourceTile) throw new Error('missing nearby resource tile');
     const resourceKey = hexKey(resourceTile.coord);
-    fixtureValue(state.civilizations[aiId]).visibility.tiles = {
+    owned(state.civilizations[aiId], 'visibility').tiles = {
       [resourceKey]: 'fog',
     };
-    fixtureValue(state.civilizations[aiId]).visibility.lastSeen = {
+    owned(state.civilizations[aiId], 'visibility').lastSeen = {
       [resourceKey]: {
         coord: { ...resourceTile.coord },
         terrain: resourceTile.terrain,
@@ -504,7 +505,7 @@ describe('purposeful AI administrative intel', () => {
     state.cities[targetCity.id] = targetCity;
     fixtureValue(state.civilizations.player).cities = [targetCity.id];
     fixtureValue(state.civilizations[aiId]).knownCivilizations = ['player'];
-    fixtureValue(state.civilizations[aiId]).visibility.tiles = {
+    owned(state.civilizations[aiId], 'visibility').tiles = {
       [hexKey(targetCity.position)]: 'visible',
     };
     state.units = {
@@ -699,8 +700,8 @@ describe('AI attack targeting', () => {
     fixtureValue(state.civilizations['ai-1']).units = [raider.id];
     ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-    state.map.tiles['3,3'] = {
-      ...fixtureValue(state.map.tiles['3,3']),
+    owned(state, 'map').tiles['3,3'] = {
+      ...draftOf(fixtureValue(state.map.tiles['3,3'])),
       owner: 'player', improvement: 'farm', improvementTurnsLeft: 0,
     };
 
@@ -716,8 +717,8 @@ describe('AI attack targeting', () => {
     raider.id = 'raider';
     state.units = { [raider.id]: raider };
     fixtureValue(state.civilizations['ai-1']).units = [raider.id];
-    state.map.tiles['3,3'] = {
-      ...fixtureValue(state.map.tiles['3,3']),
+    owned(state, 'map').tiles['3,3'] = {
+      ...draftOf(fixtureValue(state.map.tiles['3,3'])),
       owner: 'player', improvement: 'farm', improvementTurnsLeft: 0,
     };
 
@@ -736,8 +737,8 @@ describe('AI attack targeting', () => {
     raider.id = 'raider';
     state.units = { [raider.id]: raider };
     fixtureValue(state.civilizations['ai-1']).units = [raider.id];
-    state.map.tiles['3,3'] = {
-      ...fixtureValue(state.map.tiles['3,3']),
+    owned(state, 'map').tiles['3,3'] = {
+      ...draftOf(fixtureValue(state.map.tiles['3,3'])),
       owner: null, improvement: 'farm', improvementTurnsLeft: 0,
     };
 
@@ -1121,15 +1122,15 @@ function makeAdjacentExposedCityState({ population }: { population: number }): G
     ownedTiles: [{ q: 1, r: 0 }],
   };
   fixtureValue(state.civilizations.player).cities = ['city-player'];
-  fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).owner = 'player';
+  fixtureValue(owned(state, 'map').tiles[hexKey({ q: 1, r: 0 })]).owner = 'player';
 
   // #1064: reveal the target properly -- perception requires actual visibility, and
   // this fixture never granted it, so no capture candidate could ever be generated at
   // all (a second, independent reason the pre-existing "no moves" assertion passed for
   // the wrong reason: no plan ever existed to progress in the first place).
   fixtureValue(state.civilizations['ai-1']).knownCivilizations = ['player'];
-  fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey({ q: 1, r: 0 })] = 'visible';
-  fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey({ q: 0, r: 0 })] = 'visible';
+  owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey({ q: 1, r: 0 })] = 'visible';
+  owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey({ q: 0, r: 0 })] = 'visible';
 
   return state;
 }
@@ -1327,26 +1328,26 @@ function makeLegendaryWonderAiFixture(options: { duplicateLostRace?: boolean } =
   } as GameState;
 
   if (options.duplicateLostRace) {
-    state.map.tiles['1,0'] = {
-      ...fixtureValue(state.map.tiles['0,0']),
+    owned(state, 'map').tiles['1,0'] = {
+      ...draftOf(fixtureValue(state.map.tiles['0,0'])),
       coord: { q: 1, r: 0 },
       owner: 'ai-1',
       hasRiver: false,
     };
-    state.map.tiles['0,1'] = {
-      ...fixtureValue(state.map.tiles['0,0']),
+    owned(state, 'map').tiles['0,1'] = {
+      ...draftOf(fixtureValue(state.map.tiles['0,0'])),
       coord: { q: 0, r: 1 },
       owner: 'ai-1',
       hasRiver: false,
     };
-    state.map.tiles['5,0'] = {
-      ...fixtureValue(state.map.tiles['4,0']),
+    owned(state, 'map').tiles['5,0'] = {
+      ...draftOf(fixtureValue(state.map.tiles['4,0'])),
       coord: { q: 5, r: 0 },
       owner: 'player',
       hasRiver: false,
     };
-    state.map.tiles['4,1'] = {
-      ...fixtureValue(state.map.tiles['4,0']),
+    owned(state, 'map').tiles['4,1'] = {
+      ...draftOf(fixtureValue(state.map.tiles['4,0'])),
       coord: { q: 4, r: 1 },
       owner: 'player',
       hasRiver: false,
@@ -1799,8 +1800,8 @@ describe('processAITurn', () => {
 
   it('does not emit capture transitions without a plan-authorized capture', () => {
     const state = makeAdjacentExposedCityState({ population: 5 });
-    state.map.tiles[hexKey({ q: 1, r: 0 })] = {
-      ...fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]),
+    owned(state, 'map').tiles[hexKey({ q: 1, r: 0 })] = {
+      ...draftOf(fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })])),
       terrain: 'grassland',
       owner: 'player',
       improvement: 'farm',
@@ -1930,8 +1931,8 @@ describe('processAITurn', () => {
       },
     };
     fixtureValue(state.civilizations['ai-1']).units = [settlerId];
-    state.map.tiles['12,10'] = {
-      ...fixtureValue(state.map.tiles['12,10']),
+    owned(state, 'map').tiles['12,10'] = {
+      ...draftOf(fixtureValue(state.map.tiles['12,10'])),
       terrain: 'grassland',
       owner: null,
     };
@@ -1957,7 +1958,7 @@ describe('processAITurn', () => {
     const crossingState = makeAiRebelState();
     fixtureValue(openState.units['unit-rebel']).health = 100;
     fixtureValue(crossingState.units['unit-rebel']).health = 100;
-    crossingState.map.rivers = [{
+    owned(crossingState, 'map').rivers = [{
       from: fixtureValue(crossingState.units['unit-ai']).position,
       to: fixtureValue(crossingState.units['unit-rebel']).position,
     }];
@@ -2675,10 +2676,10 @@ describe('AI transport load/unload', () => {
     const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
     state.cities[city.id] = city;
     civ.cities = [city.id];
-    for (const tile of Object.values(state.map.tiles)) {
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
       if (tile.coord.q > city.position.q) tile.terrain = 'ocean';
     }
-    civ.visibility.tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
+    owned(civ, 'visibility').tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
     const ship = createUnit('frigate', civ.id, { q: city.position.q + 8, r: city.position.r }, state.idCounters);
     ship.navalOps = { awayTurns: 16 };
     state.units[ship.id] = ship;
@@ -2996,7 +2997,7 @@ describe('AI grenadier production priority', () => {
       } as any,
     };
     fixtureValue(state.civilizations['ai-1']).cities = ['city-ai'];
-    state.map.tiles['0,0'] = {
+    owned(state, 'map').tiles['0,0'] = {
       coord: { q: 0, r: 0 }, terrain: 'plains', elevation: 'lowland',
       resource: null, improvement: 'none', owner: 'ai-1',
       improvementTurnsLeft: 0, hasRiver: false, wonder: null,
@@ -3145,7 +3146,7 @@ describe('#592 MR5 — AI missionary dispatch', () => {
     };
     state.cities[unconvertedCity.id] = unconvertedCity;
     fixtureValue(state.civilizations['ai-1']).cities.push(unconvertedCity.id);
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey(unconvertedPos)] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(unconvertedPos)] = 'visible';
     // no cityFaith entry for unconvertedCity -- it does not yet follow ai-1's own faith
 
     const missionary = createUnit('missionary', 'ai-1', unconvertedPos, state.idCounters);
@@ -3182,7 +3183,7 @@ describe('#592 MR5 — AI missionary dispatch', () => {
     // Move the missionary back to the holy city (3 tiles from the target) so it must walk.
     const farPos: HexCoord = { q: targetPos.q - 3, r: targetPos.r };
     state.units[missionaryId] = { ...missionary, position: farPos };
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey(farPos)] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(farPos)] = 'visible';
     // Guarantee a walkable land corridor between farPos and targetPos -- random map
     // generation can otherwise place impassable terrain (ocean/mountain) in between,
     // which would make findPath return null for a reason unrelated to what this test
@@ -3191,7 +3192,7 @@ describe('#592 MR5 — AI missionary dispatch', () => {
       const coord: HexCoord = { q, r: targetPos.r };
       const key = hexKey(coord);
       const existing = state.map.tiles[key];
-      state.map.tiles[key] = {
+      owned(state, 'map').tiles[key] = {
         coord, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none',
         owner: existing?.owner ?? null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
         regionKey: existing?.regionKey,
@@ -3210,11 +3211,11 @@ describe('#592 MR5 — AI missionary dispatch', () => {
     // beside it still reaches preaching range.
     const blocked = movedUnit!.position;
     state.barbarianCamps.camp = { id: 'camp', position: blocked, strength: 5, spawnCooldown: 2 };
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey(blocked)] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(blocked)] = 'visible';
     for (let q = farPos.q; q <= targetPos.q; q++) {
       const coord = { q, r: farPos.r + 1 };
-      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(farPos)]!, coord, owner: null };
-      fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey(coord)] = 'visible';
+      owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles[hexKey(farPos)]!), coord, owner: null };
+      owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(coord)] = 'visible';
     }
     const detour = processAITurn(state, 'ai-1', new EventBus()).units[missionaryId]!;
     expect(detour.position).not.toEqual(farPos);
@@ -3239,7 +3240,7 @@ describe('#592 MR5 — AI missionary dispatch', () => {
     state.cityFaith![unconvertedCityId] = { religionId: 'religion-ai-1' };
     // Minor city already follows ai-1's own faith -- no progress left to gain there.
     state.cityFaith![minor.cityId] = { religionId: 'religion-ai-1' };
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey(minorCity.position)] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(minorCity.position)] = 'visible';
     // Place the missionary right next to the minor city so it WOULD be preached this
     // turn if the dispatch logic incorrectly selected it as a target.
     state.units[missionaryId] = { ...missionary, position: minorCity.position };
@@ -3278,7 +3279,7 @@ describe('AI strategic launch doctrine (#545 MR5)', () => {
     state.cities['ai-1-capital'] = mkCity('ai-1-capital', aiId, { q: 0, r: 0 }, { name: 'Capital', hp: 10 });
     state.cities['ai-1-silo'] = mkCity('ai-1-silo', aiId, { q: 0, r: 1 }, { name: 'Silo', buildings: ['missile_silo'] });
     state.cities['enemy-capital'] = mkCity('enemy-capital', enemyId, { q: 5, r: 5 }, { name: 'EnemyCapital' });
-    fixtureValue(state.civilizations[aiId]).visibility.tiles[hexKey({ q: 5, r: 5 })] = 'visible';
+    owned(state.civilizations[aiId], 'visibility').tiles[hexKey({ q: 5, r: 5 })] = 'visible';
     state.units['hostile-adjacent'] = createUnit('warrior', enemyId, { q: 1, r: 0 }, state.idCounters);
 
     const bus = new EventBus();
@@ -3660,7 +3661,7 @@ describe('#910 AI vassalage offer wiring', () => {
     state.era = 1;
     for (const id of fixtureValue(state.civilizations.overlord).units) {
       const unit = state.units[id];
-      fixtureValue(state.civilizations.vassal).visibility.tiles[hexKey(fixtureValue(unit).position)] = 'visible';
+      owned(state.civilizations.vassal, 'visibility').tiles[hexKey(fixtureValue(unit).position)] = 'visible';
     }
     for (const id of fixtureValue(state.civilizations.vassal).units) {
       fixtureValue(state.units[id]).hasMoved = true;
@@ -3765,7 +3766,7 @@ describe('AI Imperial Levy policy (#1338)', () => {
   it('does not let pre-tactical pillaging steal a plan-assigned captor unit\'s turn (#1901)', () => {
     const state = createNewGame(undefined, 'ai-pillage-after-tactics', 'small');
     const aiId = 'ai-1';
-    for (const tile of Object.values(state.map.tiles)) {
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'grassland';
       tile.elevation = 'lowland';
       tile.owner = null;
@@ -3787,14 +3788,14 @@ describe('AI Imperial Levy policy (#1338)', () => {
     fixtureValue(state.civilizations.player).units = [];
     ownedDiplomacy(fixtureValue(state.civilizations[aiId])).atWarWith = ['player'];
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiId];
-    state.map.tiles['3,4'] = {
-      ...fixtureValue(state.map.tiles['3,4']),
+    owned(state, 'map').tiles['3,4'] = {
+      ...draftOf(fixtureValue(state.map.tiles['3,4'])),
       owner: 'player',
       improvement: 'farm',
       improvementTurnsLeft: 0,
     };
-    fixtureValue(state.civilizations[aiId]).visibility.tiles['3,4'] = 'visible';
-    fixtureValue(state.civilizations[aiId]).visibility.tiles['4,4'] = 'visible';
+    owned(state.civilizations[aiId], 'visibility').tiles['3,4'] = 'visible';
+    owned(state.civilizations[aiId], 'visibility').tiles['4,4'] = 'visible';
     const prepared = prepareMajorCivStrategicPlan(state, aiId);
     // Ensure our captor is assigned to capture playerCity.
     const plan = {
@@ -3827,7 +3828,7 @@ describe('AI Imperial Levy policy (#1338)', () => {
   it('does not prematurely found a city with a walking settler en route on a journey (#1901)', () => {
     const state = createNewGame(undefined, 'ai-settler-journey-no-early-found', 'small');
     const aiId = 'ai-1';
-    for (const tile of Object.values(state.map.tiles)) {
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'grassland';
       tile.elevation = 'lowland';
       tile.owner = null;
@@ -3853,7 +3854,7 @@ describe('AI Imperial Levy policy (#1338)', () => {
     function spentSettlerAt(position: { q: number; r: number }) {
       const state = createNewGame(undefined, 'ai-spent-settler-waits', 'small');
       const aiId = 'ai-1';
-      for (const tile of Object.values(state.map.tiles)) {
+      for (const tile of Object.values(owned(state, 'map').tiles)) {
         tile.terrain = 'grassland';
         tile.elevation = 'lowland';
         tile.owner = null;
@@ -3867,7 +3868,7 @@ describe('AI Imperial Levy policy (#1338)', () => {
       state.units = { [settler.id]: settler };
       fixtureValue(state.civilizations[aiId]).units = [settler.id];
       // The planner names only sites its civ knows a way to; a settler walks only the part of the way in sight (#1934).
-      fixtureValue(state.civilizations[aiId]).visibility.tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
+      owned(state.civilizations[aiId], 'visibility').tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
       const prepared = prepareMajorCivStrategicPlan(state, aiId);
       prepared.portfolio = { ...prepared.portfolio, primaryPlan: null };
       prepared.assignments.portfolio = prepared.portfolio;
@@ -3893,16 +3894,16 @@ describe('AI Imperial Levy policy (#1338)', () => {
   it('does not dump cargo from a plan-assigned transport during the administrative transport loop (#1901)', () => {
     const state = createNewGame(undefined, 'ai-planned-transport-no-early-dump', 'small');
     const aiId = 'ai-1';
-    for (const tile of Object.values(state.map.tiles)) {
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'ocean';
       tile.elevation = 'lowland';
       tile.owner = null;
     }
     // Hostile 1-tile island adjacent to transport at (4,4), separate from target city at (8,8).
-    state.map.tiles['3,4'] = { ...fixtureValue(state.map.tiles['3,4']), terrain: 'plains', owner: 'player' };
-    state.map.tiles['8,8'] = { ...fixtureValue(state.map.tiles['8,8']), terrain: 'plains', owner: 'player' };
+    owned(state, 'map').tiles['3,4'] = { ...draftOf(fixtureValue(state.map.tiles['3,4'])), terrain: 'plains', owner: 'player' };
+    owned(state, 'map').tiles['8,8'] = { ...draftOf(fixtureValue(state.map.tiles['8,8'])), terrain: 'plains', owner: 'player' };
     const aiCity = foundCity(aiId, { q: 1, r: 1 }, state.map, mkC());
-    state.map.tiles['1,1'] = { ...fixtureValue(state.map.tiles['1,1']), terrain: 'plains', owner: aiId };
+    owned(state, 'map').tiles['1,1'] = { ...draftOf(fixtureValue(state.map.tiles['1,1'])), terrain: 'plains', owner: aiId };
     const targetCity = foundCity('player', { q: 8, r: 8 }, state.map, mkC());
     state.cities = { [aiCity.id]: aiCity, [targetCity.id]: targetCity };
     fixtureValue(state.civilizations[aiId]).cities = [aiCity.id];
@@ -3918,9 +3919,9 @@ describe('AI Imperial Levy policy (#1338)', () => {
     ship.cargoUnitIds = [rider.id];
     state.units = { [ship.id]: ship, [rider.id]: rider };
     fixtureValue(state.civilizations[aiId]).units = [ship.id, rider.id];
-    fixtureValue(state.civilizations[aiId]).visibility.tiles['4,4'] = 'visible';
-    fixtureValue(state.civilizations[aiId]).visibility.tiles['3,4'] = 'visible';
-    fixtureValue(state.civilizations[aiId]).visibility.tiles['8,8'] = 'visible';
+    owned(state.civilizations[aiId], 'visibility').tiles['4,4'] = 'visible';
+    owned(state.civilizations[aiId], 'visibility').tiles['3,4'] = 'visible';
+    owned(state.civilizations[aiId], 'visibility').tiles['8,8'] = 'visible';
 
     const prepared = prepareMajorCivStrategicPlan(state, aiId);
     const plan = {
@@ -3973,7 +3974,7 @@ describe('AI fog-of-war discovery and diplomatic contact gates (#1903)', () => {
     const minor = Object.values(state.minorCivs)[0]!;
     const minorCity = state.cities[minor.cityId]!;
     // Keep the minor city unexplored so hasDiscoveredMinorCiv is false.
-    state.civilizations[aiId]!.visibility.tiles[hexKey(minorCity.position)] = 'unexplored';
+    owned(state.civilizations[aiId], 'visibility').tiles[hexKey(minorCity.position)] = 'unexplored';
     const missionary = createUnit('missionary', aiId, { ...holyCity.position }, state.idCounters);
     missionary.chargesRemaining = 2;
     state.units[missionary.id] = missionary;
@@ -4001,7 +4002,7 @@ describe('AI fog-of-war discovery and diplomatic contact gates (#1903)', () => {
     // Clear contacts and visibility so aiId has met neither player nor otherId.
     for (const civ of Object.values(state.civilizations)) {
       civ.knownCivilizations = [];
-      civ.visibility.tiles = {};
+      owned(civ, 'visibility').tiles = {};
     }
     ownedDiplomacy(state.civilizations[aiId]).relationships[otherId] = 100;
     ownedDiplomacy(state.civilizations[aiId]).relationships.player = -100;
@@ -4040,7 +4041,7 @@ describe('the land pathfinder scout (#1866)', () => {
     const scout = createUnit('scout', civ.id, start, state.idCounters);
     state.units[scout.id] = scout;
     civ.units = [scout.id];
-    civ.visibility.tiles = Object.fromEntries(Object.values(state.map.tiles)
+    owned(civ, 'visibility').tiles = Object.fromEntries(Object.values(state.map.tiles)
       .filter(tile => tile.coord.r < exploredRows)
       .map(tile => [hexKey(tile.coord), 'visible' as const]));
     return { state, civ, city, scout };

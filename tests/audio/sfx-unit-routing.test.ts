@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, it, expect, vi } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -95,7 +96,7 @@ describe('#612 every live unit is audible through the real SfxDirector', () => {
     await tick();
     expect(h.played).toEqual([]);
     // Fogged location with no explicit viewer list
-    h.state.civilizations.player!.visibility.tiles = { '0,0': 'fog', '1,0': 'fog' };
+    owned(h.state.civilizations.player, 'visibility').tiles = { '0,0': 'fog', '1,0': 'fog' };
     h.emit('combat:resolved', { result: result({ attackerSurvived: false }) });
     await tick();
     expect(h.played).toEqual([]);

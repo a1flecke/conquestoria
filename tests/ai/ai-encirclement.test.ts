@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { getEncirclingRoute } from '@/ai/ai-encirclement';
 import { createOperationalRouting } from '@/ai/ai-operational-routing';
@@ -21,8 +21,8 @@ function siege(): GameState {
   });
   state.units = {};
   state.cities = {};
-  state.map.wrapsHorizontally = false;
-  state.map.rivers = [];
+  owned(state, 'map').wrapsHorizontally = false;
+  owned(state, 'map').rivers = [];
   for (const tile of Object.values(state.map.tiles)) {
     Object.assign(tile, { terrain: 'grassland', elevation: 'lowland', owner: null, improvement: 'none', resource: null, hasRiver: false });
   }
@@ -32,7 +32,7 @@ function siege(): GameState {
   }
   ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [HUMAN];
   ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [AI];
-  fixtureValue(state.civilizations[AI]).visibility.tiles = Object.fromEntries(
+  owned(state.civilizations[AI], 'visibility').tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
   const city = foundCity(HUMAN, CITY, state.map, state.idCounters);
   city.id = 'target';
@@ -82,7 +82,7 @@ describe('a siege surrounds the city instead of queueing behind the first attack
 
   it('waits behind the friend when the city really has one approach', () => {
     const state = siege();
-    for (const tile of Object.values(state.map.tiles)) {
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
       if (mapDistance(state.map, tile.coord, CITY) === 1 && hexKey(tile.coord) !== '5,6') tile.terrain = 'ocean';
     }
     place(state, 'first', AI, { q: 5, r: 6 });
@@ -110,7 +110,7 @@ describe('a siege surrounds the city instead of queueing behind the first attack
   it('never walks far round: a free side only a long march away is left to the friend in front', () => {
     const state = siege();
     // A channel west of the city with one crossing: the open side is reached only by walking round its end.
-    for (const tile of Object.values(state.map.tiles)) {
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
       if (tile.coord.q === 5 && hexKey(tile.coord) !== '5,6' && tile.coord.r > 0) tile.terrain = 'ocean';
     }
     place(state, 'first', AI, { q: 5, r: 6 });

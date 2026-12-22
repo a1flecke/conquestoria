@@ -36,7 +36,7 @@ function completedTechsForEra(era: number): string[] {
 function fixture(): GameState {
   const state = createNewGame(undefined, 'pirate-round', 'small');
   state.turn = 12;
-  const tiles: GameState['map']['tiles'] = {};
+  const tiles: Draft<GameState['map']['tiles']> = {};
   for (let q = 0; q < 12; q++) {
     for (let r = 0; r < 12; r++) {
       tiles[`${q},${r}`] = {
@@ -175,7 +175,7 @@ describe('completed-round pirate coordinator', () => {
       },
     };
     // The ship is visible; the headquarters at (5,5) is not.
-    fixtureValue(state.civilizations.player).visibility.tiles['3,3'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['3,3'] = 'visible';
 
     const reloaded = normalizeLoadedStateForTest(state);
     expect(fixtureValue(reloaded.pirates!.intelByCiv.player)['pirate-1']).toEqual(
@@ -360,7 +360,7 @@ describe('completed-round pirate coordinator', () => {
 
   it('reinforces a haven ringed only by open ocean with ocean-going ships instead of stalling', () => {
     const state = fixture();
-    for (const tile of Object.values(state.map.tiles)) if (tile.terrain === 'coast') tile.terrain = 'ocean';
+    for (const tile of Object.values(owned(state, 'map').tiles)) if (tile.terrain === 'coast') tile.terrain = 'ocean';
     ownedPirates(state).nextSpawnCheckTurn = 99;
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys', 'navigation', 'triremes'];
     const current = faction({ kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100 }, []);
@@ -405,7 +405,7 @@ describe('completed-round pirate coordinator', () => {
     const state = fixture();
     ownedPirates(state).nextSpawnCheckTurn = 99;
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys', 'navigation'];
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     addUnit(state, 'old-galley', 'pirate_galley', 'pirate-1', { q: 6, r: 6 });
     const current = faction({
       kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100,

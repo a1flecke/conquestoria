@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -29,13 +30,13 @@ function scenario(options: {
   if (options.turn !== undefined) state.turn = options.turn;
   state.currentPlayer = 'player';
   for (const key of ['0,0', '1,0', '2,0', '3,0', '4,0']) {
-    state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'plains' };
+    owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), terrain: 'plains' };
   }
   state.units = {
     atk: { ...createUnit(options.attackerType, 'player', options.attackerPos, mkC()), id: 'atk', movementPointsLeft: 3 },
   };
   fixtureValue(state.civilizations.player).units = ['atk'];
-  fixtureValue(state.civilizations.player).visibility.tiles = {
+  owned(state.civilizations.player, 'visibility').tiles = {
     '0,0': 'visible', '1,0': 'visible', '2,0': 'visible', '3,0': 'visible', '4,0': 'visible',
   };
 

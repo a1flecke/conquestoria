@@ -1,4 +1,5 @@
 import type { GameState } from '@/core/types';
+import { draftOf } from '@/core/types/immutability';
 import { createRng } from '@/systems/deterministic-rng';
 import { placeLateResources } from '@/systems/late-resource-placement';
 import { createMarketplaceState } from '@/systems/marketplace-system';
@@ -13,7 +14,8 @@ import { stableLegacyGameId } from './tech-identity';
 
 export function migrateLateResources(state: GameState): GameState {
   const gameId = state.gameId ?? stableLegacyGameId(state);
-  const tiles = Object.fromEntries(Object.entries(state.map?.tiles ?? {}).map(([key, tile]) => [key, { ...tile }]));
+  const saved: Partial<GameState> = state;
+  const tiles = draftOf(saved.map?.tiles ?? {});
   placeLateResources(
     tiles,
     createRng(`${gameId}-late-resources`),

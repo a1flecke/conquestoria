@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type { HexCoord, HexTile, ResourceType } from '@/core/types';
 import { hexKey } from './hex-utils';
@@ -31,7 +32,7 @@ function chooseCandidates<T>(candidates: T[], count: number, rng: () => number):
 
 /** Places late resources after the existing early resource pass without replacing map state. */
 export function placeLateResources(
-  tiles: Record<string, HexTile>,
+  tiles: Record<string, Draft<HexTile>>,
   rng: () => number,
   protectedCoords: readonly HexCoord[] = [],
   minimumUraniumDeposits = 1,

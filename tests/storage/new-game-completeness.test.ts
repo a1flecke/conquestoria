@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -202,7 +203,7 @@ describe('freshly created games need no legacy fixups', () => {
         // not fix them, because it only re-tags when a key is *missing*.
         const state = make();
         const stripped = structuredClone(state);
-        for (const tile of Object.values(stripped.map.tiles)) delete tile.regionKey;
+        for (const tile of Object.values(owned(stripped, 'map').tiles)) delete tile.regionKey;
 
         const retagged = normalizeLoadedState(stripped);
 

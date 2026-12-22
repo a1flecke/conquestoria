@@ -103,7 +103,7 @@ function fixture() {
   owned(fixtureValue(compacted.civilizations.player), 'techState').currentResearch = getAvailableTechs(
     fixtureValue(compacted.civilizations.player).techState,
   )[0]?.id ?? null;
-  fixtureValue(compacted.civilizations.player).visibility.tiles[hexKey(compacted.cities[compacted.minorCivs[firstId]!.cityId]!.position)] = 'fog';
+  owned(compacted.civilizations.player, 'visibility').tiles[hexKey(compacted.cities[compacted.minorCivs[firstId]!.cityId]!.position)] = 'fog';
   return compacted;
 }
 

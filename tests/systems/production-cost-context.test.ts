@@ -77,7 +77,7 @@ function laggardWorldState(
   // Few enough era-1 techs to stay in era 1; enough to unlock the axeman and
   // reveal the copper on the city centre that a resource advantage needs.
   owned(laggard, 'techState').completed = ['stone-weapons'];
-  fixtureValue(state.map.tiles[hexKey(city.position)]).resource = 'copper';
+  fixtureValue(owned(state, 'map').tiles[hexKey(city.position)]).resource = 'copper';
   // Tribal Muster Ground: era-1/2 melee units train 10% cheaper empire-wide.
   state.builtNationalProjects = {
     ...(state.builtNationalProjects ?? {}),

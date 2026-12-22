@@ -2,6 +2,8 @@
  * #870 — the AI's "does my territory visibly touch theirs?" signal uses only what it has
  * earned: a foreign tile counts only while it is currently VISIBLE to that civ.
  */
+import { draftOf, type Draft } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
 import type { GameMap, GameState } from '@/core/types';
 import { getKnownSharedBorderOwners } from '@/ai/ai-known-borders';
@@ -11,7 +13,7 @@ type Vis = 'visible' | 'fog' | 'unexplored';
 
 /** Row r=1: q0-2 owned by `me`, q3-5 owned by `rival`, q6-7 owned by `mc-x`, q8 unowned. */
 function world(vis: Record<string, Vis> = {}): GameState {
-  const tiles: GameMap['tiles'] = {};
+  const tiles: Draft<GameMap['tiles']> = {};
   const owners = ['me', 'me', 'me', 'rival', 'rival', 'rival', 'mc-x', 'mc-x', null];
   owners.forEach((owner, q) => {
     tiles[hexKey({ q, r: 1 })] = {
@@ -19,7 +21,7 @@ function world(vis: Record<string, Vis> = {}): GameState {
       improvement: 'none', owner, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
     };
   });
-  const map: GameMap = { width: 9, height: 3, wrapsHorizontally: false, tiles, rivers: [] };
+  const map: Draft<GameMap> = { width: 9, height: 3, wrapsHorizontally: false, tiles, rivers: [] };
   const visibility = {
     tiles: Object.fromEntries(Object.keys(tiles).map(key => [key, (vis[key] ?? 'visible') as Vis])),
   };
@@ -42,14 +44,14 @@ describe('getKnownSharedBorderOwners', () => {
   it('is unaffected by ownership on tiles the civ cannot see: an unseen swap changes nothing', () => {
     const seen = getKnownSharedBorderOwners(world({ '3,1': 'unexplored', '4,1': 'unexplored' }), 'me');
     const swapped = world({ '3,1': 'unexplored', '4,1': 'unexplored' });
-    swapped.map.tiles['4,1'] = { ...swapped.map.tiles['4,1']!, owner: 'someone-else' };
+    owned(swapped, 'map').tiles['4,1'] = { ...draftOf(swapped.map.tiles['4,1']!), owner: 'someone-else' };
     expect([...getKnownSharedBorderOwners(swapped, 'me')]).toEqual([...seen]);
   });
 
   it('ignores city-states and non-adjacent civs, and needs a visibility map at all', () => {
     const w = world();
     // Make the only neighbour a city-state, not a major civ.
-    w.map.tiles['3,1'] = { ...w.map.tiles['3,1']!, owner: 'mc-x' };
+    owned(w, 'map').tiles['3,1'] = { ...draftOf(w.map.tiles['3,1']!), owner: 'mc-x' };
     expect(getKnownSharedBorderOwners(w, 'me').size).toBe(0);
     const blind = world();
     delete (blind.civilizations.me as { visibility?: unknown }).visibility;

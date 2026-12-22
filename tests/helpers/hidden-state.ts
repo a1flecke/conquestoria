@@ -41,7 +41,7 @@ export function perturbHiddenStateForViewer(
   if (!viewer) return { perturbed, stats };
 
   // 1. Mutate every tile outside viewer's live visibility (preserving lastSeen!)
-  for (const tile of Object.values(perturbed.map.tiles)) {
+  for (const tile of Object.values(owned(perturbed, 'map').tiles)) {
     const vis = getVisibility(viewer.visibility, tile.coord);
     if (vis === 'visible') continue;
 

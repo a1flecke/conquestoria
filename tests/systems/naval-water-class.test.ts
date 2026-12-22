@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { describe, it, expect } from 'vitest';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -65,8 +66,8 @@ describe('naval hull water-class catalog coverage', () => {
   });
 });
 
-function createWaterMap(): GameMap {
-  const tiles: GameMap['tiles'] = {};
+function createWaterMap(): Draft<GameMap> {
+  const tiles: Draft<GameMap['tiles']> = {};
   for (let q = 0; q < 5; q += 1) {
     for (let r = 0; r < 5; r += 1) {
       tiles[`${q},${r}`] = {

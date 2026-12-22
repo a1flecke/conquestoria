@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -18,8 +19,8 @@ function makeState(): GameState {
   const state = createNewGame(undefined, 'diplomatic-strength-privacy', 'small');
   state.turn = 10;
   fixtureValue(state.civilizations[VIEWER]).knownCivilizations = [TARGET];
-  fixtureValue(state.civilizations[VIEWER]).visibility.tiles = {};
-  fixtureValue(state.civilizations[VIEWER]).visibility.lastSeen = {};
+  owned(state.civilizations[VIEWER], 'visibility').tiles = {};
+  owned(state.civilizations[VIEWER], 'visibility').lastSeen = {};
   return state;
 }
 
@@ -31,7 +32,7 @@ function addUnit(state: GameState, type: UnitType, position: { q: number; r: num
   return unit;
 }
 
-function snapshot(state: GameState, observedTurn: number, units: LastSeenTilePresentation['units']): LastSeenTilePresentation {
+function snapshot(state: GameState, observedTurn: number, units: Draft<LastSeenTilePresentation>['units']): Draft<LastSeenTilePresentation> {
   const tile = state.map.tiles[hexKey(SEEN)];
   return {
     coord: { ...SEEN },
@@ -66,7 +67,7 @@ describe('shared diplomatic strength is viewer-safe (#1334)', () => {
     const withHidden = makeState();
     addUnit(withHidden, 'tank', HIDDEN, 'hidden-tank');
     addUnit(withHidden, 'tank', HIDDEN, 'hidden-tank-2');
-    fixtureValue(withHidden.civilizations[VIEWER]).visibility.tiles[hexKey(HIDDEN)] = 'fog';
+    owned(withHidden.civilizations[VIEWER], 'visibility').tiles[hexKey(HIDDEN)] = 'fog';
     expect(estimate(withHidden)).toEqual(estimate(base));
   });
 
@@ -82,7 +83,7 @@ describe('shared diplomatic strength is viewer-safe (#1334)', () => {
     const base = makeState();
     const seen = makeState();
     const unit = addUnit(seen, 'swordsman', SEEN, 'seen-swordsman');
-    fixtureValue(seen.civilizations[VIEWER]).visibility.tiles[hexKey(unit.position)] = 'visible';
+    owned(seen.civilizations[VIEWER], 'visibility').tiles[hexKey(unit.position)] = 'visible';
     const before = estimate(base);
     const after = estimate(seen);
     expect(after.hasUsableObservation).toBe(true);
@@ -92,16 +93,16 @@ describe('shared diplomatic strength is viewer-safe (#1334)', () => {
 
   it('counts a remembered unit inside the decay window and drops it after', () => {
     const fresh = makeState();
-    fixtureValue(fresh.civilizations[VIEWER]).visibility.tiles[hexKey(SEEN)] = 'fog';
-    fixtureValue(fresh.civilizations[VIEWER]).visibility.lastSeen![hexKey(SEEN)] = snapshot(fresh, fresh.turn - 2, [
+    owned(fresh.civilizations[VIEWER], 'visibility').tiles[hexKey(SEEN)] = 'fog';
+    owned(fresh.civilizations[VIEWER], 'visibility').lastSeen![hexKey(SEEN)] = snapshot(fresh, fresh.turn - 2, [
       { id: 'remembered-tank', type: 'tank', owner: TARGET, healthBand: 'healthy' },
     ]);
     expect(estimate(fresh).hasUsableObservation).toBe(true);
     expect(estimate(fresh).remembered).toBeGreaterThan(0);
 
     const stale = makeState();
-    fixtureValue(stale.civilizations[VIEWER]).visibility.tiles[hexKey(SEEN)] = 'fog';
-    fixtureValue(stale.civilizations[VIEWER]).visibility.lastSeen![hexKey(SEEN)] = snapshot(stale, stale.turn - 6, [
+    owned(stale.civilizations[VIEWER], 'visibility').tiles[hexKey(SEEN)] = 'fog';
+    owned(stale.civilizations[VIEWER], 'visibility').lastSeen![hexKey(SEEN)] = snapshot(stale, stale.turn - 6, [
       { id: 'remembered-tank', type: 'tank', owner: TARGET, healthBand: 'healthy' },
     ]);
     const result = estimate(stale);
@@ -112,7 +113,7 @@ describe('shared diplomatic strength is viewer-safe (#1334)', () => {
   it('does not count a civilian or a spy seen next to the border as military', () => {
     const state = makeState();
     const worker = addUnit(state, 'worker', SEEN, 'seen-worker');
-    fixtureValue(state.civilizations[VIEWER]).visibility.tiles[hexKey(worker.position)] = 'visible';
+    owned(state.civilizations[VIEWER], 'visibility').tiles[hexKey(worker.position)] = 'visible';
     expect(estimate(state).hasUsableObservation).toBe(false);
   });
 

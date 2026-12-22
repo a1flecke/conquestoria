@@ -27,13 +27,13 @@ describe('processAIResourceMarketplace — MR01 containment (#1498)', () => {
     fixtureValue(ai).cities = [aiCity.id];
     fixtureValue(ai).gold = 100;
     owned(fixtureValue(ai), 'techState').completed = ['bronze-working', 'steel-production'];
-    fixtureValue(state.map.tiles[hexKey(aiCity.position)]).resource = null;
+    fixtureValue(owned(state, 'map').tiles[hexKey(aiCity.position)]).resource = null;
 
     const sellerCity = foundCity(fixtureValue(player).id, playerSettler.position, state.map, state.idCounters);
     state.cities[sellerCity.id] = sellerCity;
     fixtureValue(player).cities = [sellerCity.id];
     owned(fixtureValue(player), 'techState').completed = ['bronze-working', 'steel-production'];
-    const sellerTile = fixtureValue(state.map.tiles[hexKey(sellerCity.position)]);
+    const sellerTile = fixtureValue(owned(state, 'map').tiles[hexKey(sellerCity.position)]);
     sellerTile.resource = 'iron';
     sellerTile.improvement = 'none';
     sellerTile.improvementTurnsLeft = 0;

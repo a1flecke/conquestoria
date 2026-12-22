@@ -43,7 +43,7 @@ export function getFreightCourseForViewer(state: GameState, viewer: string): Fre
   const runner = navalRunners.get(route.id);
   if (!supplier || !runner || route.paused || route.cancelPending || route.endpointLost) return empty;
 
-  const tiles: GameState['map']['tiles'] = {};
+  const tiles: Record<string, HexTile> = {};
   for (const [key, tile] of Object.entries(state.map.tiles)) {
     const seen = getVisibility(visibility, tile.coord);
     if (seen === 'visible') {

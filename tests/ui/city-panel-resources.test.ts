@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -25,7 +26,7 @@ const noopCallbacks = {
 function makeStateWithSilk(): GameState {
   const state = makeLegendaryWonderFixture({ completedTechs: ['irrigation', 'philosophy', 'sacred-sites'] });
   // city-river city owns tiles at (2,2) and (2,3). Add silk at (2,3).
-  state.map.tiles['2,3'] = {
+  owned(state, 'map').tiles['2,3'] = {
     coord: { q: 2, r: 3 },
     terrain: 'grassland',
     elevation: 'lowland',
@@ -46,7 +47,7 @@ function makeStateWithSilk(): GameState {
  */
 function makeStateWithGems(): GameState {
   const state = makeLegendaryWonderFixture({ completedTechs: ['mining-tech', 'philosophy', 'sacred-sites'] });
-  state.map.tiles['2,3'] = {
+  owned(state, 'map').tiles['2,3'] = {
     coord: { q: 2, r: 3 },
     terrain: 'hills',
     elevation: 'highland',
@@ -67,7 +68,7 @@ function makeStateWithGems(): GameState {
  */
 function makeStateWithGoldResource(): GameState {
   const state = makeLegendaryWonderFixture({ completedTechs: ['currency', 'philosophy', 'sacred-sites'] });
-  state.map.tiles['2,3'] = {
+  owned(state, 'map').tiles['2,3'] = {
     coord: { q: 2, r: 3 },
     terrain: 'hills',
     elevation: 'highland',

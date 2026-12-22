@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import {
@@ -116,8 +117,8 @@ describe('personality war reach (#1866)', () => {
       expect(state.map.width).toBeGreaterThan(DISTANCE);
       state.units = {};
       state.cities = {};
-      state.map.wrapsHorizontally = false;
-      for (const [key, tile] of Object.entries(state.map.tiles)) {
+      owned(state, 'map').wrapsHorizontally = false;
+      for (const [key, tile] of Object.entries(owned(state, 'map').tiles)) {
         const [, r] = key.split(',').map(Number);
         tile.terrain = r === 0 ? 'grassland' : 'coast';
         tile.elevation = 'lowland';
@@ -134,7 +135,7 @@ describe('personality war reach (#1866)', () => {
       city.id = 'rival-city';
       state.cities[city.id] = city;
       fixtureValue(state.civilizations[RIVAL]).cities.push(city.id);
-      fixtureValue(state.map.tiles[hexKey(city.position)]).owner = RIVAL;
+      fixtureValue(owned(state, 'map').tiles[hexKey(city.position)]).owner = RIVAL;
       const plan: AIStrategicPlan = {
         id: 'plan', actorId: AI, objective: 'capture',
         target: { kind: 'city', id: city.id, lastKnownPosition: city.position },

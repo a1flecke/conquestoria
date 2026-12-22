@@ -54,7 +54,7 @@ function addCity(state: GameState, city: GameState['cities'][string]): void {
 }
 
 function discover(state: GameState, viewer: string, cityId: string): void {
-  state.civilizations[viewer]!.visibility.tiles[hexKey(state.cities[cityId]!.position)] = 'fog';
+  owned(state.civilizations[viewer], 'visibility').tiles[hexKey(state.cities[cityId]!.position)] = 'fog';
 }
 
 function buildWorld(): GameState {
@@ -66,7 +66,7 @@ function buildWorld(): GameState {
   for (const civ of Object.values(state.civilizations)) {
     civ.knownCivilizations = [];
     owned(civ, 'techState').completed = ['satellite-surveillance', 'cyber-intelligence'];
-    for (const key of Object.keys(civ.visibility.tiles)) civ.visibility.tiles[key] = 'unexplored';
+    for (const key of Object.keys(civ.visibility.tiles)) owned(civ, 'visibility').tiles[key] = 'unexplored';
   }
   addCity(state, makeCity('known-city', AI, 'Knownville', { q: 2, r: 2 }));
   addCity(state, makeCity('unfound-city', AI, 'Hiddenburg', { q: 5, r: 5 }));

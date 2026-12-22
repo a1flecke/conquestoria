@@ -232,7 +232,7 @@ describe('purposeful AI playability simulation', () => {
         bomber.airBase = { kind: 'city', cityId: enemyBase.id };
         state.units[bomber.id] = bomber;
         enemy.units.push(bomber.id);
-        civ.visibility.tiles[hexKey(enemyBase.position)] = 'visible';
+        owned(civ, 'visibility').tiles[hexKey(enemyBase.position)] = 'visible';
         return state;
       },
     }));
@@ -268,7 +268,7 @@ describe('purposeful AI playability simulation', () => {
         state.cities[second.id] = second;
         civ.cities.push(second.id);
         for (const coord of mapHexesInRange(state.map, capital.position, 8)) {
-          civ.visibility.tiles[hexKey(coord)] ??= 'fog';
+          owned(civ, 'visibility').tiles[hexKey(coord)] ??= 'fog';
         }
         const caravan = createUnit('caravan', civ.id, capital.position, state.idCounters);
         state.units[caravan.id] = caravan;
@@ -364,9 +364,9 @@ describe('purposeful AI playability simulation', () => {
     const state = createNewGame({ civType: 'rome', opponentCount: 1, mapSize: 'small', seed: 'hidden-refusal', gameTitle: 'hidden-refusal' });
     const tile = Object.values(state.map.tiles).find(candidate => candidate.terrain === 'grassland')!.coord;
     state.units.blocker = { ...state.units[state.civilizations.player!.units[0]!]!, id: 'blocker', owner: 'player', position: tile };
-    state.civilizations['ai-1']!.visibility.tiles[hexKey(tile)] = 'fog';
+    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(tile)] = 'fog';
     expect(refusedByHiddenUnit(state, 'ai-1', [tile])).toBe(true);
-    state.civilizations['ai-1']!.visibility.tiles[hexKey(tile)] = 'visible';
+    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(tile)] = 'visible';
     expect(refusedByHiddenUnit(state, 'ai-1', [tile])).toBe(false);
     expect(refusedByHiddenUnit(state, 'player', [tile])).toBe(false);
   });

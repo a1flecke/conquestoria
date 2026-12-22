@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -50,14 +51,14 @@ function fixture(seed: string, options: { stock?: number; progress?: number; min
     }
   }
   const mine = { q: 500, r: 500 };
-  state.map.tiles[hexKey(mine)] = {
-    ...state.map.tiles[hexKey(city.position)],
+  owned(state, 'map').tiles[hexKey(mine)] = draftOf({
+    ...draftOf(state.map.tiles[hexKey(city.position)]),
     coord: mine,
     resource: 'iron',
     improvement: 'mine',
     improvementTurnsLeft: options.mine === 'unfinished' ? 1 : 0,
     owner: 'player',
-  } as GameState['map']['tiles'][string];
+  } as GameState['map']['tiles'][string]);
   city.ownedTiles = [...city.ownedTiles, mine];
   city.productionQueue = ['swordsman'];
   city.productionProgress = options.progress ?? 23;

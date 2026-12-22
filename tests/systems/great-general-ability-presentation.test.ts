@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -36,7 +37,7 @@ const hurt = { landSupply: { state: 'severe', hostileUnsupportedTurns: 6, suppli
 describe('describeGeneralAbilityMoment (#889)', () => {
   it.each([false, true])('orders Rally by axial distance with wrapsHorizontally=%s', wrapsHorizontally => {
     const state = world('gap-rally-1', { position: { q: 0, r: 2 } });
-    state.map.wrapsHorizontally = wrapsHorizontally;
+    owned(state, 'map').wrapsHorizontally = wrapsHorizontally;
     const near = wrapsHorizontally ? { q: state.map.width - 1, r: 2 } : { q: 1, r: 1 };
     const far = { q: 2, r: 2 };
     const before = addUnits(state, [

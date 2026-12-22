@@ -1,3 +1,5 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { buildKnownPathMap, findLandFrontier, findSeaFrontier, lastStepInSight, visibleForeignUnitKeys } from '@/ai/ai-path-knowledge';
@@ -10,9 +12,9 @@ import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation'
 const AI = 'ai-1';
 
 /** `buildKnownPathMap` as it was before #1934 made it cheaper, kept verbatim as the reference. */
-function referenceKnownPathMap(state: Readonly<GameState>, civId: string): GameMap {
+function referenceKnownPathMap(state: Readonly<GameState>, civId: string): Draft<GameMap> {
   const actor = state.civilizations[civId];
-  const knownMap: GameMap = { ...state.map, tiles: {}, rivers: [] };
+  const knownMap: Draft<GameMap> = { ...owned(state, 'map'), tiles: {}, rivers: [] };
   if (!actor) return knownMap;
   knownMap.rivers = state.map.rivers.filter(edge =>
     getVisibility(actor.visibility, edge.from) === 'visible'
@@ -21,7 +23,7 @@ function referenceKnownPathMap(state: Readonly<GameState>, civId: string): GameM
     const coord = tile.coord ?? parseHexKey(key);
     const visibility = getVisibility(actor.visibility, coord);
     if (visibility === 'visible') {
-      knownMap.tiles[key] = structuredClone(tile);
+      knownMap.tiles[key] = draftOf(structuredClone(tile));
       continue;
     }
     const snapshot = actor.visibility.lastSeen?.[key];
@@ -48,7 +50,7 @@ function mixedKnowledgeState(): GameState {
   const state = structuredClone(createNewGame({
     civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Known map', seed: 'path-knowledge',
   }));
-  const visibility = fixtureValue(state.civilizations[AI]).visibility;
+  const visibility = owned(state.civilizations[AI], 'visibility');
   visibility.lastSeen = {};
   const keys = Object.keys(state.map.tiles);
   keys.forEach((key, index) => {
@@ -68,7 +70,7 @@ function mixedKnowledgeState(): GameState {
   });
   // A visible tile with nested data and an own key holding `undefined`, which `structuredClone` keeps.
   const visibleKey = keys[0];
-  state.map.tiles[fixtureValue(visibleKey)] = {
+  owned(state, 'map').tiles[fixtureValue(visibleKey)] = {
     ...fixtureValue(state.map.tiles[fixtureValue(visibleKey)]),
     roadOwner: undefined,
     freightPassage: { kind: 'test', path: [{ q: 1, r: 2 }] } as never,
@@ -115,7 +117,7 @@ describe('buildKnownPathMap (#1934)', () => {
 
 /** A known map from rows of terrain letters: g grassland, o ocean, . unknown (absent). Row r, column q. */
 function knownMap(rows: string[], wraps = false): { map: GameMap; unexplored: (coord: HexCoord) => boolean } {
-    const tiles: GameMap['tiles'] = {};
+    const tiles: Draft<GameMap['tiles']> = {};
     const width = rows[0]!.length;
     rows.forEach((row, r) => [...row].forEach((cell, q) => {
       if (cell === '.') return;
@@ -215,8 +217,8 @@ describe('visibleForeignUnitKeys (#1934)', () => {
     const ocean = Object.values(state.map.tiles).find(tile => tile.terrain === 'ocean')!.coord;
     const land = Object.values(state.map.tiles).find(tile => tile.terrain === 'grassland')!.coord;
     const ai = state.civilizations[AI]!;
-    ai.visibility.tiles[hexKey(ocean)] = 'visible';
-    ai.visibility.tiles[hexKey(land)] = 'visible';
+    owned(ai, 'visibility').tiles[hexKey(ocean)] = 'visible';
+    owned(ai, 'visibility').tiles[hexKey(land)] = 'visible';
     for (const id of ai.units) delete state.units[id];
     ai.units = [];
     const base = { owner: 'player', health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false, movementPointsLeft: 1 };

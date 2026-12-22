@@ -1,3 +1,4 @@
+import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
@@ -74,7 +75,7 @@ export function makeCouncilFixture(options: CouncilFixtureOptions = {}): { state
 
     if (options.discoveredForeignCity) {
       const key = `${foreignCity.position.q},${foreignCity.position.r}`;
-      fixtureValue(state.civilizations.player).visibility.tiles[key] = 'visible';
+      owned(state.civilizations.player, 'visibility').tiles[key] = 'visible';
     }
   }
 
@@ -103,9 +104,9 @@ export function makeCouncilFixture(options: CouncilFixtureOptions = {}): { state
       for (const coord of playerCity.ownedTiles) {
         const key = `${coord.q},${coord.r}`;
         if (state.map.tiles[key]) {
-          state.map.tiles[key].terrain = 'desert';
-          state.map.tiles[key].improvement = 'none';
-          state.map.tiles[key].improvementTurnsLeft = 0;
+          owned(state, 'map').tiles[key]!.terrain = 'desert';
+          owned(state, 'map').tiles[key]!.improvement = 'none';
+          owned(state, 'map').tiles[key]!.improvementTurnsLeft = 0;
         }
       }
     }

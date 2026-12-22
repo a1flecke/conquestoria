@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import { processTurn } from '@/core/turn-manager';
@@ -66,7 +67,7 @@ describe('turn-manager crisis wiring', () => {
         candidate.cities[city.id] = city;
         fixtureValue(candidate.civilizations.player).cities = [city.id];
         owned(fixtureValue(candidate.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
-        for (const tile of Object.values(candidate.map.tiles)) tile.terrain = 'plains';
+        for (const tile of Object.values(owned(candidate, 'map').tiles)) tile.terrain = 'plains';
         const probeBus = new EventBus();
         const probeEvents: GameEvents['rogue-elephant-host:lifecycle'][] = [];
         probeBus.on('rogue-elephant-host:lifecycle', event => probeEvents.push(event));
@@ -95,7 +96,7 @@ describe('turn-manager crisis wiring', () => {
     const city = foundCity('player', findLandCoord(state), state.map, state.idCounters);
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities = [city.id];
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     const warning = startStampedeWarning(state, 'player', 'explorer');
     const bus = new EventBus();
     const events: GameEvents['stampede:lifecycle'][] = [];
@@ -127,7 +128,7 @@ describe('turn-manager crisis wiring', () => {
     fixtureValue(state.civilizations[civId]).cities = ['capital'];
     fixtureValue(state.civilizations[civId]).units = [];
     state.units = {};
-    state.map.tiles = tagLandmassRegions(state.map);
+    owned(state, 'map').tiles = draftOf(tagLandmassRegions(state.map));
     const landmassId = state.map.tiles[hexKey(city.position)]?.regionKey;
     if (!landmassId) throw new Error('Test city needs a landmass');
     // This test isolates crisis scheduling; resurgence spawning is covered in the

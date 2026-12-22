@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, HexTile } from '@/core/types';
 import { hexKey, mapNeighbors } from './hex-utils';
@@ -64,9 +65,12 @@ export function areTaggedLandmassesConnected(
  * Tag every land tile with its landmass (`continent-N` / `island-N`, largest first). On a wrapping map a
  * landmass that crosses the horizontal seam is one landmass, so its tiles share one tag: code that compares
  * two tiles' `regionKey` (the foreign-landmass founding bonus, threat pressure, AI sea routing) relies on it.
+ * The caller's map is not written; tagging a map under construction gives tiles that are still the caller's to write.
  */
+export function tagLandmassRegions(map: Draft<GameMap>): Record<string, Draft<HexTile>>;
+export function tagLandmassRegions(map: GameMap): Record<string, HexTile>;
 export function tagLandmassRegions(map: GameMap): Record<string, HexTile> {
-  const tiles = { ...map.tiles };
+  const tiles: Record<string, HexTile> = { ...map.tiles };
   const visited = new Set<string>();
   const components: string[][] = [];
 

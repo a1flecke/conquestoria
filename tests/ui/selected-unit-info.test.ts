@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import type { EspionageCivState } from '@/core/types';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, expectTypeOf, beforeEach, afterEach, vi } from 'vitest';
@@ -240,7 +241,7 @@ describe('land-supply status line (#544)', () => {
     function onPartnerLand(seed: string, type: 'open_borders' | 'alliance' | null) {
       const state = makeUnitState(seed, 'warrior', { state: 'grace', hostileUnsupportedTurns: 1, suppliedTurnsSinceRecovery: 0 });
       const ai = Object.keys(state.civilizations).find(id => id !== 'player')!;
-      state.map.tiles['15,15'] = { ...state.map.tiles['15,15']!, owner: ai };
+      owned(state, 'map').tiles['15,15'] = { ...draftOf(state.map.tiles['15,15']!), owner: ai };
       if (type) {
         for (const [a, b] of [['player', ai], [ai, 'player']] as const) {
           const civ = state.civilizations[a]!;
@@ -949,8 +950,8 @@ describe('selected-unit role presentation', () => {
     state.currentPlayer = 'player';
     const sub = { ...createUnit('submarine' as any, 'ai-1', { q: 0, r: 0 }, state.idCounters), id: 'sub' };
     const galley = { ...createUnit('galley' as any, 'player', { q: 1, r: 0 }, state.idCounters), id: 'galley' };
-    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).terrain = 'ocean';
-    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).terrain = 'ocean';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).terrain = 'ocean';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 1, r: 0 })]).terrain = 'ocean';
     state.units = { sub, galley };
     fixtureValue(state.civilizations['ai-1']).units = ['sub'];
     fixtureValue(state.civilizations.player).units = ['galley'];
@@ -969,7 +970,7 @@ describe('selected-unit role presentation', () => {
       id: 'sub',
       revealedThisTurn: true,
     };
-    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).terrain = 'ocean';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).terrain = 'ocean';
     state.units = { sub };
     fixtureValue(state.civilizations['ai-1']).units = ['sub'];
     const container = new MockElement('div');
@@ -983,7 +984,7 @@ describe('selected-unit role presentation', () => {
     const state = createNewGame(undefined, 'submarine-own-no-badge', 'small');
     state.currentPlayer = 'player';
     const sub = { ...createUnit('submarine' as any, 'player', { q: 0, r: 0 }, state.idCounters), id: 'sub' };
-    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).terrain = 'ocean';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).terrain = 'ocean';
     state.units = { sub };
     fixtureValue(state.civilizations.player).units = ['sub'];
     const container = new MockElement('div');
@@ -1387,8 +1388,8 @@ describe('renderSelectedUnitInfo — crisis-force label', () => {
     const survivalSettler = { ...createUnit('settler', 'player', { q: 0, r: 1 }, state.idCounters), id: 'player-survival-settler', hasActed: true, movementPointsLeft: 0 };
     state.units = { 'crisis-1': unit, [survivalSettler.id]: survivalSettler };
     fixtureValue(state.civilizations.player).units = [survivalSettler.id];
-    fixtureValue(state.civilizations.player).visibility.tiles['3,0'] = 'visible';
-    fixtureValue(state.civilizations.player).visibility.tiles['4,0'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['3,0'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['4,0'] = 'visible';
     state = registerCrisisForce(state, {
       id: 'stampede', targetCivId: 'player', severity: 'standard', createdTurn: state.turn, unitIds: ['crisis-1'],
       herdRoutes: { 'crisis-1': { unitId: 'crisis-1', committedTurn: state.turn, steps: [{ q: 4, r: 0 }] } },
@@ -1406,7 +1407,7 @@ describe('renderSelectedUnitInfo — crisis-force label', () => {
     const survivalSettler = { ...createUnit('settler', 'player', { q: 0, r: 1 }, state.idCounters), id: 'player-survival-settler', hasActed: true, movementPointsLeft: 0 };
     state.units = { [handler.id]: handler, [elephant.id]: elephant, [survivalSettler.id]: survivalSettler };
     fixtureValue(state.civilizations.player).units = [survivalSettler.id];
-    fixtureValue(state.civilizations.player).visibility.tiles['4,0'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['4,0'] = 'visible';
     state = registerCrisisForce(state, {
       id: 'rogue-host', targetCivId: 'player', severity: 'standard', createdTurn: state.turn, unitIds: [handler.id, elephant.id],
     });
@@ -1424,7 +1425,7 @@ describe('renderSelectedUnitInfo — crisis-force label', () => {
     const handler = { ...createUnit('rogue_handler', 'crisis-force', { q: 3, r: 0 }, state.idCounters), id: 'handler-1' };
     const elephant = { ...createUnit('rogue_elephant', 'crisis-force', { q: 4, r: 0 }, state.idCounters), id: 'elephant-1' };
     state.units = { [handler.id]: handler, [elephant.id]: elephant };
-    fixtureValue(state.civilizations.player).visibility.tiles['4,0'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['4,0'] = 'visible';
     state = registerCrisisForce(state, { id: 'rogue-host', targetCivId: 'player', severity: 'standard', createdTurn: state.turn, unitIds: [handler.id, elephant.id] });
     state.rogueElephantHosts = { player: { targetCivId: 'player', forceId: 'rogue-host', phase: 'active' } };
     state.currentPlayer = 'player-2';
@@ -1667,8 +1668,8 @@ describe('renderSelectedUnitInfo - worker actions', () => {
     state.cities = {
       capital: { id: 'capital', owner: 'player', position: { q: 0, r: 1 } },
     } as unknown as GameState['cities'];
-    state.map.tiles['1,0'] = {
-      ...fixtureValue(state.map.tiles['0,0']), coord: { q: 1, r: 0 }, improvement: 'fort', improvementOwner: 'player',
+    owned(state, 'map').tiles['1,0'] = {
+      ...draftOf(fixtureValue(state.map.tiles['0,0'])), coord: { q: 1, r: 0 }, improvement: 'fort', improvementOwner: 'player',
     };
     const container = new MockElement('div');
 
@@ -1686,8 +1687,8 @@ describe('renderSelectedUnitInfo - worker actions', () => {
     state.cities = {
       capital: { id: 'capital', owner: 'player', position: { q: 0, r: 1 } },
     } as unknown as GameState['cities'];
-    state.map.tiles['3,0'] = {
-      ...fixtureValue(state.map.tiles['0,0']), coord: { q: 3, r: 0 }, improvement: 'fort', improvementOwner: 'player',
+    owned(state, 'map').tiles['3,0'] = {
+      ...draftOf(fixtureValue(state.map.tiles['0,0'])), coord: { q: 3, r: 0 }, improvement: 'fort', improvementOwner: 'player',
     };
     const container = new MockElement('div');
 
@@ -1706,8 +1707,8 @@ describe('renderSelectedUnitInfo - worker actions', () => {
       id: `city-${index}`, owner: 'player', position: { q: index * 10, r: 1 },
     }])) as unknown as GameState['cities'];
     for (let index = 0; index < 4; index++) {
-      state.map.tiles[`${10 + index},0`] = {
-        ...fixtureValue(state.map.tiles['0,0']), coord: { q: 10 + index, r: 0 }, improvement: 'fort', improvementOwner: 'player',
+      owned(state, 'map').tiles[`${10 + index},0`] = {
+        ...draftOf(fixtureValue(state.map.tiles['0,0'])), coord: { q: 10 + index, r: 0 }, improvement: 'fort', improvementOwner: 'player',
       };
     }
     const container = new MockElement('div');
@@ -2344,7 +2345,7 @@ describe('renderSelectedUnitInfo - found city button', () => {
   it('renders Found City as disabled and does not fire callback on invalid terrain (no tile)', () => {
     // No tile at settler position → invalid terrain
     const state = makeSettlerState();
-    state.map.tiles = {}; // remove all tiles
+    owned(state, 'map').tiles = {}; // remove all tiles
     const container = new MockElement('div');
     let called = false;
 
@@ -2506,7 +2507,7 @@ describe('renderSelectedUnitInfo - fortify button', () => {
 
   it('renders separate Fort improvement and Fortify stance defense layers for its owner', () => {
     const state = makeWarriorState({ isFortified: true });
-    state.map.tiles['0,0'] = {
+    owned(state, 'map').tiles['0,0'] = {
       coord: { q: 0, r: 0 }, terrain: 'plains', elevation: 'lowland', resource: null,
       improvement: 'fort', improvementOwner: 'player', improvementTurnsLeft: 0,
       owner: 'player', hasRiver: false, wonder: null,

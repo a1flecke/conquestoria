@@ -8,7 +8,7 @@ import {
   getPirateHeadquartersSpriteId,
 } from '@/renderer/pirate-headquarters-presentation';
 import { PirateSpriteStateController } from '@/renderer/pirate-sprite-state';
-import { ownedPirates } from '../helpers/owned-state';
+import { owned, ownedPirates } from '../helpers/owned-state';
 
 function fixture() {
   const state = createNewGame(undefined, 'pirate-map-presentation', 'small');
@@ -56,7 +56,7 @@ describe('pirate headquarters map presentation', () => {
 
   it('maps current and last-seen headquarters with stage, tier, damage, and selection', () => {
     const state = fixture();
-    fixtureValue(state.civilizations.player).visibility.tiles['5,5'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['5,5'] = 'visible';
     ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 20,
@@ -102,7 +102,7 @@ describe('pirate headquarters map presentation', () => {
 
   it('keeps all four production damage states reachable from saved intel', () => {
     const state = fixture();
-    fixtureValue(state.civilizations.player).visibility.tiles['5,5'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['5,5'] = 'visible';
     ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 20,
@@ -118,7 +118,7 @@ describe('pirate headquarters map presentation', () => {
 
   it('builds live landmark entities from current faction mode and transient combat state', () => {
     const state = fixture();
-    fixtureValue(state.civilizations.player).visibility.tiles['5,5'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['5,5'] = 'visible';
     ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'tracked', discoveredRound: 10, lastUpdatedRound: 20,

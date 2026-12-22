@@ -75,9 +75,9 @@ describe('remembered infrastructure in the AI path map', () => {
     let state = createNewGame(undefined, 'untrusted-road-path-map', 'small');
     const civ = state.civilizations['ai-1']!;
     const key = hexKey(state.units[civ.units[0]!]!.position);
-    state.map.tiles[key]!.hasRoad = true;
+    owned(state, 'map').tiles[key]!.hasRoad = true;
     state = refreshLastSeenPresentationsForCiv(state, civ.id);
-    const visibility = state.civilizations[civ.id]!.visibility;
+    const visibility = owned(state.civilizations[civ.id], 'visibility');
     visibility.tiles[key] = kind === 'unexplored' ? 'unexplored' : 'fog';
     if (kind === 'missing') delete visibility.lastSeen![key];
     if (kind === 'legacy') visibility.lastSeen![key] = { ...visibility.lastSeen![key]!, source: 'legacy-reconstructed' };
@@ -87,17 +87,17 @@ describe('remembered infrastructure in the AI path map', () => {
   it.each([true, false])('uses observed roads, not unseen live changes (observed road: %s)', observedRoad => {
     let state = createNewGame(undefined, 'remembered-road-path-map', 'small');
     const civ = state.civilizations['ai-1']!;
-    const tile = state.map.tiles[hexKey(state.units[civ.units[0]!]!.position)]!;
+    const tile = owned(state, 'map').tiles[hexKey(state.units[civ.units[0]!]!.position)]!;
     tile.hasRoad = observedRoad;
     tile.owner = civ.id;
     owned(civ, 'techState').completed = ['railway-expansion'];
     state = refreshLastSeenPresentationsForCiv(state, civ.id);
-    state.civilizations[civ.id]!.visibility.tiles[hexKey(tile.coord)] = 'fog';
-    state.map.tiles[hexKey(tile.coord)]!.hasRoad = !observedRoad;
+    owned(state.civilizations[civ.id], 'visibility').tiles[hexKey(tile.coord)] = 'fog';
+    owned(state, 'map').tiles[hexKey(tile.coord)]!.hasRoad = !observedRoad;
     const remembered = buildKnownPathMap(state, civ.id).tiles[hexKey(tile.coord)]!;
     expect(remembered.hasRoad).toBe(observedRoad);
     expect(state.civilizations[civ.id]!.visibility.lastSeen![hexKey(tile.coord)]!.hasRail).toBe(observedRoad);
-    state.civilizations[civ.id]!.visibility.tiles[hexKey(tile.coord)] = 'visible';
+    owned(state.civilizations[civ.id], 'visibility').tiles[hexKey(tile.coord)] = 'visible';
     expect(buildKnownPathMap(state, civ.id).tiles[hexKey(tile.coord)]!.hasRoad).toBe(!observedRoad);
   });
 });
@@ -120,7 +120,7 @@ function addSpacedCities(state: GameState, civId: string, count: number): void {
     // anywhere near a city founded far from the civ's original starting position, and
     // any expand-candidate site search anchored on it would legitimately find nothing.
     for (const coord of mapHexesInRange(state.map, city.position, EXPANSION_SEARCH_RADIUS)) {
-      civ.visibility.tiles[hexKey(coord)] = 'visible';
+      owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
     }
   }
 }
@@ -161,7 +161,7 @@ function setupVisibleDefendedCapture(
   civ.knownCivilizations = ['player'];
   ownedDiplomacy(civ).atWarWith = ['player'];
   if (options.archery) owned(civ, 'techState').completed = ['archery'];
-  civ.visibility.tiles = {
+  owned(civ, 'visibility').tiles = {
     [hexKey(anchor)]: 'visible',
     [hexKey(targetCity.position)]: 'visible',
   };
@@ -314,7 +314,7 @@ describe('prepared major-civilization planning', () => {
       tank.id = `observed-tank-${index}`;
       state.units[tank.id] = tank;
       fixtureValue(state.civilizations.player).units.push(tank.id);
-      fixtureValue(civ).visibility.tiles[hexKey(tile.coord)] = 'visible';
+      owned(civ, 'visibility').tiles[hexKey(tile.coord)] = 'visible';
     }
 
     const demand = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).forceDemands
@@ -373,7 +373,7 @@ describe('prepared major-civilization planning', () => {
     fixtureValue(state.civilizations.player).units.push(tank.id);
     fixtureValue(civ).knownCivilizations = ['player'];
     ownedDiplomacy(fixtureValue(civ)).atWarWith = [];
-    fixtureValue(civ).visibility.tiles[hexKey(tile.coord)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(tile.coord)] = 'visible';
 
     const demand = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).forceDemands
       .find(entry => entry.role === 'anti-armor');
@@ -391,8 +391,8 @@ describe('prepared major-civilization planning', () => {
     const balloon = createUnit('observation_balloon', 'player', reconTile!.coord, state.idCounters);
     state.units[fighter.id] = fighter; state.units[balloon.id] = balloon;
     fixtureValue(state.civilizations.player).units.push(fighter.id, balloon.id);
-    civ.visibility.tiles[hexKey(strikeTile!.coord)] = 'visible';
-    civ.visibility.tiles[hexKey(reconTile!.coord)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(strikeTile!.coord)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(reconTile!.coord)] = 'visible';
 
     expect(prepareMajorCivStrategicPlan(state, civ.id).forceDemands).toContainEqual(expect.objectContaining({
       role: 'air-defense', desired: 1, missing: 1, sourcePlanIds: ['observed-air'],
@@ -409,13 +409,13 @@ describe('prepared major-civilization planning', () => {
     const state = createNewGame(undefined, 'prepared-outpost-tech', 'small');
     const civ = fixtureValue(state.civilizations['ai-1']);
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
-    const resourceTile = Object.values(state.map.tiles)
+    const resourceTile = Object.values(owned(state, 'map').tiles)
       .filter(tile => hexDistance(anchor, tile.coord) === 1)
       .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!;
     resourceTile.resource = 'iron';
     resourceTile.owner = null;
     resourceTile.improvement = 'none';
-    civ.visibility.tiles[hexKey(resourceTile.coord)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(resourceTile.coord)] = 'visible';
     const wantsExpedition = () => prepareMajorCivStrategicPlan(state, 'ai-1').forceDemands
       .some(demand => demand.role === 'resource-expedition' && demand.missing > 0);
 
@@ -430,12 +430,12 @@ describe('prepared major-civilization planning', () => {
     const state = createNewGame(undefined, 'prepared-objective-demand', 'small');
     const civ = fixtureValue(state.civilizations['ai-1']);
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
-    const resourceTile = fixtureValue(Object.values(state.map.tiles)
+    const resourceTile = fixtureValue(Object.values(owned(state, 'map').tiles)
       .filter(tile => hexDistance(anchor, tile.coord) === 1)
       .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]);
     resourceTile.resource = 'iron';
     resourceTile.owner = null;
-    civ.visibility.tiles[hexKey(resourceTile.coord)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(resourceTile.coord)] = 'visible';
     // #1866: an expedition is sent only to a resource it could claim, which takes the resource's tech.
     owned(civ, 'techState').completed.push('bronze-working');
 
@@ -468,7 +468,7 @@ describe('prepared major-civilization planning', () => {
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
     civ.knownCivilizations = ['player'];
-    civ.visibility.tiles[hexKey(city.position)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     const prepared = prepareMajorCivStrategicPlan(state, 'ai-1');
 
@@ -518,7 +518,7 @@ describe('prepared major-civilization planning', () => {
       owned(civ, 'techState').completed = TECH_TREE.filter(tech => tech.era <= (options.maxTechEra ?? 7)).map(tech => tech.id);
       civ.knownCivilizations = ['player'];
       ownedDiplomacy(civ).relationships.player = options.relationship;
-      civ.visibility.tiles = options.minDistance
+      owned(civ, 'visibility').tiles = options.minDistance
         ? Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]))
         : { [hexKey(anchor)]: 'visible', [hexKey(targetCity.position)]: 'visible' };
       return { state, civ, targetCity };
@@ -752,7 +752,7 @@ describe('prepared major-civilization planning', () => {
         // An islet of three tiles near the city, cut off by sea, holds the nearer scout.
         const islet = at(4).at(-1)!;
         for (const coord of mapHexesInRange(state.map, islet, 1)) {
-          if (hexKey(coord) !== cityKey) state.map.tiles[hexKey(coord)]!.terrain = hexKey(coord) === hexKey(islet) ? 'grassland' : 'ocean';
+          if (hexKey(coord) !== cityKey) owned(state, 'map').tiles[hexKey(coord)]!.terrain = hexKey(coord) === hexKey(islet) ? 'grassland' : 'ocean';
         }
         const near = { ...createUnit('scout', fixtureValue(civ).id, islet, state.idCounters), id: 'a-near-scout' };
         state.units[near.id] = near;
@@ -768,13 +768,13 @@ describe('prepared major-civilization planning', () => {
         // lh-standard-large ai-2 had located the player's city without ever exploring the land around it.
         const { state, civ, targetCity } = unseenArmyState('war-scout-unexplored');
         const anchor = state.cities[fixtureValue(civ).cities[0]!]!.position;
-        fixtureValue(civ).visibility.tiles = Object.fromEntries(Object.keys(state.map.tiles)
+        owned(civ, 'visibility').tiles = Object.fromEntries(Object.keys(state.map.tiles)
           .filter(key => {
             const [q, r] = key.split(',').map(Number);
             return hexDistance(anchor, { q: q!, r: r! }) <= 3;
           })
           .map(key => [key, 'visible' as const]));
-        fixtureValue(civ).visibility.tiles[hexKey(targetCity.position)] = 'visible';
+        owned(civ, 'visibility').tiles[hexKey(targetCity.position)] = 'visible';
         const destination = journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout');
         expect(destination).toBeDefined();
         expect(hexDistance(destination!, anchor)).toBeLessThanOrEqual(3);
@@ -788,11 +788,11 @@ describe('prepared major-civilization planning', () => {
         const behind = Object.values(state.map.tiles)
           .filter(tile => mapDistance(state.map, tile.coord, targetCity.position) === 1)
           .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!.coord;
-        for (const tile of Object.values(state.map.tiles)) {
+        for (const tile of Object.values(owned(state, 'map').tiles)) {
           const distance = mapDistance(state.map, tile.coord, targetCity.position);
           if (distance >= 1 && distance <= 2 && hexKey(tile.coord) !== hexKey(behind)) tile.terrain = 'ocean';
         }
-        state.map.tiles[hexKey(behind)]!.terrain = 'grassland';
+        owned(state, 'map').tiles[hexKey(behind)]!.terrain = 'grassland';
         const destination = journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout');
         expect(destination).toBeDefined();
         expect(hexKey(destination!)).not.toBe(hexKey(behind));
@@ -806,17 +806,17 @@ describe('prepared major-civilization planning', () => {
         // every round.
         const { state, civ, targetCity } = unseenArmyState('war-scout-in-sight');
         const anchor = state.cities[fixtureValue(civ).cities[0]!]!.position;
-        fixtureValue(civ).visibility.lastSeen = {};
+        owned(civ, 'visibility').lastSeen = {};
         for (const tile of Object.values(state.map.tiles)) {
           const key = hexKey(tile.coord);
           if (mapDistance(state.map, tile.coord, anchor) <= 3) {
-            fixtureValue(civ).visibility.tiles[key] = 'visible';
+            owned(civ, 'visibility').tiles[key] = 'visible';
           } else {
-            fixtureValue(civ).visibility.tiles[key] = 'fog';
-            fixtureValue(fixtureValue(civ).visibility.lastSeen)[key] = createLastSeenTilePresentation(state, fixtureValue(civ).id, tile);
+            owned(civ, 'visibility').tiles[key] = 'fog';
+            fixtureValue(owned(civ, 'visibility').lastSeen)[key] = draftOf(createLastSeenTilePresentation(state, fixtureValue(civ).id, tile));
           }
         }
-        fixtureValue(civ).visibility.tiles[hexKey(targetCity.position)] = 'visible';
+        owned(civ, 'visibility').tiles[hexKey(targetCity.position)] = 'visible';
 
         const destination = journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout');
 
@@ -834,12 +834,12 @@ describe('prepared major-civilization planning', () => {
         const anchor = state.cities[fixtureValue(civ).cities[0]!]!.position;
         const landmass = state.map.tiles[hexKey(targetCity.position)]!.regionKey;
         expect(state.map.tiles[hexKey(anchor)]!.regionKey).toBe(landmass);
-        fixtureValue(civ).visibility.tiles = Object.fromEntries(Object.values(state.map.tiles)
+        owned(civ, 'visibility').tiles = Object.fromEntries(Object.values(state.map.tiles)
           .filter(tile => mapDistance(state.map, tile.coord, anchor) <= 3
             || (tile.regionKey === landmass && [3, 4].includes(mapDistance(state.map, tile.coord, targetCity.position))))
           .map(tile => [hexKey(tile.coord), 'visible' as const]));
-        fixtureValue(civ).visibility.tiles[hexKey(targetCity.position)] = 'visible';
-        fixtureValue(civ).visibility.lastSeen = {};
+        owned(civ, 'visibility').tiles[hexKey(targetCity.position)] = 'visible';
+        owned(civ, 'visibility').lastSeen = {};
 
         const destination = journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout');
 
@@ -857,8 +857,8 @@ describe('prepared major-civilization planning', () => {
             && mapDistance(state.map, coord, targetCity.position) > 6)
           .sort((left, right) => hexKey(left).localeCompare(hexKey(right)))[0]!;
         for (const coord of mapHexesInRange(state.map, phantom, 3)) {
-          delete fixtureValue(civ).visibility.tiles[hexKey(coord)];
-          delete fixtureValue(civ).visibility.lastSeen?.[hexKey(coord)];
+          delete owned(civ, 'visibility').tiles[hexKey(coord)];
+          delete owned(civ, 'visibility').lastSeen?.[hexKey(coord)];
         }
         const perception = buildMajorCivPerception(state, fixtureValue(civ).id);
         const known = perception.knownCities.find(city => city.id === targetCity.id)!;
@@ -926,7 +926,7 @@ describe('prepared major-civilization planning', () => {
       // without end (111 units at 4 cities in lh-veteran-small).
       const { state, civ, targetCity } = warIntentState('war-intent-closed-border', { civType: 'mongolia', relationship: -50 });
       for (const coord of mapHexesInRange(state.map, targetCity.position, 1)) {
-        const tile = state.map.tiles[hexKey(coord)];
+        const tile = owned(state, 'map').tiles[hexKey(coord)];
         if (tile && hexKey(coord) !== hexKey(fixtureValue(civ).cities.map(id => state.cities[id]!.position)[0]!)) tile.owner = 'player';
       }
       const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
@@ -946,7 +946,7 @@ describe('prepared major-civilization planning', () => {
         const { state, civ } = setup;
         const anchor = state.cities[fixtureValue(civ).cities[0]!]!.position;
         const wallOwner = Object.keys(state.civilizations).find(id => id !== fixtureValue(civ).id && id !== 'player')!;
-        for (const tile of Object.values(state.map.tiles)) {
+        for (const tile of Object.values(owned(state, 'map').tiles)) {
           const distance = hexDistance(anchor, tile.coord);
           if (distance >= 2 && distance <= 3) tile.owner = wallOwner;
         }
@@ -1048,7 +1048,7 @@ describe('prepared major-civilization planning', () => {
     const state = createNewGame(undefined, 'prepared-owned-resource', 'small');
     const civ = fixtureValue(state.civilizations['ai-1']);
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
-    const resourceTile = fixtureValue(Object.values(state.map.tiles)
+    const resourceTile = fixtureValue(Object.values(owned(state, 'map').tiles)
       .filter(tile =>
         hexDistance(anchor, tile.coord) === 1
         && findPath(anchor, tile.coord, state.map, 'land') !== null)
@@ -1056,7 +1056,7 @@ describe('prepared major-civilization planning', () => {
     resourceTile.resource = 'iron';
     resourceTile.owner = 'player';
     civ.knownCivilizations = ['player'];
-    civ.visibility.tiles = {
+    owned(civ, 'visibility').tiles = {
       [hexKey(anchor)]: 'visible',
       [hexKey(resourceTile.coord)]: 'visible',
     };
@@ -1086,8 +1086,8 @@ describe('prepared major-civilization planning', () => {
     const raider = createUnit('warrior', 'barbarian', fixtureValue(threatTile).coord, state.idCounters);
     raider.id = 'visible-raider';
     state.units[raider.id] = raider;
-    civ.visibility.tiles[hexKey(city.position)] = 'visible';
-    civ.visibility.tiles[hexKey(raider.position)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(city.position)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(raider.position)] = 'visible';
 
     const prepared = prepareMajorCivStrategicPlan(state, civ.id);
 
@@ -1108,8 +1108,8 @@ describe('prepared major-civilization planning', () => {
       const threatTile = Object.values(state.map.tiles)
         .filter(tile => hexDistance(city.position, tile.coord) === 2)
         .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
-      civ.visibility.tiles[hexKey(city.position)] = 'visible';
-      civ.visibility.tiles[hexKey(fixtureValue(threatTile).coord)] = 'visible';
+      owned(civ, 'visibility').tiles[hexKey(city.position)] = 'visible';
+      owned(civ, 'visibility').tiles[hexKey(fixtureValue(threatTile).coord)] = 'visible';
       return { state, civ, city, threatTile };
     };
 
@@ -1127,10 +1127,10 @@ describe('prepared major-civilization planning', () => {
       .toBeDefined();
 
     const inland = setup();
-    for (const tile of Object.values(inland.state.map.tiles)) {
+    for (const tile of Object.values(owned(inland.state, 'map').tiles)) {
       if (hexDistance(inland.city.position, tile.coord) <= 1) tile.terrain = 'grassland';
     }
-    fixtureValue(inland.threatTile).terrain = 'coast';
+    owned(inland.state, 'map').tiles[hexKey(fixtureValue(inland.threatTile).coord)]!.terrain = 'coast';
     const ship = createUnit('destroyer', 'barbarian', fixtureValue(inland.threatTile).coord, inland.state.idCounters);
     inland.state.units[ship.id] = ship;
     expect(prepareMajorCivStrategicPlan(inland.state, fixtureValue(inland.civ).id).portfolio.defensePlansByCityId[inland.city.id])
@@ -1196,14 +1196,14 @@ describe('prepared major-civilization planning', () => {
         const city = foundCity(civ.id, site, state.map, state.idCounters);
         state.cities[city.id] = city;
         civ.cities.push(city.id);
-        civ.visibility.tiles[hexKey(site)] = 'visible';
+        owned(civ, 'visibility').tiles[hexKey(site)] = 'visible';
         const threatTile = Object.values(state.map.tiles)
           .filter(tile => hexDistance(site, tile.coord) === 1)
           .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
         const raider = createUnit('warrior', 'barbarian', fixtureValue(threatTile).coord, state.idCounters);
         raider.id = `overflow-raider-${index}`;
         state.units[raider.id] = raider;
-        civ.visibility.tiles[hexKey(fixtureValue(threatTile).coord)] = 'visible';
+        owned(civ, 'visibility').tiles[hexKey(fixtureValue(threatTile).coord)] = 'visible';
       });
       for (let index = 0; index < spareWarriors; index++) {
         const warrior = createUnit('warrior', civ.id, fixtureValue(sites[index % sites.length]), state.idCounters);
@@ -1230,13 +1230,13 @@ describe('prepared major-civilization planning', () => {
     const state = createNewGame(undefined, 'prepared-malformed-intel', 'small');
     const civ = state.civilizations['ai-1'];
     const key = Object.keys(state.map.tiles)[0];
-    fixtureValue(civ).visibility.tiles[fixtureValue(key)] = 'fog';
-    fixtureValue(civ).visibility.lastSeen ??= {};
-    fixtureValue(fixtureValue(civ).visibility.lastSeen)[fixtureValue(key)] = {
+    owned(civ, 'visibility').tiles[fixtureValue(key)] = 'fog';
+    owned(civ, 'visibility').lastSeen ??= {};
+    fixtureValue(owned(civ, 'visibility').lastSeen)[fixtureValue(key)] = draftOf({
       source: 'observed',
       observedTurn: state.turn,
       coord: null,
-    } as unknown as NonNullable<NonNullable<typeof civ>['visibility']['lastSeen']>[string];
+    } as unknown as NonNullable<NonNullable<typeof civ>['visibility']['lastSeen']>[string]);
 
     expect(() => prepareMajorCivStrategicPlan(state, 'ai-1')).not.toThrow();
   });
@@ -1260,7 +1260,7 @@ describe('prepared major-civilization planning', () => {
       fixtureValue(state.civilizations.player).units.push(defender.id);
       civ.knownCivilizations = ['player'];
       ownedDiplomacy(civ).atWarWith = ['player'];
-      civ.visibility.tiles = {
+      owned(civ, 'visibility').tiles = {
         [hexKey(anchor)]: 'visible',
         [hexKey(city.position)]: 'visible',
       };
@@ -1288,7 +1288,7 @@ describe('prepared major-civilization planning', () => {
       fixtureValue(state.civilizations.player).cities.push(city.id);
       civ.knownCivilizations = ['player'];
       ownedDiplomacy(civ).atWarWith = ['player'];
-      civ.visibility.tiles = {
+      owned(civ, 'visibility').tiles = {
         [hexKey(anchor)]: 'visible',
         [hexKey(city.position)]: 'visible',
       };
@@ -1338,7 +1338,7 @@ describe('prepared major-civilization planning', () => {
       fixtureValue(state.civilizations.player).cities.push(targetCity.id);
       fixtureValue(civ).knownCivilizations = ['player'];
       ownedDiplomacy(fixtureValue(civ)).atWarWith = ['player'];
-      fixtureValue(civ).visibility.tiles = Object.fromEntries(
+      owned(civ, 'visibility').tiles = Object.fromEntries(
         Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
       );
 
@@ -1352,7 +1352,7 @@ describe('prepared major-civilization planning', () => {
   it('does not assign a land unit with no known legal path to the plan', () => {
     const state = createNewGame(undefined, 'prepared-unit-path', 'medium');
     const civ = state.civilizations['ai-1'];
-    for (const tile of Object.values(state.map.tiles)) tile.resource = null;
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.resource = null;
     for (const unitId of fixtureValue(state.civilizations.player).units) delete state.units[unitId];
     fixtureValue(state.civilizations.player).units = [];
     const warrior = fixtureValue(civ).units
@@ -1378,12 +1378,12 @@ describe('prepared major-civilization planning', () => {
     state.cities[targetCity.id] = targetCity;
     fixtureValue(state.civilizations.player).cities.push(targetCity.id);
     for (const neighbor of getWrappedHexNeighbors(warrior.position, state.map.width)) {
-      const tile = state.map.tiles[hexKey(neighbor)];
+      const tile = owned(state, 'map').tiles[hexKey(neighbor)];
       if (tile) tile.terrain = 'ocean';
     }
     fixtureValue(civ).knownCivilizations = ['player'];
     ownedDiplomacy(fixtureValue(civ)).atWarWith = ['player'];
-    fixtureValue(civ).visibility.tiles = Object.fromEntries(
+    owned(civ, 'visibility').tiles = Object.fromEntries(
       Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
     );
 
@@ -1403,9 +1403,9 @@ describe('prepared major-civilization planning', () => {
     const civ = state.civilizations['ai-1'];
     const [warshipPosition, strait, shipPosition] = [2, 3, 4].map(q => ({ q, r: 2 }));
     for (const position of [warshipPosition, strait, shipPosition]) {
-      state.map.tiles[hexKey(fixtureValue(position))]!.terrain = 'coast';
+      owned(state, 'map').tiles[hexKey(fixtureValue(position))]!.terrain = 'coast';
     }
-    fixtureValue(civ).visibility.tiles = {
+    owned(civ, 'visibility').tiles = {
       [hexKey(fixtureValue(warshipPosition))]: 'visible',
       [hexKey(fixtureValue(strait))]: 'visible',
       [hexKey(fixtureValue(shipPosition))]: 'visible',
@@ -1456,14 +1456,14 @@ describe('prepared major-civilization planning', () => {
     expect(depleted.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)).toBe(false);
     delete warship.navalOps;
 
-    fixtureValue(civ).visibility.tiles[hexKey(fixtureValue(strait))] = 'unexplored';
+    owned(civ, 'visibility').tiles[hexKey(fixtureValue(strait))] = 'unexplored';
     expect(route()).toBeNull();
     expect(findPath(warship.position, fixtureValue(shipPosition), state.map, 'naval', { unit: warship })).not.toBeNull();
     const uncharted = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
     expect(uncharted.portfolio.primaryPlan?.objective).not.toBe('repel');
     expect(uncharted.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)).toBe(false);
 
-    fixtureValue(civ).visibility.tiles[hexKey(fixtureValue(strait))] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(fixtureValue(strait))] = 'visible';
     expect(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).portfolio.primaryPlan?.assignedUnitIds).toEqual([warship.id]);
   });
 
@@ -1490,7 +1490,7 @@ describe('prepared major-civilization planning', () => {
       id: 'hunt-beast', type: 'beast_wolf', owner: 'beasts', position: beastPosition,
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     };
-    civ.visibility.tiles[hexKey(beastPosition)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(beastPosition)] = 'visible';
     stageHunt(state, 'beast-awakening', 'hunt-beast');
 
     const prepared = prepareMajorCivStrategicPlan(state, 'ai-1');
@@ -1510,7 +1510,7 @@ describe('prepared major-civilization planning', () => {
       .filter(tile => hexDistance(anchor, tile.coord) === 3 && findPath(anchor, tile.coord, state.map, 'land') !== null)
       .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]).coord;
     state.barbarianCamps['hunt-camp'] = { id: 'hunt-camp', position: campPosition, strength: 3, spawnCooldown: 5 };
-    civ.visibility.tiles[hexKey(campPosition)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(campPosition)] = 'visible';
     stageHunt(state, 'bandit-uprising', 'hunt-camp');
 
     const prepared = prepareMajorCivStrategicPlan(state, 'ai-1');
@@ -1534,7 +1534,7 @@ describe('prepared major-civilization planning', () => {
       .sort((left, right) => hexDistance(anchor, left.coord) - hexDistance(anchor, right.coord)
         || hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]).coord;
     state.barbarianCamps['hunt-camp'] = { id: 'hunt-camp', position: campPosition, strength: 3, spawnCooldown: 5 };
-    civ.visibility.tiles[hexKey(campPosition)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(campPosition)] = 'visible';
     stageHunt(state, 'bandit-uprising', 'hunt-camp');
 
     const prepared = prepareMajorCivStrategicPlan(state, 'ai-1');
@@ -1552,7 +1552,7 @@ describe('prepared major-civilization planning', () => {
       id: 'hunt-beast', type: 'beast_wolf', owner: 'beasts', position: { q: anchor.q + 1, r: anchor.r },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     };
-    civ.visibility.tiles[hexKey({ q: anchor.q + 1, r: anchor.r })] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey({ q: anchor.q + 1, r: anchor.r })] = 'visible';
     stageHunt(state, 'beast-awakening', 'hunt-beast');
 
     expect(prepareMajorCivStrategicPlan(state, 'ai-1').portfolio.primaryPlan?.objective).not.toBe('repel');
@@ -1577,14 +1577,14 @@ describe('prepared major-civilization planning', () => {
     fixtureValue(state.civilizations.player).cities.push(city.id);
     civ.knownCivilizations = ['player'];
     ownedDiplomacy(civ).atWarWith = ['player'];
-    civ.visibility.tiles[hexKey(anchor)] = 'visible';
-    civ.visibility.tiles[hexKey(city.position)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(anchor)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     // Visible pirate fleet also targeting this civ.
     const [warshipPosition, shipPosition] = [2, 3].map(q => ({ q, r: 2 }));
     for (const position of [warshipPosition, shipPosition]) {
-      state.map.tiles[hexKey(fixtureValue(position))]!.terrain = 'coast';
-      civ.visibility.tiles[hexKey(fixtureValue(position))] = 'visible';
+      owned(state, 'map').tiles[hexKey(fixtureValue(position))]!.terrain = 'coast';
+      owned(civ, 'visibility').tiles[hexKey(fixtureValue(position))] = 'visible';
     }
     giveWarship(state, civ.id, fixtureValue(warshipPosition));
     state.units['pirate-ship'] = {
@@ -1592,7 +1592,7 @@ describe('prepared major-civilization planning', () => {
       movementPointsLeft: 4, health: 100, experience: 0,
       hasMoved: false, hasActed: false, isResting: false,
     };
-    civ.visibility.tiles[hexKey(fixtureValue(shipPosition))] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(fixtureValue(shipPosition))] = 'visible';
     state.pirates = {
       ...state.pirates!,
       factions: {
@@ -1624,25 +1624,25 @@ describe('prepared major-civilization planning', () => {
 
     // Weak, distant resource opportunity: strategicValue capped at 55, no distant-reason
     // bonus, and a real distance penalty -- scores well under 150.
-    const resourceTile = fixtureValue(Object.values(state.map.tiles)
+    const resourceTile = fixtureValue(Object.values(owned(state, 'map').tiles)
       .filter(tile => hexDistance(anchor, tile.coord) === 5)
       .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]);
     resourceTile.resource = 'iron';
     resourceTile.owner = null;
-    civ.visibility.tiles[hexKey(resourceTile.coord)] = 'visible';
-    civ.visibility.tiles[hexKey(anchor)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(resourceTile.coord)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(anchor)] = 'visible';
 
     const [warshipPosition, shipPosition] = [2, 3].map(q => ({ q, r: 2 }));
     for (const position of [warshipPosition, shipPosition]) {
-      state.map.tiles[hexKey(fixtureValue(position))]!.terrain = 'coast';
-      civ.visibility.tiles[hexKey(fixtureValue(position))] = 'visible';
+      owned(state, 'map').tiles[hexKey(fixtureValue(position))]!.terrain = 'coast';
+      owned(civ, 'visibility').tiles[hexKey(fixtureValue(position))] = 'visible';
     }
     state.units['pirate-ship'] = {
       id: 'pirate-ship', type: 'pirate_frigate', owner: 'pirate-1', position: fixtureValue(shipPosition),
       movementPointsLeft: 4, health: 100, experience: 0,
       hasMoved: false, hasActed: false, isResting: false,
     };
-    civ.visibility.tiles[hexKey(fixtureValue(shipPosition))] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(fixtureValue(shipPosition))] = 'visible';
     state.pirates = {
       ...state.pirates!,
       factions: {
@@ -1699,7 +1699,7 @@ describe('prepared major-civilization planning', () => {
         civ.units.push(unit.id);
       }
     }
-    civ.visibility.tiles = Object.fromEntries(
+    owned(civ, 'visibility').tiles = Object.fromEntries(
       [isolatedPortPosition, isolatedCoast, portPosition, connectedCoast, piratePosition]
         .map(position => [hexKey(fixtureValue(position)), 'visible']),
     );
@@ -1773,7 +1773,7 @@ describe('prepared major-civilization planning', () => {
     const worker = createUnit('worker', civ.id, port.position, state.idCounters);
     state.units[worker.id] = worker;
     civ.units.push(worker.id);
-    civ.visibility.tiles = Object.fromEntries(
+    owned(civ, 'visibility').tiles = Object.fromEntries(
       [portPosition, connectedCoast, piratePosition, raiderPosition].map(position => [hexKey(position), 'visible']),
     );
     state.units['pirate-ship'] = { ...createUnit('pirate_frigate', 'pirate-1', piratePosition, state.idCounters), id: 'pirate-ship' };
@@ -1907,7 +1907,7 @@ describe('prepared major-civilization planning', () => {
     state.units[warrior.id] = warrior;
     civ.units.push(warrior.id);
     civ.knownCivilizations = ['player'];
-    civ.visibility.tiles = {
+    owned(civ, 'visibility').tiles = {
       [hexKey(anchor)]: 'visible',
       [hexKey(targetCity.position)]: 'visible',
     };
@@ -2051,12 +2051,12 @@ describe('prepared major-civilization planning', () => {
     fixtureValue(state.civilizations.player).cities = [targetCity.id];
     civ.knownCivilizations = ['player'];
     ownedDiplomacy(civ).atWarWith = ['player'];
-    civ.visibility.tiles = {
+    owned(civ, 'visibility').tiles = {
       [hexKey(anchor)]: 'visible',
       [hexKey(targetCity.position)]: 'visible',
     };
     state = refreshMajorCivIntel(state, civ.id);
-    state.civilizations[civ.id]!.visibility.tiles[hexKey(targetCity.position)] = 'fog';
+    owned(state.civilizations[civ.id], 'visibility').tiles[hexKey(targetCity.position)] = 'fog';
     const hiddenGarrison = createUnit('warrior', 'player', targetCity.position, state.idCounters);
     state.units[hiddenGarrison.id] = hiddenGarrison;
     fixtureValue(state.civilizations.player).units.push(hiddenGarrison.id);
@@ -2223,7 +2223,7 @@ describe('#1064 bounded force demands', () => {
       if (!fixtureValue(civ).techState.completed.includes('trade-routes')) {
         owned(fixtureValue(civ), 'techState').completed = [...fixtureValue(civ).techState.completed, 'trade-routes'];
       }
-      for (const tile of Object.values(state.map.tiles)) {
+      for (const tile of Object.values(owned(state, 'map').tiles)) {
         if (tile.resource === 'iron') tile.resource = null;
       }
       const head = options.head === undefined ? 'steel_mill' : options.head;
@@ -2329,7 +2329,7 @@ describe('#1064 bounded force demands', () => {
     // Reveal the enemy capital so a capture candidate (frontline + capture) exists.
     const enemyCity = state.cities[fixtureValue(state.civilizations.player).cities[0]!]!;
     for (const coord of mapHexesInRange(state.map, enemyCity.position, 2)) {
-      fixtureValue(civ).visibility.tiles[hexKey(coord)] = 'visible';
+      owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
     }
     // Strip every combat unit so `frontline` is genuinely unowned.
     for (const unitId of [...fixtureValue(civ).units]) {
@@ -2396,9 +2396,9 @@ describe('#1064 expand objective candidates', () => {
     const home = foundCity(civ.id, startingPosition, state.map, state.idCounters);
     state.cities[home.id] = home;
     civ.cities.push(home.id);
-    civ.visibility.tiles = {};
+    owned(civ, 'visibility').tiles = {};
     for (const coord of mapHexesInRange(state.map, home.position, 2)) {
-      civ.visibility.tiles[hexKey(coord)] = 'visible';
+      owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
     }
 
     const prepared = prepareMajorCivStrategicPlan(state, civ.id);
@@ -2506,7 +2506,7 @@ describe('#1064 expand objective candidates', () => {
     for (const civ of Object.values(state.civilizations)) {
       civ.knownCivilizations = allCivIds.filter(id => id !== civ.id);
       ownedDiplomacy(civ).atWarWith = allCivIds.filter(id => id !== civ.id);
-      for (const key of Object.keys(state.map.tiles)) civ.visibility.tiles[key] = 'visible';
+      for (const key of Object.keys(state.map.tiles)) owned(civ, 'visibility').tiles[key] = 'visible';
     }
 
     for (const civId of allCivIds) {
@@ -2573,7 +2573,7 @@ describe('#1064 expand objective candidates', () => {
     const scout = createUnit('scout', otherId, site, state.idCounters);
     state.units[scout.id] = scout;
     state.civilizations[otherId]!.units.push(scout.id);
-    fixtureValue(civ).visibility.tiles[hexKey(site)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(site)] = 'visible';
 
     const after = expandId(state);
     expect(after).toBeDefined();
@@ -2592,7 +2592,7 @@ describe('#1064 expand objective candidates', () => {
     // A settler may never enter a camp's tile, so a site on one is refused at its last step every round
     // (lh-standard-small: an ai-2 settler, rounds 121-132). The civ remembers a camp it has seen, like a city.
     state.barbarianCamps['site-camp'] = { id: 'site-camp', position: site, strength: 3, spawnCooldown: 5 };
-    fixtureValue(civ).visibility.tiles[hexKey(site)] = 'fog';
+    owned(civ, 'visibility').tiles[hexKey(site)] = 'fog';
 
     const after = expandId(state);
     expect(after).toBeDefined();
@@ -2603,7 +2603,7 @@ describe('#1064 expand objective candidates', () => {
     function setTerrain(coord: HexCoord, terrain: TerrainType, regionKey: string | undefined) {
       const key = hexKey(coord);
       const existing = state.map.tiles[key];
-      state.map.tiles[key] = {
+      owned(state, 'map').tiles[key] = {
         coord,
         terrain,
         elevation: existing?.elevation ?? 'lowland',
@@ -2654,9 +2654,9 @@ describe('#1064 expand objective candidates', () => {
       setTerrain(coord, 'grassland', 'test-target-region');
     }
 
-    fixtureValue(civ).visibility.tiles = {};
+    owned(civ, 'visibility').tiles = {};
     for (const coord of mapHexesInRange(state.map, home.position, EXPANSION_SEARCH_RADIUS)) {
-      fixtureValue(civ).visibility.tiles[hexKey(coord)] = 'visible';
+      owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
     }
 
     const withoutTransport = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
@@ -2698,7 +2698,7 @@ describe('#1064 expand objective candidates', () => {
     function setTerrain(state: GameState, coord: HexCoord, terrain: TerrainType, regionKey: string | undefined) {
       const key = hexKey(coord);
       const existing = state.map.tiles[key];
-      state.map.tiles[key] = {
+      owned(state, 'map').tiles[key] = {
         coord, terrain, elevation: existing?.elevation ?? 'lowland', resource: existing?.resource ?? null,
         improvement: existing?.improvement ?? 'none', owner: existing?.owner ?? null,
         improvementTurnsLeft: existing?.improvementTurnsLeft ?? 0, hasRiver: existing?.hasRiver ?? false,
@@ -2727,9 +2727,9 @@ describe('#1064 expand objective candidates', () => {
         state.units[unit.id] = unit;
         civ.units.push(unit.id);
       }
-      civ.visibility.tiles = {};
+      owned(civ, 'visibility').tiles = {};
       for (const city of [home, colony]) {
-        for (const coord of mapHexesInRange(state.map, city.position, EXPANSION_SEARCH_RADIUS)) civ.visibility.tiles[hexKey(coord)] = 'visible';
+        for (const coord of mapHexesInRange(state.map, city.position, EXPANSION_SEARCH_RADIUS)) owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
       }
       return { state, civId: civ.id };
     };
@@ -2754,7 +2754,7 @@ describe('#1064 expand objective candidates', () => {
     function setTerrain(state: GameState, coord: HexCoord, terrain: TerrainType, regionKey: string | undefined) {
       const key = hexKey(coord);
       const existing = state.map.tiles[key];
-      state.map.tiles[key] = {
+      owned(state, 'map').tiles[key] = {
         coord, terrain, elevation: existing?.elevation ?? 'lowland', resource: existing?.resource ?? null,
         improvement: existing?.improvement ?? 'none', owner: existing?.owner ?? null,
         improvementTurnsLeft: existing?.improvementTurnsLeft ?? 0, hasRiver: existing?.hasRiver ?? false,
@@ -2774,8 +2774,8 @@ describe('#1064 expand objective candidates', () => {
         setTerrain(state, coord, land ? 'grassland' : 'coast', land ? 'test-origin-region' : undefined);
       }
       for (const coord of mapHexesInRange(state.map, { q: 22, r: 15 }, 2)) setTerrain(state, coord, 'grassland', 'test-target-region');
-      civ.visibility.tiles = {};
-      for (const coord of mapHexesInRange(state.map, home.position, EXPANSION_SEARCH_RADIUS)) civ.visibility.tiles[hexKey(coord)] = 'visible';
+      owned(civ, 'visibility').tiles = {};
+      for (const coord of mapHexesInRange(state.map, home.position, EXPANSION_SEARCH_RADIUS)) owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
       return { state, civ, home };
     }
     const settlerDemand = (prepared: ReturnType<typeof prepareMajorCivStrategicPlan>) =>
@@ -2814,7 +2814,7 @@ describe('#1064 expand objective candidates', () => {
       for (const coord of mapHexesInRange(state.map, farCenter, 4)) {
         const land = mapDistance(state.map, coord, farCenter) <= 2;
         setTerrain(state, coord, land ? 'grassland' : 'coast', land ? 'test-far-region' : undefined);
-        civ.visibility.tiles[hexKey(coord)] = 'visible';
+        owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
       }
       const settler = createUnit('settler', civ.id, { q: farCenter.q - 1, r: farCenter.r }, state.idCounters);
       state.units[settler.id] = settler;
@@ -2837,7 +2837,7 @@ describe('#1064 expand objective candidates', () => {
     function setTerrain(coord: HexCoord, terrain: TerrainType, regionKey: string | undefined) {
       const key = hexKey(coord);
       const existing = state.map.tiles[key];
-      state.map.tiles[key] = {
+      owned(state, 'map').tiles[key] = {
         coord,
         terrain,
         elevation: existing?.elevation ?? 'lowland',
@@ -2867,9 +2867,9 @@ describe('#1064 expand objective candidates', () => {
     for (const coord of mapHexesInRange(state.map, targetCenter, 2)) {
       setTerrain(coord, 'grassland', 'test-target-region');
     }
-    fixtureValue(civ).visibility.tiles = {};
+    owned(civ, 'visibility').tiles = {};
     for (const coord of mapHexesInRange(state.map, home.position, EXPANSION_SEARCH_RADIUS)) {
-      fixtureValue(civ).visibility.tiles[hexKey(coord)] = 'visible';
+      owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
     }
 
     const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
@@ -2884,7 +2884,7 @@ describe('#1064 expand objective candidates', () => {
     function setTerrain(state: GameState, coord: HexCoord, terrain: TerrainType) {
       const key = hexKey(coord);
       const existing = state.map.tiles[key];
-      state.map.tiles[key] = {
+      owned(state, 'map').tiles[key] = {
         coord,
         terrain,
         elevation: existing?.elevation ?? 'lowland',
@@ -2946,9 +2946,9 @@ describe('#1064 expand objective candidates', () => {
       setTerrain(state, { q: coastalAnchor.q, r: coastalAnchor.r - 1 }, 'ocean');
 
       const civ = state.civilizations[civId]!;
-      civ.visibility.tiles = {};
+      owned(civ, 'visibility').tiles = {};
       for (const coord of mapHexesInRange(state.map, home.position, EXPANSION_SEARCH_RADIUS)) {
-        civ.visibility.tiles[hexKey(coord)] = 'visible';
+        owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
       }
 
       return { home, inlandAnchor, coastalAnchor };
@@ -3107,10 +3107,10 @@ describe('#1064 expand objective candidates', () => {
       const minorCivCity = state.cities[minorCiv.cityId]!;
       const relocated: HexCoord = { q: coastalAnchor.q + 2, r: coastalAnchor.r };
       setTerrain(state, relocated, 'grassland');
-      state.map.tiles[hexKey(minorCivCity.position)]!.owner = null;
+      owned(state, 'map').tiles[hexKey(minorCivCity.position)]!.owner = null;
       minorCivCity.position = { ...relocated };
-      state.map.tiles[hexKey(relocated)]!.owner = minorCivId;
-      civ.visibility.tiles[hexKey(relocated)] = 'visible';
+      owned(state, 'map').tiles[hexKey(relocated)]!.owner = minorCivId;
+      owned(civ, 'visibility').tiles[hexKey(relocated)] = 'visible';
 
       const expandCandidate = prepareMajorCivStrategicPlan(state, civ.id).traces
         .find(entry => entry.decision === 'objective')
@@ -3174,9 +3174,9 @@ describe('#1064 expand objective candidates', () => {
       }
       setTerrain(state, { q: siteB.q, r: siteB.r - 1 }, 'ocean');
 
-      civ.visibility.tiles = {};
+      owned(civ, 'visibility').tiles = {};
       for (const coord of mapHexesInRange(state.map, home.position, EXPANSION_SEARCH_RADIUS)) {
-        civ.visibility.tiles[hexKey(coord)] = 'visible';
+        owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
       }
 
       const settler = createUnit('settler', civ.id, home.position, state.idCounters);
@@ -3258,9 +3258,9 @@ describe('#1064 expand objective candidates', () => {
       // legal, in-reach, but dramatically worse site.
       const weakCommittedSite: HexCoord = { q: home.position.q - 6, r: home.position.r };
 
-      civ.visibility.tiles = {};
+      owned(civ, 'visibility').tiles = {};
       for (const coord of mapHexesInRange(state.map, home.position, EXPANSION_SEARCH_RADIUS)) {
-        civ.visibility.tiles[hexKey(coord)] = 'visible';
+        owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
       }
 
       const settler = createUnit('settler', civ.id, home.position, state.idCounters);
@@ -3349,9 +3349,9 @@ describe('#1064 expand objective candidates', () => {
         setTerrain(state, { q: home.position.q, r }, 'grassland');
       }
 
-      civ.visibility.tiles = {};
+      owned(civ, 'visibility').tiles = {};
       for (const coord of mapHexesInRange(state.map, home.position, EXPANSION_SEARCH_RADIUS)) {
-        civ.visibility.tiles[hexKey(coord)] = 'visible';
+        owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
       }
       // findPath (via resolveObjectiveTravelCandidates) is called with the
       // FOG-BOUNDED knownMap, not the full real map -- a civ cannot path
@@ -3359,7 +3359,7 @@ describe('#1064 expand objective candidates', () => {
       // just farSite's own tile, or travelTurns comes back Infinity for a
       // reason unrelated to this test's actual point.
       for (let r = home.position.r; r <= farSite.r; r++) {
-        civ.visibility.tiles[hexKey({ q: home.position.q, r })] = 'visible';
+        owned(civ, 'visibility').tiles[hexKey({ q: home.position.q, r })] = 'visible';
       }
 
       const settler = createUnit('settler', civ.id, home.position, state.idCounters);
@@ -3442,9 +3442,9 @@ describe('#1064 expand objective candidates', () => {
       state.cities[rivalCity.id] = rivalCity;
       state.civilizations.player!.cities.push(rivalCity.id);
 
-      civ.visibility.tiles = {};
+      owned(civ, 'visibility').tiles = {};
       for (const coord of mapHexesInRange(state.map, home.position, EXPANSION_SEARCH_RADIUS)) {
-        civ.visibility.tiles[hexKey(coord)] = 'visible';
+        owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
       }
 
       const settler = createUnit('settler', civ.id, illegalSite, state.idCounters);
@@ -3714,11 +3714,11 @@ describe('clearing a barbarian camp near an own city', () => {
     state.barbarianCamps = {};
     state.barbarianCamps['near-camp'] = { id: 'near-camp', position: campTile.coord, strength: 3, spawnCooldown: 5 };
     for (const coord of mapHexesInRange(state.map, anchor, options.campDistance)) {
-      civ.visibility.tiles[hexKey(coord)] = 'visible';
+      owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
     }
     // A fogged tile is remembered from when it was last seen.
     state = refreshLastSeenPresentationsForCiv(state, civ.id);
-    state.civilizations[civ.id]!.visibility.tiles[hexKey(campTile.coord)] = options.visibility;
+    owned(state.civilizations[civ.id], 'visibility').tiles[hexKey(campTile.coord)] = options.visibility;
     return { state, civ: state.civilizations[civ.id]! };
   }
 
@@ -3771,7 +3771,7 @@ describe('clearing a barbarian camp near an own city', () => {
       .filter(tile => hexDistance(anchor, tile.coord) === 6 && findPath(anchor, tile.coord, state.map, 'land') !== null)
       .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!;
     state.barbarianCamps['far-camp'] = { id: 'far-camp', position: farther.coord, strength: 3, spawnCooldown: 5 };
-    civ.visibility.tiles[hexKey(farther.coord)] = 'visible';
+    owned(civ, 'visibility').tiles[hexKey(farther.coord)] = 'visible';
 
     expect(campCandidateIds(state)).toEqual(['repel:camp:near-camp']);
   });
@@ -3786,9 +3786,9 @@ describe('clearing a barbarian camp near an own city', () => {
         && isCityCenterTerrain(tile.terrain))
       .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!.coord;
     for (const coord of mapHexesInRange(state.map, islet, 1)) {
-      if (hexKey(coord) !== hexKey(islet)) state.map.tiles[hexKey(coord)]!.terrain = 'ocean';
+      if (hexKey(coord) !== hexKey(islet)) owned(state, 'map').tiles[hexKey(coord)]!.terrain = 'ocean';
     }
-    state.map.tiles[hexKey(islet)]!.regionKey = 'island-test';
+    owned(state, 'map').tiles[hexKey(islet)]!.regionKey = 'island-test';
     state.barbarianCamps['islet-camp'] = { id: 'islet-camp', position: islet, strength: 3, spawnCooldown: 5 };
     expect(findPath(anchor, reachable, state.map, 'land')).not.toBeNull();
 
@@ -3818,7 +3818,7 @@ describe('sea reconnaissance for contact (#1934)', () => {
     civ.knownCivilizations = [];
     owned(civ, 'techState').completed = ['triremes'];
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
-    for (const tile of Object.values(state.map.tiles)) {
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
       const distance = mapDistance(state.map, tile.coord, anchor);
       const east = tile.coord.q > anchor.q || (tile.coord.q === anchor.q && tile.coord.r < anchor.r);
       if (distance >= 1 && distance <= 10 && east) {
@@ -3838,8 +3838,8 @@ describe('sea reconnaissance for contact (#1934)', () => {
     const city = foundCity(civ.id, anchor, state.map, state.idCounters);
     state.cities[city.id] = city;
     civ.cities = [city.id];
-    civ.visibility.tiles = {};
-    for (const coord of mapHexesInRange(state.map, anchor, 3)) civ.visibility.tiles[hexKey(coord)] = 'visible';
+    owned(civ, 'visibility').tiles = {};
+    for (const coord of mapHexesInRange(state.map, anchor, 3)) owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
     const sea = mapHexesInRange(state.map, anchor, 1)
       .find(coord => state.map.tiles[hexKey(coord)]?.terrain === 'ocean')!;
     return { state, civ, city, sea };
@@ -3860,7 +3860,7 @@ describe('sea reconnaissance for contact (#1934)', () => {
 
   it('does not once every tile of sea it can reach is explored', () => {
     const { state, civ } = islandPort();
-    for (const tile of Object.values(state.map.tiles)) civ.visibility.tiles[hexKey(tile.coord)] = 'visible';
+    for (const tile of Object.values(state.map.tiles)) owned(civ, 'visibility').tiles[hexKey(tile.coord)] = 'visible';
     expect(demand(state)?.missing ?? 0).toBe(0);
   });
 
@@ -3900,8 +3900,8 @@ describe('land reconnaissance demand (#1866)', () => {
         civ.units = civ.units.filter(id => id !== unitId);
       }
     }
-    civ.visibility.tiles = {};
-    for (const coord of mapHexesInRange(state.map, anchor, 2)) civ.visibility.tiles[hexKey(coord)] = 'visible';
+    owned(civ, 'visibility').tiles = {};
+    for (const coord of mapHexesInRange(state.map, anchor, 2)) owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
     return { state, civ, city };
   }
   const demand = (state: GameState) => prepareMajorCivStrategicPlan(state, 'ai-1').forceDemands
@@ -3928,7 +3928,7 @@ describe('land reconnaissance demand (#1866)', () => {
 
   it('is absent without a frontier: everything is explored', () => {
     const { state, civ } = civWithFrontier();
-    for (const key of Object.keys(state.map.tiles)) civ.visibility.tiles[hexKey(state.map.tiles[key]!.coord)] = 'visible';
+    for (const key of Object.keys(state.map.tiles)) owned(civ, 'visibility').tiles[hexKey(state.map.tiles[key]!.coord)] = 'visible';
     expect(demand(state)).toBeUndefined();
   });
 
@@ -3936,7 +3936,7 @@ describe('land reconnaissance demand (#1866)', () => {
     // lh-veteran-medium: ai-4's scout finished exploring on a one-tile land bridge inside ai-1, twenty tiles from home,
     // and stood there. ai-1's settler could not cross to its site for 26 rounds.
     const { state, civ, city } = civWithFrontier();
-    for (const key of Object.keys(state.map.tiles)) civ.visibility.tiles[hexKey(state.map.tiles[key]!.coord)] = 'visible';
+    for (const key of Object.keys(state.map.tiles)) owned(civ, 'visibility').tiles[hexKey(state.map.tiles[key]!.coord)] = 'visible';
     const home = state.map.tiles[hexKey(city.position)]!;
     const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
     const abroad = Object.values(state.map.tiles)
@@ -3954,7 +3954,7 @@ describe('land reconnaissance demand (#1866)', () => {
     // At home it stays: there is nothing to send it to. Inside its own territory too.
     state.units[scout.id] = { ...scout, position: { ...city.position } };
     expect(journey(state)).toBeUndefined();
-    state.map.tiles[hexKey(abroad.coord)] = { ...abroad, owner: civ.id };
+    owned(state, 'map').tiles[hexKey(abroad.coord)] = { ...draftOf(abroad), owner: civ.id };
     state.units[scout.id] = scout;
     expect(journey(state)).toBeUndefined();
   });
@@ -3964,27 +3964,27 @@ describe('land reconnaissance demand (#1866)', () => {
     // last saw the tile. The journey was refused before the scout moved, so it never saw the city, and the same
     // journey was ordered again every round for 40 rounds.
     const { state, civ } = civWithFrontier();
-    state.map.wrapsHorizontally = false;
+    owned(state, 'map').wrapsHorizontally = false;
     for (const key of Object.keys(state.map.tiles)) {
-      state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'ocean', owner: null, wonder: null, regionKey: 'sea' };
+      owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), terrain: 'ocean', owner: null, wonder: null, regionKey: 'sea' };
     }
     const row = 5;
     const corridor = Array.from({ length: 26 }, (_, q) => ({ q, r: row }));
     for (const coord of corridor) {
-      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(coord)]!, terrain: 'grassland', regionKey: 'strip' };
+      owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles[hexKey(coord)]!), terrain: 'grassland', regionKey: 'strip' };
     }
     for (const id of Object.keys(state.units)) delete state.units[id];
     for (const id of Object.keys(state.cities)) delete state.cities[id];
     for (const other of Object.values(state.civilizations)) { other.units = []; other.cities = []; }
-    civ.visibility.tiles = {};
-    civ.visibility.lastSeen = {};
+    owned(civ, 'visibility').tiles = {};
+    owned(civ, 'visibility').lastSeen = {};
     // Everything is charted but the corridor's far end; only the first three tiles are in sight.
-    for (const key of Object.keys(state.map.tiles)) civ.visibility.tiles[key] = 'fog';
-    for (const coord of corridor) civ.visibility.tiles[hexKey(coord)] = coord.q <= 2 ? 'visible' : 'fog';
-    delete civ.visibility.tiles[hexKey(corridor[25]!)];
+    for (const key of Object.keys(state.map.tiles)) owned(civ, 'visibility').tiles[key] = 'fog';
+    for (const coord of corridor) owned(civ, 'visibility').tiles[hexKey(coord)] = coord.q <= 2 ? 'visible' : 'fog';
+    delete owned(civ, 'visibility').tiles[hexKey(corridor[25]!)];
     // Remembered as it was before the city stood there.
     for (const coord of corridor.slice(3, 25)) {
-      civ.visibility.lastSeen[hexKey(coord)] = createLastSeenTilePresentation(state, civ.id, state.map.tiles[hexKey(coord)]!);
+      owned(civ, 'visibility').lastSeen![hexKey(coord)] = draftOf(createLastSeenTilePresentation(state, civ.id, state.map.tiles[hexKey(coord)]!));
     }
     const hidden = foundCity('player', { q: 12, r: row }, state.map, state.idCounters);
     state.cities[hidden.id] = hidden;
@@ -4005,25 +4005,25 @@ describe('land reconnaissance demand (#1866)', () => {
     // lh-standard-medium round 225: ai-2's scout was sent to the last tile in sight, where a unit of an owner the AI's
     // perception leaves out stood in plain view. The move was refused there, and on the next tile the round after.
     const { state, civ } = civWithFrontier();
-    state.map.wrapsHorizontally = false;
+    owned(state, 'map').wrapsHorizontally = false;
     for (const key of Object.keys(state.map.tiles)) {
-      state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'ocean', owner: null, wonder: null, regionKey: 'sea' };
+      owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), terrain: 'ocean', owner: null, wonder: null, regionKey: 'sea' };
     }
     const row = 5;
     const corridor = Array.from({ length: 26 }, (_, q) => ({ q, r: row }));
     for (const coord of corridor) {
-      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(coord)]!, terrain: 'grassland', regionKey: 'strip' };
+      owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles[hexKey(coord)]!), terrain: 'grassland', regionKey: 'strip' };
     }
     for (const id of Object.keys(state.units)) delete state.units[id];
     for (const id of Object.keys(state.cities)) delete state.cities[id];
     for (const other of Object.values(state.civilizations)) { other.units = []; other.cities = []; }
-    civ.visibility.tiles = {};
-    civ.visibility.lastSeen = {};
-    for (const key of Object.keys(state.map.tiles)) civ.visibility.tiles[key] = 'fog';
-    for (const coord of corridor) civ.visibility.tiles[hexKey(coord)] = coord.q <= 3 ? 'visible' : 'fog';
-    delete civ.visibility.tiles[hexKey(corridor[25]!)];
+    owned(civ, 'visibility').tiles = {};
+    owned(civ, 'visibility').lastSeen = {};
+    for (const key of Object.keys(state.map.tiles)) owned(civ, 'visibility').tiles[key] = 'fog';
+    for (const coord of corridor) owned(civ, 'visibility').tiles[hexKey(coord)] = coord.q <= 3 ? 'visible' : 'fog';
+    delete owned(civ, 'visibility').tiles[hexKey(corridor[25]!)];
     for (const coord of corridor.slice(4, 25)) {
-      civ.visibility.lastSeen[hexKey(coord)] = createLastSeenTilePresentation(state, civ.id, state.map.tiles[hexKey(coord)]!);
+      owned(civ, 'visibility').lastSeen![hexKey(coord)] = draftOf(createLastSeenTilePresentation(state, civ.id, state.map.tiles[hexKey(coord)]!));
     }
     const scout = { ...createUnit('scout', civ.id, { q: 0, r: row }, state.idCounters), id: 'far-scout' };
     state.units[scout.id] = scout;

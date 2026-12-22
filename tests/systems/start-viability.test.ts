@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
@@ -25,9 +26,9 @@ const TERRAIN: Record<string, HexTile['terrain']> = {
 };
 
 /** Rows are r = 0..; columns are q. '~' ocean, 'c' coast, 'g' grassland, 'm' mountain. */
-function mapFrom(rows: string[], wrapsHorizontally: boolean): GameMap {
+function mapFrom(rows: string[], wrapsHorizontally: boolean): Draft<GameMap> {
   const width = fixtureValue(rows[0]).length;
-  const tiles: GameMap['tiles'] = {};
+  const tiles: Draft<GameMap['tiles']> = {};
   rows.forEach((row, r) => {
     expect(row.length).toBe(width);
     [...row].forEach((ch, q) => {
@@ -209,7 +210,7 @@ describe('placement never offers an unviable start (#1453)', () => {
   ];
   const trapCenter = { q: 6, r: 7 };
 
-  function trapMap(): GameMap {
+  function trapMap(): Draft<GameMap> {
     const map = mapFrom(rows, false);
     // A big block of mixed land far from the trap, where every interior tile is a good start.
     for (let r = 5; r <= 12; r++) {
@@ -426,14 +427,14 @@ describe('every generator path honours the contract (#1453)', () => {
 });
 
 describe('start fertility (#1692 E)', () => {
-  const flat = (terrainAt: (q: number, r: number) => string): GameMap => {
-    const tiles: Record<string, HexTile> = {};
+  const flat = (terrainAt: (q: number, r: number) => string): Draft<GameMap> => {
+    const tiles: Draft<Record<string, HexTile>> = {};
     for (let q = 0; q < 12; q++) {
       for (let r = 0; r < 12; r++) {
-        tiles[`${q},${r}`] = { coord: { q, r }, terrain: terrainAt(q, r) } as unknown as HexTile;
+        tiles[`${q},${r}`] = draftOf({ coord: { q, r }, terrain: terrainAt(q, r) } as unknown as HexTile);
       }
     }
-    return { width: 12, height: 12, tiles, wrapsHorizontally: false, rivers: [] } as GameMap;
+    return draftOf({ width: 12, height: 12, tiles, wrapsHorizontally: false, rivers: [] } as GameMap);
   };
 
   it('counts the food of the six best tiles within two hexes, never the centre', () => {
@@ -477,8 +478,8 @@ describe('a generated map that cannot hold every civilization (#1692)', () => {
   it('findStartPositions reports a typed failure', () => {
     const only = new Set(['5,5']);
     const map = (() => {
-      const tiles: Record<string, HexTile> = {};
-      for (let q = 0; q < 30; q++) for (let r = 0; r < 20; r++) tiles[`${q},${r}`] = { coord: { q, r }, terrain: mixedLand(q, r) } as unknown as HexTile;
+      const tiles: Draft<Record<string, HexTile>> = {};
+      for (let q = 0; q < 30; q++) for (let r = 0; r < 20; r++) tiles[`${q},${r}`] = draftOf({ coord: { q, r }, terrain: mixedLand(q, r) } as unknown as HexTile);
       return { width: 30, height: 20, tiles, wrapsHorizontally: false, rivers: [] } as GameMap;
     })();
     let failure: unknown;

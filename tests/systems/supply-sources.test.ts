@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
@@ -21,7 +22,7 @@ function makeStateWithSource(opts: {
   roadTiles?: Array<{ coord: HexCoord; ownerId?: string }>;
 }): GameState {
   const owner = opts.ownerId ?? 'rome';
-  const map: GameMap = { width: 20, height: 20, wrapsHorizontally: false, rivers: [], tiles: {} };
+  const map: Draft<GameMap> = { width: 20, height: 20, wrapsHorizontally: false, rivers: [], tiles: {} };
   for (let q = 0; q < 20; q++) {
     for (let r = 0; r < 20; r++) {
       const coord = { q, r };

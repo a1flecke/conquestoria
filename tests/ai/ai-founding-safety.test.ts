@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
@@ -34,7 +35,7 @@ function withStriker(seed: string, owner: string, type: UnitType, rows: number, 
   const striker = createUnit(type, owner, position, state.idCounters);
   state.units[striker.id] = striker;
   state.civilizations[owner]?.units.push(striker.id);
-  state.civilizations['ai-1']!.visibility.tiles[hexKey(position)] = visible ? 'visible' : 'fog';
+  owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(position)] = visible ? 'visible' : 'fog';
   return { state, settlerId, site, strikerId: striker.id };
 }
 

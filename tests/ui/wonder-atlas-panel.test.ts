@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
@@ -14,10 +15,10 @@ function click(element: Element | null | undefined): void {
 
 function makeState(): GameState {
   const state = createNewGame(undefined, 'wonder-atlas-ui-test');
-  for (const tile of Object.values(state.map.tiles)) {
+  for (const tile of Object.values(owned(state, 'map').tiles)) {
     tile.wonder = null;
   }
-  fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).wonder = 'great_volcano';
+  fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).wonder = 'great_volcano';
   state.discoveredWonders = {};
   state.wonderDiscoverers = {};
   state.currentPlayer = 'player';
@@ -104,7 +105,7 @@ describe('wonder-atlas-panel', () => {
 
   it('omits View on map when the discovered coordinate is unavailable', () => {
     const state = makeState();
-    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).wonder = null;
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).wonder = null;
     state.discoveredWonders.great_volcano = 'player';
     state.wonderDiscoverers.great_volcano = ['player'];
 

@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, Spy } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
@@ -55,7 +56,7 @@ function discover(state: GameState, viewerId: string, cityId: string): void {
 function makeWorld(): GameState {
   const state = createTwoViewerWorld('espionage-remote-targets-1780');
   for (const civ of Object.values(state.civilizations)) {
-    for (const key of Object.keys(civ.visibility.tiles)) civ.visibility.tiles[key] = 'unexplored';
+    for (const key of Object.keys(civ.visibility.tiles)) owned(civ, 'visibility').tiles[key] = 'unexplored';
   }
   const [a, b, c, d] = landSites(state, 4);
   addCity(state, AI_A, 'city-alpha', 'Alpha', a!);

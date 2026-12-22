@@ -1,3 +1,5 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
@@ -11,7 +13,7 @@ function makeStateWithSource(opts: {
   ownerId?: string;
 }): GameState {
   const owner = opts.ownerId ?? 'rome';
-  const map: GameMap = { width: 20, height: 20, wrapsHorizontally: false, rivers: [], tiles: {} };
+  const map: Draft<GameMap> = { width: 20, height: 20, wrapsHorizontally: false, rivers: [], tiles: {} };
   for (let q = 0; q < 20; q++) {
     for (let r = 0; r < 20; r++) {
       const coord = { q, r };
@@ -46,7 +48,7 @@ describe('resolveLandSupplyForCiv (integration)', () => {
     state.units = {
       u1: { id: 'u1', type: 'warrior', owner: 'rome', position: { q: 19, r: 19 }, health: 100, movementPointsLeft: 1, hasMoved: false, hasActed: false } as Unit,
     };
-    state.map.tiles[hexKey({ q: 19, r: 19 })] = { ...state.map.tiles[hexKey({ q: 19, r: 19 })]!, owner: 'carthage' };
+    owned(state, 'map').tiles[hexKey({ q: 19, r: 19 })] = { ...draftOf(state.map.tiles[hexKey({ q: 19, r: 19 })]!), owner: 'carthage' };
     const next = resolveLandSupplyForCiv(state, 'rome');
     expect(next.units.u1!.landSupply).toEqual({ state: 'grace', hostileUnsupportedTurns: 1, suppliedTurnsSinceRecovery: 0 });
     expect(next).not.toBe(state);
@@ -64,8 +66,8 @@ describe('resolveLandSupplyForCiv (integration)', () => {
 describe('#544 MR4 — passive command stabilization integration', () => {
   it('a unit within an operational General\'s command range does not advance its overextension stage', () => {
     const state = makeStateWithSource({ sourceCoord: { q: 0, r: 0 }, sourceKind: 'city', ownerId: 'rome' });
-    state.map.tiles[hexKey({ q: 19, r: 19 })] = { ...state.map.tiles[hexKey({ q: 19, r: 19 })]!, owner: 'carthage' };
-    state.map.tiles[hexKey({ q: 18, r: 19 })] = { ...state.map.tiles[hexKey({ q: 18, r: 19 })]!, owner: 'carthage' };
+    owned(state, 'map').tiles[hexKey({ q: 19, r: 19 })] = { ...draftOf(state.map.tiles[hexKey({ q: 19, r: 19 })]!), owner: 'carthage' };
+    owned(state, 'map').tiles[hexKey({ q: 18, r: 19 })] = { ...draftOf(state.map.tiles[hexKey({ q: 18, r: 19 })]!), owner: 'carthage' };
     state.units = {
       u1: {
         id: 'u1', type: 'warrior', owner: 'rome', position: { q: 19, r: 19 }, health: 100,
@@ -92,7 +94,7 @@ describe('difficulty invariance (#544 contract §3.3/§25)', () => {
     explorerState.units = {
       u1: { id: 'u1', type: 'warrior', owner: 'rome', position: { q: 19, r: 19 }, health: 100, movementPointsLeft: 1, hasMoved: false, hasActed: false } as Unit,
     };
-    explorerState.map.tiles[hexKey({ q: 19, r: 19 })] = { ...explorerState.map.tiles[hexKey({ q: 19, r: 19 })]!, owner: 'carthage' };
+    owned(explorerState, 'map').tiles[hexKey({ q: 19, r: 19 })] = { ...draftOf(explorerState.map.tiles[hexKey({ q: 19, r: 19 })]!), owner: 'carthage' };
     explorerState.opponentChallenge = 'explorer';
 
     const veteranState = structuredClone(explorerState);
@@ -117,7 +119,7 @@ describe('#870 relationship -> logistics (supply system integration)', () => {
     state.units = {
       u1: { id: 'u1', type: 'warrior', owner: 'rome', position: { q: 19, r: 19 }, health: 100, movementPointsLeft: 1, hasMoved: false, hasActed: false } as Unit,
     };
-    state.map.tiles[hexKey({ q: 19, r: 19 })] = { ...state.map.tiles[hexKey({ q: 19, r: 19 })]!, owner: 'carthage' };
+    owned(state, 'map').tiles[hexKey({ q: 19, r: 19 })] = { ...draftOf(state.map.tiles[hexKey({ q: 19, r: 19 })]!), owner: 'carthage' };
     relate(state);
     return state;
   }

@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -177,7 +178,7 @@ describe('#1002 legendary-wonder rival intel through the shared viewer-safety ha
       hidden: [
         { label: 'the rival renames the host city after the intel was learned', apply: s => { s.cities['city-rival']!.name = 'New Name'; } },
         { label: 'the rival city is lost from view (all tiles unexplored)', apply: s => {
-          fixtureValue(s.civilizations.player).visibility.tiles = { ...fixtureValue(s.civilizations.player).visibility.tiles, '5,5': 'unexplored' };
+          owned(s.civilizations.player, 'visibility').tiles = { ...fixtureValue(s.civilizations.player).visibility.tiles, '5,5': 'unexplored' };
         } },
         { label: 'the rival\'s live project races ahead unseen', apply: s => {
           s.legendaryWonderProjects = {

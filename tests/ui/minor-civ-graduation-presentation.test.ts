@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameEvents, GameState } from '@/core/types';
 import { getGraduateCivId, graduateMinorCiv } from '@/systems/minor-civ-graduation-conversion';
@@ -11,8 +12,8 @@ import { ripeGraduationState } from '../helpers/graduation-fixture';
 function explore(state: GameState, minorCivId: string, civId: string, explored: boolean): void {
   const position = state.cities[state.minorCivs[minorCivId]!.cityId]!.position;
   const key = `${position.q},${position.r}`;
-  if (explored) state.civilizations[civId]!.visibility.tiles[key] = 'fog';
-  else delete state.civilizations[civId]!.visibility.tiles[key];
+  if (explored) owned(state.civilizations[civId], 'visibility').tiles[key] = 'fog';
+  else delete owned(state.civilizations[civId], 'visibility').tiles[key];
 }
 
 function graduate() {

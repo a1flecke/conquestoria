@@ -1,3 +1,5 @@
+import { draftOf } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { executeParadrop, executeAirAssault, getAirAssaultLaunchState } from '@/systems/airborne-system';
 import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
@@ -18,7 +20,7 @@ describe('paradrop save/load round-trip (#543)', () => {
     city.buildings = [...city.buildings, 'airfield'];
     state.cities[city.id] = city;
     playerCiv.cities = [city.id];
-    state.map.tiles[hexKey(city.position)]!.owner = 'player';
+    owned(state, 'map').tiles[hexKey(city.position)]!.owner = 'player';
 
     const paratrooperId = `unit-${state.idCounters.nextUnitId++}`;
     state.units[paratrooperId] = {
@@ -28,8 +30,8 @@ describe('paradrop save/load round-trip (#543)', () => {
     playerCiv.units = [...playerCiv.units, paratrooperId];
 
     const destination = { q: city.position.q + 1, r: city.position.r };
-    state.map.tiles[hexKey(destination)] = { ...state.map.tiles[hexKey(city.position)]!, coord: destination };
-    playerCiv.visibility.tiles[hexKey(destination)] = 'visible';
+    owned(state, 'map').tiles[hexKey(destination)] = { ...draftOf(state.map.tiles[hexKey(city.position)]!), coord: destination };
+    owned(playerCiv, 'visibility').tiles[hexKey(destination)] = 'visible';
 
     const dropped = executeParadrop(state, paratrooperId, destination);
     if (!dropped.ok) throw new Error(`expected ok, got reason: ${(dropped as { reason?: string }).reason}`);
@@ -62,7 +64,7 @@ describe('air assault save/load round-trip (#543 Phase 2)', () => {
     city.buildings = [...city.buildings, 'helicopter_base'];
     state.cities[city.id] = city;
     playerCiv.cities = [city.id];
-    state.map.tiles[hexKey(city.position)]!.owner = 'player';
+    owned(state, 'map').tiles[hexKey(city.position)]!.owner = 'player';
 
     const passengerId = `unit-${state.idCounters.nextUnitId++}`;
     state.units[passengerId] = {
@@ -79,8 +81,8 @@ describe('air assault save/load round-trip (#543 Phase 2)', () => {
     playerCiv.units = [...playerCiv.units, heliId];
 
     const destination = { q: city.position.q + 1, r: city.position.r };
-    state.map.tiles[hexKey(destination)] = { ...state.map.tiles[hexKey(city.position)]!, coord: destination };
-    playerCiv.visibility.tiles[hexKey(destination)] = 'visible';
+    owned(state, 'map').tiles[hexKey(destination)] = { ...draftOf(state.map.tiles[hexKey(city.position)]!), coord: destination };
+    owned(playerCiv, 'visibility').tiles[hexKey(destination)] = 'visible';
 
     const dropped = executeAirAssault(state, passengerId, destination);
     if (!dropped.ok) throw new Error(`expected ok, got reason: ${(dropped as { reason?: string }).reason}`);
@@ -117,7 +119,7 @@ describe('air assault save/load round-trip (#543 Phase 2)', () => {
     city.buildings = [...city.buildings, 'helicopter_base'];
     state.cities[city.id] = city;
     playerCiv.cities = [city.id];
-    state.map.tiles[hexKey(city.position)]!.owner = 'player';
+    owned(state, 'map').tiles[hexKey(city.position)]!.owner = 'player';
 
     // A plain Unit record shaped exactly like any other unit already
     // persisted in an old save -- no new field added to the instance,

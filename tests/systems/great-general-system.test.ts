@@ -1,3 +1,5 @@
+import { draftOf } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -395,7 +397,7 @@ describe('spawnGeneralForCiv', () => {
     const exit = mapNeighbors(state.map, capital.position).find(coord =>
       Boolean(state.map.tiles[hexKey(coord)]) && !occupied.has(hexKey(coord)));
     expect(exit, 'fixture needs a free neighbour').toBeDefined();
-    state.map.tiles[hexKey(exit!)] = { ...state.map.tiles[hexKey(exit!)]!, terrain: 'grassland', elevation: 'lowland' };
+    owned(state, 'map').tiles[hexKey(exit!)] = { ...draftOf(state.map.tiles[hexKey(exit!)]!), terrain: 'grassland', elevation: 'lowland' };
     state.pendingGeneralCandidateChoices = [{ civId: 'player', candidateDefinitionIds: ['gen_caesar'], triggerEventLabel: 'x' }];
 
     const result = spawnGeneralForCiv(state, 'player', 'gen_caesar');
@@ -414,7 +416,7 @@ describe('spawnGeneralForCiv', () => {
     fixtureValue(state.civilizations[foreignCivId]).units.push(foreign.id);
     for (const coord of mapNeighbors(state.map, capital.position)) {
       const key = hexKey(coord);
-      if (state.map.tiles[key]) state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'ocean', elevation: 'lowland' };
+      if (state.map.tiles[key]) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]), terrain: 'ocean', elevation: 'lowland' };
     }
     state.civilizations.player = {
       ...fixtureValue(state.civilizations.player),

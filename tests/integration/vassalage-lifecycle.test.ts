@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -56,7 +57,7 @@ describe('#910 real turns and save boundaries', () => {
   it('never reverses tribute when outpost costs make income negative', () => {
     const state = normalizeLoadedState(makeVassalageFixture()); state.defensiveLeagues = [];
     for (const civ of Object.values(state.civilizations)) civ.gold = 1000;
-    for (const tile of Object.values(state.map.tiles).slice(0, 20)) {
+    for (const tile of Object.values(owned(state, 'map').tiles).slice(0, 20)) {
       tile.owner = 'vassal'; tile.improvement = 'resource_outpost'; tile.improvementTurnsLeft = 0;
     }
     const pending = applyDiplomaticAction(state, 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state;
@@ -85,7 +86,7 @@ it('charges no tribute at exactly zero income after outpost upkeep', () => {
   const baseline = processTurn(state, new EventBus());
   const income = getEconomyStatusForCiv(baseline, 'vassal').grossGoldIncome;
   expect(income % 2).toBe(0);
-  const sites = Object.values(state.map.tiles).filter(tile => tile.owner === null).slice(0, income / 2);
+  const sites = Object.values(owned(state, 'map').tiles).filter(tile => tile.owner === null).slice(0, income / 2);
   expect(sites.length * 2).toBe(income);
   for (const tile of sites) { tile.owner = 'vassal'; tile.improvement = 'resource_outpost'; tile.improvementTurnsLeft = 0; }
   const pending = applyDiplomaticAction(state, 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state;

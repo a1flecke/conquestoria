@@ -119,7 +119,7 @@ describe('legendary wonder tactical effects', () => {
     const state = createNewGame('rome', 'tactical-fort-healing', 'small');
     const startPosition = fixtureValue(state.units[fixtureValue(state.civilizations.player).units[0]!]).position;
     const unit = createUnit('warrior', 'player', startPosition, state.idCounters);
-    const tile = state.map.tiles[hexKey(unit.position)]!;
+    const tile = owned(state, 'map').tiles[hexKey(unit.position)]!;
     tile.owner = 'player';
     tile.improvement = 'fort';
     tile.improvementTurnsLeft = 0;
@@ -147,11 +147,11 @@ describe('legendary wonder tactical effects', () => {
     state.completedLegendaryWonders = {
       'crac-des-chevaliers': { ownerId: 'player', cityId: Object.keys(state.cities)[0]!, turnCompleted: 1 },
     };
-    const fortTile = state.map.tiles[hexKey(defenderPosition)]!;
+    const fortTile = owned(state, 'map').tiles[hexKey(defenderPosition)]!;
     fortTile.owner = 'player';
     fortTile.improvement = 'fort';
     fortTile.improvementTurnsLeft = 0;
-    const citadelTile = state.map.tiles[hexKey(citadelPosition)]!;
+    const citadelTile = owned(state, 'map').tiles[hexKey(citadelPosition)]!;
     citadelTile.owner = 'player';
     citadelTile.improvement = 'fort';
     citadelTile.improvementTurnsLeft = 0;
@@ -181,7 +181,7 @@ describe('legendary wonder tactical effects', () => {
     const sourcePosition = mapNeighbors(state.map, defenderPosition)[0]!;
     const source = createUnit('warrior', 'player', sourcePosition, state.idCounters);
     state.units[source.id] = source;
-    const sourceTile = state.map.tiles[hexKey(sourcePosition)]!;
+    const sourceTile = owned(state, 'map').tiles[hexKey(sourcePosition)]!;
     sourceTile.owner = 'player';
     sourceTile.improvement = 'fort';
     sourceTile.improvementTurnsLeft = 0;
@@ -214,7 +214,7 @@ describe('legendary wonder tactical effects', () => {
     const sourcePosition = mapNeighbors(state.map, defenderPosition)[0]!;
     const source = createUnit('warrior', 'player', sourcePosition, state.idCounters);
     state.units[source.id] = source;
-    const sourceTile = state.map.tiles[hexKey(sourcePosition)]!;
+    const sourceTile = owned(state, 'map').tiles[hexKey(sourcePosition)]!;
     sourceTile.owner = 'player'; sourceTile.improvement = 'fort'; sourceTile.improvementTurnsLeft = 0;
     owned(fixtureValue(state.civilizations.player), 'techState').completed.push('fortification-engineering');
     state.completedLegendaryWonders = { 'test-wonder': { ownerId: 'player', cityId: Object.keys(state.cities)[0]!, turnCompleted: 1 } };

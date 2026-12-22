@@ -23,7 +23,7 @@ export function grantTestResourceAccess(
     const definition = RESOURCE_DEFINITIONS.find(candidate => candidate.id === resource);
     if (!definition) throw new Error(`grantTestResourceAccess: unknown resource ${resource}`);
     const coord = { q: 100 + index, r: 100 };
-    state.map.tiles[hexKey(coord)] = {
+    owned(state, 'map').tiles[hexKey(coord)] = {
       coord,
       terrain: 'grassland',
       elevation: 'lowland',
@@ -53,7 +53,7 @@ export function revokeTestResourceAccess(
       && tile.improvement === 'resource_outpost'
       && revoked.has(tile.resource as ResourceType)
     ) {
-      delete state.map.tiles[key];
+      delete owned(state, 'map').tiles[key];
     }
   }
 }

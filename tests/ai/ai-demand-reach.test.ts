@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -10,7 +11,7 @@ const ISLAND = { q: 10, r: 6 };
 const ISLAND_TARGET = { q: 11, r: 6 };
 
 function islandMap() {
-  const map = structuredClone(createNewGame(undefined, 'demand-reach', 'small').map);
+  const map = structuredClone(owned(createNewGame(undefined, 'demand-reach', 'small'), 'map'));
   map.wrapsHorizontally = false;
   for (const [coord, regionKey] of [[MAINLAND, 'continent-0'], [ISLAND, 'island-1'], [ISLAND_TARGET, 'island-1']] as const) {
     map.tiles[hexKey(coord)] = { ...map.tiles[hexKey(coord)]!, terrain: 'plains', regionKey };

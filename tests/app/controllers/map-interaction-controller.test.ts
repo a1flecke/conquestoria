@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,7 +33,7 @@ import { AIR_MISSION_FAILURE_MESSAGES } from '@/systems/air-operations-system';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 import { panelViews } from '@/ui/panel-views';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
 
@@ -63,7 +64,7 @@ function placeEnemyUnit(state: GameState, id: string, owner: string, overrides: 
 }
 
 function makeVisible(state: GameState, coord: { q: number; r: number }, kind: 'visible' | 'fog' = 'visible') {
-  fixtureValue(state.civilizations.player).visibility.tiles[`${coord.q},${coord.r}`] = kind;
+  owned(state.civilizations.player, 'visibility').tiles[`${coord.q},${coord.r}`] = kind;
 }
 
 function placeCity(state: GameState, id: string, owner: string, coord: { q: number; r: number }): City {
@@ -236,7 +237,7 @@ describe('MapInteractionController', () => {
       if (kind === 'air-assault') placePlayerUnit(state, 'heli', { type: 'attack_helicopter', airBase: { kind: 'city', cityId: city.id } });
       const target = { q: 1, r: 0 };
       makeVisible(state, target);
-      fixtureValue(state.map.tiles['1,0']).terrain = 'grassland';
+      fixtureValue(owned(state, 'map').tiles['1,0']).terrain = 'grassland';
       const { deps, session, selection } = baseDeps(state);
       selection.setPendingIntent({ kind, unitId: 'passenger' });
       const next = { ...state, currentPlayer: 'ai-1' };
@@ -652,8 +653,8 @@ describe('MapInteractionController', () => {
     it('tapping an adjacent friendly transport boards the selected land unit and selects the transport (#1941)', () => {
       const state = makeFixture();
       document.body.innerHTML = '<div id="info-panel"></div>';
-      state.map.tiles['0,0'] = { ...fixtureValue(state.map.tiles['0,0']), terrain: 'grassland', owner: 'player' };
-      state.map.tiles['1,0'] = { ...fixtureValue(state.map.tiles['1,0']), terrain: 'coast', owner: null };
+      owned(state, 'map').tiles['0,0'] = { ...draftOf(fixtureValue(state.map.tiles['0,0'])), terrain: 'grassland', owner: 'player' };
+      owned(state, 'map').tiles['1,0'] = { ...draftOf(fixtureValue(state.map.tiles['1,0'])), terrain: 'coast', owner: null };
       placePlayerUnit(state, 'warrior-1', { type: 'warrior', position: { q: 0, r: 0 }, movementPointsLeft: 2 });
       placePlayerUnit(state, 'ship-1', { type: 'transport', position: { q: 1, r: 0 }, movementPointsLeft: 3 });
       makeVisible(state, { q: 0, r: 0 });

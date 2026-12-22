@@ -50,7 +50,7 @@ function setupState(completed: string[] = []): GameState {
   state.cities['city-a'] = city;
   civ.cities.push('city-a');
   for (const coord of [city.position, ...hexNeighbors(city.position)]) {
-    const tile = state.map.tiles[hexKey(coord)];
+    const tile = owned(state, 'map').tiles[hexKey(coord)];
     if (tile && (tile.terrain === 'coast' || tile.terrain === 'ocean')) tile.terrain = 'plains';
   }
   owned(civ, 'techState').completed = [...completed];

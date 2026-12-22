@@ -1,9 +1,8 @@
-import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import { resolvePirateHeadquartersSelection } from '@/app/map-intents/pirate-headquarters-selection';
-import { ownedPirates } from '../../helpers/owned-state';
+import { owned, ownedPirates } from '../../helpers/owned-state';
 
 function fixture() {
   const state = createNewGame(undefined, 'pirate-map-selection', 'small');
@@ -21,7 +20,7 @@ function fixture() {
 describe('pirate headquarters selection', () => {
   it('opens a faction dossier only at an earned exact headquarters coordinate', () => {
     const state = fixture();
-    fixtureValue(state.civilizations.player).visibility.tiles['5,5'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['5,5'] = 'visible';
     ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 1, lastUpdatedRound: 1,

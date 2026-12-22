@@ -587,7 +587,7 @@ describe('DiplomacyActionsController', () => {
       const origin = placeCity(state, 'player-city', 'player', start);
       const trader = createUnit('caravan', 'player', start, state.idCounters);
       state.units[trader.id] = trader;
-      for (const key of Object.keys(state.map.tiles)) fixtureValue(state.civilizations.player).visibility.tiles[key] = 'visible';
+      for (const key of Object.keys(state.map.tiles)) owned(state.civilizations.player, 'visibility').tiles[key] = 'visible';
       const policy = { maxUnitPrice: 15, treasuryFloor: 27, roundBudget: 48, spentThisTurn: 35 };
       const { deps, controller } = build(setMarketProcurementPolicy(refreshMarketOffers(state), 'player', policy));
 
@@ -632,7 +632,7 @@ describe('DiplomacyActionsController', () => {
 
       // #1500 MR03: an assignment now needs a discovered destination and an explored corridor.
       for (const key of Object.keys(state.map.tiles)) {
-        fixtureValue(state.civilizations.player).visibility.tiles[key] = 'visible';
+        owned(state.civilizations.player, 'visibility').tiles[key] = 'visible';
       }
 
       const { deps, controller } = build(state);

@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -12,7 +13,7 @@ import { handleSelectedUnitMovementBlocker } from '@/app/map-intents/selected-un
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/systems/hex-utils';
 import { explainerState } from '../../systems/helpers/movement-explainer-fixture';
-import { ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -23,7 +24,7 @@ function makeFixture(): GameState {
 }
 
 function makeVisible(state: GameState, coord: { q: number; r: number }) {
-  fixtureValue(state.civilizations.player).visibility.tiles[`${coord.q},${coord.r}`] = 'visible';
+  owned(state.civilizations.player, 'visibility').tiles[`${coord.q},${coord.r}`] = 'visible';
 }
 
 function snapshot(overrides: Partial<SelectionSnapshot> = {}): SelectionSnapshot {
@@ -220,7 +221,7 @@ describe('resolveMapTapIntent', () => {
     it('opens the wonder atlas when tapping a discovered natural wonder', () => {
       const state = makeFixture();
       const key = '3,3';
-      state.map.tiles[key] = { ...fixtureValue(state.map.tiles[key]), wonder: 'great-falls' };
+      owned(state, 'map').tiles[key] = { ...draftOf(fixtureValue(state.map.tiles[key])), wonder: 'great-falls' };
       state.wonderDiscoverers = { 'great-falls': ['player'] };
       makeVisible(state, { q: 3, r: 3 });
 
@@ -522,7 +523,7 @@ describe('resolveMapTapIntent', () => {
 
     it('reports worker-busy instead of moving a unit still finishing an improvement', () => {
       const state = makeFixture();
-      state.map.tiles['0,0'] = { ...fixtureValue(state.map.tiles['0,0']), roadTurnsLeft: 2 };
+      owned(state, 'map').tiles['0,0'] = { ...draftOf(fixtureValue(state.map.tiles['0,0'])), roadTurnsLeft: 2 };
       placePlayerUnit(state, 'unit-1', {
         position: { q: 0, r: 0 },
         type: 'worker',
@@ -556,7 +557,7 @@ describe('resolveMapTapIntent', () => {
 
     it('boards an adjacent friendly transport when tapped with a selected land unit (#1941)', () => {
       const state = makeFixture();
-      state.map.tiles['1,0'] = { ...fixtureValue(state.map.tiles['1,0']), terrain: 'coast' };
+      owned(state, 'map').tiles['1,0'] = { ...draftOf(fixtureValue(state.map.tiles['1,0'])), terrain: 'coast' };
       placePlayerUnit(state, 'land-1', { type: 'warrior', position: { q: 0, r: 0 }, movementPointsLeft: 2 });
       placePlayerUnit(state, 'ship-1', { type: 'transport', position: { q: 1, r: 0 }, movementPointsLeft: 3 });
 
@@ -572,7 +573,7 @@ describe('resolveMapTapIntent', () => {
 
     it('falls back to selecting the adjacent transport when it is full (#1941)', () => {
       const state = makeFixture();
-      state.map.tiles['1,0'] = { ...fixtureValue(state.map.tiles['1,0']), terrain: 'coast' };
+      owned(state, 'map').tiles['1,0'] = { ...draftOf(fixtureValue(state.map.tiles['1,0'])), terrain: 'coast' };
       placePlayerUnit(state, 'land-1', { type: 'warrior', position: { q: 0, r: 0 }, movementPointsLeft: 2 });
       placePlayerUnit(state, 'cargo-1', { type: 'cavalry', position: { q: 1, r: 0 }, transportId: 'ship-1' });
       placePlayerUnit(state, 'ship-1', { type: 'transport', position: { q: 1, r: 0 }, cargoUnitIds: ['cargo-1'] });
@@ -655,14 +656,14 @@ describe('#974 city bombardment routing', () => {
 
 describe('#1025 MR4 — tap explainer derives from the resolver', () => {
   function zocTapFixture(): { state: GameState; moverId: string } {
-    const tiles: GameMap['tiles'] = {};
+    const tiles: Draft<GameMap['tiles']> = {};
     for (let q = 0; q < 6; q++) for (let r = 0; r < 3; r++) {
       tiles[hexKey({ q, r })] = {
         coord: { q, r }, terrain: 'grassland', elevation: 'lowland', resource: null,
         improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, hasRoad: false, wonder: null,
       };
     }
-    const map: GameMap = { width: 6, height: 3, wrapsHorizontally: false, tiles, rivers: [] };
+    const map: Draft<GameMap> = { width: 6, height: 3, wrapsHorizontally: false, tiles, rivers: [] };
     const c = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
     const mover = createUnit('warrior', 'civ-a', { q: 0, r: 0 }, c);
     mover.movementPointsLeft = 4;
@@ -694,7 +695,7 @@ describe('#1025 MR4 — tap explainer derives from the resolver', () => {
 
   it('an unexplored destination is redacted in the tap path', () => {
     const { state, moverId } = zocTapFixture();
-    state.civilizations['civ-a']!.visibility.tiles = {};
+    owned(state.civilizations['civ-a'], 'visibility').tiles = {};
     const intent = resolveMapTapIntent(state, snapshotFor(moverId), { q: 3, r: 0 }, false);
     expect(intent.kind).toBe('blocked-movement');
     if (intent.kind !== 'blocked-movement') return;

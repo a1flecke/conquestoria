@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { spawnBarbarianCamp } from '@/systems/barbarian-camp-placement';
 import {
@@ -262,7 +263,7 @@ describe('processBarbarians', () => {
 describe('processPurposefulBarbarians', () => {
   function purposefulState() {
     const state = createNewGame(undefined, 'purposeful-barbarians', 'small');
-    for (const tile of Object.values(state.map.tiles)) {
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'plains';
       tile.elevation = 'lowland';
       tile.resource = null;
@@ -381,8 +382,8 @@ describe('processPurposefulBarbarians', () => {
     worker.id = 'visible-worker';
     state.units = { [worker.id]: worker };
     fixtureValue(state.civilizations.player).units = [worker.id];
-    state.map.tiles['6,5'] = {
-      ...state.map.tiles['6,5']!, owner: 'player', resource: 'iron', improvement: 'mine', improvementTurnsLeft: 0,
+    owned(state, 'map').tiles['6,5'] = {
+      ...draftOf(state.map.tiles['6,5']!), owner: 'player', resource: 'iron', improvement: 'mine', improvementTurnsLeft: 0,
     };
 
     const result = processPurposefulBarbarians(state);
@@ -399,8 +400,8 @@ describe('processPurposefulBarbarians', () => {
     worker.id = 'ai-worker';
     state.units = { [worker.id]: worker };
     fixtureValue(state.civilizations.player).units = [worker.id];
-    state.map.tiles['6,5'] = {
-      ...state.map.tiles['6,5']!, owner: 'player', resource: 'iron', improvement: 'mine', improvementTurnsLeft: 0,
+    owned(state, 'map').tiles['6,5'] = {
+      ...draftOf(state.map.tiles['6,5']!), owner: 'player', resource: 'iron', improvement: 'mine', improvementTurnsLeft: 0,
     };
 
     expect(fixtureValue(processPurposefulBarbarians(state).opponentAI.barbarianCamps['camp-a-alt-4']).target)
@@ -646,8 +647,8 @@ describe('processPurposefulBarbarians', () => {
     const raider = createUnit('warrior', 'barbarian', { q: 7, r: 5 }, state.idCounters);
     raider.id = 'raider';
     state.units = { raider };
-    state.map.tiles['7,5'] = {
-      ...fixtureValue(state.map.tiles['7,5']),
+    owned(state, 'map').tiles['7,5'] = {
+      ...draftOf(fixtureValue(state.map.tiles['7,5'])),
       resource: 'iron',
       improvement: 'mine',
       improvementTurnsLeft: 0,
@@ -673,8 +674,8 @@ describe('processPurposefulBarbarians', () => {
     const raider = createUnit('warrior', 'barbarian', { q: 7, r: 5 }, state.idCounters);
     raider.id = 'raider';
     state.units = { raider };
-    state.map.tiles['7,5'] = {
-      ...fixtureValue(state.map.tiles['7,5']),
+    owned(state, 'map').tiles['7,5'] = {
+      ...draftOf(fixtureValue(state.map.tiles['7,5'])),
       resource: 'iron',
       improvement: 'mine',
       improvementTurnsLeft: 0,
@@ -713,8 +714,8 @@ describe('processPurposefulBarbarians', () => {
     const raider = createUnit('warrior', 'barbarian', { q: 7, r: 5 }, state.idCounters);
     raider.id = 'raider';
     state.units = { raider };
-    state.map.tiles['7,5'] = {
-      ...fixtureValue(state.map.tiles['7,5']),
+    owned(state, 'map').tiles['7,5'] = {
+      ...draftOf(fixtureValue(state.map.tiles['7,5'])),
       resource: 'iron',
       improvement: 'mine',
       improvementTurnsLeft: 0,
@@ -763,8 +764,8 @@ describe('processPurposefulBarbarians', () => {
     worker.id = 'worker';
     state.units = { raider, worker };
     fixtureValue(state.civilizations.player).units = ['worker'];
-    state.map.tiles['8,5'] = {
-      ...fixtureValue(state.map.tiles['8,5']),
+    owned(state, 'map').tiles['8,5'] = {
+      ...draftOf(fixtureValue(state.map.tiles['8,5'])),
       resource: 'iron', improvement: 'mine', improvementTurnsLeft: 0, owner: 'player',
     };
 
@@ -784,8 +785,8 @@ describe('processPurposefulBarbarians', () => {
     worker.id = 'worker';
     state.units = { raider, worker };
     fixtureValue(state.civilizations.player).units = ['worker'];
-    state.map.tiles['8,5'] = {
-      ...fixtureValue(state.map.tiles['8,5']),
+    owned(state, 'map').tiles['8,5'] = {
+      ...draftOf(fixtureValue(state.map.tiles['8,5'])),
       resource: 'iron', improvement: 'mine', improvementTurnsLeft: 0, owner: 'player',
     };
 
@@ -1024,8 +1025,8 @@ describe('processPurposefulBarbarians', () => {
       state.units = { [raider.id]: raider, [worker.id]: worker };
       fixtureValue(state.civilizations.player).units = [worker.id];
       // Block both strictly closer neighbors of (5,5) toward (8,5) with mountains
-      state.map.tiles['6,5'] = { ...state.map.tiles['6,5']!, terrain: 'mountain' };
-      state.map.tiles['6,4'] = { ...state.map.tiles['6,4']!, terrain: 'mountain' };
+      owned(state, 'map').tiles['6,5'] = { ...draftOf(state.map.tiles['6,5']!), terrain: 'mountain' };
+      owned(state, 'map').tiles['6,4'] = { ...draftOf(state.map.tiles['6,4']!), terrain: 'mountain' };
 
       const result = processPurposefulBarbarians(state);
       const move = result.moveOrders.find(order => order.unitId === raider.id);
@@ -1042,8 +1043,8 @@ describe('barbarian camp evolution', () => {
     const evolving = { id: 'camp-evolve', position: { q: 15, r: 15 }, strength: 8, spawnCooldown: 2 };
     const surviving = { id: 'camp-survive', position: { q: 18, r: 15 }, strength: 5, spawnCooldown: 2, resurgent: true };
     state.barbarianCamps = { [evolving.id]: evolving, [surviving.id]: surviving };
-    fixtureValue(state.map.tiles[hexKey(evolving.position)]).terrain = 'grassland';
-    fixtureValue(state.map.tiles[hexKey(surviving.position)]).terrain = 'grassland';
+    fixtureValue(owned(state, 'map').tiles[hexKey(evolving.position)]).terrain = 'grassland';
+    fixtureValue(owned(state, 'map').tiles[hexKey(surviving.position)]).terrain = 'grassland';
     state.cities = {};
     state.minorCivs = {};
     for (const civ of Object.values(state.civilizations)) {
@@ -1177,7 +1178,7 @@ describe('barbarian camp evolution', () => {
 
   it('does not evolve a camp that is only far from a city by raw distance, adjacent across the wrap seam (issue #520)', () => {
     const state = createNewGame(undefined, 'evolve-wrap', 'small');
-    state.map.wrapsHorizontally = true;
+    owned(state, 'map').wrapsHorizontally = true;
     const width = state.map.width;
     state.units = {};
     state.cities = { 'city-wrap': { id: 'city-wrap', position: { q: 0, r: 5 } } as never };
@@ -1463,7 +1464,7 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
 describe('processBarbarians — city targeting', () => {
   const seed = 99999;
 
-  function flatMap(size = 16): GameMap {
+  function flatMap(size = 16): Draft<GameMap> {
     const tiles: Record<string, any> = {};
     for (let q = 0; q < size; q++) {
       for (let r = 0; r < size; r++) {

@@ -89,13 +89,13 @@ describe('tribute demand eligibility (#1334)', () => {
     const state = makeState();
     fixtureValue(state.civilizations[DEMANDER]).knownCivilizations = [];
     fixtureValue(state.civilizations[TARGET]).knownCivilizations = [];
-    fixtureValue(state.civilizations[DEMANDER]).visibility.tiles = {};
+    owned(state.civilizations[DEMANDER], 'visibility').tiles = {};
     expect(reason(state)).toBe('no-contact');
   });
 
   it('treats a met civilization with no observed military as unknown, not weak', () => {
     const state = makeState();
-    fixtureValue(state.civilizations[DEMANDER]).visibility.tiles = {};
+    owned(state.civilizations[DEMANDER], 'visibility').tiles = {};
     expect(reason(state)).toBe('unknown-military');
   });
 
@@ -111,7 +111,7 @@ describe('tribute demand eligibility (#1334)', () => {
     const state = makeState();
     for (let i = 0; i < 12; i++) {
       const tank = addUnit(state, TARGET, 'tank', TARGET_SPOT, `visible-tank-${i}`);
-      fixtureValue(state.civilizations[DEMANDER]).visibility.tiles[hexKey(tank.position)] = 'visible';
+      owned(state.civilizations[DEMANDER], 'visibility').tiles[hexKey(tank.position)] = 'visible';
     }
     expect(reason(state)).toBe('not-strong-enough');
   });

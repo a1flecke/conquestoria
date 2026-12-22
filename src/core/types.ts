@@ -494,38 +494,38 @@ export interface TribalVillage {
 export type VisibilityState = 'unexplored' | 'fog' | 'visible';
 
 export interface HexTile {
-  coord: HexCoord;
-  terrain: TerrainType;
-  elevation: Elevation;
-  resource: string | null;          // strategic/luxury resource on this tile
-  improvement: ImprovementType;
-  owner: string | null;             // civilization ID that owns this tile
-  improvementTurnsLeft: number;     // turns remaining to complete improvement
-  improvementOwner?: string;        // civ that started the in-progress improvement
-  hasRiver: boolean;
-  wonder: string | null;           // wonder definition ID
-  regionKey?: string;              // landmass ID for threat pressure (e.g. 'continent-0', 'island-2')
-  freightPassage?: FreightPassage; // overlays the land terrain on authored maps
+  readonly coord: HexCoord;
+  readonly terrain: TerrainType;
+  readonly elevation: Elevation;
+  readonly resource: string | null;          // strategic/luxury resource on this tile
+  readonly improvement: ImprovementType;
+  readonly owner: string | null;             // civilization ID that owns this tile
+  readonly improvementTurnsLeft: number;     // turns remaining to complete improvement
+  readonly improvementOwner?: string;        // civ that started the in-progress improvement
+  readonly hasRiver: boolean;
+  readonly wonder: string | null;           // wonder definition ID
+  readonly regionKey?: string;              // landmass ID for threat pressure (e.g. 'continent-0', 'island-2')
+  readonly freightPassage?: FreightPassage; // overlays the land terrain on authored maps
   // Roads are an overlay, not a replacement improvement — a tile can have a farm AND a road.
-  hasRoad?: boolean;               // optional: legacy saves default falsy, no migration needed
-  roadTurnsLeft?: number;          // turns remaining to complete an in-progress road
-  roadOwner?: string;              // civ that started the in-progress road
-  devastatedUntilTurn?: number;    // catastrophe crisis: tile yields zero until this turn
+  readonly hasRoad?: boolean;               // optional: legacy saves default falsy, no migration needed
+  readonly roadTurnsLeft?: number;          // turns remaining to complete an in-progress road
+  readonly roadOwner?: string;              // civ that started the in-progress road
+  readonly devastatedUntilTurn?: number;    // catastrophe crisis: tile yields zero until this turn
   /**
    * Turn a completed Fort improvement most recently changed owner (#544).
    * `undefined` means "never captured" — always stabilized. Reset on every
    * ownership change (contract §7), mirroring `City.conquestTurn`'s
    * existing pattern for cities.
    */
-  fortStabilizationSinceTurn?: number;
+  readonly fortStabilizationSinceTurn?: number;
 }
 
 export interface GameMap {
-  width: number;
-  height: number;
-  tiles: Record<string, HexTile>;   // key is "q,r"
-  wrapsHorizontally: boolean;
-  rivers: Array<{ from: HexCoord; to: HexCoord }>;
+  readonly width: number;
+  readonly height: number;
+  readonly tiles: Readonly<Record<string, HexTile>>;   // key is "q,r"
+  readonly wrapsHorizontally: boolean;
+  readonly rivers: ReadonlyArray<{ readonly from: HexCoord; readonly to: HexCoord }>;
 }
 
 export interface TerritoryFrontierState {
@@ -542,8 +542,8 @@ export interface TerritoryFrontierState {
 // --- Visibility (per player) ---
 
 export interface VisibilityMap {
-  tiles: Record<string, VisibilityState>; // key is "q,r"
-  lastSeen?: Record<string, LastSeenTilePresentation>;
+  readonly tiles: Readonly<Record<string, VisibilityState>>; // key is "q,r"
+  readonly lastSeen?: Readonly<Record<string, LastSeenTilePresentation>>;
 }
 
 export interface LastSeenCityPresentation {
@@ -659,7 +659,7 @@ export type AirInterceptionDefense =
 
 export type AirBaseKind = 'airfield' | 'helicopter_base' | 'stealth_airbase' | 'carrier';
 export type AirMission = 'strike' | 'intercept' | 'rebase' | 'recon' | 'patrol';
-export type AirBaseRef = { kind: 'city'; cityId: string } | { kind: 'carrier'; unitId: string };
+export type AirBaseRef = { readonly kind: 'city'; readonly cityId: string } | { readonly kind: 'carrier'; readonly unitId: string };
 
 export interface AirOperationDefinition {
   baseKinds: AirBaseKind[];

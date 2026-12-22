@@ -1,9 +1,10 @@
+import type { Draft } from '@/core/types/immutability';
 import type { GameMap, GameState, Unit } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/systems/hex-utils';
 
-function createWrappedGrasslandMap(width: number, height: number): GameMap {
-  const tiles: GameMap['tiles'] = {};
+function createWrappedGrasslandMap(width: number, height: number): Draft<GameMap> {
+  const tiles: Draft<GameMap['tiles']> = {};
   for (let q = 0; q < width; q++) {
     for (let r = 0; r < height; r++) {
       tiles[hexKey({ q, r })] = {

@@ -220,13 +220,13 @@ describe('pirate habitat candidates', () => {
   it('requires every covert claimed-coast condition independently', () => {
     const makeClaimed = () => {
       const state = stateWithMap(mapWith([[5, 5, 'plains', 'player'], [5, 4, 'coast']]));
-      fixtureValue(state.civilizations.player).visibility.tiles['5,5'] = 'fog';
+      owned(state.civilizations.player, 'visibility').tiles['5,5'] = 'fog';
       return state;
     };
     expect(getCoastalEnclaveCandidates(makeClaimed())).toHaveLength(1);
 
     const visible = makeClaimed();
-    fixtureValue(visible.civilizations.player).visibility.tiles['5,5'] = 'visible';
+    owned(visible.civilizations.player, 'visibility').tiles['5,5'] = 'visible';
     expect(getCoastalEnclaveCandidates(visible)).toHaveLength(0);
 
     const nearCity = makeClaimed();
@@ -238,11 +238,11 @@ describe('pirate habitat candidates', () => {
     expect(getCoastalEnclaveCandidates(guarded)).toHaveLength(0);
 
     const noWater = makeClaimed();
-    delete noWater.map.tiles['5,4'];
+    delete owned(noWater, 'map').tiles['5,4'];
     expect(getCoastalEnclaveCandidates(noWater)).toHaveLength(0);
 
     const illegalTerrain = makeClaimed();
-    fixtureValue(illegalTerrain.map.tiles['5,5']).terrain = 'mountain';
+    fixtureValue(owned(illegalTerrain, 'map').tiles['5,5']).terrain = 'mountain';
     expect(getCoastalEnclaveCandidates(illegalTerrain)).toHaveLength(0);
   });
 
@@ -307,7 +307,7 @@ describe('pirate spawn selection and creation', () => {
       [5, 5, 'plains', 'player'], [5, 4, 'coast'], [6, 4, 'coast'],
     ]));
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys'];
-    fixtureValue(state.civilizations.player).visibility.tiles['5,5'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['5,5'] = 'fog';
     const plan = choosePirateSpawn(state, 'covert-rumor');
     expect(plan).toMatchObject({ habitat: 'coastal-enclave', covertOwnerId: 'player' });
 

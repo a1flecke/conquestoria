@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -24,7 +25,7 @@ import { transferLegendaryWondersForCity } from '@/systems/legendary-wonder-owne
 import { getLegendaryWonderCivYieldBonus, getLegendaryWonderCityYieldBonus } from '@/systems/legendary-wonder-system';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { assertEspionageSpyIntegrity } from '@/systems/state-invariants/content-invariants';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -68,8 +69,8 @@ describe('city-capture-system', () => {
       ownedTiles: [{ q: 1, r: 0 }, { q: 1, r: 1 }],
     };
     fixtureValue(state.civilizations['ai-1']).cities = ['athens'];
-    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).owner = 'ai-1';
-    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 1 })]).owner = 'ai-1';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 1, r: 0 })]).owner = 'ai-1';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 1, r: 1 })]).owner = 'ai-1';
 
     return state;
   }
@@ -113,8 +114,8 @@ describe('city-capture-system', () => {
     fixtureValue(state.civilizations.player).units = [...fixtureValue(state.civilizations.player).units, attacker.id];
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
-    fixtureValue(state.map.tiles['0,0']).terrain = 'grassland';
-    fixtureValue(state.map.tiles['1,0']).terrain = 'grassland';
+    fixtureValue(owned(state, 'map').tiles['0,0']).terrain = 'grassland';
+    fixtureValue(owned(state, 'map').tiles['1,0']).terrain = 'grassland';
     return state;
   }
 
@@ -294,7 +295,7 @@ describe('city-capture-system', () => {
     {
       name: 'impassable terrain',
       mutate: (state: GameState) => {
-        fixtureValue(state.map.tiles['1,0']).terrain = 'coast';
+        fixtureValue(owned(state, 'map').tiles['1,0']).terrain = 'coast';
       },
       reason: 'illegal-movement',
     },
@@ -547,7 +548,7 @@ describe('city-capture-system', () => {
   it('recalculates captured city territory when legacy owned tiles are missing', () => {
     const state = makeExposedCityCaptureState({ population: 6, buildings: [] });
     state.cities.athens = { ...fixtureValue(state.cities.athens), ownedTiles: [] };
-    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).owner = 'ai-1';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 1, r: 0 })]).owner = 'ai-1';
 
     const result = resolveMajorCityCapture(state, 'athens', 'player', 'occupy', state.turn);
 
@@ -559,8 +560,8 @@ describe('city-capture-system', () => {
   it('returns territory tile-flipped events when occupation transfers improved territory', () => {
     const state = makeExposedCityCaptureState({ population: 6, buildings: ['granary'] });
     const farmCoord = { q: 1, r: 1 };
-    state.map.tiles[hexKey(farmCoord)] = {
-      ...fixtureValue(state.map.tiles[hexKey(farmCoord)]),
+    owned(state, 'map').tiles[hexKey(farmCoord)] = {
+      ...draftOf(fixtureValue(state.map.tiles[hexKey(farmCoord)])),
       terrain: 'grassland',
       owner: 'ai-1',
       improvement: 'farm',
@@ -585,8 +586,8 @@ describe('city-capture-system', () => {
       ...fixtureValue(state.cities.athens),
       ownedTiles: [fixtureValue(state.cities.athens).position, ownedCoord],
     };
-    state.map.tiles[hexKey(ownedCoord)] = {
-      ...fixtureValue(state.map.tiles[hexKey(ownedCoord)]),
+    owned(state, 'map').tiles[hexKey(ownedCoord)] = {
+      ...draftOf(fixtureValue(state.map.tiles[hexKey(ownedCoord)])),
       terrain: 'grassland',
       owner: 'ai-1',
       improvement: 'farm',
@@ -690,8 +691,8 @@ describe('city-capture-system', () => {
       workedTiles: [shared],
     };
     fixtureValue(state.civilizations.player).cities = ['rome'];
-    state.map.tiles[hexKey(shared)] = {
-      ...fixtureValue(state.map.tiles[hexKey(shared)]),
+    owned(state, 'map').tiles[hexKey(shared)] = {
+      ...draftOf(fixtureValue(state.map.tiles[hexKey(shared)])),
       terrain: 'grassland',
       owner: 'player',
     };
@@ -818,8 +819,8 @@ describe('city-capture-system', () => {
       fixtureValue(state.civilizations['ai-1']).units = [];
       ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
       ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
-      fixtureValue(state.map.tiles['0,0']).terrain = 'grassland';
-      fixtureValue(state.map.tiles['1,0']).terrain = 'grassland';
+      fixtureValue(owned(state, 'map').tiles['0,0']).terrain = 'grassland';
+      fixtureValue(owned(state, 'map').tiles['1,0']).terrain = 'grassland';
       return state;
     }
 
@@ -1125,7 +1126,7 @@ describe('a wonder follows its city (#1755 W1)', () => {
     const city = foundCity('ai-1', fixtureValue(anchor).position, state.map, state.idCounters);
     state.cities[city.id] = city;
     fixtureValue(state.civilizations['ai-1']).cities.push(city.id);
-    for (const coord of city.ownedTiles) fixtureValue(state.map.tiles[hexKey(coord)]).owner = 'ai-1';
+    for (const coord of city.ownedTiles) fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).owner = 'ai-1';
     state.completedLegendaryWonders = { 'great-pyramid': { ownerId: 'ai-1', cityId: city.id, turnCompleted: 5 } };
     state.legendaryWonderProjects = {
       ['great-pyramid:ai-1:' + city.id]: {
@@ -1190,7 +1191,7 @@ describe('a spy never stays infiltrated in a city its own civ takes (#1934)', ()
         ownedTiles: [{ q: 1, r: 0 }],
       },
     };
-    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).owner = 'ai-1';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 1, r: 0 })]).owner = 'ai-1';
     const { state: esp, spy } = createSpyFromUnit(fixtureValue(state.espionage!.player), 'spy-1', 'player', 'spy_scout', 'seed');
     state.espionage!.player = {
       ...esp,

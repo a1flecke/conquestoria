@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { captureRallyPoint, captureStagingPoint, stagedUnitIds, CAPTURE_STAGING_RADIUS } from '@/ai/ai-capture-staging';
 import { createNewGame } from '@/core/game-state';
@@ -13,8 +14,8 @@ function landState(): GameState {
   const state = createNewGame({ civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Staging', seed: 'staging' });
   state.units = {};
   state.cities = {};
-  state.map.wrapsHorizontally = false;
-  for (const tile of Object.values(state.map.tiles)) {
+  owned(state, 'map').wrapsHorizontally = false;
+  for (const tile of Object.values(owned(state, 'map').tiles)) {
     tile.terrain = 'grassland';
     tile.regionKey = 'continent-0';
     tile.owner = null;
@@ -63,7 +64,7 @@ describe('captureStagingPoint (#1934)', () => {
     const state = landState();
     addCity(state, 'home', AI, { q: 0, r: 2 });
     addCity(state, 'island', AI, { q: 10, r: 2 });
-    state.map.tiles[hexKey({ q: 10, r: 2 })]!.regionKey = 'island-1';
+    owned(state, 'map').tiles[hexKey({ q: 10, r: 2 })]!.regionKey = 'island-1';
     addCity(state, 'enemy-city', HUMAN, { q: 14, r: 2 });
 
     expect(captureStagingPoint(state, capturePlan({ q: 14, r: 2 }))).toEqual({ q: 0, r: 2 });
@@ -72,7 +73,7 @@ describe('captureStagingPoint (#1934)', () => {
   it('has none across water, for a target that is not a city, or for another objective', () => {
     const state = landState();
     addCity(state, 'home', AI, { q: 0, r: 2 });
-    state.map.tiles[hexKey({ q: 14, r: 2 })]!.regionKey = 'island-1';
+    owned(state, 'map').tiles[hexKey({ q: 14, r: 2 })]!.regionKey = 'island-1';
 
     expect(captureStagingPoint(state, capturePlan({ q: 14, r: 2 }))).toBeUndefined();
     expect(captureStagingPoint(state, capturePlan({ q: 6, r: 2 }, {

@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -62,7 +63,7 @@ describe('Domination earned intelligence', () => {
   it('credits a known third-party witness only when it saw the decisive lost city', () => {
     const before = makeVassalageFixture();
     const city = before.cities[fixtureValue(fixtureValue(before.civilizations.vassal).cities[0])];
-    fixtureValue(before.civilizations.third).visibility.tiles[hexKey(fixtureValue(city).position)] = 'visible';
+    owned(before.civilizations.third, 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'visible';
     const assetless = withoutOwnedAssets(before, 'vassal');
 
     const witnessed = recordDominationDefeat(before, assetless, {
@@ -100,7 +101,7 @@ describe('Domination earned intelligence', () => {
     before.units[settler.id] = settler;
     fixtureValue(vassal).cities = [];
     fixtureValue(vassal).units = [settler.id];
-    fixtureValue(before.civilizations.third).visibility.tiles[hexKey(settler.position)] = 'visible';
+    owned(before.civilizations.third, 'visibility').tiles[hexKey(settler.position)] = 'visible';
     const assetless = withoutOwnedAssets(before, 'vassal');
 
     const recorded = recordDominationDefeat(before, assetless, {
