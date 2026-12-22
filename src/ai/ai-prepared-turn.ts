@@ -1,6 +1,6 @@
 import type { EventBus } from '@/core/event-bus';
 import type { GameMap, GameState, PersonalityTraits, Unit, UnitType } from '@/core/types';
-import { chooseWarGarrisons, HOME_GUARD_ROAMERS } from '@/ai/ai-home-guard';
+import { chooseWarGarrisons } from '@/ai/ai-home-guard';
 import { crossingExpansionOutranked } from '@/ai/ai-crossing-expansion';
 import { captureForce } from '@/ai/ai-capture-force';
 import { isOvermatchedWar } from '@/ai/ai-overmatched-war';
@@ -156,11 +156,13 @@ import {
   WORKER_SOFT_CAP,
   type PreparedForceDemandSeed,
   blocksSpyProcurement,
+  concurrentExpansionDemandSeeds,
   countHomeGuardUnits,
   defenseOverflowDemandSeeds,
   dominationCounterplayDemandSeeds,
   droppedRepelDemandSeeds,
   getPreparedAssignmentProfile,
+  homeGuardDemandSeeds,
   homeGuardUnits,
   incrementalDemandSeed,
   mergePreparedForceDemands,
@@ -412,7 +414,7 @@ function objectiveCandidates(
   // settler it becomes a plan and the settler is assigned to it.
   // #1934: the soft cap stops a civ asking for settlers, not using one it already owns (captured, or trained before
   // a capture took it to the cap). At the cap its site goes only to the side settlement, never an expand objective.
-  const atSoftCap = perception.ownCities.length >= getExpansionCitySoftCap(personality.expansionDrive);
+  const atSoftCap = perception.ownCities.length >= getExpansionCitySoftCap(personality.expansionDrive, resolveOpponentChallenge(state));
   if (!atSoftCap || perception.ownUnits.some(unit => unit.type === 'settler')) {
     // BUG FOUND VIA INTEGRATION TESTING (not caught by unit tests): perception.knownCities
     // is built ONLY from OTHER civs' cities the actor has observed -- the actor's own live
@@ -1231,10 +1233,11 @@ export function prepareMajorCivStrategicPlan(
     && !unit.workerTask
     && !unit.committedToRouteId);
   const freeFrontlineUnits = countHomeGuardUnits(freeUnits);
-  const hasActiveExpandPlan = [
+  const activeExpandPlan = [
     portfolioResult.portfolio.primaryPlan,
     ...(portfolioResult.portfolio.secondaryPlans ?? []),
-  ].some(plan => plan?.objective === 'expand');
+  ].find(plan => plan?.objective === 'expand') ?? null;
+  const hasActiveExpandPlan = activeExpandPlan !== null;
   const readinessDemands = !hasActiveExpandPlan && crossingExpansionOutranked(
     candidates.find(candidate => candidate.objective === 'expand'),
     portfolioResult.portfolio.primaryPlan,
@@ -1243,8 +1246,19 @@ export function prepareMajorCivStrategicPlan(
     ? choosePrimaryObjective({ actorId: civId, turn: state.turn, availableRoles,
       candidates: candidates.filter(candidate => candidate.objective !== 'expand') }).demands
     : choice.demands;
+  const allCandidates = [...candidates, ...settlementOnly];
+  const settlementSite = sideSettlementSite(allCandidates, activeExpandPlan, settlerClosedKeys(state, civId));
+  const atMajorWar = majorCivWarOpponentIds(civ.diplomacy.atWarWith).length > 0;
+  const concurrentExpansionDemand = concurrentExpansionDemandSeeds({
+    challenge, atMajorWar, settlementSite, candidates: allCandidates, intent: nationalIntent.current,
+    hasUrgentDefense: Object.keys(portfolioResult.portfolio.defensePlansByCityId).length > 0,
+    ownCityCount: perception.ownCities.length, availableSettlers: availableRoles.settlement ?? 0,
+    expansionSoftCap: getExpansionCitySoftCap(personality.expansionDrive, challenge),
+    hasReadinessSettlementDemand: Boolean(readinessDemands.settlement && readinessDemands.settlement > 0),
+  });
   const demandSeeds: PreparedForceDemandSeed[] = [
       ...reconnaissance.demandSeeds,
+      ...concurrentExpansionDemand,
       ...Object.entries(readinessDemands).flatMap(([role, desired]) => {
         if (
           primaryCaptureRequiredRoles
@@ -1284,20 +1298,22 @@ export function prepareMajorCivStrategicPlan(
       ...observedAirDefenseDemand(state, perception),
   ];
   const plannedDemands = mergePreparedForceDemands(assignments.forceDemands, demandSeeds);
+  // #1704: a standing home guard, one unit at a time, so a civ at peace is not undefended. It is a
+  // floor, not an addition: while a plan or a threat is already short a frontline unit, that request
+  // stands alone, so one shortage never orders two units. #1956: Standard and Veteran raise the wartime floor.
   const demandsWithHomeGuard = plannedDemands.some(demand => demand.role === 'frontline' && hasServiceableShortage(demand))
     ? plannedDemands
     : mergePreparedForceDemands(assignments.forceDemands, [
       ...demandSeeds,
-      ...incrementalDemandSeed(
-        'frontline',
-        HOME_GUARD_SOURCE_ID,
-        HOME_GUARD_PRIORITY,
-        countHomeGuardUnits(homeGuardUnits(perception.ownUnits, [
+      ...homeGuardDemandSeeds({
+        challenge,
+        atMajorWar,
+        perception,
+        guardUnits: homeGuardUnits(perception.ownUnits, [
           assignments.portfolio.primaryPlan,
           ...(assignments.portfolio.secondaryPlans ?? []),
-        ], assignments.assignmentsByPlanId, majorCivWarOpponentIds(civ.diplomacy.atWarWith).length > 0)),
-        Math.min(perception.ownCities.length + HOME_GUARD_ROAMERS, HOME_GUARD_SOFT_CAP),
-      ),
+        ], assignments.assignmentsByPlanId, atMajorWar),
+      }),
     ]);
   // A response requests one hull from a reachable port. An active naval shortage
   // already owns the production slot for this role.
@@ -1338,11 +1354,6 @@ export function prepareMajorCivStrategicPlan(
         })),
   });
 
-  const activeExpandPlan = [
-    preparedAssignments.portfolio.primaryPlan,
-    ...(preparedAssignments.portfolio.secondaryPlans ?? []),
-  ].find(plan => plan?.objective === 'expand') ?? null;
-
   return {
     civId,
     perception,
@@ -1356,8 +1367,7 @@ export function prepareMajorCivStrategicPlan(
     primaryCrossing: preparedAssignments.portfolio.primaryPlan
       ? amphibiousCrossingByPlanId.get(preparedAssignments.portfolio.primaryPlan.id)
       : undefined,
-    settlementSite: sideSettlementSite([...candidates, ...settlementOnly], activeExpandPlan,
-      settlerClosedKeys(state, civId)),
+    settlementSite,
   };
 }
 
