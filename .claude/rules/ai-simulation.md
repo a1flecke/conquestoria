@@ -94,7 +94,7 @@ Expansion is a real strategic-plan objective, not an administrative side-channel
   gets a side-settlement site, never an expand objective, so no settler demand (#1934).
 - **A site behind a held tile waits (#1934).** `getKnownExpansionSites` skips a site the civ reaches over known land only
   through a tile where it sees another civ's unit (`visibleForeignUnitKeys`); it returns once the unit moves.
-- `weightProductionRoles`'s `settlement` term is live as of #1064. It was dead before.
+- **Order only usable units (#1934):** `ai-demand-reach.ts`, `ai-missionaries.ts`.
 - **Difficulty invariance.** Challenge profiles tune scores and timing
   (`maxPrimaryForce`, `mobilizationRounds`), never expansion legality or site selection.
 

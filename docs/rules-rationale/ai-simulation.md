@@ -64,3 +64,23 @@ for the full detail on each:
   expansion lets it reach a far higher tech count within the scenario's fixed round budget
   than was ever reachable before. A separate, pre-existing stall in `ai-research.ts`
   untouched by any #1064 change.
+
+## Units no plan can use (#1934)
+
+A plan demand is met only by assigning a unit, so a unit that can never be assigned leaves the shortage in place and the
+civ trains another next round, forever. Four ways this happened, each found by recording the origin and the duty of
+every unit in campaigns that went over 6 x cities + 6 units:
+
+- **A closed border in between.** lh-veteran-small's player seat held 23 soldiers with no route to their capture target
+  except through a third civ at peace; lh-veteran-large ai-4 went from 57 to 111 units in 20 rounds.
+  `restrictLandDemandsToReach` (`ai-demand-reach.ts`) bars the cities that cannot march to a short plan, by the borders
+  its travel estimate uses, and `hasServiceableShortage` keeps a shortage nobody can serve from standing in for a guard.
+- **One transport slot.** Cargo waiting for space raised the transport demand, but the plan had one slot, so the ship
+  it ordered was never assigned: eleven in 22 rounds. `commissionSpareTransport` (`ai-unit-assignment.ts`) takes a free one.
+- **Missionaries sent by city id.** All of a civ's missionaries chose the eligible city with the lowest id. Unreachable,
+  they stood idle for good; reachable, they crossed the map past nearer ones. `ai-missionaries.ts` takes the nearest it has
+  a route to, and production stops at the number of cities left to convert.
+- **Captured missionaries** (115 in lh-veteran-large) piled up for the same reason, and go to work the same way.
+
+Not addressed: allied city-states give a warrior or scout every few rounds without end, and the AI never moves a Great
+General, so one that is not beside a fight never spends its commands and never retires.
