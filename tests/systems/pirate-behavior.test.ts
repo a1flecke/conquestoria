@@ -63,7 +63,7 @@ function stateWithMap(map: GameMap): GameState {
   return state;
 }
 
-function unit(id: string, type: UnitType, owner: string, position: HexCoord): Unit {
+function unit(id: string, type: UnitType, owner: string, position: HexCoord): Draft<Unit> {
   return {
     id, type, owner, position, movementPointsLeft: 4, health: 100,
     experience: 0, hasMoved: false, hasActed: false, isResting: false,
@@ -241,7 +241,7 @@ describe('pirate escort and targeting', () => {
 
     addUnit(state, unit('escort', 'galley', 'player', { q: 5, r: 6 }));
     expect(isTransportEscorted(state, transport)).toBe(true);
-    fixtureValue(state.units.escort).position = { ...transport.position };
+    owned(state.units, 'escort').position = { ...transport.position };
     expect(isTransportEscorted(state, transport)).toBe(true);
   });
 
@@ -402,9 +402,9 @@ describe('pirate raids and blockades', () => {
     }, ['adjacent', 'nearby']);
 
     expect(derivePirateBlockades(state)).toEqual([{ factionId: 'pirate-1', cityId: 'port', victimCivId: 'player' }]);
-    fixtureValue(state.units.nearby).position = { q: 10, r: 10 };
+    owned(state.units, 'nearby').position = { q: 10, r: 10 };
     expect(derivePirateBlockades(state)).toEqual([]);
-    fixtureValue(state.units.nearby).position = { q: 6, r: 4 };
+    owned(state.units, 'nearby').position = { q: 6, r: 4 };
     fixtureValue(ownedPirates(state).factions['pirate-1']).tributeByCiv.player = { paidRound: 1, protectedUntilRound: 20 };
     expect(derivePirateBlockades(state)).toEqual([]);
     delete fixtureValue(ownedPirates(state).factions['pirate-1']).tributeByCiv.player;
@@ -457,8 +457,8 @@ describe('major-civ naval blockade (#1333)', () => {
     ]);
 
     // Two within radius but none adjacent: no blockade.
-    fixtureValue(state.units.s1).position = { q: 4, r: 4 };
-    fixtureValue(state.units.s2).position = { q: 6, r: 6 };
+    owned(state.units, 's1').position = { q: 4, r: 4 };
+    owned(state.units, 's2').position = { q: 6, r: 6 };
     expect(deriveMajorCivBlockades(state)).toEqual([]);
   });
 
@@ -479,7 +479,7 @@ describe('major-civ naval blockade (#1333)', () => {
     addUnit(state, unit('d1', 'frigate', 'player', { q: 5, r: 4 }));
     expect(deriveMajorCivBlockades(state)).toEqual([]);
 
-    fixtureValue(state.units.d1).position = { q: 12, r: 12 };
+    owned(state.units, 'd1').position = { q: 12, r: 12 };
     expect(deriveMajorCivBlockades(state)).toEqual([
       { blockaderCivId: 'ai-1', cityId: 'port', victimCivId: 'player' },
     ]);

@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import type { IdCounters } from '@/core/types/ids';
 import { resolveCivDefinition } from '@/systems/civ-registry';
@@ -50,7 +51,7 @@ export function createUnitForCiv(
   civId: string,
   position: HexCoord,
   counters: IdCounters,
-): Unit {
+): Draft<Unit> {
   const unit = createUnit(type, civId, position, counters);
   const movementBonus = getTrainedMovementBonus(state, civId, type);
   return { ...unit, movementPointsLeft: unit.movementPointsLeft + movementBonus, movementBonus: movementBonus || undefined };

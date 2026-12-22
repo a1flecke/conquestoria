@@ -1132,7 +1132,7 @@ describe('wrapped movement', () => {
 describe('resetUnitTurn', () => {
   it('restores movement points and clears flags', () => {
     let unit = createUnit('warrior', 'p1', { q: 5, r: 5 }, mkC());
-    unit = moveUnit(unit, { q: 6, r: 5 }, 1);
+    unit = draftOf(moveUnit(unit, { q: 6, r: 5 }, 1));
     expect(unit.hasMoved).toBe(true);
 
     const reset = resetUnitTurn(unit);

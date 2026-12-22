@@ -802,73 +802,73 @@ export interface WorkerTask {
 }
 
 export interface Unit {
-  id: string;
-  type: UnitType;
-  owner: string;             // civilization ID
-  position: HexCoord;
-  movementPointsLeft: number;
-  movementBonus?: number;    // civ-specific persistent bonus applied on turn reset
-  health: number;            // 0-100
-  experience: number;
+  readonly id: string;
+  readonly type: UnitType;
+  readonly owner: string;             // civilization ID
+  readonly position: HexCoord;
+  readonly movementPointsLeft: number;
+  readonly movementBonus?: number;    // civ-specific persistent bonus applied on turn reset
+  readonly health: number;            // 0-100
+  readonly experience: number;
   /** Scenario-owned combat value; absent units use their catalog definition. */
-  combatStrengthOverride?: number;
-  hasMoved: boolean;
-  hasActed: boolean;         // used action this turn (build, found, etc.)
-  chargesRemaining?: number; // workers default to 2; omitted on legacy saves
-  missionaryCooldownUntilTurn?: number; // set after preach(); missionary can't preach again until state.turn >= this
-  workerTask?: WorkerTask;    // active multi-turn improvement the worker is assigned to
-  isResting: boolean;        // player explicitly chose to rest/heal this turn
-  skippedTurn?: boolean;     // player chose to hold this unit out of unit cycling this turn
-  isFortified?: boolean;    // unit is in defensive stance; excluded from unmoved-unit cycling, +25% defense
-  geneTherapyReady?: boolean;
+  readonly combatStrengthOverride?: number;
+  readonly hasMoved: boolean;
+  readonly hasActed: boolean;         // used action this turn (build, found, etc.)
+  readonly chargesRemaining?: number; // workers default to 2; omitted on legacy saves
+  readonly missionaryCooldownUntilTurn?: number; // set after preach(); missionary can't preach again until state.turn >= this
+  readonly workerTask?: WorkerTask;    // active multi-turn improvement the worker is assigned to
+  readonly isResting: boolean;        // player explicitly chose to rest/heal this turn
+  readonly skippedTurn?: boolean;     // player chose to hold this unit out of unit cycling this turn
+  readonly isFortified?: boolean;    // unit is in defensive stance; excluded from unmoved-unit cycling, +25% defense
+  readonly geneTherapyReady?: boolean;
   // undefined = tech never researched; true = charged and ready; false = cooldown (must rest in city to reset)
   /** #544 land-supply progression. Absent means "never resolved" — treated identically to Full Supply. */
-  landSupply?: UnitLandSupplyStatus;
+  readonly landSupply?: UnitLandSupplyStatus;
   /** #883 naval endurance history. Absent = ready. Never read directly; use `naval-operations.ts`. */
-  navalOps?: UnitNavalOperations;
+  readonly navalOps?: UnitNavalOperations;
   /** #884 aircraft strain from flown missions. Absent = ready. Never read directly; use `air-readiness.ts`. */
-  airStrain?: number;
-  automation?:
-    | { mode: 'auto-explore'; lastTargets: string[]; startedTurn: number }
-    | { mode: 'journey'; destination: HexCoord }
+  readonly airStrain?: number;
+  readonly automation?:
+    | { readonly mode: 'auto-explore'; readonly lastTargets: readonly string[]; readonly startedTurn: number }
+    | { readonly mode: 'journey'; readonly destination: HexCoord }
     /**
      * #974 Hold Siege: keep bombarding one city each turn until something stops it. A siege
      * takes at least 5 turns by design (the per-turn damage cap), so without this the player
      * clicks the same button five times per unit -- a chore, not a decision.
      */
-    | { mode: 'hold-siege'; cityId: string; startedTurn: number };
-  committedToRouteId?: string;   // set on establish; blocks movement while set
-  routeDirection?: 'positioning' | 'outbound' | 'inbound';  // S6b uses; 'positioning' = travelling to the route origin (#1500)
-  cargoUnitIds?: string[];      // unit ids loaded into this carrier
-  transportId?: string;         // set when this unit is loaded as cargo
-  airBase?: AirBaseRef;
-  airMission?: 'intercept';
-  interceptedTurn?: number;
+    | { readonly mode: 'hold-siege'; readonly cityId: string; readonly startedTurn: number };
+  readonly committedToRouteId?: string;   // set on establish; blocks movement while set
+  readonly routeDirection?: 'positioning' | 'outbound' | 'inbound';  // S6b uses; 'positioning' = travelling to the route origin (#1500)
+  readonly cargoUnitIds?: readonly string[];      // unit ids loaded into this carrier
+  readonly transportId?: string;         // set when this unit is loaded as cargo
+  readonly airBase?: AirBaseRef;
+  readonly airMission?: 'intercept';
+  readonly interceptedTurn?: number;
   /** Set true when a concealed submarine fires; makes it visible/targetable to every
    * civ with fog visibility of its tile for the rest of this round. Cleared the same
    * way hasActed resets at the owning civ's next turn-start. See concealment.ts. */
-  revealedThisTurn?: boolean;
+  readonly revealedThisTurn?: boolean;
   /** #544 MR3: which GENERAL_DEFINITIONS entry this specific great_general
    * instance is. Absent for every other unit type. */
-  generalDefinitionId?: string;
+  readonly generalDefinitionId?: string;
   /** #544 MR3: true only on the turn a General spawns (contract §13: "no
    * heroic command on spawn turn, no passive stabilization on spawn turn,
    * operational next owner turn"). Cleared at the start of this unit's
    * owner's next turn. */
-  generalNoCommandThisTurn?: boolean;
+  readonly generalNoCommandThisTurn?: boolean;
   /** #544 MR4: charges spent out of GeneralDefinition.maxCommandCharges.
    * Absent = 0 used (full charges) — legacy-save-safe by construction, same
    * convention as chargesRemaining. */
-  generalCommandChargesUsed?: number;
+  readonly generalCommandChargesUsed?: number;
   /** #544 MR4: unit can't issue another heroic command until
    * state.turn >= this. Absent = no active cooldown. Mirrors
    * missionaryCooldownUntilTurn exactly. */
-  generalCommandCooldownUntilTurn?: number;
+  readonly generalCommandCooldownUntilTurn?: number;
   /** #544 MR4 contract §18: Rally "prevents worsening again until next
    * owner turn." Consumed by advanceOverextensionStage's stabilizedByGeneral
    * input for the remainder of this round, then cleared by resetUnitTurn at
    * this unit's owner's next turn. */
-  rallyProtectedThisRound?: boolean;
+  readonly rallyProtectedThisRound?: boolean;
   /** #1807: the active Seize the Moment grant. Set by issueSeizeTheMoment on each
    * activated unit; the granted budget is SEIZE_GRANT_MOVEMENT_POINTS movement point(s)
    * gated by this marker while `turn === state.turn` and `spent` is unset.
@@ -878,14 +878,14 @@ export interface Unit {
    * combat/capture career attribution to credit that General with "battle influenced
    * (seize)", spent or not) and is cleared by resetUnitTurn alongside
    * rallyProtectedThisRound. `canSpendUnitAction` is the one gate that reads it. */
-  seizeGrantedBy?: { generalDefinitionId: string; turn: number; spent?: boolean };
+  readonly seizeGrantedBy?: { readonly generalDefinitionId: string; readonly turn: number; readonly spent?: boolean };
   /** #544 MR4 contract §20: Last Stand's defense bonus + one-time Hold save
    * for this unit's formation. Absent = not under Last Stand. */
-  lastStandHold?: LastStandHoldState;
+  readonly lastStandHold?: LastStandHoldState;
   /** #544 MR4 contract §19: "a unit may not chain multiple captures in the
    * same turn." Set by beginMajorCityAssault on the capturing unit;
    * cleared by resetUnitTurn. */
-  hasCapturedCityThisTurn?: boolean;
+  readonly hasCapturedCityThisTurn?: boolean;
   /** #544 contract §19 item 67: "no refresh of once-per-turn special
    * abilities." Seize grants its extra action by clearing `hasActed`, so any
    * ability whose once-per-turn gate is ONLY that bit would come back with it.
@@ -894,7 +894,7 @@ export interface Unit {
    * `.turn === state.turn`, so the ability's own once-per-turn limit survives
    * any refund of the generic action bit. Cleared by resetUnitTurn.
    * Currently written by usePropagandistAction (Rally/Undermine). */
-  specialActionUsedTurn?: number;
+  readonly specialActionUsedTurn?: number;
 }
 
 export interface CrisisForce {

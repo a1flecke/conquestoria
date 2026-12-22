@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
@@ -63,7 +64,7 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
     expectViewerSafety(surface, {
       world: state, viewerId: A,
       hidden: [{ label: 'the enemy privately reaches era two', apply: s => advanceRivalEra(s, B) }],
-      earned: [{ label: 'the defender is visibly hurt', apply: s => { fixtureValue(s.units.def).health = 50; } }],
+      earned: [{ label: 'the defender is visibly hurt', apply: s => { owned(s.units, 'def').health = 50; } }],
     });
   });
   it('hidden enemy facts never move the projection; earned facts do', () => {
@@ -72,13 +73,13 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
       viewerId: A,
       hidden: [
         { label: 'the enemy researches a defending tech (steel-plate-armor)', apply: w => { owned(w.civilizations[B], 'techState').completed.push('steel-plate-armor'); } },
-        { label: 'the enemy unit is overextended / has hidden supply state', apply: w => { w.units.def!.landSupply = { state: 'severe', hostileUnsupportedTurns: 6, suppliedTurnsSinceRecovery: 0 }; } },
-        { label: 'the enemy unit carries a depleted-fleet or worn-aircraft record', apply: w => { w.units.def!.navalOps = { awayTurns: 14 }; (w.units.def as Unit).airStrain = 7; } },
+        { label: 'the enemy unit is overextended / has hidden supply state', apply: w => { owned(w.units, 'def').landSupply = { state: 'severe', hostileUnsupportedTurns: 6, suppliedTurnsSinceRecovery: 0 }; } },
+        { label: 'the enemy unit carries a depleted-fleet or worn-aircraft record', apply: w => { owned(w.units, 'def').navalOps = { awayTurns: 14 }; owned(w.units, 'def').airStrain = 7; } },
       ],
       earned: [
         { label: 'your own tech helps your attack (stone-weapons)', apply: w => { owned(w.civilizations[A], 'techState').completed.push('stone-weapons'); } },
         { label: 'the defender stands on visible hills', apply: w => { owned(w, 'map').tiles[hexKey({ q: 6, r: 5 })]!.terrain = 'hills'; } },
-        { label: 'the defender is visibly wounded', apply: w => { w.units.def!.health = 40; } },
+        { label: 'the defender is visibly wounded', apply: w => { owned(w.units, 'def').health = 40; } },
       ],
     });
   });
@@ -233,7 +234,7 @@ const airSurface: ViewerSurface<GameState, BattleForecastView> = { name: 'air st
 describe('air-strike forecast (#1213)', () => {
   it('forecasts the apparent defender until a detector unmasks the spy', () => {
     const state = airWorld({ fighter: false });
-    const target = fixtureValue(state.units.target);
+    const target = owned(state.units, 'target');
     target.type = 'spy_scout';
     const spy = createSpyFromUnit({ ...createEspionageCivState(), maxSpies: 1 }, target.id, target.owner, 'spy_scout', 'air');
     state.espionage = { [target.owner]: setDisguise(spy.state, target.id, 'archer') };
@@ -248,19 +249,19 @@ describe('air-strike forecast (#1213)', () => {
     expectViewerSafety(airSurface, {
       world: state, viewerId: 'player',
       hidden: [{ label: 'the defender privately advances an era', apply: s => advanceRivalEra(s, 'enemy') }],
-      earned: [{ label: 'the visible interceptor loses health', apply: s => { fixtureValue(s.units.fighter).health = 30; } }],
+      earned: [{ label: 'the visible interceptor loses health', apply: s => { owned(s.units, 'fighter').health = 30; } }],
     });
   });
 
   it('an undetected submarine cannot be forecast or struck on a visible hex', () => {
     const state = airWorld({ fighter: false });
-    fixtureValue(state.units.target).type = 'submarine';
+    owned(state.units, 'target').type = 'submarine';
     const target = fixtureValue(state.units.target).position;
     const forecast = () => buildAirStrikeForecastView({ state, viewerId: 'player', unitId: 'striker', target, ownerName: 'Enemy' });
     expect(isUnitConcealedFrom(state, fixtureValue(state.units.target), 'player')).toBe(true);
     expect(forecast()).toMatchObject({ ok: false, reason: 'invalid-strike-target' });
     expect(resolveAirStrike(state, 'striker', target)).toMatchObject({ ok: false, reason: 'invalid-strike-target', state });
-    fixtureValue(state.units.target).revealedThisTurn = true;
+    owned(state.units, 'target').revealedThisTurn = true;
     expect(forecast().ok).toBe(true);
     expect(resolveAirStrike(state, 'striker', target).ok).toBe(true);
   });
@@ -282,10 +283,10 @@ describe('air-strike forecast (#1213)', () => {
 
   it.each(['cargo', 'neutral', 'concealed'] as const)('a %s unit stacked before a valid target is never selected for the strike', kind => {
     const state = airWorld({ fighter: false });
-    const first: Unit = { ...fixtureValue(state.units.target), id: 'first', type: kind === 'concealed' ? 'submarine' : 'archer' };
+    const first = draftOf<Unit>({ ...fixtureValue(state.units.target), id: 'first', type: kind === 'concealed' ? 'submarine' : 'archer' });
     if (kind === 'cargo') {
-      fixtureValue(state.units.target).type = 'transport';
-      fixtureValue(state.units.target).cargoUnitIds = [first.id];
+      owned(state.units, 'target').type = 'transport';
+      owned(state.units, 'target').cargoUnitIds = [first.id];
       first.transportId = fixtureValue(state.units.target).id;
     }
     if (kind === 'neutral') first.owner = 'neutral';
@@ -336,7 +337,7 @@ describe('air-strike forecast (#1213)', () => {
           { label: 'the enemy researches a tech', apply: w => { owned(w.civilizations.enemy, 'techState').completed.push('radar'); } },
           { label: 'an unseen enemy SAM-style building appears at the enemy base', apply: w => { w.cities['enemy-base']!.buildings.push('sam_site'); } },
           { label: 'the enemy fighter\'s intercept stance, strain and spent-this-turn marker change', apply: w => {
-            const f = w.units.fighter as Unit; f.airStrain = 7; f.interceptedTurn = w.turn; f.airMission = undefined;
+            const f = owned(w.units, 'fighter'); f.airStrain = 7; f.interceptedTurn = w.turn; f.airMission = undefined;
           } },
           { label: 'a second unseen enemy fighter on stance at another unseen base', apply: w => {
             w.units.fighter2 = { ...(w.units.fighter as Unit), id: 'fighter2', position: { q: 5, r: 3 } };
@@ -344,17 +345,17 @@ describe('air-strike forecast (#1213)', () => {
           } },
         ],
         earned: visibleInterceptor
-          ? [{ label: 'the visible fighter is visibly wounded', apply: w => { w.units.fighter!.health = 30; } }]
+          ? [{ label: 'the visible fighter is visibly wounded', apply: w => { owned(w.units, 'fighter').health = 30; } }]
           : [{ label: 'the enemy fighter comes into view', apply: w => { (w.civilizations.player!.visibility!.tiles as Record<string, string>)['4,2'] = 'visible'; } }],
       });
     }
   });
 
   it('own readiness is shown to its owner, and a spent aircraft gets the typed denial instead of a forecast', () => {
-    const worn = airWorld(); (worn.units.striker as Unit).airStrain = 4;
+    const worn = airWorld(); owned(worn.units, 'striker').airStrain = 4;
     const wornView = airView(worn);
     expect([...wornView.workingAgainstYou, ...wornView.workingForYou].join(' ')).toMatch(/[Rr]eadiness|[Ww]orn/);
-    const spent = airWorld(); (spent.units.striker as Unit).airStrain = 7;
+    const spent = airWorld(); owned(spent.units, 'striker').airStrain = 7;
     const denied = buildAirStrikeForecastView({ state: spent, viewerId: 'player', unitId: 'striker', target: { q: 5, r: 2 }, ownerName: 'Enemy' });
     expect(denied.ok).toBe(false);
     expect(!denied.ok && denied.message.length).toBeGreaterThan(5);
@@ -367,8 +368,8 @@ describe('air-strike forecast (#1213)', () => {
     const second = airView(state);
     expect(JSON.stringify(state)).toBe(before);
     expect(second).toEqual(first);
-    expect((state.units.fighter as Unit).interceptedTurn).toBeUndefined();
-    expect((state.units.striker as Unit).airStrain).toBeUndefined();
+    expect(owned(state.units, 'fighter').interceptedTurn).toBeUndefined();
+    expect(owned(state.units, 'striker').airStrain).toBeUndefined();
     expect(state.units.striker!.hasActed).toBe(false);
   });
 
@@ -427,7 +428,7 @@ describe('air-strike forecast (#1213)', () => {
       world: shared,
       viewers: ['enemy', 'player'] as const,
       knownOnlyTo: 'player',
-      mutation: { label: 'the player\'s own striker is worn (only its owner reads its readiness)', apply: w => { (w.units.striker as Unit).airStrain = 4; } },
+      mutation: { label: 'the player\'s own striker is worn (only its owner reads its readiness)', apply: w => { owned(w.units, 'striker').airStrain = 4; } },
     });
   });
 
@@ -435,7 +436,7 @@ describe('air-strike forecast (#1213)', () => {
     const a = airWorld({ visibleInterceptor: true });
     const b = airWorld({ visibleInterceptor: true });
     expect(airForecastSignature(airView(a))).toBe(airForecastSignature(airView(b)));
-    (b.units.fighter as Unit).health = 20;
+    owned(b.units, 'fighter').health = 20;
     expect(airForecastSignature(airView(b))).not.toBe(airForecastSignature(airView(a)));
   });
 

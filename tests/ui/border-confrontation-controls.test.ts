@@ -2,7 +2,7 @@ import { owned } from '../helpers/owned-state';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
-import type { GameState, Unit } from '@/core/types';
+import type { GameState } from '@/core/types';
 import { BORDER_WITHDRAWAL_PROMISE_TURNS, acceptWithdrawalDemand, demandWithdrawal } from '@/systems/border-confrontation';
 import { BORDER_CONFRONTATION_DENIAL_MESSAGES } from '@/systems/border-confrontation';
 import { createBorderConfrontationControls } from '@/ui/border-confrontation-controls';
@@ -90,14 +90,14 @@ describe('border-confrontation controls (#1766)', () => {
     expect(hostMount.host.textContent).toContain(`promised to withdraw its troops by turn ${10 + BORDER_WITHDRAWAL_PROMISE_TURNS}`);
     expect(hostMount.host.textContent).toContain('still near your cities');
 
-    (hostView.units['rival-unit'] as Unit).position = FAR_SPOT;
+    owned(hostView.units, 'rival-unit').position = FAR_SPOT;
     expect(mount(hostView, INTRUDER).host.textContent).toContain('that promise is satisfied');
 
     const intruderView = promisedState(INTRUDER);
     const intruderMount = mount(intruderView, HOST);
     expect(intruderMount.host.textContent).toContain('You promised');
     expect(intruderMount.host.textContent).toContain('Breaking the promise will damage relations and your reputation');
-    (intruderView.units['rival-unit'] as Unit).position = FAR_SPOT;
+    owned(intruderView.units, 'rival-unit').position = FAR_SPOT;
     expect(mount(intruderView, HOST).host.textContent).toContain('you have pulled back far enough');
   });
 

@@ -63,8 +63,8 @@ function fixture(): GameState {
   return state;
 }
 
-function addUnit(state: GameState, id: string, type: UnitType, owner: string, position: HexCoord): Unit {
-  const unit: Unit = {
+function addUnit(state: GameState, id: string, type: UnitType, owner: string, position: HexCoord): Draft<Unit> {
+  const unit: Draft<Unit> = {
     id, type, owner, position, movementPointsLeft: 4, health: 100, experience: 0,
     hasMoved: false, hasActed: false, isResting: false,
   };

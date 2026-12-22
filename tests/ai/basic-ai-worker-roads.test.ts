@@ -593,7 +593,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
     const state = developmentScenario([1, 0]);
     state.opponentChallenge = 'veteran';
     const civ = state.civilizations['ai-1']!;
-    state.units[civ.units[0]!]!.transportId = 'hull';
+    owned(state.units, civ.units[0]!).transportId = 'hull';
     owned(state, 'map').tiles['2,0']!.devastatedUntilTurn = 100;
     state.activeCrises = { catastrophe: {
       id: 'catastrophe', flavorId: 'earthquake', archetype: 'catastrophe', targetCivId: 'ai-1',
@@ -674,12 +674,12 @@ describe('AI land development through actual AI turns (#1427)', () => {
     const state = developmentScenario([2]);
     owned(state, 'map').tiles['2,0']!.improvement = 'none';
     const id = state.civilizations['ai-1']!.units[0]!;
-    state.units[id]!.chargesRemaining = 0;
+    owned(state.units, id).chargesRemaining = 0;
     expect(assignWorkerDevelopmentJobs(state, 'ai-1')).toEqual([]);
-    state.units[id]!.chargesRemaining = 1;
-    state.units[id]!.transportId = 'hull';
+    owned(state.units, id).chargesRemaining = 1;
+    owned(state.units, id).transportId = 'hull';
     expect(assignWorkerDevelopmentJobs(state, 'ai-1')).toEqual([]);
-    state.units[id]!.transportId = undefined;
+    owned(state.units, id).transportId = undefined;
     let current = processAITurn(state, 'ai-1', new EventBus());
     expect(current.units[id]).toBeUndefined();
     for (let round = 0; round < 5; round++) current = developmentRound(current);

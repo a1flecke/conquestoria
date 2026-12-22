@@ -2,7 +2,7 @@ import { fixtureValue } from './fixture-value';
 import type { GameState, TerrainType } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';
-import { owned } from './owned-state';
+import { owned, ownedAll } from './owned-state';
 
 interface PerturbationStats {
   unexploredTilesMutated: number;
@@ -66,7 +66,7 @@ export function perturbHiddenStateForViewer(
   }
 
   // 2. Mutate every foreign unit sitting on a non-visible tile
-  for (const unit of Object.values(perturbed.units)) {
+  for (const unit of ownedAll(perturbed.units)) {
     if (unit.owner === viewerId) continue;
     if (getVisibility(viewer.visibility, unit.position) === 'visible'
       && !isUnitConcealedFrom(source, fixtureValue(source.units[unit.id]), viewerId)) continue;

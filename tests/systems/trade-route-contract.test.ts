@@ -375,7 +375,7 @@ describe('trade-route contract — domains and wrapping', () => {
     const state = makeState({ explored: ['0,0', '1,0', '2,0', '3,0', '4,0', '5,0', '0,1', '1,1', '2,1', '3,1', '4,1', '5,1'] });
     owned(state, 'map').wrapsHorizontally = true;
     // Move the origin to q=1 so the wrapped route (1 → 0 → 5 → 4) is the short way round.
-    fixtureValue(state.units['trader-1']).position = { q: 1, r: 0 };
+    owned(state.units, 'trader-1').position = { q: 1, r: 0 };
 
     expect(getTradeRouteEligibility(state, request({ toCityId: 'beta-city' })).ok).toBe(true);
   });

@@ -92,8 +92,17 @@ export const ownedPirates = ownership<GameState, PirateState>(
   (state, owned) => { state.pirates = owned; },
 );
 
-/** The first entry of a map (a new game's first city-state), owned by the caller. An empty map fails the test. */
-export function ownedFirst<V extends object>(table: Record<string, V> | undefined): Draft<NonNullable<V>> {
+/** The first entry of a map (that `matches`), owned by the caller. No such entry fails the test. */
+export function ownedFirst<V extends object>(
+  table: Record<string, V> | undefined,
+  matches: (value: V) => boolean = () => true,
+): Draft<NonNullable<V>> {
   const present = fixtureValue(table);
-  return owned(present, fixtureValue(Object.keys(present)[0]));
+  return owned(present, fixtureValue(Object.entries(present).find(([, value]) => matches(value)))[0]);
+}
+
+/** Every entry of a map, owned by the caller, in the map's order. */
+export function ownedAll<V extends object>(table: Record<string, V> | undefined): Array<Draft<NonNullable<V>>> {
+  const present = fixtureValue(table);
+  return Object.keys(present).map(key => owned(present, key));
 }

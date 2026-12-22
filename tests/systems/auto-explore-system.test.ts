@@ -21,7 +21,7 @@ describe('auto-explore-system', () => {
 
   it('advances a player ocean hull across water on its standing order', () => {
     const { state, unitId } = makeAutoExploreFixture();
-    const unit = state.units[unitId]!;
+    const unit = owned(state.units, unitId);
     unit.type = 'galleon';
     unit.movementPointsLeft = 1;
     owned(state, 'map').tiles['1,1']!.terrain = 'coast';
@@ -38,7 +38,7 @@ describe('auto-explore-system', () => {
 
   it('moves toward the charted frontier regardless of the unseen tile terrain', () => {
     const { state, unitId } = makeAutoExploreFixture();
-    const unit = state.units[unitId]!;
+    const unit = owned(state.units, unitId);
     unit.type = 'galleon';
     unit.automation = undefined;
     fixtureValue(state.civilizations.player).isHuman = false;
@@ -161,9 +161,9 @@ describe('auto-explore-system', () => {
     for (let q = 0; q < width; q++) fixtureValue(owned(state, 'map').tiles[`${q},0`]).terrain = 'ocean';
     for (let r = 0; r < height; r++) fixtureValue(owned(state, 'map').tiles[`${width - 1},${r}`]).terrain = 'ocean';
 
-    fixtureValue(state.units[unitId]).position = start;
-    fixtureValue(state.units[unitId]).movementPointsLeft = 1;
-    fixtureValue(state.units[unitId]).automation = { mode: 'auto-explore', lastTargets: [], startedTurn: 1 };
+    owned(state.units, unitId).position = start;
+    owned(state.units, unitId).movementPointsLeft = 1;
+    owned(state.units, unitId).automation = { mode: 'auto-explore', lastTargets: [], startedTurn: 1 };
 
     const player = fixtureValue(state.civilizations.player);
     owned(player, 'visibility').tiles = {};
@@ -183,7 +183,7 @@ describe('auto-explore-system', () => {
   function driveAutoExplore(state: GameState, unitId: string, turns: number): string[] {
     const trajectory: string[] = [hexKey(fixtureValue(state.units[unitId]).position)];
     for (let turn = 0; turn < turns; turn++) {
-      fixtureValue(state.units[unitId]).movementPointsLeft = 1;
+      owned(state.units, unitId).movementPointsLeft = 1;
       if (!chooseAutoExploreMove(state, unitId)) break;
       // #1199: applyAutoExploreOrder is a pure transition; adopt its returned state.
       const explored = applyAutoExploreOrder(state, unitId);

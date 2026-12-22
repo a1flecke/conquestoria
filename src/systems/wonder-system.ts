@@ -159,11 +159,11 @@ export function processWonderEffects(state: GameState, rng: () => number): Erupt
 
     switch (wonder.effect.type) {
       case 'healing': {
-        for (const unit of Object.values(state.units)) {
-          if (hexKey(unit.position) === hexKey(tile.coord) && unit.health < 100) {
-            unit.health = Math.min(100, unit.health + wonder.effect.hpPerTurn);
-          }
-        }
+        const { hpPerTurn } = wonder.effect;
+        const healed = Object.values(state.units)
+          .filter(unit => hexKey(unit.position) === hexKey(tile.coord) && unit.health < 100)
+          .map(unit => [unit.id, { ...unit, health: Math.min(100, unit.health + hpPerTurn) }] as const);
+        if (healed.length > 0) state.units = { ...state.units, ...Object.fromEntries(healed) };
         break;
       }
       case 'eruption': {

@@ -31,7 +31,7 @@ import {
   setNationalIntent,
   signTreatyForTest,
 } from '../helpers/viewer-knowledge-fixtures';
-import { owned, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
+import { owned, ownedFirst, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
 
 function makePlan(
   actorId: string,
@@ -203,7 +203,7 @@ describe('strategic warning transition derivation', () => {
 
   it('warns once when an ongoing overseas advance first comes into view', () => {
     const { before, aiId, aiUnitId } = fixture();
-    const ship = before.units[aiUnitId]!;
+    const ship = owned(before.units, aiUnitId);
     ship.type = 'galleon';
     const playerCity = Object.values(before.cities).find(city => city.owner === 'player')!;
     const target = { kind: 'city' as const, id: playerCity.id, lastKnownPosition: playerCity.position };
@@ -581,7 +581,7 @@ describe('strategic warning transition derivation', () => {
         position: coord,
       } as GameState['units'][string];
     }
-    fixtureValue(deniedAfter.units.raider).id = 'replacement-raider';
+    owned(deniedAfter.units, 'raider').id = 'replacement-raider';
     expect(deriveStrategicWarningTransitions(deniedBefore, deniedAfter, 'player')).toEqual([]);
   });
 
@@ -841,11 +841,11 @@ describe('#1002 strategic warnings through the shared viewer-safety harness', ()
   it.each(['submarine', 'forest'] as const)('only the seat detecting the %s unit sees mobilization', kind => {
     const world = roundWorld();
     const { after } = world;
-    const unit = Object.values(after.units).find(u => u.owner === AI_A && u.type !== 'settler')!;
+    const unit = ownedFirst(after.units, u => u.owner === AI_A && u.type !== 'settler');
     unit.type = kind === 'forest' ? 'swordsman' : 'submarine';
     fixtureValue(after.civilizations[AI_A]).civType = 'lothlorien';
     fixtureValue(owned(after, 'map').tiles[hexKey(unit.position)]).terrain = kind === 'forest' ? 'forest' : 'ocean';
-    const observer = Object.values(after.units).find(u => u.owner === HUMAN_B && u.type !== 'settler')!;
+    const observer = ownedFirst(after.units, u => u.owner === HUMAN_B && u.type !== 'settler');
     observer.type = kind === 'forest' ? 'scout' : 'destroyer';
     observer.position = { q: unit.position.q + 1, r: unit.position.r };
     for (const viewer of [HUMAN_A, HUMAN_B]) setVisibility(after, viewer, unit.position, 'visible');
@@ -875,7 +875,7 @@ describe('#1002 strategic warnings through the shared viewer-safety harness', ()
 
   it('cannot infer mobilization from the cargo of a visible ship', () => {
     const world = roundWorld();
-    const unit = Object.values(world.after.units).find(u => u.owner === AI_A && u.type !== 'settler')!;
+    const unit = ownedFirst(world.after.units, u => u.owner === AI_A && u.type !== 'settler');
     unit.type = 'infantry';
     const ship = { ...unit, id: 'transport', type: 'transport' as const, cargoUnitIds: [unit.id] };
     fixtureValue(owned(world.after, 'map').tiles[hexKey(ship.position)]).terrain = 'coast';
@@ -895,7 +895,7 @@ describe('#1002 strategic warnings through the shared viewer-safety harness', ()
     const { after } = world;
     world.before.turn = 9;
     after.turn = 10;
-    const unit = Object.values(after.units).find(u => u.owner === AI_A && u.type !== 'settler')!;
+    const unit = ownedFirst(after.units, u => u.owner === AI_A && u.type !== 'settler');
     if (barbarian) unit.owner = 'barbarian';
     setVisibility(after, HUMAN_A, fixtureValue(after.units[fixtureValue(fixtureValue(after.civilizations[HUMAN_A]).units[0])]).position, 'visible');
     const key = hexKey(unit.position);

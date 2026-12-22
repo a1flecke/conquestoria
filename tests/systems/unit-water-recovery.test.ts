@@ -91,7 +91,7 @@ describe('land-unit water recovery', () => {
 
   it('returns none for transported cargo synchronized onto water', () => {
     const state = recoveryState();
-    fixtureValue(state.units.subject).transportId = 'transport-1';
+    owned(state.units, 'subject').transportId = 'transport-1';
 
     expect(getLandUnitWaterRecovery(state, 'subject', [{ q: 2, r: 1 }]))
       .toEqual({ kind: 'none', destinations: [] });

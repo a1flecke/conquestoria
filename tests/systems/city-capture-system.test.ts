@@ -273,7 +273,7 @@ describe('city-capture-system', () => {
     {
       name: 'exhausted movement',
       mutate: (state: GameState) => {
-        fixtureValue(state.units.attacker).movementPointsLeft = 0;
+        owned(state.units, 'attacker').movementPointsLeft = 0;
       },
       reason: 'illegal-movement',
     },
@@ -303,14 +303,14 @@ describe('city-capture-system', () => {
       // #966: siege units CAN capture now; a strength-0 non-combatant still cannot.
       name: 'strength-0 non-combatant',
       mutate: (state: GameState) => {
-        fixtureValue(state.units.attacker).type = 'settler';
+        owned(state.units, 'attacker').type = 'settler';
       },
       reason: 'cannot-capture',
     },
     {
       name: 'naval unit (cannot occupy a land tile)',
       mutate: (state: GameState) => {
-        fixtureValue(state.units.attacker).type = 'frigate';
+        owned(state.units, 'attacker').type = 'frigate';
       },
       reason: 'cannot-capture',
     },
@@ -410,7 +410,7 @@ describe('city-capture-system', () => {
 
   it.each(['capture', 'transfer'] as const)('reconciles final-city breakaway reconquest through %s', entry => {
     const { state, cityId, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12 });
-    fixtureValue(state.units['unit-player']).position = { q: 0, r: 0 };
+    owned(state.units, 'unit-player').position = { q: 0, r: 0 };
     const before = structuredClone(state);
     const next = entry === 'capture'
       ? resolveMajorCityCapture(state, cityId, 'player', 'occupy', state.turn).state
@@ -431,8 +431,8 @@ describe('city-capture-system', () => {
 
   it.each(['capture', 'transfer'] as const)('preserves a breakaway settler survivor through %s reconquest', entry => {
     const { state, cityId, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12 });
-    fixtureValue(state.units['unit-player']).position = { q: 0, r: 0 };
-    fixtureValue(state.units['unit-breakaway']).type = 'settler';
+    owned(state.units, 'unit-player').position = { q: 0, r: 0 };
+    owned(state.units, 'unit-breakaway').type = 'settler';
     const before = structuredClone(state);
     const next = entry === 'capture'
       ? resolveMajorCityCapture(state, cityId, 'player', 'occupy', state.turn).state
@@ -449,8 +449,8 @@ describe('city-capture-system', () => {
 
   it.each(['capture', 'transfer'] as const)('resolves a surviving breakaway aircraft based at the city through %s reconquest', entry => {
     const { state, cityId, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12 });
-    fixtureValue(state.units['unit-player']).position = { q: 0, r: 0 };
-    fixtureValue(state.units['unit-breakaway']).type = 'settler';
+    owned(state.units, 'unit-player').position = { q: 0, r: 0 };
+    owned(state.units, 'unit-breakaway').type = 'settler';
     state.cities[cityId] = { ...state.cities[cityId]!, buildings: ['airfield'] };
     state.units['jet-breakaway'] = {
       id: 'jet-breakaway', type: 'jet_fighter', owner: breakawayId, position: { ...state.cities[cityId]!.position },

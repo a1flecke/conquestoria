@@ -151,8 +151,8 @@ describe('plains movement (#85)', () => {
 
   it('resetUnitTurn does not accumulate movement bonus across resets', () => {
     let warrior = createUnit('warrior', 'p1', { q: 0, r: 0 }, mkC());
-    warrior = resetUnitTurn(warrior);
-    warrior = resetUnitTurn(warrior);
+    warrior = draftOf(resetUnitTurn(warrior));
+    warrior = draftOf(resetUnitTurn(warrior));
     expect(warrior.movementPointsLeft).toBe(2);
   });
 

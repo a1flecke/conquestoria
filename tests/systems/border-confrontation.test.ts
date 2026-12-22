@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
-import type { GameState, Unit } from '@/core/types';
+import type { GameState } from '@/core/types';
 import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/storage/save-migrations';
 import { BORDER_TENSION_RADIUS } from '@/systems/border-tension';
 import { declareMajorWar } from '@/systems/diplomacy-system';
@@ -138,7 +138,7 @@ describe('border-confrontation promise lifecycle (#1766)', () => {
 
   it('fulfils an honoured promise and improves relations on both sides', () => {
     let state = promised(makeBorderConfrontationState());
-    (state.units['rival-unit'] as Unit).position = FAR_SPOT;
+    owned(state.units, 'rival-unit').position = FAR_SPOT;
     state = { ...state, turn: 10 + BORDER_WITHDRAWAL_PROMISE_TURNS };
     state = reconcileBorderConfrontations(state, bus());
     expect(getActiveBorderPromise(state, HOST, INTRUDER)).toBeUndefined();
@@ -287,7 +287,7 @@ describe('viewer-safe promise status (#1766)', () => {
 
     // The intruder always sees its own unit, so it knows it is still inside the radius.
     expect(getBorderConfrontationStatusForViewer(state, INTRUDER, record)).toBe(false);
-    (state.units['rival-unit'] as Unit).position = FAR_SPOT;
+    owned(state.units, 'rival-unit').position = FAR_SPOT;
     expect(getBorderConfrontationStatusForViewer(state, INTRUDER, record)).toBe(true);
   });
 });

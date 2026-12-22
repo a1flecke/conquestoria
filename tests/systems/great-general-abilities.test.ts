@@ -633,7 +633,7 @@ describe('getLastStandPreview / issueLastStand', () => {
 
   it('does not protect a former ally left in the roster', () => {
     const state = setup();
-    fixtureValue(state.units['unit-1']).owner = 'ai-1';
+    owned(state.units, 'unit-1').owner = 'ai-1';
     expect(getLastStandPreview(state, 'gen-1', { q: 1, r: 0 }).targets).toEqual([]);
   });
 
@@ -1192,7 +1192,7 @@ describe('issueBreach (#939)', () => {
 
   it('offers no cities during cooldown', () => {
     const state = makeBreachSiege();
-    fixtureValue(state.units.gen).generalCommandCooldownUntilTurn = state.turn + 1;
+    owned(state.units, 'gen').generalCommandCooldownUntilTurn = state.turn + 1;
     expect(getBreachTargetCityIds(state, 'gen')).toEqual([]);
   });
 

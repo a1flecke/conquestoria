@@ -9,7 +9,7 @@ import { calculateCityYields } from '@/systems/resource-system';
 import { foundCity } from '@/systems/city-system';
 import { createNewGame } from '@/core/game-state';
 import type { GameMap, GameState, HexTile } from '@/core/types';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedFirst } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -221,12 +221,12 @@ describe('Wonder Effects', () => {
     const forestTile = Object.values(owned(state, 'map').tiles).find(t => t.terrain === 'forest')!;
     forestTile.wonder = 'ancient_forest';
 
-    const unit = Object.values(state.units).find(u => u.owner === 'player')!;
+    const unit = ownedFirst(state.units, u => u.owner === 'player');
     unit.position = forestTile.coord;
     unit.health = 70;
 
     processWonderEffects(state, () => 0.5);
-    expect(unit.health).toBe(80);
+    expect(state.units[unit.id]!.health).toBe(80);
   });
 
   it('healing does not exceed 100 HP', () => {
@@ -234,12 +234,12 @@ describe('Wonder Effects', () => {
     const forestTile = Object.values(owned(state, 'map').tiles).find(t => t.terrain === 'forest')!;
     forestTile.wonder = 'ancient_forest';
 
-    const unit = Object.values(state.units).find(u => u.owner === 'player')!;
+    const unit = ownedFirst(state.units, u => u.owner === 'player');
     unit.position = forestTile.coord;
     unit.health = 95;
 
     processWonderEffects(state, () => 0.5);
-    expect(unit.health).toBe(100);
+    expect(state.units[unit.id]!.health).toBe(100);
   });
 
   it('eruption effect can destroy adjacent improvements', () => {

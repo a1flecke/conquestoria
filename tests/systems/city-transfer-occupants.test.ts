@@ -1,5 +1,5 @@
 import { draftOf } from '@/core/types/immutability';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedAll } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { Unit } from '@/core/types';
@@ -80,7 +80,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
     const { state, cityId, cityPosition } = cededCityWithOccupants('ceded-port-transport');
     const water = hexNeighbors(cityPosition)[0]!;
     owned(state, 'map').tiles[hexKey(water)] = { ...draftOf(state.map.tiles[hexKey(water)]!), terrain: 'coast' };
-    for (const unit of Object.values(state.units)) {
+    for (const unit of ownedAll(state.units)) {
       if (hexKey(unit.position) === hexKey(water)) unit.position = { ...cityPosition };
     }
     const counters = state.idCounters;
@@ -123,7 +123,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
     // A ship in port: the city tile is land, so once the city is gone the ship must be on water.
     const water = hexNeighbors(cityPosition)[0]!;
     owned(state, 'map').tiles[hexKey(water)] = { ...draftOf(state.map.tiles[hexKey(water)]!), terrain: 'coast' };
-    for (const unit of Object.values(state.units)) {
+    for (const unit of ownedAll(state.units)) {
       if (hexKey(unit.position) === hexKey(water)) unit.position = { ...cityPosition };
     }
     const ship = createUnit('galley', 'ai-1', cityPosition, state.idCounters);

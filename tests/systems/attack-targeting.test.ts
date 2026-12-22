@@ -1,4 +1,4 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -12,7 +12,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
-function unit(id: string, type: UnitType, owner: string, position: HexCoord): Unit {
+function unit(id: string, type: UnitType, owner: string, position: HexCoord): Draft<Unit> {
   return { ...createUnit(type, owner, position, mkC()), id, owner, position };
 }
 

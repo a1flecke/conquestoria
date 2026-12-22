@@ -33,7 +33,7 @@ function createWrappedGrasslandMap(width: number, height: number): Draft<GameMap
   };
 }
 
-function makeWarrior(position: HexCoord): Unit {
+function makeWarrior(position: HexCoord): Draft<Unit> {
   return {
     id: 'edge-warrior',
     type: 'warrior',
@@ -63,7 +63,7 @@ describe('fog-of-war', () => {
   });
 
   it('reveals tiles around a unit', () => {
-    const unit: Unit = {
+    const unit: Draft<Unit> = {
       id: 'u1', type: 'scout', owner: 'p1',
       position: { q: 15, r: 15 }, movementPointsLeft: 3,
       health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
@@ -75,7 +75,7 @@ describe('fog-of-war', () => {
   });
 
   it('does not grant passive map vision to an aircraft assigned to an air base', () => {
-    const basedAircraft: Unit = {
+    const basedAircraft: Draft<Unit> = {
       id: 'based-aircraft', type: 'biplane', owner: 'p1',
       position: { q: 15, r: 15 }, movementPointsLeft: 4,
       health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
@@ -88,12 +88,12 @@ describe('fog-of-war', () => {
   });
 
   it('scout has larger vision than warrior', () => {
-    const scout: Unit = {
+    const scout: Draft<Unit> = {
       id: 'u1', type: 'scout', owner: 'p1',
       position: { q: 15, r: 15 }, movementPointsLeft: 3,
       health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     };
-    const warrior: Unit = {
+    const warrior: Draft<Unit> = {
       id: 'u2', type: 'warrior', owner: 'p1',
       position: { q: 15, r: 15 }, movementPointsLeft: 2,
       health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
@@ -109,7 +109,7 @@ describe('fog-of-war', () => {
   });
 
   it('previously visible tiles become fog when unit moves away', () => {
-    const unit: Unit = {
+    const unit: Draft<Unit> = {
       id: 'u1', type: 'scout', owner: 'p1',
       position: { q: 15, r: 15 }, movementPointsLeft: 3,
       health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
@@ -133,7 +133,7 @@ describe('#1199 visibility purity', () => {
     const map = generateMap(30, 30, 'fog-purity');
     const vis = draftOf(createVisibilityMap());
     vis.tiles['0,0'] = 'visible';
-    const unit: Unit = {
+    const unit: Draft<Unit> = {
       id: 'u1', type: 'scout', owner: 'p1',
       position: { q: 15, r: 15 }, movementPointsLeft: 3,
       health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
@@ -589,7 +589,7 @@ describe('forest concealment', () => {
 
     expect(isForestConcealedUnit(state, 'player', fixtureValue(state.units.hidden))).toBe(true);
 
-    fixtureValue(state.units.scout).position = { q: 4, r: 5 };
+    owned(state.units, 'scout').position = { q: 4, r: 5 };
     expect(isForestConcealedUnit(state, 'player', fixtureValue(state.units.hidden))).toBe(false);
   });
 

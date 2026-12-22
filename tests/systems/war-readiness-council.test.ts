@@ -130,13 +130,13 @@ describe('war readiness in the Council (#1400)', () => {
         viewerId: HUMAN_A,
         hidden: [
           { label: 'hidden enemy units appear', apply: state => { addArmyUnit(state, AI_A, 3); addArmyUnit(state, AI_A, 4); } },
-          { label: 'hidden enemy army is wounded', apply: state => { for (const id of ownUnitIds(state, AI_A)) fixtureValue(state.units[id]).health = 5; addArmyUnit(state, AI_A, 5, { health: 5 }); } },
+          { label: 'hidden enemy army is wounded', apply: state => { for (const id of ownUnitIds(state, AI_A)) owned(state.units, id).health = 5; addArmyUnit(state, AI_A, 5, { health: 5 }); } },
           { label: 'enemy private national intent changes', apply: state => setNationalIntent(state, AI_A, 'dominate') },
           { label: 'an unrelated rival is wounded', apply: state => { addArmyUnit(state, AI_B, 0, { health: 5 }); } },
         ],
         earned: [
-          { label: 'own army recovers', apply: state => { for (const id of ownUnitIds(state)) fixtureValue(state.units[id]).health = 100; } },
-          { label: 'one more own unit is badly wounded', apply: state => { fixtureValue(state.units[fixtureValue(ownUnitIds(state)[4])]).health = 10; } },
+          { label: 'own army recovers', apply: state => { for (const id of ownUnitIds(state)) owned(state.units, id).health = 100; } },
+          { label: 'one more own unit is badly wounded', apply: state => { owned(state.units, fixtureValue(ownUnitIds(state)[4])).health = 10; } },
         ],
       },
     );
@@ -154,7 +154,7 @@ describe('war readiness in the Council (#1400)', () => {
           label: 'wounds on seat A troops outside seat B visibility',
           apply: world => {
             const { perturbed } = perturbHiddenStateForViewer(world, HUMAN_B);
-            for (const id of ownUnitIds(world, HUMAN_A)) fixtureValue(world.units[id]).health = fixtureValue(perturbed.units[id]).health;
+            for (const id of ownUnitIds(world, HUMAN_A)) owned(world.units, id).health = fixtureValue(perturbed.units[id]).health;
           },
         },
       },

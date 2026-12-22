@@ -6,7 +6,7 @@ import { getAvailableTechs } from '@/systems/tech-system';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { auditWithAxe, findPointerOnlyControls, focusIsWithin, tabStops } from './helpers/a11y-audit';
 import { installAutosave } from './helpers/save-fixture';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedAll } from '../helpers/owned-state';
 
 // #1459: the hot-seat handoff is the one screen that exists to hide one player's game from the next. These checks
 // cover the keyboard path and what assistive technology can still see while the screen is up.
@@ -25,7 +25,7 @@ function hotSeatFixture(): GameState {
     owned(civ, 'techState').currentResearch = getAvailableTechs(civ.techState)[0]?.id ?? null;
     for (const id of civ.cities) fixtureValue(state.cities[id]).productionQueue = ['warrior'];
   }
-  for (const unit of Object.values(state.units)) { unit.hasActed = true; unit.hasMoved = true; }
+  for (const unit of ownedAll(state.units)) { unit.hasActed = true; unit.hasMoved = true; }
   return state;
 }
 

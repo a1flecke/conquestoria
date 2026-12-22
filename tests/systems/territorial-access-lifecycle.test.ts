@@ -99,7 +99,7 @@ describe('dynamic diplomacy movement parity', () => {
       civ.diplomacy = tickTreaties({ ...civ.diplomacy, treaties: civ.diplomacy.treaties.map(t => ({ ...t, turnsRemaining: 1 })) });
     }
     assertParity(world, false);
-    fixtureValue(world.state.units['unit-army']).automation = { mode: 'journey', destination: { q: 7, r: 1 } };
+    owned(world.state.units, 'unit-army').automation = { mode: 'journey', destination: { q: 7, r: 1 } };
     const bus = new EventBus();
     const blocked: string[] = [];
     bus.on('unit:journey-blocked', e => blocked.push(e.unitId));
@@ -115,7 +115,7 @@ describe('dynamic diplomacy movement parity', () => {
 
   it('egress through one foreign owner does not open the next foreign owner on a route', () => {
     const world = readyWorld();
-    fixtureValue(world.state.units['unit-army']).position = { q: 4, r: 1 };
+    owned(world.state.units, 'unit-army').position = { q: 4, r: 1 };
     for (const tile of Object.values(owned(world.state, 'map').tiles)) if (tile.coord.q === 5) tile.owner = 'third';
     const to = { q: 7, r: 1 };
     expect(resolveUnitMoveIntent(world.state, 'unit-army', to, asPlayer).ok).toBe(false);

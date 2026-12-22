@@ -140,7 +140,7 @@ describe('passive baseline detection', () => {
   it('does not add a detection when spy is far from any enemy city', () => {
     const state = buildDetectionState('seed-far');
     // Move spy far away (q=5) — beyond adjacency range of enemy city at (0,0)
-    fixtureValue(state.units['unit-spy-1']).position = { q: 5, r: 0 };
+    owned(state.units, 'unit-spy-1').position = { q: 5, r: 0 };
     const bus = new EventBus();
     const next = processDetection(state, bus);
     expect(next.espionage?.['ai-egypt']?.recentDetections ?? []).toHaveLength(0);
@@ -231,7 +231,7 @@ describe('scout_hound detection', () => {
     for (let i = 0; i < 100; i++) {
       const state = buildDetectionState(`seed-transported-hound-${i}`, { scoutHound: true });
       state.turn = i + 1;
-      fixtureValue(state.units['unit-hound-1']).transportId = 'transport-1';
+      owned(state.units, 'unit-hound-1').transportId = 'transport-1';
       fixtureValue(state.cities['city-enemy']).position = { q: 8, r: 0 };
       const next = processDetection(state, new EventBus());
       detections += next.espionage?.['ai-egypt']?.recentDetections?.length ?? 0;
@@ -260,13 +260,13 @@ describe('scout_hound detection', () => {
   it('scout_hound outside vision range does not detect', () => {
     const state = buildDetectionState('seed-hound-far', { scoutHound: true });
     // Move spy out of hound's vision range (visionRange: 3 → place spy at distance 4)
-    fixtureValue(state.units['unit-spy-1']).position = { q: 4, r: 1 };
+    owned(state.units, 'unit-spy-1').position = { q: 4, r: 1 };
     fixtureValue(owned(state.espionage, 'player').spies['unit-spy-1']).status = 'idle';
     // Ensure spy is no longer adjacent to enemy city so passive detection also won't fire
     let detections = 0;
     for (let i = 0; i < 50; i++) {
       const s = buildDetectionState(`seed-hound-far-${i}`, { scoutHound: true });
-      fixtureValue(s.units['unit-spy-1']).position = { q: 4, r: 1 };
+      owned(s.units, 'unit-spy-1').position = { q: 4, r: 1 };
       fixtureValue(owned(s.espionage, 'player').spies['unit-spy-1']).status = 'idle';
       const b = new EventBus();
       const next = processDetection(s, b);

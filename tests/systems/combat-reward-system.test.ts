@@ -590,8 +590,8 @@ describe('applyCombatOutcomeToState', () => {
     ['ai-1', 'player'],
   ])('records a %s attack in the defending major civilization history', (attackerOwner, defenderOwner) => {
     const state = makeRewardState();
-    fixtureValue(state.units.attacker).owner = attackerOwner;
-    fixtureValue(state.units.defender).owner = defenderOwner;
+    owned(state.units, 'attacker').owner = attackerOwner;
+    owned(state.units, 'defender').owner = defenderOwner;
     fixtureValue(state.civilizations.player).units = attackerOwner === 'player' ? ['attacker'] : ['defender'];
     fixtureValue(state.civilizations['ai-1']).units = attackerOwner === 'ai-1' ? ['attacker'] : ['defender'];
     const result: CombatResult = {
@@ -664,7 +664,7 @@ describe('applyCombatOutcomeToState', () => {
 
   it('does not create major-civilization attack history for world actors', () => {
     const state = makeRewardState();
-    fixtureValue(state.units.attacker).owner = 'barbarian';
+    owned(state.units, 'attacker').owner = 'barbarian';
     fixtureValue(state.civilizations.player).units = [];
     const result: CombatResult = {
       attackerId: 'attacker',
@@ -687,7 +687,7 @@ describe('applyCombatOutcomeToState', () => {
 
   it('records the killer civ on a Hunt crisis (MR3) when its beast defender is defeated', () => {
     const state = makeRewardState();
-    fixtureValue(state.units.defender).owner = 'beasts';
+    owned(state.units, 'defender').owner = 'beasts';
     state.activeCrises = {
       'crisis-1': {
         id: 'crisis-1', flavorId: 'beast-awakening', archetype: 'hunt', targetCivId: 'ai-1',
@@ -715,8 +715,8 @@ describe('applyCombatOutcomeToState', () => {
 
   it('does not attribute a hunt kill to a non-major-civ killer (e.g. a barbarian), leaving lastHuntKillerCivId unset so the target-civ fallback still applies at resolution', () => {
     const state = makeRewardState();
-    fixtureValue(state.units.attacker).owner = 'barbarian';
-    fixtureValue(state.units.defender).owner = 'beasts';
+    owned(state.units, 'attacker').owner = 'barbarian';
+    owned(state.units, 'defender').owner = 'beasts';
     state.activeCrises = {
       'crisis-1': {
         id: 'crisis-1', flavorId: 'beast-awakening', archetype: 'hunt', targetCivId: 'ai-1',
@@ -770,7 +770,7 @@ describe('applyCombatOutcomeToState', () => {
 
   it('records a recent aggressor in minor-civ diplomacy at the combat source', () => {
     const state = makeRewardState();
-    fixtureValue(state.units.defender).owner = 'mc-test';
+    owned(state.units, 'defender').owner = 'mc-test';
     fixtureValue(state.civilizations['ai-1']).units = [];
     state.minorCivs['mc-test'] = {
       id: 'mc-test',

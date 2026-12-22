@@ -96,11 +96,11 @@ describe('Propagandist actions', () => {
 
   it('rejects a repeated, distant, or wrong-unit action without mutating state', () => {
     const state = stateWithCities();
-    fixtureValue(state.units.propagandist).hasActed = true;
+    owned(state.units, 'propagandist').hasActed = true;
     const acted = usePropagandistAction(state, 'propagandist', 'rally', 'own');
     expect(acted).toMatchObject({ ok: false, reason: 'already-acted', state });
 
-    fixtureValue(state.units.propagandist).hasActed = false;
+    owned(state.units, 'propagandist').hasActed = false;
     state.cities.enemy = { ...fixtureValue(state.cities.enemy), position: { q: 3, r: 0 } };
     expect(usePropagandistAction(state, 'propagandist', 'undermine', 'enemy')).toMatchObject({ ok: false, reason: 'out-of-range', state });
   });
@@ -218,7 +218,7 @@ describe("a Seize the Moment grant does not refresh the once-per-turn civic acti
 
   it('still refuses the generic-action repeat with the generic reason (the two gates are separate)', () => {
     const state = stateWithCities();
-    fixtureValue(state.units.propagandist).hasActed = true;
+    owned(state.units, 'propagandist').hasActed = true;
 
     expect(usePropagandistAction(state, 'propagandist', 'undermine', 'enemy'))
       .toMatchObject({ ok: false, reason: 'already-acted' });

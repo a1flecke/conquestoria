@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { deepFreeze } from '@/systems/published-state-freeze';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
@@ -12,7 +13,7 @@ import type { GameState, Unit } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
-import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
+import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 function makeState(overrides?: Partial<GameState>): GameState {
   const state = createNewGame(undefined, 'advisor-test');
@@ -219,7 +220,7 @@ describe('AdvisorSystem', () => {
     owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
 
     // Move all player units away from city
-    for (const unit of Object.values(state.units)) {
+    for (const unit of ownedAll(state.units)) {
       if (unit.owner === 'player') {
         unit.position = { q: 0, r: 0 };
       }
@@ -1123,7 +1124,7 @@ describe('War Chief border warning names only enemies the viewer can see', () =>
     const city = state.cities[fixtureValue(fixtureValue(state.civilizations.player).cities[0])];
     const near = { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r };
     owned(state.civilizations.player, 'visibility').tiles[hexKey(near)] = 'visible';
-    const foreign: Unit = {
+    const foreign: Draft<Unit> = {
       id: 'foreign-unit', type: 'warrior', owner: 'ai-1', position: near, health: 100,
       movementPointsLeft: 1, hasActed: false, hasMoved: false, experience: 0, isResting: false,
     };
@@ -1152,7 +1153,7 @@ describe('War Chief border warning names only enemies the viewer can see', () =>
     expect(borderWarnings(state => {
       ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
       ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
-      fixtureValue(state.units['foreign-unit']).transportId = 'some-ship';
+      owned(state.units, 'foreign-unit').transportId = 'some-ship';
     })).toEqual([]);
   });
 });
@@ -1248,7 +1249,7 @@ describe('the undefended-city warning uses the garrison a capture respects', () 
     owned(state, 'settings').advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
     const cityId = fixtureValue(state.civilizations.player).cities[0];
     const cityKey = hexKey(fixtureValue(state.cities[fixtureValue(cityId)]).position);
-    for (const unit of Object.values(state.units)) {
+    for (const unit of ownedAll(state.units)) {
       if (unit.owner === 'player' && hexKey(unit.position) === cityKey) unit.position = { q: unit.position.q + 2, r: unit.position.r };
     }
     addToCity(state, fixtureValue(cityId));

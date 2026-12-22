@@ -1,5 +1,4 @@
 import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { getEntitledTradeDestinations } from '@/systems/commerce-projection';
@@ -162,7 +161,7 @@ describe('getEntitledTradeDestinations — knowledge safety', () => {
   it('previews exactly the income the executor would create for an eligible row', () => {
     const state = makeState();
     // Away from any city, so the assignment starts with a positioning leg.
-    fixtureValue(state.units['trader-1']).position = { q: 2, r: 1 };
+    owned(state.units, 'trader-1').position = { q: 2, r: 1 };
     const rows = getEntitledTradeDestinations(state, 'alpha', 'trader-1');
     const row = rows.find(candidate => candidate.cityId === 'beta-city')!;
     expect(row.eligible).toBe(true);
@@ -183,7 +182,7 @@ describe('getEntitledTradeDestinations — knowledge safety', () => {
 
   it('reports the positioning leg when the trader must still travel to its origin', () => {
     const state = makeState();
-    fixtureValue(state.units['trader-1']).position = { q: 2, r: 1 };
+    owned(state.units, 'trader-1').position = { q: 2, r: 1 };
 
     const row = getEntitledTradeDestinations(state, 'alpha', 'trader-1').find(candidate => candidate.cityId === 'beta-city')!;
 

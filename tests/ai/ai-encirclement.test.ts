@@ -72,7 +72,7 @@ describe('a siege surrounds the city instead of queueing behind the first attack
     expect(hexKey(action.destination)).not.toBe('5,6');
     expect(mapDistance(state.map, action.destination, CITY)).toBeLessThanOrEqual(2);
 
-    fixtureValue(state.units.second).position = { q: 4, r: 7 };
+    owned(state.units, 'second').position = { q: 4, r: 7 };
     const close = bestAction(state, capture(['first', 'second']), 'second');
     expect(close.kind).toBe('move');
     if (close.kind !== 'move') return;
@@ -103,7 +103,7 @@ describe('a siege surrounds the city instead of queueing behind the first attack
     expect(route(plan, fixtureValue(state.units.first))).toBeNull();
     expect(route(capture(['first', 'second'], { objective: 'defend' }))).toBeNull();
     // With the way in free, the ordinary route stands.
-    fixtureValue(state.units.first).position = { q: 2, r: 6 };
+    owned(state.units, 'first').position = { q: 2, r: 6 };
     expect(route(plan)).toBeNull();
   });
 

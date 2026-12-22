@@ -1,4 +1,4 @@
-import { owned } from '../helpers/owned-state';
+import { owned, ownedFirst } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -10,7 +10,7 @@ import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 describe('processImprovementTurns', () => {
   it('completes improvements immutably, clears worker work, logs, and emits once', () => {
     const state = createNewGame(undefined, 'improvement-round', 'small');
-    const worker = Object.values(state.units)[0]!;
+    const worker = ownedFirst(state.units);
     worker.type = 'worker';
     const tile = owned(state, 'map').tiles[hexKey(worker.position)]!;
     tile.improvement = 'farm';
@@ -35,7 +35,7 @@ describe('processImprovementTurns', () => {
 
   it('with an owned input, works on it in place and gives the same result as on a copy (#1934)', () => {
     const state = createNewGame(undefined, 'improvement-round-owned', 'small');
-    const worker = Object.values(state.units)[0]!;
+    const worker = ownedFirst(state.units);
     worker.type = 'worker';
     const tile = owned(state, 'map').tiles[hexKey(worker.position)]!;
     tile.improvement = 'fort';
@@ -58,7 +58,7 @@ describe('processImprovementTurns', () => {
 
   it('delivers Fort completion only to its owner during a hot-seat turn', () => {
     const state = createNewGame(undefined, 'fort-hot-seat-completion', 'small');
-    const worker = Object.values(state.units)[0]!;
+    const worker = ownedFirst(state.units);
     const tile = owned(state, 'map').tiles[hexKey(worker.position)]!;
     state.currentPlayer = 'player';
     tile.improvement = 'fort';

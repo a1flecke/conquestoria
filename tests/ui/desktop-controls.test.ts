@@ -60,7 +60,7 @@ describe('desktop controls', () => {
 
   it('shows compact, plain-language upgrade readiness without duplicate technology blockers', () => {
     const { state, container, unitId } = makeDesktopControlFixture();
-    fixtureValue(state.units[unitId]).type = 'archer';
+    owned(state.units, unitId).type = 'archer';
     owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
 
     renderSelectedUnitInfo(container, state, unitId, { onUpgradeUnit: () => {} });

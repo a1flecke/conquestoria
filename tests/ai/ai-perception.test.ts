@@ -426,7 +426,7 @@ describe('major-civilization perception', () => {
 
     refreshed.turn += 1;
     owned(refreshed.civilizations[ACTOR], 'visibility').tiles[hexKey(OBSERVED)] = 'fog';
-    fixtureValue(refreshed.units[tank.id]).position = { q: 12, r: 4 };
+    owned(refreshed.units, tank.id).position = { q: 12, r: 4 };
     const remembered = buildMajorCivPerception(refreshed, ACTOR)
       .units.find(unit => unit.id === tank.id);
 
@@ -450,7 +450,7 @@ describe('major-civilization perception', () => {
     const remembered = refreshMajorCivIntel(state, ACTOR);
     remembered.turn += 1;
     owned(remembered.civilizations[ACTOR], 'visibility').tiles[hexKey(OBSERVED)] = 'fog';
-    fixtureValue(remembered.units[tank.id]).position = { q: 12, r: 4 };
+    owned(remembered.units, tank.id).position = { q: 12, r: 4 };
     const archer = createUnit('archer', RIVAL, { q: 3, r: 3 }, remembered.idCounters);
     archer.id = `${RIVAL}-archer`;
     remembered.units[archer.id] = archer;

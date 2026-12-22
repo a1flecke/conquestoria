@@ -18,9 +18,6 @@
     "src/core/types.ts#GameState": {
       "writable": 126
     },
-    "src/core/types.ts#Unit": {
-      "writable": 48
-    },
     "src/core/types/ai.ts#AiGameState": {
       "writable": 7
     },
