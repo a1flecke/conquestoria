@@ -45,7 +45,7 @@ import {
   isCityCenterTerrain,
   MIN_CITY_CENTER_DISTANCE,
 } from '@/systems/city-territory-system';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const aggressive: PersonalityTraits = {
   traits: ['aggressive'],
@@ -106,7 +106,7 @@ function setupState(
       }
     }
   }
-  civ.techState.completed = [...completed];
+  owned(civ, 'techState').completed = [...completed];
   civ.gold = 500;
   return state;
 }
@@ -217,7 +217,7 @@ describe('strategicArsenalValueScore (#545)', () => {
     expect(generateAIProductionCandidates(state, 'ai-1', 'city-a', [], aggressive)
       .some(candidate => candidate.itemId === 'warhead')).toBe(true);
 
-    state.civilizations['ai-1']!.techState.completed = [];
+    owned(state.civilizations['ai-1'], 'techState').completed = [];
     expect(generateAIProductionCandidates(state, 'ai-1', 'city-a', [], aggressive)
       .some(candidate => candidate.itemId === 'warhead')).toBe(false);
   });
@@ -282,7 +282,7 @@ describe('AI strategic production', () => {
     expect(generateAIProductionCandidates(state, 'ai-1', 'city-a', [], aggressive)
       .some(candidate => candidate.itemId === 'sam_site')).toBe(true);
 
-    state.civilizations['ai-1']!.techState.completed = ['radar-systems'];
+    owned(state.civilizations['ai-1'], 'techState').completed = ['radar-systems'];
     expect(generateAIProductionCandidates(state, 'ai-1', 'city-a', [], aggressive)
       .some(candidate => candidate.itemId === 'sam_site')).toBe(false);
   });
@@ -768,7 +768,7 @@ describe('AI strategic production', () => {
   it('uses a needed cheap worker when the only larger option lacks its hard recipe', () => {
     const state = matureCityState();
     const city = state.cities['city-a'];
-    fixtureValue(state.civilizations['ai-1']).techState.completed.push('nuclear-weapons', 'nuclear-physics');
+    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed.push('nuclear-weapons', 'nuclear-physics');
     state.builtNationalProjects = { 'ai-1:manhattan_project': { civId: 'ai-1', cityId: fixtureValue(city).id, eraBuilt: 10 } };
     ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     grantResources(state, ['uranium']);
@@ -1236,7 +1236,7 @@ describe('#591 MR4 — milestone national project AI scoring', () => {
     // closed the gap, not just made the number less negative in isolation.
     const state = setupState(['philosophy', 'iron-forging']);
     state.era = 3;
-    fixtureValue(state.civilizations['ai-1']).techState.completed = TECH_TREE
+    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = TECH_TREE
       .filter(tech => tech.era <= 3 && tech.countsForEraAdvancement !== false)
       .map(tech => tech.id);
     state.cities['city-a']!.buildings = ['temple'];

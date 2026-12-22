@@ -12,8 +12,7 @@ import {
   resolveStableNetworkPlansForOwnerTurn,
   validateNetworkPlanAssignment,
 } from '@/systems/network-plan-system';
-import { ownedAutonomy } from '../helpers/owned-state';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedAutonomy, ownedDiplomacy } from '../helpers/owned-state';
 
 function makeCity(id: string, owner: string, q: number): City {
   return {
@@ -146,7 +145,7 @@ describe('network plan lifecycle', () => {
   it('emits the same owner-turn fact for an AI civilization', () => {
     const state = makeState();
     state.cities['city-ai']!.buildings = ['network_operations_center'];
-    state.civilizations['ai-1']!.techState.completed = ['quantum-computing'];
+    owned(state.civilizations['ai-1'], 'techState').completed = ['quantum-computing'];
     ownedAutonomy(state, 'ai-1').plans.mesh = {
       id: 'mesh', ownerCivId: 'ai-1', definitionId: 'research-mesh',
       source: { kind: 'city', cityId: 'city-ai' }, target: { kind: 'city', cityId: 'city-ai' },
@@ -175,7 +174,7 @@ describe('network plan lifecycle', () => {
     };
 
     expect(previewNetworkPlan(state, request)).toMatchObject({ validation: { ok: false }, load: 3 });
-    fixtureValue(state.civilizations.player).techState.completed.push('autonomous-mobility');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('autonomous-mobility');
     expect(previewNetworkPlan(state, request)).toMatchObject({ validation: { ok: true }, load: 2 });
   });
 
@@ -201,7 +200,7 @@ describe('network plan lifecycle', () => {
     const state = makeState();
     expect(isAutonomyActivated(state, 'player')).toBe(true);
 
-    fixtureValue(state.civilizations.player).techState.completed = ['cloud-computing'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['cloud-computing'];
     expect(isAutonomyActivated(state, 'player')).toBe(false);
   });
 

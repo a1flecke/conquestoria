@@ -8,7 +8,7 @@ import { buildCouncilAgenda } from '@/systems/council-system';
 import { buildStrategicAssessment } from '@/systems/strategic-assessment';
 import { AI_A, HUMAN_A } from '../helpers/viewer-knowledge-fixtures';
 import { twoCityWorld } from '../helpers/assessment-fixtures';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 // #1356: the unrest constraint explains itself from the canonical pressure rows, and only from them.
 const CITY = 'city-a-first';
@@ -106,7 +106,7 @@ describe('unrest copy comes from the canonical pressure rows (#1356)', () => {
     const state = restless();
     fixtureValue(state.cities[CITY]).conquestTurn = state.turn - 2;
     const first = unrest(state).why;
-    fixtureValue(state.civilizations[HUMAN_A]).techState.completed = [...fixtureValue(state.civilizations[HUMAN_A]).techState.completed, 'constitutional-law'];
+    owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').completed = [...fixtureValue(state.civilizations[HUMAN_A]).techState.completed, 'constitutional-law'];
     const halved = getUnrestPressureBreakdown(CITY, state).find(r => r.label === 'Recent conquest')!;
     expect(unrest(state).why).toContain(`Recent conquest (+${halved.amount})`);
     expect(unrest(state).why).not.toBe(first);

@@ -23,6 +23,7 @@ import {
   createSpyFromUnit,
   setDisguise,
 } from '@/systems/espionage-system';
+import { owned } from '../helpers/owned-state';
 
 const ACTOR = 'ai-1';
 const RIVAL = 'player';
@@ -55,7 +56,7 @@ function makePerceptionState(): GameState {
   fixtureValue(state.civilizations[ACTOR]).knownCivilizations = [RIVAL];
   fixtureValue(state.civilizations[ACTOR]).visibility.tiles = {};
   fixtureValue(state.civilizations[ACTOR]).visibility.lastSeen = {};
-  fixtureValue(state.civilizations[RIVAL]).techState.completed = [];
+  owned(fixtureValue(state.civilizations[RIVAL]), 'techState').completed = [];
   return state;
 }
 
@@ -373,7 +374,7 @@ describe('major-civilization perception', () => {
   it('infers capabilities from observed units without exposing hidden technology', () => {
     const state = makePerceptionState();
     state.era = 8;
-    fixtureValue(state.civilizations[RIVAL]).techState.completed = ['cyber-warfare', 'jet-aviation'];
+    owned(fixtureValue(state.civilizations[RIVAL]), 'techState').completed = ['cyber-warfare', 'jet-aviation'];
     fixtureValue(state.civilizations[ACTOR]).visibility.lastSeen![hexKey(OBSERVED)] = makeSnapshot(state, {
       units: [{
         id: 'observed-rifle',

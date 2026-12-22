@@ -13,6 +13,7 @@ import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { makeLivenessGame, withoutOwnedAssets } from '../systems/helpers/civilization-liveness-fixture';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
+import { owned } from '../helpers/owned-state';
 
 /**
  * How a campaign ends TODAY (#1437), pinned at the round boundary. Everything here describes
@@ -220,7 +221,7 @@ describe('campaign ending: when the race result and the terminal result are publ
   it('announces the race win in the round it is built, then the victory with the advanced turn, then the new turn', () => {
     const state = createNewGame('rome', 'campaign-ending-timing');
     const cityId = ensureCity(state, 'player');
-    state.civilizations.player!.techState.completed = ['mars-mission-architecture'];
+    owned(state.civilizations.player, 'techState').completed = ['mars-mission-architecture'];
     state.cities[cityId]!.buildings = [...state.cities[cityId]!.buildings, 'interstellar_launch_program'];
     state.builtNationalProjects = { 'player:interstellar_launch_program': { civId: 'player', cityId, eraBuilt: 13 } };
     const bus = new EventBus();

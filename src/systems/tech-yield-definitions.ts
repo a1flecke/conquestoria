@@ -329,7 +329,7 @@ export const TECH_COST_DISCOUNTS: TechCostDiscount[] = [
 ];
 
 /** Food bonus applied once at city-founding time (not a per-turn yield). */
-export function getFoundingBonusFood(completedTechs: string[]): number {
+export function getFoundingBonusFood(completedTechs: readonly string[]): number {
   const techSet = new Set(completedTechs);
   let bonus = 0;
 
@@ -343,7 +343,7 @@ export function getFoundingBonusFood(completedTechs: string[]): number {
 }
 
 /** Production bonus applied once at city-founding time (not a per-turn yield). */
-export function getFoundingBonusProduction(completedTechs: string[], isForeignLandmass: boolean): number {
+export function getFoundingBonusProduction(completedTechs: readonly string[], isForeignLandmass: boolean): number {
   const techSet = new Set(completedTechs);
   let bonus = 0;
 

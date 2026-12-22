@@ -5,7 +5,7 @@ import { createCityPanel } from '../helpers/city-panel';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import type { GameState, HexCoord } from '@/core/types';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 // Trade Routes Overhaul (#553 MR4/4) — City panel Trade Routes section.
 
@@ -33,7 +33,7 @@ describe('city-panel Trade Routes section', () => {
 
   it('shows the always-visible help text once trade-routes is researched', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes');
 
     const panel = createCityPanel(container, city, state, baseCallbacks());
 
@@ -44,7 +44,7 @@ describe('city-panel Trade Routes section', () => {
 
   it('shows "No active routes from this city" and capacity 0/1 when the city has no outgoing routes', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes');
     state.marketplace = { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0, tradeRoutes: [] };
 
     const panel = createCityPanel(container, city, state, baseCallbacks());
@@ -56,7 +56,7 @@ describe('city-panel Trade Routes section', () => {
 
   it('prompts to train Caravan for a land-only (non-coastal) city with tech but no idle trade unit', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes');
     state.marketplace = { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0, tradeRoutes: [] };
 
     const panel = createCityPanel(container, city, state, baseCallbacks());
@@ -68,7 +68,7 @@ describe('city-panel Trade Routes section', () => {
 
   it('prompts to train Naval Trader (in addition to Caravan) for a coastal city once colonial-trade is researched', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes', 'colonial-trade');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes', 'colonial-trade');
     state.marketplace = { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0, tradeRoutes: [] };
     // Make city's own tile coastal (city-river sits at 2,2 — neighbor 3,2 becomes ocean).
     const oceanCoord: HexCoord = { q: 3, r: 2 };
@@ -85,7 +85,7 @@ describe('city-panel Trade Routes section', () => {
 
   it('renders active outgoing routes via the shared trade-route-presentation helper, and shows correct capacity usage', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes');
     state.cities['city-rival'] = { ...state.cities['city-rival'], owner: 'player', name: 'Ostia' } as never;
     (state.cities[city.id] as { name: string }).name = 'Rome';
     state.marketplace = {
@@ -108,7 +108,7 @@ describe('city-panel Trade Routes section', () => {
 
   it('clicking a route row with a committed unit calls onSelectUnit with the unit id', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes');
     state.cities['city-rival'] = { ...state.cities['city-rival'], owner: 'player', name: 'Ostia' } as never;
     (state.cities[city.id] as { name: string }).name = 'Rome';
     state.marketplace = {
@@ -131,7 +131,7 @@ describe('city-panel Trade Routes section', () => {
 
   it('the route row also has a keyboard-reachable button that selects the unit exactly once (#1459)', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes');
     state.cities['city-rival'] = { ...state.cities['city-rival'], owner: 'player', name: 'Ostia' } as never;
     (state.cities[city.id] as { name: string }).name = 'Rome';
     state.marketplace = {
@@ -155,7 +155,7 @@ describe('city-panel Trade Routes section', () => {
 
   it('shows an idle trade unit with an Establish Route button, and clicking it calls the same onEstablishRoute callback path used by selected-unit-info', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes');
     state.marketplace = { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0, tradeRoutes: [] };
     state.units['caravan1'] = {
       id: 'caravan1', type: 'caravan', owner: 'player', position: { ...city.position },
@@ -175,7 +175,7 @@ describe('city-panel Trade Routes section', () => {
 
   it('shows when a spent local trader will be ready without prompting the player to train another', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes');
     const trader = {
       ...createUnit('caravan', city.owner, city.position, state.idCounters),
       hasActed: true,
@@ -232,7 +232,7 @@ describe('city-panel Trade Routes section', () => {
 
   it('shows a paused route as earning nothing and offers Resume instead of Pause (#1502)', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes');
     state.cities['city-rival'] = { ...state.cities['city-rival'], owner: 'player', name: 'Ostia' } as never;
     state.marketplace = {
       prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
@@ -253,7 +253,7 @@ describe('city-panel Trade Routes section', () => {
 
   it('does not offer an "Establish Route" button for an idle trade unit that resolves to a different (nearer) city — the panel must stay locally coherent, not empire-wide', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes');
     state.marketplace = { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0, tradeRoutes: [] };
     // Second player-owned city, far from city-river, with its own capacity.
     state.cities['city-far'] = {
@@ -311,7 +311,7 @@ describe('city-panel Trade Routes section', () => {
   }
 
   function playerRoute(state: GameState, cityId: string, toCityId: string): void {
-    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes');
     state.marketplace = {
       prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
       tradeRoutes: [{ id: 'route-1', fromCityId: cityId, toCityId, goldPerTrip: 10, turnsPerTrip: 1 }],
@@ -358,8 +358,8 @@ describe('city-panel Trade Routes section', () => {
   it('#553 MR4/4 hot-seat regression — a route another civ receives (toCityId) does not show as that civ\'s own outgoing route', () => {
     const { container, city, state } = makeWonderPanelFixture();
     // Player A's city (city-river) sends a route to rival's city (city-rival).
-    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes');
-    fixtureValue(state.civilizations.rival).techState.completed.push('trade-routes');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes');
+    owned(fixtureValue(state.civilizations.rival), 'techState').completed.push('trade-routes');
     state.marketplace = {
       prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
       tradeRoutes: [{ id: 'route-1', fromCityId: city.id, toCityId: 'city-rival', goldPerTrip: 10, turnsPerTrip: 1 }],

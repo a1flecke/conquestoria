@@ -8,6 +8,7 @@ import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/systems/hex-utils';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { simulateResearchQueueTiming } from '@/systems/tech-progression';
+import { owned } from '../helpers/owned-state';
 
 describe('pacing simulation', () => {
   it('produces an early completion within a few turns on a deterministic seed', () => {
@@ -23,7 +24,7 @@ describe('pacing simulation', () => {
       fixtureValue(state.map.tiles[hexKey(coord)]).owner = 'player';
     }
     fixtureValue(state.cities[city.id]).productionQueue = ['warrior'];
-    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+    owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
 
     let next = state;
     let warriorDoneTurn = 0;
@@ -75,10 +76,10 @@ describe('pacing simulation', () => {
       };
     }
 
-    player.techState.completed = ['stone-weapons'];
-    player.techState.currentResearch = 'bronze-working';
-    player.techState.researchProgress = 0;
-    player.techState.researchQueue = [];
+    owned(player, 'techState').completed = ['stone-weapons'];
+    owned(player, 'techState').currentResearch = 'bronze-working';
+    owned(player, 'techState').researchProgress = 0;
+    owned(player, 'techState').researchQueue = [];
 
     expect(calculateProjectedCityYields(state, city.id).science).toBe(
       scienceInvestment === 'idle-science' ? 2 : 1,
@@ -119,10 +120,10 @@ describe('pacing simulation', () => {
     state.cities[city.id] = city;
     player.cities.push(city.id);
     for (const coord of city.ownedTiles) fixtureValue(state.map.tiles[hexKey(coord)]).owner = 'player';
-    player.techState.completed = ['stone-weapons'];
-    player.techState.currentResearch = 'bronze-working';
-    player.techState.researchProgress = 0;
-    player.techState.researchQueue = [];
+    owned(player, 'techState').completed = ['stone-weapons'];
+    owned(player, 'techState').currentResearch = 'bronze-working';
+    owned(player, 'techState').researchProgress = 0;
+    owned(player, 'techState').researchQueue = [];
 
     return simulateResearchQueueTiming(
       player.techState,

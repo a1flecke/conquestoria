@@ -15,6 +15,7 @@ import {
   hasAccessibleLuxury,
   QUEST_OBJECTIVE_HANDLERS,
 } from '@/systems/quest-objective-system';
+import { owned } from '../helpers/owned-state';
 
 function objectiveState(seed: string) {
   const state = createNewGame(undefined, seed, 'small');
@@ -69,7 +70,7 @@ describe('quest objective feasibility', () => {
     const { state } = objectiveState('quest-festival-luxury');
     expect(hasAccessibleLuxury(state, 'player')).toBe(false);
 
-    fixtureValue(state.civilizations.player).techState.completed.push('pottery');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
     expect(hasAccessibleLuxury(state, 'player')).toBe(true);
     // Feasibility reads the real source and never consumes it.
@@ -83,7 +84,7 @@ describe('quest objective feasibility', () => {
     fixtureValue(state.civilizations.player).cities = [cityId];
     fixtureValue(city).productionQueue = ['observatory'];
     fixtureValue(city).productionProgress = 0;
-    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes', 'astronomy');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes', 'astronomy');
 
     expect(estimateCaravanReadyTurns(state, 'player', cityId)).toBeGreaterThan(20);
   });
@@ -92,7 +93,7 @@ describe('quest objective feasibility', () => {
     const { state, city } = objectiveState('quest-caravan-carry');
     fixtureValue(city).owner = 'player';
     fixtureValue(state.civilizations.player).cities = [fixtureValue(city).id];
-    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes');
     fixtureValue(city).productionQueue = [];
     fixtureValue(city).idleProduction = 'gold';
     fixtureValue(city).productionProgress = 100;
@@ -108,7 +109,7 @@ describe('quest objective feasibility', () => {
     state.cities = { [city.id]: city };
     for (const tile of Object.values(state.map.tiles)) tile.owner = 'player';
     fixtureValue(state.civilizations.player).cities = [city.id];
-    fixtureValue(state.civilizations.player).techState.completed = reference.completedTechs;
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = reference.completedTechs;
     city.buildings.push('workshop', 'factory');
     city.productionQueue = ['warrior', 'caravan'];
     city.productionProgress = 1000;

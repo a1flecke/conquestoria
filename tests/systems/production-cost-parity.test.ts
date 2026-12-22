@@ -16,7 +16,7 @@ import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/te
 import { buildProductionCostContext } from '@/systems/production-cost-context';
 import { hexKey } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const LAGGARD = 'player';
 
@@ -40,7 +40,7 @@ function laggardWorldState(seed: string): GameState {
   const advanced = techsThroughEra(5);
   for (const civ of Object.values(state.civilizations)) {
     if (civ.id === LAGGARD) continue;
-    civ.techState.completed = [...advanced];
+    owned(civ, 'techState').completed = [...advanced];
   }
   state.era = resolveWorldAge(state);
   return state;
@@ -91,7 +91,7 @@ describe('#984 — national-project discounts reach every production consumer', 
     city.productionProgress = 0;
     // `stone-weapons` unlocks the axeman and reveals copper, and is few enough
     // era-1 techs to leave the civ in era 1 while World Age sits at 5.
-    fixtureValue(state.civilizations[LAGGARD]).techState.completed = ['stone-weapons'];
+    owned(fixtureValue(state.civilizations[LAGGARD]), 'techState').completed = ['stone-weapons'];
     // Tribal Muster Ground: era-1/2 melee units train 10% cheaper empire-wide.
     state.builtNationalProjects = {
       ...(state.builtNationalProjects ?? {}),
@@ -165,7 +165,7 @@ describe('#984 — unit upgrades use the owning civilization production context'
     const state = laggardWorldState('upgrade-tech-discount');
     const city = laggardCity(state);
     const civ = fixtureValue(state.civilizations[LAGGARD]);
-    civ.techState.completed = [...techsThroughEra(5)];
+    owned(civ, 'techState').completed = [...techsThroughEra(5)];
     civ.gold = 5000;
 
     const ballista = createUnit('ballista', LAGGARD, city.position, state.idCounters);
@@ -184,7 +184,7 @@ describe('#984 — unit upgrades use the owning civilization production context'
     const state = laggardWorldState('upgrade-evaluator-parity');
     const city = laggardCity(state);
     const civ = fixtureValue(state.civilizations[LAGGARD]);
-    civ.techState.completed = [...techsThroughEra(5)];
+    owned(civ, 'techState').completed = [...techsThroughEra(5)];
     civ.gold = 5000;
     const ballista = createUnit('ballista', LAGGARD, city.position, state.idCounters);
     state.units[ballista.id] = ballista;
@@ -213,7 +213,7 @@ describe('#984 — rush buy prices what the city actually has to produce', () =>
     const state = laggardWorldState('rush-buy-parity');
     const city = laggardCity(state);
     const civ = fixtureValue(state.civilizations[LAGGARD]);
-    civ.techState.completed = ['stone-weapons', 'horseback-riding'];
+    owned(civ, 'techState').completed = ['stone-weapons', 'horseback-riding'];
     civ.gold = 5000;
     city.productionQueue = ['beast_handler'];
     city.productionProgress = 0;

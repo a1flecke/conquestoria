@@ -6,6 +6,7 @@ import { createCityPanel } from '../helpers/city-panel';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import { simTimeout } from '../helpers/sim-timeout';
+import { owned } from '../helpers/owned-state';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -57,7 +58,7 @@ describe('city panel placeholder lookups do not scale with the number of rows', 
 
   function countAttributeQueries(maxEra: number): { queries: number; rows: number } {
     const fixture = makeWonderPanelFixture();
-    fixtureValue(fixture.state.civilizations.player).techState.completed = TECH_TREE
+    owned(fixtureValue(fixture.state.civilizations.player), 'techState').completed = TECH_TREE
       .filter(tech => tech.era <= maxEra && tech.countsForEraAdvancement !== false)
       .map(tech => tech.id);
     fixture.city.buildings = [];

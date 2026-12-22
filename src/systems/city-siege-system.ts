@@ -41,7 +41,7 @@ export const CITY_STRENGTH_PER_POPULATION = 2;
 // minor civ automatically.
 export function getCityIntrinsicStrength(
   city: City,
-  defenderCompletedTechs: string[],
+  defenderCompletedTechs: readonly string[],
   attackerDomain: 'land' | 'naval' | 'air',
 ): number {
   const base = CITY_BASE_STRENGTH + city.population * CITY_STRENGTH_PER_POPULATION;
@@ -86,7 +86,7 @@ export function cityHpDefenseScale(city: City): number {
  */
 export function getEffectiveCityAssaultDefense(
   city: City,
-  defenderCompletedTechs: string[],
+  defenderCompletedTechs: readonly string[],
 ): number {
   return getCityIntrinsicStrength(city, defenderCompletedTechs, 'land') * cityHpDefenseScale(city);
 }
@@ -125,7 +125,7 @@ export function getFortifiedCityDefenseMultiplier(city: City, defenderBonus: Civ
 export function calculateCityAssaultStrengths(
   attacker: Unit,
   city: City,
-  defenderCompletedTechs: string[],
+  defenderCompletedTechs: readonly string[],
   map: GameMap,
   options: CityAssaultOptions,
 ): CityAssaultStrengthBreakdown {
@@ -211,7 +211,7 @@ export function getCityCounterFireDamage(
 }
 
 export interface CitySiegeOwner {
-  techState: { completed: string[] };
+  techState: { completed: readonly string[] };
   gold: number;
 }
 

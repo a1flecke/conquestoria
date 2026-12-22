@@ -9,6 +9,7 @@ import {
   selectStrongestAirDefenseProviders,
   type ResolvedAirDefenseProvider,
 } from '@/systems/air-defense-system';
+import { owned } from '../helpers/owned-state';
 
 function provider(overrides: Partial<ResolvedAirDefenseProvider> = {}): ResolvedAirDefenseProvider {
   return {
@@ -174,7 +175,7 @@ describe('civHasAirDefenseCoverage', () => {
 
   it('stays false for a civ that has researched the unlocking tech but built nothing yet', () => {
     const next = state();
-    next.civilizations.attacker!.techState.completed = ['air-superiority'];
+    owned(next.civilizations.attacker, 'techState').completed = ['air-superiority'];
 
     expect(civHasAirDefenseCoverage(next, 'attacker')).toBe(false);
   });

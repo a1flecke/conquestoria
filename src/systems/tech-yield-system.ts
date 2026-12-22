@@ -82,7 +82,7 @@ export interface CityTechYieldContext {
 export function getCityTechYields(
   city: City,
   map: GameMap,
-  completedTechs: string[],
+  completedTechs: readonly string[],
   context: CityTechYieldContext = {},
 ): { total: ResourceYield; parts: TechYieldPart[] } {
   const total = emptyYield();
@@ -172,7 +172,7 @@ export function getCityTechYields(
 const ALL_RESOURCE_KEYS: (keyof ResourceYield)[] = ['food', 'production', 'gold', 'science'];
 
 /** Multiplicative empire-wide percents; two +5% entries for the same resource sum to +10%. */
-export function getEmpireTechPercents(completedTechs: string[]): Partial<Record<keyof ResourceYield, number>> {
+export function getEmpireTechPercents(completedTechs: readonly string[]): Partial<Record<keyof ResourceYield, number>> {
   const techSet = new Set(completedTechs);
   const percents: Partial<Record<keyof ResourceYield, number>> = {};
 
@@ -203,7 +203,7 @@ export function applyEmpireTechPercents(
 /** Per-trade-route tech gold; `opts.bothEndpointsCoastal` gates `coastalOnly` entries. */
 export function getTradeRouteTechGold(
   route: TradeRoute,
-  completedTechs: string[],
+  completedTechs: readonly string[],
   opts: { bothEndpointsCoastal?: boolean } = {},
 ): number {
   const techSet = new Set(completedTechs);
@@ -222,7 +222,7 @@ export function getTradeRouteTechGold(
 }
 
 /** postal-service: +1 gold per road tile the civ owns, capped at +10. */
-export function getRoadTileTechGold(completedTechs: string[], ownedRoadTileCount: number): number {
+export function getRoadTileTechGold(completedTechs: readonly string[], ownedRoadTileCount: number): number {
   if (!completedTechs.includes('postal-service')) return 0;
   return Math.min(10, ownedRoadTileCount);
 }
@@ -232,7 +232,7 @@ export function getRoadTileTechGold(completedTechs: string[], ownedRoadTileCount
  * colonial-railways (+2), and transcontinental-rail (+2, requires
  * railway-expansion too) all stack per the MR7 spec — up to +5/connected city.
  */
-export function getConnectedCityTechGold(completedTechs: string[], connectedCityCount: number): number {
+export function getConnectedCityTechGold(completedTechs: readonly string[], connectedCityCount: number): number {
   let perCity = 0;
   if (completedTechs.includes('courier-network')) perCity += 1;
   if (completedTechs.includes('colonial-railways')) perCity += 2;
@@ -244,7 +244,7 @@ export function getConnectedCityTechGold(completedTechs: string[], connectedCity
 }
 
 /** Flat gold per distinct owned luxury resource (e.g. distillation). */
-export function getCivLuxuryTechGold(completedTechs: string[], ownedLuxuryResourceCount: number): number {
+export function getCivLuxuryTechGold(completedTechs: readonly string[], ownedLuxuryResourceCount: number): number {
   const techSet = new Set(completedTechs);
   let perResource = 0;
 
@@ -258,7 +258,7 @@ export function getCivLuxuryTechGold(completedTechs: string[], ownedLuxuryResour
 }
 
 /** Flat civ-total bonus applied once (not per city) — MR6's "empire-wide" texts. */
-export function getEmpireFlatTechYields(completedTechs: string[]): ResourceYield {
+export function getEmpireFlatTechYields(completedTechs: readonly string[]): ResourceYield {
   const techSet = new Set(completedTechs);
   const total = emptyYield();
 
@@ -272,7 +272,7 @@ export function getEmpireFlatTechYields(completedTechs: string[]): ResourceYield
 }
 
 /** Percent bonus applied to trade-route gold only (distinct from empirePercent's gold key). */
-export function getTradeRouteTechGoldPercent(completedTechs: string[]): number {
+export function getTradeRouteTechGoldPercent(completedTechs: readonly string[]): number {
   const techSet = new Set(completedTechs);
   let percent = 0;
 
@@ -286,7 +286,7 @@ export function getTradeRouteTechGoldPercent(completedTechs: string[]): number {
 }
 
 /** Flat gold per completed legendary wonder the civ owns (e.g. digital-art). */
-export function getCivWonderTechGold(completedTechs: string[], completedWonderCount: number): number {
+export function getCivWonderTechGold(completedTechs: readonly string[], completedWonderCount: number): number {
   const techSet = new Set(completedTechs);
   let perWonder = 0;
 
@@ -300,7 +300,7 @@ export function getCivWonderTechGold(completedTechs: string[], completedWonderCo
 }
 
 /** Flat gold per distinct peacetime foreign trade-route partner civ (e.g. globalization). */
-export function getCivRoutePartnerTechGold(completedTechs: string[], distinctPartnerCivCount: number): number {
+export function getCivRoutePartnerTechGold(completedTechs: readonly string[], distinctPartnerCivCount: number): number {
   const techSet = new Set(completedTechs);
   let perPartner = 0;
 
@@ -314,7 +314,7 @@ export function getCivRoutePartnerTechGold(completedTechs: string[], distinctPar
 }
 
 /** Tile-terrain tech bonus (e.g. polar-operations tundra/snow) — consumed by tile-yield.ts. */
-export function getTerrainTechYieldBonus(terrain: string, completedTechs: string[]): Partial<ResourceYield> {
+export function getTerrainTechYieldBonus(terrain: string, completedTechs: readonly string[]): Partial<ResourceYield> {
   const techSet = new Set(completedTechs);
   const total = emptyYield();
 
@@ -386,7 +386,7 @@ export function canBuildingAffectCityTechYields(
 }
 
 /** Building-upkeep multiplier for a city with `buildingCount` buildings (e.g. green-architecture). */
-export function getMaintenanceDiscountMultiplier(completedTechs: string[], buildingCount: number): number {
+export function getMaintenanceDiscountMultiplier(completedTechs: readonly string[], buildingCount: number): number {
   const techSet = new Set(completedTechs);
   let multiplier = 1;
 
@@ -401,7 +401,7 @@ export function getMaintenanceDiscountMultiplier(completedTechs: string[], build
 }
 
 /** Science bonus granted to the civ's single lowest-science city (e.g. network-governance). Which city gets it is resolved by the caller (turn-manager) since that needs cross-city context. */
-export function getLowestCityScienceBonus(completedTechs: string[]): number {
+export function getLowestCityScienceBonus(completedTechs: readonly string[]): number {
   const techSet = new Set(completedTechs);
   let bonus = 0;
 

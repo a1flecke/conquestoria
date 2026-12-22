@@ -105,7 +105,7 @@ export function resolveTilePresentationForViewer(
   map: GameMap,
   visibility: VisibilityMap | undefined,
   renderCoord: HexCoord,
-  completedTechsByCiv: Record<string, string[]> = {},
+  completedTechsByCiv: Readonly<Record<string, readonly string[]>> = {},
 ): TilePresentation {
   const coord = map.wrapsHorizontally ? wrapHexCoord(renderCoord, map.width) : renderCoord;
   const key = hexKey(coord);

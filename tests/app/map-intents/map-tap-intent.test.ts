@@ -12,8 +12,7 @@ import { handleSelectedUnitMovementBlocker } from '@/app/map-intents/selected-un
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/systems/hex-utils';
 import { explainerState } from '../../systems/helpers/movement-explainer-fixture';
-import { ownedDiplomacy } from '../../helpers/owned-state';
-import { ownedPirates } from '../../helpers/owned-state';
+import { ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 

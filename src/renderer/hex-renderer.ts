@@ -430,7 +430,7 @@ function roadConnects(
 function endpointHasRail(
   map: GameMap,
   visibility: VisibilityMap | undefined,
-  completedTechsByCiv: Record<string, string[]>,
+  completedTechsByCiv: Readonly<Record<string, readonly string[]>>,
   coord: HexCoord,
 ): boolean {
   return resolveTilePresentationForViewer(map, visibility, coord, completedTechsByCiv).hasRail;
@@ -528,7 +528,7 @@ function drawRoadOrRailSegment(
   map: GameMap,
   camera: Camera,
   visibility: VisibilityMap | undefined,
-  completedTechsByCiv: Record<string, string[]>,
+  completedTechsByCiv: Readonly<Record<string, readonly string[]>>,
   from: HexCoord,
   to: HexCoord,
 ): void {
@@ -549,7 +549,7 @@ export function drawRoads(
   camera: Camera,
   cityTileKeys: ReadonlySet<string>,
   viewerVisibility?: VisibilityMap,
-  completedTechsByCiv: Record<string, string[]> = {},
+  completedTechsByCiv: Readonly<Record<string, readonly string[]>> = {},
   ambientRegions?: readonly PaintBounds[],
   candidates?: readonly VisibleMapTile[],
 ): void {

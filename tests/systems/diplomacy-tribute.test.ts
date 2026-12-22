@@ -28,7 +28,7 @@ import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { hexKey } from '@/systems/hex-utils';
 
 import { DEMANDER, HIDDEN_SPOT, TARGET, TARGET_SPOT, addUnit, makeTributeState as makeState, techsThroughEra } from './helpers/tribute-fixture';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const bus = () => new EventBus();
 const wire = (state: GameState) => {
@@ -81,7 +81,7 @@ describe('tribute demand eligibility (#1334)', () => {
 
   it('is denied before era 3', () => {
     const state = makeState();
-    fixtureValue(state.civilizations[DEMANDER]).techState.completed = techsThroughEra(1);
+    owned(fixtureValue(state.civilizations[DEMANDER]), 'techState').completed = techsThroughEra(1);
     expect(reason(state)).toBe('too-early');
   });
 

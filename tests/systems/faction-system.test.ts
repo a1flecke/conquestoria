@@ -50,7 +50,7 @@ import {
 import { GOVERNANCE_POLICY_LOCK_TURNS } from '@/systems/governance-policy-system';
 import { BUILDINGS } from '@/systems/city-system';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function completedTechsForEra(era: number): string[] {
   return Array.from({ length: Math.max(0, era - 1) }, (_, index) => index + 2)
@@ -1628,7 +1628,7 @@ describe('#927 — Road & Post Network unrest relief row', () => {
   it('keeps raw distance visible and emits bounded relief for an owned connected road chain', () => {
     const state = makeState({ cityPosition: { q: 12, r: 0 }, capitalPosition: { q: 0, r: 0 }, era: 4 });
     addOwnedRoadChain(state, 12);
-    state.civilizations.player!.techState.completed = ['military-logistics'];
+    owned(state.civilizations.player, 'techState').completed = ['military-logistics'];
     const rows = getUnrestPressureBreakdown('city-1', state);
     expect(rows.find(row => row.label === 'Distance from capital')?.amount).toBe(14);
     expect(rows.find(row => row.label === 'Road & Post Network')?.amount).toBe(-5);
@@ -1637,11 +1637,11 @@ describe('#927 — Road & Post Network unrest relief row', () => {
   it('requires Military Logistics and a complete currently-owned land route (negative)', () => {
     const state = makeState({ cityPosition: { q: 12, r: 0 }, capitalPosition: { q: 0, r: 0 }, era: 4 });
     addOwnedRoadChain(state, 12);
-    state.civilizations.player!.techState.completed = [];
+    owned(state.civilizations.player, 'techState').completed = [];
     expect(getUnrestPressureBreakdown('city-1', state)
       .find(row => row.label === 'Road & Post Network')).toBeUndefined();
 
-    state.civilizations.player!.techState.completed = ['military-logistics'];
+    owned(state.civilizations.player, 'techState').completed = ['military-logistics'];
     state.map.tiles['6,0'] = { ...state.map.tiles['6,0']!, owner: 'ai-1' };
     expect(getUnrestPressureBreakdown('city-1', state)
       .find(row => row.label === 'Road & Post Network')).toBeUndefined();
@@ -1654,7 +1654,7 @@ describe('#927 — Road & Post Network unrest relief row', () => {
   it('exposes no AI research value for a city without a qualifying current or buildable route', () => {
     const state = makeState({ cityPosition: { q: 12, r: 0 }, capitalPosition: { q: 0, r: 0 }, era: 4 });
     addOwnedRoadChain(state, 12);
-    state.civilizations.player!.techState.completed = ['road-building', 'tactics'];
+    owned(state.civilizations.player, 'techState').completed = ['road-building', 'tactics'];
     const source = UNREST_RELIEF_SOURCES.find(candidate => candidate.id === 'road-post-network')!;
     expect(source.isPotentiallyUseful?.(state.cities['city-1']!, state, { connectedOwnedRoadCityIdsByCivId: new Map() }))
       .toBe(true);
@@ -1667,7 +1667,7 @@ describe('#927 — Road & Post Network unrest relief row', () => {
   it('stacks after Courthouse without changing the raw rows or violating their residual floors', () => {
     const state = makeState({ cityCount: 12, cityPosition: { q: 11, r: 0 }, capitalPosition: { q: 0, r: 0 }, era: 4 });
     addOwnedRoadChain(state, 11);
-    state.civilizations.player!.techState.completed = ['military-logistics'];
+    owned(state.civilizations.player, 'techState').completed = ['military-logistics'];
     const roadOnly = getUnrestPressureBreakdown('city-1', state);
     const withCourthouse = getUnrestPressureBreakdown('city-1', addBuilding(state, 'city-1', 'courthouse'));
     const rawDistance = roadOnly.find(row => row.label === 'Distance from capital')?.amount ?? 0;
@@ -1731,7 +1731,7 @@ describe('#927 Rung 5 — Railway Administration unrest relief', () => {
   function connectedRailState(techs: string[]): GameState {
     const state = makeState({ cityPosition: { q: 20, r: 0 }, capitalPosition: { q: 0, r: 0 } });
     addOwnedRoadChain(state, 20);
-    state.civilizations.player!.techState.completed = techs;
+    owned(state.civilizations.player, 'techState').completed = techs;
     return state;
   }
 
@@ -1749,7 +1749,7 @@ describe('#927 Rung 5 — Railway Administration unrest relief', () => {
 
   it('adds no relief when the city is not actually connected by owned road', () => {
     const state = makeState({ cityPosition: { q: 20, r: 0 }, capitalPosition: { q: 0, r: 0 } });
-    state.civilizations.player!.techState.completed = ['military-logistics', 'railway-expansion'];
+    owned(state.civilizations.player, 'techState').completed = ['military-logistics', 'railway-expansion'];
     const rows = getUnrestPressureBreakdown('city-1', state);
     expect(rows.find(r => r.label === 'Railway Administration')).toBeUndefined();
   });

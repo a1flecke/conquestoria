@@ -25,8 +25,7 @@ import {
   tryReabsorbBreakaway,
 } from '@/systems/breakaway-system';
 import { assertCityRosters } from '../helpers/save-state-invariants';
-import { ownedDiplomacy } from '../helpers/owned-state';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 // #997 — every city-lifecycle transition must leave `city.owner` and the
 // major-civ `cities` rosters in agreement. The invariant itself is owned by

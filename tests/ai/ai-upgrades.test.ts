@@ -13,7 +13,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey } from '@/systems/hex-utils';
 import * as pathfindingModule from '@/systems/unit-pathfinding';
 import * as movement from '@/systems/unit-movement-system';
-import { ownedOpponentAI } from '../helpers/owned-state';
+import { owned, ownedOpponentAI } from '../helpers/owned-state';
 
 const AI = 'ai-1';
 
@@ -34,7 +34,7 @@ function setup(challenge: 'explorer' | 'standard' | 'veteran' = 'veteran') {
   fixtureValue(civ).units = [];
   fixtureValue(civ).cities = [];
   fixtureValue(civ).gold = 500;
-  fixtureValue(civ).techState.completed = ['espionage-scouting', 'espionage-informants'];
+  owned(fixtureValue(civ), 'techState').completed = ['espionage-scouting', 'espionage-informants'];
   for (const tile of Object.values(state.map.tiles)) {
     tile.terrain = 'grassland';
     tile.owner = null;
@@ -325,7 +325,7 @@ describe('AI modernization', () => {
   it('does not upgrade bomber to stealth_bomber in a city without stealth_airbase', () => {
     const state = setup();
     const city = addCity(state, 'safe-city', { q: 0, r: 0 });
-    fixtureValue(state.civilizations[AI]).techState.completed.push('nuclear-weapons', 'stealth-technology');
+    owned(fixtureValue(state.civilizations[AI]), 'techState').completed.push('nuclear-weapons', 'stealth-technology');
     addObsolete(state, 'flyer', city.position, { type: 'bomber' as UnitType });
 
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
@@ -337,7 +337,7 @@ describe('AI modernization', () => {
   it('does not route a bomber toward a safe city that lacks stealth_airbase', () => {
     const state = setup();
     addCity(state, 'no-airbase-city', { q: 2, r: 0 });
-    fixtureValue(state.civilizations[AI]).techState.completed.push('nuclear-weapons', 'stealth-technology');
+    owned(fixtureValue(state.civilizations[AI]), 'techState').completed.push('nuclear-weapons', 'stealth-technology');
     addObsolete(state, 'flyer', { q: 0, r: 0 }, { type: 'bomber' as UnitType });
 
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
@@ -350,7 +350,7 @@ describe('AI modernization', () => {
     const state = setup();
     const city = addCity(state, 'airbase-city', { q: 2, r: 0 });
     city.buildings = [...city.buildings, 'stealth_airbase'];
-    fixtureValue(state.civilizations[AI]).techState.completed.push('nuclear-weapons', 'stealth-technology');
+    owned(fixtureValue(state.civilizations[AI]), 'techState').completed.push('nuclear-weapons', 'stealth-technology');
     addObsolete(state, 'flyer', { q: 0, r: 0 }, { type: 'bomber' as UnitType });
 
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
@@ -363,7 +363,7 @@ describe('AI modernization', () => {
     const state = setup();
     const city = addCity(state, 'safe-city', { q: 0, r: 0 });
     city.buildings = [...city.buildings, 'stealth_airbase'];
-    fixtureValue(state.civilizations[AI]).techState.completed.push('nuclear-weapons', 'stealth-technology');
+    owned(fixtureValue(state.civilizations[AI]), 'techState').completed.push('nuclear-weapons', 'stealth-technology');
     addObsolete(state, 'flyer', city.position, { type: 'bomber' as UnitType });
 
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
@@ -375,7 +375,7 @@ describe('AI modernization', () => {
   it('does not gold-upgrade an archer into a crossbowman when the civ has no Copper', () => {
     const state = setup();
     const city = addCity(state, 'safe-city', { q: 0, r: 0 });
-    fixtureValue(state.civilizations[AI]).techState.completed.push('archery', 'tactics');
+    owned(fixtureValue(state.civilizations[AI]), 'techState').completed.push('archery', 'tactics');
     addObsolete(state, 'archer-1', city.position, { type: 'archer' as UnitType });
 
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());

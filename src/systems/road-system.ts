@@ -14,7 +14,7 @@ export type RoadBlockerReason =
 
 export function getRoadBlockerReason(
   tile: HexTile | undefined,
-  completedTechs: string[],
+  completedTechs: readonly string[],
   ownerId: string,
   isCityTile = false,
 ): RoadBlockerReason {
@@ -29,7 +29,7 @@ export function getRoadBlockerReason(
 
 export function canBuildRoad(
   tile: HexTile | undefined,
-  completedTechs: string[],
+  completedTechs: readonly string[],
   ownerId: string,
   isCityTile = false,
 ): boolean {

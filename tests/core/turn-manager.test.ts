@@ -27,9 +27,7 @@ import { isWithinRangeOfNeuralRehabilitationCenter } from '@/systems/unit-modifi
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { simTimeout } from '../helpers/sim-timeout';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
-import { ownedAutonomy, ownedOpponentAI } from '../helpers/owned-state';
-import { ownedDiplomacy } from '../helpers/owned-state';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedAutonomy, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -101,7 +99,7 @@ describe('processTurn', () => {
       city.productionQueue = [];
       state.cities[city.id] = city;
       civ.cities = [city.id];
-      civ.techState.completed = ['quantum-computing'];
+      owned(civ, 'techState').completed = ['quantum-computing'];
       ownedAutonomy(state, civId).plans[`${civId}-mesh`] = {
         id: `${civId}-mesh`, ownerCivId: civId, definitionId: 'research-mesh',
         source: { kind: 'city', cityId: city.id }, target: { kind: 'city', cityId: city.id },
@@ -126,7 +124,7 @@ describe('processTurn', () => {
     civ.cities = [city.id];
     state.map.tiles[hexKey(city.position)]!.owner = 'player';
     city.buildings = [...city.buildings, 'neural_rehabilitation_center'];
-    civ.techState.completed = ['precision-gene-editing'];
+    owned(civ, 'techState').completed = ['precision-gene-editing'];
     state.units[unitId] = { ...state.units[unitId]!, position: city.position, health: 50 };
     expect(isWithinRangeOfNeuralRehabilitationCenter(state, 'player', city.position, 1)).toBe(true);
 
@@ -405,7 +403,7 @@ describe('processTurn', () => {
     city.productionProgress = 0;
     state.cities = { [city.id]: city };
     fixtureValue(state.civilizations.player).cities = [city.id];
-    fixtureValue(state.civilizations.player).techState.completed.push('harbor-tech', 'galleys');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('harbor-tech', 'galleys');
 
     processTurn(state, bus);
 
@@ -672,8 +670,8 @@ describe('processTurn', () => {
 
     // Select the first available tech
     const available = getAvailableTechs(fixtureValue(playerCiv).techState);
-    fixtureValue(playerCiv).techState.currentResearch = fixtureValue(available[0]).id;
-    fixtureValue(playerCiv).techState.researchProgress = 0;
+    owned(fixtureValue(playerCiv), 'techState').currentResearch = fixtureValue(available[0]).id;
+    owned(fixtureValue(playerCiv), 'techState').researchProgress = 0;
 
     const newState = processTurn(state, bus);
     expect(fixtureValue(newState.civilizations.player).techState.researchProgress).toBeGreaterThan(0);
@@ -697,11 +695,11 @@ describe('processTurn', () => {
     fixtureValue(playerCiv).cities.push(city.id);
 
     const fireCost = getEffectiveTechCost(getTechById('fire')!, []);
-    fixtureValue(playerCiv).techState.currentResearch = 'fire';
+    owned(fixtureValue(playerCiv), 'techState').currentResearch = 'fire';
     // Sits above cost going in, as it would after a strong science turn, so the
     // carried overflow is deterministic regardless of this small city's rate.
-    fixtureValue(playerCiv).techState.researchProgress = fireCost + 10;
-    fixtureValue(playerCiv).techState.researchQueue = ['writing', 'wheel'];
+    owned(fixtureValue(playerCiv), 'techState').researchProgress = fireCost + 10;
+    owned(fixtureValue(playerCiv), 'techState').researchQueue = ['writing', 'wheel'];
 
     // Turn 1: fire completes; leftover science carries into writing immediately.
     state = processTurn(state, bus);
@@ -747,9 +745,9 @@ describe('processTurn', () => {
     state.cities[city.id] = city;
     fixtureValue(playerCiv).cities.push(city.id);
 
-    fixtureValue(playerCiv).techState.currentResearch = 'fire';
-    fixtureValue(playerCiv).techState.researchProgress = getEffectiveTechCost(getTechById('fire')!, []) + 25; // overshoot with…
-    fixtureValue(playerCiv).techState.researchQueue = []; // …nothing queued; overflow is banked for next chosen tech.
+    owned(fixtureValue(playerCiv), 'techState').currentResearch = 'fire';
+    owned(fixtureValue(playerCiv), 'techState').researchProgress = getEffectiveTechCost(getTechById('fire')!, []) + 25; // overshoot with…
+    owned(fixtureValue(playerCiv), 'techState').researchQueue = []; // …nothing queued; overflow is banked for next chosen tech.
 
     state = processTurn(state, bus);
 
@@ -783,9 +781,9 @@ describe('processTurn', () => {
       city.buildings = [...buildings];
       state.cities[city.id] = city;
       civ.cities = [city.id];
-      civ.techState.currentResearch = techId;
-      civ.techState.researchProgress = 0;
-      civ.techState.researchQueue = [];
+      owned(civ, 'techState').currentResearch = techId;
+      owned(civ, 'techState').researchProgress = 0;
+      owned(civ, 'techState').researchQueue = [];
     }
     state.civilizations['player-2']!.researchPenaltyTurns = 1;
     state.civilizations['player-2']!.researchPenaltyMultiplier = 0.5;
@@ -822,14 +820,14 @@ describe('processTurn', () => {
     }
     // Alice finishes 'fire' with a big overshoot and 'writing' queued.
     const p1 = state.civilizations['player-1']!;
-    p1.techState.currentResearch = 'fire';
-    p1.techState.researchProgress = getEffectiveTechCost(getTechById('fire')!, []) + 40;
-    p1.techState.researchQueue = ['writing'];
+    owned(p1, 'techState').currentResearch = 'fire';
+    owned(p1, 'techState').researchProgress = getEffectiveTechCost(getTechById('fire')!, []) + 40;
+    owned(p1, 'techState').researchQueue = ['writing'];
     // Bob is mid-'gathering' with 'pottery' queued and untouched progress.
     const p2 = state.civilizations['player-2']!;
-    p2.techState.currentResearch = 'gathering';
-    p2.techState.researchProgress = 5;
-    p2.techState.researchQueue = ['pottery'];
+    owned(p2, 'techState').currentResearch = 'gathering';
+    owned(p2, 'techState').researchProgress = 5;
+    owned(p2, 'techState').researchQueue = ['pottery'];
 
     const events: string[] = [];
     const bus = new EventBus();
@@ -863,7 +861,7 @@ describe('processTurn', () => {
       focus: 'balanced',
     };
     fixtureValue(playerCiv).cities.push(city.id);
-    fixtureValue(playerCiv).techState.completed = ['early-empire', 'engineering'];
+    owned(fixtureValue(playerCiv), 'techState').completed = ['early-empire', 'engineering'];
 
     const result = processTurn(state, bus);
 
@@ -1102,7 +1100,7 @@ describe('processTurn', () => {
     city.buildings = [...city.buildings, 'barracks'];
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
-    fixtureValue(state.civilizations.player).techState.completed.push('espionage-scouting');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('espionage-scouting');
 
     city.productionQueue = ['spy_scout'];
     city.productionProgress = 29;
@@ -1132,7 +1130,7 @@ describe('processTurn', () => {
     expect(fixtureValue(afterNoZeal.units[missionaryNoZealId!]).chargesRemaining).toBe(2);
 
     const stateWithZeal = createNewGame(undefined, 'missionary-charges-zeal', 'small');
-    fixtureValue(stateWithZeal.civilizations.player).techState.completed.push('missionary-zeal');
+    owned(fixtureValue(stateWithZeal.civilizations.player), 'techState').completed.push('missionary-zeal');
     const startPosZeal = fixtureValue(stateWithZeal.units[fixtureValue(fixtureValue(stateWithZeal.civilizations.player).units[0])]).position;
     const cityZeal = foundCity('player', startPosZeal, stateWithZeal.map, mkC());
     cityZeal.buildings = [...cityZeal.buildings, 'temple'];
@@ -1157,7 +1155,7 @@ describe('processTurn', () => {
     const needed = Math.ceil(era2Techs.length * 0.5);
     const active = Object.values(state.civilizations).filter(civ => !civ.isEliminated).sort((a, b) => a.id.localeCompare(b.id));
     for (const civ of active.slice(0, Math.floor(active.length / 2) + 1)) {
-      civ.techState.completed = era2Techs.slice(0, needed).map(t => t.id);
+      owned(civ, 'techState').completed = era2Techs.slice(0, needed).map(t => t.id);
     }
 
     const result = processTurn(state, bus);
@@ -1307,8 +1305,8 @@ describe('processTurn', () => {
     state.cities[city.id] = city;
     fixtureValue(playerCiv).cities.push(city.id);
 
-    fixtureValue(playerCiv).techState.currentResearch = 'cyber-warfare';
-    fixtureValue(playerCiv).techState.researchProgress = 0;
+    owned(fixtureValue(playerCiv), 'techState').currentResearch = 'cyber-warfare';
+    owned(fixtureValue(playerCiv), 'techState').researchProgress = 0;
     fixtureValue(playerCiv).researchPenaltyTurns = 10;
     fixtureValue(playerCiv).researchPenaltyMultiplier = 0.2;
 
@@ -1341,8 +1339,8 @@ describe('processTurn', () => {
     const playerCiv = fixtureValue(state.civilizations.player);
     playerCiv.civType = 'narnia';
     playerCiv.gold = 0;
-    playerCiv.techState.currentResearch = 'cyber-warfare';
-    playerCiv.techState.researchProgress = 0;
+    owned(playerCiv, 'techState').currentResearch = 'cyber-warfare';
+    owned(playerCiv, 'techState').researchProgress = 0;
     ownedDiplomacy(playerCiv).treaties.push({
       type: 'alliance',
       civA: 'player',
@@ -1395,7 +1393,7 @@ describe('processTurn', () => {
 
     it('reveals the ally city when the tech holder has both electric-telegraph and an alliance', () => {
       const state = setUpAlliedCivs();
-      fixtureValue(state.civilizations.player).techState.completed.push('electric-telegraph');
+      owned(fixtureValue(state.civilizations.player), 'techState').completed.push('electric-telegraph');
 
       const result = processTurn(state, new EventBus());
 
@@ -1412,7 +1410,7 @@ describe('processTurn', () => {
 
     it('does not reveal an allied civ with the tech but no alliance', () => {
       const state = setUpAlliedCivs();
-      fixtureValue(state.civilizations.player).techState.completed.push('electric-telegraph');
+      owned(fixtureValue(state.civilizations.player), 'techState').completed.push('electric-telegraph');
       ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [];
 
       const result = processTurn(state, new EventBus());
@@ -1422,7 +1420,7 @@ describe('processTurn', () => {
 
     it('does not leak vision back to the ally, who has no electric-telegraph of their own', () => {
       const state = setUpAlliedCivs();
-      fixtureValue(state.civilizations.player).techState.completed.push('electric-telegraph');
+      owned(fixtureValue(state.civilizations.player), 'techState').completed.push('electric-telegraph');
 
       const result = processTurn(state, new EventBus());
 
@@ -1598,7 +1596,7 @@ describe('processTurn', () => {
       fixtureValue(state.civilizations.player).units = [];
       state.units = {};
       fixtureValue(state.civilizations.player).gold = 500;
-      fixtureValue(state.civilizations.player).techState.completed = [...fixtureValue(state.civilizations.player).techState.completed, 'decolonization'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed, 'decolonization'];
       fixtureValue(state.civilizations.player).federalismEnabled = federalismEnabled;
       return state;
     }
@@ -1637,7 +1635,7 @@ describe('processTurn', () => {
       state.units[survivalSettler.id] = survivalSettler;
       fixtureValue(state.civilizations.player).units.push(survivalSettler.id);
       fixtureValue(state.civilizations.player).gold = 500;
-      fixtureValue(state.civilizations.player).techState.completed = [...fixtureValue(state.civilizations.player).techState.completed, 'decolonization'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed, 'decolonization'];
       fixtureValue(state.civilizations.player).federalismEnabled = federalismEnabled;
       return state;
     }
@@ -1805,7 +1803,7 @@ describe('processTurn', () => {
     };
     fixtureValue(state.civilizations.player).cities = ['town'];
     fixtureValue(state.civilizations.player).units = ['garrison'];
-    fixtureValue(state.civilizations.player).techState.completed = ['fortification-engineering'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['fortification-engineering'];
     state.opponentAI = undefined;
 
     const combatSeed = deterministicCombatSeed(state.gameId, state.turn, raider.id, garrison.id);
@@ -2361,7 +2359,7 @@ describe('journey automation', () => {
     city.productionProgress = 119; // 1 short of the 120 cost -- completes with even minimal production this turn
     state.cities = { [city.id]: city };
     fixtureValue(state.civilizations[civId]).cities = [city.id];
-    fixtureValue(state.civilizations[civId]).techState.completed = ['philosophy'];
+    owned(fixtureValue(state.civilizations[civId]), 'techState').completed = ['philosophy'];
     state.units = {};
     state.barbarianCamps = {};
 
@@ -2387,7 +2385,7 @@ describe('journey automation', () => {
     fixtureValue(state.civilizations[civId]).cities = [city.id];
     // nuclear-physics gates the uranium resource definition itself
     // (RESOURCE_DEFINITIONS) -- needed for the marketplace purchase below to count.
-    fixtureValue(state.civilizations[civId]).techState.completed = ['nuclear-weapons', 'nuclear-physics'];
+    owned(fixtureValue(state.civilizations[civId]), 'techState').completed = ['nuclear-weapons', 'nuclear-physics'];
     state.builtNationalProjects = {
       [`${civId}:manhattan_project`]: { civId, cityId: city.id, eraBuilt: 10 },
     };
@@ -2560,7 +2558,7 @@ describe('resource outposts survive the turn', () => {
     })!;
     const coord = state.map.tiles[key]!.coord;
     state.map.tiles[key] = { ...state.map.tiles[key]!, resource: 'iron', improvement: 'none', improvementTurnsLeft: 0 };
-    fixtureValue(state.civilizations[civId]).techState.completed.push('bronze-working');
+    owned(fixtureValue(state.civilizations[civId]), 'techState').completed.push('bronze-working');
     const expedition = createUnit('expedition', civId, coord, state.idCounters);
     state.units[expedition.id] = expedition;
     fixtureValue(state.civilizations[civId]).units.push(expedition.id);

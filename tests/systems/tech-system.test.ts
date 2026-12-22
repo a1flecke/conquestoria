@@ -153,7 +153,7 @@ describe('processResearch', () => {
     const available = getAvailableTechs(state);
     const tech = available[0];
     let updated = startResearch({ ...state }, fixtureValue(tech).id);
-    updated.researchProgress = fixtureValue(tech).cost - 1;
+    updated = { ...updated, researchProgress: fixtureValue(tech).cost - 1 };
 
     const result = processResearch(updated, 10);
     expect(result.completedTech).toBe(fixtureValue(tech).id);

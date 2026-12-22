@@ -33,7 +33,7 @@ export const NAP_TECHS = ['diplomacy-tech']; // its unlock text: "Unlock Non-Agg
  * for the same lesson applied to a different system.
  */
 export interface DiplomacyActionContext {
-  completedTechs: string[];
+  completedTechs: readonly string[];
   /** The acting civilization's own technology-derived era (`resolveCivilizationEra`). Never World Age (`state.era`). */
   civilizationEra: CivilizationEra;
   hasArmsControlTreaty: boolean;

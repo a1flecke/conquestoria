@@ -123,7 +123,7 @@ export function movementFailure(
   };
 }
 
-export function getOwnerCompletedTechs(state: GameState, owner: string): string[] {
+export function getOwnerCompletedTechs(state: GameState, owner: string): readonly string[] {
   return state.civilizations[owner]?.techState.completed ?? [];
 }
 

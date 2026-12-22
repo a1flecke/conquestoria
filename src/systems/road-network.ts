@@ -158,7 +158,7 @@ export function canConnectCityToCapitalByOwnedRoad(
 export function resolveTileHasRail(
   hasRoad: boolean,
   owner: string | null,
-  ownerCompletedTechs: string[] | undefined,
+  ownerCompletedTechs: readonly string[] | undefined,
 ): boolean {
   return hasRoad && owner != null && (ownerCompletedTechs ?? []).includes('railway-expansion');
 }

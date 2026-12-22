@@ -5,6 +5,7 @@ import { recalculateTerritory } from '@/systems/city-territory-system';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { applyWorkerAction, clearCompletedWorkerTasksForImprovement, getWorkerChargesRemaining } from '@/systems/worker-action-system';
 import { getAvailableWorkerActions } from '@/systems/improvement-system';
+import { owned } from '../helpers/owned-state';
 
 function tile(overrides: Partial<HexTile>): HexTile {
   return {
@@ -126,7 +127,7 @@ function state(overrides: Partial<GameState> = {}): GameState {
 describe('worker action system', () => {
   it('starts a legal five-turn Fort through the canonical Worker mutation', () => {
     const start = state();
-    fixtureValue(start.civilizations.player).techState.completed = ['fortresses'];
+    owned(fixtureValue(start.civilizations.player), 'techState').completed = ['fortresses'];
     const result = applyWorkerAction(start, 'worker-1', 'fort');
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -135,7 +136,7 @@ describe('worker action system', () => {
 
   it('rejects a Worker Fort adjacent to an existing Fort', () => {
     const start = state();
-    fixtureValue(start.civilizations.player).techState.completed = ['fortresses'];
+    owned(fixtureValue(start.civilizations.player), 'techState').completed = ['fortresses'];
     start.map.tiles['1,0'] = tile({ coord: { q: 1, r: 0 }, improvement: 'fort' });
     const result = applyWorkerAction(start, 'worker-1', 'fort');
     expect(result).toMatchObject({ ok: false, reason: 'invalid-action' });
@@ -143,7 +144,7 @@ describe('worker action system', () => {
 
   it('replaces a normal improvement with a Fort only through the explicit replacement path', () => {
     const start = state();
-    fixtureValue(start.civilizations.player).techState.completed = ['fortresses'];
+    owned(fixtureValue(start.civilizations.player), 'techState').completed = ['fortresses'];
     fixtureValue(start.map.tiles['0,0']).improvement = 'farm';
 
     expect(applyWorkerAction(start, 'worker-1', 'fort').ok).toBe(false);

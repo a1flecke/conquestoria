@@ -4,7 +4,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import type { GameState } from '@/core/types';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 /**
  * Four major civs, no war declared yet: 'attacker', 'defender', 'bystander'
@@ -35,7 +35,7 @@ export function makeWarHistoryFixture(): GameState {
     state.cities[city.id] = city;
     civ.cities = [city.id];
     civ.knownCivilizations = allIds.filter(other => other !== id);
-    civ.techState.completed = TECH_TREE.filter(tech => tech.era <= 2).map(tech => tech.id);
+    owned(civ, 'techState').completed = TECH_TREE.filter(tech => tech.era <= 2).map(tech => tech.id);
     civ.units = [];
     const unit = createUnit('warrior', id, { q: fixtureValue(settler).position.q, r: fixtureValue(settler).position.r + 3 }, state.idCounters);
     state.units[unit.id] = unit;

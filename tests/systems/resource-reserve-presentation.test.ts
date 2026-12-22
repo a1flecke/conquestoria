@@ -19,6 +19,7 @@ import {
   expectHotSeatDifferential,
   type ViewerSurface,
 } from '../helpers/viewer-safety';
+import { owned } from '../helpers/owned-state';
 
 /**
  * #1506 MR09 task 8 — authoritative reserve and production read models.
@@ -60,7 +61,7 @@ function gameWithTwoCities(seed: string): { state: GameState; a: string; b: stri
 /** Remove every material deposit, then let the first city center be the one controlled source. */
 function prepare(state: GameState): GameState {
   const civ = state.civilizations.player;
-  fixtureValue(civ).techState.completed = ['bronze-working', 'mining-tech', 'stone-weapons', 'animal-husbandry', 'archery', 'tactics'];
+  owned(fixtureValue(civ), 'techState').completed = ['bronze-working', 'mining-tech', 'stone-weapons', 'animal-husbandry', 'archery', 'tactics'];
   for (const tile of Object.values(state.map.tiles)) {
     if (tile.resource === 'iron' || tile.resource === 'copper' || tile.resource === 'horses' || tile.resource === 'stone') {
       delete (tile as { resource?: string }).resource;
@@ -107,7 +108,7 @@ describe('#1506 MR09 task 8 — Supplies reserve rows', () => {
   it('reports exact stored/committed/free/incoming and the eligible extraction rate', () => {
     const base = gameWithTwoCities('reserve-supplies-exact');
     let state = prepare(base.state);
-    fixtureValue(state.civilizations.player).techState.completed = ['bronze-working'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['bronze-working'];
     fixtureValue(state.map.tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
     const consumer = { ownerCivId: 'player', cityId: base.a, occurrence: 1, itemId: 'swordsman' };
     state = withLedger(state, ledger(
@@ -467,7 +468,7 @@ describe('#1506 MR09 task 8 — viewer scoping', () => {
         label: 'the AI seat reveals and owns copper',
         apply: world => {
           const ai = fixtureValue(world.civilizations['ai-1']);
-          ai.techState.completed = [...new Set([...ai.techState.completed, 'stone-weapons'])];
+          owned(ai, 'techState').completed = [...new Set([...ai.techState.completed, 'stone-weapons'])];
           world.materialReservesByCiv = {
             ...(world.materialReservesByCiv ?? {}),
             'ai-1': ledger({ [copper]: { native: 10, imported: 0 } }),

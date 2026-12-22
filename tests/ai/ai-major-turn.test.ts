@@ -47,8 +47,7 @@ import * as tactics from '@/ai/ai-tactics';
 import * as attackExecution from '@/ai/ai-unit-attack-execution';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from '@/ai/ai-operational-routing';
 import { simTimeout } from '../helpers/sim-timeout';
-import { ownedOpponentAI } from '../helpers/owned-state';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
 
 const AI = 'ai-1';
 const HUMAN = 'player';
@@ -553,7 +552,7 @@ describe('processMajorCivStrategicTurn', () => {
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'ocean';
     for (const key of ['1,1', '5,1', '0,4', '0,5']) state.map.tiles[key]!.terrain = 'grassland';
     state.map.tiles['0,4']!.owner = AI;
-    fixtureValue(state.civilizations[AI]).techState.completed = ['agriculture'];
+    owned(fixtureValue(state.civilizations[AI]), 'techState').completed = ['agriculture'];
     addCity(state, 'home', AI, { q: 0, r: 5 });
     addUnit(state, 'stuck-captor', 'swordsman', AI, { q: 1, r: 1 });
     addUnit(state, 'unrelated-worker', 'worker', AI, { q: 0, r: 4 });
@@ -771,7 +770,7 @@ describe('processMajorCivStrategicTurn', () => {
     addUnit(state, 'obsolete', 'spy_scout', AI, home.position, {
       experience: 30,
     });
-    fixtureValue(state.civilizations[AI]).techState.completed = [
+    owned(fixtureValue(state.civilizations[AI]), 'techState').completed = [
       'espionage-scouting',
       'espionage-informants',
     ];
@@ -1238,7 +1237,7 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('establishes a legal resource outpost and consumes the expedition', () => {
     const state = makeState();
-    fixtureValue(state.civilizations[AI]).techState.completed.push('bronze-working');
+    owned(fixtureValue(state.civilizations[AI]), 'techState').completed.push('bronze-working');
     fixtureValue(state.map.tiles['2,2']).resource = 'iron';
     addUnit(state, 'expedition', 'expedition', AI, { q: 2, r: 2 });
     const plan = makePlan(

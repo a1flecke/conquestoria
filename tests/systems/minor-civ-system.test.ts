@@ -20,8 +20,7 @@ import { createStartQualityIndex } from '@/systems/start-quality';
 import { getPolarRowBand } from '@/systems/geo-latitude';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
 import type { GameState, TerrainType } from '@/core/types';
-import { ownedOpponentAI } from '../helpers/owned-state';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -340,7 +339,7 @@ describe('minor civ turn processing', () => {
     const mc = fixtureValue(state.minorCivs[mcId]);
     mc.definitionId = 'alexandria'; // +3 science per turn to an ally
     mc.chainStatusByCiv = { ...mc.chainStatusByCiv, player: { ...(mc.chainStatusByCiv.player ?? {}), status: 'allied' } as never };
-    const techState = fixtureValue(state.civilizations.player).techState;
+    const techState = owned(state.civilizations.player, 'techState');
     const tech = TECH_TREE.find(candidate => candidate.id === 'gathering')!;
     techState.currentResearch = tech.id;
     techState.researchProgress = getEffectiveTechCost(tech, techState.completed) - 1;
@@ -721,7 +720,7 @@ describe('era advancement', () => {
         return techs.slice(0, Math.ceil(techs.length * (candidate <= 3 ? 0.5 : candidate <= 8 ? 0.6 : 0.55))).map(tech => tech.id);
       });
     for (const civId of activeCivIds.slice(0, required)) {
-      fixtureValue(state.civilizations[civId]).techState.completed = [...completed];
+      owned(fixtureValue(state.civilizations[civId]), 'techState').completed = [...completed];
     }
   }
 
@@ -737,7 +736,7 @@ describe('era advancement', () => {
     const state = createNewGame(undefined, 'era-single-tech', 'small');
     state.era = 1;
     const era2Techs = getEraAdvancementTechs(2);
-    fixtureValue(state.civilizations.player).techState.completed = era2Techs.slice(0, Math.ceil(era2Techs.length * 0.5)).map(tech => tech.id);
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = era2Techs.slice(0, Math.ceil(era2Techs.length * 0.5)).map(tech => tech.id);
     const newEra = checkEraAdvancement(state);
     expect(newEra).toBe(1);
   });

@@ -1,6 +1,7 @@
 import type { GameState, ResourceType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
+import { owned } from './owned-state';
 
 /**
  * #1516 MR19 — grant real resource access in a test fixture.
@@ -34,7 +35,7 @@ export function grantTestResourceAccess(
       owner: civId,
     } as never;
     if (!civ.techState.completed.includes(definition.tech)) {
-      civ.techState.completed = [...civ.techState.completed, definition.tech];
+      owned(civ, 'techState').completed = [...civ.techState.completed, definition.tech];
     }
   });
 }

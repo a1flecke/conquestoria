@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { City, Unit } from '@/core/types';
 import { getNetworkPanelModel } from '@/app/view-models/network-panel-model';
+import { owned } from '../../helpers/owned-state';
 
 function city(): City {
   return {
@@ -20,7 +21,7 @@ describe('network panel model', () => {
     fixtureValue(state.civilizations.player).cities = ['city-player'];
 
     expect(getNetworkPanelModel(state, 'player')).toMatchObject({ active: false, candidates: [] });
-    fixtureValue(state.civilizations.player).techState.completed = ['quantum-computing'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
     const model = getNetworkPanelModel(state, 'player');
 
     expect(model.statusText).toBe('Network: Stable · 0/2');
@@ -32,7 +33,7 @@ describe('network panel model', () => {
     const state = createNewGame('rome', 'network-panel-machine-ethics', 'small');
     state.cities = { 'city-player': city() };
     fixtureValue(state.civilizations.player).cities = ['city-player'];
-    fixtureValue(state.civilizations.player).techState.completed = ['quantum-computing', 'machine-ethics'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing', 'machine-ethics'];
 
     expect(getNetworkPanelModel(state, 'player').posture).toBe('Integrated · Surge 1/1');
   });
@@ -41,7 +42,7 @@ describe('network panel model', () => {
     const state = createNewGame('rome', 'network-panel-controller', 'small');
     state.cities = { 'city-player': city() };
     fixtureValue(state.civilizations.player).cities = ['city-player'];
-    fixtureValue(state.civilizations.player).techState.completed = ['quantum-computing'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
     const controller: Unit = {
       id: 'controller', type: 'drone_controller', owner: 'player', position: { q: 1, r: 0 },
       movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
@@ -64,7 +65,7 @@ describe('network panel across the map seam', () => {
     expect(state.map.wrapsHorizontally).toBe(true);
     state.cities = { 'city-player': city() };
     fixtureValue(state.civilizations.player).cities = ['city-player'];
-    fixtureValue(state.civilizations.player).techState.completed = ['quantum-computing'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
     const controller: Unit = {
       id: 'controller', type: 'drone_controller', owner: 'player', position: { q: state.map.width - 1, r: 0 },
       movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,

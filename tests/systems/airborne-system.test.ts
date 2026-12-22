@@ -7,6 +7,7 @@ import { EventBus } from '@/core/event-bus';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/systems/hex-utils';
 import type { GameState, Unit } from '@/core/types';
+import { owned } from '../helpers/owned-state';
 
 function tile(terrain: string) {
   return { terrain };
@@ -391,7 +392,7 @@ describe('executeParadrop', () => {
     state.cities[city.id] = city;
     playerCiv.cities = [city.id];
     state.map.tiles[hexKey(city.position)]!.owner = 'player';
-    playerCiv.techState.completed = [...playerCiv.techState.completed, 'aviation'];
+    owned(playerCiv, 'techState').completed = [...playerCiv.techState.completed, 'aviation'];
 
     const paratrooperId = `unit-${state.idCounters.nextUnitId++}`;
     state.units[paratrooperId] = {
@@ -684,7 +685,7 @@ describe('executeAirAssault', () => {
     state.cities[city.id] = city;
     playerCiv.cities = [city.id];
     state.map.tiles[hexKey(city.position)]!.owner = 'player';
-    playerCiv.techState.completed = [...playerCiv.techState.completed, 'helicopter-warfare'];
+    owned(playerCiv, 'techState').completed = [...playerCiv.techState.completed, 'helicopter-warfare'];
 
     const passengerId = `unit-${state.idCounters.nextUnitId++}`;
     state.units[passengerId] = {

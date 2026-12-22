@@ -44,8 +44,7 @@ import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { assertBilateralWar } from '../helpers/save-state-invariants';
 import { buildKnownPathMap, findLandFrontier } from '@/ai/ai-path-knowledge';
 import { withReportTurn } from '../helpers/domination-intel';
-import { ownedOpponentAI } from '../helpers/owned-state';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -68,7 +67,7 @@ describe('#1784 city-state conquest through the AI turn', () => {
     state.turn = 45;
     const civ = fixtureValue(state.civilizations[aiId]);
     civ.civType = 'zulu';
-    civ.techState.completed = [1, 2].flatMap(era => getEraAdvancementTechs(era).map(tech => tech.id));
+    owned(civ, 'techState').completed = [1, 2].flatMap(era => getEraAdvancementTechs(era).map(tech => tech.id));
     civ.visibility.tiles = {};
     civ.visibility.lastSeen = {};
     const localTiles = Object.values(state.map.tiles)
@@ -320,7 +319,7 @@ describe('purposeful AI administrative intel', () => {
     const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
     state.cities[city.id] = city;
     civ.cities = [city.id];
-    civ.techState.completed = ['gathering', 'siege-warfare'];
+    owned(civ, 'techState').completed = ['gathering', 'siege-warfare'];
     const tile = fixtureValue(state.map.tiles[hexKey(city.position)]);
     tile.resource = 'stone';
     tile.owner = civ.id;
@@ -382,9 +381,9 @@ describe('purposeful AI administrative intel', () => {
   it('promotes the valid research queue on the enabled path', () => {
     const state = createNewGame(undefined, 'purposeful-research-queue', 'small');
     const civ = fixtureValue(state.civilizations['ai-1']);
-    civ.techState.currentResearch = null;
-    civ.techState.researchProgress = 7;
-    civ.techState.researchQueue = ['fire', 'writing'];
+    owned(civ, 'techState').currentResearch = null;
+    owned(civ, 'techState').researchProgress = 7;
+    owned(civ, 'techState').researchQueue = ['fire', 'writing'];
     const prepared = prepareMajorCivStrategicPlan(state, civ.id);
 
     const result = processPreparedAITurn(state, prepared, new EventBus()).state;
@@ -438,7 +437,7 @@ describe('purposeful AI administrative intel', () => {
       delete state.units[unitId];
     }
     fixtureValue(state.civilizations[aiId]).units = [];
-    fixtureValue(state.civilizations[aiId]).techState.completed = ['gathering', 'foraging'];
+    owned(fixtureValue(state.civilizations[aiId]), 'techState').completed = ['gathering', 'foraging'];
     state.builtNationalProjects = Object.fromEntries(
       Object.entries(BUILDINGS)
         .filter(([, building]) => Boolean(building.nationalProject))
@@ -2069,7 +2068,7 @@ describe('processAITurn', () => {
     // When walls ARE legally unlocked, fallback selects walls.
     const withWalls = makeLegendaryWonderAiFixture();
     fixtureValue(withWalls.civilizations['ai-1']).gold = 0;
-    fixtureValue(withWalls.civilizations['ai-1']).techState.completed.push('fortification');
+    owned(fixtureValue(withWalls.civilizations['ai-1']), 'techState').completed.push('fortification');
     const resultWithWalls = processAITurn(withWalls, 'ai-1', new EventBus());
     expect(fixtureValue(resultWithWalls.cities['city-ai']).productionQueue[0]).toBe('walls');
     expect(fixtureValue(resultWithWalls.cities['city-ai']).productionProgress).toBeGreaterThan(0);
@@ -2135,7 +2134,7 @@ describe('processAITurn', () => {
   it('does not target a hidden city for a remote cyber mission', () => {
     const state = makeAiDefenseSpyState();
     const bus = new EventBus();
-    fixtureValue(state.civilizations['ai-1']).techState.completed = [
+    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = [
       'espionage-scouting',
       'espionage-informants',
       'spy-networks',
@@ -2304,6 +2303,7 @@ describe('S4b — AI resource-aware production', () => {
           cities: [city.id],
           units: [],
           techState: {
+            researchQueue: [],
             completed: options.completedTechs ?? [],
             current: null,
             progress: 0,
@@ -2426,6 +2426,7 @@ describe('Expedition AI parity', () => {
           cities: [city.id],
           units: civUnitIds,
           techState: {
+            researchQueue: [],
             completed: opts.completedTechs,
             current: null, progress: 0,
           },
@@ -2513,7 +2514,7 @@ describe('#553 MR1-3/4 — idle trade-unit AI parity (caravan, Naval Trader, lan
           isHuman: false, civType: 'generic',
           cities: [city1.id, city2.id],
           units: [tradeUnitId],
-          techState: { completed: ['trade-routes', 'colonial-trade'], current: null, progress: 0 },
+          techState: { researchQueue: [], completed: ['trade-routes', 'colonial-trade'], current: null, progress: 0 },
           gold: 50,
           // #1500 MR03: assignments need discovered destinations and explored corridors.
           visibility: { tiles: Object.fromEntries(Object.keys(map.tiles).map(key => [key, 'fog'])) },
@@ -3005,14 +3006,14 @@ describe('AI grenadier production priority', () => {
 
   it('does not queue grenadier when grenade-warfare is not researched', () => {
     const state = makeGrenadierState();
-    fixtureValue(state.civilizations['ai-1']).techState.completed = [];
+    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = [];
     processAITurn(state, 'ai-1', new EventBus());
     expect(fixtureValue(state.cities['city-ai']).productionQueue).not.toContain('grenadier');
   });
 
   it('uses catalog scoring instead of hardcoding grenadier as first priority', () => {
     const state = makeGrenadierState();
-    fixtureValue(state.civilizations['ai-1']).techState.completed = ['grenade-warfare', 'iron-forging', 'swords'];
+    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = ['grenade-warfare', 'iron-forging', 'swords'];
     const result = processAITurn(state, 'ai-1', new EventBus());
     const updatedCity = result.cities['city-ai'];
     expect(fixtureValue(updatedCity).productionQueue[0]).not.toBe('grenadier');
@@ -3020,7 +3021,7 @@ describe('AI grenadier production priority', () => {
 
   it('does not queue a second grenadier when one already exists', () => {
     const state = makeGrenadierState();
-    fixtureValue(state.civilizations['ai-1']).techState.completed = ['grenade-warfare', 'iron-forging', 'swords'];
+    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = ['grenade-warfare', 'iron-forging', 'swords'];
     const grenadier = createUnit('grenadier', 'ai-1', { q: 0, r: 0 }, mkC());
     grenadier.id = 'unit-grenadier';
     state.units[grenadier.id] = grenadier;

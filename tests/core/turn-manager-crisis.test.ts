@@ -13,6 +13,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { startStampedeWarning } from '@/systems/stampede-system';
 import type { ActiveCrisis, GameEvents, GameState, HexCoord } from '@/core/types';
 import { simTimeout } from '../helpers/sim-timeout';
+import { owned } from '../helpers/owned-state';
 
 function findLandCoord(state: GameState): HexCoord {
   const tile = Object.values(state.map.tiles).find(t => t.terrain !== 'ocean' && t.terrain !== 'coast');
@@ -64,7 +65,7 @@ describe('turn-manager crisis wiring', () => {
         const city = foundCity('player', findLandCoord(candidate), candidate.map, candidate.idCounters);
         candidate.cities[city.id] = city;
         fixtureValue(candidate.civilizations.player).cities = [city.id];
-        fixtureValue(candidate.civilizations.player).techState.completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
+        owned(fixtureValue(candidate.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
         for (const tile of Object.values(candidate.map.tiles)) tile.terrain = 'plains';
         const probeBus = new EventBus();
         const probeEvents: GameEvents['rogue-elephant-host:lifecycle'][] = [];
@@ -135,7 +136,7 @@ describe('turn-manager crisis wiring', () => {
     const era3Techs = TECH_TREE
       .filter(tech => tech.era <= 3 && tech.countsForEraAdvancement !== false)
       .map(tech => tech.id);
-    for (const civ of Object.values(state.civilizations)) civ.techState.completed = [...era3Techs];
+    for (const civ of Object.values(state.civilizations)) owned(civ, 'techState').completed = [...era3Techs];
     let s: GameState = { ...state, era: 3, turn: 40, opponentChallenge: 'veteran' };
     let fired = false;
     for (let i = 0; i < 20 && !fired; i++) {

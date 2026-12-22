@@ -14,8 +14,7 @@ import { makeAutoExploreFixture } from './helpers/auto-explore-fixture';
 import { makeEdgeMoveState } from './unit-movement-system.test-helpers';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
-import { ownedDiplomacy } from '../helpers/owned-state';
-import { ownedPirates } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -140,7 +139,7 @@ describe('unit-movement-system', () => {
       const wonderTile = { ...tile({ q: 3, r: 0 }), wonder: 'great_volcano' };
       const state = movementState(mover, [tile({ q: 0, r: 0 }), tile({ q: 1, r: 0 }), tile({ q: 2, r: 0 }), wonderTile]);
       fixtureValue(state.civilizations.player).visibility.tiles[hexKey(wonderTile.coord)] = 'unexplored';
-      fixtureValue(state.civilizations.player).techState.currentResearch = 'pottery';
+      owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'pottery';
       state.tribalVillages[`village-${index}`] = { id: `village-${index}`, position: { q: 1, r: 0 } };
       const before = structuredClone(state);
 

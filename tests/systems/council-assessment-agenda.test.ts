@@ -8,7 +8,7 @@ import { buildStrategicAssessment } from '@/systems/strategic-assessment';
 import { AI_A, AI_B, HUMAN_A, HUMAN_B, setNationalIntent } from '../helpers/viewer-knowledge-fixtures';
 import { addCity, pickSites, twoCityWorld } from '../helpers/assessment-fixtures';
 import { expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /** Every card across the four buckets. */
 function allCards(agenda: CouncilAgenda): CouncilCard[] {
@@ -96,7 +96,7 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
 
   it('no research chosen: the science card opens the tech panel', () => {
     const state = twoCityWorld(false);
-    fixtureValue(state.civilizations[HUMAN_A]).techState.currentResearch = null;
+    owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').currentResearch = null;
 
     const card = buildCouncilAgenda(state, HUMAN_A).doNow.find(c => c.id === 'constraint-science');
 
@@ -106,7 +106,7 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
 
   it('a civ that is researching has no science card', () => {
     const state = twoCityWorld(false);
-    fixtureValue(state.civilizations[HUMAN_A]).techState.currentResearch = 'pottery';
+    owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').currentResearch = 'pottery';
 
     expect(allCards(buildCouncilAgenda(state, HUMAN_A)).map(c => c.id)).not.toContain('constraint-science');
   });

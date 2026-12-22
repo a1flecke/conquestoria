@@ -18,7 +18,7 @@ import { processRogueElephantHostTurn, startRogueElephantHostWarning } from '@/s
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { foundCity } from '@/systems/city-system';
 import { isUnitConcealedFrom } from '@/systems/concealment';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -241,7 +241,7 @@ describe('resolveCombat', () => {
   it('records the active Handler command bonus as a named combat fact', () => {
     const state = createNewGame('rome', 'rogue-command-combat-fact', 'small');
     const targetCivId = state.currentPlayer;
-    state.civilizations[targetCivId]!.techState.completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
+    owned(state.civilizations[targetCivId], 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
     const settler = Object.values(state.units).find(unit => unit.owner === targetCivId && unit.type === 'settler')!;
     const city = foundCity(targetCivId, settler.position, state.map, state.idCounters);
     state.cities[city.id] = city;
@@ -510,7 +510,7 @@ describe('Fortification combat context', () => {
     state.units = { attacker, defender };
     fixtureValue(state.civilizations.player).units = [attacker.id];
     fixtureValue(state.civilizations['ai-1']).units = [defender.id];
-    fixtureValue(state.civilizations['ai-1']).techState.completed = ['fortification-engineering'];
+    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = ['fortification-engineering'];
     state.map.tiles[hexKey(defender.position)] = {
       ...state.map.tiles[hexKey(defender.position)]!,
       owner: 'ai-1', improvement: 'fort', improvementTurnsLeft: 0,

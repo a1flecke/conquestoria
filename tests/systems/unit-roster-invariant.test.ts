@@ -21,7 +21,7 @@ import { visitVillage } from '@/systems/village-system';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/systems/hex-utils';
 import { assertUnitRosters } from '../helpers/save-state-invariants';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #996 — every unit-lifecycle transition must leave `unit.owner` and the
@@ -226,7 +226,7 @@ describe('#996 upgrade leaves ownership and roster identity unchanged', () => {
     fixtureValue(state.civilizations.player).cities.push(city.id);
     state.map.tiles[hexKey(position)]!.owner = 'player';
     fixtureValue(state.civilizations.player).gold = 10000;
-    fixtureValue(state.civilizations.player).techState.completed = [
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [
       'espionage-scouting',
       'espionage-informants',
       ...fixtureValue(state.civilizations.player).techState.completed,

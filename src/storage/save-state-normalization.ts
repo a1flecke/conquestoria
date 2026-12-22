@@ -6,6 +6,7 @@ import {
   type GameState,
   type QuestTarget,
   type SaveSlotMeta,
+  type TechState,
 } from '@/core/types';
 import { isOpponentChallenge } from '@/systems/opponent-challenge';
 
@@ -67,7 +68,8 @@ function migrateLegacyPlanningState(state: GameState): GameState {
 
   for (const civ of Object.values(state.civilizations ?? {})) {
     civ.techState ??= createTechState();
-    civ.techState.researchQueue ??= [];
+    const saved: Partial<TechState> = civ.techState;
+    if (!saved.researchQueue) civ.techState = { ...civ.techState, researchQueue: [] };
   }
 
   return state;

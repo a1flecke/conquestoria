@@ -21,7 +21,7 @@ import type { CivTurn } from './types';
  * Heals the civ's wounded units, in place on the round's working clone. Runs BEFORE movement is reset because
  * healing checks `hasMoved`/`hasActed`.
  */
-export function healCivUnits(newState: GameState, turn: CivTurn, completedTechs: string[]): void {
+export function healCivUnits(newState: GameState, turn: CivTurn, completedTechs: readonly string[]): void {
   const { civId, civ } = turn;
 
   // Heal units BEFORE resetting hasMoved/hasActed (healing checks those flags)

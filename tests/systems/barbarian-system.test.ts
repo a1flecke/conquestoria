@@ -27,8 +27,7 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { selectBarbarianReinforcement } from '@/systems/barbarian-force-composer';
 import { getBarbarianArchetypeDefinition, resolveBarbarianArchetype, type BarbarianArchetype } from '@/systems/barbarian-archetype';
 import { assertNoIllegalBlockingOccupancy, assertSaveStateInvariants } from '../helpers/save-state-invariants';
-import { ownedOpponentAI } from '../helpers/owned-state';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -447,7 +446,7 @@ describe('processPurposefulBarbarians', () => {
     state.barbarianCamps['camp-a-alt-4'] = { ...fixtureValue(state.barbarianCamps['camp-a-alt-4']), spawnCooldown: 1 };
     state.cities.town = { id: 'town', owner: 'player', position: { q: 7, r: 5 }, hp: 50 } as never;
     fixtureValue(state.civilizations.player).cities = ['town'];
-    fixtureValue(state.civilizations.player).techState.completed = TECH_TREE
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE
       .filter(tech => tech.era <= 10)
       .map(tech => tech.id);
     state.barbarianCampPressure = { 'camp-a-alt-4': { armorLastObservedTurn: 20, airLastObservedTurn: 20 } };
@@ -477,7 +476,7 @@ describe('processPurposefulBarbarians', () => {
     // (4,5) is the closest free neighbor by the spawn-position tie-break once (5,5) is occupied.
     state.cities.foreign = { id: 'foreign', owner: 'player', position: { q: 4, r: 5 }, hp: 30 } as never;
     fixtureValue(state.civilizations.player).cities = ['foreign'];
-    fixtureValue(state.civilizations.player).techState.completed = TECH_TREE
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE
       .filter(tech => tech.era <= 10)
       .map(tech => tech.id);
     state.barbarianCampPressure = { 'camp-a-alt-4': { armorLastObservedTurn: 20, airLastObservedTurn: 20 } };
@@ -633,7 +632,7 @@ describe('processPurposefulBarbarians', () => {
       id: 'town', owner: 'player', position: { q: 12, r: 5 }, hp: 30,
     } as never;
     fixtureValue(state.civilizations.player).cities = ['town'];
-    fixtureValue(state.civilizations.player).techState.completed = [];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
 
     const result = processPurposefulBarbarians(state);
 

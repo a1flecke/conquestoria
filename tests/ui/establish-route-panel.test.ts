@@ -10,7 +10,7 @@ import {
   setCommerceResourcePolicy,
   setMarketProcurementPolicy,
 } from '@/systems/resource-market-offers';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * Same shape as the projection fixture: alpha's own cities at (0,0)/(2,0), a discovered beta city at
@@ -169,7 +169,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
 
   it('starts ordinary trade with no import order until the player chooses a good', () => {
     const state = withSupplierOffers(makeState(), 'beta', 'resource:iron');
-    state.civilizations.alpha!.techState.completed.push('bronze-working');
+    owned(state.civilizations.alpha, 'techState').completed.push('bronze-working');
     const onEstablish = vi.fn();
     openEstablishRoutePanel(container, state, 'trader-1', onEstablish);
 
@@ -187,7 +187,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
   it('shows only the selected supplier’s offers and drops the cargo draft when ports change', () => {
     let state = makeState();
     const alpha = state.civilizations.alpha!;
-    alpha.techState.completed.push('bronze-working', 'steam-power');
+    owned(alpha, 'techState').completed.push('bronze-working', 'steam-power');
     alpha.knownCivilizations!.push('gamma');
     alpha.visibility.tiles['5,0'] = 'fog';
     ownedDiplomacy(alpha).treaties.push({
@@ -240,7 +240,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
 
   it('shows the cost, return, and time with detailed import controls closed', () => {
     const state = withSupplierOffers(makeState(), 'beta', 'resource:coal');
-    state.civilizations.alpha!.techState.completed.push('bronze-working', 'steam-power');
+    owned(state.civilizations.alpha, 'techState').completed.push('bronze-working', 'steam-power');
     const onEstablish = vi.fn();
     openEstablishRoutePanel(container, state, 'trader-1', onEstablish);
 
@@ -281,7 +281,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
 
   it('collects a standing import order for a foreign destination', () => {
     const state = withSupplierOffers(makeState(), 'beta', 'resource:iron');
-    state.civilizations.alpha!.techState.completed.push('bronze-working');
+    owned(state.civilizations.alpha, 'techState').completed.push('bronze-working');
     const onEstablish = vi.fn();
     openEstablishRoutePanel(container, state, 'trader-1', onEstablish);
 
@@ -323,7 +323,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
 
   it.each([48, undefined])('shows the current empire limits and leaves them alone on confirmation (budget %s)', roundBudget => {
     const state = withSupplierOffers(makeState(), 'beta', 'resource:iron');
-    state.civilizations.alpha!.techState.completed.push('bronze-working');
+    owned(state.civilizations.alpha, 'techState').completed.push('bronze-working');
     const configured = setMarketProcurementPolicy(refreshMarketOffers(state), 'alpha', {
       maxUnitPrice: 15, treasuryFloor: 27, roundBudget, spentThisTurn: 35,
     });
@@ -354,7 +354,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
 
   it('treats clearing a finite budget as an explicit change to no limit', () => {
     const state = withSupplierOffers(makeState(), 'beta', 'resource:iron');
-    state.civilizations.alpha!.techState.completed.push('bronze-working');
+    owned(state.civilizations.alpha, 'techState').completed.push('bronze-working');
     const configured = setMarketProcurementPolicy(refreshMarketOffers(state), 'alpha', {
       maxUnitPrice: 15, treasuryFloor: 27, roundBudget: 48, spentThisTurn: 35,
     });
@@ -377,7 +377,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
 
   it('supports multiple prioritized import orders, presets, removal and a detour limit', () => {
     const state = withSupplierOffers(makeState(), 'beta', 'resource:iron', 'resource:coal');
-    state.civilizations.alpha!.techState.completed.push('bronze-working', 'steam-power');
+    owned(state.civilizations.alpha, 'techState').completed.push('bronze-working', 'steam-power');
     const onEstablish = vi.fn();
     openEstablishRoutePanel(container, state, 'trader-1', onEstablish);
 
@@ -414,7 +414,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
   it('keeps air commerce available but explains that air imports are unavailable', () => {
     const state = withSupplierOffers(makeState(), 'beta', 'resource:iron');
     state.units['trader-1']!.type = 'air_freighter';
-    state.civilizations.alpha!.techState.completed.push('bronze-working');
+    owned(state.civilizations.alpha, 'techState').completed.push('bronze-working');
     const onEstablish = vi.fn();
     openEstablishRoutePanel(container, state, 'trader-1', onEstablish);
 

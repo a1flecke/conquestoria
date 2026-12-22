@@ -22,6 +22,7 @@ import {
 import { getCommittedQuantity, getReserveBalance, validateReserveLedger } from '@/systems/resource-reserve-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { SAVE_STATE_INVARIANTS } from '../helpers/save-state-invariants';
+import { owned } from '../helpers/owned-state';
 
 /**
  * #1506 MR09 task 4 — the active commitment owner and state-aware queue edits.
@@ -61,7 +62,7 @@ function gameWithTwoCities(seed: string): { state: GameState; a: string; b: stri
 
 function prepare(state: GameState, sources: { iron?: number; copper?: number } = {}): GameState {
   const civ = fixtureValue(state.civilizations.player);
-  civ.techState.completed = [
+  owned(civ, 'techState').completed = [
     ...new Set([...civ.techState.completed, 'bronze-working', 'mining-tech', 'stone-weapons', 'archery', 'tactics']),
   ];
   // Strip every natural source so the fixture's ledger is the only stock.

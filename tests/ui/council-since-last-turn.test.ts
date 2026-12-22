@@ -8,6 +8,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { createCouncilPanel } from '@/ui/council-panel';
 import { HUMAN_A, HUMAN_B } from '../helpers/viewer-knowledge-fixtures';
 import { twoCityWorld } from '../helpers/assessment-fixtures';
+import { owned } from '../helpers/owned-state';
 
 function starveSecondCity(state: GameState): void {
   fixtureValue(state.cities['city-b-second']).population = 6;
@@ -57,7 +58,7 @@ describe('Council "Since your last turn" (#1238)', () => {
     starveSecondCity(state);
     fixtureValue(state.cities['city-a-first']).unrestLevel = 2;
     fixtureValue(state.cities['city-a-first']).unrestTurns = 1;
-    fixtureValue(state.civilizations[HUMAN_A]).techState.currentResearch = null;
+    owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').currentResearch = null;
     state.economyStatusByCiv = {
       ...state.economyStatusByCiv,
       [HUMAN_A]: {

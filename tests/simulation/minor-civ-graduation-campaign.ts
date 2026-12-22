@@ -17,7 +17,7 @@ import { simTimeout } from '../helpers/sim-timeout';
 import { ripeGraduationState } from '../helpers/graduation-fixture';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { advancePlayerCivToEra } from '../systems/helpers/minor-civ-scenario-fixtures';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #497 PR 7 -- campaign validation of city-state graduation with the opt-in flag ON.
@@ -65,7 +65,7 @@ function runCampaign(tier: OpponentChallenge, seed: number): CampaignResult {
   minorCiv.foundedTurn = 1;
   city.buildings = ['barracks', 'marketplace', 'library', 'granary', 'walls', 'temple', 'workshop', 'harbor'].slice(0, tuning.minBuildings);
   advancePlayerCivToEra(state, Math.max(MATURE_ERA, tuning.minWorldAge));
-  for (const civ of Object.values(state.civilizations)) civ.techState.completed = [...fixtureValue(state.civilizations.player).techState.completed];
+  for (const civ of Object.values(state.civilizations)) owned(civ, 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed];
   expect(resolveCivilizationEra(fixtureValue(state.civilizations.player).techState.completed)).toBeGreaterThanOrEqual(tuning.minWorldAge);
 
   return playRounds(state, tier, seed);
@@ -85,7 +85,7 @@ function runMediumCampaign(tier: OpponentChallenge, seed: number): CampaignResul
   state.turn = 1;
   const tuning = MINOR_CIV_GRADUATION_TUNING[tier];
   advancePlayerCivToEra(state, Math.max(MATURE_ERA, tuning.minWorldAge));
-  for (const civ of Object.values(state.civilizations)) civ.techState.completed = [...fixtureValue(state.civilizations.player).techState.completed];
+  for (const civ of Object.values(state.civilizations)) owned(civ, 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed];
   for (const minorCiv of Object.values(state.minorCivs)) {
     minorCiv.foundedTurn = 1;
     ownedDiplomacy(minorCiv).atWarWith = [];

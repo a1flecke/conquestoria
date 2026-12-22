@@ -15,7 +15,7 @@ import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { AI_A, AI_B, HUMAN_A, HUMAN_B } from '../helpers/viewer-knowledge-fixtures';
 import { addCity, pickSites, twoCityWorld } from '../helpers/assessment-fixtures';
 import { expectViewerSafety } from '../helpers/viewer-safety';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const ALL_POLICIES = { 'conscription-levy': true, 'free-trade-charter': true, 'local-autonomy-writ': true } as const;
 
@@ -29,11 +29,11 @@ function world(options: { full?: boolean } = {}): GameState {
   const first = fixtureValue(state.cities['city-a-first']).position;
   state.cities['city-b-second'] = { ...fixtureValue(state.cities['city-b-second']), position: { q: first.q + 1, r: first.r } };
   // Both viewers are researching, so no science constraint muddies the agenda.
-  fixtureValue(state.civilizations[HUMAN_B]).techState.currentResearch = 'pottery';
+  owned(fixtureValue(state.civilizations[HUMAN_B]), 'techState').currentResearch = 'pottery';
   if (options.full) fixtureValue(state.civilizations[HUMAN_A]).governancePolicies = { ...ALL_POLICIES };
   // Governance is only offered from Era 2 (#1692 G2), so both viewers have reached it.
   for (const civId of [HUMAN_A, HUMAN_B]) {
-    const techState = fixtureValue(state.civilizations[civId]).techState;
+    const techState = owned(state.civilizations[civId], 'techState');
     techState.completed = [...new Set([...techState.completed, ...getEraAdvancementTechs(2).map(tech => tech.id)])];
   }
   return state;

@@ -23,9 +23,7 @@ import { EventBus } from '@/core/event-bus';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
-import { ownedOpponentAI } from '../helpers/owned-state';
-import { ownedDiplomacy } from '../helpers/owned-state';
-import { ownedPirates } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
 
 function makeTestState(overrides: Partial<GameState> = {}): GameState {
   const tiles: Record<string, HexTile> = {};
@@ -52,7 +50,7 @@ function makeTestState(overrides: Partial<GameState> = {}): GameState {
     lastCombatTurnByLandmass: {},
   };
   const intendedEra = overrides.era ?? 2;
-  p1.techState.completed = TECH_TREE
+  owned(p1, 'techState').completed = TECH_TREE
     .filter(tech => tech.era <= intendedEra && tech.countsForEraAdvancement !== false)
     .map(tech => tech.id);
 
@@ -887,7 +885,7 @@ describe('computeThreatScore', () => {
 
   it('uses the target civilization personal era rather than World Age', () => {
     const state = makeTestState({ era: 4, turn: 20 });
-    fixtureValue(state.civilizations.p1).techState.completed = [];
+    owned(fixtureValue(state.civilizations.p1), 'techState').completed = [];
     fixtureValue(state.civilizations.p1).lastCombatTurnByLandmass = { 'continent-0': 10 };
 
     expect(computeThreatScore(state, 'p1', 'continent-0')).toBeLessThan(4);

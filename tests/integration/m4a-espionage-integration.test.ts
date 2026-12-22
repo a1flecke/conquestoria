@@ -32,6 +32,7 @@ import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
 import { hexKey } from '@/systems/hex-utils';
 import { hexNeighbors } from '@/systems/deterministic-hex-plane';
+import { owned } from '../helpers/owned-state';
 
 /** #1724: the fixture's cities need real, enterable tiles; production is no longer
  * allowed to create a unit on an absent or water city centre. */
@@ -218,7 +219,7 @@ describe('espionage integration', () => {
     it('turns captured spies into detected double agents for captors with counter-intelligence', () => {
       const state = makeTestGameState();
       state.espionage = initializeEspionage(state);
-      fixtureValue(state.civilizations['ai-egypt']).techState.completed.push('counter-intelligence');
+      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed.push('counter-intelligence');
       const spy = makeTestSpy('spy-1', 'player', {
         status: 'captured', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
       });

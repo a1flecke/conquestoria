@@ -9,6 +9,7 @@ import { foundCity } from '@/systems/city-system';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { simTimeout } from '../helpers/sim-timeout';
 import { assertBeastLairIntegrity } from '../helpers/save-state-invariants';
+import { owned } from '../helpers/owned-state';
 
 function completedTechsForEra(era: number): string[] {
   return Array.from({ length: Math.max(0, era - 1) }, (_, index) => index + 2)
@@ -39,7 +40,7 @@ describe('turn-manager beast wiring', () => {
     const city = foundCity('player', localLair.position, state.map, state.idCounters);
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities = [city.id];
-    fixtureValue(state.civilizations.player).techState.completed = completedTechsForEra(minEra);
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = completedTechsForEra(minEra);
     let s = { ...state, era: minEra };
     for (let i = 0; i < 60 && awakened === 0; i++) s = processTurn(s, bus);
     expect(awakened).toBeGreaterThan(0);

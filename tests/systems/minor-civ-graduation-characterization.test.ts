@@ -23,6 +23,7 @@ import {
   fixtureProsperousMercantile,
   type MinorCivFixture,
 } from './helpers/minor-civ-scenario-fixtures';
+import { owned } from '../helpers/owned-state';
 
 /**
  * #497 PR 1 -- how the graduation read side behaves over real campaigns.
@@ -58,7 +59,7 @@ const FIXTURES: Array<{ name: string; build: (seed: string) => MinorCivFixture }
 function matureWorld(state: GameState): void {
   const player = state.civilizations.player;
   if (resolveCivilizationEra(fixtureValue(player).techState.completed) < MATURE_ERA) advancePlayerCivToEra(state, MATURE_ERA);
-  for (const civ of Object.values(state.civilizations)) civ.techState.completed = [...fixtureValue(player).techState.completed];
+  for (const civ of Object.values(state.civilizations)) owned(civ, 'techState').completed = [...fixtureValue(player).techState.completed];
 }
 
 interface CadenceObservation {

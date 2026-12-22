@@ -8,6 +8,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { getWrappedHexNeighbors } from '@/systems/deterministic-hex-plane';
 import { buildBaselineSave, buildHotSeatBaselineSave } from './baseline';
 import { isPositionCoastal } from '@/systems/city-system';
+import { owned } from '../../../helpers/owned-state';
 
 function coastalPlayerBaseline(seed: string): GameState {
   for (let attempt = 0; attempt < 32; attempt++) {
@@ -364,7 +365,7 @@ const MATERIAL_RESERVES_V35_CASE: SaveCompatCase = {
     const ironTech = 'bronze-working';
 
     const reveal = (civId: string): void => {
-      fixtureValue(state.civilizations[civId]).techState.completed = [
+      owned(fixtureValue(state.civilizations[civId]), 'techState').completed = [
         ...new Set([...fixtureValue(state.civilizations[civId]).techState.completed, ironTech]),
       ];
     };
@@ -388,7 +389,7 @@ const MATERIAL_RESERVES_V35_CASE: SaveCompatCase = {
 
     // ai-1: old-style purchased access only, no native iron anywhere it owns.
     reveal('ai-1');
-    fixtureValue(state.civilizations['ai-1']).techState.completed = [
+    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = [
       ...new Set([...fixtureValue(state.civilizations['ai-1']).techState.completed, 'animal-husbandry', 'horseback-riding']),
     ];
     stripResource('ai-1', 'iron');

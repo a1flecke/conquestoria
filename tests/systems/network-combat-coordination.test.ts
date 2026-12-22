@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { getNetworkCombatCoordination } from '@/systems/network-combat-coordination';
-import { ownedAutonomy } from '../helpers/owned-state';
+import { owned, ownedAutonomy } from '../helpers/owned-state';
 
 describe('network combat coordination', () => {
   it('applies the strongest active attack formation bonus without changing unit base strength', () => {
@@ -22,7 +22,7 @@ describe('network combat coordination', () => {
   it('Hypersonic Coordination adds a bounded bonus only to ranged units in an active attack formation', () => {
     const state = createNewGame('rome', 'network-hypersonic', 'small');
     const [sourceId, targetId] = fixtureValue(state.civilizations.player).units;
-    fixtureValue(state.civilizations.player).techState.completed = ['hypersonic-coordination'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['hypersonic-coordination'];
     state.units[fixtureValue(sourceId)] = { ...fixtureValue(state.units[fixtureValue(sourceId)]), type: 'drone_controller', position: { q: 0, r: 0 } };
     state.units[fixtureValue(targetId)] = { ...fixtureValue(state.units[fixtureValue(targetId)]), type: 'combat_drone', position: { q: 1, r: 0 } };
     ownedAutonomy(state, 'player').plans.swarm = {

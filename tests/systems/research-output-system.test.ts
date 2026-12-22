@@ -6,7 +6,7 @@ import { processTurn } from '@/core/turn-manager';
 import { foundCity } from '@/systems/city-system';
 import { FULL_CONTRIBUTION_RESEARCH_POLICY } from '@/systems/research-coordination-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const ISSUE_917_CITY_SCIENCE = [9, 8, 8, 8, 7, 5, 5, 4, 1, 1, 1, 1];
 
@@ -64,7 +64,7 @@ describe('calculateCivResearchOutput', () => {
     const state = createNewGame('rome', 'issue-917-empire-bonus-order', 'small');
     const player = fixtureValue(state.civilizations.player);
     player.civType = 'narnia';
-    player.techState.completed = []; // #1305: structuralism's +2 empire science became building-conditioned, so the bonus is civ + wonder + ally only
+    owned(player, 'techState').completed = []; // #1305: structuralism's +2 empire science became building-conditioned, so the bonus is civ + wonder + ally only
     ownedDiplomacy(player).treaties.push({ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 });
     player.researchPenaltyTurns = 1;
     player.researchPenaltyMultiplier = 0.25;
@@ -102,8 +102,8 @@ describe('calculateCivResearchOutput', () => {
     city.idleProduction = 'science';
     state.cities[city.id] = city;
     fixtureValue(player).cities = [city.id];
-    fixtureValue(player).techState.completed = ['rationalism'];
-    fixtureValue(player).techState.currentResearch = 'cyber-warfare';
+    owned(fixtureValue(player), 'techState').completed = ['rationalism'];
+    owned(fixtureValue(player), 'techState').currentResearch = 'cyber-warfare';
     state.completedLegendaryWonders = {
       'starvault-observatory': { ownerId: 'player', cityId: city.id, turnCompleted: state.turn },
     };

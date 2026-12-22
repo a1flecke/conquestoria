@@ -7,6 +7,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { hexesInRange } from '@/systems/deterministic-hex-plane';
 import type { ActiveCrisis, City, GameState, HexCoord, HexTile, OpponentChallenge } from '@/core/types';
 import { TECH_TREE } from '@/systems/tech-definitions';
+import { owned } from '../helpers/owned-state';
 
 const CITY_POS: HexCoord = { q: 0, r: 0 };
 const ENEMY_TILE_POS: HexCoord = { q: 1, r: 0 };
@@ -103,7 +104,7 @@ function makeCatastropheFixture({
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
     activeCrises: { [crisisId]: crisis },
   } as GameState;
-  fixtureValue(state.civilizations.p1).techState.completed = TECH_TREE
+  owned(fixtureValue(state.civilizations.p1), 'techState').completed = TECH_TREE
     .filter(tech => tech.era <= era && tech.countsForEraAdvancement !== false)
     .map(tech => tech.id);
 

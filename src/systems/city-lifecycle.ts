@@ -18,7 +18,7 @@ export interface FoundCityOptions {
   namingPool?: string[];
   usedNames?: Set<string>;
   civName?: string;
-  completedTechs?: string[];
+  completedTechs?: readonly string[];
   foundingProductionBonus?: number;
 }
 

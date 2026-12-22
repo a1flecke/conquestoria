@@ -14,7 +14,7 @@ import {
   getMinorCivUnitCap,
   MINOR_CIV_ECONOMY_TUNING,
 } from '@/systems/minor-civ-economy-system';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 /**
  * Deterministic scenario fixtures for the #949 (H4, #490 audit) long-run coverage gap: this repo
@@ -38,7 +38,7 @@ import { ownedDiplomacy } from '../../helpers/owned-state';
 // era from 2 through N, because resolveNeutralPressureEra reads the nearby major civ's own
 // resolved era rather than a raw tech count.
 export function advancePlayerCivToEra(state: GameState, era: number): void {
-  fixtureValue(state.civilizations.player).techState.completed = Array.from({ length: Math.max(0, era - 1) }, (_, index) => index + 2)
+  owned(fixtureValue(state.civilizations.player), 'techState').completed = Array.from({ length: Math.max(0, era - 1) }, (_, index) => index + 2)
     .flatMap(candidate => getEraAdvancementTechs(candidate)
       .slice(0, Math.ceil(getEraAdvancementTechs(candidate).length * (candidate <= 3 ? 0.5 : candidate <= 8 ? 0.6 : 0.55)))
       .map(tech => tech.id));

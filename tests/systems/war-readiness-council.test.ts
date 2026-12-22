@@ -14,6 +14,7 @@ import { addCity, pickSites, twoCityWorld } from '../helpers/assessment-fixtures
 import { createCouncilPanel } from '@/ui/council-panel';
 import { expectHotSeatDifferential, expectViewerSafety } from '../helpers/viewer-safety';
 import { perturbHiddenStateForViewer } from '../helpers/hidden-state';
+import { owned } from '../helpers/owned-state';
 
 /** A healthy two-city viewer with enemy cities so a war goal is declarable, and a known 6-unit army. */
 function world(): GameState {
@@ -23,7 +24,7 @@ function world(): GameState {
   addCity(state, AI_B, fixtureValue(sites[3]), 'city-ai-b', 'grassland');
   const first = fixtureValue(state.cities['city-a-first']).position;
   state.cities['city-b-second'] = { ...fixtureValue(state.cities['city-b-second']), position: { q: first.q + 1, r: first.r } };
-  fixtureValue(state.civilizations[HUMAN_B]).techState.currentResearch = 'pottery';
+  owned(fixtureValue(state.civilizations[HUMAN_B]), 'techState').currentResearch = 'pottery';
   fixtureValue(state.civilizations[HUMAN_A]).governancePolicies = { 'conscription-levy': true, 'free-trade-charter': true, 'local-autonomy-writ': true };
   state.units = Object.fromEntries(Object.entries(state.units).filter(([, unit]) => unit.owner !== HUMAN_A));
   state.civilizations[HUMAN_A] = { ...fixtureValue(state.civilizations[HUMAN_A]), units: [] };

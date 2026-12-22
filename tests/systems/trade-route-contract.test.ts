@@ -9,6 +9,7 @@ import {
   establishTradeRoute,
 } from '@/systems/trade-route-contract';
 import { getRouteModeId } from '@/systems/trade-route-modes';
+import { owned } from '../helpers/owned-state';
 
 /**
  * A flat corridor map: origin `alpha-city` at (0,0), domestic `alpha-port` at (2,0), a known
@@ -320,7 +321,7 @@ describe('#1504 MR07 — route purpose (mode) selection', () => {
     })).toMatchObject({ ok: false, reason: 'requires-technology' });
 
     const withTech = makeState();
-    fixtureValue(withTech.civilizations.alpha).techState.completed.push('scientific-method');
+    owned(fixtureValue(withTech.civilizations.alpha), 'techState').completed.push('scientific-method');
     const result = establishTradeRoute(withTech, {
       caravanUnitId: 'trader-1', toCityId: 'beta-city', actingCivId: 'alpha', originCityId: 'alpha-city',
       mode: 'research-exchange',

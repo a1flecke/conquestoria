@@ -4,6 +4,7 @@ import { buildCouncilAgenda, getCouncilInterrupt } from '@/systems/council-syste
 import { formatCityReference } from '@/systems/player-facing-labels';
 import { foundCity } from '@/systems/city-system';
 import { makeCouncilFixture } from '../ui/helpers/council-fixture';
+import { owned } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -43,7 +44,7 @@ describe('council system', () => {
       }
     }
     const city = cityId ? state.cities[cityId] : undefined;
-    fixtureValue(state.civilizations.player).techState.completed = ['gathering', 'philosophy', 'sacred-sites'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['gathering', 'philosophy', 'sacred-sites'];
     if (city) {
       for (const coord of city.ownedTiles) {
         const key = `${coord.q},${coord.r}`;
@@ -73,7 +74,7 @@ describe('council system', () => {
       }
     }
     const city = cityId ? state.cities[cityId] : undefined;
-    fixtureValue(state.civilizations.player).techState.completed = ['gathering', 'philosophy', 'sacred-sites'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['gathering', 'philosophy', 'sacred-sites'];
     if (city) {
       for (const coord of city.ownedTiles) {
         const key = `${coord.q},${coord.r}`;
@@ -106,7 +107,7 @@ describe('council system', () => {
     if (!baseCity) {
       throw new Error('expected a player city for council wonder dedupe');
     }
-    fixtureValue(state.civilizations.player).techState.completed = ['gathering', 'philosophy', 'sacred-sites', 'city-planning', 'printing'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['gathering', 'philosophy', 'sacred-sites', 'city-planning', 'printing'];
     state.cities['city-b'] = {
       ...baseCity,
       id: 'city-b',
@@ -141,7 +142,7 @@ describe('council system', () => {
 
   it('#992 surfaces a world-race card once the race is unlocked, and updates it as the player progresses', () => {
     const { state } = makeCouncilFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['space-exploration'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['space-exploration'];
 
     const notUnlocked = buildCouncilAgenda(state, 'player').toWin
       .find(card => card.id === 'worldrace-first-satellite');
@@ -174,7 +175,7 @@ describe('council system', () => {
 
   it('#992 omits the world-race card once the race has already resolved', () => {
     const { state } = makeCouncilFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['space-exploration'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['space-exploration'];
     state.worldRaces = { 'first-satellite': { kind: 'first-satellite', winnerCivId: 'ai-1', completedTurn: 5 } };
 
     const card = buildCouncilAgenda(state, 'player').toWin.find(card => card.id === 'worldrace-first-satellite');
@@ -183,7 +184,7 @@ describe('council system', () => {
 
   it('#986 also surfaces the Interstellar Colony (Science Victory) card via the same generic race machinery', () => {
     const { state } = makeCouncilFixture();
-    fixtureValue(state.civilizations.player).techState.completed = ['mars-mission-architecture'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['mars-mission-architecture'];
 
     const card = buildCouncilAgenda(state, 'player').toWin
       .find(card => card.id === 'worldrace-interstellar-colony');

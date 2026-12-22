@@ -7,6 +7,7 @@ import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { getEraAdvancementTechs, resolveCivilizationEra } from '@/systems/tech-definitions';
 import { initializeScenario } from '../simulation/ai-playability-fixture';
 import { simTimeout } from '../helpers/sim-timeout';
+import { owned } from '../helpers/owned-state';
 
 const SEEDS = ['fairness-seed-1', 'fairness-seed-2', 'fairness-seed-3'];
 const TURNS = 150;
@@ -17,7 +18,7 @@ function seedCrisisEligiblePersonalEra(state: ReturnType<typeof initializeScenar
     return techs.slice(0, Math.ceil(techs.length * 0.5)).map(tech => tech.id);
   });
   for (const civ of Object.values(state.civilizations)) {
-    civ.techState.completed = [...completed];
+    owned(civ, 'techState').completed = [...completed];
     expect(resolveCivilizationEra(civ.techState.completed)).toBe(3);
   }
 }

@@ -16,6 +16,7 @@ import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { EventBus } from '@/core/event-bus';
 import { getFreeQuantity } from '@/systems/resource-reserve-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { owned } from '../helpers/owned-state';
 
 /**
  * #1507 MR10 — finite soft-material terms.
@@ -41,8 +42,8 @@ function cityWorld(options: { coalStock?: number; queue: string[] }): { state: G
   civ.cities = [city.id];
   civ.units = civ.units.filter(id => id !== settler.id);
   delete state.units[settler.id];
-  civ.techState.completed = ['steam-power', 'steel-production'];
-  civ.techState.currentResearch = 'natural-philosophy';
+  owned(civ, 'techState').completed = ['steam-power', 'steel-production'];
+  owned(civ, 'techState').currentResearch = 'natural-philosophy';
   state.currentPlayer = civ.id;
   grantTestResourceAccess(state, civ.id, ['coal']);
   state.materialReservesByCiv = {
@@ -71,7 +72,7 @@ function aiFactoryWorld(coalStock: number): { state: GameState; cityId: string }
   civ.cities = [city.id];
   civ.units = civ.units.filter(id => id !== settler.id);
   delete state.units[settler.id];
-  civ.techState.completed = ['steam-power', 'steel-production'];
+  owned(civ, 'techState').completed = ['steam-power', 'steel-production'];
   civ.isHuman = false;
   civ.gold = 1000;
   grantTestResourceAccess(state, civ.id, ['coal']);

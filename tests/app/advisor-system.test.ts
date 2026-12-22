@@ -12,9 +12,7 @@ import type { GameState, Unit } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
-import { ownedDiplomacy } from '../helpers/owned-state';
-import { ownedPirates } from '../helpers/owned-state';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 function makeState(overrides?: Partial<GameState>): GameState {
   const state = createNewGame(undefined, 'advisor-test');
@@ -263,7 +261,7 @@ describe('AdvisorSystem', () => {
       fixtureValue(state.cities[fixtureValue(cityId)]).unrestLevel = 1;
       ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = []; // keep the unrest message ahead of the war one
       if (withMagistracy) {
-        fixtureValue(state.civilizations.player).techState.completed = [...fixtureValue(state.civilizations.player).techState.completed, 'magistracy'];
+        owned(fixtureValue(state.civilizations.player), 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed, 'magistracy'];
       }
       return state;
     }
@@ -322,8 +320,8 @@ describe('AdvisorSystem', () => {
     const state = stateWithCity(); // research needs a city (#1692)
     owned(state, 'tutorial').active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: true, spymaster: false, artisan: false };
-    fixtureValue(state.civilizations.player).techState.completed = ['agriculture'];
-    fixtureValue(state.civilizations.player).techState.currentResearch = null;
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['agriculture'];
+    owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = null;
     state.turn = 5;
 
     const messages: any[] = [];
@@ -708,7 +706,7 @@ describe('SESSION_SHOWN_TIPS deduplication', () => {
     state.turn = 5;
     state.settings.advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     const civId = state.currentPlayer;
-    fixtureValue(state.civilizations[civId]).techState.completed = ['bronze-working'];
+    owned(fixtureValue(state.civilizations[civId]), 'techState').completed = ['bronze-working'];
     // Add a completed mine on an iron tile inside the city's owned territory
     const cityId = fixtureValue(state.civilizations[civId]).cities[0];
     const tileCoord = { q: 99, r: 0 };
@@ -742,7 +740,7 @@ describe('fireResourceDiscoveredTip', () => {
     owned(state, 'tutorial').active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     // Give the player the tech needed for iron ('bronze-working')
-    fixtureValue(state.civilizations.player).techState.completed = ['bronze-working'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['bronze-working'];
     const bus = new EventBus();
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
@@ -760,7 +758,7 @@ describe('fireResourceDiscoveredTip', () => {
     const state = makeState();
     owned(state, 'tutorial').active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
-    fixtureValue(state.civilizations.player).techState.completed = [];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
     const bus = new EventBus();
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
@@ -775,7 +773,7 @@ describe('fireResourceDiscoveredTip', () => {
     const state = makeState();
     owned(state, 'tutorial').active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
-    fixtureValue(state.civilizations.player).techState.completed = ['bronze-working'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['bronze-working'];
     const bus = new EventBus();
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
@@ -792,7 +790,7 @@ describe('fireResourceDiscoveredTip', () => {
     const state = makeState();
     owned(state, 'tutorial').active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
-    fixtureValue(state.civilizations.player).techState.completed = ['bronze-working'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['bronze-working'];
     const bus = new EventBus();
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
@@ -807,7 +805,7 @@ describe('fireResourceDiscoveredTip', () => {
     const state = makeState();
     owned(state, 'tutorial').active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
-    fixtureValue(state.civilizations.player).techState.completed = ['bronze-working'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['bronze-working'];
     const bus = new EventBus();
 
     fireResourceDiscoveredTip('iron', state, bus); // disabled — should NOT add to SESSION_SHOWN_TIPS

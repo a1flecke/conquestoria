@@ -7,6 +7,7 @@ import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import type { ActiveCrisis } from '@/core/types';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { simTimeout } from '../helpers/sim-timeout';
+import { owned } from '../helpers/owned-state';
 
 function clickElement(element: Element | null | undefined): void {
   expect(element).toBeTruthy();
@@ -21,7 +22,7 @@ function withPlagueCrisis(overrides: Partial<ActiveCrisis> = {}) {
     ...overrides,
   };
   const withCrisis = { ...state, activeCrises: { [crisis.id]: crisis } };
-  fixtureValue(withCrisis.civilizations[city.owner]).techState.completed = TECH_TREE
+  owned(fixtureValue(withCrisis.civilizations[city.owner]), 'techState').completed = TECH_TREE
     .filter(tech => tech.era <= withCrisis.era && tech.countsForEraAdvancement !== false)
     .map(tech => tech.id);
   return { container, city, state: withCrisis, crisis };
@@ -314,7 +315,7 @@ function withFamineCrisis(overrides: Partial<ActiveCrisis> = {}) {
     ...overrides,
   };
   const withCrisis = { ...state, activeCrises: { [crisis.id]: crisis } };
-  fixtureValue(withCrisis.civilizations[city.owner]).techState.completed = TECH_TREE
+  owned(fixtureValue(withCrisis.civilizations[city.owner]), 'techState').completed = TECH_TREE
     .filter(tech => tech.era <= withCrisis.era && tech.countsForEraAdvancement !== false)
     .map(tech => tech.id);
   return { container, city, state: withCrisis, crisis };
@@ -398,7 +399,7 @@ describe('#590 MR3 — famine crisis chip', () => {
     const { container, city, state } = withFamineCrisis();
     fixtureValue(state.civilizations[city.owner]).gold = 1000;
     state.opponentChallenge = 'veteran';
-    fixtureValue(state.civilizations[city.owner]).techState.completed.push('epidemic-control');
+    owned(fixtureValue(state.civilizations[city.owner]), 'techState').completed.push('epidemic-control');
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {},
@@ -469,7 +470,7 @@ describe('city-panel crisis chip — Nationwide Remedy (#919 MR1)', () => {
 
   it('hides the button without the Medicine tech', () => {
     const { container, city, state } = withWideOutbreak();
-    fixtureValue(state.civilizations[city.owner]).techState.completed =
+    owned(fixtureValue(state.civilizations[city.owner]), 'techState').completed =
       fixtureValue(state.civilizations[city.owner]).techState.completed.filter((t: string) => t !== 'medicine');
     const panel = createCityPanel(container, city, state, { ...noopCbs, onEmpireContainment: vi.fn(() => state) });
     expect(panel.querySelector('[data-empire-contain-crisis]')).toBeNull();

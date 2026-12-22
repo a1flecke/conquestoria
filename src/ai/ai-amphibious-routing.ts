@@ -297,7 +297,7 @@ export function transportCrossingTurns(
   map: GameMap,
   ship: Pick<Unit, 'type' | 'owner' | 'position'>,
   crossing: RegionCrossing,
-  completedTechs: string[],
+  completedTechs: readonly string[],
   deniedOwnerIds: ReadonlySet<string>,
   passengerAboard = false,
 ): number {

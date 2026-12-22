@@ -6,7 +6,7 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 /**
  * Two major civs ('attacker', 'defender') at war, each with a home city, plus
@@ -36,7 +36,7 @@ export function makeWarGoalFixture(bus: EventBus, options?: { attackerHuman?: bo
     state.cities[city.id] = city;
     civ.cities = [city.id];
     civ.knownCivilizations = ['attacker', 'defender', 'bystander'].filter(other => other !== id);
-    civ.techState.completed = TECH_TREE.filter(tech => tech.era <= 2).map(tech => tech.id);
+    owned(civ, 'techState').completed = TECH_TREE.filter(tech => tech.era <= 2).map(tech => tech.id);
     civ.units = [];
     const unit = createUnit('warrior', id, { q: fixtureValue(settler).position.q, r: fixtureValue(settler).position.r + 3 }, state.idCounters);
     state.units[unit.id] = unit;

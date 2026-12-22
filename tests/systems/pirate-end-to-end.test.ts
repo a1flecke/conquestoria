@@ -19,8 +19,7 @@ import { choosePirateIntent } from '@/systems/pirate-behavior';
 import { deliverPirateActivationWarnings } from '@/systems/pirate-notifications';
 import { getPirateWatersPresentation, refreshPirateIntel } from '@/systems/pirate-presentation';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
-import { ownedDiplomacy } from '../helpers/owned-state';
-import { ownedPirates } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 const PROJECT_ROOT = resolve(__dirname, '../..');
 
@@ -133,7 +132,7 @@ describe('deterministic pirate campaign lifecycle', () => {
     const state = scenarioState();
     expect(processPirateEcology(state, new EventBus(), 'before-galleys')).toBe(state);
 
-    fixtureValue(state.civilizations.player).techState.completed.push('galleys');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('galleys');
     const activated = processPirateEcology(state, new EventBus(), 'activate');
     expect(activated.pirates!.activatedTurn).toBe(1);
     const warned = deliverPirateActivationWarnings(activated);
@@ -225,7 +224,7 @@ describe('pirate performance budgets', () => {
   it('defers habitat scans, bounds five-faction targeting, and projects Pirate Waters without a tile scan', () => {
     const state = scenarioState();
     state.settings.mapSize = 'large';
-    fixtureValue(state.civilizations.player).techState.completed = ['galleys'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys'];
     state.pirates = {
       ...createEmptyPirateState(), activatedTurn: 1, nextSpawnCheckTurn: 100,
     };

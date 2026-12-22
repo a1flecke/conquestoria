@@ -147,7 +147,7 @@ interface LegendaryWonderQuestStepBase {
 }
 
 export type LegendaryWonderStandardQuestStep =
-  | (LegendaryWonderQuestStepBase & { type: 'required-techs'; techIds: string[] })
+  | (LegendaryWonderQuestStepBase & { type: 'required-techs'; techIds: readonly string[] })
   | (LegendaryWonderQuestStepBase & {
     type: 'specific-buildings'; buildingIds: string[]; cityScope: 'host-city' | 'distinct-cities'; targetCount?: number;
   })
@@ -1173,11 +1173,11 @@ export interface Tech {
 }
 
 export interface TechState {
-  completed: string[];       // tech IDs
-  currentResearch: string | null;
-  researchQueue: string[];
-  researchProgress: number;
-  trackPriorities: Record<TechTrack, 'high' | 'medium' | 'low' | 'ignore'>;
+  readonly completed: readonly string[];       // tech IDs
+  readonly currentResearch: string | null;
+  readonly researchQueue: readonly string[];
+  readonly researchProgress: number;
+  readonly trackPriorities: Readonly<Record<TechTrack, 'high' | 'medium' | 'low' | 'ignore'>>;
 }
 
 // --- Civilization Definitions ---

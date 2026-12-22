@@ -13,7 +13,7 @@ const SURGE_RULES: Readonly<Record<AutonomyPostureId, { allowance: number; recov
   accelerated: { allowance: 3, recoveryRounds: 3 },
 };
 
-export function getAutonomySurgeRules(posture: AutonomyPostureId, completedTechs: string[] = []) {
+export function getAutonomySurgeRules(posture: AutonomyPostureId, completedTechs: readonly string[] = []) {
   const rules = SURGE_RULES[posture];
   return {
     ...rules,

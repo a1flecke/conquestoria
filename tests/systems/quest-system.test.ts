@@ -16,6 +16,7 @@ import type { HexTile, Quest } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { withPerfProbe } from '../perf/perf-probe';
+import { owned } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -71,7 +72,7 @@ function taggedTradeRouteState(
   const playerCity = { ...fixtureValue(minorCity), id: 'player-port', owner: 'player', position: source };
   state.cities[playerCity.id] = playerCity;
   fixtureValue(state.civilizations.player).cities = [playerCity.id];
-  fixtureValue(state.civilizations.player).techState.completed = ['trade-routes'];
+  owned(fixtureValue(state.civilizations.player), 'techState').completed = ['trade-routes'];
   fixtureValue(state.civilizations.player).visibility.tiles[hexKey(destination)] = 'visible';
   return { state, minorCivId };
 }
@@ -102,7 +103,7 @@ describe('quest system', () => {
     it('scales gift_gold amount by era', () => {
       const { state, minorCivId } = questState('normal-gift-era-quest');
       state.era = 3;
-      fixtureValue(state.civilizations.player).techState.completed = completedTechsForEra(3);
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = completedTechsForEra(3);
       const quest = generateQuest('mercantile', fixtureValue(minorCivId), 'player', 5, state, () => 0.1, mkC());
       expect(quest).toBeDefined();
       expect((quest!.target as any).amount).toBe(75);
@@ -135,7 +136,7 @@ describe('quest system', () => {
 
     it('does not emit trade_route quests before the route is feasible', () => {
       const { state, minorCivId } = questState('normal-route-gate-quest');
-      fixtureValue(state.civilizations.player).techState.completed = [];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
       const quest = generateQuest('mercantile', fixtureValue(minorCivId), 'player', 5, state, () => 0.8, mkC());
       expect(quest?.type).not.toBe('trade_route');
     });
@@ -158,7 +159,7 @@ describe('quest system', () => {
       };
       state.cities[playerCity.id] = playerCity;
       fixtureValue(state.civilizations.player).cities = [playerCity.id];
-      fixtureValue(state.civilizations.player).techState.completed = ['trade-routes'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['trade-routes'];
       fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(minorCity).position)] = 'visible';
 
       const { result, counts } = withPerfProbe(() =>
@@ -188,7 +189,7 @@ describe('quest system', () => {
       };
       state.cities[playerCity.id] = playerCity;
       fixtureValue(state.civilizations.player).cities = [playerCity.id];
-      fixtureValue(state.civilizations.player).techState.completed = ['trade-routes'];
+      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['trade-routes'];
       fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(minorCity).position)] = 'visible';
       fixtureValue(state.civilizations.player).gold = 0;
       state.barbarianCamps = {};
@@ -280,7 +281,7 @@ describe('quest system', () => {
         const cityId = `${civId}-port`;
         state.cities[cityId] = { ...minorCity, id: cityId, owner: civId, position: source };
         state.civilizations[civId]!.cities = [cityId];
-        state.civilizations[civId]!.techState.completed = ['trade-routes'];
+        owned(state.civilizations[civId], 'techState').completed = ['trade-routes'];
         state.civilizations[civId]!.visibility.tiles[hexKey(destination)] = 'visible';
       }
 

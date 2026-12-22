@@ -16,6 +16,7 @@ import { reorderCityProduction } from '@/systems/planning-system';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/storage/save-manager';
+import { owned } from '../helpers/owned-state';
 
 /**
  * Production-decision arc, PR 3: the panel is only allowed to say what the real turn then does. These tests render the
@@ -183,7 +184,7 @@ describe('overflow and conversion: what the panel says matches the emitted produ
 
   it('stored progress above one turn: the note names the exact loss and the 3D Printing gold the turn pays', () => {
     const { state, city } = game('pt-forfeit');
-    fixtureValue(state.civilizations.player).techState.completed.push('3d-printing');
+    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('3d-printing');
     city.productionQueue = ['warrior', 'workshop'];
     city.productionProgress = cost(state, 'warrior') + 40; // 40 stored beyond the item: forfeited whatever the yield
     const note = render(state).querySelector('[data-overflow-note]')!.textContent!;
@@ -195,7 +196,7 @@ describe('overflow and conversion: what the panel says matches the emitted produ
     expect(events[0]!).toMatchObject({ forfeitedStored: 40, forfeitedGold: 10, discarded: 0 });
     // The gold is really credited (it is folded into the turn's income, so compare against a run without the tech).
     const control = structuredClone(state);
-    fixtureValue(control.civilizations.player).techState.completed = fixtureValue(control.civilizations.player).techState.completed.filter(t => t !== '3d-printing');
+    owned(fixtureValue(control.civilizations.player), 'techState').completed = fixtureValue(control.civilizations.player).techState.completed.filter(t => t !== '3d-printing');
     const controlNext = runTurnCollecting(control).next;
     expect(fixtureValue(next.civilizations.player).gold - fixtureValue(controlNext.civilizations.player).gold).toBe(10);
     expect(goldBefore).toBe(fixtureValue(state.civilizations.player).gold);

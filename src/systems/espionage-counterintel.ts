@@ -98,7 +98,7 @@ export function applyBuildingCI(
   cityId: string,
   city: { buildings: string[] },
   civEsp: EspionageCivState,
-  completedTechs: string[],
+  completedTechs: readonly string[],
 ): EspionageCivState {
   let ciBonus = 0;
   if (city.buildings.includes('intelligence-agency')) {

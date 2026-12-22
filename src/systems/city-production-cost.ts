@@ -102,7 +102,7 @@ function getBuildingDiscountMultiplier(itemId: string, cityBuildings: string[]):
   return best;
 }
 
-function getTechCostDiscountMultiplier(itemId: string, isUnit: boolean, completedTechs: string[]): number {
+function getTechCostDiscountMultiplier(itemId: string, isUnit: boolean, completedTechs: readonly string[]): number {
   let multiplier = 1;
   for (const discount of TECH_COST_DISCOUNTS) {
     if (!completedTechs.includes(discount.techId)) continue;
@@ -187,7 +187,7 @@ export interface ProductionCostContext {
    * `CivilizationEra` brand makes that a compile error (#1016/#1017).
    */
   era: CivilizationEra;
-  completedTechs: string[];
+  completedTechs: readonly string[];
   activeNationalProjects: ActiveNationalProjectRef[];
   /** `undefined` means "do not filter by resources at all", not "owns none". */
   availableResources: ReadonlySet<ResourceType> | undefined;

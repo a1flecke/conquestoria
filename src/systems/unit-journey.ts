@@ -110,7 +110,7 @@ export function advanceJourney(
   unitId: string,
   destination: HexCoord,
   civId: string,
-  completedTechs: string[],
+  completedTechs: readonly string[],
   bus: EventBus,
 ): GameState {
   let newState = state;

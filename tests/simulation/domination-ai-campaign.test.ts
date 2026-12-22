@@ -26,6 +26,7 @@ import { assertBilateralWar } from '../helpers/save-state-invariants';
 import { withoutOwnedAssets } from '../systems/helpers/civilization-liveness-fixture';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { simTimeout } from '../helpers/sim-timeout';
+import { owned } from '../helpers/owned-state';
 
 const SEED = 'domination-ai-campaign-standard-v1';
 const SAVE_ROUND = 3;
@@ -106,10 +107,10 @@ function campaignStart(): GameState {
   state.turn = 6;
   state.era = 9;
   for (const civ of Object.values(state.civilizations)) {
-    civ.techState.completed = TECH_TREE.map(tech => tech.id);
-    civ.techState.currentResearch = null;
-    civ.techState.researchQueue = [];
-    civ.techState.researchProgress = 0;
+    owned(civ, 'techState').completed = TECH_TREE.map(tech => tech.id);
+    owned(civ, 'techState').currentResearch = null;
+    owned(civ, 'techState').researchQueue = [];
+    owned(civ, 'techState').researchProgress = 0;
     civ.gold = 1_000;
   }
   addCampaignTank(state, { q: center.q - 1, r: center.r });

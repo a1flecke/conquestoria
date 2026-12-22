@@ -1024,7 +1024,6 @@ function processAITurnInternal(
 
   // --- Handle expedition outpost establishment ---
   // --- Handle research (personality-driven) ---
-  civ.techState.researchQueue ??= [];
   const research = applyAIResearch(
     newState,
     civId,

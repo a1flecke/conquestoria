@@ -110,7 +110,7 @@ export function cityFollowsOwnFaith(state: GameState, city: City): boolean {
 
 export function getTrainableUnitsForCity(
   city: City,
-  completedTechs: string[],
+  completedTechs: readonly string[],
   map: GameMap,
   civType?: string,
   availableResources?: Set<ResourceType>,
@@ -128,13 +128,13 @@ export function getDetectionUnitTypeForCiv(civType?: string): UnitType {
   return TRAINABLE_UNITS.find(u => u.civTypeRequired === civType && u.replacesUnit === 'scout_hound')?.type ?? 'scout_hound';
 }
 
-export function isBuildingObsolete(building: Building | undefined, completedTechs: string[]): boolean {
+export function isBuildingObsolete(building: Building | undefined, completedTechs: readonly string[]): boolean {
   return !!building?.obsoletedByTech && completedTechs.includes(building.obsoletedByTech);
 }
 
 export function getAvailableBuildings(
   city: City,
-  completedTechs: string[],
+  completedTechs: readonly string[],
   map: GameMap,
   _availableResources?: Set<ResourceType>,
   /** The acting civilization's own era. Never World Age (`state.era`). */
@@ -174,7 +174,7 @@ export type QueuedBuildingDenial = 'obsoleted' | 'no-longer-available';
 export function getQueuedBuildingDenial(
   building: Building,
   city: Pick<City, 'buildings'>,
-  completedTechs: string[],
+  completedTechs: readonly string[],
 ): QueuedBuildingDenial | null {
   if (isBuildingObsolete(building, completedTechs)) return 'obsoleted';
   if (building.requiresBuildings?.some(required => !city.buildings.includes(required)) ?? false) return 'no-longer-available';

@@ -14,7 +14,7 @@ import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { hexKey, mapDistance } from '@/systems/hex-utils';
 import type { GameState } from '@/core/types';
 import type { MilitaryStrengthEstimate } from '@/systems/diplomatic-strength';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const NEUTRAL_POSTURE = NATIONAL_INTENT_POSTURE.develop;
 
@@ -618,7 +618,7 @@ describe('city-state conquest eligibility', () => {
       state.units[unit.id] = unit;
       fixtureValue(civ).units.push(unit.id);
     }
-    fixtureValue(civ).techState.completed = getEraAdvancementTechs(1).map(tech => tech.id).concat(getEraAdvancementTechs(2).map(tech => tech.id));
+    owned(fixtureValue(civ), 'techState').completed = getEraAdvancementTechs(1).map(tech => tech.id).concat(getEraAdvancementTechs(2).map(tech => tech.id));
     fixtureValue(civ).visibility.tiles[hexKey(fixtureValue(target).position)] = 'fog';
     ownedDiplomacy(fixtureValue(civ)).atWarWith = [];
     return { state, minorCivId };

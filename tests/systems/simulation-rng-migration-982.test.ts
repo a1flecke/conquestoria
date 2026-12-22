@@ -27,6 +27,7 @@ import { placeMinorCivs } from '@/systems/minor-civ-system';
 import { createSimulationRng, type SimulationDomainKey } from '@/systems/simulation-rng';
 import { completeUnitProduction } from '@/systems/unit-production-completion';
 import { processDetection } from '@/systems/detection-system';
+import { owned } from '../helpers/owned-state';
 
 function makeState(seed: string, turn = 1): GameState {
   const state = createNewGame(undefined, seed, 'small');
@@ -175,10 +176,10 @@ describe('#982 — determinism matrix for converted call sites', () => {
 
     it('resolveMissionResult (steal_tech) diverges across campaigns with identical tech lists', () => {
       const base = makeState('esp-steal-base', 10);
-      fixtureValue(base.civilizations['ai-1']).techState.completed = [
+      owned(fixtureValue(base.civilizations['ai-1']), 'techState').completed = [
         'writing', 'archery', 'currency', 'engineering', 'philosophy', 'astronomy',
       ];
-      fixtureValue(base.civilizations.player).techState.completed = [];
+      owned(fixtureValue(base.civilizations.player), 'techState').completed = [];
 
       const distinctTechs = new Set<string>();
       for (let i = 0; i < 20; i++) {

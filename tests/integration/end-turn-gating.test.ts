@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import { getIdleCityIds, needsResearchChoice } from '@/systems/planning-system';
+import { owned } from '../helpers/owned-state';
 
 describe('end-turn gating', () => {
   it('detects when the player has no active research but valid options exist', () => {
@@ -34,7 +35,7 @@ describe('end-turn gating', () => {
     expect(getIdleCityIds(state, playerId)).toHaveLength(2);
     expect(needsResearchChoice(state, playerId)).toBe(true);
 
-    fixtureValue(state.civilizations[playerId]).techState.currentResearch = 'fire';
+    owned(fixtureValue(state.civilizations[playerId]), 'techState').currentResearch = 'fire';
 
     expect(getIdleCityIds(state, playerId)).toHaveLength(2);
     expect(needsResearchChoice(state, playerId)).toBe(false);

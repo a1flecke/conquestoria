@@ -32,7 +32,7 @@ import { enqueuePeaceRequest } from '@/systems/diplomacy-requests';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { makeWarHistoryFixture } from './helpers/war-history-fixture';
 import type { GameState } from '@/core/types';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 // hasMetCivilization is reciprocal (viewer knows target OR target knows
 // viewer) -- the fixture starts with everyone knowing everyone, so both
@@ -91,7 +91,7 @@ describe('war history system (#991)', () => {
       let state = makeSovereigntyFixture();
       const bus = new EventBus();
       // An earned past peak and era unlock the existing consent contract.
-      fixtureValue(state.civilizations['player-2']).techState.completed = TECH_TREE.filter(t => t.era <= 2).map(t => t.id);
+      owned(fixtureValue(state.civilizations['player-2']), 'techState').completed = TECH_TREE.filter(t => t.era <= 2).map(t => t.id);
       ownedDiplomacy(fixtureValue(state.civilizations['player-2'])).vassalage.peakCities = 3;
       state.currentPlayer = 'player-3';
       state = commitVassalageAgreement(state, 'player-2', 'player-1', bus);

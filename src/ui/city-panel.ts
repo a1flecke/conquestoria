@@ -849,7 +849,7 @@ export function createCityPanelView(
 
   const IMPROVEMENT_LABELS: Record<string, string> = { mine: 'Mine', pasture: 'Pasture', quarry: 'Quarry', plantation: 'Plantation', camp: 'Camp', oil_well: 'Oil Well' };
 
-  function buildLockedItemReason(resourceId: ResourceType, techs: string[]): string {
+  function buildLockedItemReason(resourceId: ResourceType, techs: readonly string[]): string {
     const def = RESOURCE_DEFINITIONS.find(d => d.id === resourceId);
     if (!def) return String(resourceId);
     const impName = IMPROVEMENT_LABELS[def.requiredImprovement] ?? def.requiredImprovement;

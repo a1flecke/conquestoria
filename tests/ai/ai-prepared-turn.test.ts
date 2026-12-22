@@ -57,8 +57,7 @@ import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presenta
 import { createEspionageCivState, createSpyFromUnit, isSpyUnitType } from '@/systems/espionage-system';
 import { simTimeout } from '../helpers/sim-timeout';
 import { enqueueCityProduction } from '@/systems/planning-system';
-import { ownedOpponentAI } from '../helpers/owned-state';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
 
 /** #1704 (B7): a civ answers a pirate fleet only when it owns a warship to send. */
 function giveWarship(state: GameState, civId: string, position: HexCoord): string {
@@ -91,7 +90,7 @@ describe('remembered infrastructure in the AI path map', () => {
     const tile = state.map.tiles[hexKey(state.units[civ.units[0]!]!.position)]!;
     tile.hasRoad = observedRoad;
     tile.owner = civ.id;
-    civ.techState.completed = ['railway-expansion'];
+    owned(civ, 'techState').completed = ['railway-expansion'];
     state = refreshLastSeenPresentationsForCiv(state, civ.id);
     state.civilizations[civ.id]!.visibility.tiles[hexKey(tile.coord)] = 'fog';
     state.map.tiles[hexKey(tile.coord)]!.hasRoad = !observedRoad;
@@ -161,7 +160,7 @@ function setupVisibleDefendedCapture(
   }
   civ.knownCivilizations = ['player'];
   ownedDiplomacy(civ).atWarWith = ['player'];
-  if (options.archery) civ.techState.completed = ['archery'];
+  if (options.archery) owned(civ, 'techState').completed = ['archery'];
   civ.visibility.tiles = {
     [hexKey(anchor)]: 'visible',
     [hexKey(targetCity.position)]: 'visible',
@@ -178,7 +177,7 @@ describe('prepared major-civilization planning', () => {
       });
       const civ = fixtureValue(state.civilizations['ai-1']);
       civ.civType = 'egypt';
-      civ.techState.completed = ['espionage-scouting', 'espionage-informants'];
+      owned(civ, 'techState').completed = ['espionage-scouting', 'espionage-informants'];
       civ.gold = 0;
       addSpacedCities(state, civ.id, 2);
       // #1874: the home guard now reaches the scheduler. A garrison in every city (plus the starting
@@ -420,10 +419,10 @@ describe('prepared major-civilization planning', () => {
     const wantsExpedition = () => prepareMajorCivStrategicPlan(state, 'ai-1').forceDemands
       .some(demand => demand.role === 'resource-expedition' && demand.missing > 0);
 
-    civ.techState.completed = civ.techState.completed.filter(tech => tech !== 'bronze-working');
+    owned(civ, 'techState').completed = civ.techState.completed.filter(tech => tech !== 'bronze-working');
     expect(wantsExpedition()).toBe(false);
 
-    civ.techState.completed.push('bronze-working');
+    owned(civ, 'techState').completed.push('bronze-working');
     expect(wantsExpedition()).toBe(true);
   });
 
@@ -438,7 +437,7 @@ describe('prepared major-civilization planning', () => {
     resourceTile.owner = null;
     civ.visibility.tiles[hexKey(resourceTile.coord)] = 'visible';
     // #1866: an expedition is sent only to a resource it could claim, which takes the resource's tech.
-    civ.techState.completed.push('bronze-working');
+    owned(civ, 'techState').completed.push('bronze-working');
 
     const prepared = prepareMajorCivStrategicPlan(state, 'ai-1');
 
@@ -516,7 +515,7 @@ describe('prepared major-civilization planning', () => {
         state.units[tank.id] = tank;
         civ.units.push(tank.id);
       }
-      civ.techState.completed = TECH_TREE.filter(tech => tech.era <= (options.maxTechEra ?? 7)).map(tech => tech.id);
+      owned(civ, 'techState').completed = TECH_TREE.filter(tech => tech.era <= (options.maxTechEra ?? 7)).map(tech => tech.id);
       civ.knownCivilizations = ['player'];
       ownedDiplomacy(civ).relationships.player = options.relationship;
       civ.visibility.tiles = options.minDistance
@@ -1677,7 +1676,7 @@ describe('prepared major-civilization planning', () => {
     const state = createNewGame(undefined, 'prepared-pirate-dispatch-port', 'small');
     state.settings = { ...state.settings, aiPressure: 'pirates' };
     const civ = fixtureValue(state.civilizations['ai-1']);
-    civ.techState.completed = type === 'galley' ? ['galleys'] : ['galleys', 'triremes'];
+    owned(civ, 'techState').completed = type === 'galley' ? ['galleys'] : ['galleys', 'triremes'];
     civ.gold = 0;
     const [isolatedPortPosition, isolatedCoast, portPosition, connectedCoast, piratePosition] =
       [2, 3, 8, 9, 10].map(q => ({ q, r: 2 }));
@@ -1756,7 +1755,7 @@ describe('prepared major-civilization planning', () => {
     const state = createNewGame(undefined, 'prepared-pirate-dispatch-port', 'small');
     state.settings = { ...state.settings, aiPressure: 'pirates' };
     const civ = fixtureValue(state.civilizations['ai-1']);
-    civ.techState.completed = ['galleys'];
+    owned(civ, 'techState').completed = ['galleys'];
     civ.gold = 0;
     const [portPosition, connectedCoast, piratePosition, raiderPosition] =
       [{ q: 8, r: 2 }, { q: 9, r: 2 }, { q: 10, r: 2 }, { q: 8, r: 3 }];
@@ -1889,7 +1888,7 @@ describe('prepared major-civilization planning', () => {
     state.opponentChallenge = challenge;
     const civ = fixtureValue(state.civilizations['ai-1']);
     civ.civType = 'rome';
-    civ.techState.completed = ['espionage-scouting'];
+    owned(civ, 'techState').completed = ['espionage-scouting'];
     state.espionage = { ...state.espionage, [civ.id]: { ...createEspionageCivState(), maxSpies: 1 } };
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     const targetTile = Object.values(state.map.tiles)
@@ -2222,7 +2221,7 @@ describe('#1064 bounded force demands', () => {
       addSpacedCities(state, fixtureValue(civ).id, 0);       // exactly one AI city
       addSpacedCities(state, 'player', 0);     // a partner that holds territory
       if (!fixtureValue(civ).techState.completed.includes('trade-routes')) {
-        fixtureValue(civ).techState.completed = [...fixtureValue(civ).techState.completed, 'trade-routes'];
+        owned(fixtureValue(civ), 'techState').completed = [...fixtureValue(civ).techState.completed, 'trade-routes'];
       }
       for (const tile of Object.values(state.map.tiles)) {
         if (tile.resource === 'iron') tile.resource = null;
@@ -3817,7 +3816,7 @@ describe('sea reconnaissance for contact (#1934)', () => {
     const civ = state.civilizations['ai-1']!;
     civ.civType = 'greece';
     civ.knownCivilizations = [];
-    civ.techState.completed = ['triremes'];
+    owned(civ, 'techState').completed = ['triremes'];
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     for (const tile of Object.values(state.map.tiles)) {
       const distance = mapDistance(state.map, tile.coord, anchor);
@@ -4041,7 +4040,7 @@ describe('land reconnaissance demand (#1866)', () => {
 
   it('scout stays trainable in Era 9, so a late-era civ can still ask for one', () => {
     const { state, civ } = civWithFrontier();
-    civ.techState.completed = TECH_TREE.filter(tech => tech.era <= 9).map(tech => tech.id);
+    owned(civ, 'techState').completed = TECH_TREE.filter(tech => tech.era <= 9).map(tech => tech.id);
     expect(demand(state)).toMatchObject({ role: 'recon', missing: 1 });
   });
 });

@@ -38,7 +38,7 @@ import {
   evaluateAuthoredClaimants, evaluateAuthoredPassage, markAuthoredServiceChange, removeAuthoredFreightParticipant,
 } from '../helpers/engineering-passage-evaluation';
 import { recordAuthoredQualifications, replayAuthoredPassageRound } from '../helpers/engineering-passage-round';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #1509 MR12 — one load at the supplier, one delivery at home.
@@ -633,7 +633,7 @@ describe('#1125 engineering passage feasibility', () => {
     const buyer = scenario.civilizations[BUYER]!;
     const freightFunds = buyer.gold;
     buyer.gold += liquidGold + expeditionBudget;
-    buyer.techState.completed.push('harbor-tech', 'banking', 'foraging');
+    owned(buyer, 'techState').completed.push('harbor-tech', 'banking', 'foraging');
     scenario.cities[BUYER_CITY]!.buildings = ['factory'];
     scenario.cities[northernHomeId]!.buildings = ['bank'];
     const site = scenario.map.tiles[hexKey(authoredPassage.site)]!;

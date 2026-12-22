@@ -21,8 +21,7 @@ import { EventBus } from '@/core/event-bus';
 import { BEAST_OWNER } from '@/systems/beast-system';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { assertAirBaseIntegrity, assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
-import { ownedDiplomacy } from '../helpers/owned-state';
-import { ownedPirates } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -1381,7 +1380,7 @@ describe('applyCombatOutcomeToState', () => {
     // ai-1 had both naval bonuses when it built the frigate; the captor has only trade-winds.
     state.units.defender = { ...createUnit('frigate', 'ai-1', { q: 1, r: 0 }, mkC()), id: 'defender', health: 20, movementBonus: 2 };
     fixtureValue(state.civilizations['ai-1']).units = ['defender'];
-    fixtureValue(state.civilizations.player).techState.completed = [...fixtureValue(state.civilizations.player).techState.completed, 'trade-winds'];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed, 'trade-winds'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,

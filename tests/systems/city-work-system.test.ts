@@ -16,6 +16,7 @@ import {
 import { hexKey } from '@/systems/hex-utils';
 import { hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { WONDER_DEFINITIONS } from '@/systems/wonder-definitions';
+import { owned } from '../helpers/owned-state';
 
 function addCity(state: GameState, owner: string, position: HexCoord) {
   const city = foundCity(owner, position, state.map, state.idCounters);
@@ -614,7 +615,7 @@ describe('river production bonus', () => {
       hasRiver: true,
       wonder: null,
     };
-    fixtureValue(state.civilizations['player']).techState.completed = completedTechs;
+    owned(fixtureValue(state.civilizations['player']), 'techState').completed = completedTechs;
     return { state, coord };
   }
 

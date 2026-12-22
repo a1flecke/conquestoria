@@ -17,6 +17,7 @@ import {
   resolvePopulationTier,
   selectPrimaryCityWonder,
 } from '@/renderer/city-map-presentation';
+import { owned } from '../helpers/owned-state';
 
 function makeCity(state: GameState): City {
   const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler')!;
@@ -161,7 +162,7 @@ describe('city map presentation', () => {
     const city = makeCity(state);
     city.population = 12;
     const eraTwo = getEraAdvancementTechs(2);
-    fixtureValue(state.civilizations.player).techState.completed = eraTwo
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = eraTwo
       .slice(0, Math.ceil(eraTwo.length * 0.6))
       .map(tech => tech.id);
 

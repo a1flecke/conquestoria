@@ -7,6 +7,7 @@ import { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
 import { createTooltipLayer } from '@/ui/tooltip-layer';
 import type { UiInteractionState } from '@/app/ui-interaction-state';
 import { makeDesktopControlFixture } from './helpers/desktop-controls-fixture';
+import { owned } from '../helpers/owned-state';
 
 // #787 phase 11: `createUiInteractionState` (the factory) was retired once
 // `PanelHost` -- its only remaining production constructor -- inlined the
@@ -60,7 +61,7 @@ describe('desktop controls', () => {
   it('shows compact, plain-language upgrade readiness without duplicate technology blockers', () => {
     const { state, container, unitId } = makeDesktopControlFixture();
     fixtureValue(state.units[unitId]).type = 'archer';
-    fixtureValue(state.civilizations.player).techState.completed = [];
+    owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
 
     renderSelectedUnitInfo(container, state, unitId, { onUpgradeUnit: () => {} });
 

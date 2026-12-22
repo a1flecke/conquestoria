@@ -16,6 +16,7 @@ import { isNavalTransportUnit } from '@/systems/transport-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey, mapNeighbors } from '@/systems/hex-utils';
 import { assertAirBaseIntegrity, assertCargoReciprocity, assertUnitRosters } from '../helpers/save-state-invariants';
+import { owned } from '../helpers/owned-state';
 
 /**
  * #1202 — generic lifecycle coverage for every trainable unit.
@@ -349,7 +350,7 @@ describe('completeUnitProduction — gene therapy charges only the units it appl
 
   function fixtureWithGeneTherapy(type: UnitType, seed: string): Fixture {
     const fixture = fixtureFor(type, seed);
-    fixtureValue(fixture.state.civilizations[fixture.civId]).techState.completed.push('gene-therapy');
+    owned(fixtureValue(fixture.state.civilizations[fixture.civId]), 'techState').completed.push('gene-therapy');
     fixtureValue(fixture.state.cities[fixture.cityId]).buildings.push('gene_therapy_clinic');
     return fixture;
   }
@@ -372,7 +373,7 @@ describe('completeUnitProduction — gene therapy charges only the units it appl
   it('a combat unit produced post-tech WITHOUT the clinic starts uncharged but eligible — the idle-city recharge loop re-arms it', () => {
     const type = combatTrainable[0]!;
     const { state, civId, cityId } = fixtureFor(type, 'gene-therapy-no-clinic');
-    fixtureValue(state.civilizations[civId]).techState.completed.push('gene-therapy');
+    owned(fixtureValue(state.civilizations[civId]), 'techState').completed.push('gene-therapy');
 
     const completion = completeUnitProduction(state, { civId, cityId, unitType: type });
     if (!completion.ok) throw new Error(completion.reason);

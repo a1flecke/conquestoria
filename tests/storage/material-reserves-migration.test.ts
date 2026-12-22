@@ -16,6 +16,7 @@ import { migrateMaterialReserves } from '@/storage/migrations/steps/material-res
 import { migrateSaveToCurrent } from '@/storage/save-migrations';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-schema-version';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
+import { owned } from '../helpers/owned-state';
 
 /**
  * #1506 MR09 task 3 — the one-time 35 → 36 reserve transition.
@@ -53,7 +54,7 @@ function asPreActivation(state: GameState): GameState {
 }
 
 function revealIron(state: GameState, civId = 'player'): void {
-  fixtureValue(state.civilizations[civId]).techState.completed = [
+  owned(fixtureValue(state.civilizations[civId]), 'techState').completed = [
     ...new Set([...fixtureValue(state.civilizations[civId]).techState.completed, 'bronze-working']),
   ];
 }

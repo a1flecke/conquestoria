@@ -75,7 +75,7 @@ export function applyHoldSiegeOrder(
 /**
  * Runs each unit's standing automation order: auto-explore, hold-siege, or a step of a journey.
  */
-export function applyStandingOrders(state: GameState, turn: CivTurn, completedTechs: string[], bus: EventBus): GameState {
+export function applyStandingOrders(state: GameState, turn: CivTurn, completedTechs: readonly string[], bus: EventBus): GameState {
   let newState = state;
   const { civId, civ } = turn;
 

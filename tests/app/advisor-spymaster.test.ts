@@ -5,6 +5,7 @@ import { AdvisorSystem } from '@/app/advisor-system';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import { createEspionageCivState } from '@/systems/espionage-system';
+import { owned } from '../helpers/owned-state';
 
 function makeSpymasterTestState(): GameState {
   const state = {
@@ -141,7 +142,7 @@ describe('spymaster advisor', () => {
 
   it('does not trigger before espionage tech is researched', () => {
     const state = makeSpymasterTestState();
-    fixtureValue(state.civilizations['player']).techState.completed = []; // No espionage tech
+    owned(fixtureValue(state.civilizations['player']), 'techState').completed = []; // No espionage tech
     state.espionage = {
       player: createEspionageCivState(),
       'ai-egypt': createEspionageCivState(),

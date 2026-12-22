@@ -5,9 +5,10 @@ import { resolve } from 'node:path';
 import { createNewGame } from '@/core/game-state';
 import { getEraAdvancementTechs, resolveCivilizationEra } from '@/systems/tech-definitions';
 import { resolveCombatEra, resolveNeutralPressureEra } from '@/systems/era-resolution';
+import { owned } from '../helpers/owned-state';
 
 function advanceCivToEra(state: ReturnType<typeof createNewGame>, civId: string, era: number): void {
-  state.civilizations[civId]!.techState.completed = Array.from({ length: era - 1 }, (_, index) => index + 2)
+  owned(state.civilizations[civId], 'techState').completed = Array.from({ length: era - 1 }, (_, index) => index + 2)
     .flatMap(candidate => getEraAdvancementTechs(candidate)
       .slice(0, Math.ceil(getEraAdvancementTechs(candidate).length * (candidate <= 3 ? 0.5 : candidate <= 8 ? 0.6 : 0.55)))
       .map(tech => tech.id));
@@ -17,8 +18,8 @@ it('uses the lower participant personal era for combat pacing', () => {
   const state = createNewGame(undefined, 'combat-era', 'small');
   const player = state.civilizations.player;
   const ai = Object.values(state.civilizations).find(civ => !civ.isHuman)!;
-  fixtureValue(player).techState.completed = [];
-  ai.techState.completed = getEraAdvancementTechs(2).slice(0, Math.ceil(getEraAdvancementTechs(2).length * 0.5)).map(tech => tech.id);
+  owned(fixtureValue(player), 'techState').completed = [];
+  owned(ai, 'techState').completed = getEraAdvancementTechs(2).slice(0, Math.ceil(getEraAdvancementTechs(2).length * 0.5)).map(tech => tech.id);
   const playerUnit = { ...state.units[fixtureValue(fixtureValue(player).units[0])]!, owner: fixtureValue(player).id };
   const aiUnit = { ...state.units[fixtureValue(ai.units[0])]!, owner: ai.id };
 
@@ -86,8 +87,8 @@ describe('#1016/#1017 — blended eras stay honestly unbranded', () => {
     const state = createNewGame(undefined, 'combat-tier-honest', 'small');
     const player = state.civilizations.player;
     const ai = Object.values(state.civilizations).find(civ => !civ.isHuman)!;
-    fixtureValue(player).techState.completed = [];
-    ai.techState.completed = getEraAdvancementTechs(2).slice(0, Math.ceil(getEraAdvancementTechs(2).length * 0.5)).map(tech => tech.id);
+    owned(fixtureValue(player), 'techState').completed = [];
+    owned(ai, 'techState').completed = getEraAdvancementTechs(2).slice(0, Math.ceil(getEraAdvancementTechs(2).length * 0.5)).map(tech => tech.id);
     const playerUnit = { ...state.units[fixtureValue(fixtureValue(player).units[0])]!, owner: fixtureValue(player).id };
     const aiUnit = { ...state.units[fixtureValue(ai.units[0])]!, owner: ai.id };
 

@@ -17,7 +17,7 @@ function addYield(total: ResourceYield, bonus: Partial<ResourceYield>): void {
 }
 
 export interface TileYieldOptions {
-  completedTechs?: string[];
+  completedTechs?: readonly string[];
   /** When provided, a tile with `devastatedUntilTurn > currentTurn` (catastrophe crisis) yields zero. */
   currentTurn?: number;
 }

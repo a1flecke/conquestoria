@@ -12,7 +12,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { getCityMaterialProjection, consumeCityMaterialCommitment } from '@/systems/city-production-materials';
 import { getCommittedQuantity, getReserveBalance } from '@/systems/resource-reserve-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #1506 MR09 task 5 — the commerce-resources phase.
@@ -30,7 +30,7 @@ interface Fixture { state: GameState; cityId: string; mine: { q: number; r: numb
 function fixture(seed: string, options: { stock?: number; progress?: number; mine?: 'eligible' | 'unfinished' | 'occupied' | 'none' } = {}): Fixture {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed, gameTitle: seed });
   const civ = fixtureValue(state.civilizations.player);
-  civ.techState.completed = [...new Set([...civ.techState.completed, 'bronze-working', 'mining-tech'])];
+  owned(civ, 'techState').completed = [...new Set([...civ.techState.completed, 'bronze-working', 'mining-tech'])];
 
   const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
   if (!settler) throw new Error('no settler');

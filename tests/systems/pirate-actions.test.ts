@@ -17,8 +17,7 @@ import {
   payPirateTribute,
 } from '@/systems/pirate-actions';
 import { getPirateBounty, getPirateTributeCost } from '@/systems/pirate-definitions';
-import { ownedDiplomacy } from '../helpers/owned-state';
-import { ownedPirates } from '../helpers/owned-state';
+import { ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terrain']]>): GameMap {
   return {

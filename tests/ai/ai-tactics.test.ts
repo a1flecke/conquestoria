@@ -45,8 +45,7 @@ import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { createOperationalRouting, getOperationalRoute, MAX_OPERATIONAL_ROUTE_QUERIES } from '@/ai/ai-operational-routing';
 import * as pathfinding from '@/systems/unit-pathfinding';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
-import { ownedDiplomacy } from '../helpers/owned-state';
-import { ownedPirates } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 const AI = 'ai-1';
 const HUMAN = 'player';
@@ -331,7 +330,7 @@ describe('AI tactical action ranking', () => {
   it('bases attack scoring and the predicted exchange on the information available to the actor', () => {
     const state = makeState();
     const eraTwo = getEraAdvancementTechs(2).map(tech => tech.id);
-    fixtureValue(state.civilizations[AI]).techState.completed = eraTwo;
+    owned(fixtureValue(state.civilizations[AI]), 'techState').completed = eraTwo;
     const attacker = addUnit(state, 'attacker', 'warrior', AI, { q: 4, r: 4 });
     const defender = addUnit(state, 'defender', 'warrior', HUMAN, { q: 5, r: 4 });
     const plan = makePlan({ kind: 'unit', id: defender.id, lastKnownPosition: defender.position }, [attacker.id]);
@@ -342,7 +341,7 @@ describe('AI tactical action ranking', () => {
       return { score: attack!.score, hp: applyPredictedAction(state, tactical, attack!.action).units[defender.id]?.health };
     };
     const first = project();
-    fixtureValue(state.civilizations[HUMAN]).techState.completed = eraTwo;
+    owned(fixtureValue(state.civilizations[HUMAN]), 'techState').completed = eraTwo;
     expect(project()).toEqual(first);
   });
   it('evaluates attacks from expected-value forecasts without peeking at deterministicCombatSeed (#1956)', () => {
@@ -1437,7 +1436,7 @@ describe('AI tactical action ranking', () => {
 describe('AI road-building', () => {
   it('offers the same legal Fort action to an AI worker through the canonical action list', () => {
     const state = makeState('veteran');
-    fixtureValue(state.civilizations[AI]).techState.completed = ['fortresses'];
+    owned(fixtureValue(state.civilizations[AI]), 'techState').completed = ['fortresses'];
     addCity(state, 'capital', AI, { q: 0, r: 0 });
     state.map.tiles[hexKey({ q: 1, r: 0 })]!.owner = AI;
     const worker = addUnit(state, 'fort-worker', 'worker', AI, { q: 1, r: 0 });
@@ -1453,7 +1452,7 @@ describe('AI road-building', () => {
 
   it.each(['explorer', 'standard', 'veteran'] as const)('moves an AI worker to the same visible threatened Fort frontier on %s', difficulty => {
     const state = makeState(difficulty);
-    fixtureValue(state.civilizations[AI]).techState.completed = ['fortresses'];
+    owned(fixtureValue(state.civilizations[AI]), 'techState').completed = ['fortresses'];
     addCity(state, 'capital', AI, { q: 0, r: 0 });
     state.map.tiles[hexKey({ q: 2, r: 0 })]!.owner = AI;
     const worker = addUnit(state, 'fort-worker', 'worker', AI, { q: 1, r: 0 });
@@ -1466,7 +1465,7 @@ describe('AI road-building', () => {
 
   it('queues build_road for an idle worker standing on the road-building target tile', () => {
     const state = makeState('veteran');
-    fixtureValue(state.civilizations[AI]).techState.completed = ['road-building'];
+    owned(fixtureValue(state.civilizations[AI]), 'techState').completed = ['road-building'];
     const capital = addCity(state, 'capital', AI, { q: 0, r: 0 });
     const outpost = addCity(state, 'outpost', AI, { q: 2, r: 0 });
     for (const key of Object.keys(state.map.tiles)) {
@@ -1486,7 +1485,7 @@ describe('AI road-building', () => {
 
   it('does not queue a worker action after the worker has spent all movement', () => {
     const state = makeState('veteran');
-    fixtureValue(state.civilizations[AI]).techState.completed = ['road-building'];
+    owned(fixtureValue(state.civilizations[AI]), 'techState').completed = ['road-building'];
     const capital = addCity(state, 'capital', AI, { q: 0, r: 0 });
     addCity(state, 'outpost', AI, { q: 2, r: 0 });
     for (const tile of Object.values(state.map.tiles)) tile.owner = AI;
@@ -1506,7 +1505,7 @@ describe('AI road-building', () => {
 
   it('moves the worker toward the road target when not yet standing on it', () => {
     const state = makeState('veteran');
-    fixtureValue(state.civilizations[AI]).techState.completed = ['road-building'];
+    owned(fixtureValue(state.civilizations[AI]), 'techState').completed = ['road-building'];
     addCity(state, 'capital', AI, { q: 0, r: 0 });
     addCity(state, 'outpost', AI, { q: 2, r: 0 });
     for (const key of Object.keys(state.map.tiles)) {

@@ -179,7 +179,7 @@ export function startMission(
 
 export interface MissionResult {
   // gather_intel
-  techProgress?: { completed: string[]; currentResearch: string | null; researchProgress: number };
+  techProgress?: { completed: readonly string[]; currentResearch: string | null; researchProgress: number };
   treasury?: number;
   treaties?: Treaty[];
   // identify_resources

@@ -19,7 +19,7 @@ import {
   fixtureMilitaristic, fixturePeacefulIsolated, fixtureProsperousMercantile, fixtureThreatenedNoWar,
 } from './helpers/minor-civ-scenario-fixtures';
 import { normalizeLoadedStateForTest } from '@/storage/save-manager';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const BUILDING_IDS = ['barracks', 'marketplace', 'library', 'granary', 'walls', 'temple', 'workshop', 'harbor'];
 const TUNING = MINOR_CIV_GRADUATION_TUNING.standard;
@@ -30,7 +30,7 @@ function ripeFixture() {
   state.opponentChallenge = 'standard';
   state.turn = 400;
   advancePlayerCivToEra(state, TUNING.minWorldAge);
-  state.civilizations['ai-1']!.techState.completed = [...fixtureValue(state.civilizations.player).techState.completed];
+  owned(state.civilizations['ai-1'], 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed];
   const minorCiv = state.minorCivs[minorCivId]!;
   minorCiv.foundedTurn = state.turn - TUNING.minAgeTurns;
   const city = state.cities[minorCiv.cityId]!;

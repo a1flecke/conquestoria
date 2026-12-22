@@ -9,7 +9,7 @@ import type { DefensiveLeague } from '@/core/types/diplomacy';
 export const WRITING_TECHS = ['writing'];
 
 export function canProposeLeague(
-  completedTechs: string[],
+  completedTechs: readonly string[],
   _leagues: DefensiveLeague[],
   currentLeague: DefensiveLeague | null,
   isVassal: boolean = false,

@@ -26,7 +26,7 @@ import { createEspionageCivState } from '@/systems/espionage-state';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { simTimeout } from '../helpers/sim-timeout';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function prepared(
   state: ReturnType<typeof createNewGame>,
@@ -216,7 +216,7 @@ describe('AI round scheduler', () => {
     const addIdleSpies = () => {
       const civ = state.civilizations['ai-1'];
       expect(fixtureValue(civ).cities.length).toBeGreaterThan(0);
-      fixtureValue(civ).techState.completed = [...fixtureValue(civ).techState.completed, 'spy-networks'];
+      owned(fixtureValue(civ), 'techState').completed = [...fixtureValue(civ).techState.completed, 'spy-networks'];
       let espionage = state.espionage?.['ai-1'] ?? createEspionageCivState();
       ({ state: espionage } = createSpyFromUnit(espionage, 'scheduler-spy-1', 'ai-1', 'spy_scout', 'scheduler-spy-1'));
       ({ state: espionage } = createSpyFromUnit(espionage, 'scheduler-spy-2', 'ai-1', 'spy_scout', 'scheduler-spy-2'));
