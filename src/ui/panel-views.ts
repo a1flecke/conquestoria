@@ -43,6 +43,11 @@ import { createGeneralCandidatePanel } from '@/ui/general-candidate-panel';
 import { createAirDefenseControl, createResearchButton } from '@/ui/hud-controls';
 import { createResearchBreakdown } from '@/ui/research-breakdown';
 import { createTreasuryDrawer } from '@/ui/treasury-drawer';
+import { createGameShell } from '@/ui/game-shell';
+import { createIconLegendOverlay } from '@/ui/icon-legend';
+import { createKeyboardCursorStatus } from '@/ui/keyboard-cursor-status';
+import { createNotificationCenter } from '@/ui/notification-center';
+import { showPauseMenu } from '@/ui/pause-menu-panel';
 import { openEstablishRoutePanel } from '@/ui/establish-route-panel';
 import { createHomelandPanel } from '@/ui/homeland-panel';
 import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
@@ -168,5 +173,12 @@ export const panelViews: PanelViews = {
     researchBreakdown: (breakdown, options) => createResearchBreakdown(breakdown, options),
     airDefenseControl: onToggle => createAirDefenseControl(onToggle),
     researchButton: (researchName, science, onOpen) => createResearchButton(researchName, science, onOpen),
+  },
+  shell: {
+    gameShell: (container, callbacks) => createGameShell(container, callbacks),
+    notificationCenter: deps => createNotificationCenter(deps),
+    iconLegend: viewerTechs => createIconLegendOverlay(viewerTechs),
+    pauseMenu: (container, callbacks) => showPauseMenu(container, callbacks),
+    keyboardCursorStatus: layer => createKeyboardCursorStatus(layer),
   },
 };

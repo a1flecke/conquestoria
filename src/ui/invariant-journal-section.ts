@@ -1,23 +1,5 @@
+import type { InvariantJournalEntryView, InvariantJournalSectionDeps } from '@/app/game-shell-panel-views';
 import { createGameButton } from '@/ui/ui-kit';
-
-/** One journal entry as the section shows it: the shape `readInvariantJournal` (`save-manager.ts`) returns. */
-export interface InvariantJournalEntryView {
-  readonly turn: number;
-  readonly recordedAt: number;
-  readonly violations: readonly { readonly invariant: string; readonly count: number }[];
-}
-
-/**
- * #1995: the pause menu's "Save Health" section. It shows the device-local invariant journal (what each autosave
- * check found wrong), lets the player copy it as plain text for a bug report, and clear it after a confirmation.
- * It renders only what the journal holds -- invariant names, counts, turns and times -- and sends nothing anywhere.
- */
-export interface InvariantJournalSectionDeps {
-  readJournal: () => Promise<readonly InvariantJournalEntryView[]>;
-  clearJournal: () => Promise<void>;
-  /** Put text on the clipboard; rejects when the browser refuses. Defaults to the Clipboard API. */
-  copyText?: (text: string) => Promise<void>;
-}
 
 function copyWithClipboardApi(text: string): Promise<void> {
   const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
@@ -54,6 +36,11 @@ const HELP_TEXT = 'Each autosave checks your game for internal inconsistencies. 
 
 let headingSequence = 0;
 
+/**
+ * #1995: the pause menu's "Save Health" section. It shows the device-local invariant journal (what each autosave
+ * check found wrong), lets the player copy it as plain text for a bug report, and clear it after a confirmation.
+ * It renders only what the journal holds -- invariant names, counts, turns and times -- and sends nothing anywhere.
+ */
 export function buildInvariantJournalSection(
   deps: InvariantJournalSectionDeps,
 ): HTMLElement {

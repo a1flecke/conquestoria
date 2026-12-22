@@ -4,10 +4,7 @@
  * same description plus the same hint for what the keys do. It never takes
  * pointer events, so it cannot cover a map tap.
  */
-export interface KeyboardCursorStatus {
-  announce(text: string): void;
-  hide(): void;
-}
+import type { KeyboardCursorStatus } from '@/app/game-shell-panel-views';
 
 const HINT = 'Arrows move, Shift+Up/Down turn the other way, Enter selects or acts, Esc stops.';
 

@@ -1,28 +1,6 @@
+import type { PrimaryActionBarCallbacks } from '@/app/game-shell-panel-views';
 import { createGameButton } from '@/ui/ui-kit';
 import { GAME_NAVIGATION, type NavigationDestination, type NavigationTask, type NavigationTaskId } from '@/ui/game-navigation';
-
-export interface PrimaryActionBarCallbacks {
-  onOpenCouncil: () => void;
-  onOpenTech: () => void;
-  onOpenCity: () => void;
-  onOpenEspionage: () => void;
-  onOpenDiplomacy: () => void;
-  onOpenMarketplace: () => void;
-  onEndTurn: () => void | Promise<void>;
-  onNextUnit: () => void;
-  onOpenNotificationLog: () => void;
-  onToggleIconLegend: () => void;
-  onOpenWonderAtlas: () => void;
-  onOpenVictoryProgress: () => void;
-  onOpenPirateWaters?: () => void;
-  onOpenHallOfFame?: () => void;
-  onOpenMenu: () => void;
-  iconLegendOverlay?: HTMLElement;
-  supplyOverlayEnabled: boolean;
-  onToggleSupplyOverlay: () => boolean;
-  outlinerOpen?: boolean;
-  onToggleOutliner?: () => boolean;
-}
 
 function createEndTurnButton(onEndTurn: PrimaryActionBarCallbacks['onEndTurn']): HTMLButtonElement {
   const button = createGameButton('End Turn', 'primary');

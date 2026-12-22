@@ -62,6 +62,11 @@ import { createGeneralCandidatePanel } from '@/ui/general-candidate-panel';
 import { createAirDefenseControl, createResearchButton } from '@/ui/hud-controls';
 import { createResearchBreakdown } from '@/ui/research-breakdown';
 import { createTreasuryDrawer } from '@/ui/treasury-drawer';
+import { createGameShell } from '@/ui/game-shell';
+import { createIconLegendOverlay } from '@/ui/icon-legend';
+import { createKeyboardCursorStatus } from '@/ui/keyboard-cursor-status';
+import { createNotificationCenter } from '@/ui/notification-center';
+import { showPauseMenu } from '@/ui/pause-menu-panel';
 
 vi.mock('@/ui/pacing-debug-panel', () => ({ createPacingDebugPanel: vi.fn() }));
 vi.mock('@/ui/bestiary-panel', () => ({ createBestiaryPanel: vi.fn() }));
@@ -102,6 +107,11 @@ vi.mock('@/ui/general-candidate-panel', () => ({ createGeneralCandidatePanel: vi
 vi.mock('@/ui/hud-controls', () => ({ createAirDefenseControl: vi.fn(), createResearchButton: vi.fn() }));
 vi.mock('@/ui/research-breakdown', () => ({ createResearchBreakdown: vi.fn() }));
 vi.mock('@/ui/treasury-drawer', () => ({ createTreasuryDrawer: vi.fn() }));
+vi.mock('@/ui/game-shell', () => ({ createGameShell: vi.fn() }));
+vi.mock('@/ui/icon-legend', () => ({ createIconLegendOverlay: vi.fn() }));
+vi.mock('@/ui/keyboard-cursor-status', () => ({ createKeyboardCursorStatus: vi.fn() }));
+vi.mock('@/ui/notification-center', () => ({ createNotificationCenter: vi.fn() }));
+vi.mock('@/ui/pause-menu-panel', () => ({ showPauseMenu: vi.fn() }));
 vi.mock('@/ui/unit-stack-panel', () => ({ renderUnitStackPanel: vi.fn() }));
 vi.mock('@/ui/victory-progress-panel', () => ({ createVictoryProgressPanel: vi.fn() }));
 vi.mock('@/ui/wonder-panel', () => ({ createWonderPanel: vi.fn() }));
@@ -201,6 +211,11 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     ['hud', 'researchBreakdown', createResearchBreakdown, [{ rows: [] }, { researchName: 'Fire' }]],
     ['hud', 'airDefenseControl', createAirDefenseControl, [noop]],
     ['hud', 'researchButton', createResearchButton, ['Fire', 3, noop]],
+    ['shell', 'gameShell', createGameShell, [container, callbacks]],
+    ['shell', 'notificationCenter', createNotificationCenter, [{ layer: container }]],
+    ['shell', 'iconLegend', createIconLegendOverlay, [new Set(['fire'])]],
+    ['shell', 'pauseMenu', showPauseMenu, [container, { turn: 3 }]],
+    ['shell', 'keyboardCursorStatus', createKeyboardCursorStatus, [container]],
   ];
 
   it.each(cases)('%s.%s forwards to its panel factory', (group, method, factory, args) => {

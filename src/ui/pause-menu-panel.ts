@@ -1,57 +1,14 @@
-import type { SaveFileExportOutcome } from '@/app/ports';
-import { createSavePanel, type SavePanelStorage } from '@/ui/save-panel';
+import type { AudioSettingsSnapshot, PauseMenuCallbacks } from '@/app/game-shell-panel-views';
+import { createSavePanel } from '@/ui/save-panel';
 import { createGuardedAsyncAction } from '@/ui/guarded-async-action';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton, VARIANT_STYLES } from '@/ui/ui-kit';
-import { buildInvariantJournalSection, type InvariantJournalSectionDeps } from '@/ui/invariant-journal-section';
+import { buildInvariantJournalSection } from '@/ui/invariant-journal-section';
 import type { OpponentChallenge } from '@/core/types/ai';
 import {
   OPPONENT_CHALLENGE_COPY,
   createOpponentChallengeSelector,
 } from '@/ui/opponent-challenge-selector';
-
-export interface AudioSettingsSnapshot {
-  masterVolume: number;
-  musicVolume: number;
-  sfxVolume: number;
-  stingerVolume: number;
-  musicEnabled: boolean;
-  soundEnabled: boolean;
-  stingerEnabled: boolean;
-}
-
-export interface PauseMenuCallbacks {
-  saveStorage: SavePanelStorage;
-  turn: number;
-  civName: string;
-  onResume: () => void;
-  onSave: (slotId: string, name: string) => Promise<void>;
-  onNewGame: () => void;
-  autoSave: () => Promise<void>;
-  onOpenBestiary: () => void;
-  // Spec 3: per-channel audio settings
-  audioSettings: AudioSettingsSnapshot;
-  onAudioSettingChange: (key: keyof AudioSettingsSnapshot, value: number | boolean) => void;
-  opponentChallenge: OpponentChallenge;
-  pendingOpponentChallenge?: OpponentChallenge;
-  onOpponentChallengeChange: (challenge: OpponentChallenge) => void;
-  // Per-player challenge for the human whose turn it currently is — governs
-  // crisis/unrest knobs for their own empire only, never AI behavior.
-  personalChallenge: OpponentChallenge;
-  pendingPersonalChallenge?: OpponentChallenge;
-  onPersonalChallengeChange: (challenge: OpponentChallenge) => void;
-  // #544 MR2: end-turn supply-warning delivery filter.
-  supplyWarningPreference: 'all' | 'critical' | 'off';
-  onChangeSupplyWarningPreference: (preference: 'all' | 'critical' | 'off') => void;
-  // #545 MR7: superweapons (nukes) on/off, changeable mid-game -- the
-  // concrete mechanism behind a legacy save's "opt in afterward."
-  superweaponsPreference: 'off' | 'on';
-  onChangeSuperweaponsPreference: (preference: 'off' | 'on') => void;
-  // #1995: read and clear the device-local save-check (invariant) journal.
-  saveHealth: InvariantJournalSectionDeps;
-  // #1997: export local diagnostics bundle (save + journal + build ID).
-  onExportDiagnostics?: () => Promise<SaveFileExportOutcome>;
-}
 
 type PauseSectionFilter = 'all' | 'difficulty' | 'audio' | 'gameplay' | 'save-health';
 

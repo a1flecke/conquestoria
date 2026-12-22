@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
-import {
-  createPrimaryActionBar,
-  type PrimaryActionBarCallbacks,
-} from '@/ui/primary-action-bar';
+import { createPrimaryActionBar } from '@/ui/primary-action-bar';
+import type { PrimaryActionBarCallbacks } from '@/app/game-shell-panel-views';
 
 function callbacks(
   overrides: Partial<PrimaryActionBarCallbacks> = {},

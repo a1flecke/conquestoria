@@ -1,29 +1,7 @@
-import type { GameState } from '@/core/types';
 import type { NotificationEntry } from '@/core/notification-log';
 import { createNotificationDelivery } from '@/ui/notification-delivery';
 import type { ChoiceAction, Notifier } from '@/app/ports';
-
-export interface NotificationCenterDeps {
-  readonly layer: HTMLElement;
-  readonly getState: () => GameState;
-  /** REQUIRED: see `NotificationDeliveryDeps.recordBookkeeping` (#1996). */
-  readonly recordBookkeeping: (next: GameState) => void;
-  readonly isSuppressed: () => boolean;
-  /**
-   * REQUIRED. `undefined` means "play the generic notification chime" --
-   * a specific cue means "play that bespoke stinger instead". Deliberately
-   * not defaulted to a sentinel string here: a real sfxCue value could
-   * collide with a magic default and silently play the wrong sound.
-   * An optional callback here would silently mute game audio on a wiring mistake.
-   */
-  readonly playCue: (cue: string | undefined) => void;
-  /**
-   * REQUIRED. Clicking a toast recenters the camera on its target — the same
-   * callback shape `createNotificationLogPanel` already takes as `onFocusTarget`.
-   * An optional callback here would silently drop that behavior on a wiring mistake.
-   */
-  readonly onFocusTarget: (target: NotificationEntry['target']) => void;
-}
+import type { NotificationCenterDeps } from '@/app/game-shell-panel-views';
 
 type QueuedToast = Pick<NotificationEntry, 'message' | 'type' | 'target'> & { sfxCue?: string; viewerId: string };
 

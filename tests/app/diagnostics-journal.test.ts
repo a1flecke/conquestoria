@@ -296,6 +296,7 @@ describe('diagnostics-journal (#1997)', () => {
       art: spriteArt,
       warmMapAssets: vi.fn().mockResolvedValue(undefined),
       inputDevices: mapInputDevices,
+      initializePlatform: () => Promise.resolve(),
       panelViews,
       playtestExportButton: createPlaytestExportButton,
       getNotifier: () => notifier!,
