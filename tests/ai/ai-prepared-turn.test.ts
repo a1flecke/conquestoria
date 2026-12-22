@@ -3688,17 +3688,17 @@ describe('a plan starts from the city that can walk to its target (#1934)', () =
   /** Two strips of land parted by a strait. The civ has a city on each; the one across the water is nearer the target. */
   function straitCiv() {
     const state = createNewGame(undefined, 'plan-across-the-strait', 'small');
-    const template = fixtureValue(Object.values(state.map.tiles)[0]);
+    const template = draftOf(fixtureValue(Object.values(state.map.tiles)[0]));
     state.map = { width: 16, height: 5, wrapsHorizontally: false, rivers: [], tiles: {} };
     for (let q = 0; q < 16; q += 1) {
       for (let r = 0; r < 5; r += 1) {
-        state.map.tiles[hexKey({ q, r })] = {
+        owned(state, 'map').tiles[hexKey({ q, r })] = {
           ...template, coord: { q, r }, terrain: r === 2 ? 'ocean' : 'plains', elevation: 'lowland',
           resource: null, improvement: 'none', owner: null, hasRiver: false, wonder: null,
         };
       }
     }
-    state.map.tiles = tagLandmassRegions(state.map);
+    owned(state, 'map').tiles = draftOf(tagLandmassRegions(state.map));
     state.barbarianCamps = {};
     state.units = {};
     const civ = fixtureValue(state.civilizations['ai-1']);
@@ -3709,7 +3709,7 @@ describe('a plan starts from the city that can walk to its target (#1934)', () =
     const soldiers = [1, 3].map(q => createUnit('warrior', civ.id, { q, r: 3 }, state.idCounters));
     for (const soldier of soldiers) state.units[soldier.id] = soldier;
     civ.units = soldiers.map(unit => unit.id);
-    civ.visibility.tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
+    owned(civ, 'visibility').tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
     return { state, civ };
   }
   const target = { q: 7, r: 3 };
