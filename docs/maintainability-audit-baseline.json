@@ -8,11 +8,6 @@
    "src/app/panel-router.ts"
   ],
   [
-   "src/platform/browser-save-file-adapter.ts",
-   "src/platform/save-file-adapter.ts",
-   "src/platform/tauri-save-file-adapter.ts"
-  ],
-  [
    "src/presentation/register-all.ts",
    "src/presentation/register-beast-presentation.ts",
    "src/presentation/register-city-presentation.ts",
@@ -142,7 +137,7 @@
   },
   {
    "pair": "main.ts -> ui",
-   "count": 3
+   "count": 4
   },
   {
    "pair": "presentation -> app",
@@ -191,10 +186,6 @@
   {
    "pair": "testing -> systems",
    "count": 54
-  },
-  {
-   "pair": "testing -> ui",
-   "count": 2
   },
   {
    "pair": "ui -> app",

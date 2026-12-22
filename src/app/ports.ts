@@ -274,6 +274,17 @@ export type SaveFileExportOutcome =
   | { status: 'cancelled' }
   | { status: 'error'; message: string };
 
+export type SaveFileReadResult =
+  | { status: 'success'; text: string }
+  | { status: 'cancelled' }
+  | { status: 'error'; message: string };
+
+/** #2056 B4: how the platform writes and reads one local text file; the browser and Tauri each implement it. */
+export interface SaveFileAdapter {
+  exportText(filename: string, text: string): Promise<SaveFileExportOutcome>;
+  importText(): Promise<SaveFileReadResult>;
+}
+
 export type SaveFileImportOutcome =
   | { status: 'success'; state: GameState }
   | { status: 'cancelled' }

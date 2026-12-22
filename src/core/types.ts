@@ -2329,8 +2329,8 @@ export interface GameSettings {
   supplyWarningPreference?: 'all' | 'critical' | 'off';
 }
 
-// --- Events ---
-
+// --- Events (registered with the kernel's bus, #2056) ---
+declare module './event-bus' { interface EventMap extends GameEvents {} }
 export interface GameEvents extends DiplomacyEvents, CivilizationEvents, WorldEvents, SessionEvents {
   'unit:move': {
     unitId: string;

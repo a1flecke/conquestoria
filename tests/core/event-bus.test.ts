@@ -14,6 +14,19 @@ describe('EventBus', () => {
     expect(listener).toHaveBeenCalledWith({ turn: 1, playerId: 'p1' });
   });
 
+  it('accepts only the events the game registers, each with its own payload (#2056)', () => {
+    // @ts-expect-error -- no such event is registered
+    bus.emit('no-such-event', {});
+    // @ts-expect-error -- turn:start carries a turn number
+    bus.emit('turn:start', { turn: 'one', playerId: 'p1' });
+    bus.on('turn:start', payload => {
+      const turn: number = payload.turn;
+      expect(turn).toBe(1);
+    });
+    bus.emit('turn:start', { turn: 1, playerId: 'p1' });
+    expect.assertions(1);
+  });
+
   it('supports multiple listeners for same event', () => {
     const a = vi.fn();
     const b = vi.fn();

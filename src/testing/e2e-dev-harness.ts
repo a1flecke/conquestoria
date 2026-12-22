@@ -9,9 +9,12 @@ import { requireIndex } from '@/systems/record-entry';
  * scenario code, and a plain `yarn dev` carries no e2e runtime until a test page asks for it.
  */
 import type { GameSessionDevHarness, GameSessionDevHarnessContext, GameSessionDevEntry } from '@/app/controllers/game-session-controller';
+import type { FreightReplayTools } from '@/testing/freight-replay-panel';
 import { isGeographicMapScript, loadGeoMapData } from '@/systems/geo-map-data';
 
-async function enterRequestedScenario(ctx: GameSessionDevHarnessContext, search: string): Promise<GameSessionDevEntry | undefined> {
+async function enterRequestedScenario(
+  tools: FreightReplayTools, ctx: GameSessionDevHarnessContext, search: string,
+): Promise<GameSessionDevEntry | undefined> {
   const scenarioName = new URLSearchParams(search).get('scenario');
   if (!scenarioName) return undefined;
   const { SCENARIOS } = await import('@/testing/scenarios');
@@ -33,12 +36,12 @@ async function enterRequestedScenario(ctx: GameSessionDevHarnessContext, search:
   const site = freightStep.kind === 'freight-coast'
     ? getCoastStudySite(freightStep.coast)
     : undefined;
-  const replay = await resumeFreightReplay(scenarioName, baseline);
+  const replay = await resumeFreightReplay(tools.saves, scenarioName, baseline);
   const playthroughId = replay.playthroughId;
   await ctx.enterCampaign(replay, baseline.gameTitle ?? definition.name);
   const toolbar = ctx.getElementById('utility-toolbar');
   if (toolbar) {
-    mountFreightReplayPanel(ctx.uiLayer, toolbar, ctx.session, ctx.bus, {
+    mountFreightReplayPanel(tools, ctx.uiLayer, toolbar, ctx.session, ctx.bus, {
       center: coord => ctx.centerOn(coord),
       selectTrader: id => ctx.selectUnit(id),
     }, site);
@@ -63,13 +66,14 @@ async function enterRequestedE2EAutosave(ctx: GameSessionDevHarnessContext, sear
   return {};
 }
 
-export const devHarness: GameSessionDevHarness = {
+/** `tools` are the adapters the freight replay draws and saves with, from `main.ts`. */
+export const createDevHarness = (tools: FreightReplayTools): GameSessionDevHarness => ({
   async enterRequestedCampaign(ctx, search) {
     // import.meta.env.DEV is a Vite compile-time constant (true for `vite`/`vite dev`, false for
     // `vite build`), distinct from MODE === 'e2e' below: the scenario loader is reachable under plain
     // `yarn dev`, not only the Playwright test build.
     if (import.meta.env.DEV) {
-      const scenario = await enterRequestedScenario(ctx, search);
+      const scenario = await enterRequestedScenario(tools, ctx, search);
       if (scenario) return scenario;
     }
     if (import.meta.env.MODE === 'e2e') {
@@ -78,4 +82,4 @@ export const devHarness: GameSessionDevHarness = {
     }
     return undefined;
   },
-};
+});

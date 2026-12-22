@@ -8,6 +8,7 @@ import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { EventBus } from '@/core/event-bus';
 import { runCampaignRound } from '@/app/controllers/turn-round-replay';
 import type { GameState } from '@/core/types';
+import type { SaveEntrySource } from '@/app/ports';
 import { processTurn } from '@/core/turn-manager';
 import * as saveManager from '@/storage/save-manager';
 import { isUnitConcealedFrom } from '@/systems/concealment';
@@ -45,20 +46,22 @@ describe('#1125 freight replay', () => {
     };
     const saved = saveManager.normalizeLoadedState(legacy);
     expect(fixtureValue(saved.map.tiles['0,9']).owner).toBe('mc-zanzibar');
-    const list = vi.spyOn(saveManager, 'listSaves').mockResolvedValue([{
-      id: 'old-replay', name: 'Autosave Turn 11', civType: 'generic', turn: 11,
-      kind: 'autosave', gameTitle: baseline.gameTitle, lastPlayed: '2026-11-21T12:00:00Z',
-    }]);
-    const load = vi.spyOn(saveManager, 'loadGame').mockResolvedValue(saved);
-    try {
-      const resumed = await resumeFreightReplay(name, baseline);
-      expect(resumed.turn).toBe(11);
-      expect(resumed.cities['city-3']).toBeUndefined();
-      expect(fixtureValue(resumed.map.tiles['0,9']).owner).toBeNull();
-    } finally {
-      load.mockRestore();
-      list.mockRestore();
-    }
+    const loadSaveEntry = vi.fn(async (source: SaveEntrySource) => ({ state: saved, source }));
+    const saves = {
+      autoSave: vi.fn(),
+      listSaves: async () => [{
+        id: 'old-replay', name: 'Autosave Turn 11', civType: 'generic', turn: 11,
+        kind: 'autosave' as const, gameTitle: baseline.gameTitle, lastPlayed: '2026-11-21T12:00:00Z',
+      }],
+      loadSaveEntry,
+    };
+
+    const resumed = await resumeFreightReplay(saves, name, baseline);
+
+    expect(loadSaveEntry).toHaveBeenCalledWith({ id: 'old-replay', kind: 'autosave' });
+    expect(resumed.turn).toBe(11);
+    expect(resumed.cities['city-3']).toBeUndefined();
+    expect(fixtureValue(resumed.map.tiles['0,9']).owner).toBeNull();
   });
 
   it.each([

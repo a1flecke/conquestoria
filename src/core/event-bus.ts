@@ -1,13 +1,17 @@
-import type { GameEvents } from './types';
+/**
+ * The events the bus can carry, by name. The kernel names none (#2056): `src/core/types.ts` registers the game's
+ * `GameEvents` here by declaration merging, so `on` and `emit` stay fully typed while this file imports nothing.
+ */
+export interface EventMap {}
 
 type Listener<T> = (data: T) => void;
 
 export class EventBus {
   private listeners = new Map<string, Set<Listener<any>>>();
 
-  on<K extends keyof GameEvents>(
+  on<K extends keyof EventMap>(
     event: K,
-    listener: Listener<GameEvents[K]>,
+    listener: Listener<EventMap[K]>,
   ): () => void {
     if (!this.listeners.has(event)) {
       this.listeners.set(event, new Set());
@@ -18,11 +22,11 @@ export class EventBus {
     };
   }
 
-  once<K extends keyof GameEvents>(
+  once<K extends keyof EventMap>(
     event: K,
-    listener: Listener<GameEvents[K]>,
+    listener: Listener<EventMap[K]>,
   ): () => void {
-    const wrapped: Listener<GameEvents[K]> = (data) => {
+    const wrapped: Listener<EventMap[K]> = (data) => {
       unsub();
       listener(data);
     };
@@ -35,7 +39,7 @@ export class EventBus {
    * `AggregateError` of all of them. The emitter sees failures exactly as before; only the later listeners
    * no longer depend on the earlier ones succeeding.
    */
-  emit<K extends keyof GameEvents>(event: K, data: GameEvents[K]): void {
+  emit<K extends keyof EventMap>(event: K, data: EventMap[K]): void {
     const set = this.listeners.get(event);
     if (!set) return;
     const errors: unknown[] = [];

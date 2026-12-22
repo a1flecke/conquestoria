@@ -1,15 +1,14 @@
 import { requireIndex } from '@/systems/record-entry';
 import './freight-replay-panel.css';
-import type { GameSession } from '@/app/ports';
+import type { DevPanelKit } from '@/app/dev-panel-kit';
+import type { VictoryProgressSection } from '@/app/panel-views-port';
+import type { GameSession, SaveRepository } from '@/app/ports';
 import type { EventBus } from '@/core/event-bus';
 import type { HexCoord } from '@/core/types/hex';
-import { autoSave, listSaves, loadGame, normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/storage/save-state-normalization';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
 import { hasDiscoveredCity } from '@/systems/discovery-system';
-import { markModal } from '@/ui/modal-contract';
-import { createFloatingButton, createGameButton, setButtonDisabled, VARIANT_STYLES } from '@/ui/ui-kit';
-import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
 import { applyCapitalOffer, getCapitalComparison, type CapitalOffer } from './freight-replay-capital';
 import type { FreightStudySite } from './scenario-steps/freight-study-sites';
 import { FREIGHT_REPLAY } from './scenario-steps/freight-replay';
@@ -32,20 +31,29 @@ function restoreFreightReplay(saved: ScenarioState, baseline: ScenarioState, pla
   return normalizeLoadedState({ ...replay, cities: Object.fromEntries(cities) });
 }
 
-export async function resumeFreightReplay(scenarioName: string, baseline: ScenarioState): Promise<ScenarioState> {
+/** What the replay needs from the adapters: saved campaigns and the buttons its panel draws. */
+export interface FreightReplayTools {
+  readonly saves: Pick<SaveRepository, 'autoSave' | 'listSaves' | 'loadSaveEntry'>;
+  readonly kit: DevPanelKit;
+}
+
+export async function resumeFreightReplay(
+  saves: FreightReplayTools['saves'], scenarioName: string, baseline: ScenarioState,
+): Promise<ScenarioState> {
+  const loadAutosave = async (id: string) => (await saves.loadSaveEntry({ id, kind: 'autosave' }))?.state;
   // Both maps share a seed. Give each map a stable autosave group so the latest
   // save for a different map or campaign cannot hide its progress.
   const prefix = 'dev-freight-replay-';
   const playthroughId = `${prefix}${scenarioName}`;
-  const autosaves = (await listSaves({ includeAutoSave: true })).filter(save => save.kind === 'autosave');
+  const autosaves = (await saves.listSaves({ includeAutoSave: true })).filter(save => save.kind === 'autosave');
   const ownSave = autosaves.find(save => save.gameId === playthroughId);
-  const resumed = ownSave && await loadGame(ownSave.id);
+  const resumed = ownSave && await loadAutosave(ownSave.id);
   if (resumed) return restoreFreightReplay(resumed, baseline, playthroughId);
 
   // Preserve progress from before these replays had dedicated autosave groups.
   for (const save of autosaves) {
     if (save.gameTitle !== baseline.gameTitle || save.gameId?.startsWith(prefix)) continue;
-    const candidate = await loadGame(save.id);
+    const candidate = await loadAutosave(save.id);
     if (candidate && matchesLegacyFreightReplay(candidate, baseline)) return restoreFreightReplay(candidate, baseline, playthroughId);
   }
   return { ...baseline, playthroughId };
@@ -204,6 +212,7 @@ function createHarborYield(icon: string, unit: string) {
 }
 
 export function mountFreightReplayPanel(
+  { saves, kit }: FreightReplayTools,
   layer: HTMLElement,
   toolbar: HTMLElement,
   session: GameSession,
@@ -213,8 +222,7 @@ export function mountFreightReplayPanel(
 ): void {
   const initial = session.getState();
   const viewer = initial.currentPlayer;
-  const open = createFloatingButton('btn-freight-investment', '⛵', 'Freight investment', showComparison);
-  Object.assign(open.style, VARIANT_STYLES.secondary, { minWidth: '44px' });
+  const open = kit.toolbarButton('btn-freight-investment', '⛵', 'Freight investment', showComparison);
   open.style.touchAction = 'manipulation';
   open.setAttribute('aria-haspopup', 'dialog');
   toolbar.prepend(open);
@@ -248,10 +256,10 @@ export function mountFreightReplayPanel(
     const homeWork = textElement('p', 'freight-project-status');
     homeWork.hidden = Boolean(site.north);
 
-    const reviewPassage = createGameButton('Review passage', 'secondary');
-    const viewPassage = createGameButton('View passage on map', 'ghost');
-    const findTrader = createGameButton('Find Naval Trader', 'secondary');
-    const reviewHarbor = createGameButton('Review Harbor', 'secondary');
+    const reviewPassage = kit.button('Review passage', 'secondary');
+    const viewPassage = kit.button('View passage on map', 'ghost');
+    const findTrader = kit.button('Find Naval Trader', 'secondary');
+    const reviewHarbor = kit.button('Review Harbor', 'secondary');
     const passage = createInvestmentCard('Passage', '⛵', reviewPassage);
     const harbor = createInvestmentCard('Harbor', '⚓', reviewHarbor);
     const options = textElement('div', 'freight-investment-options');
@@ -316,9 +324,9 @@ export function mountFreightReplayPanel(
 
     const footer = textElement('footer', 'freight-investment-footer');
     const actions = textElement('div', 'freight-investment-actions');
-    const defer = createGameButton('Defer', 'ghost');
-    const confirm = createGameButton('Confirm', 'primary');
-    const back = createGameButton('Back', 'secondary');
+    const defer = kit.button('Defer', 'ghost');
+    const confirm = kit.button('Confirm', 'primary');
+    const back = kit.button('Back', 'secondary');
     let reviewed: CapitalOffer | undefined;
     function paint(): void {
       const model = comparison();
@@ -393,8 +401,8 @@ export function mountFreightReplayPanel(
       result.textContent = getFreightResult(session.getState(), viewer, model, !site.north);
       result.hidden = !site.north && Boolean(reviewed || (closedCoast && firstConnection));
       more.hidden = Boolean(reviewed);
-      setButtonDisabled(reviewPassage, !model.passage);
-      setButtonDisabled(reviewHarbor, !model.harbor);
+      kit.setButtonDisabled(reviewPassage, !model.passage);
+      kit.setButtonDisabled(reviewHarbor, !model.harbor);
       confirm.hidden = !reviewed;
       back.hidden = !reviewed;
       reviewPassage.hidden = Boolean(reviewed);
@@ -466,7 +474,7 @@ export function mountFreightReplayPanel(
       status.textContent = result.ok ? 'Saving investment…' : result.message;
       if (result.ok) {
         session.commit(result.state);
-        void autoSave(result.state).then(
+        void saves.autoSave(result.state).then(
           () => { if (modal.isConnected) status.textContent = 'Investment confirmed.'; },
           () => { if (modal.isConnected) status.textContent = 'Investment applied. Save failed.'; },
         );
@@ -482,7 +490,7 @@ export function mountFreightReplayPanel(
       card.append(header, options, result, more, footer);
     }
     modal.append(card);
-    markModal(modal, { cancel: defer, initialFocus: defer });
+    kit.markModal(modal, { cancel: defer, initialFocus: defer });
     paint();
     layer.append(modal);
   }

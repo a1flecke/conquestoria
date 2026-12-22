@@ -24,7 +24,8 @@ The target five-layer architecture and its delivery plan are in GitHub issue #20
 - `architecture/module-rules.mjs` holds the finer module rules (forbidden imports, acyclic groups, sole importers, closed
   leaves), each with a `why`; `architecture/module-rule-compiler.mjs` turns them into dependency-cruiser rules and
   fails a rule whose pattern, importer or allowance has gone stale. How to write one: `caller-discipline.md`.
-- `architecture/dependency-known-violations.json` lists the violations that existed when the check landed. Entries are
+- `architecture/dependency-known-violations.json` held the violations that existed when the check landed. It is empty
+  now (#2056), so any new upward or adapter-to-adapter import fails outright. Entries are
   only ever removed: after fixing one, `./scripts/dev.sh architecture-prune` drops it. No command adds an entry; never
   regenerate the file with `depcruise --output-type baseline`; the guard below refuses a PR whose copy has an entry the
   base does not.

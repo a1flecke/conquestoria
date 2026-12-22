@@ -113,7 +113,11 @@ const composition: AppComposition = createAppComposition({
   // #846 / #2056 B4: the developer scenario loader and the e2e autosave entry. Both build flags are Vite
   // compile-time constants, so a production build folds this to `undefined` and bundles none of the harness.
   devHarness: import.meta.env.DEV || import.meta.env.MODE === 'e2e'
-    ? async () => (await import('@/testing/e2e-dev-harness')).devHarness
+    ? async () => {
+      const { createDevHarness } = await import('@/testing/e2e-dev-harness');
+      const { devPanelKit } = await import('@/ui/dev-panel-kit');
+      return createDevHarness({ saves, kit: devPanelKit });
+    }
     : undefined,
 });
 
