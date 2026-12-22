@@ -634,7 +634,7 @@ class VehicleRig:
     pattern of `links` repeats around the outline that advances a quarter of a link per frame, clockwise, so the track runs
     forward along the top and back along the ground. `muzzle`: where the gun fires from (see `vehicle_muzzle`). `bob` (0.01)
     is the vertical bounce of a moving or idling hull, `recoil` (0.02) how far a shot kicks the hull back, `shake` (0.015)
-    how far a hit rocks it. `fx_scale` (1) enlarges the flash and smoke for a small hull; `attack_fx: "none"` drops the flash and smoke (a catapult); on a naval rig `"missile"` adds a climbing missile (see `NavalRig._missile`). The muzzle flash and smoke are yellow, white and grey, never red, so the tint key cannot pick
+    how far a hit rocks it. `smoke_drift` (1) shrinks how far the smoke drifts forward; `fx_scale` (1) enlarges the flash and smoke for a small hull; `attack_fx: "none"` drops the flash and smoke (a catapult); on a naval rig `"missile"` adds a climbing missile (see `NavalRig._missile`). The muzzle flash and smoke are yellow, white and grey, never red, so the tint key cannot pick
     them up.
     """
 
@@ -651,6 +651,7 @@ class VehicleRig:
         self.k = bw / 256.0  # the flash and smoke were drawn for a 256 px figure (`puppet.FirearmRig._flash`)
         self.muzzle = vehicle_muzzle(alpha, rig)
         self.fx = rig.get('attack_fx', 'muzzle')
+        self.smoke_drift = float(rig.get('smoke_drift', 1.0))  # < 1 keeps the smoke from drifting out of the cell when the muzzle is near its edge
         self.fx_scale = float(rig.get('fx_scale', 1.0))  # a small hull on a big sheet: enlarge the flash and smoke
         self.hit_flash = float(rig.get('hit_flash', 0.0))  # 0 = a plain shake; otherwise how white the first hit frame flashes  # 'muzzle' (flash + smoke) or 'none' (a siege engine: the recoil alone)
         yy, xx = np.mgrid[0:H, 0:W]
@@ -711,6 +712,7 @@ class VehicleRig:
             d.ellipse([mx + 6 * k - r * 0.45, my - r * 0.45, mx + 6 * k + r * 0.45, my + r * 0.45], fill=(255, 250, 220, 255))
         if smoke > 0:
             for j, (ox, oy, rad) in enumerate([(10, -2, 9), (24, -8, 12), (40, -13, 14)]):
+                ox, oy = ox * self.smoke_drift, oy * (1 + (1 - self.smoke_drift))
                 a = round(150 * smoke * (1 - j * 0.22))
                 d.ellipse([mx + (ox - rad) * k, my + (oy - rad) * k, mx + (ox + rad) * k, my + (oy + rad) * k], fill=(205, 205, 205, a))
         return out.filter(ImageFilter.GaussianBlur(0.8 * max(1.0, k)))
