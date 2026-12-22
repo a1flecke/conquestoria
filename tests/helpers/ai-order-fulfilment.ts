@@ -2,6 +2,7 @@ import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { owned } from './owned-state';
 
 /**
  * #1934: a computer player that is given what it ordered must stop ordering it. An order that ignores what the civ
@@ -45,6 +46,6 @@ export function fillUntilSatisfied(
 export function giveUnit(state: GameState, civId: string, type: UnitType, at: HexCoord): Unit {
   const unit = createUnit(type, civId, { ...at }, state.idCounters);
   state.units[unit.id] = unit;
-  state.civilizations[civId]!.units.push(unit.id);
+  owned(state.civilizations, civId).units.push(unit.id);
   return unit;
 }

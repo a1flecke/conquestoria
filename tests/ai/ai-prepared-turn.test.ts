@@ -49,9 +49,7 @@ import { getWrappedHexNeighbors, hexDistance } from '@/systems/deterministic-hex
 import { foundCity } from '@/systems/city-system';
 import { getTrainableUnitsForCity } from '@/systems/city-availability';
 import {
-  cityDistance,
   isCityCenterTerrain,
-  MIN_CITY_CENTER_DISTANCE,
 } from '@/systems/city-territory-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
@@ -65,6 +63,10 @@ import { createEspionageCivState, createSpyFromUnit, isSpyUnitType } from '@/sys
 import { simTimeout } from '../helpers/sim-timeout';
 import { enqueueCityProduction } from '@/systems/planning-system';
 import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
+import {
+  addSpacedCities, civWithFrontier, islandPort, overflowGame, spyProcurementGame, stageHunt, tradeNeedFixture,
+  undefendedPiratePort,
+} from '../helpers/ai-order-boards';
 
 /** #1704 (B7): a civ answers a pirate fleet only when it owns a warship to send. */
 function giveWarship(state: GameState, civId: string, position: HexCoord): string {
@@ -108,29 +110,6 @@ describe('remembered infrastructure in the AI path map', () => {
     expect(buildKnownPathMap(state, civ.id).tiles[hexKey(tile.coord)]!.hasRoad).toBe(!observedRoad);
   });
 });
-
-/** Found `count` extra cities for `civId` on real, legally spaced land tiles. */
-function addSpacedCities(state: GameState, civId: string, count: number): void {
-  const civ = owned(state.civilizations, civId);
-  const taken = Object.values(state.cities).map(city => city.position);
-  for (const tile of Object.values(state.map.tiles)) {
-    if (civ.cities.length >= count + 1) break;
-    if (!isCityCenterTerrain(tile.terrain)) continue;
-    if (taken.some(position => cityDistance(tile.coord, position, state.map) < MIN_CITY_CENTER_DISTANCE)) continue;
-    const city = foundCity(civId, tile.coord, state.map, state.idCounters);
-    state.cities[city.id] = city;
-    civ.cities.push(city.id);
-    taken.push(tile.coord);
-    // The real game founds cities through foundCityInState, which updates visibility
-    // around the new city. This raw `foundCity` helper does not -- without revealing a
-    // radius here, `buildKnownPathMap`'s fog-bounded map would have no known tiles
-    // anywhere near a city founded far from the civ's original starting position, and
-    // any expand-candidate site search anchored on it would legitimately find nothing.
-    for (const coord of mapHexesInRange(state.map, city.position, EXPANSION_SEARCH_RADIUS)) {
-      owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
-    }
-  }
-}
 
 function setupVisibleDefendedCapture(
   seed: string,
@@ -177,31 +156,6 @@ function setupVisibleDefendedCapture(
 
 describe('prepared major-civilization planning', () => {
   describe('spy procurement', () => {
-    function spyProcurementGame() {
-      const state = createNewGame({
-        civType: 'rome', mapSize: 'small', opponentCount: 1,
-        gameTitle: 'Spy procurement', seed: 'prepared-spy-procurement',
-      });
-      const civ = owned(state.civilizations, 'ai-1');
-      civ.civType = 'egypt';
-      owned(civ, 'techState').completed = ['espionage-scouting', 'espionage-informants'];
-      civ.gold = 0;
-      addSpacedCities(state, civ.id, 2);
-      // #1874: the home guard now reaches the scheduler. A garrison in every city (plus the starting
-      // warrior roaming) meets it, so the cities stay free and the test is about spy farming alone.
-      for (const cityId of civ.cities) {
-        const guard = createUnit('warrior', civ.id, state.cities[cityId]!.position, state.idCounters);
-        state.units[guard.id] = guard;
-        civ.units.push(guard.id);
-      }
-      // #1866: a civ with unexplored land asks for a scout, which outranks a first spy; owning one keeps that out.
-      const scout = createUnit('scout', civ.id, state.cities[civ.cities[0]!]!.position, state.idCounters);
-      state.units[scout.id] = scout;
-      civ.units.push(scout.id);
-      state.espionage = { ...state.espionage, [civ.id]: { ...createEspionageCivState(), maxSpies: 2 } };
-      return { state, civ };
-    }
-
     it('queues one spy through the round scheduler even with several free cities', () => {
       const { state, civ } = spyProcurementGame();
 
@@ -1227,36 +1181,7 @@ describe('prepared major-civilization planning', () => {
 
   it('stops asking for overflow defenders once it holds free ones (#1693)', () => {
     const build = (spareWarriors: number) => {
-      const state = createNewGame(undefined, 'prepared-overflow-reserve', 'small');
-      const civ = owned(state.civilizations, 'ai-1');
-      const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
-      const land = Object.values(state.map.tiles)
-        .filter(tile => ['grassland', 'plains'].includes(tile.terrain))
-        .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)));
-      const sites = [settler.position];
-      for (const tile of land) {
-        if (sites.length >= 5) break;
-        if (sites.every(site => hexDistance(site, tile.coord) >= 6)) sites.push(tile.coord);
-      }
-      expect(sites).toHaveLength(5);
-      sites.forEach((site, index) => {
-        const city = foundCity(civ.id, site, state.map, state.idCounters);
-        state.cities[city.id] = city;
-        civ.cities.push(city.id);
-        owned(civ, 'visibility').tiles[hexKey(site)] = 'visible';
-        const threatTile = Object.values(state.map.tiles)
-          .filter(tile => hexDistance(site, tile.coord) === 1)
-          .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
-        const raider = createUnit('warrior', 'barbarian', fixtureValue(threatTile).coord, state.idCounters);
-        raider.id = `overflow-raider-${index}`;
-        state.units[raider.id] = raider;
-        owned(civ, 'visibility').tiles[hexKey(fixtureValue(threatTile).coord)] = 'visible';
-      });
-      for (let index = 0; index < spareWarriors; index++) {
-        const warrior = createUnit('warrior', civ.id, fixtureValue(sites[index % sites.length]), state.idCounters);
-        state.units[warrior.id] = warrior;
-        civ.units.push(warrior.id);
-      }
+      const { state, civ } = overflowGame(spareWarriors);
       const prepared = prepareMajorCivStrategicPlan(state, civ.id);
       const overflow = prepared.forceDemands.find(demand =>
         demand.sourcePlanIds.some(id => id.startsWith('defense-overflow:')));
@@ -1513,17 +1438,6 @@ describe('prepared major-civilization planning', () => {
     owned(civ, 'visibility').tiles[hexKey(fixtureValue(strait))] = 'visible';
     expect(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).portfolio.primaryPlan?.assignedUnitIds).toEqual([warship.id]);
   });
-
-  // A hunt crisis ends only when its foe dies; before this the AI never went after one, and a beast hunt
-  // (beasts are off-limits to the AI unless aiContestsBeasts is on) could never end at all.
-  function stageHunt(state: GameState, flavorId: string, huntEntityId: string): void {
-    state.activeCrises = {
-      hunt: {
-        id: 'hunt', flavorId, archetype: 'hunt', targetCivId: 'ai-1', cityIds: [], tileKeys: [],
-        startedTurn: state.turn, stage: 'menacing', turnsInStage: 1, huntEntityId,
-      },
-    };
-  }
 
   it('drafts a repel plan against the beast of its own beast hunt, beast contests off', () => {
     const state = createNewGame(undefined, 'prepared-beast-hunt', 'small');
@@ -1793,55 +1707,6 @@ describe('prepared major-civilization planning', () => {
     expect(fixtureValue(result.state.cities[port.id]).productionQueue).toEqual([type]);
     expect(fixtureValue(result.state.cities[isolatedPort.id]).productionQueue).toEqual([type]);
   });
-
-  // #1876: a pirate ship can neither capture nor bombard a city (its profile targets units; pirates never attack
-  // cities), yet it counted as a city threat. That raised an emergency land defense (priority 500+) at an undefended
-  // port, and a warrior outbid the galley that could actually answer it. The fixture is the one above, without the
-  // land garrison.
-  function undefendedPiratePort(options: { landRaider?: boolean } = {}) {
-    const state = createNewGame(undefined, 'prepared-pirate-dispatch-port', 'small');
-    state.settings = { ...state.settings, aiPressure: 'pirates' };
-    const civ = owned(state.civilizations, 'ai-1');
-    owned(civ, 'techState').completed = ['galleys'];
-    civ.gold = 0;
-    const [portPosition, connectedCoast, piratePosition, raiderPosition] =
-      [{ q: 8, r: 2 }, { q: 9, r: 2 }, { q: 10, r: 2 }, { q: 8, r: 3 }];
-    Object.assign(state.map.tiles[hexKey(portPosition)]!, { terrain: 'plains', resource: null });
-    Object.assign(state.map.tiles[hexKey(raiderPosition)]!, { terrain: 'plains', resource: null });
-    for (const position of [connectedCoast, piratePosition]) {
-      Object.assign(state.map.tiles[hexKey(position)]!, { terrain: 'coast', resource: null });
-    }
-    for (const unitId of [...civ.units]) delete state.units[unitId];
-    civ.units = [];
-    const port = foundCity(civ.id, portPosition, state.map, state.idCounters);
-    state.cities[port.id] = port;
-    civ.cities = [port.id];
-    // A worker keeps worker demand quiet; there is no land combat unit at all.
-    const worker = createUnit('worker', civ.id, port.position, state.idCounters);
-    state.units[worker.id] = worker;
-    civ.units.push(worker.id);
-    owned(civ, 'visibility').tiles = Object.fromEntries(
-      [portPosition, connectedCoast, piratePosition, raiderPosition].map(position => [hexKey(position), 'visible']),
-    );
-    state.units['pirate-ship'] = { ...createUnit('pirate_frigate', 'pirate-1', piratePosition, state.idCounters), id: 'pirate-ship' };
-    state.pirates = {
-      ...state.pirates!,
-      factions: {
-        'pirate-1': {
-          id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'blockading',
-          maritimeStage: 3, notoriety: 5, shipIds: ['pirate-ship'],
-          headquarters: { kind: 'coastal-enclave', position: piratePosition, integrity: 100, maxIntegrity: 100 },
-          tributeByCiv: {}, demandByCiv: {}, contract: null,
-          intent: { kind: 'blockade', targetCivId: civ.id, targetCityId: port.id, plannedRound: state.turn },
-          transitionGuards: { emittedEventKeys: [] },
-        },
-      },
-    };
-    if (options.landRaider) {
-      state.units['raider'] = { ...createUnit('warrior', 'barbarian', raiderPosition, state.idCounters), id: 'raider' };
-    }
-    return { state, civ, port };
-  }
 
   it('does not raise a land defense against a pirate ship alone; the galley competes normally (#1876)', () => {
     const { state, civ, port } = undefendedPiratePort();
@@ -2258,37 +2123,6 @@ describe('#1064 bounded force demands', () => {
   // ever asked production for a trade unit -- `idleCaravans` was always empty. Measured on
   // `lh-late-era-medium`: zero AI civs owned a trade unit in 750 civ-round samples.
   describe('#1480 bounded trader demand', () => {
-    /** One city whose active head needs `iron` the civ cannot get, plus trade partners. */
-    function tradeNeedFixture(
-      seed: string,
-      options: { head?: string | null; partners?: readonly string[] } = {},
-    ): GameState {
-      const state = createNewGame(undefined, seed, 'small');
-      const civ = owned(state.civilizations, 'ai-1');
-      addSpacedCities(state, fixtureValue(civ).id, 0);       // exactly one AI city
-      addSpacedCities(state, 'player', 0);     // a partner that holds territory
-      if (!fixtureValue(civ).techState.completed.includes('trade-routes')) {
-        owned(fixtureValue(civ), 'techState').completed = [...fixtureValue(civ).techState.completed, 'trade-routes'];
-      }
-      for (const tile of Object.values(owned(state, 'map').tiles)) {
-        if (tile.resource === 'iron') tile.resource = null;
-      }
-      const head = options.head === undefined ? 'steel_mill' : options.head;
-      if (head) owned(state.cities, fixtureValue(civ).cities[0]!).productionQueue = [head];
-      const partners = options.partners ?? ['player'];
-      for (const partner of partners) {
-        const treaty = {
-          type: 'trade_agreement' as const,
-          civA: partner,
-          civB: fixtureValue(civ).id,
-          turnsRemaining: -1,
-        };
-        ownedDiplomacy(owned(state.civilizations, partner)).treaties.push(treaty);
-        ownedDiplomacy(fixtureValue(civ)).treaties.push({ ...treaty });
-      }
-      return state;
-    }
-
     const tradeDemand = (state: GameState) => prepareMajorCivStrategicPlan(state, fixtureValue(state.civilizations['ai-1']).id)
       .forceDemands.find(entry => entry.role === 'trade');
 
@@ -3852,45 +3686,6 @@ describe('clearing a barbarian camp near an own city', () => {
 });
 
 describe('sea reconnaissance for contact (#1934)', () => {
-  /**
-   * A peaceful Greek ai-1 with one port: the sea east of its city is open ocean, and only the tiles within three of the
-   * city are explored. Greece is neither warlike nor expansionist, so the older port scouting never looked; a civ on
-   * its own island then never met anyone (lh-standard-medium).
-   */
-  function islandPort(seed = 'sea-recon') {
-    const state = createNewGame(undefined, seed, 'small');
-    state.turn = 40;
-    const civ = owned(state.civilizations, 'ai-1');
-    civ.civType = 'greece';
-    civ.knownCivilizations = [];
-    owned(civ, 'techState').completed = ['triremes'];
-    const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
-    for (const tile of Object.values(owned(state, 'map').tiles)) {
-      const distance = mapDistance(state.map, tile.coord, anchor);
-      const east = tile.coord.q > anchor.q || (tile.coord.q === anchor.q && tile.coord.r < anchor.r);
-      if (distance >= 1 && distance <= 10 && east) {
-        tile.terrain = 'ocean';
-        tile.resource = null;
-        tile.improvement = 'none';
-        tile.wonder = null;
-      }
-    }
-    for (const unitId of [...civ.units]) {
-      const unit = state.units[unitId]!;
-      if (state.map.tiles[hexKey(unit.position)]!.terrain === 'ocean') {
-        delete state.units[unitId];
-        civ.units = civ.units.filter(id => id !== unitId);
-      }
-    }
-    const city = foundCity(civ.id, anchor, state.map, state.idCounters);
-    state.cities[city.id] = city;
-    civ.cities = [city.id];
-    owned(civ, 'visibility').tiles = {};
-    for (const coord of mapHexesInRange(state.map, anchor, 3)) owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
-    const sea = mapHexesInRange(state.map, anchor, 1)
-      .find(coord => state.map.tiles[hexKey(coord)]?.terrain === 'ocean')!;
-    return { state, civ, city, sea };
-  }
   const demand = (state: GameState) => prepareMajorCivStrategicPlan(state, 'ai-1').forceDemands
     .find(entry => entry.sourcePlanIds.includes('naval-reconnaissance'));
   const addShip = (state: GameState, position: HexCoord) => {
@@ -3932,25 +3727,6 @@ describe('sea reconnaissance for contact (#1934)', () => {
 });
 
 describe('land reconnaissance demand (#1866)', () => {
-  /** ai-1 with one city at its start and only the tiles within two of it explored, so its own landmass has a frontier. */
-  function civWithFrontier(seed = 'land-recon-demand') {
-    const state = createNewGame(undefined, seed, 'small');
-    state.turn = 10;
-    const civ = owned(state.civilizations, 'ai-1');
-    const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
-    const city = foundCity(civ.id, anchor, state.map, state.idCounters);
-    state.cities[city.id] = city;
-    civ.cities = [city.id];
-    for (const unitId of [...civ.units]) {
-      if (state.units[unitId]!.type === 'scout') {
-        delete state.units[unitId];
-        civ.units = civ.units.filter(id => id !== unitId);
-      }
-    }
-    owned(civ, 'visibility').tiles = {};
-    for (const coord of mapHexesInRange(state.map, anchor, 2)) owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
-    return { state, civ, city };
-  }
   const demand = (state: GameState) => prepareMajorCivStrategicPlan(state, 'ai-1').forceDemands
     .find(entry => entry.sourcePlanIds.includes('land-reconnaissance'));
 
