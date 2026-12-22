@@ -32,6 +32,7 @@ import {
   isMobilizedForAssault,
   resolveBarbarianArchetype,
 } from './barbarian-archetype';
+import { canPillageTile } from './pillage-system';
 
 export function destroyCamp(camp: BarbarianCamp): number {
   return 15 + camp.strength * 2;
@@ -609,6 +610,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
     const targetPosition = planTargetPosition(state, plan);
     const resourceTarget = plan.target.kind === 'resource' ? plan.target : null;
     const arrivedRaider = resourceTarget !== null
+      && canPillageTile(state.map.tiles[hexKey(resourceTarget.position)], 'barbarian')
       ? assigned.find(unit => hexKey(unit.position) === hexKey(resourceTarget.position) && !unit.hasActed)
       : undefined;
     if (arrivedRaider && resourceTarget) {

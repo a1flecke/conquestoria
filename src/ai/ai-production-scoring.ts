@@ -11,6 +11,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getAirBaseRoster } from '@/systems/air-operations-system';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { isUnitConcealedFrom } from '@/systems/concealment';
 import { getVisibility } from '@/systems/fog-of-war';
 import { mapDistance } from '@/systems/hex-utils';
 import { isAIHostileOwner } from './ai-hostility';
@@ -323,7 +324,8 @@ export function getVisibleAirDefenseThreatenedCityIds(
       && definition.domain === 'air'
       && definition.airOperation?.missions.includes('strike')
       && range !== undefined
-      && getVisibility(civ.visibility, unit.position) === 'visible';
+      && getVisibility(civ.visibility, unit.position) === 'visible'
+      && !isUnitConcealedFrom(state, unit, civId);
     if (!isVisibleHostileStrikeAircraft || range === undefined) continue;
     for (const city of cities) {
       const distance = mapDistance(state.map, unit.position, city.position);

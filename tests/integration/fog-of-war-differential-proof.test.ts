@@ -11,6 +11,13 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/systems/hex-utils';
 import { hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { buildKnownPathMap } from '@/ai/ai-path-knowledge';
+import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
+import { getCrisisDispatchCandidates } from '@/ai/ai-crisis-response';
+import { personalitySafe } from '@/ai/ai-pirate-response';
+import { generateAIProductionCandidates } from '@/ai/ai-production';
+import { rankUnitTacticalActions } from '@/ai/ai-tactics';
+import { foundCity } from '@/systems/city-system';
+import { createUnit } from '@/systems/unit-lifecycle';
 import { processAITurn } from '@/ai/basic-ai';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
@@ -273,4 +280,159 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
     const presWithSub = buildUnitMapPresentations(withConcealed, viewerId, viewerVis, new Set(), null);
     expect(JSON.stringify(presWithSub)).toBe(JSON.stringify(presBase));
   });
+
+  it('AI strategic planning, crisis dispatch, production scoring, and tactical ranking are 100% invariant to concealed enemies on visible tiles and hidden blockers under fog (#2251)', () => {
+    const base = createNewGame(undefined, 'wave1-ai-fog-concealment-oracle', 'small');
+    const aiId = 'ai-1';
+    const aiCiv = fixtureValue(base.civilizations[aiId]);
+    const aiUnit = fixtureValue(
+      Object.values(base.units).find(u => u.owner === aiId && u.movementPointsLeft > 0),
+    );
+    const aiPos = aiUnit.position;
+
+    // Carve a deterministic local test arena around aiUnit:
+    // - distance 2 visible water tile for a concealed enemy submarine + concealed pirate sub/raider crisis
+    // - distance 2 visible forest tile for a concealed forest scout/beast
+    // - distance 1 fogged plains tile for a hidden enemy blocker inside aiUnit's 2-MP movement envelope
+    const ring1 = hexNeighbors(aiPos).filter(c => Boolean(base.map.tiles[hexKey(c)]));
+    expect(ring1.length).toBeGreaterThanOrEqual(2);
+    const fogBlockerCoord = fixtureValue(ring1[0]);
+    const visibleBridgeCoord = fixtureValue(ring1[1]);
+    const ring2Candidates = hexNeighbors(visibleBridgeCoord).filter(
+      c =>
+        Boolean(base.map.tiles[hexKey(c)])
+        && hexKey(c) !== hexKey(aiPos)
+        && !ring1.some(n => hexKey(n) === hexKey(c)),
+    );
+    expect(ring2Candidates.length).toBeGreaterThanOrEqual(2);
+    const visibleWaterCoord = fixtureValue(ring2Candidates[0]);
+    const visibleForestCoord = fixtureValue(ring2Candidates[1]);
+
+    // Ensure no other AI units sit adjacent to visibleWaterCoord or visibleForestCoord (so concealment holds)
+    for (const unit of Object.values(base.units)) {
+      if (unit.owner === aiId && unit.id !== aiUnit.id) {
+        delete base.units[unit.id];
+      }
+    }
+    aiCiv.units = [aiUnit.id];
+    aiCiv.diplomacy = { ...aiCiv.diplomacy, atWarWith: ['player'] };
+    fixtureValue(base.civilizations.player).diplomacy = {
+      ...fixtureValue(base.civilizations.player).diplomacy,
+      atWarWith: [aiId],
+    };
+
+    fixtureValue(base.map.tiles[hexKey(aiPos)]).terrain = 'plains';
+    fixtureValue(base.map.tiles[hexKey(visibleBridgeCoord)]).terrain = 'plains';
+    fixtureValue(base.map.tiles[hexKey(fogBlockerCoord)]).terrain = 'plains';
+    fixtureValue(base.map.tiles[hexKey(visibleWaterCoord)]).terrain = 'ocean';
+    fixtureValue(base.map.tiles[hexKey(visibleForestCoord)]).terrain = 'jungle';
+
+    if (aiCiv.cities.length === 0) {
+      const city = foundCity(aiId, aiPos, base.map, base.idCounters);
+      base.cities[city.id] = city;
+      aiCiv.cities = [city.id];
+    }
+
+    aiCiv.visibility.tiles[hexKey(aiPos)] = 'visible';
+    aiCiv.visibility.tiles[hexKey(visibleBridgeCoord)] = 'visible';
+    aiCiv.visibility.tiles[hexKey(visibleWaterCoord)] = 'visible';
+    aiCiv.visibility.tiles[hexKey(visibleForestCoord)] = 'visible';
+    aiCiv.visibility.tiles[hexKey(fogBlockerCoord)] = 'fog';
+
+    // Active beast-hunt crisis referencing a beast that will be concealed in jungle habitat in the perturbed world
+    base.activeCrises = {
+      'crisis-hunt': {
+        id: 'crisis-hunt',
+        flavorId: 'elder-beast',
+        archetype: 'hunt',
+        targetCivId: aiId,
+        cityIds: [...aiCiv.cities],
+        tileKeys: [hexKey(visibleForestCoord)],
+        startedTurn: base.turn,
+        stage: 'menacing',
+        turnsInStage: 1,
+        huntEntityId: 'concealed-hunt-beast',
+      },
+    };
+    base.beasts = {
+      mode: 'wild',
+      lairs: {
+        'lair-concealed': {
+          id: 'lair-concealed',
+          beastId: 'emerald_basilisk',
+          position: visibleForestCoord,
+          status: 'awake',
+          strength: 12,
+          unitIds: ['concealed-hunt-beast'],
+        },
+      },
+      sightingsByCiv: {},
+    };
+
+    const perturbed = structuredClone(base);
+    const concealedSub = {
+      ...createUnit('submarine', 'player', visibleWaterCoord, perturbed.idCounters),
+      id: 'concealed-enemy-sub',
+    };
+    const concealedBeast = {
+      ...createUnit('beast_basilisk', 'beasts', visibleForestCoord, perturbed.idCounters),
+      id: 'concealed-hunt-beast',
+    };
+    const hiddenFogTank = {
+      ...createUnit('tank', 'player', fogBlockerCoord, perturbed.idCounters),
+      id: 'hidden-fog-blocker',
+    };
+    perturbed.units[concealedSub.id] = concealedSub;
+    perturbed.units[concealedBeast.id] = concealedBeast;
+    perturbed.units[hiddenFogTank.id] = hiddenFogTank;
+    fixtureValue(perturbed.civilizations.player).units.push(concealedSub.id, hiddenFogTank.id);
+
+    expect(isUnitConcealedFrom(perturbed, concealedSub, aiId)).toBe(true);
+    expect(isUnitConcealedFrom(perturbed, concealedBeast, aiId)).toBe(true);
+    expect(getVisibility(aiCiv.visibility, fogBlockerCoord)).toBe('fog');
+
+    // 1. Crisis dispatch candidates must not leak the concealed hunt beast
+    expect(JSON.stringify(getCrisisDispatchCandidates(perturbed, aiId))).toBe(
+      JSON.stringify(getCrisisDispatchCandidates(base, aiId)),
+    );
+
+    // 2. Strategic planning & production candidate scoring must be byte-identical
+    const planBase = prepareMajorCivStrategicPlan(base, aiId);
+    const planPerturbed = prepareMajorCivStrategicPlan(perturbed, aiId);
+    expect(JSON.stringify(planPerturbed)).toBe(JSON.stringify(planBase));
+
+    const aiCityId = fixtureValue(aiCiv.cities[0]);
+    const personality = personalitySafe(base, aiId);
+    expect(JSON.stringify(generateAIProductionCandidates(perturbed, aiId, aiCityId, planPerturbed.forceDemands, personality))).toBe(
+      JSON.stringify(generateAIProductionCandidates(base, aiId, aiCityId, planBase.forceDemands, personality)),
+    );
+
+    // 3. Tactical action ranking must not leak the hidden fogged blocker or concealed visible enemies
+    const syntheticPlan = planBase.portfolio.primaryPlan ?? {
+      id: 'patrol',
+      actorId: aiId,
+      objective: 'repel' as const,
+      target: { kind: 'region' as const, id: 'front', anchor: visibleBridgeCoord },
+      theaterId: 'front',
+      phase: 'advancing' as const,
+      reasonCodes: ['continue-active-war'] as const,
+      commitment: 0.5,
+      requiredRoles: {},
+      assignedUnitIds: [aiUnit.id],
+      createdTurn: base.turn,
+      reconsiderAfterTurn: base.turn + 1,
+      lastProgressTurn: base.turn,
+      expiresAfterTurn: base.turn + 3,
+    };
+    const rankedBase = rankUnitTacticalActions(
+      { state: base, actorId: aiId, plan: syntheticPlan, assignedUnitIds: [aiUnit.id] },
+      aiUnit.id,
+    );
+    const rankedPerturbed = rankUnitTacticalActions(
+      { state: perturbed, actorId: aiId, plan: syntheticPlan, assignedUnitIds: [aiUnit.id] },
+      aiUnit.id,
+    );
+    expect(JSON.stringify(rankedPerturbed)).toBe(JSON.stringify(rankedBase));
+  });
 });
+

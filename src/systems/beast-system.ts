@@ -216,13 +216,16 @@ export function processBeasts(
 
     const goal = target ? target.position : lair.position;
     if (hexKey(goal) === hexKey(beast.position)) continue;
-    const step = mapNeighbors(map, beast.position)
-      .filter(n => {
-        const tile = map.tiles[hexKey(n)];
-        return tile && isTerrainPassableForBeast(def.unitType, tile.terrain) && !occupied.has(hexKey(n)) && !blockedHexKeys.has(hexKey(n)) && inLeash(n);
-      })
-      .sort((a, b) => mapDistance(map, a, goal) - mapDistance(map, b, goal))[0];
-    if (step && mapDistance(map, step, goal) < mapDistance(map, beast.position, goal)) {
+    const step = chooseBeastStepToward(
+      map,
+      beast.position,
+      goal,
+      def.unitType,
+      occupied,
+      blockedHexKeys,
+      inLeash,
+    );
+    if (step) {
       occupied.delete(hexKey(beast.position));
       occupied.set(hexKey(step), beast.id);
       moveOrders.push({ unitId: beast.id, toCoord: step });
@@ -230,6 +233,87 @@ export function processBeasts(
   }
 
   return { updatedLairs, spawnOrders, moveOrders, attackOrders, awakenings, regenOrders };
+}
+
+const BEAST_DETOUR_MAX_DEPTH = 6;
+const BEAST_DETOUR_MAX_VISITED = 36;
+
+export function chooseBeastStepToward(
+  map: GameMap,
+  from: HexCoord,
+  goal: HexCoord,
+  unitType: UnitType,
+  occupied: ReadonlyMap<string, string>,
+  blockedHexKeys: ReadonlySet<string>,
+  inLeash: (coord: HexCoord) => boolean,
+): HexCoord | null {
+  const startDist = mapDistance(map, from, goal);
+  if (startDist <= 0) return null;
+  const isStepOpen = (coord: HexCoord): boolean => {
+    const key = hexKey(coord);
+    const tile = map.tiles[key];
+    return Boolean(
+      tile
+      && isTerrainPassableForBeast(unitType, tile.terrain)
+      && !occupied.has(key)
+      && !blockedHexKeys.has(key)
+      && inLeash(coord),
+    );
+  };
+  const openStarts = mapNeighbors(map, from)
+    .filter(isStepOpen)
+    .sort((a, b) =>
+      mapDistance(map, a, goal) - mapDistance(map, b, goal)
+      || a.q - b.q
+      || a.r - b.r);
+  const direct = openStarts[0];
+  if (direct && mapDistance(map, direct, goal) < startDist) {
+    return direct;
+  }
+  if (openStarts.length === 0) return null;
+
+  const visited = new Set<string>([hexKey(from)]);
+  const queue: Array<{ coord: HexCoord; firstStep: HexCoord; depth: number }> = [];
+  for (const step of openStarts) {
+    visited.add(hexKey(step));
+    queue.push({ coord: step, firstStep: step, depth: 1 });
+  }
+
+  let best: { firstStep: HexCoord; dist: number; depth: number } | null = null;
+  let head = 0;
+  while (head < queue.length && visited.size < BEAST_DETOUR_MAX_VISITED) {
+    const current = requireIndex(queue, head++);
+    if (current.depth >= BEAST_DETOUR_MAX_DEPTH) continue;
+    const nextNeighbors = mapNeighbors(map, current.coord)
+      .sort((a, b) =>
+        mapDistance(map, a, goal) - mapDistance(map, b, goal)
+        || a.q - b.q
+        || a.r - b.r);
+    for (const next of nextNeighbors) {
+      const key = hexKey(next);
+      if (visited.has(key)) continue;
+      const isGoalTile = key === hexKey(goal);
+      if (!isGoalTile && !isStepOpen(next)) continue;
+      if (isGoalTile && !inLeash(next)) continue;
+      visited.add(key);
+      const nextDepth = current.depth + 1;
+      const dist = mapDistance(map, next, goal);
+      if (dist < startDist) {
+        if (
+          !best
+          || dist < best.dist
+          || (dist === best.dist && (nextDepth < best.depth
+            || (nextDepth === best.depth && (current.firstStep.q < best.firstStep.q
+              || (current.firstStep.q === best.firstStep.q && current.firstStep.r < best.firstStep.r)))))
+        ) {
+          best = { firstStep: current.firstStep, dist, depth: nextDepth };
+        }
+      }
+      if (isGoalTile || visited.size >= BEAST_DETOUR_MAX_VISITED) break;
+      queue.push({ coord: next, firstStep: current.firstStep, depth: nextDepth });
+    }
+  }
+  return best?.firstStep ?? null;
 }
 
 // ---- Slay rewards ----

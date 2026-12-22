@@ -229,6 +229,15 @@ const migratedCases = [
   [presentation, 'responsive SVG dimensions', 'src/renderer/sprites/v2/index.ts', 'const svg = `<svg width="128">`;', 'const svg = `<svg width="100%">`;'],
   [presentation, 'sprite global export', 'src/renderer/sprites/beasts.tsx', 'Object["assign"](window, { Bear });', 'export { Bear };'],
   [presentation, 'sprite React import', 'src/renderer/sprites/beasts.tsx', 'import { useId } from "react";', 'import { jsx } from "@/renderer/sprites/jsx-runtime";'],
+  ['conquestoria/ai-shift-left', 'demand seed literal zero owned count', 'src/ai/ai-prepared-turn.ts',
+    'declare function incrementalDemandSeed(r: string, s: string, p: number, o: number, c: number): unknown[]; export const d = incrementalDemandSeed("frontline", "crisis", 90, 0, 1);',
+    'declare function incrementalDemandSeed(r: string, s: string, p: number, o: number, c: number): unknown[]; declare const ownedCount: number; export const d = incrementalDemandSeed("frontline", "crisis", 90, ownedCount, 1);'],
+  ['conquestoria/ai-shift-left', 'demand seed literal missing assigned count', 'src/ai/ai-prepared-turn.ts',
+    'declare function mergePreparedForceDemands(a: unknown[], b: unknown[]): unknown[]; export const d = mergePreparedForceDemands([], [{ role: "naval-combat", sourceId: "crisis", priority: 90 }]);',
+    'declare function mergePreparedForceDemands(a: unknown[], b: unknown[]): unknown[]; declare const assigned: number; export const d = mergePreparedForceDemands([], [{ role: "naval-combat", sourceId: "crisis", priority: 90, assigned }]);'],
+  ['conquestoria/ai-shift-left', 'greedy mapDistance step without pathfinding', 'src/ai/ai-pirate-response.ts',
+    'declare function mapDistance(m: unknown, a: unknown, b: unknown): number; export function step(map: unknown, from: unknown, goal: unknown, coords: unknown[]) { const currentDistance = mapDistance(map, from, goal); return coords.filter(c => mapDistance(map, c, goal) < currentDistance); }',
+    'declare function mapDistance(m: unknown, a: unknown, b: unknown): number; declare function getOperationalRoute(s: unknown, u: unknown, g: unknown): unknown[]; export function step(state: unknown, unit: unknown, map: unknown, from: unknown, goal: unknown, coords: unknown[]) { const route = getOperationalRoute(state, unit, goal); return route.length > 1 ? coords.filter(c => mapDistance(map, c, goal) >= 0) : []; }'],
 ];
 
 for (const [rule, name, path, invalid, valid] of migratedCases) {

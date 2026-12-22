@@ -1,6 +1,7 @@
 import { defineConfig } from 'eslint/config';
 import noUnsanitized from 'eslint-plugin-no-unsanitized';
 import tseslint from 'typescript-eslint';
+import { aiShiftLeft } from './scripts/lint/ai-shift-left.mjs';
 import { noDirectStateCollectionWrite } from './scripts/lint/no-direct-state-collection-write.mjs';
 import { noUnseededRandom } from './scripts/lint/no-unseeded-random.mjs';
 import { simulationSeeds } from './scripts/lint/simulation-seeds.mjs';
@@ -30,6 +31,7 @@ export default defineConfig([
       '@typescript-eslint': tseslint.plugin,
       'no-unsanitized': noUnsanitized,
       conquestoria: { rules: {
+        'ai-shift-left': aiShiftLeft,
         'no-direct-state-collection-write': noDirectStateCollectionWrite,
         'no-unseeded-random': noUnseededRandom,
         'simulation-seeds': simulationSeeds,
@@ -52,6 +54,7 @@ export default defineConfig([
       'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation],
       'no-unsanitized/property': 'error',
       'no-unsanitized/method': 'error',
+      'conquestoria/ai-shift-left': 'error',
       'conquestoria/no-direct-state-collection-write': 'error',
       'conquestoria/no-unseeded-random': 'error',
       'conquestoria/simulation-seeds': 'error',

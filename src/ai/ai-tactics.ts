@@ -24,7 +24,7 @@ import { getMajorCivBlockadeCityIds, MAJOR_CIV_BLOCKADE_RADIUS } from '@/systems
 import { canFoundCityAt } from '@/systems/city-territory-system';
 import { isFoundingSiteExposed } from './ai-founding-safety';
 import { getVisibility } from '@/systems/fog-of-war';
-import { mapDistance, hexKey } from '@/systems/hex-utils';
+import { mapDistance, mapNeighbors, hexKey } from '@/systems/hex-utils';
 import {
   getAvailableWorkerActions,
   getKnownTileResourceForWorkerAction,
@@ -46,7 +46,7 @@ import {
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { findPath } from '@/systems/unit-pathfinding';
+import { findPath, findPathToCity } from '@/systems/unit-pathfinding';
 import {
   buildUnitOccupancy,
   getUnitIdsAtCoord,
@@ -72,8 +72,8 @@ import { estimateCombatEraForViewer } from '@/systems/era-resolution';
 import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import {
-  carryKnownPathMaps, createOperationalRouting, getKnownOperationalRange, getKnownPathMap, getOperationalRoute, getPickupShore, knownBlockedHexKeys, planTransportShips,
-  withKnownMapSession, type AIOperationalRouting,
+  carryKnownPathMaps, createOperationalRouting, getKnownOperationalRange, getKnownPathMap, getOperationalRoute, getPickupShore, knownBlockedHexKeys,
+  knownStructureBlockedHexKeys, planTransportShips, withKnownMapSession, type AIOperationalRouting,
 } from './ai-operational-routing';
 import { buildKnownPathMap } from './ai-path-knowledge';
 import { chooseNavalHomeRoute } from './ai-naval-homeward';
@@ -185,7 +185,20 @@ function visibleThreatCount(context: AITacticalContext, unit: Unit, position: He
   return count;
 }
 
-function movementRange(state: GameState, _actorId: string, unit: Unit): HexCoord[] {
+function hasExploredVisibility(state: GameState, actorId: string): boolean {
+  const tiles = state.civilizations[actorId]?.visibility.tiles;
+  return tiles !== undefined && Object.keys(tiles).length > 0;
+}
+
+function movementRange(
+  state: GameState,
+  actorId: string,
+  unit: Unit,
+  routing?: AIOperationalRouting,
+): HexCoord[] {
+  if (hasExploredVisibility(state, actorId)) {
+    return getKnownOperationalRange(state, unit, routing ?? createOperationalRouting());
+  }
   const occupancy = buildUnitOccupancy(state.units);
   return getMovementRangeDetails(state, unit.id).reachable.filter(destination =>
     getUnitIdsAtCoord(occupancy, destination)
@@ -193,16 +206,17 @@ function movementRange(state: GameState, _actorId: string, unit: Unit): HexCoord
       .length === 0);
 }
 
-// #845: renamed from isForeignCityDestination and rebuilt on the shared getBlockingMapEntityAt
-// predicate (originally #843, extended for camps in #845) instead of a city-only reimplementation
-// -- movementRange() keeps a blocking entity's own tile "reachable" (for adjacent
-// assault-action purposes, see unit-system.ts), so every ordinary-move candidate list in this
-// file must still filter it back out here, the same way it always needed to for cities alone.
+// #845, #2251: movementRange() keeps a blocking structure's own tile "reachable" (for adjacent
+// assault-action purposes), so ordinary-move candidate lists filter it out using only structures
+// visible or remembered in trusted lastSeen when fog is active.
 function isBlockedMoveDestination(
   state: GameState,
   unit: Unit,
   destination: HexCoord,
 ): boolean {
+  if (hasExploredVisibility(state, unit.owner)) {
+    return knownStructureBlockedHexKeys(state, unit).has(hexKey(destination));
+  }
   return getBlockingMapEntityAt(state, unit, destination) !== null;
 }
 
@@ -730,7 +744,9 @@ function rankAirAssault(
     UNIT_CLASS_BY_TYPE[candidate.type].includes('armor')
     && isAIHostileOwner(context.state, context.actorId, candidate.owner)
     && mapDistance(context.state.map, candidate.position, helicopter.position) <= range
-    && (!actorVisibility || getVisibility(actorVisibility, candidate.position) === 'visible'));
+    && (!hasExploredVisibility(context.state, context.actorId)
+      || getVisibility(actorVisibility, candidate.position) === 'visible')
+    && !isUnitConcealedFrom(context.state, candidate, context.actorId));
   const opportunityCostPenalty = nearbyKnownArmorThreat ? 150 : 0;
 
   return targets.map(destination => {
@@ -1241,6 +1257,59 @@ function blockadeStationBonus(context: AITacticalContext, unit: Unit, destinatio
 
 const BLOCKADE_RELIEF_SCORE = 420;
 
+function routedTacticalDestinations(
+  context: AITacticalContext,
+  unit: Unit,
+  goal: HexCoord,
+): Array<{ destination: HexCoord; progress: number; goalDistance: number }> {
+  const state = context.state;
+  const routing = context.routing ?? createOperationalRouting();
+  const hasFog = hasExploredVisibility(state, context.actorId);
+  const domain = UNIT_DEFINITIONS[unit.type].domain;
+  const route = hasFog
+    ? getOperationalRoute(state, unit, goal, routing)
+    : domain === 'naval'
+      ? findPathToCity(unit.position, goal, state.map, 'naval', { unit })
+      : findPath(unit.position, goal, state.map, 'land', { unit });
+  const range = movementRange(state, context.actorId, unit, routing)
+    .filter(destination => !isBlockedMoveDestination(state, unit, destination));
+
+  if (route && route.length > 1) {
+    const progressByKey = new Map(route.slice(1).map((coord, index) => [hexKey(coord), index + 1]));
+    return range
+      .flatMap(destination => {
+        const progress = progressByKey.get(hexKey(destination)) ?? 0;
+        return progress > 0
+          ? [{ destination, progress, goalDistance: mapDistance(state.map, destination, goal) }]
+          : [];
+      })
+      .sort((left, right) =>
+        right.progress - left.progress
+        || left.goalDistance - right.goalDistance
+        || hexKey(left.destination).localeCompare(hexKey(right.destination)));
+  }
+
+  if (!hasFog) return [];
+  const visibility = state.civilizations[context.actorId]?.visibility;
+  const knownMap = getKnownPathMap(state, context.actorId, routing);
+  const hasUnexploredFrontier = Object.values(knownMap.tiles).some(tile =>
+    (domain !== 'naval' || tile.terrain === 'coast' || tile.terrain === 'ocean')
+    && mapNeighbors(state.map, tile.coord).some(neighbor => getVisibility(visibility, neighbor) === 'unexplored'));
+  if (!hasUnexploredFrontier) return [];
+
+  const startDist = mapDistance(state.map, unit.position, goal);
+  return range
+    .flatMap(destination => {
+      const goalDistance = mapDistance(state.map, destination, goal);
+      const gain = startDist - goalDistance;
+      return gain > 0 ? [{ destination, progress: gain, goalDistance }] : [];
+    })
+    .sort((left, right) =>
+      right.progress - left.progress
+      || left.goalDistance - right.goalDistance
+      || hexKey(left.destination).localeCompare(hexKey(right.destination)));
+}
+
 /**
  * #1333: a warship moves to contest a hostile major-civ blockade of one of its
  * owner's cities. The owner legitimately knows its own city is blockaded; the
@@ -1257,14 +1326,10 @@ function rankBlockadeReliefMoves(context: AITacticalContext, unit: Unit): Ranked
       mapDistance(state.map, unit.position, a.position) - mapDistance(state.map, unit.position, b.position)
       || a.id.localeCompare(b.id))[0];
   if (!city) return [];
-  const currentDistance = mapDistance(state.map, unit.position, city.position);
-  return movementRange(state, context.actorId, unit)
-    .filter(destination =>
-      mapDistance(state.map, destination, city.position) < currentDistance
-      && !isBlockedMoveDestination(state, unit, destination))
-    .map(destination => ranked(
+  return routedTacticalDestinations(context, unit, city.position)
+    .map(({ destination, progress }) => ranked(
       { kind: 'move', unitId: unit.id, destination },
-      BLOCKADE_RELIEF_SCORE + (currentDistance - mapDistance(state.map, destination, city.position)) * 10,
+      BLOCKADE_RELIEF_SCORE + progress * 10,
     ));
 }
 
@@ -1312,8 +1377,8 @@ function rankMoves(
   const progress = (destination: HexCoord) => route === undefined
     ? currentTargetDistance - mapDistance(context.state.map, destination, target)
     : progressByKey.get(hexKey(destination)) ?? 0;
-  const range = route === undefined ? movementRange(context.state, context.actorId, unit)
-    : getKnownOperationalRange(context.state, unit, context.routing ?? createOperationalRouting());
+  const range = route === undefined ? movementRange(context.state, context.actorId, unit, routing)
+    : getKnownOperationalRange(context.state, unit, routing);
   const candidates = range
     .filter(destination =>
       !(route !== undefined && hexKey(destination) === hexKey(targetPosition(context.plan))
@@ -1381,25 +1446,21 @@ function rankReactivePursuitMoves(
     || unit.transportId
     || getUnitAttackProfile(unit.type).kind !== 'melee'
   ) return [];
+  const visibility = requireIndex(context.state.civilizations, context.actorId).visibility;
   const threat = getRangedAttackersThreateningUnit(context.state, unit)
     .filter(candidate =>
       isAIHostileOwner(context.state, context.actorId, candidate.owner)
-      && getVisibility(requireIndex(context.state.civilizations, context.actorId).visibility, candidate.position) === 'visible')
+      && (!hasExploredVisibility(context.state, context.actorId)
+        || getVisibility(visibility, candidate.position) === 'visible')
+      && !isUnitConcealedFrom(context.state, candidate, context.actorId))
     .sort((left, right) =>
       mapDistance(context.state.map, unit.position, left.position) - mapDistance(context.state.map, unit.position, right.position)
       || left.id.localeCompare(right.id))[0];
   if (!threat) return [];
-  const currentDistance = mapDistance(context.state.map, unit.position, threat.position);
-  return movementRange(context.state, context.actorId, unit)
-    .filter(destination =>
-      mapDistance(context.state.map, destination, threat.position) < currentDistance
-      && !isBlockedMoveDestination(context.state, unit, destination))
-    .sort((left, right) =>
-      mapDistance(context.state.map, left, threat.position) - mapDistance(context.state.map, right, threat.position)
-      || hexKey(left).localeCompare(hexKey(right)))
-    .map(destination => ranked(
+  return routedTacticalDestinations(context, unit, threat.position)
+    .map(({ destination, progress }) => ranked(
       { kind: 'move', unitId: unit.id, destination },
-      650 + (currentDistance - mapDistance(context.state.map, destination, threat.position)) * 10,
+      650 + progress * 10,
     ));
 }
 
@@ -1409,10 +1470,13 @@ function rankMobileAirDefenseEscortMoves(
 ): RankedAITacticalAction[] {
   const capability = UNIT_DEFINITIONS[unit.type].airDefenseProvider;
   if (!capability || unit.hasActed || unit.movementPointsLeft <= 0 || unit.transportId) return [];
+  const visibility = requireIndex(context.state.civilizations, context.actorId).visibility;
   const visibleAircraft = Object.values(context.state.units).filter(candidate =>
     candidate.owner !== context.actorId
       && isAIHostileOwner(context.state, context.actorId, candidate.owner)
-      && getVisibility(requireIndex(context.state.civilizations, context.actorId).visibility, candidate.position) === 'visible'
+      && (!hasExploredVisibility(context.state, context.actorId)
+        || getVisibility(visibility, candidate.position) === 'visible')
+      && !isUnitConcealedFrom(context.state, candidate, context.actorId)
       && UNIT_DEFINITIONS[candidate.type].domain === 'air'
       && UNIT_DEFINITIONS[candidate.type].airOperation?.missions.includes('strike'));
   if (visibleAircraft.length === 0) return [];
@@ -1423,7 +1487,7 @@ function rankMobileAirDefenseEscortMoves(
     && visibleAircraft.some(aircraft => mapDistance(context.state.map, aircraft.position, candidate.position)
       <= (UNIT_DEFINITIONS[aircraft.type].airOperation?.operationalRange ?? 0)));
   if (targets.length === 0) return [];
-  return movementRange(context.state, context.actorId, unit).flatMap(destination => {
+  return movementRange(context.state, context.actorId, unit, context.routing).flatMap(destination => {
     const target = targets.filter(candidate => mapDistance(context.state.map, destination, candidate.position) <= capability.radius)
       .sort((left, right) => UNIT_DEFINITIONS[right.type].productionCost - UNIT_DEFINITIONS[left.type].productionCost || left.id.localeCompare(right.id))[0];
     return target && !isBlockedMoveDestination(context.state, unit, destination)
@@ -1466,12 +1530,16 @@ function rankDestroyerEscortMoves(
     .sort((left, right) =>
       mapDistance(context.state.map, unit.position, left.position) - mapDistance(context.state.map, unit.position, right.position)
       || left.id.localeCompare(right.id)), 0);
-  const currentDist = mapDistance(context.state.map, unit.position, nearestTarget.position);
-  return movementRange(context.state, context.actorId, unit).flatMap(destination => {
+  const progressByKey = new Map(
+    routedTacticalDestinations(context, unit, nearestTarget.position)
+      .map(entry => [hexKey(entry.destination), entry.progress]),
+  );
+  return movementRange(context.state, context.actorId, unit, context.routing).flatMap(destination => {
     if (isBlockedMoveDestination(context.state, unit, destination)) return [];
     const destDist = mapDistance(context.state.map, destination, nearestTarget.position);
-    if (destDist >= currentDist && destDist > capability.concealedNavalRange) return [];
-    const progressBonus = Math.max(0, currentDist - destDist) * 10;
+    const routeProgress = progressByKey.get(hexKey(destination)) ?? 0;
+    if (routeProgress <= 0 && destDist > capability.concealedNavalRange) return [];
+    const progressBonus = routeProgress * 10;
     const screenBonus = destDist <= capability.concealedNavalRange ? 25 : 0;
     return [ranked({ kind: 'move', unitId: unit.id, destination }, 400 * weight + progressBonus + screenBonus)];
   });

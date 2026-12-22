@@ -64,24 +64,18 @@ function runBarbarians(state: GameState, context: RoundPhaseContext): GameState 
     bus.emit('barbarian:spawned', { campId: spawn.campId, unitId: raider.id });
   }
 
-  // Barbarian pillage-on-arrival. Must run BEFORE moves: an arriving raider's plan
-  // transitions to 'withdrawing' in the same processPurposefulBarbarians call that
-  // queues its pillageOrder, which also queues a withdrawal moveOrder for that same
-  // unit this turn (#541 second-pass review — the original order had moves first,
-  // so the raider stepped away from the resource tile before applyPillageToState
-  // re-derived the tile from the unit's now-stale position, silently pillaging
-  // nothing). Pillaging first sets movementPointsLeft to 0, so the queued
-  // withdrawal move correctly fails validation and simply doesn't fire this turn —
-  // the raider retreats next turn instead.
+  // Barbarian pillage-on-arrival. Runs before moves; an arriving raider that
+  // queues a pillageOrder spends its turn pillaging and waits until next turn
+  // to emit its withdrawal moveOrder (#541, #2251).
   for (const order of barbResult.pillageOrders) {
     const result = applyPillageToState(newState, order.unitId, bus);
     if (result.ok) newState = result.state;
   }
 
-  // Move barbarian units
+  // Move barbarian units (skipping raiders whose movement/action was just spent pillaging, #2251)
   for (const order of barbResult.moveOrders) {
     const unit = newState.units[order.unitId];
-    if (unit) {
+    if (unit && unit.movementPointsLeft > 0 && !unit.hasActed) {
       const movement = executeUnitMove(newState, order.unitId, order.toCoord, { actor: 'world', bus });
       if (movement.ok) newState = movement.state;
     }
