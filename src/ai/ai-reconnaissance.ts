@@ -108,29 +108,33 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
     const seen = candidate.owner === civId || candidate.transportId ? undefined : getObservedUnitForViewer(state, civId, candidate);
     return seen ? [hexKey(seen.position)] : [];
   }));
-  const visibleLeg = (
+  const believedRoute = (
     unit: (typeof perception.ownUnits)[number],
     destination: HexCoord,
     blocked: ReadonlySet<string> = knownStructureBlockedHexKeys(state, unit),
-  ): HexCoord | null => lastStepInSight(
-    findPath(unit.position, destination, knownMap, 'land', { unit, completedTechs, blockedHexKeys: blocked }),
+  ) => findPath(unit.position, destination, knownMap, 'land', { unit, completedTechs, blockedHexKeys: blocked });
+  const visibleLeg = (route: readonly HexCoord[] | null): HexCoord | null => lastStepInSight(
+    route,
     coord => getVisibility(visibility, coord) === 'visible',
     coord => !heldHexKeys.has(hexKey(coord)),
   );
-  // The nearest free scout goes to look, even off a journey to the frontier; none goes while one already stands
-  // within sight of the city or is on its way there.
+  // The free scout with the shortest walk goes to look, even off a journey to the frontier; none goes while one already
+  // stands within sight of the city or is on its way there. #2210: "nearest" was as the crow flies, so where the way
+  // led round water the scouts traded the errand every few rounds and none arrived.
   const warScoutJourneys = warScout && !freeScouts.some(unit =>
     mapDistance(state.map, unit.position, warScout.cityPosition) <= WAR_SCOUT_SIGHT_RANGE
     || (unit.automation?.mode === 'journey' && hexKey(unit.automation.destination) === hexKey(warScout.destination)))
-    ? [...freeScouts]
-      .sort((left, right) => mapDistance(state.map, left.position, warScout.destination)
-        - mapDistance(state.map, right.position, warScout.destination) || left.id.localeCompare(right.id))
-      // shortlist-cut: the nearest scout only; standing there already, it explores from it instead
-      .slice(0, 1)
-      // A scout already standing there explores from it instead, revealing land nearer the city.
-      .filter(unit => hexKey(unit.position) !== hexKey(warScout.destination))
+    ? freeScouts
       .flatMap(unit => {
-        const end = visibleLeg(unit, warScout.destination);
+        const route = believedRoute(unit, warScout.destination);
+        return route ? [{ unit, route }] : [];
+      })
+      .sort((left, right) => left.route.length - right.route.length || left.unit.id.localeCompare(right.unit.id))
+      // shortlist-cut: one scout goes; one already standing there explores from it instead, revealing land nearer the city
+      .slice(0, 1)
+      .filter(({ unit }) => hexKey(unit.position) !== hexKey(warScout.destination))
+      .flatMap(({ unit, route }) => {
+        const end = visibleLeg(route);
         return end ? [{ unitId: unit.id, destination: end }] : [];
       })
     : [];
@@ -151,7 +155,7 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
     // is out of its reach, and auto-explore will not find a way either.
     const blocked = knownStructureBlockedHexKeys(state, unit);
     const send = (destination: HexCoord | null) => {
-      const end = destination ? visibleLeg(unit, destination, blocked) : null;
+      const end = destination ? visibleLeg(believedRoute(unit, destination, blocked)) : null;
       return end ? [{ unitId: unit.id, destination: end }] : [];
     };
     const frontier = findLandFrontier(knownMap, [unit.position], isUnexploredByCiv, key => blocked.has(key));
