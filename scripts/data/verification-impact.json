@@ -42,6 +42,11 @@
       "why": "AGENTS.md → when touching src/platform/**, src-tauri/**, Vite distribution config, service worker registration, or save import/export, run the Tauri frontend build."
     },
     {
+      "id": "macos-app",
+      "commands": ["./scripts/dev.sh macos-app"],
+      "why": "AGENTS.md → macOS app build rule: no hosted CI job builds the macOS app, so a change to what packages it builds the real app on a Mac."
+    },
+    {
       "id": "ci-shard-allocation",
       "commands": [
         "./scripts/run-with-mise.sh yarn test:profile:default",
@@ -139,16 +144,6 @@
       "localCover": "RUN_PIRATE_SFX_DETERMINISM=1 on tests/audio/pirate-sfx-generator.test.ts when changing the generator",
       "ciRecord": "0 failures in 192 runs",
       "why": "Path-gated on CI and skipped locally by its own guard; no failures."
-    },
-    {
-      "id": "tauri-macos-build",
-      "jobs": ["tauri-macos-build"],
-      "ciMarker": "yarn tauri:build:mac-app",
-      "localMarkers": ["tauri build", "tauri:build"],
-      "localCost": "405 s median on CI, run only when desktop inputs change (28 of 192 runs)",
-      "localCover": "the build-tauri evidence above (the Tauri frontend build) for platform changes; mise run macos:run on demand",
-      "ciRecord": "0 failures in 28 runs",
-      "why": "The native bundle build is the slowest job, rarely needed, and has not failed."
     }
   ],
   "rules": [
@@ -217,6 +212,12 @@
       "match": ["src/platform/**", "src-tauri/**", "src/storage/**", "vite.config.*"],
       "require": ["build-tauri"],
       "why": "AGENTS.md → platform/Tauri/Vite distribution config/save import-export changes."
+    },
+    {
+      "id": "macos-app-package",
+      "match": ["src-tauri/**", "package.json", "yarn.lock", "mise.toml", "scripts/macos-app-check.mjs"],
+      "require": ["macos-app"],
+      "why": "AGENTS.md → macOS app build rule. A file here may or may not hold a packaging input; the command compares the inputs themselves and builds only when one changed since the last good build on this machine."
     },
     {
       "id": "audio-sfx",

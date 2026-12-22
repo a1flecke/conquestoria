@@ -1463,6 +1463,10 @@ No Vitest shard failed for a real reason while the local regular selection passe
   `tauri-macos-build`. This was already true in practice; it is now recorded, with each job's cost, local cover and
   record, and tested. `web-smoke` is the one with real escapes: three round trips of about 8 min in 190 runs, against
   3-4 min of the browser slot on every push that touches the UI.
+- *No hosted macOS build (2026-12-22, the owner's decision).* `tauri-macos-build` was dropped. In the last 150 CI runs it
+  succeeded 18 times, never failed a build, and got no machine from GitHub 10 times; each of those waited 15 minutes and
+  turned the run red. `verify:impact` asks for `./scripts/dev.sh macos-app` instead. A build takes six
+  minutes and 2 GB, so it runs once per set of packaging inputs per machine and always deletes its output.
 - *The push gate does not shrink further.* The regular selection costs about 2% of the host's daily CPU at the
   current push rate (about 21 PR pushes a day, 741 CPU-s each, on 10 cores), the overload #2085 measured came from leaked processes and runs that never waited for a slot (both
   closed), and with it in place no real regression reached CI's shards. A narrower gate's escape rate is not

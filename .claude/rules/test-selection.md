@@ -66,12 +66,11 @@ Local selection keeps push feedback practical; CI sharding keeps complete merge 
 
 ## CI-only jobs and the push gate's scope (#2126)
 - `ciOnly` in `scripts/data/verification-impact.json` lists the jobs the local push gate never runs: the
-  intensive simulations, `web-smoke`, `security-analysis`, `pirate-audio-reproducibility` and `tauri-macos-build`.
+  intensive simulations, `web-smoke`, `security-analysis` and `pirate-audio-reproducibility`.
   Each entry records its measured local cost, the local check that still covers it, and its CI failure record.
   `merge-gate` requires every one, so a miss costs a CI round trip, never an unverified merge; `verify:impact`
-  still decides what a change needs locally. One exception: when GitHub finds no macOS machine for
-  `tauri-macos-build` (no runner, no step run), the gate passes with a warning, and the desktop app is checked on a Mac
-  with `yarn tauri:build:mac-app` and `yarn tauri:check:mac-artifacts`. A build that started and failed still blocks.
+  still decides what a change needs locally. No CI job builds the macOS app: `verify:impact` asks for
+  `./scripts/dev.sh macos-app`, which builds it only when a packaging input changed since a good build on this Mac.
 - `tests/scripts/verification-impact.test.ts` traces the push gate's route and fails a CI-only job that the route
   runs, one that `merge-gate` does not need or reject on failure, and a slow file outside exactly one CI shard.
   Moving a job to CI-only adds an entry; running one locally again removes it.

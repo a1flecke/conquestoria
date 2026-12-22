@@ -331,12 +331,15 @@ CI-shard rule for agents:
 - Classify a costly multi-city, multi-era, multi-seed, or long-running simulation in the local `intensive-simulations` selection as well; that local classification is independent of its required CI shard assignment.
 - Keep browser coverage under `tests/e2e/` and the browser workflow; never put it in a Vitest CI shard. Keep shell hook coverage under `tests/hooks/` and run `yarn test:hooks`.
 
-Hosted macOS packaging is conditional: keep the authoritative path policy in
-`scripts/desktop-build-inputs.mjs`, test it in
-`tests/scripts/desktop-build-inputs.test.ts`, and protect its workflow wiring
-in `tests/hooks/verification-config.test.sh`. Add a path only when changing it
-can break the Tauri package itself; workflow-only, test, docs, ordinary
-gameplay/UI, and unrelated script changes must not trigger hosted macOS.
+macOS app build rule: no hosted CI job builds the macOS app (GitHub often had no
+macOS machine). `verify:impact` asks for `./scripts/dev.sh macos-app` instead. It
+takes about a second unless something that goes into the package changed since a
+good build on this machine, in any worktree: `src-tauri/`, a `@tauri-apps`
+package, the Rust version or the build command. Then it builds and checks the
+app, and always deletes the 2 GB of output. The inputs are `packagingInputs` in
+`scripts/macos-app-check.mjs`, tested in `tests/scripts/desktop-build-inputs.test.ts`;
+gameplay, UI and assets are covered by the Tauri frontend build. On a host that
+is not a Mac, say in the PR that the app was not built.
 `tauri-frontend-build` and merge-gate coverage remain required on every PR.
 
 Before publication use `yarn verify:impact` for local evidence. The protected
@@ -393,7 +396,7 @@ When touching `src/platform/**`, `src-tauri/**`, Vite distribution config, servi
 - run the mirrored platform/storage/UI tests
 - run `./scripts/run-with-mise.sh yarn build`
 - run `./scripts/run-with-mise.sh yarn build:tauri`
-- if Tauri packaging changed, run `./scripts/run-with-mise.sh yarn tauri:build:mac` and `./scripts/run-with-mise.sh yarn tauri:check:mac-artifacts`
+- if Tauri packaging changed, build the app on a Mac with `./scripts/dev.sh macos-app`
 
 Before claiming dual-release work is complete, confirm the web build still uses `/conquestoria/` and the Tauri build uses relative asset paths.
 

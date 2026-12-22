@@ -83,6 +83,7 @@ ai-long|yarn test:ai-long
 ai-long-status|yarn test:ai-long:status
 web-smoke|yarn test:web-smoke
 web-smoke-cross-engine|yarn test:web-smoke:cross-engine
+macos-app|yarn tauri:verify:mac-app
 docs-lifecycle|node scripts/docs-lifecycle.mjs check
 verify-impact|yarn verify:impact
 yarn-parity|node scripts/check-yarn-version-parity.mjs

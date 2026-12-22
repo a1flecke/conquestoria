@@ -22,35 +22,10 @@ grep -Eq '^  workflow_dispatch:$' "$ROOT/.github/workflows/deploy.yml" || {
   exit 1
 }
 
-desktop_change_check_job="$(
-  sed -n '/^  desktop-change-check:/,/^  web-build:/p' "$ROOT/.github/workflows/deploy.yml"
-)"
-printf '%s' "$desktop_change_check_job" | grep -Fq 'node scripts/desktop-build-inputs.mjs' || {
-  echo "Desktop change check does not use the canonical path classifier"
-  exit 1
-}
-printf '%s' "$desktop_change_check_job" | grep -Fq 'github.event.pull_request.base.sha' || {
-  echo "Desktop change check does not compare pull requests to their base SHA"
-  exit 1
-}
-printf '%s' "$desktop_change_check_job" | grep -Fq 'github.event.before' || {
-  echo "Desktop change check does not compare pushes to their previous SHA"
-  exit 1
-}
-printf '%s' "$desktop_change_check_job" | grep -Fq "if [[ \"\${{ github.event_name }}\" == 'workflow_dispatch' ]]; then" || {
-  echo "Desktop change check does not force manual macOS validation"
-  exit 1
-}
-printf '%s' "$desktop_change_check_job" | grep -Fq "if [[ \"\${{ github.event_name }}\" == 'pull_request' ]]; then" || {
-  echo "Desktop change check does not select a pull-request diff"
-  exit 1
-}
-printf '%s' "$desktop_change_check_job" | grep -Fq '0000000000000000000000000000000000000000' || {
-  echo "Desktop change check does not fail closed for a missing push base SHA"
-  exit 1
-}
-if printf '%s' "$desktop_change_check_job" | grep -Fq '.github/workflows/deploy.yml'; then
-  echo "Desktop change check treats workflow-only changes as macOS build inputs"
+# The macOS app is built on a Mac (`./scripts/dev.sh macos-app`), not on a hosted runner: GitHub often had none, and
+# each miss cost 15 minutes and a red run.
+if grep -Eq 'runs-on: *macos|tauri:build' "$ROOT/.github/workflows/deploy.yml"; then
+  echo "CI builds the macOS app again; verify:impact requires that build locally instead"
   exit 1
 fi
 
@@ -270,20 +245,6 @@ printf '%s' "$merge_gate_job" | grep -Fq -- '- test-suite-shard-c' || {
   echo "GitHub merge gate does not require test suite shard C"
   exit 1
 }
-printf '%s' "$merge_gate_job" | grep -Fq -- '- desktop-change-check' || {
-  echo "GitHub merge gate does not require the desktop input check"
-  exit 1
-}
-printf '%s' "$merge_gate_job" | grep -Fq -- '- tauri-macos-build' || {
-  echo "GitHub merge gate does not require the conditional macOS build"
-  exit 1
-}
-for contract in "if: needs.tauri-macos-build.result == 'abandoned' || needs.tauri-macos-build.result == 'cancelled'" 'actions: read' 'GATE_MACOS_JOB_JSON: ${{ steps.macos-job.outputs.record }}'; do
-  printf '%s' "$merge_gate_job" | grep -Fq -- "$contract" || {
-    echo "GitHub merge gate cannot tell a missing macOS machine from a cancelled build: $contract"
-    exit 1
-  }
-done
 corpus_job="$(sed -n '/^  test-suite-shard-corpus:/,/^  hooks:/p' "$ROOT/.github/workflows/deploy.yml")"
 for contract in 'yarn test:manifest:ci:shard-corpus' 'yarn test:ci:shard-corpus --report-json artifacts/vitest-results/test-suite-shard-corpus.json' 'name: test-suite-shard-corpus-evidence'; do
   printf '%s' "$corpus_job" | grep -Fq -- "$contract" || {
@@ -369,24 +330,12 @@ printf '%s' "$web_smoke_job" | grep -Fq "github.event_name == 'workflow_dispatch
 }
 
 tauri_frontend_build_job="$(
-  sed -n '/^  tauri-frontend-build:/,/^  tauri-macos-build:/p' "$ROOT/.github/workflows/deploy.yml"
+  sed -n '/^  tauri-frontend-build:/,/^  merge-gate:/p' "$ROOT/.github/workflows/deploy.yml"
 )"
 printf '%s' "$tauri_frontend_build_job" | grep -Fq "github.event_name == 'workflow_dispatch'" || {
   echo "GitHub Tauri frontend build cannot run during manual validation"
   exit 1
 }
-
-tauri_macos_build_job="$(
-  sed -n '/^  tauri-macos-build:/,/^  merge-gate:/p' "$ROOT/.github/workflows/deploy.yml"
-)"
-printf '%s' "$tauri_macos_build_job" | grep -Fq "if: needs.desktop-change-check.outputs.desktop_changed == 'true'" || {
-  echo "GitHub macOS build does not depend solely on desktop-risk inputs"
-  exit 1
-}
-if printf '%s' "$tauri_macos_build_job" | grep -Fq "github.ref == 'refs/heads/main' ||"; then
-  echo "GitHub macOS build bypasses desktop-risk input detection on main"
-  exit 1
-fi
 
 grep -Fq 'VITEST_MAX_WORKERS' "$ROOT/vite.config.ts" || {
   echo "Vitest worker count cannot be overridden with the official environment variable"

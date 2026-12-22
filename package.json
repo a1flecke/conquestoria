@@ -11,6 +11,7 @@
     "tauri:build:mac": "tauri build --bundles app,dmg",
     "tauri:build:mac-app": "tauri build --bundles app",
     "tauri:check:mac-artifacts": "node scripts/check-tauri-macos-artifacts.mjs",
+    "tauri:verify:mac-app": "node scripts/macos-app-check.mjs",
     "setup:hooks": "sh scripts/setup-git-hooks.sh",
     "test": "sh scripts/run-test-suite.sh full",
     "test:durable": "sh scripts/run-durable-test-suite.sh full -- sh scripts/run-test-suite.sh full",
