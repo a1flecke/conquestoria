@@ -1,6 +1,8 @@
+import { ownedPirates } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
+import type { Draft } from '@/core/types/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
@@ -183,9 +185,8 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
     expect(hiddenTile).toBeDefined();
 
     const withHiddenEnclave = structuredClone(midGame);
-    const pirates = withHiddenEnclave.pirates ?? createEmptyPirateState();
-    withHiddenEnclave.pirates = pirates;
-    const hiddenFaction: PirateFactionState = {
+    withHiddenEnclave.pirates ??= createEmptyPirateState();
+    const hiddenFaction: Draft<PirateFactionState> = {
       id: 'pirate-99',
       name: 'Hidden Corsairs',
       spawnedRound: 1,
@@ -201,7 +202,7 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
       transitionGuards: { emittedEventKeys: [] },
       blockadeStreakByCity: {},
     };
-    pirates.factions['pirate-99'] = hiddenFaction;
+    ownedPirates(withHiddenEnclave).factions['pirate-99'] = hiddenFaction;
 
     const playedStingers: string[] = [];
     const ambienceCalls: string[] = [];

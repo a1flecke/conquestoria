@@ -13,6 +13,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import { ownedDiplomacy } from '../helpers/owned-state';
+import { ownedPirates } from '../helpers/owned-state';
 
 function makeState(overrides?: Partial<GameState>): GameState {
   const state = createNewGame(undefined, 'advisor-test');
@@ -63,12 +64,12 @@ describe('AdvisorSystem', () => {
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
     state.pirates = createEmptyPirateState();
-    state.pirates.factions['pirate-1'] = {
+    ownedPirates(state).factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding', maritimeStage: 2,
       notoriety: 2, shipIds: [], headquarters: { kind: 'coastal-enclave', position: { q: 9, r: 7 }, integrity: 100, maxIntegrity: 100 },
       tributeByCiv: {}, demandByCiv: {}, contract: null, intent: null, transitionGuards: { emittedEventKeys: [] },
     } satisfies PirateFactionState;
-    state.pirates.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': { factionId: 'pirate-1', level: 'rumor', discoveredRound: 20, lastUpdatedRound: 20, approximateRegion: { center: { q: 8, r: 8 }, radius: 5 } },
     };
     const messages: any[] = [];
@@ -89,10 +90,10 @@ describe('AdvisorSystem', () => {
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
     state.pirates = createEmptyPirateState();
-    state.pirates.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': { factionId: 'pirate-1', level: 'rumor', discoveredRound: 20, lastUpdatedRound: 20 },
     };
-    state.pirates.intelByCiv['ai-1'] = {
+    ownedPirates(state).intelByCiv['ai-1'] = {
       'pirate-1': { factionId: 'pirate-1', level: 'rumor', discoveredRound: 20, lastUpdatedRound: 20 },
     };
     const messages: any[] = [];
@@ -115,13 +116,13 @@ describe('AdvisorSystem', () => {
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: true, scholar: false, spymaster: false, artisan: false };
     fixtureValue(state.civilizations.player).gold = 0;
     state.pirates = createEmptyPirateState();
-    state.pirates.factions['pirate-1'] = {
+    ownedPirates(state).factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'blockading', maritimeStage: 4,
       notoriety: 5, shipIds: [], headquarters: { kind: 'coastal-enclave', position: { q: 9, r: 7 }, integrity: 100, maxIntegrity: 100 },
       tributeByCiv: {}, demandByCiv: { player: { demandedRound: 20, lastReminderRound: 20, quotedCost: 65 } },
       contract: null, intent: null, transitionGuards: { emittedEventKeys: [] },
     } satisfies PirateFactionState;
-    state.pirates.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': { factionId: 'pirate-1', level: 'sighted', discoveredRound: 20, lastUpdatedRound: 20 },
     };
     const messages: any[] = [];

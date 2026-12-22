@@ -22,6 +22,7 @@ import {
 } from '@/app/controllers/panel-actions-controller';
 import { ownedContest } from '../../helpers/owned-state';
 import { ownedDiplomacy } from '../../helpers/owned-state';
+import { ownedPirates } from '../../helpers/owned-state';
 
 vi.mock('@/ui/pacing-debug-panel', () => ({ createPacingDebugPanel: vi.fn() }));
 vi.mock('@/ui/bestiary-panel', () => ({ createBestiaryPanel: vi.fn() }));
@@ -128,7 +129,7 @@ function addPirateFixture(state: GameState, hqPosition: HexCoord, unitPosition: 
   state.units[unitId] = { ...createUnit('trireme', 'player', unitPosition, idCounters), id: unitId };
   fixtureValue(state.civilizations.player).units.push(unitId);
   state.pirates = createEmptyPirateState();
-  state.pirates.factions['pirate-1'] = {
+  ownedPirates(state).factions['pirate-1'] = {
     id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding',
     maritimeStage: 3, notoriety: 2, shipIds: [],
     headquarters: { kind: 'coastal-enclave', position: hqPosition, integrity: 100, maxIntegrity: 100 },
@@ -136,7 +137,7 @@ function addPirateFixture(state: GameState, hqPosition: HexCoord, unitPosition: 
     transitionGuards: { emittedEventKeys: [] },
   } satisfies PirateFactionState;
   fixtureValue(state.civilizations.player).visibility.tiles[`${hqPosition.q},${hqPosition.r}`] = 'visible';
-  state.pirates.intelByCiv.player = {
+  ownedPirates(state).intelByCiv.player = {
     'pirate-1': {
       factionId: 'pirate-1', level: 'sighted', discoveredRound: 1, lastUpdatedRound: 1,
       lastKnownHeadquarters: { kind: 'coastal-enclave', position: hqPosition, observedRound: 1, integrityBand: 'healthy' },

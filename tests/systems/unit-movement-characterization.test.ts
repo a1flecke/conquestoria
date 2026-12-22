@@ -22,6 +22,7 @@ import { createEmptyPirateState } from '@/core/pirate-state';
 import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
 import { explainerState } from './helpers/movement-explainer-fixture';
 import { ownedDiplomacy } from '../helpers/owned-state';
+import { ownedPirates } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -292,7 +293,7 @@ describe('#1010 golden — blockers', () => {
   it('getBlockingMapEntitiesByHex agrees with the per-coordinate form and retains blocker reasons', () => {
     const { state, moverId } = fixtureState();
     const mover = state.units[moverId]!;
-    state.pirates!.factions['pirate-1'] = {
+    ownedPirates(state).factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Salt Reavers', spawnedRound: 1, behavior: 'raiding',
       maritimeStage: 2, notoriety: 2, shipIds: [],
       headquarters: { kind: 'coastal-enclave', position: { q: 3, r: 1 }, integrity: 100, maxIntegrity: 100 },

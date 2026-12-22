@@ -4,12 +4,14 @@ import * as movement from '@/systems/unit-movement-system';
 import { applyPirateAiResponse } from '@/ai/basic-ai';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
+import type { Draft } from '@/core/types/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { ownedDiplomacy } from '../helpers/owned-state';
+import { ownedPirates } from '../helpers/owned-state';
 
 function fixture(): GameState {
   const state = createNewGame(undefined, 'ai-pirates', 'small');
@@ -44,8 +46,8 @@ function addUnit(state: GameState, id: string, type: UnitType, owner: string, po
   return unit;
 }
 
-function addFaction(state: GameState, overrides: Partial<PirateFactionState> = {}): PirateFactionState {
-  const faction: PirateFactionState = {
+function addFaction(state: GameState, overrides: Partial<Draft<PirateFactionState>> = {}): Draft<PirateFactionState> {
+  const faction: Draft<PirateFactionState> = {
     id: 'pirate-1', name: 'The Red Wake', spawnedRound: 2, behavior: 'blockading', maritimeStage: 4,
     notoriety: 6, shipIds: [],
     headquarters: { kind: 'coastal-enclave', position: { q: 6, r: 1 }, integrity: 100, maxIntegrity: 100 },
@@ -53,12 +55,12 @@ function addFaction(state: GameState, overrides: Partial<PirateFactionState> = {
     transitionGuards: { emittedEventKeys: [] },
     ...overrides,
   };
-  state.pirates!.factions[faction.id] = faction;
+  ownedPirates(state).factions[faction.id] = faction;
   return faction;
 }
 
 function revealFaction(state: GameState, overrides: Record<string, unknown> = {}): void {
-  state.pirates!.intelByCiv['ai-1'] = {
+  ownedPirates(state).intelByCiv['ai-1'] = {
     'pirate-1': {
       factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 20,
       knownBehavior: 'blockading', knownMaritimeStage: 4, observedUnitIds: [],

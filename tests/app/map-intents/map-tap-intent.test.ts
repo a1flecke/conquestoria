@@ -13,6 +13,7 @@ import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/systems/hex-utils';
 import { explainerState } from '../../systems/helpers/movement-explainer-fixture';
 import { ownedDiplomacy } from '../../helpers/owned-state';
+import { ownedPirates } from '../../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -159,14 +160,14 @@ describe('resolveMapTapIntent', () => {
     it('opens a pirate faction panel when tapping a known pirate headquarters', () => {
       const state = makeFixture();
       state.pirates = createEmptyPirateState();
-      state.pirates.factions['faction-1'] = {
+      ownedPirates(state).factions['faction-1'] = {
         id: 'faction-1', name: 'Test Pirates', spawnedRound: 1, behavior: 'raiding', maritimeStage: 1,
         notoriety: 1, shipIds: [],
         headquarters: { kind: 'coastal-enclave', position: { q: 4, r: 4 }, integrity: 40, maxIntegrity: 100 },
         tributeByCiv: {}, demandByCiv: {}, contract: null, intent: null,
         transitionGuards: { emittedEventKeys: [] },
       } as never;
-      state.pirates.intelByCiv.player = {
+      ownedPirates(state).intelByCiv.player = {
         'faction-1': {
           factionId: 'faction-1', level: 'sighted', discoveredRound: 1, lastUpdatedRound: 1,
           lastKnownHeadquarters: { kind: 'coastal-enclave', position: { q: 4, r: 4 }, observedRound: 1 },
@@ -442,7 +443,7 @@ describe('resolveMapTapIntent', () => {
       placePlayerUnit(state, 'unit-1', { position: { q: 0, r: 0 } });
       const anchor = { q: 1, r: 0 };
       state.pirates = createEmptyPirateState();
-      state.pirates.factions['pirate-1'] = {
+      ownedPirates(state).factions['pirate-1'] = {
         id: 'pirate-1', name: 'The Salt Reavers', spawnedRound: 1, behavior: 'raiding',
         maritimeStage: 2, notoriety: 2, shipIds: [],
         headquarters: { kind: 'coastal-enclave', position: anchor, integrity: 100, maxIntegrity: 100 },

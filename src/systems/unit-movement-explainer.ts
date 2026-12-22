@@ -99,7 +99,7 @@ export function projectMovementKnowledgeForViewer(state: GameState, viewerId: st
 
   let pirates = state.pirates;
   if (pirates?.factions) {
-    const factions: typeof pirates.factions = {};
+    const factions: Record<string, (typeof pirates.factions)[string]> = {};
     for (const [id, faction] of Object.entries(pirates.factions)) {
       if (faction.headquarters.kind !== 'coastal-enclave' || explored(faction.headquarters.position)) {
         factions[id] = faction;

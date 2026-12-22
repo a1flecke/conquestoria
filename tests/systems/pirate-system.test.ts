@@ -1,6 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { ownedOpponentAI } from '../helpers/owned-state';
+import { ownedPirates } from '../helpers/owned-state';
 
 vi.mock('@/storage/db', () => ({
   dbGet: vi.fn(),
@@ -15,6 +16,7 @@ import { createNewGame } from '@/core/game-state';
 import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { isPassableForParams, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 import { isUnitOnEnterableTerrain } from '@/systems/unit-spawn-placement';
+import type { Draft } from '@/core/types/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import type { City, CombatResult, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { processPiratesForCompletedRound, PIRATE_ROUND_TRACE } from '@/systems/pirate-system';
@@ -91,7 +93,7 @@ function addCityForCiv(state: GameState, civId: string): City {
   return city;
 }
 
-function faction(headquarters: PirateFactionState['headquarters'], shipIds: string[]): PirateFactionState {
+function faction(headquarters: Draft<PirateFactionState['headquarters']>, shipIds: string[]): Draft<PirateFactionState> {
   return {
     id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'blockading',
     maritimeStage: 3, notoriety: 5, shipIds, headquarters, tributeByCiv: {}, demandByCiv: {},
@@ -159,12 +161,12 @@ describe('completed-round pirate coordinator', () => {
     // behavior end to end: the intel survives a reload, and no duplicate sighting
     // notification fires for it afterward.
     const state = fixture();
-    state.pirates!.factions['pirate-1'] = faction(
+    ownedPirates(state).factions['pirate-1'] = faction(
       { kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100 },
       ['ship-1'],
     );
     addUnit(state, 'ship-1', 'pirate_ironclad', 'pirate-1', { q: 3, r: 3 });
-    state.pirates!.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1',
         level: 'sighted',
@@ -178,7 +180,7 @@ describe('completed-round pirate coordinator', () => {
 
     const reloaded = normalizeLoadedStateForTest(state);
     expect(fixtureValue(reloaded.pirates!.intelByCiv.player)['pirate-1']).toEqual(
-      state.pirates!.intelByCiv.player['pirate-1'],
+      fixtureValue(state.pirates!.intelByCiv.player)['pirate-1'],
     );
 
     const bus = new EventBus();
@@ -203,7 +205,7 @@ describe('completed-round pirate coordinator', () => {
     // weakest ocean-going pirate hull, so 'leader' uses the next tier up instead.
     addUnit(state, 'leader', 'pirate_ironclad', 'pirate-1', { q: 5, r: 1 });
     addUnit(state, 'escort', 'pirate_frigate', 'pirate-1', { q: 4, r: 1 });
-    state.pirates!.factions['pirate-1'] = faction({
+    ownedPirates(state).factions['pirate-1'] = faction({
       kind: 'coastal-enclave',
       position: { q: 1, r: 1 },
       integrity: 100,
@@ -238,7 +240,7 @@ describe('completed-round pirate coordinator', () => {
     const state = fixture();
     addUnit(state, 'strong-b', 'pirate_frigate', 'pirate-1', { q: 5, r: 3 });
     addUnit(state, 'strong-a', 'pirate_frigate', 'pirate-1', { q: 5, r: 4 });
-    state.pirates!.factions['pirate-1'] = faction({
+    ownedPirates(state).factions['pirate-1'] = faction({
       kind: 'deep-sea-flotilla',
       flagshipUnitId: 'missing',
       relocation: { planned: null, lastRelocatedRound: null },
@@ -261,7 +263,7 @@ describe('completed-round pirate coordinator', () => {
     addUnit(state, 'raider', 'pirate_frigate', 'pirate-1', { q: 5, r: 3 }).health = 10;
     addUnit(state, 'target', 'galley', 'player', { q: 5, r: 2 });
     fixtureValue(state.civilizations.player).units = ['target'];
-    state.pirates!.factions['pirate-1'] = faction({
+    ownedPirates(state).factions['pirate-1'] = faction({
       kind: 'coastal-enclave',
       position: { q: 1, r: 1 },
       integrity: 100,
@@ -280,7 +282,7 @@ describe('completed-round pirate coordinator', () => {
 
   it('advances factions with deterministic mixed-fleet reinforcements without upgrading old ships', () => {
     const state = fixture();
-    state.pirates!.nextSpawnCheckTurn = 99;
+    ownedPirates(state).nextSpawnCheckTurn = 99;
     fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'navigation', 'triremes'];
     const oldShip = addUnit(state, 'old-galley', 'pirate_galley', 'pirate-1', { q: 6, r: 5 });
     const current = faction({
@@ -289,7 +291,7 @@ describe('completed-round pirate coordinator', () => {
     current.behavior = 'raiding';
     current.notoriety = 2;
     current.maritimeStage = 1;
-    state.pirates!.factions[current.id] = current;
+    ownedPirates(state).factions[current.id] = current;
     const bus = new EventBus();
     const createdIds: string[] = [];
     bus.on('unit:created', ({ unit }) => createdIds.push(unit.id));
@@ -310,7 +312,7 @@ describe('completed-round pirate coordinator', () => {
   // retired ship as its leader. A reload drops such a raid, so a reloaded game planned differently from a live one.
   it('hands the fleet\'s raid to a ship still in the fleet when the refit retires its leader', () => {
     const state = fixture();
-    state.pirates!.nextSpawnCheckTurn = 99;
+    ownedPirates(state).nextSpawnCheckTurn = 99;
     fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'navigation', 'triremes'];
     const ships = ['a-galley', 'b-galley', 'c-galley'].map((id, index) =>
       addUnit(state, id, 'pirate_galley', 'pirate-1', { q: 6, r: 4 + index }));
@@ -320,7 +322,7 @@ describe('completed-round pirate coordinator', () => {
     current.behavior = 'raiding';
     current.notoriety = 2;
     current.maritimeStage = 1;
-    state.pirates!.factions[current.id] = current;
+    ownedPirates(state).factions[current.id] = current;
     addUnit(state, 'prize', 'transport', 'player', { q: 9, r: 9 });
 
     const result = processPiratesForCompletedRound(state, new EventBus());
@@ -336,7 +338,7 @@ describe('completed-round pirate coordinator', () => {
     for (let turn = 12; turn < 32; turn++) {
       const state = fixture();
       state.turn = turn;
-      state.pirates!.nextSpawnCheckTurn = 99;
+      ownedPirates(state).nextSpawnCheckTurn = 99;
       fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'navigation', 'triremes', 'caravels'];
       const flagship = addUnit(state, 'flagship', 'pirate_frigate', 'pirate-1', { q: 9, r: 9 });
       const current = faction({
@@ -344,7 +346,7 @@ describe('completed-round pirate coordinator', () => {
       }, [flagship.id]);
       current.behavior = 'blockading';
       current.maritimeStage = 3;
-      state.pirates!.factions[current.id] = current;
+      ownedPirates(state).factions[current.id] = current;
 
       const result = processPiratesForCompletedRound(state, new EventBus());
       const advanced = result.state.pirates!.factions[current.id];
@@ -360,12 +362,12 @@ describe('completed-round pirate coordinator', () => {
   it('reinforces a haven ringed only by open ocean with ocean-going ships instead of stalling', () => {
     const state = fixture();
     for (const tile of Object.values(state.map.tiles)) if (tile.terrain === 'coast') tile.terrain = 'ocean';
-    state.pirates!.nextSpawnCheckTurn = 99;
+    ownedPirates(state).nextSpawnCheckTurn = 99;
     fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'navigation', 'triremes'];
     const current = faction({ kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100 }, []);
     current.behavior = 'blockading';
     current.maritimeStage = 2;
-    state.pirates!.factions[current.id] = current;
+    ownedPirates(state).factions[current.id] = current;
 
     const result = processPiratesForCompletedRound(state, new EventBus());
     const advanced = result.state.pirates!.factions[current.id];
@@ -376,7 +378,7 @@ describe('completed-round pirate coordinator', () => {
 
   it('retires implausibly ancient hulls at Stage 5 while preserving aging frigates', () => {
     const state = fixture();
-    state.pirates!.nextSpawnCheckTurn = 99;
+    ownedPirates(state).nextSpawnCheckTurn = 99;
     fixtureValue(state.civilizations.player).techState.completed = [
       'galleys', 'navigation', 'triremes', 'caravels', 'amphibious-warfare',
     ];
@@ -387,7 +389,7 @@ describe('completed-round pirate coordinator', () => {
       kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100,
     }, ['ancient-galley', 'old-corsair', 'aging-frigate']);
     current.maritimeStage = 4;
-    state.pirates!.factions[current.id] = current;
+    ownedPirates(state).factions[current.id] = current;
 
     const result = processPiratesForCompletedRound(state, new EventBus());
     const types = fixtureValue(result.state.pirates!.factions[current.id]).shipIds.map(id => fixtureValue(result.state.units[id]).type);
@@ -402,7 +404,7 @@ describe('completed-round pirate coordinator', () => {
 
   it('defers maritime-stage reinforcement when no legal water placement exists', () => {
     const state = fixture();
-    state.pirates!.nextSpawnCheckTurn = 99;
+    ownedPirates(state).nextSpawnCheckTurn = 99;
     fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'navigation'];
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
     addUnit(state, 'old-galley', 'pirate_galley', 'pirate-1', { q: 6, r: 6 });
@@ -412,7 +414,7 @@ describe('completed-round pirate coordinator', () => {
     current.behavior = 'patrolling';
     current.notoriety = 0;
     current.maritimeStage = 1;
-    state.pirates!.factions[current.id] = current;
+    ownedPirates(state).factions[current.id] = current;
 
     const result = processPiratesForCompletedRound(state, new EventBus());
 
@@ -422,7 +424,7 @@ describe('completed-round pirate coordinator', () => {
 
   it('does not enter blockading behavior before maritime Stage 2', () => {
     const state = fixture();
-    state.pirates!.nextSpawnCheckTurn = 99;
+    ownedPirates(state).nextSpawnCheckTurn = 99;
     fixtureValue(state.civilizations.player).techState.completed = ['galleys'];
     addUnit(state, 'galley', 'pirate_galley', 'pirate-1', { q: 6, r: 6 });
     const current = faction({
@@ -431,7 +433,7 @@ describe('completed-round pirate coordinator', () => {
     current.maritimeStage = 1;
     current.notoriety = 5;
     current.behavior = 'raiding';
-    state.pirates!.factions[current.id] = current;
+    ownedPirates(state).factions[current.id] = current;
 
     expect(fixtureValue(processPiratesForCompletedRound(state, new EventBus()).state.pirates!.factions[current.id]).behavior)
       .toBe('raiding');
@@ -439,7 +441,7 @@ describe('completed-round pirate coordinator', () => {
 
   it('promotes a faction to besieging when notoriety >= threshold and stage >= the siege floor', () => {
     const state = fixture();
-    state.pirates!.nextSpawnCheckTurn = 99;
+    ownedPirates(state).nextSpawnCheckTurn = 99;
     addUnit(state, 'frigate', 'pirate_frigate', 'pirate-1', { q: 6, r: 6 });
     const current = faction({
       kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100,
@@ -447,7 +449,7 @@ describe('completed-round pirate coordinator', () => {
     current.maritimeStage = 3;
     current.notoriety = PIRATE_NOTORIETY.besieging;
     current.behavior = 'blockading';
-    state.pirates!.factions[current.id] = current;
+    ownedPirates(state).factions[current.id] = current;
 
     expect(fixtureValue(processPiratesForCompletedRound(state, new EventBus()).state.pirates!.factions[current.id]).behavior)
       .toBe('besieging');
@@ -455,7 +457,7 @@ describe('completed-round pirate coordinator', () => {
 
   it('does NOT promote to besieging below the siege stage floor, even at high notoriety', () => {
     const state = fixture();
-    state.pirates!.nextSpawnCheckTurn = 99;
+    ownedPirates(state).nextSpawnCheckTurn = 99;
     addUnit(state, 'corsair', 'pirate_corsair', 'pirate-1', { q: 6, r: 6 });
     const current = faction({
       kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100,
@@ -463,7 +465,7 @@ describe('completed-round pirate coordinator', () => {
     current.maritimeStage = 2;
     current.notoriety = PIRATE_NOTORIETY.besieging + 5;
     current.behavior = 'blockading';
-    state.pirates!.factions[current.id] = current;
+    ownedPirates(state).factions[current.id] = current;
 
     expect(fixtureValue(processPiratesForCompletedRound(state, new EventBus()).state.pirates!.factions[current.id]).behavior)
       .not.toBe('besieging');
@@ -508,7 +510,7 @@ describe('completed-round pirate coordinator', () => {
     // #751: pirate_corsair is coastal-only; this fixture's map is all-ocean apart from the
     // city tile, so use an ocean-going hull instead.
     addUnit(state, 'ship-b', 'pirate_ironclad', 'pirate-1', { q: 4, r: 3 });
-    state.pirates!.factions['pirate-1'] = faction({
+    ownedPirates(state).factions['pirate-1'] = faction({
       kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
     }, ['ship-a', 'ship-b']);
 
@@ -532,7 +534,7 @@ describe('completed-round pirate coordinator', () => {
     addUnit(state, 'flagship', 'pirate_frigate', 'pirate-1', { q: 5, r: 3 });
     addUnit(state, 'target', 'galley', 'player', { q: 5, r: 1 });
     fixtureValue(state.civilizations.player).units = ['target'];
-    state.pirates!.factions['pirate-1'] = faction({
+    ownedPirates(state).factions['pirate-1'] = faction({
       kind: 'deep-sea-flotilla', flagshipUnitId: 'flagship', relocation: {
         lastRelocatedRound: null,
         planned: { plannedRound: 11, resolvesOnRound: 12, direction: 'south-east', path: [{ q: 6, r: 3 }, { q: 7, r: 3 }] },
@@ -552,7 +554,7 @@ describe('completed-round pirate coordinator', () => {
     addUnit(state, 'raider', 'pirate_frigate', 'pirate-1', { q: 5, r: 3 });
     addUnit(state, 'target', 'galley', 'player', { q: 5, r: 2 });
     fixtureValue(state.civilizations.player).units = ['target'];
-    state.pirates!.factions['pirate-1'] = faction({
+    ownedPirates(state).factions['pirate-1'] = faction({
       kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
     }, ['raider']);
     const bus = new EventBus();
@@ -577,7 +579,7 @@ describe('completed-round pirate coordinator', () => {
       employerId: 'ai-1', targetId: 'player', startedRound: 1, expiresAfterRound: 12,
       successfulRaidCount: 0, exposed: false, exposureResolvedRaidKeys: [],
     };
-    state.pirates!.factions[current.id] = current;
+    ownedPirates(state).factions[current.id] = current;
 
     const first = processPiratesForCompletedRound(state, new EventBus());
     const replay = processPiratesForCompletedRound(first.state, new EventBus());
@@ -590,7 +592,7 @@ describe('completed-round pirate coordinator', () => {
 });
 
 describe('pirate naval siege (#522)', () => {
-  function besiegingFaction(streakBeforeThisRound: number): PirateFactionState {
+  function besiegingFaction(streakBeforeThisRound: number): Draft<PirateFactionState> {
     const f = faction({
       kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
     }, ['ship-a', 'ship-b']);
@@ -611,7 +613,7 @@ describe('pirate naval siege (#522)', () => {
     // positions. Use pirate_ironclad (ocean-going) instead — the siege tests here exercise
     // general blockade/siege behavior, not anything specific to the corsair hull.
     addUnit(state, 'ship-b', 'pirate_ironclad', 'pirate-1', { q: 4, r: 3 });
-    state.pirates!.factions['pirate-1'] = besiegingFaction(PIRATE_SIEGE_BLOCKADE_TURNS - 1);
+    ownedPirates(state).factions['pirate-1'] = besiegingFaction(PIRATE_SIEGE_BLOCKADE_TURNS - 1);
     return state;
   }
 
@@ -635,7 +637,7 @@ describe('pirate naval siege (#522)', () => {
 
   it('does not damage a city before the blockade streak reaches the threshold', () => {
     const state = siegeReadyState(50);
-    state.pirates!.factions['pirate-1']!.blockadeStreakByCity = { port: PIRATE_SIEGE_BLOCKADE_TURNS - 2 };
+    ownedPirates(state).factions['pirate-1']!.blockadeStreakByCity = { port: PIRATE_SIEGE_BLOCKADE_TURNS - 2 };
 
     const result = processPiratesForCompletedRound(state, new EventBus());
 
@@ -645,7 +647,7 @@ describe('pirate naval siege (#522)', () => {
   it('balance: no siege stage one-shots a full-HP undefended city (a prepared player always gets multiple rounds)', () => {
     for (const stage of [3, 4, 5] as const) {
       const state = siegeReadyState(100);
-      state.pirates!.factions['pirate-1']!.maritimeStage = stage;
+      ownedPirates(state).factions['pirate-1']!.maritimeStage = stage;
 
       const result = processPiratesForCompletedRound(state, new EventBus());
 
@@ -656,7 +658,7 @@ describe('pirate naval siege (#522)', () => {
   it('balance: a garrisoned city takes zero cumulative damage across repeated besieging rounds at every stage', () => {
     for (const stage of [3, 4, 5] as const) {
       let state = siegeReadyState(100);
-      state.pirates!.factions['pirate-1']!.maritimeStage = stage;
+      ownedPirates(state).factions['pirate-1']!.maritimeStage = stage;
       addUnit(state, 'garrison', 'warrior', 'player', { q: 5, r: 5 });
 
       for (let round = 0; round < 5; round++) {
@@ -751,7 +753,7 @@ describe('pirate naval siege (#522)', () => {
 
   it('does not besiege a city that is only blockaded, not besieging-tier', () => {
     const state = siegeReadyState(50);
-    state.pirates!.factions['pirate-1']!.behavior = 'blockading';
+    ownedPirates(state).factions['pirate-1']!.behavior = 'blockading';
 
     const result = processPiratesForCompletedRound(state, new EventBus());
 
@@ -784,7 +786,7 @@ describe('pirate naval siege (#522)', () => {
     // #751: pirate_corsair is coastal-only; this fixture's map is all-ocean apart from the
     // city tile, so use an ocean-going hull instead.
     addUnit(state, 'ship-b', 'pirate_ironclad', 'pirate-1', { q: 4, r: 3 });
-    state.pirates!.factions['pirate-1'] = besiegingFaction(PIRATE_SIEGE_BLOCKADE_TURNS - 1);
+    ownedPirates(state).factions['pirate-1'] = besiegingFaction(PIRATE_SIEGE_BLOCKADE_TURNS - 1);
     state.era = 12;
     state.opponentChallenge = 'veteran';
 
@@ -821,7 +823,7 @@ describe('pirate naval siege (#522)', () => {
   it('fires Coastal Battery once from actual naval HP loss and emits an owner-safe Battery event', () => {
     const state = siegeReadyState(100);
     state.cities.port = { ...state.cities.port!, buildings: ['coastal_battery'] };
-    state.pirates!.factions['pirate-1']!.maritimeStage = 5;
+    ownedPirates(state).factions['pirate-1']!.maritimeStage = 5;
     const bus = new EventBus();
     const onBattery = vi.fn();
     bus.on('city:coastal-battery-fired', onBattery);
@@ -858,7 +860,7 @@ describe('AI pirate pressure eligibility (#528 MR2 Task 2.2)', () => {
     const state = fixture();
     addCityForCiv(state, 'ai-1');
     addUnit(state, 'leader', 'pirate_frigate', 'pirate-1', { q: 5, r: 1 });
-    state.pirates!.factions['pirate-1'] = faction({
+    ownedPirates(state).factions['pirate-1'] = faction({
       kind: 'coastal-enclave',
       position: { q: 1, r: 1 },
       integrity: 100,

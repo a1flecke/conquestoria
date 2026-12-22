@@ -1,4 +1,5 @@
 import type { AutonomyCivState } from '@/core/autonomy-state';
+import type { PirateState } from '@/core/pirate-state';
 import type { GameState } from '@/core/types';
 import type { OpponentAIState } from '@/core/types/ai';
 import type { DiplomacyState } from '@/core/types/diplomacy';
@@ -7,24 +8,47 @@ import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from './fixture-value';
 
 /**
- * Fixture edits of readonly state (#1976). Each helper copies one slice, installs the copy in `state` and returns it as
- * a `Draft`, so a test finishes a value it owns and never writes to one that something else still holds. Take it again
- * after passing the state to a system or to another of these helpers: each call installs a new copy.
+ * Fixture edits of readonly state (#1976). Each helper copies one slice, installs the copy in its holder and returns it
+ * as a `Draft`, so a test finishes a value it owns and never writes to one that something else still holds.
+ *
+ * Owning is idempotent: while the holder still has the copy, asking again returns that same copy, so a record a test
+ * installed and kept a variable for stays the one in the state. A holder that got its slice elsewhere (a system's
+ * result, a clone) gets a new copy. A missing slice or holder fails the test.
  */
+function ownership<H extends object, V extends object>(
+  read: (holder: H) => V | undefined,
+  install: (holder: H, owned: Draft<V>) => void,
+): (holder: H | undefined) => Draft<V> {
+  const ownedBy = new WeakMap<H, Draft<V>>();
+  return maybeHolder => {
+    const holder = fixtureValue(maybeHolder);
+    const current: unknown = fixtureValue(read(holder));
+    const mine = ownedBy.get(holder);
+    if (mine !== undefined && mine === current) return mine;
+    const owned = draftOf(fixtureValue(read(holder)));
+    install(holder, owned);
+    ownedBy.set(holder, owned);
+    return owned;
+  };
+}
+
+const autonomyOwnership = new Map<string, (state: GameState | undefined) => Draft<AutonomyCivState>>();
 
 /** `civId`'s autonomy network, owned by the caller. */
 export function ownedAutonomy(state: GameState, civId: string): Draft<AutonomyCivState> {
-  const owned = draftOf(fixtureValue(state.autonomyByCiv?.[civId]));
-  state.autonomyByCiv = { ...state.autonomyByCiv, [civId]: owned };
-  return owned;
+  const own = autonomyOwnership.get(civId) ?? ownership<GameState, AutonomyCivState>(
+    holder => holder.autonomyByCiv?.[civId],
+    (holder, owned) => { holder.autonomyByCiv = { ...holder.autonomyByCiv, [civId]: owned }; },
+  );
+  autonomyOwnership.set(civId, own);
+  return own(state);
 }
 
 /** The Grand Contest state, owned by the caller. */
-export function ownedGrandContests(state: GameState): Draft<GrandContestState> {
-  const owned = draftOf(fixtureValue(state.grandContests));
-  state.grandContests = owned;
-  return owned;
-}
+export const ownedGrandContests = ownership<GameState, GrandContestState>(
+  state => state.grandContests,
+  (state, owned) => { state.grandContests = owned; },
+);
 
 /** The one open Grand Contest, owned by the caller. */
 export function ownedContest(state: GameState): Draft<ActiveGrandContest> {
@@ -32,16 +56,19 @@ export function ownedContest(state: GameState): Draft<ActiveGrandContest> {
 }
 
 /** The opponent AI state, owned by the caller. */
-export function ownedOpponentAI(state: GameState): Draft<OpponentAIState> {
-  const owned = draftOf(fixtureValue(state.opponentAI));
-  state.opponentAI = owned;
-  return owned;
-}
+export const ownedOpponentAI = ownership<GameState, OpponentAIState>(
+  state => state.opponentAI,
+  (state, owned) => { state.opponentAI = owned; },
+);
 
-/** The diplomacy state of a civilization or city-state (`holder`), owned by the caller. A missing holder fails the test. */
-export function ownedDiplomacy(holder: { diplomacy: DiplomacyState } | undefined): Draft<DiplomacyState> {
-  const present = fixtureValue(holder);
-  const owned = draftOf(present.diplomacy);
-  present.diplomacy = owned;
-  return owned;
-}
+/** The diplomacy state of a civilization or city-state, owned by the caller. */
+export const ownedDiplomacy = ownership<{ diplomacy: DiplomacyState }, DiplomacyState>(
+  holder => holder.diplomacy,
+  (holder, owned) => { holder.diplomacy = owned; },
+);
+
+/** The pirate state, owned by the caller. */
+export const ownedPirates = ownership<GameState, PirateState>(
+  state => state.pirates,
+  (state, owned) => { state.pirates = owned; },
+);

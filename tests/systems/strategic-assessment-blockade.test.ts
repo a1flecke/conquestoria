@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
+import { createEmptyPirateState } from '@/core/pirate-state';
 import { getBlockadedCityIds } from '@/systems/blockade-system';
 import { buildCouncilAgenda } from '@/systems/council-system';
 import { buildAssessmentDigest, buildStrategicAssessment, diffAssessment } from '@/systems/strategic-assessment';
@@ -9,6 +9,7 @@ import { readAssessmentDigest } from '@/systems/assessment-history';
 import { AI_A, HUMAN_A, HUMAN_B } from '../helpers/viewer-knowledge-fixtures';
 import { addShip, blockadeByMajorCiv, ring } from '../helpers/blockade-fixture';
 import { twoCityWorld } from '../helpers/assessment-fixtures';
+import { ownedPirates } from '../helpers/owned-state';
 
 // #1355: a blockade of the viewer's own city is a strategic constraint, projected from the one authoritative fact.
 const FIRST = 'city-a-first';
@@ -59,12 +60,12 @@ describe('blockade as a strategic constraint (#1355)', () => {
     for (const [id, at] of [['p1', adjacent[0]], ['p2', outer[0]]] as const) {
       addShip(state, 'pirate-1', 'pirate_corsair', fixtureValue(at), id);
     }
-    state.pirates.factions['pirate-1'] = {
+    ownedPirates(state).factions['pirate-1'] = {
       id: 'pirate-1', name: 'pirate-1', spawnedRound: 1, behavior: 'blockading', maritimeStage: 3, notoriety: 5,
       shipIds: ['p1', 'p2'],
       headquarters: { kind: 'coastal-enclave', position: { q: 0, r: 0 }, integrity: 100, maxIntegrity: 100 },
       tributeByCiv: {}, demandByCiv: {}, contract: null, intent: null, transitionGuards: { emittedEventKeys: [] },
-    } as PirateFactionState;
+    };
     expect(getBlockadedCityIds(state)).toEqual([SECOND]);
     expect(blockadeOf(state)?.focusCityId).toBe(SECOND);
   });

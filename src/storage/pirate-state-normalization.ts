@@ -12,6 +12,7 @@ import {
   type PirateRelocationDirection,
   type PirateState,
 } from '@/core/pirate-state';
+import type { Draft } from '@/core/types/immutability';
 import { getPirateStageDefinition, PIRATE_NOTORIETY, PIRATE_PRESSURE } from '@/systems/pirate-definitions';
 import { isPirateContractInForce, isPirateSuppressionInForce, isPirateTributeInForce } from '@/systems/pirate-lapse';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -31,7 +32,7 @@ function isPirateRelocationDirection(value: unknown): value is PirateRelocationD
     && (PIRATE_RELOCATION_DIRECTIONS as readonly string[]).includes(value);
 }
 
-function normalizePirateHeadquarters(value: unknown): PirateHeadquarters | null {
+function normalizePirateHeadquarters(value: unknown): Draft<PirateHeadquarters> | null {
   if (!isRecord(value)) return null;
   if (value.kind === 'coastal-enclave') {
     if (!isFiniteCoord(value.position) || !Number.isFinite(value.integrity) || !Number.isFinite(value.maxIntegrity)) return null;
@@ -100,12 +101,12 @@ function normalizeWarningMarkers(value: unknown, state: GameState): Record<strin
   return result;
 }
 
-function normalizePirateIntel(value: unknown, state: GameState, factions: PirateState['factions']): PirateState['intelByCiv'] {
+function normalizePirateIntel(value: unknown, state: GameState, factions: PirateState['factions']): Draft<PirateState['intelByCiv']> {
   if (!isRecord(value)) return {};
-  const intelByCiv: PirateState['intelByCiv'] = {};
+  const intelByCiv: Draft<PirateState['intelByCiv']> = {};
   for (const [civId, rawIntelByFaction] of Object.entries(value)) {
     if (!state.civilizations[civId] || !isRecord(rawIntelByFaction)) continue;
-    const normalizedByFaction: Record<string, PirateFactionIntel> = {};
+    const normalizedByFaction: Record<string, Draft<PirateFactionIntel>> = {};
     for (const [factionId, rawIntel] of Object.entries(rawIntelByFaction)) {
       if (!factions[factionId] || !isRecord(rawIntel) || rawIntel.factionId !== factionId) continue;
       if (rawIntel.level !== 'rumor' && rawIntel.level !== 'sighted' && rawIntel.level !== 'tracked') continue;
@@ -219,7 +220,7 @@ function normalizePirateIntent(
   };
 }
 
-export function normalizePirateState(state: GameState): PirateState {
+export function normalizePirateState(state: GameState): Draft<PirateState> {
   const savedPirates: unknown = state.pirates;
   const raw = isRecord(savedPirates) ? savedPirates : {};
   const normalized = createEmptyPirateState();
@@ -268,7 +269,7 @@ export function normalizePirateState(state: GameState): PirateState {
           if (state.cities[cityId] && Number.isFinite(streak)) blockadeStreakByCity[cityId] = Math.max(0, Number(streak));
         }
       }
-      const faction: PirateFactionState = {
+      const faction: Draft<PirateFactionState> = {
         id: factionId as PirateFactionState['id'],
         name: rawFaction.name,
         spawnedRound: Number.isFinite(rawFaction.spawnedRound)

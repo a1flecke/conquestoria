@@ -34,13 +34,15 @@ export function pruneLapsedPirateRecords(pirates: PirateState | undefined, turn:
     const contract = faction.contract && !isPirateContractInForce(faction.contract, turn) ? null : faction.contract;
     const lapsedTribute = Object.values(faction.tributeByCiv).some(record => !isPirateTributeInForce(record, turn));
     if (contract === faction.contract && !lapsedTribute) continue;
-    if (factions === pirates.factions) factions = { ...pirates.factions };
-    factions[factionId] = {
-      ...faction,
-      contract,
-      tributeByCiv: lapsedTribute
-        ? Object.fromEntries(Object.entries(faction.tributeByCiv).filter(([, record]) => isPirateTributeInForce(record, turn)))
-        : faction.tributeByCiv,
+    factions = {
+      ...factions,
+      [factionId]: {
+        ...faction,
+        contract,
+        tributeByCiv: lapsedTribute
+          ? Object.fromEntries(Object.entries(faction.tributeByCiv).filter(([, record]) => isPirateTributeInForce(record, turn)))
+          : faction.tributeByCiv,
+      },
     };
   }
   const suppression = pirates.pressure.suppression.every(record => isPirateSuppressionInForce(record, turn))

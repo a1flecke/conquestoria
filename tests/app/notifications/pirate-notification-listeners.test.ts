@@ -6,6 +6,7 @@ import {
   markNotificationRead,
   resolvePirateNotificationReview,
 } from '@/app/notifications/pirate-notification-listeners';
+import { ownedPirates } from '../../helpers/owned-state';
 
 describe('pirate notification listeners', () => {
   it('marks only the viewers matching notification read without mutating input', () => {
@@ -24,10 +25,10 @@ describe('pirate notification listeners', () => {
   it('resolves active and historical review references only when reachable by that viewer', () => {
     const state = createNewGame(undefined, 'pirate-review', 'small');
     state.pirates = createEmptyPirateState();
-    state.pirates.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': { factionId: 'pirate-1', level: 'rumor', discoveredRound: 1, lastUpdatedRound: 1 },
     };
-    state.pirates.history.push({
+    ownedPirates(state).history.push({
       id: 'history-1', kind: 'destroyed', factionId: 'pirate-2', factionName: 'Old Wake', round: 4,
       headquartersKind: 'coastal-enclave', destroyedByOwnerId: 'player', bountyAwarded: 20, reason: 'combat',
     });

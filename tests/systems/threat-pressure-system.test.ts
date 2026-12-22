@@ -25,6 +25,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { getChallengeProfileForCiv } from '@/core/opponent-challenge';
 import { ownedOpponentAI } from '../helpers/owned-state';
 import { ownedDiplomacy } from '../helpers/owned-state';
+import { ownedPirates } from '../helpers/owned-state';
 
 function makeTestState(overrides: Partial<GameState> = {}): GameState {
   const tiles: Record<string, HexTile> = {};
@@ -412,7 +413,7 @@ describe('independent threat pressure governor', () => {
   it('keeps shared threat identity per human without sharing their pressure budgets', () => {
     const state = makePressureState('explorer');
     addPirateThreat(state, 'pirate-7', 'player-1');
-    fixtureValue(state.pirates!.factions['pirate-7']).contract = {
+    fixtureValue(ownedPirates(state).factions['pirate-7']).contract = {
       employerId: 'player-3',
       targetId: 'player-2',
       startedRound: 1,
@@ -684,14 +685,14 @@ describe('independent threat pressure governor', () => {
       lastWarningTurnByKey: { retained: 2 },
       lastStrategicAudioTurn: 3,
     };
-    fixtureValue(state.pirates!.factions['pirate-1']).intent = null;
+    fixtureValue(ownedPirates(state).factions['pirate-1']).intent = null;
 
     const retargeted = processIndependentThreatPressure(state, new EventBus());
     expect(fixtureValue(retargeted.opponentAI!.pressureByCiv['player-1']).activeIndependentThreatIds)
       .toEqual(['pirate:pirate-1']);
     expect(fixtureValue(retargeted.opponentAI!.pressureByCiv['player-1']).recoveryUntilTurn).toBe(0);
 
-    delete state.pirates!.factions['pirate-1'];
+    delete ownedPirates(state).factions['pirate-1'];
     const resolved = processIndependentThreatPressure(state, new EventBus());
     expect(resolved.opponentAI!.pressureByCiv['player-1']).toEqual({
       activeIndependentThreatIds: [],

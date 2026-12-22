@@ -46,6 +46,7 @@ import { createOperationalRouting, getOperationalRoute, MAX_OPERATIONAL_ROUTE_QU
 import * as pathfinding from '@/systems/unit-pathfinding';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { ownedDiplomacy } from '../helpers/owned-state';
+import { ownedPirates } from '../helpers/owned-state';
 
 const AI = 'ai-1';
 const HUMAN = 'player';
@@ -616,7 +617,7 @@ describe('AI tactical action ranking', () => {
       { q: 1, r: 0 },
     );
     state.pirates = createEmptyPirateState();
-    state.pirates.factions['pirate-1'] = {
+    ownedPirates(state).factions['pirate-1'] = {
       id: 'pirate-1',
       name: 'The Red Wake',
       spawnedRound: 2,

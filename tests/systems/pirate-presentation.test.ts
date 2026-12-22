@@ -1,6 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
+import type { Draft } from '@/core/types/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import type { GameState, Unit } from '@/core/types';
 import {
@@ -8,6 +9,7 @@ import {
   refreshPirateIntel,
 } from '@/systems/pirate-presentation';
 import { ownedDiplomacy } from '../helpers/owned-state';
+import { ownedPirates } from '../helpers/owned-state';
 
 function fixture(): GameState {
   const state = createNewGame(undefined, 'pirate-presentation', 'small');
@@ -22,7 +24,7 @@ function fixture(): GameState {
     improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
   };
   for (const civ of Object.values(state.civilizations)) civ.visibility = { tiles: {}, lastSeen: {} };
-  const faction: PirateFactionState = {
+  const faction: Draft<PirateFactionState> = {
     id: 'pirate-1', name: 'The Red Wake', spawnedRound: 4, behavior: 'blockading',
     maritimeStage: 4, notoriety: 7, shipIds: ['visible-ship', 'hidden-ship'],
     headquarters: { kind: 'coastal-enclave', position: { q: 4, r: 4 }, integrity: 42, maxIntegrity: 100 },
@@ -30,7 +32,7 @@ function fixture(): GameState {
     intent: { kind: 'blockade', targetCivId: 'player', targetCityId: 'secret-city', plannedRound: 20 },
     transitionGuards: { emittedEventKeys: [] },
   };
-  state.pirates.factions[faction.id] = faction;
+  ownedPirates(state).factions[faction.id] = faction;
   const ship = (id: string, q: number): Unit => ({
     id, type: 'pirate_ironclad', owner: faction.id, position: { q, r: 3 },
     movementPointsLeft: 4, health: 65, experience: 0, hasMoved: false, hasActed: false, isResting: false,
@@ -43,7 +45,7 @@ function fixture(): GameState {
 describe('pirate waters presentation privacy', () => {
   it('exposes only an approximate region for rumor-level intel', () => {
     const state = fixture();
-    const faction = fixtureValue(state.pirates!.factions['pirate-1']);
+    const faction = fixtureValue(ownedPirates(state).factions['pirate-1']);
     faction.headquarters = {
       kind: 'deep-sea-flotilla',
       flagshipUnitId: 'visible-ship',
@@ -59,7 +61,7 @@ describe('pirate waters presentation privacy', () => {
       ownedTiles: [{ q: 4, r: 4 }], workedTiles: [], focus: 'balanced', maturity: 'town',
       unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
     };
-    state.pirates!.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'rumor', discoveredRound: 10, lastUpdatedRound: 10,
         approximateRegion: { center: { q: 2, r: 2 }, radius: 4 },
@@ -92,7 +94,7 @@ describe('pirate waters presentation privacy', () => {
 
   it('renders sighted intel from its saved snapshot rather than richer live faction state', () => {
     const state = fixture();
-    state.pirates!.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 12,
         lastKnownHeadquarters: {
@@ -115,7 +117,7 @@ describe('pirate waters presentation privacy', () => {
   it('does not call an obsolete observed headquarters current when only its old tile is visible', () => {
     const state = fixture();
     fixtureValue(state.civilizations.player).visibility.tiles['1,1'] = 'visible';
-    state.pirates!.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 12,
         lastKnownHeadquarters: {
@@ -148,7 +150,7 @@ describe('pirate waters presentation privacy', () => {
 
   it('shows relocation direction only to tracked viewers while a plan remains active', () => {
     const state = fixture();
-    const faction = fixtureValue(state.pirates!.factions['pirate-1']);
+    const faction = fixtureValue(ownedPirates(state).factions['pirate-1']);
     faction.headquarters = {
       kind: 'deep-sea-flotilla', flagshipUnitId: 'visible-ship',
       relocation: {
@@ -156,7 +158,7 @@ describe('pirate waters presentation privacy', () => {
         planned: { plannedRound: 20, resolvesOnRound: 21, direction: 'north-east', path: [{ q: 5, r: 2 }, { q: 6, r: 1 }] },
       },
     };
-    state.pirates!.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'tracked', discoveredRound: 10, lastUpdatedRound: 20,
         plannedRelocationDirection: 'north-east',
@@ -171,14 +173,14 @@ describe('pirate waters presentation privacy', () => {
 
   it('does not leak one hot-seat viewers exact intel to another viewer', () => {
     const state = fixture();
-    state.pirates!.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'tracked', discoveredRound: 10, lastUpdatedRound: 20,
         lastKnownHeadquarters: { kind: 'coastal-enclave', position: { q: 4, r: 4 }, observedRound: 20, integrityBand: 'damaged' },
         knownBehavior: 'blockading', knownMaritimeStage: 4, observedUnitIds: ['visible-ship'],
       },
     };
-    state.pirates!.intelByCiv['ai-1'] = {
+    ownedPirates(state).intelByCiv['ai-1'] = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'rumor', discoveredRound: 18, lastUpdatedRound: 18,
         approximateRegion: { center: { q: 0, r: 0 }, radius: 5 },
@@ -195,7 +197,7 @@ describe('pirate waters presentation privacy', () => {
 
   it('projects authoritative action quotes, safe focus targets, and every eligible contract rival', () => {
     const state = fixture();
-    const faction = fixtureValue(state.pirates!.factions['pirate-1']);
+    const faction = fixtureValue(ownedPirates(state).factions['pirate-1']);
     faction.headquarters = {
       kind: 'deep-sea-flotilla', flagshipUnitId: 'visible-ship', relocation: { planned: null, lastRelocatedRound: null },
     };
@@ -211,7 +213,7 @@ describe('pirate waters presentation privacy', () => {
       unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
     };
     fixtureValue(state.civilizations.player).visibility.tiles['4,4'] = 'fog';
-    state.pirates!.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 20,
         lastKnownHeadquarters: { kind: 'deep-sea-flotilla', position: { q: 4, r: 3 }, observedRound: 19 },

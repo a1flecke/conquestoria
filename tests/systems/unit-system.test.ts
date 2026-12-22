@@ -19,6 +19,7 @@ import { createNewGame } from '@/core/game-state';
 import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
 import { explainerState } from './helpers/movement-explainer-fixture';
 import { ownedDiplomacy } from '../helpers/owned-state';
+import { ownedPirates } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -543,7 +544,7 @@ function enclaveBlockState(
     state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'plains' };
   }
   state.pirates = createEmptyPirateState();
-  state.pirates.factions['pirate-1'] = {
+  ownedPirates(state).factions['pirate-1'] = {
     id: 'pirate-1', name: 'The Salt Reavers', spawnedRound: 1, behavior: 'raiding',
     maritimeStage: 2, notoriety: 2, shipIds: [],
     headquarters: { kind: 'coastal-enclave', position: { q: 2, r: 0 }, integrity: 100, maxIntegrity: 100 },

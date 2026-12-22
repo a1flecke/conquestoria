@@ -150,8 +150,7 @@ function endRaidsOnTargetsGone(
   for (const [factionId, faction] of Object.entries(pirates.factions)) {
     const targetUnitId = faction.intent?.targetUnitId;
     if (!targetUnitId || !goneIds.has(targetUnitId)) continue;
-    if (factions === pirates.factions) factions = { ...pirates.factions };
-    factions[factionId] = { ...faction, intent: null };
+    factions = { ...factions, [factionId]: { ...faction, intent: null } };
   }
   return factions === pirates.factions ? pirates : { ...pirates, factions };
 }
