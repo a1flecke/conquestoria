@@ -12,7 +12,7 @@ import {
   collectMinorCivLeagueNotices,
   getMinorCivLeaguePresentationForPlayer,
 } from '@/systems/minor-civ-league-presentation';
-import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';
 
 describe('minor-civ-presentation', () => {
   it('uses a generic name for an undiscovered city-state', () => {
@@ -196,7 +196,7 @@ describe('minor-civ-presentation', () => {
 
   it('masks hidden city-state economy presentation from undiscovered viewers', () => {
     const state = createNewGame(undefined, 'minor-economy-presentation-hidden', 'small');
-    const minorCiv = Object.values(state.minorCivs)[0]!;
+    const minorCiv = ownedFirst(state.minorCivs);
     minorCiv.economy = {
       policy: 'defense',
       posture: 'mobilizing',
@@ -213,7 +213,7 @@ describe('minor-civ-presentation', () => {
 
   it('shows only broad city-state economy posture to discovered viewers', () => {
     const state = createNewGame(undefined, 'minor-economy-presentation-known', 'small');
-    const minorCiv = Object.values(state.minorCivs)[0]!;
+    const minorCiv = ownedFirst(state.minorCivs);
     const city = state.cities[minorCiv.cityId];
     fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'fog';
     minorCiv.economy = {
@@ -235,7 +235,7 @@ describe('minor-civ-presentation', () => {
 
   it('recomputes effective posture from cooled grievance state for immediate UI refresh', () => {
     const state = createNewGame(undefined, 'minor-economy-presentation-cooled', 'small');
-    const minorCiv = Object.values(state.minorCivs)[0]!;
+    const minorCiv = ownedFirst(state.minorCivs);
     const city = state.cities[minorCiv.cityId];
     fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'fog';
     minorCiv.regionalGrievanceByCiv = {

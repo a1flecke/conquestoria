@@ -1,4 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
+import type { DiplomacyState } from '@/core/types/diplomacy';
 import type {
   GameMap,
   GameState,
@@ -32,7 +33,7 @@ import { findCityUnitSpawnTile } from './unit-spawn-placement';
 import { foundCity } from './city-system';
 import { collectUsedCityNames } from './city-name-system';
 import { generateQuest } from './quest-system';
-import { isMinorCivAtWar, isMinorCivHostileToOwner, retireMinorCiv } from './minor-civ-diplomacy';
+import { isMinorCivAtWar, isMinorCivHostileToOwner, replaceMinorCiv, retireMinorCiv } from './minor-civ-diplomacy';
 import { createDefaultMinorCivEconomyState, processMinorCivEconomyTurn } from './minor-civ-economy-system';
 import { deterministicCombatSeed, resolveCombat } from './combat-system';
 import { buildCombatContextForDefender } from './combat-context';
@@ -227,14 +228,19 @@ function findValidPosition(
 // === Turn Processing ===
 
 /** Elimination ends hostilities without a negotiated peace or relationship change. */
-function clearDestroyedMinorCivWars(state: GameState, minorCiv: MinorCivState): void {
-  minorCiv.diplomacy = { ...minorCiv.diplomacy, atWarWith: [] };
-  for (const opponent of [...Object.values(state.civilizations), ...Object.values(state.minorCivs)]) {
-    if (opponent.diplomacy.atWarWith.includes(minorCiv.id)) {
-      opponent.diplomacy = {
-        ...opponent.diplomacy,
-        atWarWith: opponent.diplomacy.atWarWith.filter(id => id !== minorCiv.id),
-      };
+function clearDestroyedMinorCivWars(state: GameState, minorCivId: string): void {
+  const withoutWar = (diplomacy: DiplomacyState): DiplomacyState => (
+    { ...diplomacy, atWarWith: diplomacy.atWarWith.filter(id => id !== minorCivId) }
+  );
+  replaceMinorCiv(state, minorCivId, {
+    diplomacy: { ...requireIndex(state.minorCivs, minorCivId).diplomacy, atWarWith: [] },
+  });
+  for (const civ of Object.values(state.civilizations)) {
+    if (civ.diplomacy.atWarWith.includes(minorCivId)) civ.diplomacy = withoutWar(civ.diplomacy);
+  }
+  for (const [otherId, other] of Object.entries(state.minorCivs)) {
+    if (other.diplomacy.atWarWith.includes(minorCivId)) {
+      replaceMinorCiv(state, otherId, { diplomacy: withoutWar(other.diplomacy) });
     }
   }
 }
@@ -268,7 +274,7 @@ export function processMinorCivTurn(
     const minorCiv = requireIndex(nextState.minorCivs, mcId);
     if (minorCiv.isDestroyed) {
       // Older saves can still carry a war with this city-state.
-      clearDestroyedMinorCivWars(nextState, minorCiv);
+      clearDestroyedMinorCivWars(nextState, mcId);
       continue;
     }
     if (!MINOR_CIV_DEFINITIONS.some(definition => definition.id === minorCiv.definitionId)) continue;
@@ -629,7 +635,7 @@ function processQuests(
       nextState.idCounters,
     );
     if (newQuest) {
-      current.activeQuests[civId] = newQuest;
+      replaceMinorCiv(nextState, minorCivId, { activeQuests: { ...current.activeQuests, [civId]: newQuest } });
       emitMinorCivQuestTransitions(bus, [{ type: 'issued', minorCivId, majorCivId: civId, quest: newQuest }]);
     }
   }
@@ -691,10 +697,11 @@ function applyAllyBonuses(state: GameState, mc: MinorCivState, def: { allyBonus:
 function emitRelationshipThresholds(state: GameState, mc: MinorCivState, bus: EventBus): void {
   for (const civId of Object.keys(mc.diplomacy.relationships)) {
     const currentStatus = getMinorCivRelationshipStatus(state, civId, mc.id);
-    const prevStatus = mc.lastNotifiedStatusByCiv[civId] ?? 'neutral';
+    const { lastNotifiedStatusByCiv } = requireIndex(state.minorCivs, mc.id);
+    const prevStatus = lastNotifiedStatusByCiv[civId] ?? 'neutral';
 
     if (currentStatus !== prevStatus) {
-      mc.lastNotifiedStatusByCiv[civId] = currentStatus;
+      replaceMinorCiv(state, mc.id, { lastNotifiedStatusByCiv: { ...lastNotifiedStatusByCiv, [civId]: currentStatus } });
       bus.emit('minor-civ:relationship-threshold', {
         minorCivId: mc.id,
         majorCivId: civId,
@@ -706,21 +713,16 @@ function emitRelationshipThresholds(state: GameState, mc: MinorCivState, bus: Ev
 
 function processGarrison(state: GameState, mc: MinorCivState): GameState {
   const aliveUnits = mc.units.filter(uid => state.units[uid]);
-  mc.units = aliveUnits;
+  const withGarrison = (changes: Partial<MinorCivState>): GameState => ({
+    ...state,
+    minorCivs: { ...state.minorCivs, [mc.id]: { ...mc, ...changes } },
+  });
 
-  if (mc.economy && state.cities[mc.cityId]?.owner === mc.id) {
-    return {
-      ...state,
-      minorCivs: {
-        ...state.minorCivs,
-        [mc.id]: { ...mc, units: aliveUnits },
-      },
-    };
-  }
+  if (mc.economy && state.cities[mc.cityId]?.owner === mc.id) return withGarrison({ units: aliveUnits });
 
   if (aliveUnits.length === 0) {
     if (mc.garrisonCooldown > 0) {
-      mc.garrisonCooldown--;
+      return withGarrison({ units: aliveUnits, garrisonCooldown: mc.garrisonCooldown - 1 });
     } else {
       const city = state.cities[mc.cityId];
       if (city) {
@@ -728,14 +730,15 @@ function processGarrison(state: GameState, mc: MinorCivState): GameState {
         const occupied = Object.values(state.units).some(u => hexKey(u.position) === cityKey);
         if (!occupied) {
           const garrison = createUnit('warrior', mc.id, city.position, state.idCounters);
-          state = { ...state, units: { ...state.units, [garrison.id]: garrison } };
-          mc.units.push(garrison.id);
-          mc.garrisonCooldown = 3;
+          return {
+            ...withGarrison({ units: [garrison.id], garrisonCooldown: 3 }),
+            units: { ...state.units, [garrison.id]: garrison },
+          };
         }
       }
     }
   }
-  return state;
+  return withGarrison({ units: aliveUnits });
 }
 
 // === Conquest ===
@@ -763,8 +766,8 @@ export function conquestMinorCiv(
     }
   }
 
-  retireMinorCiv(nextState, mc);
-  clearDestroyedMinorCivWars(nextState, mc);
+  retireMinorCiv(nextState, mcId);
+  clearDestroyedMinorCivWars(nextState, mcId);
 
   const city = nextState.cities[mc.cityId];
   if (city) {
@@ -813,8 +816,8 @@ export function peacefullyAbsorbMinorCiv(
     }
   }
 
-  retireMinorCiv(nextState, mc);
-  clearDestroyedMinorCivWars(nextState, mc);
+  retireMinorCiv(nextState, mcId);
+  clearDestroyedMinorCivWars(nextState, mcId);
 
   const city = nextState.cities[mc.cityId];
   if (city) {
@@ -834,7 +837,7 @@ export function peacefullyAbsorbMinorCiv(
   if (civ) {
     civ.units = [...civ.units, ...transferredUnitIds.filter(id => !civ.units.includes(id))];
   }
-  mc.units = [];
+  replaceMinorCiv(nextState, mcId, { units: [] });
 
   // The garrison changed hands where it stood; one left on a tile its new owner may not hold steps out (#1698).
   return { state: reconcileMinorCivLeagues(settleStrandedUnits(nextState, transferredUnitIds)), transitions, absorbed: true };
@@ -859,8 +862,11 @@ export function processGuerrilla(state: GameState, mc: MinorCivState, bus: Event
   if (cityOccupied) return state;
 
   const guerrilla = createUnit('warrior', mc.id, city.position, state.idCounters);
-  state = { ...state, units: { ...state.units, [guerrilla.id]: guerrilla } };
-  mc.units.push(guerrilla.id);
+  state = {
+    ...state,
+    units: { ...state.units, [guerrilla.id]: guerrilla },
+    minorCivs: { ...state.minorCivs, [mc.id]: { ...mc, units: [...mc.units, guerrilla.id] } },
+  };
 
   bus.emit('minor-civ:guerrilla', {
     minorCivId: mc.id,
@@ -1056,7 +1062,7 @@ export function processMinorCivEraUpgrade(state: GameState, mc: MinorCivState): 
   const pressureEra = city ? resolveNeutralPressureEra(state, city.position) : null;
   if (pressureEra === null || pressureEra <= mc.lastEraUpgrade) return;
 
-  mc.lastEraUpgrade = pressureEra;
+  replaceMinorCiv(state, mc.id, { lastEraUpgrade: pressureEra });
 }
 
 export type DiplomaticReaction = 'camp_destroyed_nearby' | 'attacked_neighbor' | 'trade_established' | 'wonder_built';

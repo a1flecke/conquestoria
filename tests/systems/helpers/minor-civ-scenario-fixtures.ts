@@ -76,13 +76,13 @@ export function fixturePeacefulIsolated(seed: string): MinorCivFixture {
 
 export function fixtureProsperousMercantile(seed: string): MinorCivFixture {
   const fixture = firstMinorCiv(createNewGame(undefined, seed, 'small'));
-  fixtureValue(fixture.state.minorCivs[fixture.minorCivId]).definitionId = 'carthage'; // mercantile archetype
+  owned(fixture.state.minorCivs, fixture.minorCivId).definitionId = 'carthage'; // mercantile archetype
   return fixture;
 }
 
 export function fixtureMilitaristic(seed: string): MinorCivFixture {
   const fixture = firstMinorCiv(createNewGame(undefined, seed, 'small'));
-  fixtureValue(fixture.state.minorCivs[fixture.minorCivId]).definitionId = 'sparta'; // militaristic archetype
+  owned(fixture.state.minorCivs, fixture.minorCivId).definitionId = 'sparta'; // militaristic archetype
   return fixture;
 }
 
@@ -132,7 +132,7 @@ export function fixtureCoalitionMember(seed: string): MinorCivFixture {
   }
   for (const id of [aId, bId]) {
     fixtureValue(state.cities[fixtureValue(state.minorCivs[id]).cityId]).population = 4;
-    fixtureValue(state.minorCivs[id]).regionalGrievanceByCiv = {
+    owned(state.minorCivs, id).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player', pressure: 75, status: 'coalition-talks', lastUpdatedTurn: state.turn, causes: [],
       },
@@ -145,7 +145,7 @@ export function fixtureCoalitionMember(seed: string): MinorCivFixture {
 
 export function fixtureAlliedWithMajor(seed: string): MinorCivFixture {
   const fixture = firstMinorCiv(createNewGame(undefined, seed, 'small'));
-  const minorCiv = fixtureValue(fixture.state.minorCivs[fixture.minorCivId]);
+  const minorCiv = owned(fixture.state.minorCivs, fixture.minorCivId);
   minorCiv.definitionId = 'carthage';
   ownedDiplomacy(minorCiv).relationships.player = 65;
   minorCiv.chainStatusByCiv.player = {
@@ -156,7 +156,7 @@ export function fixtureAlliedWithMajor(seed: string): MinorCivFixture {
 
 export function fixtureRecentlyAttacked(seed: string): MinorCivFixture {
   const fixture = firstMinorCiv(createNewGame(undefined, seed, 'small'));
-  const minorCiv = fixture.state.minorCivs[fixture.minorCivId];
+  const minorCiv = owned(fixture.state.minorCivs, fixture.minorCivId);
   advancePlayerCivToEra(fixture.state, 3);
   fixture.state.era = 3;
   fixtureValue(minorCiv).regionalGrievanceByCiv = {

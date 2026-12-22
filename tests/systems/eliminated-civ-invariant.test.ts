@@ -12,7 +12,7 @@ import {
   assertEliminatedCivHasNoLiveEntities,
   type EliminatedCivArea,
 } from '../helpers/eliminated-civ-areas';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';
 
 /**
  * #1001 — once `civ.isEliminated`, that civ retains no live owned entity and no
@@ -203,7 +203,7 @@ describe('#1001 every teardown area is actually asserted', () => {
     minorCivs: s => {
       const mcId = Object.keys(s.minorCivs)[0]!;
       ownedDiplomacy(fixtureValue(s.minorCivs[mcId])).atWarWith = [...fixtureValue(s.minorCivs[mcId]).diplomacy.atWarWith, 'ai-1'];
-      fixtureValue(s.minorCivs[mcId]).activeQuests['ai-1'] = { id: 'q1' } as never; // #1001 gap: an offered quest to a dead civ
+      owned(s.minorCivs, mcId).activeQuests['ai-1'] = { id: 'q1' } as never; // #1001 gap: an offered quest to a dead civ
     },
     minorCivCoalitions: s => { s.minorCivCoalitions = { k1: { id: 'k1', targetCivId: 'ai-1', memberIds: [], status: 'forming', createdTurn: 1, updatedTurn: 1, cooldownUntilTurn: 0 } }; },
     minorCivRegionalCooldowns: s => { s.minorCivRegionalCooldowns = { r1: { targetCivId: 'ai-1', memberIds: [], cooldownUntil: 5 } }; },
@@ -274,7 +274,7 @@ describe('#1001 historical records survive elimination', () => {
 describe('#1065 notification history elimination invariant', () => {
   it('flags notification history retained for an eliminated civilization', () => {
     const state = eliminate(withCities(newGame('elim-stale-notification')), 'ai-1');
-    const minorCiv = Object.values(state.minorCivs)[0]!;
+    const minorCiv = ownedFirst(state.minorCivs);
     minorCiv.lastNotifiedStatusByCiv['ai-1'] = 'neutral';
 
     expect(() => assertEliminatedCivHasNoLiveEntities(state))

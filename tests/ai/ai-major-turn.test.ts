@@ -47,7 +47,7 @@ import * as tactics from '@/ai/ai-tactics';
 import * as attackExecution from '@/ai/ai-unit-attack-execution';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from '@/ai/ai-operational-routing';
 import { simTimeout } from '../helpers/sim-timeout';
-import { owned, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedFirst, ownedOpponentAI } from '../helpers/owned-state';
 
 const AI = 'ai-1';
 const HUMAN = 'player';
@@ -1419,7 +1419,7 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('uses minor-civilization conquest only when canonical minor war is active', () => {
     const state = makeState();
-    const minor = Object.values(state.minorCivs)[0];
+    const minor = ownedFirst(state.minorCivs);
     if (!minor) throw new Error('missing generated minor civilization');
     minor.isDestroyed = false;
     minor.units = [];
@@ -1449,7 +1449,7 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('does not conquer a minor civilization when neither side records a war', () => {
     const state = makeState();
-    const minor = Object.values(state.minorCivs)[0];
+    const minor = ownedFirst(state.minorCivs);
     if (!minor) throw new Error('missing generated minor civilization');
     minor.isDestroyed = false;
     minor.units = [];

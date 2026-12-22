@@ -376,7 +376,7 @@ describe('council-panel visual structure', () => {
 
   it('marks exactly one talk-level button with aria-pressed=true matching state.settings.councilTalkLevel', () => {
     const { state, container } = makeCouncilFixture();
-    state.settings.councilTalkLevel = 'chatty';
+    owned(state, 'settings').councilTalkLevel = 'chatty';
 
     const panel = createCouncilPanel(container, state, {
       onClose: () => {},
@@ -392,7 +392,7 @@ describe('council-panel visual structure', () => {
 
   it('updates aria-pressed immediately on click before the next render', () => {
     const { state, container } = makeCouncilFixture();
-    state.settings.councilTalkLevel = 'normal';
+    owned(state, 'settings').councilTalkLevel = 'normal';
 
     const panel = createCouncilPanel(container, state, {
       onClose: () => {},

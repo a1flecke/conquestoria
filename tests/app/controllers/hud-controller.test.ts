@@ -462,7 +462,7 @@ describe('HudController', () => {
     it('is absent when superweapons is off, even with real physical capacity (#545 MR7)', () => {
       const state = makeFixture();
       withManhattanProject(state, 2);
-      state.settings.superweapons = 'off';
+      owned(state, 'settings').superweapons = 'off';
       const deps = baseDeps(state);
       const hud = createHudController(deps);
       hud.update();

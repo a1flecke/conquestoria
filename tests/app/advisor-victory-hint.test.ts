@@ -8,7 +8,7 @@ import { owned } from '../helpers/owned-state';
 function makeState(): GameState {
   const state = createNewGame(undefined, 'victory-hint-test');
   owned(state, 'tutorial').active = false;
-  state.settings.advisorsEnabled = {
+  owned(state, 'settings').advisorsEnabled = {
     builder: false, explorer: false, chancellor: false,
     warchief: true, treasurer: false, scholar: false,
     spymaster: false, artisan: false,

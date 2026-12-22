@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { applyAiMinorCivGifts, applyAiMinorCivQuestPayments } from '@/ai/ai-diplomacy';
@@ -144,7 +145,7 @@ describe('city-state spending waits for a pending crisis cure', () => {
 
   it('holds a city-state gold quest until the cure is affordable as well', () => {
     const state = withPendingCure(makeGiftFixture({ discovered: true }));
-    fixtureValue(state.minorCivs['mc-sparta']).activeQuests.player = goldQuest(75);
+    owned(state.minorCivs, 'mc-sparta').activeQuests.player = goldQuest(75);
     fixtureValue(state.civilizations.player).gold = cureReserveOf(state) + 74;
 
     const held = applyAiMinorCivQuestPayments(state, 'player', new EventBus());
@@ -157,7 +158,7 @@ describe('city-state spending waits for a pending crisis cure', () => {
 
   it('pays a city-state gold quest when there is no cure to save for', () => {
     const state = makeGiftFixture({ discovered: true });
-    fixtureValue(state.minorCivs['mc-sparta']).activeQuests.player = goldQuest(75);
+    owned(state.minorCivs, 'mc-sparta').activeQuests.player = goldQuest(75);
     fixtureValue(state.civilizations.player).gold = 75;
 
     const paid = applyAiMinorCivQuestPayments(state, 'player', new EventBus());

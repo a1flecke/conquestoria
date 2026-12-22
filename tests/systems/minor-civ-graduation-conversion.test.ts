@@ -31,7 +31,7 @@ function ripeFixture() {
   state.turn = 400;
   advancePlayerCivToEra(state, TUNING.minWorldAge);
   owned(state.civilizations['ai-1'], 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed];
-  const minorCiv = state.minorCivs[minorCivId]!;
+  const minorCiv = owned(state.minorCivs, minorCivId);
   minorCiv.foundedTurn = state.turn - TUNING.minAgeTurns;
   const city = state.cities[minorCiv.cityId]!;
   city.population = getMinorCivPopulationCeiling(state, minorCivId) - TUNING.populationHeadroom;
@@ -186,9 +186,9 @@ describe('graduateMinorCiv (#497)', () => {
   describe('refuses without writing anything', () => {
     it.each([
       ['an unknown city-state', () => 'mc-nobody', 'missing-minor-civ'],
-      ['a city-state too young to graduate', (s: GameState, id: string) => { s.minorCivs[id]!.foundedTurn = s.turn - 1; return id; }, 'too-young'],
+      ['a city-state too young to graduate', (s: GameState, id: string) => { owned(s.minorCivs, id).foundedTurn = s.turn - 1; return id; }, 'too-young'],
       ['a city-state at war', (s: GameState, id: string) => { ownedDiplomacy(s.minorCivs[id]).atWarWith = ['player']; return id; }, 'at-war'],
-      ['an already conquered city-state', (s: GameState, id: string) => { s.minorCivs[id]!.isDestroyed = true; return id; }, 'destroyed'],
+      ['an already conquered city-state', (s: GameState, id: string) => { owned(s.minorCivs, id).isDestroyed = true; return id; }, 'destroyed'],
     ])('%s', (_name, prepare, reason) => {
       const { state, minorCivId } = ripeFixture();
       const target = prepare(state, minorCivId);
@@ -275,8 +275,8 @@ describe('minor-civ-graduation-integrity (#497)', () => {
   });
 
   it.each([
-    ['a record that is not destroyed', (s: GameState, id: string) => { s.minorCivs[id]!.isDestroyed = false; }],
-    ['a record that still lists units', (s: GameState, id: string) => { s.minorCivs[id]!.units = ['unit-x']; }],
+    ['a record that is not destroyed', (s: GameState, id: string) => { owned(s.minorCivs, id).isDestroyed = false; }],
+    ['a record that still lists units', (s: GameState, id: string) => { owned(s.minorCivs, id).units = ['unit-x']; }],
     ['a civilization that forgot where it came from', (s: GameState, _id: string, civId: string) => { delete s.civilizations[civId]!.graduatedFrom; }],
     ['a city the graduate does not own', (s: GameState, id: string) => { s.cities[s.minorCivs[id]!.cityId]!.owner = 'player'; }],
     ['a war list that still names the old id', (s: GameState, id: string) => { ownedDiplomacy(s.civilizations.player).atWarWith = [id]; }],
@@ -298,7 +298,7 @@ describe('conversion across the long-run fixtures (#497)', () => {
       const { state, minorCivId } = build(`graduation-${build.name}`);
       state.opponentChallenge = 'standard';
       state.turn = 400;
-      const mc = state.minorCivs[minorCivId]!;
+      const mc = owned(state.minorCivs, minorCivId);
       mc.foundedTurn = 200;
       ownedDiplomacy(mc).atWarWith = [];
       for (const civ of Object.values(state.civilizations)) ownedDiplomacy(civ).atWarWith = civ.diplomacy.atWarWith.filter(id => id !== minorCivId);
@@ -321,7 +321,7 @@ describe('conversion across the long-run fixtures (#497)', () => {
     const { state, minorCivId } = fixtureThreatenedNoWar('graduation-threatened');
     state.opponentChallenge = 'standard';
     state.turn = 400;
-    const mc = state.minorCivs[minorCivId]!;
+    const mc = owned(state.minorCivs, minorCivId);
     mc.foundedTurn = 200;
     state.cities[mc.cityId]!.population = getMinorCivPopulationCeiling(state, minorCivId);
     state.cities[mc.cityId]!.buildings = BUILDING_IDS.slice(0, TUNING.minBuildings);

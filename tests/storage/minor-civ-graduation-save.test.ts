@@ -24,6 +24,7 @@ import { exploreScripts, firstMismatch, formatCounterexample, minimalCounterexam
 import { ripeAndSelectedGraduationState } from '../helpers/graduation-fixture';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { simTimeout } from '../helpers/sim-timeout';
+import { owned } from '../helpers/owned-state';
 
 /**
  * #497 PR 5 -- a campaign that graduates a city-state survives save and reload on either side of the graduation turn.
@@ -104,8 +105,8 @@ describe('graduation across save and reload (#497)', () => {
 
   it('a save that predates graduation (none of its fields) loads and plays on unchanged, with nothing graduating', () => {
     const { state } = ripeAndSelectedGraduationState(false);
-    delete state.settings.cityStateGraduation;
-    for (const minorCiv of Object.values(state.minorCivs)) delete minorCiv.graduation;
+    delete owned(state, 'settings').cityStateGraduation;
+    for (const id of Object.keys(state.minorCivs)) delete owned(state.minorCivs, id).graduation;
     for (const civ of Object.values(state.civilizations)) delete civ.graduatedFrom;
 
     const reloaded = saveAndReload(state);
@@ -196,7 +197,7 @@ describe('#1992 — graduation across save and reload, model-checked', () => {
   function step(state: GameState, op: Op): GameState {
     if (op === 'flag-on' || op === 'flag-off') {
       const world = structuredClone(fixture.state);
-      world.settings.cityStateGraduation = op === 'flag-on' ? 'on' : 'off';
+      owned(world, 'settings').cityStateGraduation = op === 'flag-on' ? 'on' : 'off';
       return world;
     }
     if (op === 'phase') return minorCivGraduationPhase.run(state, context());

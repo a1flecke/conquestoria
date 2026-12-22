@@ -339,7 +339,7 @@ describe('pirate spawn selection and creation', () => {
     }
 
     ownedPirates(state).factions['pirate-3'] = faction('pirate-3', { kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100 });
-    state.settings.mapSize = 'small';
+    owned(state, 'settings').mapSize = 'small';
     expect(choosePirateSpawn(state, 'small-cap')).toBeNull();
   });
 

@@ -17,9 +17,9 @@ function hotSeatFixture(): GameState {
   const state = normalizeLoadedState(makeVassalageFixture(true, true));
   fixtureValue(state.civilizations.third).isHuman = true;
   owned(state, 'tutorial').active = false;
-  state.settings.tutorialEnabled = false;
+  owned(state, 'settings').tutorialEnabled = false;
   for (const key of Object.keys(state.settings.advisorsEnabled) as Array<keyof typeof state.settings.advisorsEnabled>) {
-    state.settings.advisorsEnabled[key] = false;
+    owned(state, 'settings').advisorsEnabled[key] = false;
   }
   for (const civ of Object.values(state.civilizations)) {
     owned(civ, 'techState').currentResearch = getAvailableTechs(civ.techState)[0]?.id ?? null;

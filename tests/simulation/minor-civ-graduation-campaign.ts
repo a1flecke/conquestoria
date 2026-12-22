@@ -17,7 +17,7 @@ import { simTimeout } from '../helpers/sim-timeout';
 import { ripeGraduationState } from '../helpers/graduation-fixture';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { advancePlayerCivToEra } from '../systems/helpers/minor-civ-scenario-fixtures';
-import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';
 
 /**
  * #497 PR 7 -- campaign validation of city-state graduation with the opt-in flag ON.
@@ -56,10 +56,10 @@ function runCampaign(tier: OpponentChallenge, seed: number): CampaignResult {
   const { state: ripe } = ripeGraduationState(`graduation-campaign-${tier}-${seed}`);
   let state: GameState = ripe;
   state.opponentChallenge = tier;
-  state.settings.cityStateGraduation = 'on';
+  owned(state, 'settings').cityStateGraduation = 'on';
   state.turn = 1;
   const city = state.cities[Object.values(state.minorCivs)[0]!.cityId]!;
-  const minorCiv = Object.values(state.minorCivs)[0]!;
+  const minorCiv = ownedFirst(state.minorCivs);
   // Ripe at the tier's own thresholds, as a campaign that played to the first cadence turn would have made it.
   const tuning = MINOR_CIV_GRADUATION_TUNING[tier];
   minorCiv.foundedTurn = 1;
@@ -81,12 +81,13 @@ function mediumGame(tier: OpponentChallenge, seed: number): GameState {
 function runMediumCampaign(tier: OpponentChallenge, seed: number): CampaignResult {
   const state = mediumGame(tier, seed);
   state.opponentChallenge = tier;
-  state.settings.cityStateGraduation = 'on';
+  owned(state, 'settings').cityStateGraduation = 'on';
   state.turn = 1;
   const tuning = MINOR_CIV_GRADUATION_TUNING[tier];
   advancePlayerCivToEra(state, Math.max(MATURE_ERA, tuning.minWorldAge));
   for (const civ of Object.values(state.civilizations)) owned(civ, 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed];
-  for (const minorCiv of Object.values(state.minorCivs)) {
+  for (const id of Object.keys(state.minorCivs)) {
+    const minorCiv = owned(state.minorCivs, id);
     minorCiv.foundedTurn = 1;
     ownedDiplomacy(minorCiv).atWarWith = [];
     const city = state.cities[minorCiv.cityId]!;

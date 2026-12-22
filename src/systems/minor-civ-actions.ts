@@ -7,7 +7,7 @@ import { getActiveVassalIds } from './diplomacy-vassal-rules';
 import { declareWar, makePeace } from './diplomacy-war';
 import { hasAccessibleLuxury } from './quest-objective-system';
 import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-system';
-import { isMinorCivAtWar, endMinorCivQuestForWar } from './minor-civ-diplomacy';
+import { isMinorCivAtWar, endMinorCivQuestForWar, replaceMinorCiv } from './minor-civ-diplomacy';
 import { resolveCivilizationEra } from './tech-definitions';
 import { reconcileMinorCivLeagues } from './minor-civ-league-system';
 
@@ -67,8 +67,9 @@ export function performMinorCivGift(
 
   const nextState = withWritable(state, [majorCivId], [minorCivId]);
   requireIndex(nextState.civilizations, majorCivId).gold -= amount;
-  const minorCiv = requireIndex(nextState.minorCivs, minorCivId);
-  minorCiv.diplomacy = modifyRelationship(minorCiv.diplomacy, majorCivId, 10);
+  replaceMinorCiv(nextState, minorCivId, {
+    diplomacy: modifyRelationship(requireIndex(nextState.minorCivs, minorCivId).diplomacy, majorCivId, 10),
+  });
   return { state: nextState, ok: true, transitions: [] };
 }
 
@@ -126,21 +127,25 @@ export function performMinorCivReparations(
   requireIndex(nextState.civilizations, majorCivId).gold -= cost;
   const nextMinor = requireIndex(nextState.minorCivs, minorCivId);
   const nextPressure = Math.max(0, grievance.pressure - REPARATIONS_PRESSURE_REDUCTION);
-  nextMinor.diplomacy = modifyRelationship(nextMinor.diplomacy, majorCivId, REPARATIONS_RELATIONSHIP_REPAIR);
-  nextMinor.regionalGrievanceByCiv = { ...(nextMinor.regionalGrievanceByCiv ?? {}) };
   const reparationsCause = {
     type: 'reparations' as const,
     turn: nextState.turn,
     actorCivId: majorCivId,
     pressure: -REPARATIONS_PRESSURE_REDUCTION,
   };
-  nextMinor.regionalGrievanceByCiv[majorCivId] = {
-    ...grievance,
-    pressure: nextPressure,
-    status: grievanceStatusForPressure(nextPressure, resolveCivilizationEra(requireIndex(nextState.civilizations, majorCivId).techState.completed)),
-    lastUpdatedTurn: nextState.turn,
-    causes: [...grievance.causes, reparationsCause].slice(-8),
-  };
+  replaceMinorCiv(nextState, minorCivId, {
+    diplomacy: modifyRelationship(nextMinor.diplomacy, majorCivId, REPARATIONS_RELATIONSHIP_REPAIR),
+    regionalGrievanceByCiv: {
+      ...nextMinor.regionalGrievanceByCiv,
+      [majorCivId]: {
+        ...grievance,
+        pressure: nextPressure,
+        status: grievanceStatusForPressure(nextPressure, resolveCivilizationEra(requireIndex(nextState.civilizations, majorCivId).techState.completed)),
+        lastUpdatedTurn: nextState.turn,
+        causes: [...grievance.causes, reparationsCause].slice(-8),
+      },
+    },
+  });
   return { state: reconcileMinorCivLeagues(nextState), ok: true, transitions: [] };
 }
 
@@ -165,13 +170,13 @@ export function setMinorCivWarState(
 
   const nextState = withWritable(state, [majorCivId, ...getActiveVassalIds(state, majorCivId)], [minorCivId]);
   const nextMajor = requireIndex(nextState.civilizations, majorCivId);
-  const nextMinor = requireIndex(nextState.minorCivs, minorCivId);
+  let minorDiplomacy = requireIndex(nextState.minorCivs, minorCivId).diplomacy;
   if (atWar) {
     if (!majorAtWar) nextMajor.diplomacy = declareWar(nextMajor.diplomacy, minorCivId, state.turn);
-    if (!minorAtWar) nextMinor.diplomacy = declareWar(nextMinor.diplomacy, majorCivId, state.turn);
+    if (!minorAtWar) minorDiplomacy = declareWar(minorDiplomacy, majorCivId, state.turn);
   } else {
     if (majorAtWar) nextMajor.diplomacy = makePeace(nextMajor.diplomacy, minorCivId, state.turn);
-    if (minorAtWar) nextMinor.diplomacy = makePeace(nextMinor.diplomacy, majorCivId, state.turn);
+    if (minorAtWar) minorDiplomacy = makePeace(minorDiplomacy, majorCivId, state.turn);
     // #1054: the war branch below runs applyVassalageWarConsequences, which drags
     // this civ's vassals into its city-state wars. The peace branch has to undo
     // that or they are stranded — a vassal is blocked from setMinorCivWarState
@@ -180,15 +185,17 @@ export function setMinorCivWarState(
       const vassal = nextState.civilizations[vassalId];
       if (!vassal?.diplomacy.atWarWith.includes(minorCivId)) continue;
       vassal.diplomacy = makePeace(vassal.diplomacy, minorCivId, state.turn);
-      if (nextMinor.diplomacy.atWarWith.includes(vassalId)) {
-        nextMinor.diplomacy = makePeace(nextMinor.diplomacy, vassalId, state.turn);
+      if (minorDiplomacy.atWarWith.includes(vassalId)) {
+        minorDiplomacy = makePeace(minorDiplomacy, vassalId, state.turn);
       }
       bus?.emit('diplomacy:vassal-auto-peace', { vassalId, overlordId: majorCivId, targetCivId: minorCivId });
     }
+    replaceMinorCiv(nextState, minorCivId, { diplomacy: minorDiplomacy });
     return { state: reconcileMinorCivLeagues(nextState), ok: true, transitions: [] };
   }
 
-  const ended = endMinorCivQuestForWar(nextMinor, majorCivId, state.turn);
+  replaceMinorCiv(nextState, minorCivId, { diplomacy: minorDiplomacy });
+  const ended = endMinorCivQuestForWar(requireIndex(nextState.minorCivs, minorCivId), majorCivId, state.turn);
   nextState.minorCivs[minorCivId] = ended.minor;
   const transitions: ChainTransition[] = ended.brokenChainId
     ? [{ type: 'alliance-broken', majorCivId, minorCivId, chainId: ended.brokenChainId }] : [];

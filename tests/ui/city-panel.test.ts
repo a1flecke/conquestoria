@@ -3116,7 +3116,7 @@ describe('city-panel warhead arsenal visibility (#545)', () => {
       [`${civId}:manhattan_project`]: { civId, cityId: city.id, eraBuilt: 10 },
     };
     fixtureValue(state.civilizations[civId]).strategicArsenal = 0;
-    state.settings.superweapons = 'off';
+    owned(state, 'settings').superweapons = 'off';
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {},
@@ -3130,7 +3130,7 @@ describe('city-panel warhead arsenal visibility (#545)', () => {
   it('an already-built missile_silo\'s description drops the launch/capacity claim when superweapons is off (#545 MR7)', () => {
     const { container, city, state } = makeWonderPanelFixture();
     city.buildings.push('missile_silo');
-    state.settings.superweapons = 'off';
+    owned(state, 'settings').superweapons = 'off';
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {},
@@ -3185,7 +3185,7 @@ describe('Prepare Strategic Launch action (#545 MR4 §14 stage 1)', () => {
     const { container, city, state } = makeWonderPanelFixture();
     city.buildings.push('missile_silo');
     fixtureValue(state.civilizations.player).strategicArsenal = 2;
-    state.settings.superweapons = 'off';
+    owned(state, 'settings').superweapons = 'off';
     const panel = createCityPanel(container, city, state, { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} });
     expect(panel.querySelector('[data-action="prepare-strategic-launch"]')).toBeNull();
     expect(collectText(panel)).not.toContain('Strategic Arsenal:');

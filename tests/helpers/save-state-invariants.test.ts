@@ -151,7 +151,7 @@ describe('#1006 assertCityRosters', () => {
     const state = freshState('inv-city-minor-mismatch');
     const mcId = Object.keys(state.minorCivs).find(id => !fixtureValue(state.minorCivs[id]).isDestroyed)!;
     const otherCityId = Object.keys(state.cities).find(id => fixtureValue(state.cities[id]).owner !== mcId)!;
-    fixtureValue(state.minorCivs[mcId]).cityId = otherCityId;
+    owned(state.minorCivs, mcId).cityId = otherCityId;
     expect(() => assertCityRosters(state)).toThrow(new RegExp(`minor civ "${mcId}" names city`, 's'));
   });
 
@@ -160,7 +160,7 @@ describe('#1006 assertCityRosters', () => {
     const mcId = Object.keys(state.minorCivs)[0];
     const mcCityId = fixtureValue(state.minorCivs[fixtureValue(mcId)]).cityId;
     delete state.cities[mcCityId];
-    fixtureValue(state.minorCivs[fixtureValue(mcId)]).isDestroyed = true;
+    owned(state.minorCivs, fixtureValue(mcId)).isDestroyed = true;
     expect(() => assertCityRosters(state)).not.toThrow();
   });
 
@@ -172,7 +172,7 @@ describe('#1006 assertCityRosters', () => {
     const mcCityId = fixtureValue(state.minorCivs[fixtureValue(mcId)]).cityId;
     fixtureValue(state.cities[mcCityId]).owner = 'player';
     fixtureValue(state.civilizations.player).cities.push(mcCityId);
-    fixtureValue(state.minorCivs[fixtureValue(mcId)]).isDestroyed = true;
+    owned(state.minorCivs, fixtureValue(mcId)).isDestroyed = true;
     expect(() => assertCityRosters(state)).not.toThrow();
   });
 
@@ -220,7 +220,7 @@ describe('#1006 assertUnitRosters', () => {
   it('checks minor-civ unit rosters too', () => {
     const state = freshState('inv-unit-minor');
     const mcId = Object.keys(state.minorCivs)[0];
-    fixtureValue(state.minorCivs[fixtureValue(mcId)]).units.push('unit-mc-ghost');
+    owned(state.minorCivs, fixtureValue(mcId)).units.push('unit-mc-ghost');
     expect(() => assertUnitRosters(state)).toThrow(/unit-mc-ghost.* does not exist/s);
   });
 
@@ -237,7 +237,7 @@ describe('#1006 assertUnitRosters', () => {
     const mcId = Object.keys(state.minorCivs)[0];
     state.units[fixtureValue(unitId)] = { ...fixtureValue(state.units[fixtureValue(unitId)]), owner: fixtureValue(mcId) };
     fixtureValue(state.civilizations.player).units = fixtureValue(state.civilizations.player).units.filter(id => id !== unitId);
-    fixtureValue(state.minorCivs[fixtureValue(mcId)]).units.push(fixtureValue(unitId), fixtureValue(unitId));
+    owned(state.minorCivs, fixtureValue(mcId)).units.push(fixtureValue(unitId), fixtureValue(unitId));
     expect(() => assertUnitRosters(state)).toThrow(new RegExp(`${unitId}.*more than once`));
   });
 });

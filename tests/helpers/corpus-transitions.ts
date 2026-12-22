@@ -1,3 +1,4 @@
+import { owned } from './owned-state';
 import { expect } from 'vitest';
 import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { isMajorCivOwner } from '@/core/owner-kind';
@@ -57,7 +58,7 @@ export function graduatedCampaign(snapshot: GameState): GameState | undefined {
     if (minor.isDestroyed || !snapshot.cities[minor.cityId]) continue;
     const state = structuredClone(snapshot);
     const city = fixtureValue(state.cities[minor.cityId]);
-    fixtureValue(state.minorCivs[id]).foundedTurn = state.turn - tuning.minAgeTurns;
+    owned(state.minorCivs, id).foundedTurn = state.turn - tuning.minAgeTurns;
     city.population = Math.max(city.population, getMinorCivPopulationCeiling(state, id));
     for (const building of ['barracks', 'marketplace', 'library', 'granary', 'walls', 'temple']) {
       if (city.buildings.length >= tuning.minBuildings) break;

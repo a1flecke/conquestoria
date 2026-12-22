@@ -176,7 +176,7 @@ describe('destroyCamp', () => {
     state.barbarianCamps['camp-1'] = {
       id: 'camp-1', position: { q: 4, r: 4 }, strength: 5, spawnCooldown: 0,
     };
-    fixtureValue(state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player = {
+    owned(state.minorCivs, fixtureValue(minorCivId)).activeQuests.player = {
       id: 'quest-camp', type: 'destroy_camp', description: 'Destroy the camp',
       target: { type: 'destroy_camp', campId: 'camp-1', position: { q: 4, r: 4 } }, reward: { relationshipBonus: 10 },
       progress: 0, status: 'active', turnIssued: state.turn, expiresOnTurn: state.turn + 20,

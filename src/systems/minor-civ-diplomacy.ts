@@ -1,16 +1,31 @@
 import type { GameState, MinorCivState } from '@/core/types';
 import { isAlwaysHostilePair } from '@/core/owner-kind';
+import { requireIndex } from '@/systems/record-entry';
+
+/**
+ * Puts a changed record for one city-state on `state`, the caller's own working copy. The record it replaces is never
+ * written, so a reference taken earlier keeps the old values: read the city-state from `state` again afterwards.
+ */
+export function replaceMinorCiv(
+  state: Pick<GameState, 'minorCivs'>,
+  minorCivId: string,
+  changes: Partial<MinorCivState>,
+): void {
+  state.minorCivs[minorCivId] = { ...requireIndex(state.minorCivs, minorCivId), ...changes };
+}
 
 /** Retire active obligations and orders together on the transition's private copy.
  * Load normalization also discards plans for destroyed city-states. */
-export function retireMinorCiv(state: Pick<GameState, 'opponentAI'>, minor: MinorCivState): void {
-  minor.isDestroyed = true;
-  minor.activeQuests = {};
-  minor.chainStatusByCiv = {};
-  minor.questCooldownUntilByCiv = {};
-  minor.lastNotifiedStatusByCiv = {};
+export function retireMinorCiv(state: Pick<GameState, 'minorCivs' | 'opponentAI'>, minorCivId: string): void {
+  replaceMinorCiv(state, minorCivId, {
+    isDestroyed: true,
+    activeQuests: {},
+    chainStatusByCiv: {},
+    questCooldownUntilByCiv: {},
+    lastNotifiedStatusByCiv: {},
+  });
   if (state.opponentAI) {
-    const { [minor.id]: _plan, ...minorCivs } = state.opponentAI.minorCivs;
+    const { [minorCivId]: _plan, ...minorCivs } = state.opponentAI.minorCivs;
     state.opponentAI = { ...state.opponentAI, minorCivs };
   }
 }

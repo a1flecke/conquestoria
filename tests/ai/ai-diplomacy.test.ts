@@ -101,8 +101,7 @@ describe('evaluateMinorCivDiplomacy', () => {
   });
 
   it('skips destroyed minor civs', () => {
-    const mc = makeMC('mc-test', 'cultural', 20);
-    mc.isDestroyed = true;
+    const mc = { ...makeMC('mc-test', 'cultural', 20), isDestroyed: true };
     const decisions = evaluateMinorCivDiplomacy(
       diplomaticPersonality,
       { 'mc-test': mc },
@@ -656,7 +655,7 @@ describe('city-state conquest eligibility', () => {
 
   it('spares a city-state it is allied with, and waits for an army', () => {
     const allied = conquestFixture('cs-war-allied');
-    fixtureValue(allied.state.minorCivs[allied.minorCivId]).chainStatusByCiv['ai-1'] = { chainId: 'chain', status: 'allied', statusTurn: 1, earnedTurn: 1 };
+    owned(allied.state.minorCivs, allied.minorCivId).chainStatusByCiv['ai-1'] = { chainId: 'chain', status: 'allied', statusTurn: 1, earnedTurn: 1 };
     expect(canStartAiCityStateConquest(allied.state, 'ai-1', allied.minorCivId, WARLIKE, EXPAND)).toBe(false);
     const unarmed = conquestFixture('cs-war-unarmed');
     fixtureValue(unarmed.state.civilizations['ai-1']).units = fixtureValue(unarmed.state.civilizations['ai-1']).units.slice(0, 2);
@@ -677,12 +676,12 @@ describe('applyAiMinorCivReparations', () => {
   function aggrieved(seed: string, pressure: number): { state: GameState; minorCivId: string } {
     const state = createNewGame(undefined, seed, 'small');
     const minorCivId = Object.keys(state.minorCivs).sort().find(id => !fixtureValue(state.minorCivs[id]).isDestroyed)!;
-    fixtureValue(state.minorCivs[minorCivId]).regionalGrievanceByCiv = {
+    owned(state.minorCivs, minorCivId).regionalGrievanceByCiv = {
       'ai-1': {
         targetCivId: 'ai-1', pressure, status: pressure >= 70 ? 'coalition-talks' : pressure >= 45 ? 'mobilizing' : 'wary',
         lastUpdatedTurn: state.turn, causes: [],
       },
-    } as GameState['minorCivs'][string]['regionalGrievanceByCiv'];
+    };
     fixtureValue(state.civilizations['ai-1']).gold = 500;
     return { state, minorCivId };
   }
@@ -711,9 +710,9 @@ describe('applyAiMinorCivReparations', () => {
     const { state } = aggrieved('reparations-one', 50);
     const ids = Object.keys(state.minorCivs).sort().filter(id => !fixtureValue(state.minorCivs[id]).isDestroyed).slice(0, 2);
     for (const id of ids) {
-      fixtureValue(state.minorCivs[id]).regionalGrievanceByCiv = {
+      owned(state.minorCivs, id).regionalGrievanceByCiv = {
         'ai-1': { targetCivId: 'ai-1', pressure: 50, status: 'mobilizing', lastUpdatedTurn: state.turn, causes: [] },
-      } as GameState['minorCivs'][string]['regionalGrievanceByCiv'];
+      };
     }
     const next = applyAiMinorCivReparations(state, 'ai-1', PEACEFUL, NATIONAL_INTENT_POSTURE.develop);
     expect(ids.map(id => pressureOf(next, id)).filter(pressure => pressure === 30)).toHaveLength(1);

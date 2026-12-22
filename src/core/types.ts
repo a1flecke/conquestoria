@@ -1611,12 +1611,12 @@ export interface BreakawayMetadata {
 // --- Barbarians ---
 
 export interface BarbarianCamp {
-  id: string;
-  position: HexCoord;
-  strength: number;          // grows over time
-  spawnCooldown: number;     // turns until next raider spawns
-  resurgent?: boolean;       // true for threat-pressure spawned camps
-  banditLordName?: string;   // named leader for high-threat resurgent camps
+  readonly id: string;
+  readonly position: HexCoord;
+  readonly strength: number;          // grows over time
+  readonly spawnCooldown: number;     // turns until next raider spawns
+  readonly resurgent?: boolean;       // true for threat-pressure spawned camps
+  readonly banditLordName?: string;   // named leader for high-threat resurgent camps
 }
 
 export interface BarbarianCampPressure {
@@ -1839,32 +1839,32 @@ export type QuestAction =
   | { type: 'camp_destroyed'; actorCivId: string; campId: string; position: HexCoord; turn: number };
 
 export interface MinorCivState {
-  id: string;
-  definitionId: string;
-  cityId: string;
-  units: string[];
-  diplomacy: DiplomacyState;
-  activeQuests: Record<string, Quest>;
-  chainStatusByCiv: Record<string, MinorCivChainStatus>;
-  questCooldownUntilByCiv: Record<string, number>;
-  lastNotifiedStatusByCiv: Record<string, MinorCivRelationshipStatus>;
-  regionalGrievanceByCiv?: Record<string, MinorCivRegionalGrievance>;
-  economy?: MinorCivEconomyState;
-  isDestroyed: boolean;
-  garrisonCooldown: number;
-  lastEraUpgrade: number;
+  readonly id: string;
+  readonly definitionId: string;
+  readonly cityId: string;
+  readonly units: readonly string[];
+  readonly diplomacy: DiplomacyState;
+  readonly activeQuests: Readonly<Record<string, Quest>>;
+  readonly chainStatusByCiv: Readonly<Record<string, MinorCivChainStatus>>;
+  readonly questCooldownUntilByCiv: Readonly<Record<string, number>>;
+  readonly lastNotifiedStatusByCiv: Readonly<Record<string, MinorCivRelationshipStatus>>;
+  readonly regionalGrievanceByCiv?: Readonly<Record<string, MinorCivRegionalGrievance>>;
+  readonly economy?: MinorCivEconomyState;
+  readonly isDestroyed: boolean;
+  readonly garrisonCooldown: number;
+  readonly lastEraUpgrade: number;
   /**
    * #497: the turn this city-state came into being (placement or camp evolution). The recorded
    * survival-age fact graduation eligibility reads. Optional only because a save written before
    * schema 38 has none until `migrateMinorCivFoundedTurn` stamps the load turn.
    */
-  foundedTurn?: number;
+  readonly foundedTurn?: number;
   /**
    * #497: set when this city-state graduated into the major civilization `civId`. A graduated record is
    * also `isDestroyed` and is kept as history: it holds no units, quests or alliances, its city belongs to
    * the new civilization, and camp evolution never reuses its definition. Absent on every ordinary record.
    */
-  graduation?: { turn: number; civId: string };
+  readonly graduation?: { readonly turn: number; readonly civId: string };
 }
 
 // --- Combat ---
@@ -1961,46 +1961,46 @@ export interface GameEvent {
 // --- Trade & Resources ---
 
 export interface TradeRoute {
-  id: string;              // 'route-N' using state.idCounters.nextRouteId
-  fromCityId: string;
-  toCityId: string;
-  goldPerTrip: number;     // replaces goldPerTurn; S5 amortises to effective per-turn
-  turnsPerTrip: number;    // ceil(hexDistance(from, to) / 3); stored for display + income math
-  foreignCivId?: string;
+  readonly id: string;              // 'route-N' using state.idCounters.nextRouteId
+  readonly fromCityId: string;
+  readonly toCityId: string;
+  readonly goldPerTrip: number;     // replaces goldPerTurn; S5 amortises to effective per-turn
+  readonly turnsPerTrip: number;    // ceil(hexDistance(from, to) / 3); stored for display + income math
+  readonly foreignCivId?: string;
   /** #1501 MR04: payable service rounds left in the current round trip. Absent on older saves. */
-  serviceRoundsRemaining?: number;
+  readonly serviceRoundsRemaining?: number;
   /** #1501 MR04: the turn this route's trader last made validated progress or completed endpoint service. */
-  lastProgressTurn?: number;
+  readonly lastProgressTurn?: number;
   /** #1501 MR04: the turn this route was last settled in — the stable settlement identity. */
-  lastSettledTurn?: number;
+  readonly lastSettledTurn?: number;
   /** #1502 MR05: the owner paused this route — the trader holds and earns nothing until resumed. */
-  paused?: boolean;
+  readonly paused?: boolean;
   /** #1502 MR05: the owner cancelled it — the trader returns home and the slot frees on arrival. */
-  cancelPending?: boolean;
+  readonly cancelPending?: boolean;
   /** #1502 MR05b: the destination is gone or no longer a legitimate endpoint; the trader is returning. */
-  endpointLost?: boolean;
+  readonly endpointLost?: boolean;
   /** #1502 MR05b: the home a stranded trader returns to when its origin city is lost (chosen once). */
-  returnHomeCityId?: string;
+  readonly returnHomeCityId?: string;
   /** #1502 MR05b: the round the current leg began — bounds the leg's detour allowance. */
-  legStartedTurn?: number;
+  readonly legStartedTurn?: number;
   /** #1502 MR05b: extra rounds this leg has spent re-routing around an obstruction. */
-  detourRoundsUsed?: number;
+  readonly detourRoundsUsed?: number;
   /**
    * #1503 MR06: the interruption the owner has already been told about, so a stationary obstruction
    * or blockade emits exactly one notice per uninterrupted stretch. Cleared as soon as service is
    * no longer interrupted, so the next interruption announces again.
    */
-  notifiedInterruption?: TradeRouteInterruptionReason;
+  readonly notifiedInterruption?: TradeRouteInterruptionReason;
   /**
    * #1504 MR07: what this route is for. Absent means `commerce` — exactly the pre-MR07 behavior — so an
    * old save needs no migration and every mode reader tolerates absence. The mode is chosen at
    * assignment and frozen for the round trip, like the rest of the route's terms.
    */
-  mode?: TradeRouteModeId;
+  readonly mode?: TradeRouteModeId;
   /** #1509 MR12: standing buyer targets loaded at the supplier and delivered at home. */
-  procurement?: ResourceProcurementTerms;
+  readonly procurement?: ResourceProcurementTerms;
   /** #1509 MR12: paid cargo currently owned by the route owner and still in transit. */
-  manifest?: ResourceManifest;
+  readonly manifest?: ResourceManifest;
 }
 
 /**
@@ -2271,21 +2271,21 @@ export interface PatrolReveal {
 }
 
 export interface GameSettings {
-  mapSize: 'small' | 'medium' | 'large';
-  soundEnabled: boolean;
-  musicEnabled: boolean;
-  musicVolume: number;       // 0-1
-  sfxVolume: number;         // 0-1
-  stingerVolume?: number;    // 0-1; default 1.0
-  stingerEnabled?: boolean;  // default true
-  tutorialEnabled: boolean;
-  beastsMode?: BeastsMode;    // default 'wild' for new games; undefined on legacy saves
-  aiContestsBeasts?: boolean; // default false: AI ignores beasts, players keep the glory
+  readonly mapSize: 'small' | 'medium' | 'large';
+  readonly soundEnabled: boolean;
+  readonly musicEnabled: boolean;
+  readonly musicVolume: number;       // 0-1
+  readonly sfxVolume: number;         // 0-1
+  readonly stingerVolume?: number;    // 0-1; default 1.0
+  readonly stingerEnabled?: boolean;  // default true
+  readonly tutorialEnabled: boolean;
+  readonly beastsMode?: BeastsMode;    // default 'wild' for new games; undefined on legacy saves
+  readonly aiContestsBeasts?: boolean; // default false: AI ignores beasts, players keep the glory
   // World-pressure symmetry flags (#526). Optional: legacy saves resolve via
   // resolveWorldPressureFlags defaults — never read these fields directly.
-  aiPressure?: 'off' | 'pirates' | 'full';
-  aiPressureVisibility?: boolean;
-  aiCrisisInteractions?: 'off' | 'benign' | 'full';
+  readonly aiPressure?: 'off' | 'pirates' | 'full';
+  readonly aiPressureVisibility?: boolean;
+  readonly aiCrisisInteractions?: 'off' | 'benign' | 'full';
   // #545 MR7: superweapons (nukes) toggle. Optional: legacy saves resolve to
   // 'off' via resolveSuperweaponsFlag -- deliberately NOT the same
   // "undefined inherits the live default" convention beastsMode/aiPressure
@@ -2294,39 +2294,39 @@ export interface GameSettings {
   // time (createDefaultSettings for solo, hot-seat setup's own card) --
   // never read this field directly, always go through
   // resolveSuperweaponsFlag/isSuperweaponsEnabled.
-  superweapons?: 'off' | 'on';
+  readonly superweapons?: 'off' | 'on';
   /**
    * #497: whether a mature city-state can graduate into a major civilization. Optional: absent on every
    * existing save and resolves to 'off' -- never read this field directly, use isCityStateGraduationEnabled.
    */
-  cityStateGraduation?: 'off' | 'on';
+  readonly cityStateGraduation?: 'off' | 'on';
   /**
    * Whether humans choose a homeland on turn 1 (design 2026-11-25, Phase C). Optional; an absent value reads as off
    * until the choice panel ships, so every existing save and new game plays as before.
    */
-  homelandPicker?: 'off' | 'on';
+  readonly homelandPicker?: 'off' | 'on';
   /**
    * #1693 Grand Contests. Optional; an absent value reads as on (saves from before the feature join in), and only
    * 'off' disables them -- never read this field directly, use isGrandContestsEnabled.
    */
-  grandContests?: 'off' | 'on';
+  readonly grandContests?: 'off' | 'on';
   /**
    * Start style (design 2026-11-25, B3): how close to the best layout starts must be, how strongly civilizations lean
    * toward land that suits them, and whether weak starts are topped up. Chosen at creation only. Optional: absent on
    * every existing save and on a game created without it, which places starts exactly as before this setting
    * existed; the setup screens send it (solo Varied, hot seat Fair). Read it through `resolveStartStyleRules`.
    */
-  startStyle?: StartStyle;
-  advisorsEnabled: Record<AdvisorType, boolean>;
-  councilTalkLevel: CouncilTalkLevel;
-  customCivilizations?: readonly CustomCivDefinition[];
+  readonly startStyle?: StartStyle;
+  readonly advisorsEnabled: Readonly<Record<AdvisorType, boolean>>;
+  readonly councilTalkLevel: CouncilTalkLevel;
+  readonly customCivilizations?: readonly CustomCivDefinition[];
   /**
    * End-turn supply-warning delivery filter (#544 MR2, contract §12).
    * Presentation-only: never gates `deriveSupplyWarningTransitions`'s own
    * computation, only which already-derived warnings reach the player.
    * `undefined` (legacy saves) is treated identically to `'all'`.
    */
-  supplyWarningPreference?: 'all' | 'critical' | 'off';
+  readonly supplyWarningPreference?: 'all' | 'critical' | 'off';
 }
 
 // --- Events (registered with the kernel's bus, #2056) ---

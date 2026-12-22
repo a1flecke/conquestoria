@@ -23,7 +23,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 function chainState(seed: string, definitionId = 'alexandria') {
   const state = createNewGame(undefined, seed, 'small');
   const minorCivId = fixtureValue(Object.keys(state.minorCivs)[0]);
-  const minorCiv = fixtureValue(state.minorCivs[fixtureValue(minorCivId)]);
+  const minorCiv = owned(state.minorCivs, fixtureValue(minorCivId));
   minorCiv.definitionId = definitionId;
   minorCiv.chainStatusByCiv = {};
   minorCiv.questCooldownUntilByCiv = {};
@@ -208,7 +208,7 @@ describe('minor-civ quest-chain state machine', () => {
     expect(minorCivIds).toHaveLength(2);
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     for (const minorCivId of minorCivIds) {
-      fixtureValue(state.minorCivs[minorCivId]).activeQuests.player = {
+      owned(state.minorCivs, minorCivId).activeQuests.player = {
         id: `quest-${minorCivId}`, type: 'defeat_units', description: 'Defeat the nearby enemy',
         target: { type: 'defeat_units', count: 1, nearPosition: { q: 2, r: 2 }, radius: 4 },
         reward: { relationshipBonus: 10 }, progress: 0, status: 'active',
@@ -261,7 +261,7 @@ describe('free-unit quest reward placement', () => {
   it('a science reward that finishes the current tech announces it, as research does', () => {
     const { state, minorCivId } = rewardState('quest-free-unit-norse');
     const quest = fixtureValue(state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player!;
-    fixtureValue(state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player = { ...quest, reward: { relationshipBonus: 5, science: 50 } };
+    owned(state.minorCivs, fixtureValue(minorCivId)).activeQuests.player = { ...quest, reward: { relationshipBonus: 5, science: 50 } };
     const techState = owned(state.civilizations.player, 'techState');
     techState.completed = techState.completed.filter(id => id !== 'gathering');
     techState.currentResearch = 'gathering';
@@ -364,7 +364,7 @@ describe('quest transitions copy only the records they write (#1934)', () => {
 
   it('a gift that completes a quest, grants a unit and a tech and opens the chain writes only its own records', () => {
     const { state, minorCivId } = rewardState('quest-copy-gift');
-    const minorCiv = fixtureValue(state.minorCivs[fixtureValue(minorCivId)]);
+    const minorCiv = owned(state.minorCivs, fixtureValue(minorCivId));
     ownedDiplomacy(minorCiv).relationships.player = 25;
     minorCiv.activeQuests.player = {
       ...normalGiftQuest(state.turn, 10), reward: { relationshipBonus: 10, freeUnit: 'warrior', science: 50 },
@@ -418,7 +418,7 @@ describe('quest transitions copy only the records they write (#1934)', () => {
     const state = createNewGame(undefined, 'quest-copy-progress', 'small');
     const minorCivId = fixtureValue(Object.keys(state.minorCivs)[0]);
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-    fixtureValue(state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player = {
+    owned(state.minorCivs, fixtureValue(minorCivId)).activeQuests.player = {
       id: 'quest-defeat', type: 'defeat_units', description: 'Defeat two enemies',
       target: { type: 'defeat_units', count: 2, nearPosition: { q: 2, r: 2 }, radius: 4 },
       reward: { relationshipBonus: 10 }, progress: 0, status: 'active',
@@ -478,13 +478,14 @@ describe('quest transitions copy only the records they write (#1934)', () => {
 
   it('never invents a quest record the city-state did not have', () => {
     const { state, minorCivId } = chainState('quest-copy-absent');
-    const minorCiv = state.minorCivs[fixtureValue(minorCivId)] as Partial<GameState['minorCivs'][string]>;
-    delete minorCiv.lastNotifiedStatusByCiv;
+    const minorCiv: Partial<GameState['minorCivs'][string]> = owned(state.minorCivs, fixtureValue(minorCivId));
+    Reflect.deleteProperty(minorCiv, 'lastNotifiedStatusByCiv');
 
-    const copy = withWritableQuestRecords(state, 'player', fixtureValue(minorCivId));
+    const copy = withWritableQuestRecords(state, 'player');
 
     expect('lastNotifiedStatusByCiv' in fixtureValue(copy.minorCivs[fixtureValue(minorCivId)])).toBe(false);
-    expect(fixtureValue(copy.minorCivs[fixtureValue(minorCivId)]).activeQuests).not.toBe(fixtureValue(state.minorCivs[fixtureValue(minorCivId)]).activeQuests);
+    expect(copy.minorCivs).not.toBe(state.minorCivs);
+    expect(copy.minorCivs[fixtureValue(minorCivId)]).toBe(state.minorCivs[fixtureValue(minorCivId)]);
     expect(copy.civilizations.player).not.toBe(state.civilizations.player);
     expect(copy.idCounters).not.toBe(state.idCounters);
     expect(copy.units).toBe(state.units);

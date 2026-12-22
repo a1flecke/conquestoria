@@ -20,7 +20,7 @@ import { createStartQualityIndex } from '@/systems/start-quality';
 import { getPolarRowBand } from '@/systems/geo-latitude';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
 import type { GameState, TerrainType } from '@/core/types';
-import { owned, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedFirst, ownedOpponentAI } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -50,8 +50,9 @@ describe('allied free-unit city placement', () => {
     const def = MINOR_CIV_DEFINITIONS.find(candidate => candidate.allyBonus.type === 'free_unit');
     if (!def || def.allyBonus.type !== 'free_unit') throw new Error('no free-unit city-state definition');
     const allyBonus = def.allyBonus;
-    const mc = Object.values(state.minorCivs).find(candidate => !candidate.isDestroyed);
-    if (!mc) throw new Error('fixture has no free-unit city-state');
+    const living = Object.values(state.minorCivs).find(candidate => !candidate.isDestroyed);
+    if (!living) throw new Error('fixture has no free-unit city-state');
+    const mc = owned(state.minorCivs, living.id);
     // Use a known free-unit ally bonus while keeping the placed city-state identity/city.
     mc.definitionId = def.id;
     const civId = state.currentPlayer;
@@ -122,7 +123,7 @@ describe('minor-civ relationship notification history', () => {
         { name: 'Bob', slotId: 'player-2', civType: 'rome', isHuman: true },
       ],
     }, 'minor-civ-history-hot-seat');
-    const minorCiv = Object.values(state.minorCivs)[0]!;
+    const minorCiv = ownedFirst(state.minorCivs);
     minorCiv.lastNotifiedStatusByCiv = { 'player-1': 'neutral' };
     ownedDiplomacy(minorCiv).relationships['player-2'] = 35;
 
@@ -336,7 +337,7 @@ describe('minor civ turn processing', () => {
   it('a tech finished by an allied city-state\'s science is announced and its consequences applied, as research is', () => {
     const state = createNewGame(undefined, 'minor-ally-science-completes', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const mc = fixtureValue(state.minorCivs[mcId]);
+    const mc = owned(state.minorCivs, mcId);
     mc.definitionId = 'alexandria'; // +3 science per turn to an ally
     mc.chainStatusByCiv = { ...mc.chainStatusByCiv, player: { ...(mc.chainStatusByCiv.player ?? {}), status: 'allied' } as never };
     const techState = owned(state.civilizations.player, 'techState');
@@ -356,7 +357,7 @@ describe('minor civ turn processing', () => {
   it('runs hidden economy before minor-civ planning so completed units cannot act same turn', () => {
     const state = createNewGame(undefined, 'minor-economy-turn-order', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const mc = state.minorCivs[mcId];
+    const mc = owned(state.minorCivs, mcId);
     setTargetCivEra(state, 2);
     const city = fixtureValue(state.cities[fixtureValue(mc).cityId]);
     city.productionQueue = ['warrior'];
@@ -377,7 +378,7 @@ describe('minor civ turn processing', () => {
     state.era = 2;
     const mcId = Object.keys(state.minorCivs)[0]!;
     setTargetCivEra(state, 2);
-    const mc = state.minorCivs[mcId];
+    const mc = owned(state.minorCivs, mcId);
     const city = fixtureValue(state.cities[fixtureValue(mc).cityId]);
     city.population = 4;
     city.productionQueue = ['warrior'];
@@ -402,7 +403,7 @@ describe('minor civ turn processing', () => {
   it('production-backed defenders stay within local force projection', () => {
     const state = createNewGame(undefined, 'minor-economy-local-defense', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const mc = state.minorCivs[mcId];
+    const mc = owned(state.minorCivs, mcId);
     const city = state.cities[fixtureValue(mc).cityId];
     const distant = createUnit('warrior', 'barbarian', { q: fixtureValue(city).position.q + 9, r: fixtureValue(city).position.r }, state.idCounters);
     distant.id = 'distant-raider';
@@ -550,7 +551,7 @@ describe('minor civ turn processing', () => {
     const state = createNewGame(undefined, 'mc-garrison', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    const mc = state.minorCivs[mcId];
+    const mc = owned(state.minorCivs, mcId);
     // Remove garrison unit
     for (const uid of fixtureValue(mc).units) {
       delete state.units[uid];
@@ -571,7 +572,7 @@ describe('minor civ turn processing', () => {
     const state = createNewGame(undefined, 'mc-garrison-blocked', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    const mc = state.minorCivs[mcId];
+    const mc = owned(state.minorCivs, mcId);
     const city = state.cities[fixtureValue(mc).cityId];
     if (!city) return;
 
@@ -596,7 +597,7 @@ describe('minor civ turn processing', () => {
     const state = createNewGame(undefined, 'mc-garrison-free', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    const mc = state.minorCivs[mcId];
+    const mc = owned(state.minorCivs, mcId);
 
     // Kill the garrison
     for (const uid of fixtureValue(mc).units) {
@@ -615,7 +616,7 @@ describe('minor civ turn processing', () => {
     const state = createNewGame(undefined, 'mc-ally', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    const mc = fixtureValue(state.minorCivs[mcId]);
+    const mc = owned(state.minorCivs, mcId);
     mc.definitionId = 'carthage';
     ownedDiplomacy(mc).relationships.player = 65;
     mc.chainStatusByCiv.player = {
@@ -630,7 +631,7 @@ describe('minor civ turn processing', () => {
   it('does not apply an ally bonus from relationship score alone', () => {
     const state = createNewGame(undefined, 'mc-score-not-alliance', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
-    const mc = fixtureValue(state.minorCivs[fixtureValue(mcId)]);
+    const mc = owned(state.minorCivs, fixtureValue(mcId));
     mc.definitionId = 'carthage';
     ownedDiplomacy(mc).relationships.player = 65;
     const goldBefore = fixtureValue(state.civilizations.player).gold;
@@ -657,7 +658,7 @@ describe('minor civ turn processing', () => {
     const state = createNewGame(undefined, 'mc-destroyed', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    fixtureValue(state.minorCivs[mcId]).isDestroyed = true;
+    owned(state.minorCivs, mcId).isDestroyed = true;
 
     const result = processMinorCivTurn(state, bus);
     expect(fixtureValue(result.minorCivs[mcId]).isDestroyed).toBe(true);
@@ -686,7 +687,7 @@ describe('minor civ turn processing', () => {
     const state = createNewGame(undefined, 'mc-discovered-quest', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    fixtureValue(state.minorCivs[mcId]).definitionId = 'carthage';
+    owned(state.minorCivs, mcId).definitionId = 'carthage';
     fixtureValue(state.civilizations.player).gold = 500;
     const city = state.cities[fixtureValue(state.minorCivs[mcId]).cityId];
     fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'fog';
@@ -756,14 +757,14 @@ describe('minor civ era upgrades', () => {
     state.era = 2;
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    const mc = fixtureValue(state.minorCivs[mcId]);
+    const mc = owned(state.minorCivs, mcId);
     mc.lastEraUpgrade = 1;
     setNearbyPressureEra(state, mcId, 2);
 
     processMinorCivEraUpgrade(state, mc);
     const garrison = state.units[fixtureValue(mc.units[0])];
     expect(fixtureValue(garrison).type).toBe('warrior');
-    expect(mc.lastEraUpgrade).toBe(2);
+    expect(fixtureValue(state.minorCivs[mcId]).lastEraUpgrade).toBe(2);
   });
 
   it('grants no free population when local pressure era advances', () => {
@@ -771,7 +772,7 @@ describe('minor civ era upgrades', () => {
     state.era = 2;
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    const mc = fixtureValue(state.minorCivs[mcId]);
+    const mc = owned(state.minorCivs, mcId);
     mc.lastEraUpgrade = 1;
     setNearbyPressureEra(state, mcId, 2);
     const popBefore = fixtureValue(state.cities[mc.cityId]).population;
@@ -784,34 +785,34 @@ describe('minor civ era upgrades', () => {
     const state = createNewGame(undefined, 'mc-era-twelve', 'small');
     state.era = 12;
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const mc = fixtureValue(state.minorCivs[mcId]);
+    const mc = owned(state.minorCivs, mcId);
     mc.lastEraUpgrade = 4;
     setNearbyPressureEra(state, mcId, 12);
 
     processMinorCivEraUpgrade(state, mc);
 
     expect(fixtureValue(state.units[fixtureValue(mc.units[0])]).type).toBe('warrior');
-    expect(mc.lastEraUpgrade).toBe(12);
+    expect(fixtureValue(state.minorCivs[mcId]).lastEraUpgrade).toBe(12);
   });
 
   it('does not advance lastEraUpgrade beyond the nearby civilization pressure era', () => {
     const state = createNewGame(undefined, 'mc-local-era-cap', 'small');
     state.era = 12;
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const mc = fixtureValue(state.minorCivs[mcId]);
+    const mc = owned(state.minorCivs, mcId);
     mc.lastEraUpgrade = 1;
 
     processMinorCivEraUpgrade(state, mc);
 
     expect(fixtureValue(state.units[fixtureValue(mc.units[0])]).type).toBe('warrior');
-    expect(mc.lastEraUpgrade).toBe(1);
+    expect(fixtureValue(state.minorCivs[mcId]).lastEraUpgrade).toBe(1);
   });
 
   it('does not rewrite a production-backed unit the economy just trained', () => {
     const state = createNewGame(undefined, 'mc-era-no-duplicate-upgrade', 'small');
     state.era = 2;
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const mc = state.minorCivs[mcId];
+    const mc = owned(state.minorCivs, mcId);
     const trainedUnit = createUnit('swordsman', mcId, fixtureValue(state.cities[fixtureValue(mc).cityId]).position, state.idCounters);
     state.units[trainedUnit.id] = trainedUnit;
     fixtureValue(mc).units = [...fixtureValue(mc).units, trainedUnit.id];
@@ -828,7 +829,7 @@ describe('minor civ era upgrades', () => {
     const state = createNewGame(undefined, 'mc-era-no-batch-rewrite', 'small');
     state.era = 2;
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const mc = state.minorCivs[mcId];
+    const mc = owned(state.minorCivs, mcId);
     const city = state.cities[fixtureValue(mc).cityId];
     const second = createUnit('scout', mcId, fixtureValue(city).position, state.idCounters);
     state.units[second.id] = second;
@@ -923,7 +924,7 @@ describe('conquest mechanics', () => {
 
   it('clears stale wars with city-states destroyed in older saves', () => {
     const state = createNewGame(undefined, 'mc-destroyed-war', 'small');
-    const mc = fixtureValue(Object.values(state.minorCivs)[0]);
+    const mc = ownedFirst(state.minorCivs);
     mc.isDestroyed = true;
     ownedDiplomacy(mc).atWarWith = ['player'];
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [mc.id];
@@ -1019,7 +1020,7 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
     fixtureValue(state.civilizations.player).civType = 'mongolia';
     const horseman = createUnit('horseman', mcId, fixtureValue(state.cities[fixtureValue(state.minorCivs[mcId]).cityId]).position, state.idCounters);
     state.units[horseman.id] = horseman;
-    fixtureValue(state.minorCivs[mcId]).units.push(horseman.id);
+    owned(state.minorCivs, mcId).units.push(horseman.id);
 
     const result = peacefullyAbsorbMinorCiv(state, mcId, 'player');
 
@@ -1030,7 +1031,7 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
     const state = createNewGame(undefined, 'mc-peaceful-absorb-alliance', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    fixtureValue(state.minorCivs[mcId]).chainStatusByCiv = {
+    owned(state.minorCivs, mcId).chainStatusByCiv = {
       player: { status: 'allied', chainId: 'chain-1' } as any,
     };
 
@@ -1057,7 +1058,7 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
     const state = createNewGame(undefined, 'mc-peaceful-absorb-destroyed', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    fixtureValue(state.minorCivs[mcId]).isDestroyed = true;
+    owned(state.minorCivs, mcId).isDestroyed = true;
 
     const result = peacefullyAbsorbMinorCiv(state, mcId, 'player');
 
@@ -1071,7 +1072,7 @@ describe('emergency levy (#951)', () => {
     const state = createNewGame(undefined, 'mc-grievance-never-spawns', 'small');
     state.era = 4;
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const mc = state.minorCivs[mcId];
+    const mc = owned(state.minorCivs, mcId);
     setTargetCivEra(state, 4);
     fixtureValue(state.cities[fixtureValue(mc).cityId]).population = 4;
     fixtureValue(mc).regionalGrievanceByCiv = {
@@ -1096,7 +1097,7 @@ describe('emergency levy (#951)', () => {
     const state = createNewGame(undefined, 'mc-levy-live', 'small');
     state.era = 4;
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const mc = state.minorCivs[mcId];
+    const mc = owned(state.minorCivs, mcId);
     setTargetCivEra(state, 4);
     const city = state.cities[fixtureValue(mc).cityId];
     fixtureValue(city).population = 3;
@@ -1131,7 +1132,7 @@ describe('emergency levy (#951)', () => {
     const state = createNewGame(undefined, 'mc-levy-pop-floor', 'small');
     state.era = 3;
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const mc = state.minorCivs[mcId];
+    const mc = owned(state.minorCivs, mcId);
     setTargetCivEra(state, 3);
     fixtureValue(state.cities[fixtureValue(mc).cityId]).population = 2;
     fixtureValue(mc).regionalGrievanceByCiv = {
@@ -1172,7 +1173,7 @@ describe('emergency levy (#951)', () => {
     const state = createNewGame(undefined, 'mc-levy-cooldown', 'small');
     state.era = 4;
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const mc = state.minorCivs[mcId];
+    const mc = owned(state.minorCivs, mcId);
     setTargetCivEra(state, 4);
     fixtureValue(state.cities[fixtureValue(mc).cityId]).population = 4;
     fixtureValue(mc).regionalGrievanceByCiv = {
@@ -1198,7 +1199,7 @@ describe('emergency levy (#951)', () => {
     const state = createNewGame(undefined, 'mc-levy-sufficient-force', 'small');
     state.era = 4;
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const mc = state.minorCivs[mcId];
+    const mc = owned(state.minorCivs, mcId);
     setTargetCivEra(state, 4);
     const city = fixtureValue(state.cities[fixtureValue(mc).cityId]);
     city.population = 4;
@@ -1229,7 +1230,7 @@ describe('emergency levy (#951)', () => {
     state.turn = 20;
     const mcId = Object.keys(state.minorCivs)[0]!;
     setTargetCivEra(state, 2);
-    fixtureValue(state.minorCivs[mcId]).regionalGrievanceByCiv = {
+    owned(state.minorCivs, mcId).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',
         pressure: 44,
@@ -1252,7 +1253,7 @@ describe('emergency levy (#951)', () => {
     state.turn = 20;
     const mcId = Object.keys(state.minorCivs)[0]!;
     setTargetCivEra(state, 2);
-    fixtureValue(state.minorCivs[mcId]).regionalGrievanceByCiv = {
+    owned(state.minorCivs, mcId).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',
         pressure: 44,
@@ -1276,7 +1277,7 @@ describe('emergency levy (#951)', () => {
     setTargetCivEra(state, 2);
     for (const id of [a, b]) {
       fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(id)]).cityId]).population = 3;
-      fixtureValue(state.minorCivs[fixtureValue(id)]).regionalGrievanceByCiv = {
+      owned(state.minorCivs, fixtureValue(id)).regionalGrievanceByCiv = {
         player: {
           targetCivId: 'player',
           pressure: 75,
@@ -1306,7 +1307,7 @@ describe('emergency levy (#951)', () => {
     const [a, b] = Object.keys(state.minorCivs);
     for (const id of [a, b]) {
       fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(id)]).cityId]).population = 3;
-      fixtureValue(state.minorCivs[fixtureValue(id)]).regionalGrievanceByCiv = {
+      owned(state.minorCivs, fixtureValue(id)).regionalGrievanceByCiv = {
         player: {
           targetCivId: 'player',
           pressure: 75,
@@ -1344,9 +1345,9 @@ describe('emergency levy (#951)', () => {
     for (const id of [a, b]) {
       fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(id)]).cityId]).population = 2;
       for (const unitId of fixtureValue(state.minorCivs[fixtureValue(id)]).units) delete state.units[unitId];
-      fixtureValue(state.minorCivs[fixtureValue(id)]).units = [];
-      fixtureValue(state.minorCivs[fixtureValue(id)]).garrisonCooldown = 5;
-      fixtureValue(state.minorCivs[fixtureValue(id)]).regionalGrievanceByCiv = {
+      owned(state.minorCivs, fixtureValue(id)).units = [];
+      owned(state.minorCivs, fixtureValue(id)).garrisonCooldown = 5;
+      owned(state.minorCivs, fixtureValue(id)).regionalGrievanceByCiv = {
         player: {
           targetCivId: 'player',
           pressure: 75,
@@ -1373,7 +1374,7 @@ describe('guerrilla behavior', () => {
     ownedDiplomacy(mc).atWarWith.push('player');
 
     state = processGuerrilla(state, mc, bus);
-    expect(mc.units.length).toBeLessThanOrEqual(3);
+    expect(fixtureValue(state.minorCivs[mcId]).units.length).toBeLessThanOrEqual(3);
   });
 
   it('does not spawn guerrilla when not at war', () => {
@@ -1384,7 +1385,7 @@ describe('guerrilla behavior', () => {
     const unitsBefore = mc.units.length;
 
     state = processGuerrilla(state, mc, bus);
-    expect(mc.units.length).toBe(unitsBefore);
+    expect(fixtureValue(state.minorCivs[mcId]).units.length).toBe(unitsBefore);
   });
 });
 

@@ -162,7 +162,7 @@ export function normalizeCargoReciprocity(state: GameState): GameState {
   // A removed unit must leave its owner's roster too, whichever roster that is —
   // aircraft are major-civ-owned in every real save, but a hand-edit could park
   // one on a minor civ, and `assertUnitRosters` checks both.
-  const scrub = <T extends { units: string[] }>(holder: T): T =>
+  const scrub = <T extends { units: readonly string[] }>(holder: T): T =>
     holder.units.some(id => removedUnitIds.has(id))
       ? { ...holder, units: holder.units.filter(id => !removedUnitIds.has(id)) }
       : holder;

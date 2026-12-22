@@ -9,6 +9,7 @@ import { BEAST_OWNER } from '@/systems/beast-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 import type { ActiveCrisis, City, GameState, HexCoord, HexTile, OpponentChallenge } from '@/core/types';
+import { owned } from '../helpers/owned-state';
 
 const CITY_POS: HexCoord = { q: 0, r: 0 };
 const LANDMASS = 'landmass-1';
@@ -336,7 +337,7 @@ describe('hunt crisis — ally reward (#526 MR6 Task 6.2)', () => {
       flavorId: 'beast-awakening', stage: 'menacing', turnsInStage: 1,
       huntEntityId: 'unit-99', foeName: 'Test Beast', lastHuntKillerCivId: 'killer',
     });
-    state.settings.aiCrisisInteractions = 'benign';
+    owned(state, 'settings').aiCrisisInteractions = 'benign';
     const bus = new EventBus();
     const events: unknown[] = [];
     bus.on('crisis:foe-hunted-by-ally', event => events.push(event));
@@ -354,7 +355,7 @@ describe('hunt crisis — ally reward (#526 MR6 Task 6.2)', () => {
       flavorId: 'beast-awakening', stage: 'menacing', turnsInStage: 1,
       huntEntityId: 'unit-99', foeName: 'Test Beast', lastHuntKillerCivId: 'killer',
     });
-    state.settings.aiCrisisInteractions = 'benign';
+    owned(state, 'settings').aiCrisisInteractions = 'benign';
     state.civilizations.witness = {
       id: 'witness', name: 'Witness', color: '#888888', isHuman: false, civType: 'generic',
       cities: [], units: [],
@@ -376,7 +377,7 @@ describe('hunt crisis — ally reward (#526 MR6 Task 6.2)', () => {
       flavorId: 'beast-awakening', stage: 'menacing', turnsInStage: 1,
       huntEntityId: 'unit-99', foeName: 'Test Beast', lastHuntKillerCivId: 'p1',
     });
-    state.settings.aiCrisisInteractions = 'benign';
+    owned(state, 'settings').aiCrisisInteractions = 'benign';
     const bus = new EventBus();
     const events: unknown[] = [];
     bus.on('crisis:foe-hunted-by-ally', event => events.push(event));
@@ -394,7 +395,7 @@ describe('hunt crisis — ally reward (#526 MR6 Task 6.2)', () => {
       huntEntityId: 'unit-99', foeName: 'Test Beast', lastHuntKillerCivId: 'killer',
     });
     fixtureValue(state.civilizations.p1).isHuman = false;
-    state.settings.aiCrisisInteractions = 'benign';
+    owned(state, 'settings').aiCrisisInteractions = 'benign';
 
     const next = processCrisisTurn(state, new EventBus());
 
@@ -407,7 +408,7 @@ describe('hunt crisis — ally reward (#526 MR6 Task 6.2)', () => {
       flavorId: 'beast-awakening', stage: 'menacing', turnsInStage: 1,
       huntEntityId: 'unit-99', foeName: 'Test Beast', lastHuntKillerCivId: 'killer',
     });
-    state.settings.aiCrisisInteractions = 'off';
+    owned(state, 'settings').aiCrisisInteractions = 'off';
     const bus = new EventBus();
     const events: unknown[] = [];
     bus.on('crisis:foe-hunted-by-ally', event => events.push(event));
