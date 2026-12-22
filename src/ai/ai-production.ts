@@ -40,6 +40,7 @@ import { computeResearchScoringBaseline, getMarginalCivResearchGain } from '@/sy
 import type { ResearchScoringBaseline } from '@/systems/research-output-system';
 import { getOwnedCities } from '@/systems/city-ownership';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
+import { missionaryTargets } from './ai-missionaries';
 
 export const ESPIONAGE_PROCUREMENT_SOURCE_ID = 'espionage-procurement';
 
@@ -541,7 +542,11 @@ function generateWithResidual(
   if (civReligion) {
     const missionaryTrainable = offered.units.some(candidate => candidate.type === 'missionary');
     const ownedCities = civ.cities.filter(id => state.cities[id]?.owner === civId).length;
-    const missionaryCapacity = Math.max(1, ownedCities) * MISSIONARY_SOFT_CAP_PER_CITY;
+    // #1934: and never more than the cities one trained here could still convert, or the last ones stand idle for good.
+    const missionaryCapacity = Math.min(
+      Math.max(1, ownedCities) * MISSIONARY_SOFT_CAP_PER_CITY,
+      missionaryTrainable ? missionaryTargets(state, civId, city.position).length : 0,
+    );
     const missionaryRoom = missionarySupply(state, civId) < missionaryCapacity;
     if (missionaryTrainable && missionaryRoom) {
       const maintenanceImpact = projectedUnitMaintenanceImpact(state, civId, cityId, 'missionary');

@@ -34,6 +34,8 @@ export interface AIForceDemand {
   /** #1934: cities that may not train a land unit for this demand (no short plan on their landmass); other domains,
    * and a city founded after planning, are unaffected. */
   landUnitExcludedCityIds?: readonly string[];
+  /** #1934: no city this civ owns can march a land unit to any short plan (`restrictLandDemandsToReach`). */
+  landUnreachable?: true;
 }
 
 export interface AIUnitAssignmentContext {
@@ -178,6 +180,23 @@ export function assignUnitsToPortfolio(
       && !(plan.objective === 'defend' && plan.target.kind === 'city' && plan.target.id === unit.garrisonCityId);
     const travelTurns = (unit: AIUnitAssignmentCandidate) =>
       (planShipCarrying(unit) ?? unit).travelTurnsByPlanId[plan.id] ?? Number.POSITIVE_INFINITY;
+    // #1934: cargo that waits for space takes a free ship this civ already owns. The plan's one transport slot was the
+    // only way in, so the second hull its shortage ordered was never assigned and the plan ordered another every round.
+    // The shipping code already pools the capacity of every ship a plan holds (#1902).
+    const commissionSpareTransport = () => {
+      if (transportCapacity === 0) return;
+      const spare = context.units
+        .filter(unit => !usedUnitIds.has(unit.id) && !recovering.has(unit.id) && !unit.embarked && !unit.activeOtherDuty
+          && roleFit(unit.type, 'transport') > 0 && UNIT_DEFINITIONS[unit.type].cargoCapacity !== undefined
+          && Number.isFinite(travelTurns(unit)))
+        .sort((left, right) => travelTurns(left) - travelTurns(right) || left.id.localeCompare(right.id))
+        .at(0);
+      if (!spare) return;
+      usedUnitIds.add(spare.id);
+      requireIndex(assignmentsByPlanId, plan.id).push(spare.id);
+      requireIndex(assignedSlotsByPlanId, plan.id).push('transport');
+      transportCapacity += UNIT_DEFINITIONS[spare.type].cargoCapacity ?? 0;
+    };
     let remainingPrimarySlots = plan.id === primaryId
       ? Math.max(0, Math.floor(context.profile.maxPrimaryForce))
       : Number.POSITIVE_INFINITY;
@@ -214,14 +233,18 @@ export function assignUnitsToPortfolio(
               && !heldElsewhere(unit)
               && roleFit(unit.type, role) > 0
               && Number.isFinite(travelTurns(unit)));
-          const capacityEligibleCandidates = compatibleCandidates.filter(unit => {
+          const fitsAboard = (unit: AIUnitAssignmentCandidate) => {
             if (!context.requiresEmbarkationByPlanId[plan.id]) return true;
             const definition = UNIT_DEFINITIONS[unit.type];
             if (role === 'transport') return definition.cargoCapacity !== undefined;
             if ((definition.domain ?? 'land') !== 'land') return true;
             const cargoSize = definition.cargoSize ?? 1;
             return cargoCapacityUsed + cargoSize <= transportCapacity;
-          });
+          };
+          if (role !== 'transport' && compatibleCandidates.length > 0 && !compatibleCandidates.some(fitsAboard)) {
+            commissionSpareTransport();
+          }
+          const capacityEligibleCandidates = compatibleCandidates.filter(fitsAboard);
           const waiting = capacityEligibleCandidates.length === 0
             ? compatibleCandidates.filter(unit => {
               const definition = UNIT_DEFINITIONS[unit.type];

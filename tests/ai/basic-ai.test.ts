@@ -3172,7 +3172,7 @@ describe('#592 MR5 — AI missionary dispatch', () => {
     expect(runA.cityFaith).toEqual(runB.cityFaith);
   });
 
-  // Regression: chooseMissionaryDispatchTarget must pick a strategic target regardless of
+  // Regression: missionaryTargets must pick a strategic target regardless of
   // current distance, not filter candidates down to only those already in preach range —
   // otherwise a missionary starting more than 1 tile from every eligible city would never
   // move (the target-selection step itself would return null for every real candidate).
@@ -3222,7 +3222,32 @@ describe('#592 MR5 — AI missionary dispatch', () => {
     expect(detour.position).not.toEqual(blocked);
   });
 
-  // Regression: the friendly-minor-civ branch of chooseMissionaryDispatchTarget must
+  it('walks to a city it can reach when a better-ranked one is cut off (#1934)', () => {
+    const { state, unconvertedCityId, missionaryId } = withMissionaryAndUnconvertedCity('592-ai-missionary-cut-off');
+    const target = state.cities[unconvertedCityId]!;
+    const from: HexCoord = { q: target.position.q - 3, r: target.position.r };
+    state.units[missionaryId] = { ...state.units[missionaryId]!, position: from };
+    const visible = fixtureValue(state.civilizations['ai-1']).visibility.tiles;
+    const lay = (coord: HexCoord, terrain: 'grassland' | 'ocean') => {
+      const key = hexKey(coord);
+      if (!state.map.tiles[key]) return;
+      state.map.tiles[key] = { ...state.map.tiles[key]!, terrain, owner: null, regionKey: 'one-land', hasRiver: false };
+      visible[key] = 'visible';
+    };
+    for (let q = from.q; q <= target.position.q; q++) lay({ q, r: from.r }, 'grassland');
+    // Nearer, and first by id, but ringed by water.
+    const cutOff: HexCoord = { q: from.q, r: from.r + 2 };
+    for (const coord of mapNeighbors(state.map, cutOff)) lay(coord, 'ocean');
+    lay(cutOff, 'grassland');
+    state.cities['a-cut-off'] = { ...structuredClone(target), id: 'a-cut-off', position: cutOff, ownedTiles: [cutOff] };
+    fixtureValue(state.civilizations['ai-1']).cities.push('a-cut-off');
+
+    const moved = processAITurn(state, 'ai-1', new EventBus()).units[missionaryId]!;
+
+    expect(hexDistance(moved.position, target.position)).toBeLessThan(hexDistance(from, target.position));
+  });
+
+  // Regression: the friendly-minor-civ branch of missionaryTargets must
   // skip a minor city that already follows the civ's own faith -- otherwise the AI
   // wastes a missionary charge (and its cooldown) re-preaching a city with no
   // conversion progress left to make.

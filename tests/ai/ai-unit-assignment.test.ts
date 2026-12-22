@@ -456,6 +456,33 @@ describe('AI unit assignment', () => {
     });
   });
 
+  it('puts a second free transport to work when cargo waits, instead of ordering another every round (#1934)', () => {
+    // lh-standard-medium: one troop transport held the plan's only transport slot, so each new one was never assigned
+    // and the plan ordered another: eleven between rounds 313 and 334.
+    const result = assignUnitsToPortfolio({
+      portfolio: {
+        ...createEmptyMajorCivPortfolio(),
+        primaryPlan: plan('overseas', 'capture', { transport: 1, capture: 2 }),
+      },
+      units: [
+        unit('hull-1', 'transport', { overseas: 1 }),
+        unit('hull-2', 'transport', { overseas: 2 }),
+        unit('hull-3', 'transport', { overseas: 3 }),
+        unit('lake-hull', 'transport', { overseas: Number.POSITIVE_INFINITY }),
+        unit('cavalry', 'cavalry', { overseas: 1 }),
+        unit('warrior', 'warrior', { overseas: 1 }),
+      ],
+      profile: { maxPrimaryForce: 4, retreatHealthPercent: 30 },
+      defenseThreatScoreByPlanId: {},
+      eliminationDefensePlanIds: [],
+      onlyImmediateDefenderUnitIds: [],
+      requiresEmbarkationByPlanId: { overseas: true },
+    });
+
+    expect([...fixtureValue(result.assignmentsByPlanId.overseas)].sort()).toEqual(['cavalry', 'hull-1', 'hull-2', 'warrior']);
+    expect(result.forceDemands.find(demand => demand.role === 'transport')?.missing).toBe(0);
+  });
+
   it('asks for a hull, not more cargo, while no transport can make the crossing (#1866)', () => {
     // Persia in lh-late-era-medium: every transport sat in a lake port (no route to the crossing) and the plan
     // ordered one more expedition and one more transport every round, reaching 28 and 34.

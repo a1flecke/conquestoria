@@ -1343,7 +1343,18 @@ describe('#592 MR5 — missionary production scoring', () => {
     state.religions = { [religionId]: { id: religionId, name: 'Test Faith', ownerCivId: 'ai-1', foundedTurn: 1, boon } };
     state.cityFaith = { [cityId]: { religionId } };
     state.cities[cityId]!.buildings = [...state.cities[cityId]!.buildings, 'temple'];
+    discoverFriendlyMinors(state, [cityId]);
     return state;
+  }
+
+  /** Every city-state is known, on the civ's own landmass and not yet of its faith: work for a missionary. */
+  function discoverFriendlyMinors(state: GameState, cityIds: string[]): void {
+    const home = state.map.tiles[hexKey(state.cities[cityIds[0]!]!.position)]!;
+    for (const minor of Object.values(state.minorCivs)) {
+      const position = state.cities[minor.cityId]!.position;
+      state.map.tiles[hexKey(position)]!.regionKey = home.regionKey;
+      fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey(position)] = 'visible';
+    }
   }
 
   it('missionary is NOT a candidate without a founded religion + own-faith Temple city', () => {
@@ -1381,6 +1392,7 @@ describe('#592 MR5 — missionary production scoring', () => {
         state.cityFaith = { ...(state.cityFaith ?? {}), [cityId]: { religionId } };
         state.cities[cityId]!.buildings = [...state.cities[cityId]!.buildings, 'temple'];
       }
+      discoverFriendlyMinors(state, cityIds);
       return state;
     }
 
@@ -1400,6 +1412,24 @@ describe('#592 MR5 — missionary production scoring', () => {
       giveMissionary(state, 'city-a');
 
       expect(missionaryCandidate(state)).toBeDefined();
+    });
+
+    it('offers none when every city it could walk to already follows its faith (#1934)', () => {
+      const state = withOwnFaith(['city-a', 'city-b']);
+      for (const minor of Object.values(state.minorCivs)) {
+        state.cityFaith = { ...state.cityFaith, [minor.cityId]: { religionId: 'religion-ai-1' } };
+      }
+
+      expect(missionaryCandidate(state)).toBeUndefined();
+    });
+
+    it('offers none when the only cities left to convert lie on another landmass (#1934)', () => {
+      const state = withOwnFaith(['city-a', 'city-b']);
+      for (const minor of Object.values(state.minorCivs)) {
+        state.map.tiles[hexKey(state.cities[minor.cityId]!.position)]!.regionKey = 'far-island';
+      }
+
+      expect(missionaryCandidate(state)).toBeUndefined();
     });
 
     it('stops offering missionaries once the civ already holds one per city', () => {

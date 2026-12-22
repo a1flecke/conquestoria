@@ -3,7 +3,8 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { hexKey } from '@/systems/hex-utils';
-import { restrictLandDemandsToStagingLandmass } from '@/ai/ai-demand-reach';
+import { hasServiceableShortage, restrictLandDemandsToReach } from '@/ai/ai-demand-reach';
+import { mergePreparedForceDemands } from '@/ai/ai-demand-seeds';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 
 const MAINLAND = { q: 2, r: 2 };
@@ -29,9 +30,9 @@ function rangedDemand(missingByPlanId: Record<string, number>): AIForceDemand {
 
 const cities = [{ id: 'mainland', position: MAINLAND }, { id: 'island', position: ISLAND }];
 
-describe('restrictLandDemandsToStagingLandmass (#1934)', () => {
+describe('restrictLandDemandsToReach (#1934)', () => {
   it('bars the cities on another landmass than every short plan from training its land units', () => {
-    const [restricted] = restrictLandDemandsToStagingLandmass(
+    const [restricted] = restrictLandDemandsToReach(
       [rangedDemand({ 'defend-mainland': 0, 'defend-island': 1 })],
       new Map([['defend-mainland', [MAINLAND]], ['defend-island', [ISLAND_TARGET]]]),
       cities,
@@ -42,7 +43,7 @@ describe('restrictLandDemandsToStagingLandmass (#1934)', () => {
   });
 
   it('accepts a city that reaches the plan’s embark tile, though not its target', () => {
-    const [restricted] = restrictLandDemandsToStagingLandmass(
+    const [restricted] = restrictLandDemandsToReach(
       [rangedDemand({ overseas: 1 })],
       new Map([['overseas', [ISLAND_TARGET, MAINLAND]]]),
       cities,
@@ -57,13 +58,13 @@ describe('restrictLandDemandsToStagingLandmass (#1934)', () => {
       role: 'frontline', desired: 1, assigned: 0, missing: 1, priority: 60, sourcePlanIds: ['home-guard'],
     };
 
-    expect(restrictLandDemandsToStagingLandmass([seeded], new Map(), cities, islandMap())).toEqual([seeded]);
+    expect(restrictLandDemandsToReach([seeded], new Map(), cities, islandMap())).toEqual([seeded]);
   });
 
   it('treats a landmass the map has not tagged as reachable, rather than guessing', () => {
     const map = islandMap();
     delete map.tiles[hexKey(ISLAND_TARGET)]!.regionKey;
-    const [restricted] = restrictLandDemandsToStagingLandmass(
+    const [restricted] = restrictLandDemandsToReach(
       [rangedDemand({ 'defend-island': 1 })],
       new Map([['defend-island', [ISLAND_TARGET]]]),
       cities,
@@ -71,5 +72,82 @@ describe('restrictLandDemandsToStagingLandmass (#1934)', () => {
     );
 
     expect(fixtureValue(restricted).landUnitExcludedCityIds).toBeUndefined();
+  });
+});
+
+/** A one-row corridor: `home` and `front` are own cities, a third civ's land lies between `home` and the target. */
+function corridorMap(borderOwner: string | null) {
+  const map = structuredClone(createNewGame(undefined, 'demand-reach', 'small').map);
+  map.wrapsHorizontally = false;
+  for (const tile of Object.values(map.tiles)) {
+    tile.terrain = tile.coord.r === 5 && tile.coord.q >= 2 && tile.coord.q <= 9 ? 'plains' : 'ocean';
+    tile.owner = null;
+    tile.regionKey = 'corridor';
+  }
+  map.tiles['5,5']!.owner = borderOwner;
+  return map;
+}
+const HOME = { id: 'home', position: { q: 2, r: 5 } };
+const FRONT = { id: 'front', position: { q: 7, r: 5 } };
+const TARGET = { q: 9, r: 5 };
+
+function demandFor(role: AIForceDemand['role'], missingByPlanId: Record<string, number>): AIForceDemand {
+  return { ...rangedDemand(missingByPlanId), role };
+}
+
+describe('restrictLandDemandsToReach across closed borders (#1934)', () => {
+  const closed = () => new Set(['neighbour']);
+  const staging = new Map([['capture', [TARGET]]]);
+
+  it('bars a city whose soldiers a closed border keeps from the plan, and leaves one beyond it free', () => {
+    const [restricted] = restrictLandDemandsToReach(
+      [demandFor('frontline', { capture: 1 })], staging, [HOME, FRONT], corridorMap('neighbour'), closed);
+
+    expect(fixtureValue(restricted).landUnitExcludedCityIds).toEqual(['home']);
+    expect(hasServiceableShortage(fixtureValue(restricted))).toBe(true);
+  });
+
+  it('bars nobody once the border opens', () => {
+    const [restricted] = restrictLandDemandsToReach(
+      [demandFor('frontline', { capture: 1 })], staging, [HOME], corridorMap('neighbour'), () => new Set());
+
+    expect(fixtureValue(restricted).landUnitExcludedCityIds).toBeUndefined();
+  });
+
+  it('does not apply an army border to a settler', () => {
+    const [restricted] = restrictLandDemandsToReach(
+      [demandFor('settlement', { capture: 1 })], staging, [HOME], corridorMap('neighbour'), closed);
+
+    expect(fixtureValue(restricted).landUnitExcludedCityIds).toBeUndefined();
+  });
+
+  it('marks a shortage no city can serve, so it does not stand in for a home guard', () => {
+    const [restricted] = restrictLandDemandsToReach(
+      [demandFor('frontline', { capture: 1 })], staging, [HOME], corridorMap('neighbour'), closed);
+
+    expect(fixtureValue(restricted).landUnitExcludedCityIds).toEqual(['home']);
+    expect(hasServiceableShortage(fixtureValue(restricted))).toBe(false);
+  });
+
+  it('asks only for the shortfall of the plans a city can serve', () => {
+    const [restricted] = restrictLandDemandsToReach(
+      [demandFor('frontline', { capture: 1, 'defend-home': 1 })],
+      new Map([['capture', [TARGET]], ['defend-home', [HOME.position]]]),
+      [HOME], corridorMap('neighbour'), closed);
+
+    expect(fixtureValue(restricted)).toMatchObject({ missing: 1 });
+    expect(fixtureValue(restricted).landUnitExcludedCityIds).toBeUndefined();
+  });
+
+  it('keeps the restriction when a satisfied seed joins it, and asks only for the seed when a short one does', () => {
+    const [restricted] = restrictLandDemandsToReach(
+      [demandFor('frontline', { capture: 1 })], staging, [HOME], corridorMap('neighbour'), closed);
+    const seed = { role: 'frontline' as const, sourceId: 'home-guard', priority: 60 };
+
+    const [satisfied] = mergePreparedForceDemands([fixtureValue(restricted)], [{ ...seed, desired: 3, assigned: 3 }]);
+    expect(fixtureValue(satisfied).landUnitExcludedCityIds).toEqual(['home']);
+    const [short] = mergePreparedForceDemands([fixtureValue(restricted)], [{ ...seed, desired: 3, assigned: 2 }]);
+    expect(fixtureValue(short)).toMatchObject({ missing: 1 });
+    expect(fixtureValue(short).landUnitExcludedCityIds).toBeUndefined();
   });
 });
