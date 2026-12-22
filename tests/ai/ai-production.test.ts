@@ -1836,3 +1836,84 @@ describe('peacetime force-lifecycle cap & retirement (#2254)', () => {
   });
 });
 
+describe('self-diagnosing computer-player production & refusal attribution (#2250)', () => {
+  it('records originating demandSourceIds on candidates, empty-queue fills, and rush-buy refills', async () => {
+    const { captureComputerPlayerAttribution } = await import('../helpers/computer-player-attribution');
+    const { applyAIGoldSpending } = await import('@/ai/ai-treasury');
+    const { refillAIQueuesEmptiedByPurchaseWithReport } = await import('@/ai/ai-production');
+    const { processAITurn } = await import('@/ai/basic-ai');
+    const { EventBus } = await import('@/core/event-bus');
+
+    const state = setupState(['bronze-working'], ['city-a', 'city-b']);
+    fixtureValue(state.civilizations['ai-1']).gold = 5_000;
+    const demands: AIForceDemand[] = [
+      demand('frontline', 1, 90, ['crisis-response-readiness']),
+      demand('recon', 1, 45, ['land-reconnaissance']),
+    ];
+
+    const candidates = generateAIProductionCandidates(state, 'ai-1', 'city-a', demands, aggressive);
+    const frontlineCandidate = candidates.find(c => c.fulfilledRole === 'frontline');
+    expect(frontlineCandidate?.demandSourceIds).toEqual(['crisis-response-readiness']);
+
+    const initialFill = applyAIProductionWithReport(state, 'ai-1', demands, aggressive);
+    expect(initialFill.report.enqueued.map(e => e.demandSourceIds)).toEqual(
+      expect.arrayContaining([['crisis-response-readiness'], ['land-reconnaissance']]),
+    );
+
+    const beforeHeads = ['city-a', 'city-b'].flatMap(cityId => {
+      const head = initialFill.state.cities[cityId]?.productionQueue[0];
+      return head ? [{ cityId, purchasedItemId: head }] : [];
+    });
+    const spent = applyAIGoldSpending(initialFill.state, 'ai-1', new EventBus());
+    const emptied = beforeHeads.filter(entry => spent.cities[entry.cityId]?.productionQueue.length === 0);
+    const refilled = refillAIQueuesEmptiedByPurchaseWithReport(
+      spent,
+      'ai-1',
+      emptied,
+      [demand('worker', 1, 40, ['worker-infrastructure'])],
+      expansionist,
+    );
+    expect(refilled.enqueued).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          trigger: 'purchase-refill',
+          fulfilledRole: 'worker',
+          demandSourceIds: ['worker-infrastructure'],
+        }),
+      ]),
+    );
+
+    // Also verify captureComputerPlayerAttribution intercepts a real processAITurn pass end-to-end.
+    const liveTurnState = setupState(['bronze-working'], ['city-a']);
+    fixtureValue(liveTurnState.civilizations['ai-1']).gold = 5_000;
+    const { attribution } = captureComputerPlayerAttribution(() =>
+      processAITurn(liveTurnState, 'ai-1', new EventBus()),
+    );
+    expect(attribution.enqueued.length).toBeGreaterThan(0);
+    expect(Object.keys(attribution.unitCountsByDemandSource).length).toBeGreaterThan(0);
+  });
+
+  it('captures world-actor executor refusals (such as barbarian move denials) with actorKind', async () => {
+    const { captureComputerPlayerAttribution } = await import('../helpers/computer-player-attribution');
+    const movementModule = await import('@/systems/unit-movement-system');
+
+    const state = setupState();
+    const raider = createUnit('warrior', 'barbarian', { q: 4, r: 4 }, state.idCounters);
+    raider.movementPointsLeft = 0;
+    state.units[raider.id] = raider;
+
+    const { attribution } = captureComputerPlayerAttribution(() =>
+      movementModule.executeUnitMove(state, raider.id, { q: 5, r: 4 }, { actor: 'world' }),
+    );
+
+    expect(attribution.executorRefusals).toEqual([
+      expect.objectContaining({
+        actorKind: 'barbarian',
+        ownerId: 'barbarian',
+        entityId: raider.id,
+        action: 'move',
+        foreseeable: true,
+      }),
+    ]);
+  });
+});

@@ -42,6 +42,11 @@ import { getOwnedCities } from '@/systems/city-ownership';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { missionaryTargets } from './ai-missionaries';
 import { hasPeacetimeSurplusCapReached } from './ai-force-lifecycle';
+import {
+  toProductionAttribution,
+  type AIEnqueuedProductionAttribution,
+  type AIProductionAttributionTrigger,
+} from './ai-decision-trace';
 
 export const ESPIONAGE_PROCUREMENT_SOURCE_ID = 'espionage-procurement';
 
@@ -70,6 +75,7 @@ export interface AIProductionCandidate {
   unrestReliefScore: number;
   worldRaceScore: number;
   fulfilledRole?: AIStrategicRole;
+  readonly demandSourceIds?: readonly string[];
   /** Stored production that a useful, fundable alternative could keep in this city. */
   avoidableForfeiture?: number;
   deferForIdleConversion?: true;
@@ -523,24 +529,12 @@ function generateWithResidual(
       unrestReliefScore: 0,
       worldRaceScore: 0,
       fulfilledRole: fulfilled.role,
+      demandSourceIds: [...fulfilled.sourcePlanIds],
       score,
     });
   }
 
-  // #592 MR5: missionary production scoring. Bypasses the demand-gated military loop
-  // above — spreading faith isn't a combat force-composition role, so there's no
-  // AIForceDemand entry for it to match against. Only scored when the unit is actually
-  // trainable (religion founded + city follows own faith + Temple), mirroring the real
-  // trainability gate rather than a duplicated check.
-  //
-  // #1480: this used to be an UNBOUNDED candidate — a flat positive score with no cap and no
-  // decrement, so once every other candidate scored lower a developed civ queued one missionary
-  // per city per round forever. Measured on `lh-late-era-medium`: ai-2 owned 375 missionaries out
-  // of 427 units by round 240, every city ended every round with an empty queue, and the majority
-  // of a 400-production city was discarded as overflow. That is why `production-idle` now fires
-  // on ai-1/ai-2, and why no multi-turn item ever existed for the treasury to accelerate. Bounded
-  // by `MISSIONARY_SOFT_CAP_PER_CITY`; units and queued missionaries both count, so the cap holds
-  // across a whole round rather than once per city.
+  // #592 MR5 / #1480: missionary production scoring (bounded by MISSIONARY_SOFT_CAP_PER_CITY across owned + queued).
   const civReligion = Object.values(state.religions ?? {}).find(r => r.ownerCivId === civId);
   if (civReligion) {
     const missionaryTrainable = offered.units.some(candidate => candidate.type === 'missionary');
@@ -558,8 +552,6 @@ function generateWithResidual(
         recordForfeiture('missionary', cost, MAX_MISSIONARY_FORFEITURE_PENALTY);
         const productionTurns = turnsToBuild(cost);
         const personalityScore = weightProductionRoles(personality, ['missionary'], posture);
-        // Fervor-boon civs weight missionaries higher — their faith already spreads/
-        // converts faster, so each additional missionary compounds more value.
         const fervorWeight = civReligion.boon === 'fervor' ? 2 : 1;
         const score = 6 * fervorWeight
           + personalityScore
@@ -587,6 +579,7 @@ function generateWithResidual(
           strategicArsenalValueScore: 0,
           unrestReliefScore: 0,
           worldRaceScore: 0,
+          demandSourceIds: ['faith-missionary-spread'],
           score,
         });
       }
@@ -756,6 +749,8 @@ export interface AIReplacedWaiting {
 }
 
 export interface AIProductionReport {
+  /** Items enqueued in this pass, with their originating demandSourceIds (#2250). */
+  readonly enqueued: readonly AIEnqueuedProductionAttribution[];
   /** Cities that had no candidate at all and were put on (or kept on) idle conversion, with the mode. */
   readonly converted: Readonly<Record<string, AIIdleProductionMode>>;
   /** Cities whose best candidate the canonical enqueue refused: a generator/eligibility drift, never masked by conversion. */
@@ -775,7 +770,13 @@ function fillEmptyAIQueues(
   idle: readonly City[],
   residual: AIForceDemand[],
   personality: PersonalityTraits,
-): { state: GameState; converted: Record<string, AIIdleProductionMode>; enqueueRefused: string[] } {
+  trigger: AIProductionAttributionTrigger = 'empty-queue',
+): {
+  state: GameState;
+  enqueued: AIEnqueuedProductionAttribution[];
+  converted: Record<string, AIIdleProductionMode>;
+  enqueueRefused: string[];
+} {
   // The comparator used to call generateWithResidual TWICE per comparison -- O(n log n)
   // full candidate generations per civ per round, each one costing a city-yield
   // projection. Precomputing is provably order-identical: the comparator already read
@@ -802,6 +803,7 @@ function fillEmptyAIQueues(
   });
   let nextState = state;
   let idleMode: AIIdleProductionMode | undefined;
+  const enqueued: AIEnqueuedProductionAttribution[] = [];
   const converted: Record<string, AIIdleProductionMode> = {};
   const enqueueRefused: string[] = [];
 
@@ -833,9 +835,10 @@ function fillEmptyAIQueues(
       continue;
     }
     nextState = queued.state;
+    enqueued.push(toProductionAttribution(city.id, selected, trigger));
     countSelectedDemand(selected, residual);
   }
-  return { state: nextState, converted, enqueueRefused };
+  return { state: nextState, enqueued, converted, enqueueRefused };
 }
 
 export interface AIPurchaseEmptiedQueue {
@@ -844,27 +847,18 @@ export interface AIPurchaseEmptiedQueue {
   readonly purchasedItemId: string;
 }
 
-/**
- * #1688: the AI spends gold after it queues production, and its queues hold one item, so a purchase completes
- * the only item and leaves the queue empty -- `processCity` would then discard that city's whole output for the
- * round. This refills exactly the cities named (those a purchase emptied this turn) through the same pass the
- * round's production uses, against the post-purchase state. The turn's demands were prepared before the
- * purchase, so each bought unit is counted against its role first, exactly as a queued unit would be; otherwise
- * the refill would queue a second unit for a demand the purchase already met. A city that is no longer this
- * civ's, or whose queue is not empty, is left alone. AI-only: no human queue and no `processCity` rule changes.
- */
-export function refillAIQueuesEmptiedByPurchase(
+export function refillAIQueuesEmptiedByPurchaseWithReport(
   state: GameState,
   civId: string,
   emptied: readonly AIPurchaseEmptiedQueue[],
   demands: readonly AIForceDemand[],
   personality: PersonalityTraits,
-): GameState {
-  if (emptied.length === 0 || !state.civilizations[civId]) return state;
+): { state: GameState; enqueued: readonly AIEnqueuedProductionAttribution[] } {
+  if (emptied.length === 0 || !state.civilizations[civId]) return { state, enqueued: [] };
   const idle = emptied
     .map(entry => state.cities[entry.cityId])
     .filter((city): city is City => city != null && city.owner === civId && city.productionQueue.length === 0);
-  if (idle.length === 0) return state;
+  if (idle.length === 0) return { state, enqueued: [] };
   const residual = residualDemands(state, civId, demands);
   for (const { cityId, purchasedItemId } of emptied) {
     if (!Object.prototype.hasOwnProperty.call(UNIT_DEFINITIONS, purchasedItemId)) continue;
@@ -872,7 +866,19 @@ export function refillAIQueuesEmptiedByPurchase(
     const matching = matchingDemand(cityId, unitType, getAIStrategicRoles(unitType), residual, true);
     if (matching) matching.missing -= 1;
   }
-  return fillEmptyAIQueues(state, civId, idle, residual, personality).state;
+  const filled = fillEmptyAIQueues(state, civId, idle, residual, personality, 'purchase-refill');
+  return { state: filled.state, enqueued: filled.enqueued };
+}
+
+/** #1688: refill queues emptied by an AI purchase in the same turn, discounting the purchased unit first. */
+export function refillAIQueuesEmptiedByPurchase(
+  state: GameState,
+  civId: string,
+  emptied: readonly AIPurchaseEmptiedQueue[],
+  demands: readonly AIForceDemand[],
+  personality: PersonalityTraits,
+): GameState {
+  return refillAIQueuesEmptiedByPurchaseWithReport(state, civId, emptied, demands, personality).state;
 }
 
 /**
@@ -887,12 +893,13 @@ export function applyAIProductionWithReport(
   personality: PersonalityTraits,
 ): { state: GameState; report: AIProductionReport } {
   const civ = state.civilizations[civId];
-  if (!civ) return { state, report: { converted: {}, enqueueRefused: [], replacedWaiting: [] } };
+  if (!civ) return { state, report: { enqueued: [], converted: {}, enqueueRefused: [], replacedWaiting: [] } };
   const residual = residualDemands(state, civId, demands);
   const idle = getOwnedCities(state, civId)
     .filter(city => city.productionQueue.length === 0);
-  const filled = fillEmptyAIQueues(state, civId, idle, residual, personality);
+  const filled = fillEmptyAIQueues(state, civId, idle, residual, personality, 'empty-queue');
   let nextState = filled.state;
+  const enqueued: AIEnqueuedProductionAttribution[] = [...filled.enqueued];
   const converted: Record<string, AIIdleProductionMode> = filled.converted;
   const enqueueRefused: string[] = filled.enqueueRefused;
   const replacedWaiting: AIReplacedWaiting[] = [];
@@ -943,6 +950,7 @@ export function applyAIProductionWithReport(
           }
           if (requireIndex(nextState.cities, cityId).productionQueue[0] === replacement.itemId) {
             replacementId = replacement.itemId;
+            enqueued.push(toProductionAttribution(cityId, replacement, 'waiting-replacement'));
             countSelectedDemand(replacement, residual);
           }
         }
@@ -963,7 +971,7 @@ export function applyAIProductionWithReport(
     }
   }
 
-  return { state: nextState, report: { converted, enqueueRefused, replacedWaiting } };
+  return { state: nextState, report: { enqueued, converted, enqueueRefused, replacedWaiting } };
 }
 
 export function applyAIProduction(

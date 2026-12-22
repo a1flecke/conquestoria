@@ -1,3 +1,5 @@
+import type { AIStrategicRole } from '@/core/types/ai';
+
 export interface AIDecisionTrace {
   actorId: string;
   turn: number;
@@ -9,6 +11,66 @@ export interface AIDecisionTrace {
     eligible: boolean;
     reasonCodes: readonly string[];
   }>;
+}
+
+export type AIProductionAttributionTrigger = 'empty-queue' | 'purchase-refill' | 'waiting-replacement';
+
+export interface AIEnqueuedProductionAttribution {
+  readonly cityId: string;
+  readonly itemId: string;
+  readonly kind: 'unit' | 'building';
+  readonly fulfilledRole?: AIStrategicRole;
+  readonly demandSourceIds: readonly string[];
+  readonly score: number;
+  readonly trigger: AIProductionAttributionTrigger;
+}
+
+export function toProductionAttribution(
+  cityId: string,
+  candidate: {
+    readonly itemId: string;
+    readonly kind: 'unit' | 'building';
+    readonly fulfilledRole?: AIStrategicRole;
+    readonly demandSourceIds?: readonly string[];
+    readonly score: number;
+  },
+  trigger: AIProductionAttributionTrigger,
+): AIEnqueuedProductionAttribution {
+  return {
+    cityId,
+    itemId: candidate.itemId,
+    kind: candidate.kind,
+    ...(candidate.fulfilledRole ? { fulfilledRole: candidate.fulfilledRole } : {}),
+    demandSourceIds: candidate.demandSourceIds ? [...candidate.demandSourceIds] : [],
+    score: candidate.score,
+    trigger,
+  };
+}
+
+export function createAIProductionAttributionTrace(
+  actorId: string,
+  turn: number,
+  enqueued: readonly AIEnqueuedProductionAttribution[],
+): AIDecisionTrace {
+  const candidates = enqueued.map(entry => ({
+    id: `${entry.cityId}:${entry.itemId}`,
+    score: entry.score,
+    eligible: true,
+    reasonCodes: [
+      entry.trigger,
+      ...(entry.fulfilledRole ? [`role:${entry.fulfilledRole}`] : []),
+      ...entry.demandSourceIds,
+    ],
+  }));
+  const top = [...candidates].sort((left, right) =>
+    right.score - left.score || left.id.localeCompare(right.id))[0];
+  return createAIDecisionTrace({
+    actorId,
+    turn,
+    decision: 'production',
+    selectedId: top?.id ?? null,
+    candidates,
+  });
 }
 
 export function createAIDecisionTrace(trace: AIDecisionTrace): AIDecisionTrace {
