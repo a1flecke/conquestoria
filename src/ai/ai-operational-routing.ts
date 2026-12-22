@@ -316,12 +316,14 @@ export function getPickupShore(
  * A belief route, never an executable command. Visible blockers and remembered cities
  * constrain the canonical pathfinder; unseen troops never do. The current-turn range
  * and real executor still decide how much of the route can actually be traversed.
+ * `alsoClosed` closes more tiles to this one search (sides of a city friends already hold, `getEncirclingRoute`).
  */
 export function getOperationalRoute(
   state: GameState,
   unit: Unit,
   target: HexCoord,
   routing: AIOperationalRouting,
+  alsoClosed?: ReadonlySet<string>,
 ): HexCoord[] | null {
   const knowledge = knownMapFor(state, unit.owner, routing);
   const { map } = knowledge;
@@ -330,12 +332,13 @@ export function getOperationalRoute(
   const completedTechs = entryOf(state.civilizations, unit.owner)?.techState.completed ?? [];
   const key = JSON.stringify([
     unit.owner, unit.id, unit.type, hexKey(unit.position), hexKey(target), knowledge.id,
-    sortedBlocked, [...denied].sort(), completedTechs,
+    sortedBlocked, [...denied].sort(), completedTechs, ...(alsoClosed ? [[...alsoClosed].sort()] : []),
   ]);
   if (routing.routes.has(key)) return routing.routes.get(key)!;
   if (routing.remainingQueries <= 0) return null;
   routing.remainingQueries -= 1;
-  const options = { unit, completedTechs, deniedOwnerIds: denied, blockedHexKeys: blocked };
+  const blockedHexKeys = alsoClosed ? new Set([...blocked, ...alsoClosed]) : blocked;
+  const options = { unit, completedTechs, deniedOwnerIds: denied, blockedHexKeys };
   // #1866: a ship routes on water and docks beside a coastal city it cannot path onto.
   const route = UNIT_DEFINITIONS[unit.type]?.domain === 'naval'
     ? findPathToCity(unit.position, target, map, 'naval', options)
