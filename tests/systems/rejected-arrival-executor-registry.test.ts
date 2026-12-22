@@ -13,10 +13,10 @@
  */
 import { describe, it, expect } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
-import { resolveUnitMoveIntent } from '@/systems/unit-movement-system';
-import { canParadrop } from '@/systems/airborne-system';
-import { canAirAssault } from '@/systems/airborne-system';
-import { canUnloadUnitFromTransport } from '@/systems/transport-system';
+import { executeUnitMove, resolveUnitMoveIntent } from '@/systems/unit-movement-system';
+import { canAirAssault, canParadrop, executeAirAssault, executeParadrop } from '@/systems/airborne-system';
+import { canUnloadUnitFromTransport, unloadUnitFromTransport } from '@/systems/transport-system';
+import { deepFreeze } from '@/systems/published-state-freeze';
 import { assertRejectedByEveryExecutor } from '../helpers/rejected-action-bypass';
 
 function tile(terrain: string) {
@@ -94,7 +94,7 @@ function sharedFixture(): { state: GameState } {
 
 describe('#999 arrival-on-a-tile: a foreign unallied city is refused by every executor', () => {
   it('refuses the same denied destination through movement, paradrop, air assault, and transport unload', () => {
-    const { state } = sharedFixture();
+    const state = deepFreeze(sharedFixture().state);
     const destination = { q: 2, r: 0 };
 
     // Sanity: every rejection must actually be the blocking-city reason, not some unrelated
@@ -107,35 +107,21 @@ describe('#999 arrival-on-a-tile: a foreign unallied city is refused by every ex
     expect(canUnloadUnitFromTransport(state, 'transport-1', 'cargo-1', destination))
       .toMatchObject({ ok: false, reason: 'foreign-city' });
 
+    function unchanged<T extends { ok: boolean; state: GameState }>(result: T): T {
+      if (!result.ok) expect(result.state).toBe(state);
+      return result;
+    }
     assertRejectedByEveryExecutor('arrival on a foreign, unallied city tile', [
       {
-        executor: 'resolveUnitMoveIntent (ordinary movement)',
-        attempt: () => {
-          const result = resolveUnitMoveIntent(state, 'mover-1', destination, { actor: 'player', civId: 'civ-a' });
-          return result.ok ? { ok: true } : { ok: false, reason: result.reason };
-        },
+        executor: 'executeUnitMove',
+        attempt: () => executeUnitMove(state, 'mover-1', destination, { actor: 'player', civId: 'civ-a' }),
       },
+      { executor: 'executeParadrop', attempt: () => unchanged(executeParadrop(state, 'para-1', destination)) },
+      { executor: 'executeAirAssault', attempt: () => unchanged(executeAirAssault(state, 'inf-1', destination)) },
       {
-        executor: 'canParadrop',
-        attempt: () => {
-          const result = canParadrop(state, 'para-1', destination);
-          return result.ok ? { ok: true } : { ok: false, reason: result.reason };
-        },
+        executor: 'unloadUnitFromTransport',
+        attempt: () => unchanged(unloadUnitFromTransport(state, 'transport-1', 'cargo-1', destination)),
       },
-      {
-        executor: 'canAirAssault',
-        attempt: () => {
-          const result = canAirAssault(state, 'inf-1', destination);
-          return result.ok ? { ok: true } : { ok: false, reason: result.reason };
-        },
-      },
-      {
-        executor: 'canUnloadUnitFromTransport',
-        attempt: () => {
-          const result = canUnloadUnitFromTransport(state, 'transport-1', 'cargo-1', destination);
-          return result.ok ? { ok: true } : { ok: false, reason: result.reason };
-        },
-      },
-    ]);
+    ], 'foreign-city');
   });
 });

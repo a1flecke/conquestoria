@@ -9,6 +9,7 @@ import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { resolveCombatEra } from '@/systems/era-resolution';
+import { createVisibilityMap, updateVisibility } from '@/systems/fog-of-war';
 import { mapNeighbors } from '@/systems/hex-utils';
 import { getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
 import { graduateMinorCiv } from '@/systems/minor-civ-graduation-conversion';
@@ -19,7 +20,6 @@ import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy'
 import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/systems/unit-spawn-placement';
 import { fixtureValue } from './fixture-value';
 import { assertGameStateInvariants } from './game-state-invariants';
-import { setTileVisibility } from './viewer-knowledge-fixtures';
 
 // df9ffcfef: use the normal capture family on a real undefended city with a based aircraft.
 export function airfieldAssault(snapshot: GameState): GameState | undefined {
@@ -40,8 +40,11 @@ export function airfieldAssault(snapshot: GameState): GameState | undefined {
     fixtureValue(based.state.civilizations[city.owner]).units.push(plane.id);
     const unit = createUnit('warrior', attacker.id, position, state.idCounters);
     based.state.units[unit.id] = unit;
-    fixtureValue(based.state.civilizations[attacker.id]).units.push(unit.id);
-    setTileVisibility(based.state, attacker.id, city.position, 'visible');
+    const owner = fixtureValue(based.state.civilizations[attacker.id]);
+    owner.units.push(unit.id);
+    // Add the warrior's sight without downgrading the rest of the seat's current vision.
+    const sight = updateVisibility(createVisibilityMap(), [unit], based.state.map);
+    Object.assign(owner.visibility.tiles, sight.visibility.tiles);
     return based.state;
   }
 }

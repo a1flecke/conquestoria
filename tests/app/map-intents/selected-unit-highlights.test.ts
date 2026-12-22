@@ -532,6 +532,16 @@ describe('selected-unit-highlights', () => {
     expect(result.movementRange.map(hexKey)).toContain('1,0');
     expect(result.movementRange.map(hexKey)).not.toContain('2,0');
     expect(result.highlights.filter(h => h.type === 'move').map(h => hexKey(h.coord))).not.toContain('2,0');
+
+    // A remembered destination still requires crossing the unexplored intermediate tile.
+    const visibility = fixtureValue(state.civilizations.player).visibility;
+    visibility.tiles['2,0'] = 'fog';
+    const acrossGap = buildSelectedUnitHighlights(state, 'scout');
+    expect(acrossGap.movementRange.map(hexKey)).not.toContain('2,0');
+    expect(acrossGap.highlights.map(h => hexKey(h.coord))).not.toContain('2,0');
+
+    visibility.tiles['1,0'] = 'fog';
+    expect(buildSelectedUnitHighlights(state, 'scout').movementRange.map(hexKey)).toContain('2,0');
   });
 
   it('does not add foreign-blocked worker guidance on unexplored plausible terrain', () => {
