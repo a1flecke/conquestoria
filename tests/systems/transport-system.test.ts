@@ -15,7 +15,7 @@ import {
   loadUnitOntoTransport,
   unloadUnitFromTransport,
 } from '@/systems/transport-system';
-import { assertCargoReciprocity } from '../helpers/save-state-invariants';
+import { assertAirBaseIntegrity, assertCargoReciprocity } from '../helpers/save-state-invariants';
 import { EventBus } from '@/core/event-bus';
 import { commitTreatyAgreement, breakTreaty } from '@/systems/diplomacy-treaties';
 import { canClaimTile } from '@/systems/city-territory-system';
@@ -232,6 +232,28 @@ describe('transport system', () => {
       hasActed: true,
       movementPointsLeft: 0,
     });
+  });
+
+  it('boards a transport on the same tile only in a friendly coastal city', () => {
+    const s = state();
+    const hull = fixtureValue(s.units['transport-1']);
+    const rider = fixtureValue(s.units['warrior-1']);
+    hull.position = rider.position;
+    const check = () => canLoadUnitOntoTransport(s, rider.id, hull.id);
+    const port = fixtureValue(s.cities['city-1']);
+    port.owner = 'rival';
+    expect(check()).toMatchObject({ ok: false, reason: 'not-adjacent-to-shore' });
+    port.owner = rider.owner;
+    const water = fixtureValue(s.map.tiles['1,0']);
+    water.terrain = 'grassland';
+    expect(check()).toMatchObject({ ok: false, reason: 'not-adjacent-to-shore' });
+    water.terrain = 'coast';
+    expect(check()).toEqual({ ok: true });
+    const loaded = loadUnitOntoTransport(s, rider.id, hull.id);
+    expect(loaded.ok).toBe(true);
+    expect(loaded.state.units[rider.id]?.transportId).toBe(hull.id);
+    assertCargoReciprocity(loaded.state);
+    assertAirBaseIntegrity(loaded.state);
   });
 
   it('rejects cargo that would exceed transport capacity', () => {

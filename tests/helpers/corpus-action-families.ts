@@ -35,7 +35,7 @@ import { GOVERNANCE_POLICY_DEFINITIONS } from '@/systems/governance-policy-defin
 import { getGovernancePolicyEligibility, isGovernancePolicyActive, setGovernancePolicy } from '@/systems/governance-policy-system';
 import { OFFERED_DIPLOMATIC_ACTIONS } from '@/systems/diplomacy-actions';
 import { applyDiplomaticAction, declareMajorWar, getAvailableDiplomaticActions } from '@/systems/diplomacy-system';
-import { canLoadUnitOntoTransport, isNavalTransportUnit, loadUnitOntoTransport } from '@/systems/transport-system';
+import { productionCompletion, transport } from './corpus-transport';
 import { isMajorCivOwner } from '@/core/owner-kind';
 import { restOrder, tributeDemand } from './corpus-orders';
 import { airStrike, airSupport } from './corpus-aircraft';
@@ -266,28 +266,10 @@ const diplomaticActions: CorpusActionFamily = {
   }),
 };
 
-const transportLoad: CorpusActionFamily = {
-  family: 'Transport load / unload',
-  probes: (state, actorId) => {
-    const units = ownUnits(state, actorId);
-    return units.filter(isNavalTransportUnit).flatMap(transport => units
-      .filter(unit => unit.id !== transport.id && !isNavalTransportUnit(unit))
-      .filter(unit => hexKey(unit.position) === hexKey(transport.position)
-        || mapNeighbors(state.map, transport.position).some(coord => hexKey(coord) === hexKey(unit.position)))
-      .map(unit => ({
-        label: `${actorId} loads ${unit.type} ${unit.id} onto ${transport.id}`,
-        offered: canLoadUnitOntoTransport(state, unit.id, transport.id).ok,
-        execute: (): Execution => {
-          const result = loadUnitOntoTransport(state, unit.id, transport.id);
-          return result.ok ? { ok: true, state: result.state } : { ok: false, reason: result.reason };
-        },
-      })));
-  },
-};
 
 export const CORPUS_ACTION_FAMILIES: readonly CorpusActionFamily[] = [
   movement, cityAssault, unitAttack, productionQueue, rushBuy, unitUpgrade, governancePolicy, diplomaticActions,
-  transportLoad, restOrder, tributeDemand, warResolution, missions, goPublic,
+  transport, productionCompletion, restOrder, tributeDemand, warResolution, missions, goPublic,
   pillage, outpost, commands, donations, paradrop, airAssault, airStrike, airSupport,
   governors, tradeAssignment, routeControls, autoExplore, journeys,
 ];
@@ -305,10 +287,10 @@ export const CORPUS_FAMILY_COVERAGE: Readonly<Record<string, { registered: true 
   'City assault / capture / bombard / hold siege': { registered: true },
   'Pillage': { registered: true },
   'Production queue add / reorder': { registered: true },
-  'Production completion': { deferred: 'a turn-time transition with no offer; processTurn exercises it every corpus round' },
+  'Production completion': { registered: true },
   'Rush-buy': { registered: true },
   'Grand Contest donation': { registered: true },
-  'Authored freight investment': { deferred: 'a DEV scenario comparison with no player or AI executor in a generated game' },
+  'Authored freight investment': { deferred: 'DEV-only Freight Replay site. tests/testing/scenarios.test.ts executes both capital offers and rejects stale terms.' },
   'Unit upgrade': { registered: true },
   'Rest order': { registered: true },
   'Diplomatic actions / requests': { registered: true },
@@ -325,7 +307,6 @@ export const CORPUS_FAMILY_COVERAGE: Readonly<Record<string, { registered: true 
   'Espionage missions': { registered: true },
   'Go public about a traced incident': { registered: true },
   'Trade route assignment': { registered: true },
-  'Instant resource purchase': { deferred: 'contained: the panel wires no purchase callback, so there is no executor to probe' },
   'Trade route owner controls': { registered: true },
 };
 
@@ -366,31 +347,9 @@ export function corpusFamilyCoverageProblems(
 /** Per family, how many offered and withheld probes the corpus produced: a family the corpus never offers is vacuous. */
 export type CorpusFamilyTally = Map<string, { offered: number; withheld: number }>;
 
-/**
- * Registered families the whole corpus never offers, with why. Two-way: a registered family missing here must be
- * offered at least once, and a family listed here that starts being offered fails until it is removed, so the
- * table never hides coverage the corpus has gained.
- */
-export const CORPUS_KNOWN_VACUOUS: Readonly<Record<string, string>> = {
-  'Transport load / unload': 'no corpus civilization builds a naval transport by round 160',
-};
-
-export function corpusVacuityProblems(
-  tally: CorpusFamilyTally,
-  knownVacuous: Readonly<Record<string, string>> = CORPUS_KNOWN_VACUOUS,
-  families: readonly CorpusActionFamily[] = CORPUS_ACTION_FAMILIES,
-): string[] {
-  const problems: string[] = [];
-  for (const { family } of families) {
-    const offered = tally.get(family)?.offered ?? 0;
-    const expectedVacuous = Object.hasOwn(knownVacuous, family);
-    if (offered === 0 && !expectedVacuous) problems.push(`"${family}" was never offered across the corpus: its coverage is vacuous`);
-    if (offered > 0 && expectedVacuous) problems.push(`"${family}" is in CORPUS_KNOWN_VACUOUS but was offered ${offered} times: remove it from the table`);
-  }
-  for (const name of Object.keys(knownVacuous)) {
-    if (!families.some(family => family.family === name)) problems.push(`CORPUS_KNOWN_VACUOUS names "${name}", which is not a registered family`);
-  }
-  return problems;
+export function corpusVacuityProblems(tally: CorpusFamilyTally): string[] {
+  return CORPUS_ACTION_FAMILIES.filter(({ family }) => !tally.get(family)?.offered)
+    .map(({ family }) => `"${family}" was never offered across the corpus: its coverage is vacuous`);
 }
 
 /**
