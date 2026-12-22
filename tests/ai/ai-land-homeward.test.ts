@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ownedDiplomacy } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { rankUnitTacticalActions } from '@/ai/ai-tactics';
 import { createNewGame } from '@/core/game-state';
@@ -26,8 +27,8 @@ function acrossTheBay(): GameState {
     civ.units = [];
     civ.cities = [];
   }
-  fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [HUMAN];
-  fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [AI];
+  ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [HUMAN];
+  ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [AI];
   fixtureValue(state.civilizations[AI]).visibility.tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
   const home = foundCity(AI, { q: 4, r: 8 }, state.map, state.idCounters);
