@@ -16,8 +16,8 @@ import { isFoundingSiteExposed, visibleWarStrikers } from './ai-founding-safety'
 import { getOwnedCities, getOwnedCityCount } from '@/systems/city-ownership';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { takeFeasible } from './ai-feasible-shortlist';
-import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from './ai-operational-routing';
+import { moveIdleSpies } from './ai-spy-travel';
+import { createOperationalRouting, getOperationalRoute } from './ai-operational-routing';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { chooseNavalReconnaissanceOrder, getIdleExplorerUnitIds, computeAdministrativeExploreLeash } from './ai-exploration';
 import { startPathfinderJourneys, startRecoveryJourneys, startSideSettlerJourney, stationHomeGuards } from './ai-standing-journeys';
@@ -534,8 +534,6 @@ export function fortifyIdleAIGarrisons(state: GameState, civId: string): GameSta
 export const AI_REUNIFICATION_GOLD_RESERVE = 50;
 
 export const AI_SWEEP_INTERVAL_TURNS = 5;
-/** Route searches an idle spy may spend finding a city it can walk to. */
-const SPY_TARGET_ROUTE_CHECKS = 6;
 
 /** Unrest pressure at which the AI wants a governor in a city. */
 const AI_GOVERNOR_PRESSURE_THRESHOLD = 20;
@@ -1559,61 +1557,8 @@ function processAITurnInternal(
 
   // AI spy movement, infiltration, and mission issuance for infiltrated spies
   if (newState.espionage?.[civId]) {
-    // #1934: call back a spy a save left exploring from before spies stopped being sent.
-    for (const unitId of requireIndex(newState.civilizations, civId).units) {
-      const unit = newState.units[unitId];
-      if (!unit || !isSpyUnitType(unit.type) || unit.automation?.mode !== 'auto-explore') continue;
-      newState = { ...newState, units: { ...newState.units, [unitId]: { ...unit, automation: undefined } } };
-    }
-
     // 1) Move idle spy units toward nearest enemy city
-    const idleSpyUnits = requireIndex(newState.civilizations, civId).units
-      .map(id => newState.units[id])
-      .filter((u): u is Unit =>
-        !!u
-        && isSpyUnitType(u.type)
-        && !u.transportId
-        && !u.hasActed
-        && u.movementPointsLeft > 0);
-
-    for (const spyUnit of idleSpyUnits) {
-      // A city this civ already has a spy inside is no target: a second spy would only idle beside it (#1723).
-      const civEspForTargets = newState.espionage![civId];
-      const candidates = administrativePerception.knownCities
-        .filter(city =>
-          city.owner !== civId
-          && city.position !== null
-          && city.confidence !== 'rumored'
-          && !hasSpyInsideCity(civEspForTargets, city.id))
-        // straight-line: the first only answers "already beside it?"; takeFeasible picks the target
-        .sort((a, b) => {
-          const da = mapDistance(newState.map, spyUnit.position, a.position!);
-          const db = mapDistance(newState.map, spyUnit.position, b.position!);
-          if (da !== db) return da - db;
-          return a.id.localeCompare(b.id);
-        });
-      if (candidates.length === 0) continue;
-      // Spies work on a city from the tile next to it; one already there has arrived.
-      if (mapDistance(newState.map, spyUnit.position, requireIndex(candidates, 0).position!) <= 1) continue;
-      const routing = createOperationalRouting();
-      // #1934: the nearest city the spy can walk to. Taking the nearest by straight line and giving up when it had no
-      // way there left a spy standing on its shore for good, facing a city across the water.
-      const routeTo = (city: (typeof candidates)[number]) => getOperationalRoute(newState, spyUnit, city.position!, routing);
-      const target = takeFeasible(candidates, {
-        want: 1, maxChecks: SPY_TARGET_ROUTE_CHECKS, isFeasible: city => (routeTo(city)?.length ?? 0) >= 2,
-      })[0];
-      const path = target && routeTo(target);
-      if (!path) continue;
-      const next = requireIndex(path, 1);
-      if (!getKnownOperationalRange(newState, spyUnit, routing).some(coord => hexKey(coord) === hexKey(next))) continue;
-      const movement = executeUnitMove(
-        newState,
-        spyUnit.id,
-        next,
-        { actor: 'ai', civId, bus },
-      );
-      if (movement.ok) newState = movement.state;
-    }
+    newState = moveIdleSpies(newState, civId, administrativePerception.knownCities, bus);
 
     // 2) Attempt infiltration when a spy stands next to an enemy city
     const spyIdsThisTurn = requireIndex(newState.civilizations, civId).units.filter(

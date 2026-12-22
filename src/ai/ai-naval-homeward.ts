@@ -1,8 +1,8 @@
 import type { HexCoord } from '@/core/types/hex';
 import { hexKey, mapDistance } from '@/systems/hex-utils';
 import { takeFeasible } from './ai-feasible-shortlist';
-import { getKnownPathMap, getOperationalRoute, type AIOperationalRouting } from './ai-operational-routing';
-import { isOnSea, knownSeaKeys } from './ai-known-sea';
+import { createOperationalRouting, getKnownPathMap, getOperationalRoute, type AIOperationalRouting } from './ai-operational-routing';
+import { isOnSea, knownSeaKeys, nearestSeaTarget } from './ai-known-sea';
 
 type GameState = Parameters<typeof getOperationalRoute>[0];
 type Unit = Parameters<typeof getOperationalRoute>[1];
@@ -47,4 +47,15 @@ export function chooseNavalHomeRoute(
   })
     .map(port => routeTo(port)!)
     .sort((left, right) => left.length - right.length)[0] ?? null;
+}
+
+/** The target nearest to a ship on the water its owner knows it can sail (`nearestSeaTarget`); ties go by id. */
+export function nearestTargetBySea<T extends Pick<Unit, 'id' | 'position'>>(
+  context: { readonly state: GameState; readonly actorId: string; readonly routing?: AIOperationalRouting },
+  ship: Unit,
+  targets: readonly T[],
+): T | undefined {
+  if (targets.length === 0) return undefined;
+  const map = getKnownPathMap(context.state, context.actorId, context.routing ?? createOperationalRouting());
+  return nearestSeaTarget(map, ship.position, [[...targets].sort((left, right) => left.id.localeCompare(right.id))]);
 }

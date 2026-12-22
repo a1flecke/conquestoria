@@ -188,7 +188,7 @@ export const EXPECTED_STRAIGHT_LINE_MARKERS: Readonly<Record<string, number>> = 
   'src/ai/ai-reconnaissance.ts': 1,
   'src/ai/ai-tactics.ts': 2,
   'src/ai/ai-war-goals.ts': 1,
-  'src/ai/basic-ai.ts': 1,
+  'src/ai/ai-spy-travel.ts': 1,
 };
 
 const STRAIGHT_LINE_MARKER = /\/\/\s*straight-line:\s*(\S.*)$/;

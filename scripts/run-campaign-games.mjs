@@ -52,8 +52,8 @@ function play(job) {
   return new Promise(resolve => {
     const started = Date.now();
     // The 8400 s ceiling stays larger than campaign-scenarios.ts's own SCENARIO_TIMEOUT_MS (#1125).
-    const child = spawn('./scripts/run-with-mise.sh', [
-      'node', './scripts/run-with-timeout.mjs', '8400', 'ai-long-horizon', '--',
+    const child = spawn('sh', [
+      './scripts/run-with-mise.sh', 'node', './scripts/run-with-timeout.mjs', '8400', 'ai-long-horizon', '--',
       './scripts/run-with-mise.sh', 'yarn', 'vitest', 'run', '--config', 'vitest.long-horizon.config.ts',
       '--testTimeout=1800000', '--hookTimeout=1800000', '--maxWorkers=1', ...job.files,
     ], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, VERIFICATION_CALLER: 'ai-long-game' } });
