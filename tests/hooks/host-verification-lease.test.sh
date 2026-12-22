@@ -230,6 +230,7 @@ holder_status=$?
 set -e
 [ "$holder_status" -eq 143 ] || {
   echo "cancelled owner did not exit via SIGTERM convention: $holder_status" >&2
+  cat "$holder_log" >&2
   exit 1
 }
 [ ! -e "$lease_root/active" ] || {
