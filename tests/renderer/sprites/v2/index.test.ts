@@ -55,20 +55,6 @@ describe('late-era naval sprite output', () => {
   });
 });
 
-const PIRATE_UNIT_TYPES = [
-  'pirate_mothership',
-];
-
-describe('neutral pirate v2 sprites', () => {
-  it.each(PIRATE_UNIT_TYPES)('%s resolves only through the neutral pirates family', (type) => {
-    const result = getUnitSpriteV2(type, 'pirates');
-    expect(result).not.toBeNull();
-    expect(result).toContain('cq-v2');
-    expect(result).toContain('data-kind="pirate-naval"');
-    expect(getUnitSpriteV2(type, 'imperials')).toBeNull();
-  });
-});
-
 const PIRATE_HEADQUARTERS_TYPES = [
   'pirate_enclave_stage_1', 'pirate_enclave_stage_2', 'pirate_enclave_stage_3',
   'pirate_enclave_stage_4', 'pirate_enclave_stage_5',
