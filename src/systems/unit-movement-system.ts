@@ -105,7 +105,6 @@ function getCivCityPositions(state: GameState, civId: string): HexCoord[] {
  */
 function withOwnedRewardSlices(state: GameState, civId: string): GameState {
   const civ = getMajorCiv(state.civilizations, civId);
-  const history = state.legendaryWonderHistory;
   return {
     ...state,
     idCounters: { ...state.idCounters },
@@ -115,7 +114,6 @@ function withOwnedRewardSlices(state: GameState, civId: string): GameState {
       Object.entries(state.wonderDiscoverers).map(([wonderId, civIds]) => [wonderId, [...civIds]]),
     ),
     discoveredWonders: { ...state.discoveredWonders },
-    ...(history ? { legendaryWonderHistory: { ...history, discoveredSites: [...history.discoveredSites] } } : {}),
     civilizations: civ
       ? { ...state.civilizations, [civId]: { ...civ, units: [...civ.units], techState: { ...civ.techState } } }
       : state.civilizations,

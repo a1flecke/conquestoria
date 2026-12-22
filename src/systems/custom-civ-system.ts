@@ -79,7 +79,7 @@ const PRIMARY_TRAIT_MAP = new Map(CUSTOM_CIV_PRIMARY_TRAITS.map(trait => [trait.
 const VALID_TEMPERAMENT_TRAITS = new Set(['aggressive', 'diplomatic', 'expansionist', 'trader']);
 const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 
-function trimAndFilter(values: string[]): string[] {
+function trimAndFilter(values: readonly string[]): string[] {
   return values.map(value => value.trim()).filter(Boolean);
 }
 

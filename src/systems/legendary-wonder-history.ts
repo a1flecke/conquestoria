@@ -3,6 +3,7 @@ import type {
   GameState,
   HexCoord,
   LegendaryWonderDiscoverySiteType,
+  LegendaryWonderHistory,
   LegendaryWonderMilitaryFact,
   LegendaryWonderQuestStepDefinition,
   LegendaryWonderNetworkPlanResolutionRecord,
@@ -17,23 +18,21 @@ export function recordLegendaryWonderDiscoverySite(
   siteType: LegendaryWonderDiscoverySiteType,
   position: HexCoord,
 ): void {
-  state.legendaryWonderHistory ??= { destroyedStrongholds: [], discoveredSites: [] };
-  state.legendaryWonderHistory.discoveredSites ??= [];
+  const history: Partial<LegendaryWonderHistory> = state.legendaryWonderHistory ?? {};
+  const discoveredSites = history.discoveredSites ?? [];
 
-  const alreadyRecorded = state.legendaryWonderHistory.discoveredSites.some(record =>
+  const alreadyRecorded = discoveredSites.some(record =>
     record.civId === civId && record.siteId === siteId && record.siteType === siteType,
   );
   if (alreadyRecorded) {
     return;
   }
 
-  state.legendaryWonderHistory.discoveredSites.push({
-    civId,
-    siteId,
-    siteType,
-    position,
-    turn: state.turn,
-  });
+  state.legendaryWonderHistory = {
+    destroyedStrongholds: [],
+    ...history,
+    discoveredSites: [...discoveredSites, { civId, siteId, siteType, position, turn: state.turn }],
+  };
 }
 
 export function countLegendaryWonderDiscoverySites(

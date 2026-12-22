@@ -24,6 +24,7 @@ import {
   type TerritoryResolution,
 } from '@/systems/city-territory-system';
 import { WONDER_DEFINITIONS } from '@/systems/wonder-definitions';
+import { owned } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -687,7 +688,7 @@ describe('#593 MR6 — faith territory pressure', () => {
     state.religions = { 'religion-player': { id: 'religion-player', name: 'Test Faith', ownerCivId: 'player', foundedTurn: 1 } };
     expect(calculateCityPressureForTile(state, city, coord)).toBe(base + 1);
 
-    fixtureValue(state.religions['religion-player']).boon = 'fervor';
+    owned(state.religions, 'religion-player').boon = 'fervor';
     expect(calculateCityPressureForTile(state, city, coord)).toBe(base + 3);
   });
 

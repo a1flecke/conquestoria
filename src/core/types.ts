@@ -125,9 +125,9 @@ export interface WonderDefinition {
 }
 
 export interface LegendaryWonderStep {
-  id: string;
-  description: string;
-  completed: boolean;
+  readonly id: string;
+  readonly description: string;
+  readonly completed: boolean;
 }
 
 export type LegendaryWonderResourceScope = 'empire' | 'host-city';
@@ -190,25 +190,25 @@ export interface LegendaryWonderDefinition {
 }
 
 export interface LegendaryWonderProject {
-  wonderId: string;
-  ownerId: string;
-  cityId: string;
-  phase: 'locked' | 'questing' | 'ready_to_build' | 'building' | 'completed' | 'lost_race';
-  investedProduction: number;
-  transferableProduction: number;
-  questSteps: LegendaryWonderStep[];
+  readonly wonderId: string;
+  readonly ownerId: string;
+  readonly cityId: string;
+  readonly phase: 'locked' | 'questing' | 'ready_to_build' | 'building' | 'completed' | 'lost_race';
+  readonly investedProduction: number;
+  readonly transferableProduction: number;
+  readonly questSteps: readonly LegendaryWonderStep[];
   // research_count step baselines, snapshotted when the project enters 'questing'.
   // Keyed by quest-step id. Optional — legacy saves (pre-MR10) default to undefined,
   // which evaluateLegendaryWonderStep treats as baseline 0 (grandfathered: lifetime
   // counts still complete the step, matching pre-MR10 behavior for in-flight projects).
-  questBaselines?: Record<string, number>;
+  readonly questBaselines?: Readonly<Record<string, number>>;
 }
 
 export type LegendaryWonderAvailabilityStatus =
   | 'questing' | 'blocked' | 'buildable' | 'building' | 'scrapped' | 'lost_race' | 'completed';
 
 export interface LegendaryWonderAvailabilityRecord {
-  status: LegendaryWonderAvailabilityStatus;
+  readonly status: LegendaryWonderAvailabilityStatus;
 }
 
 export interface LegendaryWonderReward {
@@ -227,86 +227,86 @@ export type LegendaryWonderTacticalEffect =
   | { kind: 'first-owner-turn-interception-modifier'; multiplier: number; stackingGroup: string; aiValue: number };
 
 export interface LegendaryWonderTacticalEffectState {
-  trainingGrantsByCiv: Record<string, { era: number; grantedRoles: CombatRole[] }>;
-  interceptionClaimTurnByCiv: Record<string, number>;
+  readonly trainingGrantsByCiv: Readonly<Record<string, { readonly era: number; readonly grantedRoles: readonly CombatRole[] }>>;
+  readonly interceptionClaimTurnByCiv: Readonly<Record<string, number>>;
 }
 
 export interface CompletedLegendaryWonder {
-  ownerId: string;
-  cityId: string;
-  turnCompleted: number;
+  readonly ownerId: string;
+  readonly cityId: string;
+  readonly turnCompleted: number;
 }
 
 export interface BuiltNationalProjectRecord {
-  civId: string;
-  cityId: string;
-  eraBuilt: number;
+  readonly civId: string;
+  readonly cityId: string;
+  readonly eraBuilt: number;
 }
 
 export interface DestroyedStrongholdRecord {
-  civId: string;
-  campId: string;
-  position: HexCoord;
-  turn: number;
+  readonly civId: string;
+  readonly campId: string;
+  readonly position: HexCoord;
+  readonly turn: number;
 }
 
 export type LegendaryWonderDiscoverySiteType = 'natural-wonder' | 'tribal-village';
 
 export interface LegendaryWonderDiscoveredSiteRecord {
-  civId: string;
-  siteId: string;
-  siteType: LegendaryWonderDiscoverySiteType;
-  position: HexCoord;
-  turn: number;
+  readonly civId: string;
+  readonly siteId: string;
+  readonly siteType: LegendaryWonderDiscoverySiteType;
+  readonly position: HexCoord;
+  readonly turn: number;
 }
 
 export interface LegendaryWonderNetworkPlanResolutionRecord {
-  civId: string;
-  planId: string;
-  definitionId: string;
-  cityId?: string;
-  stable: boolean;
-  turn: number;
+  readonly civId: string;
+  readonly planId: string;
+  readonly definitionId: string;
+  readonly cityId?: string;
+  readonly stable: boolean;
+  readonly turn: number;
 }
 
 export type LegendaryWonderMilitaryFact =
   | {
-    id: string;
-    kind: 'surviving-combat-win';
-    civId: string;
-    unitId: string;
-    role: CombatRole;
-    turn: number;
+    readonly id: string;
+    readonly kind: 'surviving-combat-win';
+    readonly civId: string;
+    readonly unitId: string;
+    readonly role: CombatRole;
+    readonly turn: number;
   }
   | {
-    id: string;
-    kind: 'fort-completed';
-    civId: string;
-    cityId: string;
-    position: HexCoord;
-    turn: number;
+    readonly id: string;
+    readonly kind: 'fort-completed';
+    readonly civId: string;
+    readonly cityId: string;
+    readonly position: HexCoord;
+    readonly turn: number;
   }
   | {
-    id: string;
-    kind: 'fortification-repel';
-    civId: string;
-    unitId: string;
-    tier: 'fort' | 'citadel';
-    turn: number;
+    readonly id: string;
+    readonly kind: 'fortification-repel';
+    readonly civId: string;
+    readonly unitId: string;
+    readonly tier: 'fort' | 'citadel';
+    readonly turn: number;
   }
   | {
-    id: string;
-    kind: 'successful-interception';
-    civId: string;
-    interceptorId: string;
-    turn: number;
+    readonly id: string;
+    readonly kind: 'successful-interception';
+    readonly civId: string;
+    readonly interceptorId: string;
+    readonly turn: number;
   };
 
 export interface LegendaryWonderHistory {
-  destroyedStrongholds: DestroyedStrongholdRecord[];
-  discoveredSites: LegendaryWonderDiscoveredSiteRecord[];
-  networkPlanResolutions?: LegendaryWonderNetworkPlanResolutionRecord[];
-  militaryFacts?: LegendaryWonderMilitaryFact[];
+  readonly destroyedStrongholds: readonly DestroyedStrongholdRecord[];
+  readonly discoveredSites: readonly LegendaryWonderDiscoveredSiteRecord[];
+  readonly networkPlanResolutions?: readonly LegendaryWonderNetworkPlanResolutionRecord[];
+  readonly militaryFacts?: readonly LegendaryWonderMilitaryFact[];
 }
 
 // --- Great Generals (#544 MR3, heroic commands #544 MR4) ---
@@ -318,19 +318,19 @@ export type HeroicAbilityId = 'rally' | 'seize_the_moment' | 'last_stand' | 'bre
  * the one-time "Hold!" survival save (consumed formation-wide on first
  * trigger, see consumeLastStandHoldFormationWide). */
 export interface LastStandHoldState {
-  formationId: string;
-  defenseBonusMultiplier: number;
-  expiresTurn: number; // inclusive: still active while state.turn <= expiresTurn
+  readonly formationId: string;
+  readonly defenseBonusMultiplier: number;
+  readonly expiresTurn: number; // inclusive: still active while state.turn <= expiresTurn
   /** #887 MR1: the stable id of the General who issued this hold (gen_* or
    * generated:*), so a `unit-saved` / `battle-influenced` career event can be
    * attributed even after the General unit itself is gone. Absent on a
    * pre-#887 in-flight hold — that one hold then yields no attribution. */
-  generalDefinitionId?: string;
+  readonly generalDefinitionId?: string;
 }
 
 export interface GeneralProgressState {
-  points: number;
-  generalsEarned: number; // count of thresholds crossed so far, this game
+  readonly points: number;
+  readonly generalsEarned: number; // count of thresholds crossed so far, this game
 }
 
 /**
@@ -342,23 +342,23 @@ export interface GeneralProgressState {
  * `great-general-definitions.ts` re-exports it for existing importers.
  */
 export interface GeneralDefinition {
-  id: string;
-  name: string;
+  readonly id: string;
+  readonly name: string;
   /** CivDefinition.id values this commander is thematically tied to. Empty
    * array = universal/fantasy fallback, drawable by any civ. */
-  civTypeEligibility: string[];
-  era: number; // 1-12, matches this codebase's existing era numbering
-  descriptor: string; // one-line contextual text (contract §13 "Candidate presentation")
-  portraitIcon: string; // single emoji — non-bespoke-art icon convention
-  commandRange: number;
-  commandCapacity: number;
-  abilityIds: HeroicAbilityId[];
-  maxCommandCharges: number;
-  cooldownTurns: number;
+  readonly civTypeEligibility: readonly string[];
+  readonly era: number; // 1-12, matches this codebase's existing era numbering
+  readonly descriptor: string; // one-line contextual text (contract §13 "Candidate presentation")
+  readonly portraitIcon: string; // single emoji — non-bespoke-art icon convention
+  readonly commandRange: number;
+  readonly commandCapacity: number;
+  readonly abilityIds: readonly HeroicAbilityId[];
+  readonly maxCommandCharges: number;
+  readonly cooldownTurns: number;
   /** #888: `'generated'` on a fallback officer; absent on authored entries. A
    * discriminator for #885/#886/#889 to opt generated identities in/out of
    * future per-identity content without another schema change. */
-  origin?: 'generated';
+  readonly origin?: 'generated';
 }
 
 /** #888: a fallback-generated officer identity — structurally a
@@ -367,29 +367,29 @@ export interface GeneralDefinition {
  * `GameState.generatedGenerals` is authoritative; name pools are never
  * re-consulted to resolve one, so a pool edit cannot rename an existing officer. */
 export interface GeneratedGeneralIdentity extends GeneralDefinition {
-  origin: 'generated';
+  readonly origin: 'generated';
 }
 
 export interface GeneralHistoryEntry {
-  unitId: string;
-  generalDefinitionId: string;
-  spawnedTurn: number;
-  diedTurn?: number;
+  readonly unitId: string;
+  readonly generalDefinitionId: string;
+  readonly spawnedTurn: number;
+  readonly diedTurn?: number;
   /** #544 MR4: set once the General's career ends by either path. Absent
    * means still active. */
-  outcome?: 'retired' | 'died';
-  retiredTurn?: number;
+  readonly outcome?: 'retired' | 'died';
+  readonly retiredTurn?: number;
   /** #544 MR4 contract §23: "one concise end-of-career line." */
-  endOfCareerLine?: string;
+  readonly endOfCareerLine?: string;
   /** #544 MR4 contract §23: "heroic commands used/counts." Snapshotted from
    * the unit's own generalCommandChargesUsed at the moment its career ends,
    * since the live Unit record is gone after removal. */
-  heroicCommandsUsed?: number;
+  readonly heroicCommandsUsed?: number;
   /** #887 MR1: the campaign chronicle — meaningful career moments recorded at
    * canonical gameplay mutation sources (never reconstructed from later state).
    * Appended in mutation order; same-turn order = array order. Absent on a
    * pre-#887 entry (migration 24 backfills `[]` without fabricating history). */
-  careerEvents?: GeneralCareerEvent[];
+  readonly careerEvents?: readonly GeneralCareerEvent[];
 }
 
 /** #887 MR1: why a General is credited with influencing a battle. */
@@ -402,73 +402,73 @@ export type GeneralCareerEventReason = 'last-stand' | 'seize';
  * Stored inside the owning `GeneralHistoryEntry.careerEvents`.
  */
 export type GeneralCareerEvent =
-  | { type: 'spawned'; turn: number }
-  | { type: 'rally-used'; turn: number; unitsAffected: number; totalHpRestored: number }
-  | { type: 'seize-used'; turn: number; unitsRefreshed: number }
-  | { type: 'last-stand-issued'; turn: number; unitsProtected: number }
-  | { type: 'unit-saved'; turn: number; via: 'last-stand'; unitId: string; unitType: UnitType; remainingHp: number; location: HexCoord }
-  | { type: 'battle-influenced'; turn: number; combatId: string; reasons: GeneralCareerEventReason[]; location: HexCoord }
-  | { type: 'city-defended'; turn: number; cityId: string; cityName: string }
-  | { type: 'city-captured'; turn: number; cityId: string; cityName: string }
-  | { type: 'final-command'; turn: number }
-  | { type: 'retired'; turn: number; reason: 'charges-expended' }
-  | { type: 'killed'; turn: number };
+  | { readonly type: 'spawned'; readonly turn: number }
+  | { readonly type: 'rally-used'; readonly turn: number; readonly unitsAffected: number; readonly totalHpRestored: number }
+  | { readonly type: 'seize-used'; readonly turn: number; readonly unitsRefreshed: number }
+  | { readonly type: 'last-stand-issued'; readonly turn: number; readonly unitsProtected: number }
+  | { readonly type: 'unit-saved'; readonly turn: number; readonly via: 'last-stand'; readonly unitId: string; readonly unitType: UnitType; readonly remainingHp: number; readonly location: HexCoord }
+  | { readonly type: 'battle-influenced'; readonly turn: number; readonly combatId: string; readonly reasons: readonly GeneralCareerEventReason[]; readonly location: HexCoord }
+  | { readonly type: 'city-defended'; readonly turn: number; readonly cityId: string; readonly cityName: string }
+  | { readonly type: 'city-captured'; readonly turn: number; readonly cityId: string; readonly cityName: string }
+  | { readonly type: 'final-command'; readonly turn: number }
+  | { readonly type: 'retired'; readonly turn: number; readonly reason: 'charges-expended' }
+  | { readonly type: 'killed'; readonly turn: number };
 
 export interface PendingGeneralCandidateChoice {
-  civId: string;             // slayer civ; only this civ may resolve it
-  candidateDefinitionIds: string[]; // 2-3 GENERAL_DEFINITIONS ids, already generated
-  triggerEventLabel: string; // e.g. "city:captured" -- context text for the panel
+  readonly civId: string;             // slayer civ; only this civ may resolve it
+  readonly candidateDefinitionIds: readonly string[]; // 2-3 GENERAL_DEFINITIONS ids, already generated
+  readonly triggerEventLabel: string; // e.g. "city:captured" -- context text for the panel
 }
 
 export type LegendaryWonderIntelKind = 'started' | 'completed' | 'host-location-known';
 
 export interface LegacyLegendaryWonderStartedIntelEntry {
-  projectKey: string;
-  wonderId: string;
-  civId: string;
-  civName: string;
-  cityId: string;
-  cityName: string;
-  revealedTurn: number;
-  intelLevel: 'started';
-  kind?: undefined;
-  eventId?: undefined;
+  readonly projectKey: string;
+  readonly wonderId: string;
+  readonly civId: string;
+  readonly civName: string;
+  readonly cityId: string;
+  readonly cityName: string;
+  readonly revealedTurn: number;
+  readonly intelLevel: 'started';
+  readonly kind?: undefined;
+  readonly eventId?: undefined;
 }
 
 export interface LegendaryWonderStartedIntelEntry {
-  kind: 'started';
-  eventId: string;
-  projectKey: string;
-  wonderId: string;
-  civId: string;
-  civName: string;
-  cityId: string;
-  cityName: string;
-  revealedTurn: number;
-  intelLevel?: 'started';
+  readonly kind: 'started';
+  readonly eventId: string;
+  readonly projectKey: string;
+  readonly wonderId: string;
+  readonly civId: string;
+  readonly civName: string;
+  readonly cityId: string;
+  readonly cityName: string;
+  readonly revealedTurn: number;
+  readonly intelLevel?: 'started';
 }
 
 export interface LegendaryWonderCompletedIntelEntry {
-  kind: 'completed';
-  eventId: string;
-  wonderId: string;
-  civId: string;
-  civName: string;
-  completionTurn: number;
-  learnedTurn: number;
+  readonly kind: 'completed';
+  readonly eventId: string;
+  readonly wonderId: string;
+  readonly civId: string;
+  readonly civName: string;
+  readonly completionTurn: number;
+  readonly learnedTurn: number;
 }
 
 export interface LegendaryWonderHostLocationIntelEntry {
-  kind: 'host-location-known';
-  eventId: string;
-  wonderId: string;
-  civId: string;
-  civName: string;
-  cityId: string;
-  cityName: string;
-  coord: HexCoord;
-  learnedTurn: number;
-  source: 'spy-location' | 'map-intel' | 'debug-grant';
+  readonly kind: 'host-location-known';
+  readonly eventId: string;
+  readonly wonderId: string;
+  readonly civId: string;
+  readonly civName: string;
+  readonly cityId: string;
+  readonly cityName: string;
+  readonly coord: HexCoord;
+  readonly learnedTurn: number;
+  readonly source: 'spy-location' | 'map-intel' | 'debug-grant';
 }
 
 export type LegendaryWonderIntelEntry =
@@ -485,8 +485,8 @@ export type NormalizedLegendaryWonderIntelEntry =
 // --- Tribal Villages ---
 
 export interface TribalVillage {
-  id: string;
-  position: HexCoord;
+  readonly id: string;
+  readonly position: HexCoord;
 }
 
 // --- Map ---
@@ -529,14 +529,14 @@ export interface GameMap {
 }
 
 export interface TerritoryFrontierState {
-  coord: HexCoord;
-  holderCivId: string;
-  challengerCivId: string;
-  holderCityId: string;
-  challengerCityId: string;
-  progress: number;
-  trend: 'held' | 'contested' | 'likely-to-flip';
-  reason: string;
+  readonly coord: HexCoord;
+  readonly holderCivId: string;
+  readonly challengerCivId: string;
+  readonly holderCityId: string;
+  readonly challengerCityId: string;
+  readonly progress: number;
+  readonly trend: 'held' | 'contested' | 'likely-to-flip';
+  readonly reason: string;
 }
 
 // --- Visibility (per player) ---
@@ -547,39 +547,39 @@ export interface VisibilityMap {
 }
 
 export interface LastSeenCityPresentation {
-  id: string;
-  name: string;
-  owner: string;
-  population: number;
-  defense?: 'open' | 'fortified';
-  hpBand?: LastSeenHealthBand;
+  readonly id: string;
+  readonly name: string;
+  readonly owner: string;
+  readonly population: number;
+  readonly defense?: 'open' | 'fortified';
+  readonly hpBand?: LastSeenHealthBand;
 }
 
 export type LastSeenHealthBand = 'healthy' | 'damaged' | 'critical';
 
 export interface LastSeenUnitPresentation {
-  id: string;
-  owner: string;
-  type: UnitType;
-  healthBand: LastSeenHealthBand;
+  readonly id: string;
+  readonly owner: string;
+  readonly type: UnitType;
+  readonly healthBand: LastSeenHealthBand;
 }
 
 export interface LastSeenTilePresentation {
-  coord: HexCoord;
-  terrain: TerrainType;
-  elevation: Elevation;
-  resource: string | null;
-  improvement: ImprovementType;
-  improvementTurnsLeft: number;
-  owner: string | null;
-  hasRiver: boolean;
-  wonder: string | null;
-  hasRoad?: boolean;
-  hasRail?: boolean;
-  city?: LastSeenCityPresentation;
-  observedTurn?: number;
-  source?: 'observed' | 'legacy-reconstructed';
-  units?: LastSeenUnitPresentation[];
+  readonly coord: HexCoord;
+  readonly terrain: TerrainType;
+  readonly elevation: Elevation;
+  readonly resource: string | null;
+  readonly improvement: ImprovementType;
+  readonly improvementTurnsLeft: number;
+  readonly owner: string | null;
+  readonly hasRiver: boolean;
+  readonly wonder: string | null;
+  readonly hasRoad?: boolean;
+  readonly hasRail?: boolean;
+  readonly city?: LastSeenCityPresentation;
+  readonly observedTurn?: number;
+  readonly source?: 'observed' | 'legacy-reconstructed';
+  readonly units?: readonly LastSeenUnitPresentation[];
 }
 
 // --- Units ---
@@ -770,15 +770,15 @@ export type LandSupplyState = 'full' | 'stable-unsupported' | 'grace' | 'degrade
  * "fully ready", so old saves load with every navy at full readiness.
  */
 export interface UnitNavalOperations {
-  awayTurns: number;
+  readonly awayTurns: number;
 }
 
 export interface UnitLandSupplyStatus {
-  state: LandSupplyState;
+  readonly state: LandSupplyState;
   /** Consecutive owner-turns ending in hostile territory with no covering source. Resets to 0 the instant either condition is false. */
-  hostileUnsupportedTurns: number;
+  readonly hostileUnsupportedTurns: number;
   /** Consecutive owner-turns at Full Supply without attacking — drives field-recovery clearing. */
-  suppliedTurnsSinceRecovery: number;
+  readonly suppliedTurnsSinceRecovery: number;
 }
 
 export interface NavalDetectionCapability {
@@ -797,8 +797,8 @@ export interface UnitSplashCapability {
 }
 
 export interface WorkerTask {
-  action: WorkerActionType;
-  coord: HexCoord;
+  readonly action: WorkerActionType;
+  readonly coord: HexCoord;
 }
 
 export interface Unit {
@@ -1021,8 +1021,8 @@ export interface Building {
 }
 
 export interface OccupiedCityState {
-  originalOwnerId: string;
-  turnsRemaining: number;
+  readonly originalOwnerId: string;
+  readonly turnsRemaining: number;
 }
 
 export interface City {
@@ -1117,13 +1117,13 @@ export interface EconomyMaintenanceBreakdown {
 }
 
 export interface EconomyStatus {
-  turn: number;
-  grossGoldIncome: number;
-  buildingMaintenance: number;
-  unitMaintenance: number;
-  netGoldPerTurn: number;
-  unpaidMaintenance: number;
-  strainLevel: TreasuryStrainLevel;
+  readonly turn: number;
+  readonly grossGoldIncome: number;
+  readonly buildingMaintenance: number;
+  readonly unitMaintenance: number;
+  readonly netGoldPerTurn: number;
+  readonly unpaidMaintenance: number;
+  readonly strainLevel: TreasuryStrainLevel;
 }
 
 // --- Tech ---
@@ -1248,13 +1248,13 @@ export type CustomCivPrimaryTraitId =
 export type CustomCivTemperamentTrait = PersonalityTrait;
 
 export interface CustomCivDefinition {
-  id: string;
-  name: string;
-  color: string;
-  leaderName: string;
-  cityNames: string[];
-  primaryTrait: CustomCivPrimaryTraitId;
-  temperamentTraits: CustomCivTemperamentTrait[];
+  readonly id: string;
+  readonly name: string;
+  readonly color: string;
+  readonly leaderName: string;
+  readonly cityNames: readonly string[];
+  readonly primaryTrait: CustomCivPrimaryTraitId;
+  readonly temperamentTraits: readonly CustomCivTemperamentTrait[];
 }
 
 // --- Espionage ---
@@ -1596,16 +1596,16 @@ export interface Civilization {
 }
 
 export interface BreakawayMetadata {
-  originOwnerId: string;
-  originCityId: string;
-  startedTurn: number;
-  establishesOnTurn: number;
-  status: 'secession' | 'established';
+  readonly originOwnerId: string;
+  readonly originCityId: string;
+  readonly startedTurn: number;
+  readonly establishesOnTurn: number;
+  readonly status: 'secession' | 'established';
   /**
    * 0-100. While seceding, the city's will to rejoin its origin owner: it grows with peace and with the owner's
    * cities nearby, and falls during war. At 100 the city votes to come home. Absent means 0 (older saves).
    */
-  reunification?: number;
+  readonly reunification?: number;
 }
 
 // --- Barbarians ---
@@ -2061,9 +2061,9 @@ export type TutorialStep =
   | 'general_command_intro';
 
 export interface TutorialState {
-  active: boolean;
-  currentStep: TutorialStep;
-  completedSteps: TutorialStep[];
+  readonly active: boolean;
+  readonly currentStep: TutorialStep;
+  readonly completedSteps: readonly TutorialStep[];
 }
 
 // --- Game State (the whole thing) ---
@@ -2216,30 +2216,30 @@ export interface GameState extends AiGameState, CouncilGameState, NotificationLo
 export type ReligionBoon = 'serenity' | 'tithes' | 'fervor';
 
 export interface Religion {
-  id: string;            // 'religion-<ownerCivId>'
-  name: string;          // invented, renameable
-  ownerCivId: string;
-  boon?: ReligionBoon;    // absent = choice pending; re-prompt owner each turn; NO boon effects until chosen
-  foundedTurn: number;
+  readonly id: string;            // 'religion-<ownerCivId>'
+  readonly name: string;          // invented, renameable
+  readonly ownerCivId: string;
+  readonly boon?: ReligionBoon;    // absent = choice pending; re-prompt owner each turn; NO boon effects until chosen
+  readonly foundedTurn: number;
 }
 
 export interface CityFaith {
-  religionId: string;
-  isHolyCity?: true;      // founding city — permanently immune to conversion, under ANY owner
+  readonly religionId: string;
+  readonly isHolyCity?: true;      // founding city — permanently immune to conversion, under ANY owner
   // Per-religion progress ledger (MR5, #592): keyed by candidate religionId, NOT a single
   // slot. This lets ambient passive pressure toward religion A accumulate independently of
   // missionary-driven preach progress toward religion B in the same city — previously a
   // single {toReligionId, points} slot meant a preach investment could be silently wiped
   // out the moment ambient pressure pointed elsewhere. Conversion fires for whichever
   // religionId's bucket first reaches CONVERSION_THRESHOLD.
-  conversionProgress?: Record<string, number>;
+  readonly conversionProgress?: Readonly<Record<string, number>>;
   // MR5 anti-flip-flop guard: once set, no religionId OTHER than conversionCooldownExemptCivId's
   // faith may convert this city until state.turn >= conversionCooldownUntilTurn. The exempt
   // civ (the city's owner at the moment of the LAST conversion) can always re-convert its own
   // city immediately — this preserves "preach a flipped city back" as an owner privilege while
   // still stopping rival faiths from ping-ponging a border city turn after turn.
-  conversionCooldownUntilTurn?: number;
-  conversionCooldownExemptCivId?: string;
+  readonly conversionCooldownUntilTurn?: number;
+  readonly conversionCooldownExemptCivId?: string;
   // #593 MR6: loyalty flip track. Only ever set for a minor-civ or non-human-AI-owned
   // city bordering a foreign faith's territory (see isLoyaltyTrackEligible in
   // religion-loyalty-system.ts) -- human-owned cities are never tracked here.
@@ -2248,14 +2248,14 @@ export interface CityFaith {
   // not just a religionId/target change, so an unrelated conquest (e.g. a third AI
   // civ capturing the city by combat while it still borders the same faith owner)
   // must not let the new owner inherit the old owner's accumulated points.
-  loyaltyProgress?: { toCivId: string; points: number; sinceOwnerId: string };
+  readonly loyaltyProgress?: { readonly toCivId: string; readonly points: number; readonly sinceOwnerId: string };
 }
 
 export interface ReconReveal {
-  ownerCivId: string;
-  center: HexCoord;
-  range: number;
-  expiresAtTurn: number;
+  readonly ownerCivId: string;
+  readonly center: HexCoord;
+  readonly range: number;
+  readonly expiresAtTurn: number;
 }
 
 // #582: submarine-detection half of the Patrol mission. Written alongside a
@@ -2264,10 +2264,10 @@ export interface ReconReveal {
 // reconnaissance and submarine detection are different consumers even though
 // they share one player action.
 export interface PatrolReveal {
-  ownerCivId: string;
-  center: HexCoord;
-  range: number;
-  expiresAtTurn: number;
+  readonly ownerCivId: string;
+  readonly center: HexCoord;
+  readonly range: number;
+  readonly expiresAtTurn: number;
 }
 
 export interface GameSettings {
@@ -2619,11 +2619,11 @@ export interface ActiveEventChain {
 // first-discoverer credit).
 
 export interface ActiveWorldRace {
-  kind: WorldRaceKind;
+  readonly kind: WorldRaceKind;
   /** Public milestone: the prerequisite tech exists somewhere in the world. Names no civ. */
-  announcedUnlocked?: true;
+  readonly announcedUnlocked?: true;
   /** Public milestone: some entrant has begun the final launch stage. Names no civ -- see world-race-presentation.ts. */
-  announcedLaunchBegun?: true;
-  winnerCivId?: string;
-  completedTurn?: number;
+  readonly announcedLaunchBegun?: true;
+  readonly winnerCivId?: string;
+  readonly completedTurn?: number;
 }

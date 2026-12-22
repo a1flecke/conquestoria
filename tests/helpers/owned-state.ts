@@ -32,6 +32,25 @@ function ownership<H extends object, V extends object>(
   };
 }
 
+const ownedFields = new WeakMap<object, Map<PropertyKey, unknown>>();
+
+/**
+ * `holder[key]`, owned by the caller: a field of a record (`owned(state, 'tutorial')`) or an entry of a map
+ * (`owned(state.legendaryWonderProjects, 'oracle-of-delphi')`).
+ */
+export function owned<H extends object, K extends keyof H>(holder: H | undefined, key: K): Draft<NonNullable<H[K]>>;
+export function owned(holder: object | undefined, key: PropertyKey): unknown {
+  const present = fixtureValue(holder);
+  const current: unknown = fixtureValue(Reflect.get(present, key) as unknown);
+  const fields = ownedFields.get(present) ?? new Map<PropertyKey, unknown>();
+  ownedFields.set(present, fields);
+  if (fields.get(key) === current) return current;
+  const copy = draftOf(current);
+  Reflect.set(present, key, copy);
+  fields.set(key, copy);
+  return copy;
+}
+
 const autonomyOwnership = new Map<string, (state: GameState | undefined) => Draft<AutonomyCivState>>();
 
 /** `civId`'s autonomy network, owned by the caller. */

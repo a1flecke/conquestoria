@@ -6,6 +6,7 @@ import { getLegendaryWonderDefinitions } from '@/systems/legendary-wonder-defini
 import { hexKey } from '@/systems/hex-utils';
 import { getWonderAtlasEntries } from '@/systems/wonder-atlas-presentation';
 import { makeLegendaryWonderFixture } from './helpers/legendary-wonder-fixture';
+import { owned } from '../helpers/owned-state';
 
 function makeAtlasState(): GameState {
   const state = createNewGame(undefined, 'wonder-atlas-presentation-test');
@@ -131,7 +132,7 @@ describe('wonder-atlas-presentation', () => {
 
   it('does not label blocked ready-to-build legendary projects as available', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
-    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'ready_to_build';
 
     const oracle = getWonderAtlasEntries(state, 'player')
       .find(entry => entry.kind === 'legendary' && entry.wonderId === 'oracle-of-delphi');

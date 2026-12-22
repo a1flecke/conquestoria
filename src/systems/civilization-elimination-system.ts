@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { GameState } from '@/core/types';
+import type { GameState, LegendaryWonderTacticalEffectState } from '@/core/types';
 import type { AIStrategicPlan, MajorCivPlanPortfolio } from '@/core/types/ai';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { EventBus } from '@/core/event-bus';
@@ -355,8 +355,15 @@ export function eliminateCivilization(
   if (next.councilMemory) delete (next.councilMemory as Record<string, unknown>)[civId];
   delete next.assessmentDigestByCiv?.[civId];
   if (next.legendaryWonderTacticalEffects) {
-    delete next.legendaryWonderTacticalEffects.trainingGrantsByCiv?.[civId];
-    delete next.legendaryWonderTacticalEffects.interceptionClaimTurnByCiv?.[civId];
+    // Runs on load too, where an older save may predate either map.
+    const saved: Partial<LegendaryWonderTacticalEffectState> = next.legendaryWonderTacticalEffects;
+    const { [civId]: _grant, ...trainingGrantsByCiv } = saved.trainingGrantsByCiv ?? {};
+    const { [civId]: _claim, ...interceptionClaimTurnByCiv } = saved.interceptionClaimTurnByCiv ?? {};
+    next.legendaryWonderTacticalEffects = {
+      ...next.legendaryWonderTacticalEffects,
+      ...(saved.trainingGrantsByCiv ? { trainingGrantsByCiv } : {}),
+      ...(saved.interceptionClaimTurnByCiv ? { interceptionClaimTurnByCiv } : {}),
+    };
   }
   for (const [projectId, project] of Object.entries(next.legendaryWonderProjects ?? {})) {
     if (project.ownerId === civId) delete next.legendaryWonderProjects![projectId];

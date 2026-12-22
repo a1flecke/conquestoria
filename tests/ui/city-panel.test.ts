@@ -20,6 +20,7 @@ import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';
 import { collectText, makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import type { City, HexCoord, ResourceType, Unit } from '@/core/types';
 import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned } from '../helpers/owned-state';
 
 function activeCityGrid(container: HTMLElement): HTMLElement {
   const panel = container.querySelector<HTMLElement>('[id="city-panel"]');
@@ -734,7 +735,7 @@ describe('city-panel legendary wonders', () => {
 
   it('shows compact legendary wonder cards in the normal Build list and opens the detail panel', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'ready_to_build';
     const onOpenWonderPanel = vi.fn();
 
     const panel = createCityPanel(container, city, state, {
@@ -823,7 +824,7 @@ describe('city-panel legendary wonders', () => {
 
   it('shows active legendary construction as a compact living production row', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
     city.productionQueue = ['legendary:oracle-of-delphi', 'library'];
     city.productionProgress = 72;
 
@@ -844,8 +845,8 @@ describe('city-panel legendary wonders', () => {
 
   it('shows recovered legendary effort and production resume copy in the city flow', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    fixtureValue(state.legendaryWonderProjects!['grand-canal']).phase = 'lost_race';
-    fixtureValue(state.legendaryWonderProjects!['grand-canal']).transferableProduction = 24;
+    owned(state.legendaryWonderProjects, 'grand-canal').phase = 'lost_race';
+    owned(state.legendaryWonderProjects, 'grand-canal').transferableProduction = 24;
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {},

@@ -6,6 +6,7 @@ import { initializeLegendaryWonderProjectsForCity } from '@/systems/legendary-wo
 import { foundCity } from '@/systems/city-system';
 import { createCouncilPanel } from '@/ui/council-panel';
 import { makeCouncilFixture } from './helpers/council-fixture';
+import { owned } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -91,10 +92,11 @@ describe('council-panel', () => {
       throw new Error('expected player city for wonder recommendation test');
     }
     const seededState = initializeLegendaryWonderProjectsForCity(state, 'player', playerCityId);
-    const readyProject = Object.values(seededState.legendaryWonderProjects ?? {}).find(project =>
+    const readyProjectId = Object.entries(seededState.legendaryWonderProjects ?? {}).find(([, project]) =>
       project.ownerId === 'player' && project.wonderId === 'oracle-of-delphi',
-    );
-    if (readyProject) {
+    )?.[0];
+    if (readyProjectId) {
+      const readyProject = owned(seededState.legendaryWonderProjects, readyProjectId);
       readyProject.phase = 'ready_to_build';
       readyProject.questSteps = readyProject.questSteps.map(step => ({ ...step, completed: true }));
     }

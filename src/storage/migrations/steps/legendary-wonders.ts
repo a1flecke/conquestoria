@@ -77,7 +77,7 @@ export function normalizeLegendaryWonderTacticalEffects(state: GameState): GameS
   const rawGrants = candidate.trainingGrantsByCiv && typeof candidate.trainingGrantsByCiv === 'object' && !Array.isArray(candidate.trainingGrantsByCiv)
     ? candidate.trainingGrantsByCiv as Record<string, unknown>
     : {};
-  const trainingGrantsByCiv: LegendaryWonderTacticalEffectState['trainingGrantsByCiv'] = {};
+  const trainingGrantsByCiv: Record<string, LegendaryWonderTacticalEffectState['trainingGrantsByCiv'][string]> = {};
   for (const [civId, value] of Object.entries(rawGrants)) {
     if (!validCivIds.has(civId) || !value || typeof value !== 'object' || Array.isArray(value)) continue;
     const record = value as Record<string, unknown>;

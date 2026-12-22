@@ -6,6 +6,7 @@ import { createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
 import { createBreakawayFromCity, getReabsorbQuote } from '@/systems/breakaway-system';
 import { foundCity } from '@/systems/city-system';
+import { owned } from '../helpers/owned-state';
 
 // No AI ever reabsorbed a breakaway: the action was unreachable and the AI never asked for it. An AI now buys back
 // a city that broke away from it once the city is ready to talk, through the same quote the player is shown.
@@ -21,7 +22,7 @@ function seceded(seed: string, reunification: number, gold: number): { state: Ga
   };
   state = createBreakawayFromCity(state, city.id, new EventBus());
   const breakawayId = `breakaway-${city.id}`;
-  fixtureValue(state.civilizations[breakawayId]).breakaway!.reunification = reunification;
+  owned(fixtureValue(state.civilizations[breakawayId]), 'breakaway').reunification = reunification;
   fixtureValue(state.civilizations['ai-1']).gold = gold;
   return { state, breakawayId, cityId: city.id };
 }

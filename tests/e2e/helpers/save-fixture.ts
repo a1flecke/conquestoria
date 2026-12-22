@@ -10,6 +10,7 @@ import {
   startLegendaryWonderBuild,
 } from '@/systems/legendary-wonder-system';
 import { normalizeLoadedState } from '@/storage/save-manager';
+import { owned } from '../../helpers/owned-state';
 
 const FIXTURE_PATH = join(__dirname, '..', '..', 'fixtures', 'issue-365-crowded-map-save.json');
 const BASE_FIXTURE = JSON.parse(readFileSync(FIXTURE_PATH, 'utf8')) as GameState;
@@ -58,7 +59,7 @@ function configureStandingStones(initial: GameState, cityId: string): GameState 
   const village = Object.values(state.tribalVillages ?? {})[0];
   if (!village) throw new Error('Standing Stones fixture requires an existing village.');
   state.legendaryWonderHistory ??= { destroyedStrongholds: [], discoveredSites: [] };
-  state.legendaryWonderHistory.discoveredSites.push({
+  owned(state, 'legendaryWonderHistory').discoveredSites.push({
     civId: state.currentPlayer,
     siteId: village.id,
     siteType: 'tribal-village',

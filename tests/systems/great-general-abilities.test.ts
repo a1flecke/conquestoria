@@ -959,7 +959,7 @@ function withHistory(state: ReturnType<typeof createNewGame>, generalId = 'gen_h
   ];
   return state;
 }
-function events(state: ReturnType<typeof createNewGame>): GeneralCareerEvent[] {
+function events(state: ReturnType<typeof createNewGame>): readonly GeneralCareerEvent[] {
   return fixtureValue(state.civilizations.player).generalHistory![0]!.careerEvents ?? [];
 }
 
