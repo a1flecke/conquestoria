@@ -1,6 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SaveFileAdapter } from '@/platform/save-file-adapter';
 import { createFakeIndexedDb, type FakeIdbHandle } from '../helpers/fake-indexeddb';
 import { simTimeout } from '../helpers/sim-timeout';
 
@@ -257,7 +256,7 @@ describe('#1988 real-IndexedDB counterparts for mocked save-manager behaviours',
   it('save-file-transfer: exports the real IndexedDB autosave and re-imports it cleanly', async () => {
     await sm.autoSave(makeState(12, 'pt-transfer', 'Transfer Empire'));
     let exportedText = '';
-    const adapter: SaveFileAdapter = {
+    const adapter: Parameters<typeof transfer.exportMostRecentAutoSave>[0] = {
       exportText: vi.fn(async (_filename: string, text: string) => {
         exportedText = text;
         return { status: 'success' as const };
