@@ -36,8 +36,18 @@ describe('registerConquestoriaServiceWorker', () => {
   });
 });
 
+/** What the worker asks the network for while it installs. */
+class InstallRequest {
+  readonly url: string;
+  readonly cache: string | undefined;
+  constructor(url: string, init: { cache?: string } = {}) {
+    this.url = url;
+    this.cache = init.cache;
+  }
+}
+
 interface MockCache {
-  addAll: (urls: string[]) => Promise<void>;
+  addAll: (requests: InstallRequest[]) => Promise<void>;
   put: (req: unknown, res: unknown) => Promise<void>;
   match: (req: unknown) => Promise<unknown>;
 }
@@ -100,6 +110,7 @@ function loadServiceWorkerListeners(
   const origin = options.origin ?? 'https://example.github.io';
   const sandbox: Record<string, unknown> = {
     URL,
+    Request: InstallRequest,
     location: { origin, href: `${origin}/conquestoria/sw.js` },
     caches: cachesApi,
     addEventListener: (type: string, handler: (...args: never[]) => void) => {
@@ -116,6 +127,24 @@ function loadServiceWorkerListeners(
   vm.runInContext(precacheBuildAssets(source, options.buildAssets ?? []), sandbox);
   return listeners as SwListeners;
 }
+
+describe('public/sw.js — install', () => {
+  it('checks every precached file with the server, so a page the browser still holds is not stored as the new version', async () => {
+    const { cachesApi } = makeMockCachesApi([]);
+    const requested: InstallRequest[] = [];
+    const open = cachesApi.open;
+    cachesApi.open = async name => ({ ...await open(name), addAll: async requests => { requested.push(...requests); } });
+    const bundle = '/conquestoria/assets/index-AbC123.js';
+    const listeners = loadServiceWorkerListeners(cachesApi, { buildAssets: [bundle] });
+    let waited: Promise<unknown> = Promise.resolve();
+
+    fixtureValue(listeners.install![0])({ waitUntil: (p) => { waited = p; } });
+    await waited;
+
+    expect(requested.map(request => request.url)).toEqual(expect.arrayContaining(['/conquestoria/', '/conquestoria/index.html', bundle]));
+    expect(requested.filter(request => request.cache !== 'no-cache')).toEqual([]);
+  });
+});
 
 describe('public/sw.js — activate handler cache versioning', () => {
   it('deletes every cache whose name differs from the current CACHE_NAME', async () => {
