@@ -58,8 +58,8 @@ export const inventory = {
   'Governor assignment': ['governor', 'relocate'],
   'Espionage missions': ['mission'],
   'Go public about a traced incident': ['publish'],
-  'Trade route assignment': ['route'],
-  'Instant resource purchase': ['procurement'], // #1509 replaced instant buying with route terms
+  // basic-ai sets procurement terms on a successful assignment (#1509).
+  'Trade route assignment': ['route', 'procurement'],
 } as const;
 
 export type Family = (typeof inventory)[keyof typeof inventory][number] | 'found' | 'worker';
