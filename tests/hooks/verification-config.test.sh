@@ -155,7 +155,7 @@ printf '%s' "$test_suite_shard_c_job" | grep -Fq "github.event_name == 'workflow
 }
 
 test_suite_shard_d_job="$(
-  sed -n '/^  test-suite-shard-d:/,/^  hooks:/p' "$ROOT/.github/workflows/deploy.yml"
+  sed -n '/^  test-suite-shard-d:/,/^  test-suite-shard-corpus:/p' "$ROOT/.github/workflows/deploy.yml"
 )"
 printf '%s' "$test_suite_shard_d_job" | grep -Fq 'timeout-minutes: 15' || {
   echo "GitHub test suite shard D has no 15-minute timeout"
@@ -278,6 +278,18 @@ printf '%s' "$merge_gate_job" | grep -Fq -- '- tauri-macos-build' || {
   echo "GitHub merge gate does not require the conditional macOS build"
   exit 1
 }
+corpus_job="$(sed -n '/^  test-suite-shard-corpus:/,/^  hooks:/p' "$ROOT/.github/workflows/deploy.yml")"
+for contract in 'yarn test:manifest:ci:shard-corpus' 'yarn test:ci:shard-corpus --report-json artifacts/vitest-results/test-suite-shard-corpus.json' 'name: test-suite-shard-corpus-evidence'; do
+  printf '%s' "$corpus_job" | grep -Fq -- "$contract" || {
+    echo "Missing campaign shard contract $contract"
+    exit 1
+  }
+done
+printf '%s' "$merge_gate_job" | grep -Fq -- '- test-suite-shard-corpus' || {
+  echo "GitHub merge gate does not require the campaign shard"
+  exit 1
+}
+
 printf '%s' "$merge_gate_job" | grep -Fq -- '- test-suite-shard-d' || {
   echo "GitHub merge gate does not require test suite shard D"
   exit 1

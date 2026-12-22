@@ -34,7 +34,7 @@ changed, it narrows to `tests/smoke.test.ts`). Changed tests and mirrors stay se
 `scripts/verification-shards.mjs` checks that timings and required shard assignments agree. Every candidate, including
 deferred importers and slow tests, needs exactly one assignment. Uncertain coverage falls back to regular. CI also
 checks live discovery.
-The protected merge gate runs all four default shards and both hook shards. Use `yarn verify:impact` for local
+The protected merge gate runs four balanced shards, the dedicated campaign shard and both hook shards. Use `yarn verify:impact` for local
 obligations. Manual verification diagnostics in GitHub Actions run campaign and performance suites on demand.
 Hosted performance measurements are diagnostic and do not replace calibrated local evidence.
 
@@ -49,12 +49,12 @@ Local selection keeps push feedback practical; CI sharding keeps complete merge 
 | Shell hook or workflow contract | `tests/hooks/` | `yarn test:hooks` plus a targeted check | Hooks job; a Vitest contract test also belongs in one shard |
 
 - `yarn test:regular` excludes `SLOW_TEST_FILES`; `yarn test:intensive-simulations` runs only that list (or one
-  root-relative focused file). `yarn test` stays complete. CI uses the `test:ci:shard-a`..`d` package scripts, never
+  root-relative focused file). `yarn test` stays complete. CI uses the `test:ci:shard-a`..`d` and `test:ci:shard-corpus` package scripts, never
   paths duplicated in workflow YAML; `test:manifest:*` scripts print the exact lists.
 - **The regular selection has a cost ceiling (#2110):** no regular file over 30 s and at most 1,100 s in all, read from
   the CI profile by `local-test-tier-selection.test.ts`. A file over it goes to `SLOW_TEST_FILES` or gets cheaper.
 - **Adding, removing or renaming a default-discovered Vitest test:** place it by the table (with a headroom-sized
-  timeout if expensive), then run `yarn test:profile:default`, `yarn test:ci-shards:allocate` (all four shard names) and
+  timeout if expensive), then run `yarn test:profile:default`, `yarn test:ci-shards:allocate` (four balanced shards plus the dedicated corpus shard) and
   `yarn vitest run tests/scripts/ci-test-shard-selection.test.ts`, and commit the regenerated `scripts/ci-test-shards.json`
   **and** `scripts/data/test-budget-ledger.json` (one command writes both, stamped with one commit). **Never edit
   either by hand**, not even to add one file: the ledger records a digest of the allocation's timings and
