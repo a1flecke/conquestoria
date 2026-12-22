@@ -8,7 +8,7 @@
     "identity": "the same small sleek charcoal speedboat hull with sharp bow, armoured wheelhouse, bow machine gun, short thick mast and a crimson hull band",
     "damage_gear": "dents, scorch marks and bullet holes. Draw NO thin lines",
     "damage_gear_critical": "a hole in the hull, a battered wheelhouse and a little grey smoke. The boat stays level with its mast standing: NO floating or separate pieces",
-    "theme": "modern pirate fast attack craft: clean hand-painted 2D strategy art matching the existing strip units. IMPORTANT for every damaged or sinking drawing: the whole boat is ONE connected shape; fire and smoke are each ONE solid opaque mass touching the boat, no separate floating puffs, sparks or pieces; no thin poles.",
+    "theme": "modern pirate fast attack craft: clean hand-painted 2D strategy art matching the existing strip units. IMPORTANT for every damaged or sinking drawing: the whole boat is ONE connected shape; fire and smoke are each ONE solid opaque mass touching the boat, no separate floating puffs, sparks or pieces; no thin poles. In the third (last) sinking drawing the boat is still clearly recognisable: the whole deck, wheelhouse, gun and mast are above the waterline, listing, with the hull half under; the smoke is small and never hides the boat.",
     "running_gear": "The hull sits above one perfectly straight horizontal waterline that is the bottom edge of the drawing, with bow pointing right.",
     "running_gear_check": "masts/superstructure upright above a straight waterline"
   },
