@@ -642,6 +642,9 @@ jobs:
   merge-gate:
     if: ${{ always() }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     needs:
       - web-build
       - test-suite-shard-a
@@ -665,7 +668,22 @@ jobs:
         with:
           persist-credentials: false
 
+      # GitHub cancels a job it finds no machine for after 15 minutes. `needs` reports that as plain `cancelled`; only
+      # the job's own record says that no machine ever ran it. If this read fails, the gate fails.
+      - name: Read why the macOS build was cancelled
+        id: macos-job
+        if: needs.tauri-macos-build.result == 'cancelled'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS_PATH: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100
+        run: |
+          record="$(gh api "$JOBS_PATH" --jq '.jobs[] | select(.name == "tauri-macos-build") | {conclusion, runner_id, steps: (.steps | length)}')"
+          echo "$record"
+          echo "record=$record" >> "$GITHUB_OUTPUT"
+
       - name: Verify required child results
+        env:
+          GATE_MACOS_JOB_JSON: ${{ steps.macos-job.outputs.record }}
         run: node scripts/verify-merge-gate.mjs
 
   deploy:

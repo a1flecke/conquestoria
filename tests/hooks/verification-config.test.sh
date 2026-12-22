@@ -278,6 +278,12 @@ printf '%s' "$merge_gate_job" | grep -Fq -- '- tauri-macos-build' || {
   echo "GitHub merge gate does not require the conditional macOS build"
   exit 1
 }
+for contract in "if: needs.tauri-macos-build.result == 'cancelled'" 'actions: read' 'GATE_MACOS_JOB_JSON: ${{ steps.macos-job.outputs.record }}'; do
+  printf '%s' "$merge_gate_job" | grep -Fq -- "$contract" || {
+    echo "GitHub merge gate cannot tell a missing macOS machine from a cancelled build: $contract"
+    exit 1
+  }
+done
 corpus_job="$(sed -n '/^  test-suite-shard-corpus:/,/^  hooks:/p' "$ROOT/.github/workflows/deploy.yml")"
 for contract in 'yarn test:manifest:ci:shard-corpus' 'yarn test:ci:shard-corpus --report-json artifacts/vitest-results/test-suite-shard-corpus.json' 'name: test-suite-shard-corpus-evidence'; do
   printf '%s' "$corpus_job" | grep -Fq -- "$contract" || {
