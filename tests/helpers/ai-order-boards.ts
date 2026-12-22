@@ -431,7 +431,7 @@ export const ORDER_BOARDS: readonly OrderBoard[] = [
 ];
 
 /** Sources with no board yet, each with the issue that will bring one. */
-export const DEFERRED_ORDER_SOURCES: Readonly<Record<string, `#${number}`>> = {};
+const DEFERRED_ORDER_SOURCES: Readonly<Record<string, `#${number}`>> = {};
 
 export function missingOrderBoards(
   sources: Iterable<string>, boards: readonly OrderBoard[] = ORDER_BOARDS,

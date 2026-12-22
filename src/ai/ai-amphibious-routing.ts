@@ -280,6 +280,7 @@ export function findNearestDockingShore(
   const seen = new Set([hexKey(unit.position)]);
   let layer: HexCoord[] = map.tiles[hexKey(unit.position)] ? [unit.position] : [];
   for (let steps = 0; layer.length > 0 && steps <= options.maxSteps; steps++) {
+    // straight-line: every tile of the layer was walked to; distance only breaks the tie
     const shore = layer.filter(coord => docksBeside(coord) && options.canWaitOn(coord))
       .sort((a, b) => targetDistance(a) - targetDistance(b) || hexKey(a).localeCompare(hexKey(b)))[0];
     if (shore) return { ...shore };

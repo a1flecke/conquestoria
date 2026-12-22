@@ -33,6 +33,7 @@ import {
   MIN_CITY_CENTER_DISTANCE,
 } from '@/systems/city-territory-system';
 import { hexKey } from '@/systems/hex-utils';
+import { getMajorCivBlockadeCityIds } from '@/systems/blockade-system';
 import { canUnloadUnitFromTransport } from '@/systems/transport-system';
 import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -269,6 +270,26 @@ describe('naval blockade tactical hooks (#1333)', () => {
       .filter(candidate => candidate.action.kind === 'move');
     expect(moves.some(candidate => candidate.action.kind === 'move'
       && hexDistance(candidate.action.destination, ownCity.position) <= 2)).toBe(true);
+  });
+
+  it('a warship relieves the blockaded city it can sail to when a nearer one is on another sea (#1934)', () => {
+    const state = makeState();
+    // Land everywhere except two seas: the ship's along r === 0, and another along r === 5.
+    for (let q = 0; q <= 14; q += 1) setOcean(state, { q, r: 0 }, { q, r: 5 });
+    addCity(state, 'other-sea-port', AI, { q: 4, r: 4 });
+    const reachable = addCity(state, 'same-sea-port', AI, { q: 13, r: 1 });
+    for (const [id, position] of Object.entries({
+      'enemy-1': { q: 3, r: 5 }, 'enemy-2': { q: 4, r: 5 }, 'enemy-3': { q: 13, r: 0 }, 'enemy-4': { q: 14, r: 0 },
+    })) addUnit(state, id, 'frigate', HUMAN, position, { movementPointsLeft: 0 });
+    const relief = addUnit(state, 'relief', 'frigate', AI, { q: 6, r: 0 }, { movementPointsLeft: 4 });
+    const plan = makePlan({ kind: 'unit', id: 'enemy-1', lastKnownPosition: { q: 0, r: 0 } }, [relief.id]);
+    expect([...getMajorCivBlockadeCityIds(state)].sort()).toEqual(['other-sea-port', 'same-sea-port']);
+
+    // The plan pulls the other way (q === 0), so a move that scores this high toward the far port is relief.
+    const best = rankUnitTacticalActions({ state, actorId: AI, plan, assignedUnitIds: [relief.id] }, relief.id)
+      .find(candidate => candidate.action.kind === 'move');
+    expect(best?.action.kind === 'move'
+      && hexDistance(best.action.destination, reachable.position) < hexDistance(relief.position, reachable.position)).toBe(true);
   });
 });
 
@@ -2553,6 +2574,32 @@ describe('tactical move rankers preserve distance priority over alphabetical tie
       // Frigate has 4+ MP and should close multiple hexes toward (0,0), not just step 1 hex to (5,0).
       expect(best.destination.q).toBeLessThan(5);
     }
+  });
+
+  it('a destroyer screens the ship on its own sea, not a nearer one across land (#1934)', () => {
+    let state = makeState('veteran');
+    for (const tile of Object.values(state.map.tiles)) if ([0, 5].includes(tile.coord.r)) tile.terrain = 'coast';
+    const destroyer = addUnit(state, 'ai-destroyer', 'destroyer', AI, { q: 7, r: 0 });
+    addUnit(state, 'other-sea-transport', 'transport', AI, { q: 3, r: 5 });
+    const sameSea = addUnit(state, 'same-sea-transport', 'transport', AI, { q: 17, r: 0 });
+    for (const [id, position] of Object.entries({ 'sub-1': { q: 5, r: 5 }, 'sub-2': { q: 19, r: 0 } })) {
+      const sub = addUnit(state, id, 'submarine', HUMAN, position);
+      state = refreshLastSeenPresentationsForCiv(state, AI);
+      const key = hexKey(sub.position);
+      const seen = fixtureValue(state.civilizations[AI]!.visibility.lastSeen)[key]!;
+      state.civilizations[AI]!.visibility.tiles[key] = 'fog';
+      state.civilizations[AI]!.visibility.lastSeen![key] = {
+        ...seen, observedTurn: state.turn, source: 'observed',
+        units: [{ id, type: 'submarine', owner: HUMAN, healthBand: 'healthy' }],
+      };
+    }
+    // The plan pulls the other way, so only the escort duty points east.
+    const plan = makePlan({ kind: 'region', id: 'escort', anchor: { q: 0, r: 0 } }, [destroyer.id]);
+
+    const best = rankUnitTacticalActions(context(state, plan), destroyer.id)[0]!.action;
+
+    expect(best.kind).toBe('move');
+    expect(best.kind === 'move' && hexDistance(best.destination, sameSea.position)).toBeLessThan(10);
   });
 
   it('rankDestroyerEscortMoves prefers closing onto a submarine-threatened civilian ship over a 1-step move', () => {

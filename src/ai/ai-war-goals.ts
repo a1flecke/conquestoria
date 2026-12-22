@@ -68,6 +68,7 @@ export function chooseWarGoal(input: WarGoalCandidateInput): WarGoalChoice | nul
   const capitalDistance = (to: HexCoord): number =>
     mapDistance(input.map, input.ownCapitalPosition!, to);
 
+  // straight-line: the goal only names a city; the plan that marches on one checks the way
   const nearest = requireIndex([...known].sort((a, b) => {
     const distanceDelta = capitalDistance(a.position) - capitalDistance(b.position);
     return distanceDelta !== 0 ? distanceDelta : a.id.localeCompare(b.id);

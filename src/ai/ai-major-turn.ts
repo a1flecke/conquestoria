@@ -1,4 +1,5 @@
-import { requireIndex } from '@/systems/record-entry';
+import { landmassOf, nearestOnLandmass } from './ai-nearest-on-landmass';
+import { entryOf, requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import {
@@ -850,20 +851,23 @@ function executionPlan(
     };
   }
   if (plan.phase === 'withdrawing') {
-    const nearestCity = Object.values(state.cities)
-      .filter(city => city.owner === plan.actorId)
-      .sort((left, right) =>
-        mapDistance(state.map, left.position, targetPosition(plan))
-        - mapDistance(state.map, right.position, targetPosition(plan))
-        || left.id.localeCompare(right.id))[0];
-    if (nearestCity) {
+    // #1934: a city on the land the force stands on; one nearer the target across water is no way out.
+    const onLand = unitIds.map(unitId => entryOf(state.units, unitId))
+      .find(unit => unit && !unit.transportId && (UNIT_DEFINITIONS[unit.type].domain ?? 'land') === 'land');
+    const refuge = nearestOnLandmass(
+      state.map,
+      Object.values(state.cities).filter(city => city.owner === plan.actorId).map(city => city.position),
+      targetPosition(plan),
+      onLand && landmassOf(state.map, onLand.position),
+    );
+    if (refuge) {
       return {
         ...plan,
         objective: 'recover',
         target: {
           kind: 'region',
           id: `withdraw:${plan.id}`,
-          anchor: { ...nearestCity.position },
+          anchor: { ...refuge },
         },
       };
     }

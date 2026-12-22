@@ -30,6 +30,9 @@ reachable targets behind eight nearer ones across water in the objective shortli
   (`src/ai/ai-feasible-shortlist.ts`) returns the first `want` feasible items in rank order.
 - **Pick-the-best-then-check is the same bug with n = 1.** When the best item can fail its test, try the next
   (`chooseWarScoutTarget` tries each known city of the rival, nearest first).
+- **Nearest means nearest it can get to (#1934).** For ships use `nearestSeaTarget` (`src/ai/ai-known-sea.ts`), for the
+  start or end of a march `nearestOnLandmass` (`src/ai/ai-nearest-on-landmass.ts`), otherwise `takeFeasible` over routes.
+  Straight line alone froze spies, relief fleets, escorts, retreats and whole war plans beside a strait.
 
 ## Enforcement
 
@@ -40,3 +43,6 @@ first two, a per-turn trial budget over candidates already ranked feasible first
 `// shortlist-cut: <reason>` within three lines above it and is counted in `EXPECTED_SHORTLIST_CUT_MARKERS`, so a
 new one is a deliberate, reviewed edit. A cut in one function filtered in another is out of the guard's reach: rank
 by feasibility inside the function that cuts.
+
+The same test file fails on a list sorted by straight-line distance in `src/ai` whose first item is taken. Where straight
+line is the right measure, mark it `// straight-line: <reason>` and count it in `EXPECTED_STRAIGHT_LINE_MARKERS`.

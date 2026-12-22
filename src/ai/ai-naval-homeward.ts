@@ -1,8 +1,8 @@
 import type { HexCoord } from '@/core/types/hex';
-import { hexKey, mapDistance, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/systems/hex-utils';
 import { takeFeasible } from './ai-feasible-shortlist';
 import { getKnownPathMap, getOperationalRoute, type AIOperationalRouting } from './ai-operational-routing';
-import { entryOf, requireIndex } from '@/systems/record-entry';
+import { isOnSea, knownSeaKeys } from './ai-known-sea';
 
 type GameState = Parameters<typeof getOperationalRoute>[0];
 type Unit = Parameters<typeof getOperationalRoute>[1];
@@ -11,8 +11,6 @@ type Unit = Parameters<typeof getOperationalRoute>[1];
 export const NAVAL_WITHDRAWAL_PORT_ROUTES = 3;
 /** Route searches one ship may spend finding them, so blocked routes cannot run up the cost without bound. */
 export const NAVAL_WITHDRAWAL_PORT_CHECKS = 2 * NAVAL_WITHDRAWAL_PORT_ROUTES;
-
-const isSea = (terrain: string | undefined) => terrain === 'ocean' || terrain === 'coast';
 
 /**
  * #1866: a ship goes home along the water. #1922: only a port on the water the ship can sail to, as far as its owner
@@ -28,16 +26,7 @@ export function chooseNavalHomeRoute(
   routing: AIOperationalRouting,
 ): HexCoord[] | null {
   const map = getKnownPathMap(state, unit.owner, routing);
-  const sea = new Set([hexKey(unit.position)]);
-  const queue = [unit.position];
-  for (let index = 0; index < queue.length; index += 1) {
-    for (const neighbor of mapNeighbors(map, requireIndex(queue, index))) {
-      const key = hexKey(neighbor);
-      if (sea.has(key) || !isSea(entryOf(map.tiles, key)?.terrain)) continue;
-      sea.add(key);
-      queue.push(neighbor);
-    }
-  }
+  const sea = knownSeaKeys(map, unit.position);
   const routes = new Map<string, HexCoord[] | null>();
   const routeTo = (port: HexCoord): HexCoord[] | null => {
     const key = hexKey(port);
@@ -48,7 +37,7 @@ export function chooseNavalHomeRoute(
     return routes.get(key)!;
   };
   const onTheShipsSea = ports
-    .filter(port => mapNeighbors(map, port).some(neighbor => sea.has(hexKey(neighbor))))
+    .filter(port => isOnSea(map, sea, port))
     .sort((left, right) => mapDistance(state.map, unit.position, left) - mapDistance(state.map, unit.position, right)
       || hexKey(left).localeCompare(hexKey(right)));
   return takeFeasible(onTheShipsSea, {

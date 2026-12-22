@@ -22,6 +22,7 @@ export function captureStagingPoint(state: GameState, plan: AIStrategicPlan): He
   if (!landmass) return undefined;
   const staging = Object.values(state.cities)
     .filter(city => city.owner === plan.actorId && entryOf(state.map.tiles, hexKey(city.position))?.regionKey === landmass)
+    // straight-line: only cities on the target's own landmass are left
     .map(city => ({ city, distance: mapDistance(state.map, city.position, target) }))
     .sort((left, right) => left.distance - right.distance || left.city.id.localeCompare(right.city.id))
     .at(0);

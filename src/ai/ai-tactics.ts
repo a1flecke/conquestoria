@@ -51,6 +51,7 @@ import {
   getKnownPerceivedUnits, getOperationalRoute, getPickupShore, knownBlockedHexKeys, knownStructureBlockedHexKeys,
   liveBlockingEntityHexKeys, planTransportShips, withKnownMapSession, type AIOperationalRouting,
 } from './ai-operational-routing';
+import { nearestSeaTarget } from './ai-known-sea';
 import { buildKnownPathMap } from './ai-path-knowledge';
 import { chooseNavalHomeRoute } from './ai-naval-homeward';
 import { getEncirclingRoute } from './ai-encirclement';
@@ -990,6 +991,7 @@ export function getRendezvousGoal(context: AITacticalContext, unit: Unit): HexCo
       && unitNeedsShipping(context.state, context.actorId, context.plan, passenger, context.shippingKnownMap))
     .map(passenger => getPickupShore(context.state, passenger, target, routing, ships))
     .filter((shore): shore is HexCoord => shore !== null)
+    // straight-line: every shore here is on water one of the plan's ships can sail to
     .map(shore => ({ shore, distance: mapDistance(context.state.map, unit.position, shore), key: hexKey(shore) }))
     .sort((a, b) => a.distance - b.distance || a.key.localeCompare(b.key));
   return pickups[0]?.shore ?? null;
@@ -1303,11 +1305,12 @@ function rankBlockadeReliefMoves(context: AITacticalContext, unit: Unit): Ranked
   const state = context.state;
   const blockaded = new Set(getMajorCivBlockadeCityIds(state));
   if (blockaded.size === 0) return [];
-  const city = Object.values(state.cities)
+  const ports = Object.values(state.cities)
     .filter(candidate => candidate.owner === context.actorId && blockaded.has(candidate.id))
-    .sort((a, b) =>
-      mapDistance(state.map, unit.position, a.position) - mapDistance(state.map, unit.position, b.position)
-      || a.id.localeCompare(b.id))[0];
+    .sort((a, b) => a.id.localeCompare(b.id));
+  if (ports.length === 0) return [];
+  const knownMap = getKnownPathMap(state, context.actorId, context.routing ?? createOperationalRouting());
+  const city = nearestSeaTarget(knownMap, unit.position, [ports]);
   if (!city) return [];
   return routedTacticalDestinations(context, unit, city.position)
     .map(({ destination, progress }) => ranked(
@@ -1436,6 +1439,7 @@ function rankReactivePursuitMoves(
       && (!hasExploredVisibility(context.state, context.actorId)
         || getVisibility(visibility, candidate.position) === 'visible')
       && !isUnitConcealedFrom(context.state, candidate, context.actorId))
+    // straight-line: in sight and in striking range; the answer is one step, not a march
     .sort((left, right) =>
       mapDistance(context.state.map, unit.position, left.position) - mapDistance(context.state.map, unit.position, right.position)
       || left.id.localeCompare(right.id))[0];
@@ -1513,10 +1517,11 @@ function rankDestroyerEscortMoves(
     && UNIT_DEFINITIONS[candidate.type].strength === 0
     && remembered.some(sighting => mapDistance(context.state.map, sighting.position!, candidate.position) <= 4));
   if (vulnerableCivilians.length === 0) return [];
-  const nearestTarget = requireIndex([...vulnerableCivilians]
-    .sort((left, right) =>
-      mapDistance(context.state.map, unit.position, left.position) - mapDistance(context.state.map, unit.position, right.position)
-      || left.id.localeCompare(right.id)), 0);
+  const knownMap = getKnownPathMap(context.state, context.actorId, context.routing ?? createOperationalRouting());
+  const nearestTarget = nearestSeaTarget(
+    knownMap, unit.position, [vulnerableCivilians.sort((left, right) => left.id.localeCompare(right.id))],
+  );
+  if (!nearestTarget) return [];
   const progressByKey = new Map(
     routedTacticalDestinations(context, unit, nearestTarget.position)
       .map(entry => [hexKey(entry.destination), entry.progress]),

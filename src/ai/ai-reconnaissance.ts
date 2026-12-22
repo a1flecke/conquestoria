@@ -95,6 +95,7 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
     if (!here || here.owner === civId) return null;
     const homes = perception.ownCities
       .filter(city => entryOf(knownMap.tiles, hexKey(city.position))?.regionKey === here.regionKey)
+      // straight-line: only cities on the scout's own landmass are left
       .sort((left, right) => mapDistance(state.map, position, left.position)
         - mapDistance(state.map, position, right.position) || left.id.localeCompare(right.id));
     return homes[0] && hexKey(homes[0].position) !== hexKey(position) ? { ...homes[0].position } : null;
