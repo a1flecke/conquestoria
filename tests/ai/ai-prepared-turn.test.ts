@@ -1847,7 +1847,7 @@ describe('prepared major-civilization planning', () => {
       target: { kind: 'city', id: targetCity.id },
       requiredRoles: { capture: 1 },
     });
-    // #1934: the frontline count is priced against the seen garrison (`captureForceRoles`), never below two.
+    // #1934: the frontline count is priced against the seen garrison (`captureForce`), never below two.
     expect(prepared.portfolio.primaryPlan!.requiredRoles.frontline).toBeGreaterThanOrEqual(2);
     const capturePlanId = prepared.portfolio.primaryPlan!.id;
     const frontlineDemand = prepared.forceDemands.find(demand => demand.role === 'frontline');
@@ -1876,14 +1876,15 @@ describe('prepared major-civilization planning', () => {
     expect(asked[2]).toEqual(asked[0]);
   });
 
-  it('requests optional ranged support only when a hardened capture target is visibly observed and legal to train', () => {
+  it('requests optional ranged support only when a defended capture target is visibly observed and it is legal to train', () => {
     const { state, civ } = setupVisibleDefendedCapture('prepared-defended-capture-support', {
       archery: true,
     });
 
     const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
 
-    expect(prepared.portfolio.primaryPlan?.supportRoles).toEqual({ ranged: 1 });
+    // #2210: two, because this civ's warriors alone would never wear the garrison down (`captureForce`).
+    expect(prepared.portfolio.primaryPlan?.supportRoles).toEqual({ ranged: 2 });
     const rangedDemand = prepared.forceDemands.find(demand => demand.role === 'ranged');
     expect(rangedDemand).toBeDefined();
     expect(rangedDemand!.desired).toBeGreaterThanOrEqual(1);
