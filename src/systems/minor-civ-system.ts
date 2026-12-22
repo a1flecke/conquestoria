@@ -272,15 +272,16 @@ export function processMinorCivTurn(
     nextState = processMinorCivRegionalGrievanceTurn(nextState, mcId);
   }
   nextState = processMinorCivLeagueTurn(nextState);
-  if (!nextState.opponentAI) {
-    nextState.opponentAI = createEmptyOpponentAIState();
-  }
-  nextState.opponentAI!.minorCivs = Object.fromEntries(
-    Object.entries(nextState.opponentAI!.minorCivs).filter(([minorCivId]) => {
-      const minor = nextState.minorCivs[minorCivId];
-      return Boolean(minor && !minor.isDestroyed && nextState.cities[minor.cityId]);
-    }),
-  );
+  const opponentAI = nextState.opponentAI ?? createEmptyOpponentAIState();
+  nextState.opponentAI = {
+    ...opponentAI,
+    minorCivs: Object.fromEntries(
+      Object.entries(opponentAI.minorCivs).filter(([minorCivId]) => {
+        const minor = nextState.minorCivs[minorCivId];
+        return Boolean(minor && !minor.isDestroyed && nextState.cities[minor.cityId]);
+      }),
+    ),
+  };
   for (const mcId of Object.keys(nextState.minorCivs).sort()) {
     let mc = requireIndex(nextState.minorCivs, mcId);
     if (mc.isDestroyed) continue;
@@ -296,11 +297,12 @@ export function processMinorCivTurn(
     nextState = economyResult.state;
     mc = requireIndex(nextState.minorCivs, mcId);
     const planned = planPurposefulMinorCivTurn(nextState, mcId);
-    if (planned.plan) {
-      nextState.opponentAI!.minorCivs[mcId] = planned.plan;
-    } else {
-      delete nextState.opponentAI!.minorCivs[mcId];
-    }
+    const planning = nextState.opponentAI ?? createEmptyOpponentAIState();
+    const { [mcId]: _previousPlan, ...otherPlans } = planning.minorCivs;
+    nextState.opponentAI = {
+      ...planning,
+      minorCivs: planned.plan ? { ...planning.minorCivs, [mcId]: planned.plan } : otherPlans,
+    };
     nextState = executePurposefulMinorCivOrders(nextState, planned, bus);
     nextState = processQuests(nextState, mcId, def, bus);
     mc = requireIndex(nextState.minorCivs, mcId);

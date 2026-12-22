@@ -4,6 +4,7 @@ import type { GameState, HexCoord, NationalIntent, TreatyType, VisibilityState }
 import { recordCivilizationContact } from '@/systems/discovery-system';
 import { hexKey } from '@/systems/hex-utils';
 import { shouldListMajorCivForViewer } from '@/systems/viewer-intel';
+import { ownedOpponentAI } from './owned-state';
 
 /**
  * #1002 — composable fixtures with sharp knowledge boundaries.
@@ -60,7 +61,7 @@ export function setTileVisibility(state: GameState, viewerId: string, coord: Hex
 
 export function setNationalIntent(state: GameState, civId: string, current: NationalIntent): void {
   state.opponentAI ??= createEmptyOpponentAIState();
-  state.opponentAI.nationalIntentByCiv[civId] = {
+  ownedOpponentAI(state).nationalIntentByCiv[civId] = {
     current,
     previous: 'expand',
     selectedTurn: state.turn,

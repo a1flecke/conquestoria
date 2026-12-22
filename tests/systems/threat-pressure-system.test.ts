@@ -23,6 +23,7 @@ import { EventBus } from '@/core/event-bus';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getChallengeProfileForCiv } from '@/core/opponent-challenge';
+import { ownedOpponentAI } from '../helpers/owned-state';
 
 function makeTestState(overrides: Partial<GameState> = {}): GameState {
   const tiles: Record<string, HexTile> = {};
@@ -387,7 +388,7 @@ describe('independent threat pressure governor', () => {
     ['veteran', 3],
   ] as const)('%s caps new independent threats at %i per human', (challenge, cap) => {
     const state = makePressureState(challenge);
-    state.opponentAI!.pressureByCiv['player-1'] = {
+    ownedOpponentAI(state).pressureByCiv['player-1'] = {
       activeIndependentThreatIds: Array.from({ length: cap }, (_, index) => `barbarian:camp-${index}`),
       recoveryUntilTurn: 0,
       lastResolvedThreatTurn: null,
@@ -558,7 +559,7 @@ describe('independent threat pressure governor', () => {
       const prey = createUnit('worker', 'player-3', { q: 8, r: 1 }, state.idCounters);
       state.units[prey.id] = prey;
       fixtureValue(state.civilizations['player-3']).units.push(prey.id);
-      state.opponentAI!.barbarianCamps[camp.id] = {
+      ownedOpponentAI(state).barbarianCamps[camp.id] = {
         id: `plan-${camp.id}`, actorId: 'barbarian', objective: 'raid',
         target: { kind: 'unit', id: prey.id, lastKnownPosition: { ...prey.position } },
         theaterId: camp.id, phase: 'advancing', reasonCodes: ['opportunistic-raid'], commitment: 0.6,
@@ -574,7 +575,7 @@ describe('independent threat pressure governor', () => {
       const { camp, garrison } = campBeside(state);
       const caravan = createUnit('worker', 'player-3', { q: 5, r: 0 }, state.idCounters);
       state.units[caravan.id] = caravan;
-      state.opponentAI!.barbarianCamps[camp.id] = {
+      ownedOpponentAI(state).barbarianCamps[camp.id] = {
         id: `plan-${camp.id}`, actorId: 'barbarian', objective: 'raid',
         target: { kind: 'unit', id: caravan.id, lastKnownPosition: { ...caravan.position } },
         theaterId: camp.id, phase: 'advancing', reasonCodes: ['opportunistic-raid'], commitment: 0.6,
@@ -621,7 +622,7 @@ describe('independent threat pressure governor', () => {
 
     const blocked = makeEligible();
     addPirateThreat(blocked, 'pirate-1', 'player-2');
-    blocked.opponentAI!.pressureByCiv['player-2'] = {
+    ownedOpponentAI(blocked).pressureByCiv['player-2'] = {
       activeIndependentThreatIds: ['pirate:pirate-1'],
       recoveryUntilTurn: 0,
       lastResolvedThreatTurn: null,
@@ -644,8 +645,8 @@ describe('independent threat pressure governor', () => {
     const state = makePressureState('explorer');
     addPirateThreat(state, 'pirate-1', 'player-1');
     addPirateThreat(state, 'pirate-2', 'player-1');
-    state.opponentAI!.migrationGraceRoundsRemaining = 1;
-    state.opponentAI!.pressureByCiv['player-1'] = {
+    ownedOpponentAI(state).migrationGraceRoundsRemaining = 1;
+    ownedOpponentAI(state).pressureByCiv['player-1'] = {
       activeIndependentThreatIds: ['pirate:pirate-1', 'pirate:pirate-2'],
       recoveryUntilTurn: state.turn + 3,
       lastResolvedThreatTurn: state.turn - 1,
@@ -658,7 +659,7 @@ describe('independent threat pressure governor', () => {
     expect(canStartIndependentThreat(state, 'player-1', 'barbarian:new'))
       .toMatchObject({ allowed: false, reason: 'migration-grace' });
 
-    state.opponentAI!.migrationGraceRoundsRemaining = 0;
+    ownedOpponentAI(state).migrationGraceRoundsRemaining = 0;
     expect(canStartIndependentThreat(state, 'player-1', 'barbarian:new'))
       .toMatchObject({ allowed: false, reason: 'recovery' });
 
@@ -675,7 +676,7 @@ describe('independent threat pressure governor', () => {
   ] as const)('%s begins %i rounds of recovery only after explicit destruction', (challenge, rounds) => {
     const state = makePressureState(challenge);
     addPirateThreat(state, 'pirate-1', 'player-1');
-    state.opponentAI!.pressureByCiv['player-1'] = {
+    ownedOpponentAI(state).pressureByCiv['player-1'] = {
       activeIndependentThreatIds: ['pirate:pirate-1'],
       recoveryUntilTurn: 0,
       lastResolvedThreatTurn: null,
@@ -727,7 +728,7 @@ describe('independent threat pressure governor', () => {
       },
       sightingsByCiv: {},
     };
-    state.opponentAI!.pressureByCiv['player-1'] = {
+    ownedOpponentAI(state).pressureByCiv['player-1'] = {
       activeIndependentThreatIds: ['barbarian:camp-1', 'beast:lair-giant_boar'],
       recoveryUntilTurn: 0,
       lastResolvedThreatTurn: null,
@@ -769,7 +770,7 @@ describe('independent threat pressure governor', () => {
         regionKey: 'continent-0',
       },
     ]));
-    state.opponentAI!.pressureByCiv['player-1'] = {
+    ownedOpponentAI(state).pressureByCiv['player-1'] = {
       activeIndependentThreatIds: ['barbarian:destroyed'],
       recoveryUntilTurn: 0,
       lastResolvedThreatTurn: null,

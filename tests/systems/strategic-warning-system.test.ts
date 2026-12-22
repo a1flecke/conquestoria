@@ -1,4 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
+import { type Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { withReportTurn } from '../helpers/domination-intel';
@@ -33,13 +34,14 @@ import {
   setNationalIntent,
   signTreatyForTest,
 } from '../helpers/viewer-knowledge-fixtures';
+import { ownedOpponentAI } from '../helpers/owned-state';
 
 function makePlan(
   actorId: string,
   assignedUnitId: string,
   target: AIStrategicPlan['target'],
   phase: AIStrategicPlan['phase'] = 'mobilizing',
-): AIStrategicPlan {
+): Draft<AIStrategicPlan> {
   return {
     id: `plan:${actorId}:capture`,
     actorId,
@@ -67,7 +69,7 @@ function fixture(): { before: GameState; after: GameState; aiId: string; aiUnitI
     seed: 'strategic-warning',
   });
   before.opponentAI = createEmptyOpponentAIState();
-  before.opponentAI.pressureByCiv.player = {
+  ownedOpponentAI(before).pressureByCiv.player = {
     activeIndependentThreatIds: [],
     recoveryUntilTurn: 0,
     lastResolvedThreatTurn: null,
@@ -83,7 +85,7 @@ function fixture(): { before: GameState; after: GameState; aiId: string; aiUnitI
   before.cities = { [playerCity.id]: playerCity, [aiCity.id]: aiCity };
   fixtureValue(before.civilizations.player).cities = [playerCity.id];
   fixtureValue(before.civilizations[aiId]).cities = [aiCity.id];
-  before.opponentAI.majorCivs[aiId] = createEmptyMajorCivPlanPortfolio();
+  ownedOpponentAI(before).majorCivs[aiId] = createEmptyMajorCivPlanPortfolio();
   const after = structuredClone(before);
   after.turn = before.turn + 1;
   return { before, after, aiId, aiUnitId };
@@ -142,7 +144,7 @@ describe('strategic warning transition derivation', () => {
   it('uses the persisted Domination warning cooldown before repeating a report warning', () => {
     const { before, after } = dominationWarningFixture();
     after.opponentAI = createEmptyOpponentAIState();
-    after.opponentAI.pressureByCiv.player = {
+    ownedOpponentAI(after).pressureByCiv.player = {
       activeIndependentThreatIds: [], recoveryUntilTurn: 0, lastResolvedThreatTurn: null,
       lastWarningTurnByKey: { 'player:ai-1:domination': 6 }, lastStrategicAudioTurn: null,
     };
@@ -159,7 +161,7 @@ describe('strategic warning transition derivation', () => {
     const { before, after, aiId, aiUnitId } = fixture();
     const unit = after.units[aiUnitId];
     setVisibility(after, 'player', fixtureValue(unit).position, 'visible');
-    fixtureValue(after.opponentAI!.majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, {
+    fixtureValue(ownedOpponentAI(after).majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, {
       kind: 'city',
       id: 'hidden-city',
       lastKnownPosition: { q: 99, r: 99 },
@@ -187,7 +189,7 @@ describe('strategic warning transition derivation', () => {
     setVisibility(after, 'player', fixtureValue(unit).position, 'visible');
     const playerCity = Object.values(after.cities).find(city => city.owner === 'player')!;
     const target = { kind: 'city' as const, id: playerCity.id, lastKnownPosition: playerCity.position };
-    fixtureValue(after.opponentAI!.majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, target, 'advancing');
+    fixtureValue(ownedOpponentAI(after).majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, target, 'advancing');
 
     expect(deriveStrategicWarningTransitions(before, after, 'player')).toEqual([
       expect.objectContaining({ kind: 'advancing', evidence: 'visible', targetLabel: playerCity.name }),
@@ -198,7 +200,7 @@ describe('strategic warning transition derivation', () => {
     // The next round the same visible advance (even re-planned under a new id) is old news.
     const later = structuredClone(after);
     later.turn += 1;
-    fixtureValue(later.opponentAI!.majorCivs[aiId]).primaryPlan = { ...makePlan(aiId, aiUnitId, target, 'attacking'), id: 'replanned' };
+    fixtureValue(ownedOpponentAI(later).majorCivs[aiId]).primaryPlan = { ...makePlan(aiId, aiUnitId, target, 'attacking'), id: 'replanned' };
     expect(deriveStrategicWarningTransitions(after, later, 'player')).toEqual([]);
   });
 
@@ -208,7 +210,7 @@ describe('strategic warning transition derivation', () => {
     ship.type = 'galleon';
     const playerCity = Object.values(before.cities).find(city => city.owner === 'player')!;
     const target = { kind: 'city' as const, id: playerCity.id, lastKnownPosition: playerCity.position };
-    fixtureValue(before.opponentAI!.majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, target, 'advancing');
+    fixtureValue(ownedOpponentAI(before).majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, target, 'advancing');
     setVisibility(before, 'player', ship.position, 'unexplored');
     const after = structuredClone(before);
     after.turn += 1;
@@ -226,7 +228,7 @@ describe('strategic warning transition derivation', () => {
     const { after, aiId, aiUnitId } = fixture();
     const playerCity = Object.values(after.cities).find(city => city.owner === 'player')!;
     const target = { kind: 'city' as const, id: playerCity.id, lastKnownPosition: playerCity.position };
-    fixtureValue(after.opponentAI!.majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, target, 'advancing');
+    fixtureValue(ownedOpponentAI(after).majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, target, 'advancing');
     setVisibility(after, 'player', fixtureValue(after.units[aiUnitId]).position, 'fog');
     const unseen = structuredClone(after);
 
@@ -246,14 +248,14 @@ describe('strategic warning transition derivation', () => {
     const { before, after, aiId, aiUnitId } = fixture();
     const aiCity = Object.values(after.cities).find(city => city.owner === aiId)!;
     setVisibility(after, 'player', fixtureValue(after.units[aiUnitId]).position, 'visible');
-    fixtureValue(after.opponentAI!.majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, {
+    fixtureValue(ownedOpponentAI(after).majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, {
       kind: 'city', id: aiCity.id, lastKnownPosition: aiCity.position,
     }, 'advancing');
     expect(deriveStrategicWarningTransitions(before, after, 'player')).toEqual([]);
 
     const playerCity = Object.values(after.cities).find(city => city.owner === 'player')!;
     setVisibility(after, 'player', fixtureValue(after.units[aiUnitId]).position, 'fog');
-    fixtureValue(after.opponentAI!.majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, {
+    fixtureValue(ownedOpponentAI(after).majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, {
       kind: 'city', id: playerCity.id, lastKnownPosition: playerCity.position,
     }, 'advancing');
     expect(deriveStrategicWarningTransitions(before, after, 'player')).toEqual([]);
@@ -265,7 +267,7 @@ describe('strategic warning transition derivation', () => {
     setVisibility(after, 'player', fixtureValue(unit).position, 'visible');
     const targetCity = Object.values(after.cities).find(city => city.owner === aiId)!;
     setVisibility(after, 'player', targetCity.position, 'visible');
-    fixtureValue(after.opponentAI!.majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, {
+    fixtureValue(ownedOpponentAI(after).majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, {
       kind: 'city',
       id: targetCity.id,
       lastKnownPosition: targetCity.position,
@@ -301,7 +303,7 @@ describe('strategic warning transition derivation', () => {
         units: [{ id: aiUnitId, owner: aiId, type: fixtureValue(unit).type, healthBand: 'healthy' }],
       },
     };
-    fixtureValue(after.opponentAI!.majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, {
+    fixtureValue(ownedOpponentAI(after).majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, {
       kind: 'region',
       id: 'east',
       anchor: { q: 8, r: 4 },
@@ -317,7 +319,7 @@ describe('strategic warning transition derivation', () => {
     const unit = after.units[aiUnitId];
     setVisibility(after, 'player', fixtureValue(unit).position, 'fog');
     setVisibility(after, 'ai-1', fixtureValue(unit).position, 'visible');
-    fixtureValue(after.opponentAI!.majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, {
+    fixtureValue(ownedOpponentAI(after).majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, {
       kind: 'city',
       id: 'hidden',
       lastKnownPosition: { q: 8, r: 8 },
@@ -445,7 +447,7 @@ describe('strategic warning transition derivation', () => {
       'advancing',
     );
     barbarianPlan.objective = 'raid';
-    after.opponentAI!.barbarianCamps['camp-1'] = barbarianPlan;
+    ownedOpponentAI(after).barbarianCamps['camp-1'] = barbarianPlan;
 
     expect(deriveStrategicWarningTransitions(before, after, 'player')).toEqual([]);
 
@@ -473,7 +475,7 @@ describe('strategic warning transition derivation', () => {
     };
     const plan = makePlan('camp-1', raiderId, { kind: 'resource', resource: 'iron', position: resourceCoord }, 'advancing');
     plan.objective = 'raid';
-    after.opponentAI!.barbarianCamps['camp-1'] = plan;
+    ownedOpponentAI(after).barbarianCamps['camp-1'] = plan;
     setVisibility(after, 'player', after.units[raiderId].position, 'fog');
     // The plan already existed, unseen, last round.
     const unseen = structuredClone(after);
@@ -588,8 +590,8 @@ describe('strategic warning transition derivation', () => {
 
   it('emits recovery only from an explicit pressure-ledger resolution', () => {
     const { before, after } = fixture();
-    fixtureValue(before.opponentAI!.pressureByCiv.player).activeIndependentThreatIds = ['barbarian:camp-1'];
-    after.opponentAI!.pressureByCiv.player = {
+    fixtureValue(ownedOpponentAI(before).pressureByCiv.player).activeIndependentThreatIds = ['barbarian:camp-1'];
+    ownedOpponentAI(after).pressureByCiv.player = {
       ...fixtureValue(after.opponentAI!.pressureByCiv.player),
       activeIndependentThreatIds: [],
       lastResolvedThreatTurn: after.turn,
@@ -603,7 +605,7 @@ describe('strategic warning transition derivation', () => {
   it('applies dedup ledger updates immutably and emits at most one audio request per viewer round', () => {
     const { before, after, aiId, aiUnitId } = fixture();
     setVisibility(after, 'player', fixtureValue(after.units[aiUnitId]).position, 'visible');
-    fixtureValue(after.opponentAI!.majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, {
+    fixtureValue(ownedOpponentAI(after).majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, {
       kind: 'region',
       id: 'border',
       anchor: { q: 4, r: 4 },
@@ -647,7 +649,7 @@ describe('strategic warning transition derivation', () => {
       setVisibility(after, 'player', targetCoord, 'visible');
       const plan = makePlan(campId, unitId, { kind: 'unit', id: 'x', lastKnownPosition: targetCoord }, 'advancing');
       plan.objective = 'raid';
-      after.opponentAI!.barbarianCamps[campId] = plan;
+      ownedOpponentAI(after).barbarianCamps[campId] = plan;
     }
 
     const warnings = deriveStrategicWarningTransitions(before, after, 'player');
@@ -670,7 +672,7 @@ describe('strategic warning transition derivation', () => {
     setVisibility(after, 'player', targetCoord, 'visible');
     const plan = makePlan(warlordCampId, unitId, { kind: 'city', id: 'town', lastKnownPosition: targetCoord }, 'mobilizing');
     plan.objective = 'raid'; // #1089: Warlord's mobilizing plan keeps objective 'raid'
-    after.opponentAI!.barbarianCamps[warlordCampId] = plan;
+    ownedOpponentAI(after).barbarianCamps[warlordCampId] = plan;
 
     const warnings = deriveStrategicWarningTransitions(before, after, 'player');
     expect(warnings).toEqual([
@@ -691,7 +693,7 @@ describe('strategic warning transition derivation', () => {
     };
     const plan = makePlan(predatorCampId, unitId, { kind: 'unit', id: 'x', lastKnownPosition: targetCoord }, 'advancing');
     plan.objective = 'raid';
-    after.opponentAI!.barbarianCamps[predatorCampId] = plan;
+    ownedOpponentAI(after).barbarianCamps[predatorCampId] = plan;
     setVisibility(after, 'player', targetCoord, 'fog');
     // The authoritative world has a real, differentiable archetype threat, but the viewer has
     // neither visible nor remembered evidence of it.
@@ -712,7 +714,7 @@ describe('strategic warning transition derivation', () => {
     fixtureValue(before.civilizations[aiId]).knownCivilizations = ['player'];
     fixtureValue(after.civilizations.player).knownCivilizations = [aiId];
     fixtureValue(after.civilizations[aiId]).knownCivilizations = ['player'];
-    after.opponentAI!.nationalIntentByCiv[aiId] = {
+    ownedOpponentAI(after).nationalIntentByCiv[aiId] = {
       current: 'dominate', previous: 'expand', selectedTurn: after.turn, reconsiderAfterTurn: after.turn + 15,
       shockActive: false, shockFreeStreak: 0, reasonCodes: ['intent-domination-pursuit'],
     };
@@ -725,7 +727,7 @@ describe('strategic warning transition derivation', () => {
   it('#1090: an unmet civ\'s dominate posture produces no warning at all (structural contact gate, not cosmetic)', () => {
     const { before, after, aiId } = fixture();
     // Deliberately no knownCivilizations / contact evidence set up for either side.
-    after.opponentAI!.nationalIntentByCiv[aiId] = {
+    ownedOpponentAI(after).nationalIntentByCiv[aiId] = {
       current: 'dominate', previous: 'expand', selectedTurn: after.turn, reconsiderAfterTurn: after.turn + 15,
       shockActive: false, shockFreeStreak: 0, reasonCodes: [],
     };
@@ -743,8 +745,8 @@ describe('strategic warning transition derivation', () => {
       current: 'dominate' as const, previous: 'expand' as const, selectedTurn: before.turn, reconsiderAfterTurn: before.turn + 15,
       shockActive: false, shockFreeStreak: 0, reasonCodes: [],
     };
-    before.opponentAI!.nationalIntentByCiv[aiId] = intentState;
-    after.opponentAI!.nationalIntentByCiv[aiId] = intentState;
+    ownedOpponentAI(before).nationalIntentByCiv[aiId] = intentState;
+    ownedOpponentAI(after).nationalIntentByCiv[aiId] = intentState;
 
     expect(deriveStrategicWarningTransitions(before, after, 'player')).toEqual([]);
   });
@@ -756,8 +758,8 @@ describe('strategic warning transition derivation', () => {
       shockActive: false, shockFreeStreak: 0, reasonCodes: [],
     };
     // Already dominating last round, but the viewer had not met it.
-    before.opponentAI!.nationalIntentByCiv[aiId] = intentState;
-    after.opponentAI!.nationalIntentByCiv[aiId] = intentState;
+    ownedOpponentAI(before).nationalIntentByCiv[aiId] = intentState;
+    ownedOpponentAI(after).nationalIntentByCiv[aiId] = intentState;
     fixtureValue(after.civilizations.player).knownCivilizations = [aiId];
     fixtureValue(after.civilizations[aiId]).knownCivilizations = ['player'];
 
@@ -772,11 +774,11 @@ describe('strategic warning transition derivation', () => {
     fixtureValue(before.civilizations[aiId]).knownCivilizations = ['player'];
     fixtureValue(after.civilizations.player).knownCivilizations = [aiId];
     fixtureValue(after.civilizations[aiId]).knownCivilizations = ['player'];
-    before.opponentAI!.nationalIntentByCiv[aiId] = {
+    ownedOpponentAI(before).nationalIntentByCiv[aiId] = {
       current: 'develop', previous: null, selectedTurn: before.turn, reconsiderAfterTurn: before.turn + 15,
       shockActive: false, shockFreeStreak: 0, reasonCodes: [],
     };
-    after.opponentAI!.nationalIntentByCiv[aiId] = {
+    ownedOpponentAI(after).nationalIntentByCiv[aiId] = {
       current: 'expand', previous: 'develop', selectedTurn: after.turn, reconsiderAfterTurn: after.turn + 15,
       shockActive: false, shockFreeStreak: 0, reasonCodes: [],
     };
@@ -789,7 +791,7 @@ describe('strategic warning transition derivation', () => {
     // No contact set up -- the authoritative world differs (posture flips to dominate) but
     // the viewer's earned knowledge does not (still unmet).
     const hiddenAfter = structuredClone(after);
-    hiddenAfter.opponentAI!.nationalIntentByCiv[aiId] = {
+    ownedOpponentAI(hiddenAfter).nationalIntentByCiv[aiId] = {
       current: 'dominate', previous: 'expand', selectedTurn: hiddenAfter.turn, reconsiderAfterTurn: hiddenAfter.turn + 15,
       shockActive: false, shockFreeStreak: 0, reasonCodes: [],
     };
@@ -833,9 +835,9 @@ describe('#1002 strategic warnings through the shared viewer-safety harness', ()
     const targetUnit = after.units[fixtureValue(fixtureValue(after.civilizations[HUMAN_A]).units[0])];
     const target = { kind: 'unit' as const, id: fixtureValue(targetUnit).id, lastKnownPosition: fixtureValue(targetUnit).position };
     if (barbarian) {
-      after.opponentAI!.barbarianCamps.camp = { ...makePlan('camp', id, target), objective: 'raid' };
+      ownedOpponentAI(after).barbarianCamps.camp = { ...makePlan('camp', id, target), objective: 'raid' };
     } else {
-      after.opponentAI!.majorCivs[AI_A] = { ...createEmptyMajorCivPlanPortfolio(), primaryPlan: makePlan(AI_A, id, target) };
+      ownedOpponentAI(after).majorCivs[AI_A] = { ...createEmptyMajorCivPlanPortfolio(), primaryPlan: makePlan(AI_A, id, target) };
     }
   }
 

@@ -4,6 +4,7 @@ import { getOwnedCityCount } from '@/systems/city-ownership';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';
 import { majorCivWarOpponentIds } from './owner-kind';
 import { createEmptyOpponentAIState } from './opponent-ai-state';
+import { draftOf } from './types/immutability';
 
 /** `pending` with `event` queued for `civId`. Pure: `pending` and its lists are never written (#1996). */
 export function withCollectedEvent(
@@ -112,7 +113,7 @@ export function acknowledgeTurnHandoffSummary(
   const hasStrategicWarning = summary.events.some(
     event => event.type === 'ai:strategic-warning' || event.type === 'supply:warning',
   );
-  const opponentAI = structuredClone(
+  const opponentAI = draftOf(
     state.opponentAI ?? createEmptyOpponentAIState(),
   );
   const ledger = opponentAI.pressureByCiv[viewerId] ?? {

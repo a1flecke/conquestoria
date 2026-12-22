@@ -3,6 +3,7 @@ import { rolling31UnsignedByCodePoint } from './deterministic-hash';
 import type { BarbarianCamp, GameMap, GameState, HexCoord, ResourceType, Unit, UnitType } from '@/core/types';
 import type { AIStrategicPlan, OpponentAIState } from '@/core/types/ai';
 import { createEmptyOpponentAIState } from '@/core/opponent-ai-state';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { OPPONENT_CHALLENGE_PROFILES, resolvePressureSeverityForCiv } from '@/core/opponent-challenge';
 import { canAttackByProfileOnMap } from './attack-targeting';
 import {
@@ -205,7 +206,7 @@ function makeBarbarianPlan(
   objective: AIStrategicPlan['objective'],
   reason: AIStrategicPlan['reasonCodes'][number],
   assignedUnitIds: string[],
-): AIStrategicPlan {
+): Draft<AIStrategicPlan> {
   return {
     id: `barbarian-plan:${camp.id}:${state.turn}:${objective}`,
     actorId: camp.id,
@@ -326,7 +327,7 @@ function chooseStepToward(
  * through canonical movement/combat helpers by the caller.
  */
 export function processPurposefulBarbarians(state: GameState): PurposefulBarbarianProcessResult {
-  const opponentAI = structuredClone(state.opponentAI ?? createEmptyOpponentAIState());
+  const opponentAI = draftOf(state.opponentAI ?? createEmptyOpponentAIState());
   opponentAI.barbarianCamps = Object.fromEntries(
     Object.entries(opponentAI.barbarianCamps)
       .filter(([campId]) => Boolean(state.barbarianCamps[campId])),
@@ -453,7 +454,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
       ),
     );
 
-    let plan: AIStrategicPlan | null = existingRaidTargetEscaped
+    let plan: Draft<AIStrategicPlan> | null = existingRaidTargetEscaped
       ? { ...existing!, phase: 'withdrawing', lastProgressTurn: state.turn }
       : existingValid ? existing! : null;
     if (campThreat && (plan?.objective !== 'defend' || plan.target.kind !== 'unit' || plan.target.id !== campThreat.id)) {

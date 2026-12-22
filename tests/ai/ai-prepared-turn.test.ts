@@ -1,4 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
+import { draftOf } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import {
   getPreparedAssignmentProfile,
@@ -54,6 +55,7 @@ import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presenta
 import { createEspionageCivState, createSpyFromUnit, isSpyUnitType } from '@/systems/espionage-system';
 import { simTimeout } from '../helpers/sim-timeout';
 import { enqueueCityProduction } from '@/systems/planning-system';
+import { ownedOpponentAI } from '../helpers/owned-state';
 
 /** #1704 (B7): a civ answers a pirate fleet only when it owns a warship to send. */
 function giveWarship(state: GameState, civId: string, position: HexCoord): string {
@@ -1340,7 +1342,7 @@ describe('prepared major-civilization planning', () => {
       assignedUnitIds: [warship.id],
     });
 
-    state.opponentAI!.majorCivs[fixtureValue(civ).id] = prepared.portfolio;
+    ownedOpponentAI(state).majorCivs[fixtureValue(civ).id] = draftOf(prepared.portfolio);
     warship.health = getPreparedAssignmentProfile(state).retreatHealthPercent - 1;
     const repairing = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
     expect(repairing.assignments.recoveryUnitIds).toContain(warship.id);
@@ -3092,7 +3094,7 @@ describe('#1064 expand objective candidates', () => {
 
       // Now seed a pre-existing plan already committed to site B, as if the
       // settler had been walking there for several rounds.
-      state.opponentAI!.majorCivs[civ.id] = {
+      ownedOpponentAI(state).majorCivs[civ.id] = {
         ...createEmptyMajorCivPortfolio(),
         primaryPlan: {
           id: `ai-plan:${civ.id}:expand:region:settle:${hexKey(siteB)}:1`,
@@ -3166,7 +3168,7 @@ describe('#1064 expand objective candidates', () => {
       state.units[settler.id] = settler;
       civ.units.push(settler.id);
 
-      state.opponentAI!.majorCivs[civ.id] = {
+      ownedOpponentAI(state).majorCivs[civ.id] = {
         ...createEmptyMajorCivPortfolio(),
         primaryPlan: {
           id: `ai-plan:${civ.id}:expand:region:settle:${hexKey(weakCommittedSite)}:1`,
@@ -3265,7 +3267,7 @@ describe('#1064 expand objective candidates', () => {
       state.units[settler.id] = settler;
       civ.units.push(settler.id);
 
-      state.opponentAI!.majorCivs[civ.id] = {
+      ownedOpponentAI(state).majorCivs[civ.id] = {
         ...createEmptyMajorCivPortfolio(),
         primaryPlan: {
           id: `ai-plan:${civ.id}:expand:region:settle:${hexKey(farSite)}:1`,
@@ -3350,7 +3352,7 @@ describe('#1064 expand objective candidates', () => {
       state.units[settler.id] = settler;
       civ.units.push(settler.id);
 
-      state.opponentAI!.majorCivs[civ.id] = {
+      ownedOpponentAI(state).majorCivs[civ.id] = {
         ...createEmptyMajorCivPortfolio(),
         primaryPlan: {
           id: `ai-plan:${civ.id}:expand:region:settle:${hexKey(illegalSite)}:1`,

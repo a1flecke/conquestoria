@@ -11,6 +11,7 @@ import {
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { createEmptyOpponentAIState } from '@/core/opponent-ai-state';
 import type { GameEvent } from '@/core/types';
+import { ownedOpponentAI } from '../helpers/owned-state';
 
 describe('hotseat-events', () => {
   it('withCollectedEvent queues an event for a player without writing the input (#1996)', () => {
@@ -86,7 +87,7 @@ describe('hotseat-events', () => {
       ],
     }, 'handoff-ack');
     state.opponentAI = createEmptyOpponentAIState();
-    state.opponentAI.pressureByCiv['player-2'] = {
+    ownedOpponentAI(state).pressureByCiv['player-2'] = {
       activeIndependentThreatIds: [],
       recoveryUntilTurn: 0,
       lastResolvedThreatTurn: null,

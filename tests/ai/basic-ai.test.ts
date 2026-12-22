@@ -44,6 +44,7 @@ import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { assertBilateralWar } from '../helpers/save-state-invariants';
 import { buildKnownPathMap, findLandFrontier } from '@/ai/ai-path-knowledge';
 import { withReportTurn } from '../helpers/domination-intel';
+import { ownedOpponentAI } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -304,7 +305,7 @@ describe('purposeful AI war gating', () => {
       .toBe(false);
     state.cities[city.id] = city;
     if (!state.opponentAI) throw new Error('missing opponent AI state');
-    state.opponentAI.migrationGraceRoundsRemaining = 1;
+    ownedOpponentAI(state).migrationGraceRoundsRemaining = 1;
     expect(canDeclareWarForPreparedPlan(state, prepared, 'player'))
       .toBe(false);
   });
@@ -3810,7 +3811,8 @@ describe('AI Imperial Levy policy (#1338)', () => {
       requiredRoles: { capture: 1 },
       assignedUnitIds: [captor.id],
     };
-    prepared.portfolio.primaryPlan = plan;
+    prepared.portfolio = { ...prepared.portfolio, primaryPlan: plan };
+    prepared.assignments.portfolio = prepared.portfolio;
     prepared.assignments.assignmentsByPlanId[plan.id] = [captor.id];
 
     const result = processPreparedAITurn(state, prepared, new EventBus()).state;
@@ -3865,7 +3867,8 @@ describe('AI Imperial Levy policy (#1338)', () => {
       // The planner names only sites its civ knows a way to; a settler walks only the part of the way in sight (#1934).
       fixtureValue(state.civilizations[aiId]).visibility.tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
       const prepared = prepareMajorCivStrategicPlan(state, aiId);
-      prepared.portfolio.primaryPlan = null;
+      prepared.portfolio = { ...prepared.portfolio, primaryPlan: null };
+      prepared.assignments.portfolio = prepared.portfolio;
       prepared.assignments.assignmentsByPlanId = {};
       prepared.settlementSite = { id: 'settle:12,2', anchor: { q: 12, r: 2 } };
       return { state, prepared, settlerId: settler.id };
@@ -3934,7 +3937,8 @@ describe('AI Imperial Levy policy (#1338)', () => {
       requiredRoles: { capture: 1, transport: 1 },
       assignedUnitIds: [ship.id, rider.id],
     };
-    prepared.portfolio.primaryPlan = plan;
+    prepared.portfolio = { ...prepared.portfolio, primaryPlan: plan };
+    prepared.assignments.portfolio = prepared.portfolio;
     prepared.assignments.assignmentsByPlanId[plan.id] = [ship.id, rider.id];
 
     const result = processPreparedAITurn(state, prepared, new EventBus()).state;

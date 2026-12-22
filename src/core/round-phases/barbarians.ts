@@ -56,7 +56,10 @@ function runBarbarians(state: GameState, context: RoundPhaseContext): GameState 
     const raider = createUnit(spawn.unitType ?? 'warrior', 'barbarian', spawn.position, newState.idCounters);
     newState.units[raider.id] = raider;
     if (newState.opponentAI) {
-      newState.opponentAI.barbarianHomeCampByUnitId[raider.id] = spawn.campId;
+      newState.opponentAI = {
+        ...newState.opponentAI,
+        barbarianHomeCampByUnitId: { ...newState.opponentAI.barbarianHomeCampByUnitId, [raider.id]: spawn.campId },
+      };
     }
     bus.emit('barbarian:spawned', { campId: spawn.campId, unitId: raider.id });
   }
@@ -180,10 +183,12 @@ function runBarbarians(state: GameState, context: RoundPhaseContext): GameState 
       const campId = newState.opponentAI.barbarianHomeCampByUnitId[order.attackerUnitId];
       const plan = campId ? newState.opponentAI.barbarianCamps[campId] : undefined;
       if (campId && plan?.target.kind === 'city' && plan.target.id === order.cityId) {
-        newState.opponentAI.barbarianCamps[campId] = {
-          ...plan,
-          phase: 'withdrawing',
-          lastProgressTurn: newState.turn,
+        newState.opponentAI = {
+          ...newState.opponentAI,
+          barbarianCamps: {
+            ...newState.opponentAI.barbarianCamps,
+            [campId]: { ...plan, phase: 'withdrawing', lastProgressTurn: newState.turn },
+          },
         };
       }
     }

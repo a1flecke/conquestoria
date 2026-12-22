@@ -28,6 +28,7 @@ import type { PreparedMajorCivPlan } from './ai-prepared-turn';
 import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { isAIHostileOwner } from './ai-hostility';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
+import { draftOf } from '@/core/types/immutability';
 
 export interface ProcessAIUpgradesResult {
   state: GameState;
@@ -248,7 +249,7 @@ export function processAIUpgradesInPlace(
 ): ProcessAIUpgradesResult {
   const civ = working.civilizations[civId];
   if (!civ) return { state: working, upgradedUnitIds: [], routedUnitIds: [] };
-  let portfolio = structuredClone(
+  let portfolio = draftOf(
     working.opponentAI?.majorCivs[civId] ?? prepared.portfolio,
   );
   const upgradedUnitIds: string[] = [];

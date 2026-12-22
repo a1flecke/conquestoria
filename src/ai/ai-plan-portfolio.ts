@@ -1,4 +1,5 @@
 import type { HexCoord } from '@/core/types/hex';
+import type { Draft } from '@/core/types/immutability';
 import type {
   AIPlanReason,
   AIStrategicObjective,
@@ -84,7 +85,7 @@ function clamp(value: number, minimum: number, maximum: number): number {
   return Math.max(minimum, Math.min(maximum, value));
 }
 
-export function createEmptyMajorCivPortfolio(): MajorCivPlanPortfolio {
+export function createEmptyMajorCivPortfolio(): Draft<MajorCivPlanPortfolio> {
   return createEmptyMajorCivPlanPortfolio();
 }
 

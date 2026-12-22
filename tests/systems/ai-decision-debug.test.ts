@@ -5,6 +5,8 @@ import { createNewGame } from '@/core/game-state';
 import { createEmptyOpponentAIState } from '@/core/opponent-ai-state';
 import type { AIStrategicPlan } from '@/core/types';
 import { describeWarningTrace } from '@/systems/ai-decision-debug';
+import { ownedOpponentAI } from '../helpers/owned-state';
+import { type Draft } from '@/core/types/immutability';
 
 function listSourceFiles(dir: string): string[] {
   const entries = readdirSync(dir, { withFileTypes: true });
@@ -39,14 +41,14 @@ describe('#1090: describeWarningTrace', () => {
 
   it('correlates a barbarian warningKey back to the camp\'s live plan and archetype', () => {
     const state = baseState();
-    const plan: AIStrategicPlan = {
+    const plan: Draft<AIStrategicPlan> = {
       id: 'plan:camp-1:capture', actorId: 'camp-1', objective: 'raid',
       target: { kind: 'resource', position: { q: 1, r: 1 }, resource: 'iron' },
       theaterId: 't', phase: 'advancing', reasonCodes: ['nearby-opportunity'], commitment: 0.6,
       createdTurn: 1, reconsiderAfterTurn: 3, expiresAfterTurn: 8, lastProgressTurn: 1,
       requiredRoles: {}, assignedUnitIds: [],
     };
-    state.opponentAI!.barbarianCamps['camp-1'] = plan;
+    ownedOpponentAI(state).barbarianCamps['camp-1'] = plan;
 
     const trace = describeWarningTrace(state, {
       viewerId: 'player', actorId: 'barbarian:camp-1', actorName: 'Raiders',
@@ -60,7 +62,7 @@ describe('#1090: describeWarningTrace', () => {
 
   it('correlates a posture-shift warningKey back to the civ\'s national intent reasonCodes', () => {
     const state = baseState();
-    state.opponentAI!.nationalIntentByCiv['ai-1'] = {
+    ownedOpponentAI(state).nationalIntentByCiv['ai-1'] = {
       current: 'dominate', previous: 'expand', selectedTurn: 5, reconsiderAfterTurn: 20,
       shockActive: false, shockFreeStreak: 0, reasonCodes: ['intent-domination-pursuit'],
     };

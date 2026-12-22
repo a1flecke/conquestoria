@@ -27,6 +27,7 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { selectBarbarianReinforcement } from '@/systems/barbarian-force-composer';
 import { getBarbarianArchetypeDefinition, resolveBarbarianArchetype, type BarbarianArchetype } from '@/systems/barbarian-archetype';
 import { assertNoIllegalBlockingOccupancy, assertSaveStateInvariants } from '../helpers/save-state-invariants';
+import { ownedOpponentAI } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -1076,7 +1077,7 @@ describe('barbarian camp evolution', () => {
     state.barbarianCamps = { 'camp-evolve': { id: 'camp-evolve', position: far.coord, strength: 8, spawnCooldown: 2 } };
     const raider = createUnit('warrior', 'barbarian', far.coord, state.idCounters);
     state.units[raider.id] = raider;
-    state.opponentAI!.barbarianHomeCampByUnitId[raider.id] = 'camp-evolve';
+    ownedOpponentAI(state).barbarianHomeCampByUnitId[raider.id] = 'camp-evolve';
 
     const next = minorCivsPhase.run(structuredClone(state), createRoundPhaseContext(state, new EventBus()));
 

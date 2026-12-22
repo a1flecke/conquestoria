@@ -9,7 +9,10 @@ export function retireMinorCiv(state: Pick<GameState, 'opponentAI'>, minor: Mino
   minor.chainStatusByCiv = {};
   minor.questCooldownUntilByCiv = {};
   minor.lastNotifiedStatusByCiv = {};
-  if (state.opponentAI) delete state.opponentAI.minorCivs[minor.id];
+  if (state.opponentAI) {
+    const { [minor.id]: _plan, ...minorCivs } = state.opponentAI.minorCivs;
+    state.opponentAI = { ...state.opponentAI, minorCivs };
+  }
 }
 
 export function isMinorCivAtWar(
