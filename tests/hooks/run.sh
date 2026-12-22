@@ -11,7 +11,9 @@
 # - on CI, it took more than twice its budget in time-budgets.txt plus 10 seconds (hook-test-budgets.test.sh keeps
 #   every test budgeted and each shard's budgets inside the job's limit);
 # - a process it started was still running a few seconds after it finished (lib/leftover-processes.sh, #2085). The
-#   runner names and stops exactly those pids.
+#   runner names and stops exactly those pids;
+# - it read the `git status` of the live worktree (lib/live-tree-bin/git), which a test running beside it may be
+#   changing: a comparison of two such readings fails for nothing the test did.
 set -u
 HOOKS_DIR="$(cd "$(dirname "$0")" && pwd)"
 # The suite supervisor owns all children and their descendants. Use the CI
@@ -70,6 +72,7 @@ for name in $tests; do
   t="$HOOKS_DIR/$name"
   hook_tmp="$(mktemp -d)"
   audit="$(hook_test_record_audit_file "$hook_tmp")"
+  live_tree_audit="$(hook_test_live_tree_audit_file "$hook_tmp")"
   started="$(date +%s)"
   marker="$hook_tmp/.hook-test-marker"
   : > "$marker"
@@ -95,6 +98,11 @@ for name in $tests; do
     sed 's/^/  /' "$audit"
     verdict=FAIL
   fi
+  if [ -s "$live_tree_audit" ]; then
+    echo "$name: read the git status of the live worktree, which a test running beside it may be changing; run the script in a repository of the test's own (as verify-pr.test.sh does):"
+    sort -u "$live_tree_audit" | sed 's/^/  /'
+    verdict=FAIL
+  fi
   budget="$(awk -v n="$name" '$2 == n { print $1; exit }' "$budgets" 2>/dev/null)"
   note="${elapsed}s"
   if [ -n "$budget" ]; then
@@ -106,7 +114,7 @@ for name in $tests; do
   fi
   echo "$verdict $name ($note)"
   [ "$verdict" = PASS ] || fail=1
-  rm -rf "$hook_tmp" "$audit"
+  rm -rf "$hook_tmp" "$audit" "$live_tree_audit"
 done
 if [ "$shard_index" = 1 ] && ! yarn test:lint-src; then
   fail=1

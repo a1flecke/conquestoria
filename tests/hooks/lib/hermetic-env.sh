@@ -40,6 +40,20 @@ hook_test_hermetic_env() {
   # The lease library's record audit (hvl_audit_record); run.sh fails the test when this file is not empty.
   HVL_RECORD_AUDIT_FILE="$(hook_test_record_audit_file "$1")"
   export HVL_RECORD_AUDIT_FILE
+  hook_test_live_tree_audit "$1"
+}
+
+# hook_test_live_tree_audit <private tmpdir>: puts the auditing git (lib/live-tree-bin) first on PATH. run.sh fails the
+# test when a `git status` of the live worktree was recorded. Without a runner (HOOKS_DIR) there is nothing to audit.
+hook_test_live_tree_audit() {
+  [ -x "${HOOKS_DIR:-}/lib/live-tree-bin/git" ] || return 0
+  # A runner started inside a hook test finds the outer runner's shim as `git`: keep the real one it already named.
+  HOOK_TEST_REAL_GIT="${HOOK_TEST_REAL_GIT:-$(command -v git)}"
+  HOOK_TEST_LIVE_ROOT="$(git -C "$HOOKS_DIR" rev-parse --show-toplevel 2>/dev/null || true)"
+  HOOK_TEST_LIVE_TREE_AUDIT_FILE="$(hook_test_live_tree_audit_file "$1")"
+  export HOOK_TEST_REAL_GIT HOOK_TEST_LIVE_ROOT HOOK_TEST_LIVE_TREE_AUDIT_FILE
+  PATH="$HOOKS_DIR/lib/live-tree-bin:$PATH"
+  export PATH
 }
 
 # hook_test_path_shims_last <PATH>: the same directories, with mise's shim directories moved to the end. A shim
@@ -73,4 +87,8 @@ hook_test_path_shims_last() {
 # hook_test_record_audit_file <private tmpdir>: beside the test's TMPDIR, never in it, so no test sees it in a listing.
 hook_test_record_audit_file() {
   printf '%s.record-audit\n' "$1"
+}
+
+hook_test_live_tree_audit_file() {
+  printf '%s.live-tree-audit\n' "$1"
 }

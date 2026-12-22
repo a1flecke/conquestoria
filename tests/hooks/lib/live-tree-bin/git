@@ -1,0 +1,35 @@
+#!/bin/sh
+# First on PATH under every hook test (lib/hermetic-env.sh). It runs the real git, and first records a `git status` of the
+# live worktree: hook tests run side by side, one of them may be adding a file there, and a test that compares two such
+# readings then fails for nothing it did. tests/hooks/run.sh fails the test that made the reading.
+real="${HOOK_TEST_REAL_GIT:-}"
+if [ -z "$real" ]; then
+  # A test cleared the environment: the next git on PATH that is not this file.
+  own="$(cd "$(dirname "$0")" && pwd -P)"
+  IFS=:
+  for dir in $PATH; do
+    [ -x "$dir/git" ] && [ "$(cd "$dir" && pwd -P)" != "$own" ] && { real="$dir/git"; break; }
+  done
+  unset IFS
+  [ -n "$real" ] || { echo 'git: not found behind the hook-test shim' >&2; exit 127; }
+fi
+
+subcommand_of() {
+  where=.
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -C) case "${2:-}" in /*) where="$2" ;; *) where="$where/${2:-.}" ;; esac; shift 2 2>/dev/null || return ;;
+      -c | --git-dir | --work-tree | --namespace) shift 2 2>/dev/null || return ;;
+      -*) shift ;;
+      *) subcommand="$1"; return ;;
+    esac
+  done
+}
+if [ -n "${HOOK_TEST_LIVE_TREE_AUDIT_FILE:-}" ] && [ -n "${HOOK_TEST_LIVE_ROOT:-}" ]; then
+  subcommand=''
+  subcommand_of "$@"
+  if [ "$subcommand" = status ] && [ "$("$real" -C "$where" rev-parse --show-toplevel 2>/dev/null)" = "$HOOK_TEST_LIVE_ROOT" ]; then
+    printf 'git %s (from %s)\n' "$*" "$(ps -o args= -p "$PPID" 2>/dev/null | cut -c1-160)" >> "$HOOK_TEST_LIVE_TREE_AUDIT_FILE" 2>/dev/null || :
+  fi
+fi
+exec "$real" "$@"
