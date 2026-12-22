@@ -11,7 +11,7 @@
  * strength to the target's upper uncertainty bound), ties broken by civ id for determinism.
  */
 import type { GameMap, GameState, HexCoord } from '@/core/types';
-import { getTributeDemandEligibility, getTributeDemandStanding } from '@/systems/diplomacy-tribute';
+import { getTributeDemandEligibility, getTributeDemandStanding, getTributeStrengthDenial } from '@/systems/diplomacy-tribute';
 import { estimatePerceivedCivStrength, type ViewerMilitaryIntel } from '@/systems/diplomatic-strength';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { hexKey, mapDistance, mapHexesInRange } from '@/systems/hex-utils';
@@ -20,7 +20,7 @@ import { findPath } from '@/systems/unit-pathfinding';
 import { tilesReachingByLand } from './ai-amphibious-routing';
 import { takeFeasible } from './ai-feasible-shortlist';
 import type { MajorCivPerception } from './ai-perception';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/systems/record-entry';
 
 export function chooseTributeDemandTarget(
   state: GameState,
@@ -105,10 +105,16 @@ export function chooseWarScoutTarget(
     }
     return walkable.has(hexKey(coord));
   };
+  const era = resolveCivilizationEra(requireIndex(state.civilizations, civId).techState.completed);
+  const own = estimatePerceivedCivStrength(perception, civId, era);
   for (const targetCivId of [...warTargetIds].sort()) {
     if (getTributeDemandStanding(state, civId, targetCivId) === 'spurned') continue;
     const eligibility = getTributeDemandEligibility(state, civId, targetCivId, { intel: perception });
-    if (eligibility.ok || eligibility.reason !== 'unknown-military') continue;
+    // #2210: before the era a demand needs, the army still has to be seen: an early war on an overmatched rival is
+    // judged by the same margin. `too-early` is answered before the army is looked at, so it is asked here.
+    const unseen = !eligibility.ok && (eligibility.reason === 'unknown-military' || (eligibility.reason === 'too-early'
+      && getTributeStrengthDenial(own, estimatePerceivedCivStrength(perception, targetCivId, era)) === 'unknown-military'));
+    if (!unseen) continue;
     // #1922: every city of the rival the civ can place, nearest first. Only the nearest used to be tried, so a rival whose
     // nearest city lay beyond any land the civ knew was passed over though another of its cities was within reach.
     const cities = perception.knownCities

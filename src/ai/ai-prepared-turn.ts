@@ -312,9 +312,12 @@ function objectiveCandidates(
       && getTributeDemandStanding(state, civId, city.owner) === 'spurned';
     // #1934: before a demand is legal there is no warning to give, so a rival this civ overmatches by a demand's margin is
     // fought from as far as a warned one; an idle one-city human 23-26 turns away went unpressed until the Iron Age.
+    // #2210: a sighting fades in a few rounds; the war it began keeps its reach while its plan stands.
+    const strengthDenial = getTributeStrengthDenial(ownEstimate, rivalEstimate);
     const overmatchedTarget = !minorTarget && !warnedWarTarget && (personalityWarTarget || activeWar)
       && actorEra < TRIBUTE_MIN_ERA
-      && getTributeStrengthDenial(ownEstimate, rivalEstimate) === null;
+      && (strengthDenial === null || (activeWar && strengthDenial === 'unknown-military'
+        && currentPlan?.target.kind === 'city' && currentPlan.target.id === city.id && currentPlan.reasonCodes.includes('overmatched-rival')));
     if (!activeWar && (minorTarget
       ? expectedLossRatio > 1
       : !recentAttack && (!(peacefulDominationTarget || personalityWarTarget) || expectedLossRatio > 1))) continue;
