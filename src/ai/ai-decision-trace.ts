@@ -7,7 +7,7 @@ export interface AIDecisionTrace {
     id: string;
     score: number;
     eligible: boolean;
-    reasonCodes: string[];
+    reasonCodes: readonly string[];
   }>;
 }
 

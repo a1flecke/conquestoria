@@ -1,5 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
+import { ownedOpponentAI } from '../helpers/owned-state';
 
 vi.mock('@/storage/db', () => ({
   dbGet: vi.fn(),
@@ -109,7 +110,7 @@ describe('completed-round pirate coordinator', () => {
       strength: 5,
       spawnCooldown: 2,
     };
-    state.opponentAI.pressureByCiv.player = {
+    ownedOpponentAI(state).pressureByCiv.player = {
       activeIndependentThreatIds: ['barbarian:existing-pressure'],
       recoveryUntilTurn: 0,
       lastResolvedThreatTurn: null,

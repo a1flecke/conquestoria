@@ -13,6 +13,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey } from '@/systems/hex-utils';
 import * as pathfindingModule from '@/systems/unit-pathfinding';
 import * as movement from '@/systems/unit-movement-system';
+import { ownedOpponentAI } from '../helpers/owned-state';
 
 const AI = 'ai-1';
 
@@ -39,7 +40,7 @@ function setup(challenge: 'explorer' | 'standard' | 'veteran' = 'veteran') {
     tile.owner = null;
   }
   const portfolio = createEmptyMajorCivPlanPortfolio();
-  state.opponentAI!.majorCivs[AI] = portfolio;
+  ownedOpponentAI(state).majorCivs[AI] = portfolio;
   return state;
 }
 
@@ -99,7 +100,7 @@ describe('AI modernization', () => {
     const state = setup();
     const city = addCity(state, 'safe-city', { q: 0, r: 0 });
     addObsolete(state, 'veteran', city.position);
-    fixtureValue(state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.veteran = {
+    fixtureValue(ownedOpponentAI(state).majorCivs[AI]).upgradeRoutesByUnitId.veteran = {
       cityId: city.id,
       createdTurn: state.turn - 1,
     };
@@ -131,7 +132,7 @@ describe('AI modernization', () => {
     const state = setup();
     addCity(state, 'home', { q: 2, r: 0 });
     addObsolete(state, 'traveler', { q: 0, r: 0 }, { movementPointsLeft: 0, hasMoved: true });
-    const routes = fixtureValue(state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId;
+    const routes = fixtureValue(ownedOpponentAI(state).majorCivs[AI]).upgradeRoutesByUnitId;
     if (persisted) routes.traveler = { cityId: 'home', createdTurn: 18 };
     const plan = prepared(state);
     const executor = vi.spyOn(movement, 'executeUnitMove');
@@ -194,7 +195,7 @@ describe('AI modernization', () => {
     const state = setup();
     addCity(state, 'city-a', { q: 0, r: 3 });
     addObsolete(state, 'traveler', { q: 0, r: 0 }, { movementPointsLeft: 0.5, hasMoved: true });
-    fixtureValue(state.opponentAI?.majorCivs[AI]).upgradeRoutesByUnitId.traveler = { cityId: 'city-a', createdTurn: 18 };
+    fixtureValue(ownedOpponentAI(state).majorCivs[AI]).upgradeRoutesByUnitId.traveler = { cityId: 'city-a', createdTurn: 18 };
 
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
@@ -228,7 +229,7 @@ describe('AI modernization', () => {
     addCity(state, 'city-a', { q: 0, r: 2 });
     addCity(state, 'city-b', { q: 2, r: 0 });
     addObsolete(state, 'traveler', { q: 0, r: 0 });
-    fixtureValue(state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler = {
+    fixtureValue(ownedOpponentAI(state).majorCivs[AI]).upgradeRoutesByUnitId.traveler = {
       cityId: 'city-b',
       createdTurn: 18,
     };
@@ -247,7 +248,7 @@ describe('AI modernization', () => {
       addCity(state, 'far-city', { q: 0, r: 20 });
       addCity(state, 'near-city', { q: 2, r: 0 });
       addObsolete(state, 'traveler', { q: 0, r: 0 });
-      fixtureValue(state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler = {
+      fixtureValue(ownedOpponentAI(state).majorCivs[AI]).upgradeRoutesByUnitId.traveler = {
         cityId: 'far-city',
         createdTurn: 5,
       };
@@ -263,7 +264,7 @@ describe('AI modernization', () => {
       const state = setup();
       addCity(state, 'far-city', { q: 0, r: 20 });
       addObsolete(state, 'traveler', { q: 0, r: 0 });
-      fixtureValue(state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler = {
+      fixtureValue(ownedOpponentAI(state).majorCivs[AI]).upgradeRoutesByUnitId.traveler = {
         cityId: 'far-city',
         createdTurn: 5,
       };
@@ -279,7 +280,7 @@ describe('AI modernization', () => {
       addCity(state, 'far-city', { q: 0, r: 16 });
       addCity(state, 'near-city', { q: 2, r: 0 });
       addObsolete(state, 'traveler', { q: 0, r: 0 });
-      fixtureValue(state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler = {
+      fixtureValue(ownedOpponentAI(state).majorCivs[AI]).upgradeRoutesByUnitId.traveler = {
         cityId: 'far-city',
         createdTurn: 5,
       };
@@ -387,7 +388,7 @@ describe('AI modernization', () => {
     const state = setup();
     const city = addCity(state, 'safe-city', { q: 0, r: 0 });
     addObsolete(state, 'traveler', city.position);
-    fixtureValue(state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler = {
+    fixtureValue(ownedOpponentAI(state).majorCivs[AI]).upgradeRoutesByUnitId.traveler = {
       cityId: city.id,
       createdTurn: 18,
     };
@@ -504,7 +505,7 @@ describe('AI modernization', () => {
       hillsEverywhere(far);
       addCity(far, 'hill-city', { q: 0, r: 10 });
       addObsolete(far, 'traveler', { q: 0, r: 0 });
-      fixtureValue(far.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler = { cityId: 'hill-city', createdTurn: 5 };
+      fixtureValue(ownedOpponentAI(far).majorCivs[AI]).upgradeRoutesByUnitId.traveler = { cityId: 'hill-city', createdTurn: 5 };
 
       const dropped = processAIUpgrades(far, AI, prepared(far), new EventBus());
       expect(fixtureValue(dropped.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId).toEqual({});
@@ -513,7 +514,7 @@ describe('AI modernization', () => {
       hillsEverywhere(near);
       addCity(near, 'hill-city', { q: 0, r: 8 });
       addObsolete(near, 'traveler', { q: 0, r: 0 });
-      fixtureValue(near.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler = { cityId: 'hill-city', createdTurn: 5 };
+      fixtureValue(ownedOpponentAI(near).majorCivs[AI]).upgradeRoutesByUnitId.traveler = { cityId: 'hill-city', createdTurn: 5 };
 
       const kept = processAIUpgrades(near, AI, prepared(near), new EventBus());
       expect(fixtureValue(kept.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler)

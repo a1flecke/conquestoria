@@ -27,7 +27,7 @@ import { isWithinRangeOfNeuralRehabilitationCenter } from '@/systems/unit-modifi
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { simTimeout } from '../helpers/sim-timeout';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
-import { ownedAutonomy } from '../helpers/owned-state';
+import { ownedAutonomy, ownedOpponentAI } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -1832,7 +1832,7 @@ describe('opponent round finalization', () => {
   it('applies pending challenge and decrements migration grace once per completed round', () => {
     const state = createNewGame(undefined, 'opponent-finalize', 'small');
     state.pendingOpponentChallenge = 'explorer';
-    state.opponentAI!.migrationGraceRoundsRemaining = 2;
+    ownedOpponentAI(state).migrationGraceRoundsRemaining = 2;
 
     const first = finalizeOpponentRoundState(state);
     const duplicate = finalizeOpponentRoundState(first);

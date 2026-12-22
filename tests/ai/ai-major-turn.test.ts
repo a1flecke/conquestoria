@@ -47,6 +47,7 @@ import * as tactics from '@/ai/ai-tactics';
 import * as attackExecution from '@/ai/ai-unit-attack-execution';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from '@/ai/ai-operational-routing';
 import { simTimeout } from '../helpers/sim-timeout';
+import { ownedOpponentAI } from '../helpers/owned-state';
 
 const AI = 'ai-1';
 const HUMAN = 'player';
@@ -259,7 +260,8 @@ describe('processMajorCivStrategicTurn', () => {
     const invasion = makePlan({ kind: 'city', id: target.id, lastKnownPosition: target.position }, ['emergency-defender'], { phase: 'advancing', requiredRoles: { capture: 2 } });
     const defense = makePlan({ kind: 'city', id: home.id, lastKnownPosition: home.position }, [], { id: 'emergency', objective: 'defend', phase: 'advancing' });
     const turn = prepared(state, invasion);
-    turn.portfolio.defensePlansByCityId = { [home.id]: defense };
+    turn.portfolio = { ...turn.portfolio, defensePlansByCityId: { [home.id]: defense } };
+    turn.assignments.portfolio = turn.portfolio;
     const assign = (current: GameState, portfolio: PreparedMajorCivPlan['portfolio'], emergency: boolean) => assignUnitsToPortfolio({
       portfolio,
       units: ['emergency-defender', 'invasion-captor'].map(id => {
@@ -925,7 +927,7 @@ describe('processMajorCivStrategicTurn', () => {
   it('does not enter a new attacking phase during migration grace', () => {
     const state = makeState();
     if (!state.opponentAI) throw new Error('missing opponent AI state');
-    state.opponentAI.migrationGraceRoundsRemaining = 2;
+    ownedOpponentAI(state).migrationGraceRoundsRemaining = 2;
     addUnit(state, 'attacker', 'swordsman', AI, { q: 0, r: 0 });
     addUnit(state, 'defender', 'warrior', HUMAN, { q: 1, r: 0 }, {
       health: 100,
@@ -1527,7 +1529,7 @@ describe('processMajorCivStrategicTurn', () => {
       },
     );
     const preparedTurn = prepared(state, primary);
-    preparedTurn.portfolio.defensePlansByCityId = { [home.id]: defense };
+    preparedTurn.portfolio = { ...preparedTurn.portfolio, defensePlansByCityId: { [home.id]: defense } };
     preparedTurn.assignments.portfolio = preparedTurn.portfolio;
     preparedTurn.assignments.assignmentsByPlanId.defense = ['defender'];
 

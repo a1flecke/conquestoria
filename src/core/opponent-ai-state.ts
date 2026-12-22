@@ -8,6 +8,7 @@ import type {
   NationalIntentState,
   OpponentAIState,
 } from '@/core/types/ai';
+import type { Draft } from './types/immutability';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 
 const PLAN_PHASES = new Set<AIStrategicPlan['phase']>([
@@ -128,7 +129,7 @@ function normalizePlan(
   state: GameState,
   actorId: string,
   plan: unknown,
-): AIStrategicPlan | null {
+): Draft<AIStrategicPlan> | null {
   if (
     !isRecord(plan)
     || typeof plan.id !== 'string'
@@ -146,7 +147,7 @@ function normalizePlan(
     return null;
   }
 
-  const requiredRoles: AIStrategicPlan['requiredRoles'] = {};
+  const requiredRoles: Draft<AIStrategicPlan['requiredRoles']> = {};
   if (isRecord(plan.requiredRoles)) {
     for (const [role, count] of Object.entries(plan.requiredRoles)) {
       if (isSetMember(STRATEGIC_ROLES, role) && isFiniteNumber(count) && count > 0) {
@@ -157,7 +158,7 @@ function normalizePlan(
       }
     }
   }
-  const supportRoles: NonNullable<AIStrategicPlan['supportRoles']> = {};
+  const supportRoles: Draft<NonNullable<AIStrategicPlan['supportRoles']>> = {};
   if (isRecord(plan.supportRoles)) {
     for (const [role, count] of Object.entries(plan.supportRoles)) {
       if (isSetMember(STRATEGIC_ROLES, role) && isFiniteNumber(count) && count > 0) {
@@ -203,7 +204,7 @@ function normalizePlan(
 // so there is no need for a second "initial state" concept here.
 function normalizeNationalIntentState(
   intent: unknown,
-): NationalIntentState | null {
+): Draft<NationalIntentState> | null {
   if (
     !isRecord(intent)
     || !isSetMember(NATIONAL_INTENTS, intent.current)
@@ -232,11 +233,11 @@ function normalizePortfolio(
   state: GameState,
   actorId: string,
   value: unknown,
-): MajorCivPlanPortfolio {
+): Draft<MajorCivPlanPortfolio> {
   const portfolio = value && typeof value === 'object'
     ? value as Partial<MajorCivPlanPortfolio>
     : {};
-  const defensePlansByCityId: Record<string, AIStrategicPlan> = {};
+  const defensePlansByCityId: Record<string, Draft<AIStrategicPlan>> = {};
   for (const [cityId, planValue] of Object.entries(portfolio.defensePlansByCityId ?? {})) {
     if (state.cities[cityId]?.owner !== actorId) continue;
     const plan = normalizePlan(state, actorId, planValue);
@@ -250,7 +251,7 @@ function normalizePortfolio(
   }
   const normalizedPrimary = normalizePlan(state, actorId, portfolio.primaryPlan);
 
-  const upgradeRoutesByUnitId: MajorCivPlanPortfolio['upgradeRoutesByUnitId'] = {};
+  const upgradeRoutesByUnitId: Draft<MajorCivPlanPortfolio['upgradeRoutesByUnitId']> = {};
   for (const [unitId, route] of Object.entries(portfolio.upgradeRoutesByUnitId ?? {})) {
     if (!isRecord(route) || typeof route.cityId !== 'string') continue;
     const city = state.cities[route.cityId];
@@ -286,7 +287,7 @@ function normalizePortfolio(
   };
 }
 
-export function createEmptyOpponentAIState(): OpponentAIState {
+export function createEmptyOpponentAIState(): Draft<OpponentAIState> {
   return {
     version: 1,
     migrationGraceRoundsRemaining: 0,
@@ -302,7 +303,7 @@ export function createEmptyOpponentAIState(): OpponentAIState {
   };
 }
 
-export function createEmptyMajorCivPlanPortfolio(): MajorCivPlanPortfolio {
+export function createEmptyMajorCivPlanPortfolio(): Draft<MajorCivPlanPortfolio> {
   return {
     primaryPlan: null,
     defensePlansByCityId: {},

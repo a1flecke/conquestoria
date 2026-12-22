@@ -1,5 +1,6 @@
 import type { AutonomyCivState } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
+import type { OpponentAIState } from '@/core/types/ai';
 import type { ActiveGrandContest, GrandContestState } from '@/core/types/grand-contests';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from './fixture-value';
@@ -27,4 +28,11 @@ export function ownedGrandContests(state: GameState): Draft<GrandContestState> {
 /** The one open Grand Contest, owned by the caller. */
 export function ownedContest(state: GameState): Draft<ActiveGrandContest> {
   return fixtureValue(Object.values(ownedGrandContests(state).active)[0]);
+}
+
+/** The opponent AI state, owned by the caller. */
+export function ownedOpponentAI(state: GameState): Draft<OpponentAIState> {
+  const owned = draftOf(fixtureValue(state.opponentAI));
+  state.opponentAI = owned;
+  return owned;
 }

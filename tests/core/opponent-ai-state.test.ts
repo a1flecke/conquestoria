@@ -1,4 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
+import { type Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -8,8 +9,9 @@ import {
   normalizeOpponentAIState,
 } from '@/core/opponent-ai-state';
 import type { AIStrategicPlan, GameState, NationalIntentState } from '@/core/types';
+import { ownedOpponentAI } from '../helpers/owned-state';
 
-function makePlan(overrides: Partial<AIStrategicPlan> = {}): AIStrategicPlan {
+function makePlan(overrides: Partial<Draft<AIStrategicPlan>> = {}): Draft<AIStrategicPlan> {
   return {
     id: 'ai-plan:ai-1:capture:city:foreign-city:1',
     actorId: 'ai-1',
@@ -43,7 +45,7 @@ function makeState(): GameState {
   });
   const aiUnitIds = fixtureValue(state.civilizations['ai-1']).units;
   state.opponentAI = createEmptyOpponentAIState();
-  state.opponentAI.majorCivs['ai-1'] = {
+  ownedOpponentAI(state).majorCivs['ai-1'] = {
     primaryPlan: makePlan({ assignedUnitIds: [aiUnitIds[0]!, 'missing', fixtureValue(state.civilizations.player).units[0]!] }),
     defensePlansByCityId: {},
     upgradeRoutesByUnitId: {
@@ -115,7 +117,7 @@ describe('opponent AI state normalization', () => {
   it('removes stale barbarian home mappings and eliminated actor portfolios', () => {
     const state = makeState();
     const aiUnitId = fixtureValue(state.civilizations['ai-1']).units[0]!;
-    state.opponentAI!.barbarianHomeCampByUnitId = {
+    ownedOpponentAI(state).barbarianHomeCampByUnitId = {
       missing: 'missing-camp',
       [aiUnitId]: 'missing-camp',
     };
@@ -137,8 +139,8 @@ describe('opponent AI state normalization', () => {
       strength: 5,
       spawnCooldown: 3,
     };
-    state.opponentAI!.barbarianHomeCampByUnitId[unitId] = 'camp-purposeful';
-    state.opponentAI!.barbarianCamps['camp-purposeful'] = makePlan({
+    ownedOpponentAI(state).barbarianHomeCampByUnitId[unitId] = 'camp-purposeful';
+    ownedOpponentAI(state).barbarianCamps['camp-purposeful'] = makePlan({
       id: 'barbarian-plan:camp-purposeful',
       actorId: 'camp-purposeful',
       objective: 'raid',
@@ -180,12 +182,12 @@ describe('opponent AI state normalization', () => {
 
   it('rejects malformed plan enums and unsafe upgrade-route records', () => {
     const state = makeState();
-    fixtureValue(state.opponentAI!.majorCivs['ai-1']).primaryPlan = makePlan({
+    fixtureValue(ownedOpponentAI(state).majorCivs['ai-1']).primaryPlan = makePlan({
       objective: 'teleport' as AIStrategicPlan['objective'],
     });
     (fixtureValue(state.opponentAI!.majorCivs['ai-1']).upgradeRoutesByUnitId as Record<string, unknown>)
       .broken = null;
-    state.opponentAI!.migrationGraceRoundsRemaining = 999;
+    ownedOpponentAI(state).migrationGraceRoundsRemaining = 999;
 
     expect(() => normalizeOpponentAIState(state)).not.toThrow();
     const normalized = normalizeOpponentAIState(state);
@@ -196,8 +198,8 @@ describe('opponent AI state normalization', () => {
 
   it('normalizes persisted portfolio turn markers while preserving the never-run sentinel', () => {
     const state = makeState();
-    fixtureValue(state.opponentAI!.majorCivs['ai-1']).lastPlannedTurn = -4.8;
-    fixtureValue(state.opponentAI!.majorCivs['ai-1']).lastExecutedTurn = 7.9;
+    fixtureValue(ownedOpponentAI(state).majorCivs['ai-1']).lastPlannedTurn = -4.8;
+    fixtureValue(ownedOpponentAI(state).majorCivs['ai-1']).lastExecutedTurn = 7.9;
 
     const portfolio = normalizeOpponentAIState(state).opponentAI!.majorCivs['ai-1'];
 
@@ -225,11 +227,11 @@ describe('opponent AI state normalization', () => {
     fixtureValue(ownCity).owner = 'ai-1';
     state.cities[fixtureValue(ownCity).id] = fixtureValue(ownCity);
     fixtureValue(state.civilizations['ai-1']).cities.push(fixtureValue(ownCity).id);
-    fixtureValue(state.opponentAI!.majorCivs['ai-1']).primaryPlan = makePlan({
+    fixtureValue(ownedOpponentAI(state).majorCivs['ai-1']).primaryPlan = makePlan({
       requiredRoles: { frontline: Number.MAX_SAFE_INTEGER },
       assignedUnitIds: [aiUnitId, 7 as unknown as string],
     });
-    fixtureValue(state.opponentAI!.majorCivs['ai-1']).defensePlansByCityId[fixtureValue(ownCity).id] = makePlan({
+    fixtureValue(ownedOpponentAI(state).majorCivs['ai-1']).defensePlansByCityId[fixtureValue(ownCity).id] = makePlan({
       objective: 'capture',
       target: {
         kind: 'city',
@@ -247,7 +249,7 @@ describe('opponent AI state normalization', () => {
 
   it('preserves valid optional support demand but treats legacy or malformed support data as empty', () => {
     const valid = makeState();
-    fixtureValue(valid.opponentAI!.majorCivs['ai-1']).primaryPlan = makePlan({
+    fixtureValue(ownedOpponentAI(valid).majorCivs['ai-1']).primaryPlan = makePlan({
       supportRoles: { siege: 1 },
     });
     expect(fixtureValue(normalizeOpponentAIState(valid).opponentAI!.majorCivs['ai-1']).primaryPlan?.supportRoles)
@@ -255,7 +257,7 @@ describe('opponent AI state normalization', () => {
 
     const legacy = makeState();
     const malformed = makeState();
-    fixtureValue(malformed.opponentAI!.majorCivs['ai-1']).primaryPlan = makePlan({
+    fixtureValue(ownedOpponentAI(malformed).majorCivs['ai-1']).primaryPlan = makePlan({
       supportRoles: {
         siege: -1,
         capture: Number.POSITIVE_INFINITY,
@@ -310,7 +312,7 @@ describe('opponent AI state normalization', () => {
       strength: 5,
       spawnCooldown: 1,
     };
-    state.opponentAI!.pressureByCiv = {
+    ownedOpponentAI(state).pressureByCiv = {
       player: {
         activeIndependentThreatIds: [
           'barbarian:missing',
@@ -403,7 +405,7 @@ describe('opponent AI state normalization', () => {
   });
 
   describe('#1086 nationalIntentByCiv normalization', () => {
-    function validIntentState(): NationalIntentState {
+    function validIntentState(): Draft<NationalIntentState> {
       return {
         current: 'expand',
         previous: 'develop',
@@ -417,7 +419,7 @@ describe('opponent AI state normalization', () => {
 
     it('normalizes a valid entry for a living AI major civ', () => {
       const state = makeState();
-      state.opponentAI!.nationalIntentByCiv['ai-1'] = validIntentState();
+      ownedOpponentAI(state).nationalIntentByCiv['ai-1'] = validIntentState();
       const normalized = normalizeOpponentAIState(state);
       expect(normalized.opponentAI!.nationalIntentByCiv['ai-1']).toEqual(validIntentState());
     });
@@ -432,13 +434,13 @@ describe('opponent AI state normalization', () => {
 
     it('drops a malformed entry (unknown intent, non-finite turn) rather than crashing', () => {
       const state = makeState();
-      state.opponentAI!.nationalIntentByCiv['ai-1'] = {
+      ownedOpponentAI(state).nationalIntentByCiv['ai-1'] = {
         ...validIntentState(),
         current: 'invalid-intent' as never,
       };
       expect(normalizeOpponentAIState(state).opponentAI!.nationalIntentByCiv['ai-1']).toBeUndefined();
 
-      state.opponentAI!.nationalIntentByCiv['ai-1'] = {
+      ownedOpponentAI(state).nationalIntentByCiv['ai-1'] = {
         ...validIntentState(),
         selectedTurn: Number.NaN,
       };
@@ -447,7 +449,7 @@ describe('opponent AI state normalization', () => {
 
     it('filters unrecognized reason codes but keeps the rest of a valid entry', () => {
       const state = makeState();
-      state.opponentAI!.nationalIntentByCiv['ai-1'] = {
+      ownedOpponentAI(state).nationalIntentByCiv['ai-1'] = {
         ...validIntentState(),
         reasonCodes: ['intent-sustained-evidence', 'not-a-real-reason'] as never,
       };
@@ -465,7 +467,7 @@ describe('opponent AI state normalization', () => {
 
     it('scrubs an entry for a civ that no longer exists', () => {
       const state = makeState();
-      state.opponentAI!.nationalIntentByCiv['ghost-civ'] = validIntentState();
+      ownedOpponentAI(state).nationalIntentByCiv['ghost-civ'] = validIntentState();
       const normalized = normalizeOpponentAIState(state);
       expect(normalized.opponentAI!.nationalIntentByCiv['ghost-civ']).toBeUndefined();
     });

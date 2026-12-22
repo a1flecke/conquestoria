@@ -6,6 +6,7 @@ import {
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
+import { ownedOpponentAI } from '../helpers/owned-state';
 
 function stateWithDefeatedActor() {
   const state = createHotSeatGame({
@@ -56,7 +57,7 @@ function stateWithDefeatedActor() {
     toCivId: 'player-1',
     turnIssued: 1,
   }];
-  state.opponentAI!.majorCivs['player-2'] = {
+  ownedOpponentAI(state).majorCivs['player-2'] = {
     primaryPlan: null,
     defensePlansByCityId: {},
     upgradeRoutesByUnitId: {},

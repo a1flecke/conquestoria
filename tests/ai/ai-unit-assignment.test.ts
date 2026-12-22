@@ -1,4 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
+import { type Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import type { AIStrategicPlan, MajorCivPlanPortfolio, UnitType } from '@/core/types';
 import {
@@ -11,7 +12,7 @@ function plan(
   id: string,
   objective: AIStrategicPlan['objective'],
   requiredRoles: AIStrategicPlan['requiredRoles'],
-): AIStrategicPlan {
+): Draft<AIStrategicPlan> {
   return {
     id,
     actorId: 'ai-1',
@@ -166,9 +167,7 @@ describe('AI unit assignment', () => {
 
     const assignedSupport = result.portfolio.primaryPlan?.supportRoles;
     expect(assignedSupport).toEqual({ siege: 1 });
-    if (!assignedSupport) throw new Error('assigned plan must retain optional support');
-    assignedSupport.siege = 0;
-    expect(capture.supportRoles.siege).toBe(1);
+    expect(assignedSupport).not.toBe(capture.supportRoles);
   });
 
   it('assigns an Anti-Tank Gun to a frontline defense slot without making it a generic production role', () => {

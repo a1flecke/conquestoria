@@ -15,6 +15,7 @@ import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { withoutOwnedAssets } from '../systems/helpers/civilization-liveness-fixture';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { withReportTurn } from '../helpers/domination-intel';
+import { ownedOpponentAI } from '../helpers/owned-state';
 
 function candidateState(): GameState {
   const bus = new EventBus();
@@ -108,7 +109,7 @@ describe('domination save continuity', () => {
         },
       },
     };
-    state.opponentAI!.pressureByCiv.player = {
+    ownedOpponentAI(state).pressureByCiv.player = {
       activeIndependentThreatIds: [], recoveryUntilTurn: 0, lastResolvedThreatTurn: null,
       lastWarningTurnByKey: { 'player:ai-1:domination': 6 }, lastStrategicAudioTurn: null,
     };

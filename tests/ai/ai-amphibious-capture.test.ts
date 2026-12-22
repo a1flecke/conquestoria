@@ -1,4 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
+import { draftOf } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import { getPersonalityWarTargets } from '@/ai/ai-diplomacy';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
@@ -29,6 +30,7 @@ import { normalizeLoadedState } from '@/storage/save-manager';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { assertAirBaseIntegrity, assertBilateralWar, assertCargoReciprocity } from '../helpers/save-state-invariants';
+import { ownedOpponentAI } from '../helpers/owned-state';
 
 /**
  * #1434 -- an AI force that has to cross water must finish the job. Every scenario drives
@@ -653,10 +655,10 @@ describe('#1875 an unstaffed crisis response does not take over an invasion', ()
     // The capture is already the AI's operation when the crisis appears.
     const before = prepareMajorCivStrategicPlan(state, AI);
     expect(before.portfolio.primaryPlan).toMatchObject({ objective: 'capture', target: { id: CITY } });
-    state.opponentAI!.majorCivs[AI] = {
+    ownedOpponentAI(state).majorCivs[AI] = draftOf({
       ...before.portfolio,
-      primaryPlan: { ...before.portfolio.primaryPlan!, phase: 'advancing' },
-    };
+      primaryPlan: { ...before.portfolio.primaryPlan!, phase: 'advancing' as const },
+    });
     if (threat === 'camp') {
       state.barbarianCamps = { 'home-camp': { id: 'home-camp', position: { q: 0, r: 1 }, strength: 1, spawnCooldown: 5 } };
       return state;

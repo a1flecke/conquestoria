@@ -3,6 +3,7 @@ import type { GameEvents, GameState, HexCoord, ResourceType } from '@/core/types
 import type { AIStrategicPlan, CivPressureLedger } from '@/core/types/ai';
 import type { EventBus } from '@/core/event-bus';
 import { createEmptyOpponentAIState } from '@/core/opponent-ai-state';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/systems/hex-utils';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
@@ -30,7 +31,7 @@ const BARBARIAN_ARCHETYPE_ACTOR_NAME: Record<BarbarianArchetype, string> = {
 
 type StrategicWarning = GameEvents['ai:strategic-warning'];
 
-function emptyLedger(): CivPressureLedger {
+function emptyLedger(): Draft<CivPressureLedger> {
   return {
     activeIndependentThreatIds: [],
     recoveryUntilTurn: 0,
@@ -513,7 +514,7 @@ export function applyStrategicWarningTransitions(
   finalState: GameState,
   bus: EventBus,
 ): GameState {
-  const opponentAI = structuredClone(
+  const opponentAI = draftOf(
     finalState.opponentAI ?? createEmptyOpponentAIState(),
   );
   const warnings: StrategicWarning[] = [];

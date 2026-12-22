@@ -4,6 +4,7 @@ import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import type { AIStrategicPlan, CivPressureLedger } from '@/core/types/ai';
 import type { EventBus } from '@/core/event-bus';
 import { createEmptyOpponentAIState } from '@/core/opponent-ai-state';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { getChallengeProfileForCiv } from '@/core/opponent-challenge';
 import { BEAST_DEFINITIONS } from './beast-definitions';
 import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
@@ -37,7 +38,7 @@ export interface IndependentThreatSpawnPolicy {
   canStart(state: GameState, candidate: IndependentThreatSpawnCandidate): boolean;
 }
 
-function emptyPressureLedger(): CivPressureLedger {
+function emptyPressureLedger(): Draft<CivPressureLedger> {
   return {
     activeIndependentThreatIds: [],
     recoveryUntilTurn: 0,
@@ -268,7 +269,7 @@ export function processIndependentThreatPressure(
   state: GameState,
   bus: EventBus,
 ): GameState {
-  const initialOpponentAI = structuredClone(state.opponentAI ?? createEmptyOpponentAIState());
+  const initialOpponentAI = draftOf(state.opponentAI ?? createEmptyOpponentAIState());
   const humanIds = Object.values(state.civilizations)
     .filter(civ => isPiratePressureEligible(state, civ.id))
     .map(civ => civ.id)
@@ -277,7 +278,7 @@ export function processIndependentThreatPressure(
     humanId,
     initialOpponentAI.pressureByCiv[humanId] ?? emptyPressureLedger(),
   ]));
-  const pressureByCiv: Record<string, CivPressureLedger> = {};
+  const pressureByCiv: Record<string, Draft<CivPressureLedger>> = {};
   for (const humanId of humanIds) {
     const profile = getChallengeProfileForCiv(state, humanId);
     const previous = initialOpponentAI.pressureByCiv[humanId] ?? emptyPressureLedger();

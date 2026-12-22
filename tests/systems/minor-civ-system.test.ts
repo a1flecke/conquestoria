@@ -1,4 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
+import { draftOf } from '@/core/types/immutability';
 import { describe, it, expect } from 'vitest';
 import { placeMinorCivs, processMinorCivTurn, planPurposefulMinorCivTurn, checkEraAdvancement, processMinorCivEraUpgrade, conquestMinorCiv, peacefullyAbsorbMinorCiv, processGuerrilla, processScuffles, applyDiplomaticReaction } from '@/systems/minor-civ-system';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
@@ -19,6 +20,7 @@ import { createStartQualityIndex } from '@/systems/start-quality';
 import { getPolarRowBand } from '@/systems/geo-latitude';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
 import type { GameState, TerrainType } from '@/core/types';
+import { ownedOpponentAI } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -534,7 +536,7 @@ describe('minor civ turn processing', () => {
     fixtureValue(mc).diplomacy.atWarWith.push('player');
     fixtureValue(state.civilizations.player).diplomacy.atWarWith.push(mcId);
     const wartime = planPurposefulMinorCivTurn(state, mcId);
-    state.opponentAI!.minorCivs[mcId] = wartime.plan!;
+    ownedOpponentAI(state).minorCivs[mcId] = draftOf(wartime.plan!);
 
     fixtureValue(mc).diplomacy.atWarWith = [];
     fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
@@ -865,10 +867,10 @@ describe('conquest mechanics', () => {
     const state = createNewGame(undefined, 'mc-conquer', 'small');
     const ids = Object.keys(state.minorCivs);
     const id = fixtureValue(ids[0]);
-    const plans = fixtureValue(state.opponentAI).minorCivs;
+    const plans = ownedOpponentAI(state).minorCivs;
     for (const key of ids) {
       const { plan } = planPurposefulMinorCivTurn(state, key);
-      if (plan) plans[key] = plan;
+      if (plan) plans[key] = draftOf(plan);
     }
     expect(plans[id]).toBeDefined();
     const { [id]: removed, ...remaining } = plans;

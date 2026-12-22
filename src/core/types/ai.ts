@@ -72,50 +72,50 @@ export type AIPlanPhase =
   | 'abandoned';
 
 export type AITarget =
-  | { kind: 'city'; id: string; lastKnownPosition: HexCoord }
-  | { kind: 'unit'; id: string; lastKnownPosition: HexCoord }
-  | { kind: 'resource'; resource: ResourceType; position: HexCoord }
-  | { kind: 'camp'; id: string; lastKnownPosition: HexCoord }
-  | { kind: 'region'; id: string; anchor: HexCoord };
+  | { readonly kind: 'city'; readonly id: string; readonly lastKnownPosition: HexCoord }
+  | { readonly kind: 'unit'; readonly id: string; readonly lastKnownPosition: HexCoord }
+  | { readonly kind: 'resource'; readonly resource: ResourceType; readonly position: HexCoord }
+  | { readonly kind: 'camp'; readonly id: string; readonly lastKnownPosition: HexCoord }
+  | { readonly kind: 'region'; readonly id: string; readonly anchor: HexCoord };
 
 export interface AIStrategicPlan {
-  id: string;
-  actorId: string;
-  objective: AIStrategicObjective;
-  target: AITarget;
-  theaterId: string;
-  phase: AIPlanPhase;
-  reasonCodes: AIPlanReason[];
-  commitment: number;
-  createdTurn: number;
-  reconsiderAfterTurn: number;
-  expiresAfterTurn: number;
-  lastProgressTurn: number;
-  rallyPoint?: HexCoord;
-  requiredRoles: Partial<Record<AIStrategicRole, number>>;
-  supportRoles?: Partial<Record<AIStrategicRole, number>>;
-  assignedUnitIds: string[];
+  readonly id: string;
+  readonly actorId: string;
+  readonly objective: AIStrategicObjective;
+  readonly target: AITarget;
+  readonly theaterId: string;
+  readonly phase: AIPlanPhase;
+  readonly reasonCodes: readonly AIPlanReason[];
+  readonly commitment: number;
+  readonly createdTurn: number;
+  readonly reconsiderAfterTurn: number;
+  readonly expiresAfterTurn: number;
+  readonly lastProgressTurn: number;
+  readonly rallyPoint?: HexCoord;
+  readonly requiredRoles: Readonly<Partial<Record<AIStrategicRole, number>>>;
+  readonly supportRoles?: Readonly<Partial<Record<AIStrategicRole, number>>>;
+  readonly assignedUnitIds: readonly string[];
 }
 
 export interface MajorCivPlanPortfolio {
-  primaryPlan: AIStrategicPlan | null;
-  defensePlansByCityId: Record<string, AIStrategicPlan>;
-  upgradeRoutesByUnitId: Record<string, {
-    cityId: string;
-    createdTurn: number;
-  }>;
-  modernizationDemand: number;
-  researchTargetTechId: string | null;
-  lastPlannedTurn: number;
-  lastExecutedTurn: number;
+  readonly primaryPlan: AIStrategicPlan | null;
+  readonly defensePlansByCityId: Readonly<Record<string, AIStrategicPlan>>;
+  readonly upgradeRoutesByUnitId: Readonly<Record<string, {
+    readonly cityId: string;
+    readonly createdTurn: number;
+  }>>;
+  readonly modernizationDemand: number;
+  readonly researchTargetTechId: string | null;
+  readonly lastPlannedTurn: number;
+  readonly lastExecutedTurn: number;
 }
 
 export interface CivPressureLedger {
-  activeIndependentThreatIds: string[];
-  recoveryUntilTurn: number;
-  lastResolvedThreatTurn: number | null;
-  lastWarningTurnByKey: Record<string, number>;
-  lastStrategicAudioTurn: number | null;
+  readonly activeIndependentThreatIds: readonly string[];
+  readonly recoveryUntilTurn: number;
+  readonly lastResolvedThreatTurn: number | null;
+  readonly lastWarningTurnByKey: Readonly<Record<string, number>>;
+  readonly lastStrategicAudioTurn: number | null;
 }
 
 // #1086: a persistent, long-horizon (dozens of turns) strategic ambition layer above
@@ -133,28 +133,28 @@ export type NationalIntentReason =
   | 'intent-domination-pursuit';
 
 export interface NationalIntentState {
-  current: NationalIntent;
-  previous: NationalIntent | null;
-  selectedTurn: number;
-  reconsiderAfterTurn: number;
-  shockActive: boolean;
+  readonly current: NationalIntent;
+  readonly previous: NationalIntent | null;
+  readonly selectedTurn: number;
+  readonly reconsiderAfterTurn: number;
+  readonly shockActive: boolean;
   /** consecutive not-shocked rounds while `current === 'recover'`; 0 otherwise. */
-  shockFreeStreak: number;
-  reasonCodes: NationalIntentReason[];
+  readonly shockFreeStreak: number;
+  readonly reasonCodes: readonly NationalIntentReason[];
 }
 
 export interface OpponentAIState {
-  version: 1;
-  migrationGraceRoundsRemaining: number;
-  majorCivs: Record<string, MajorCivPlanPortfolio>;
-  barbarianCamps: Record<string, AIStrategicPlan>;
-  barbarianHomeCampByUnitId: Record<string, string>;
-  minorCivs: Record<string, AIStrategicPlan>;
-  pressureByCiv: Record<string, CivPressureLedger>;
-  nationalIntentByCiv: Record<string, NationalIntentState>;
-  lastPlannedRound: number | null;
-  lastProcessedRound: number | null;
-  lastFinalizedRound: number | null;
+  readonly version: 1;
+  readonly migrationGraceRoundsRemaining: number;
+  readonly majorCivs: Readonly<Record<string, MajorCivPlanPortfolio>>;
+  readonly barbarianCamps: Readonly<Record<string, AIStrategicPlan>>;
+  readonly barbarianHomeCampByUnitId: Readonly<Record<string, string>>;
+  readonly minorCivs: Readonly<Record<string, AIStrategicPlan>>;
+  readonly pressureByCiv: Readonly<Record<string, CivPressureLedger>>;
+  readonly nationalIntentByCiv: Readonly<Record<string, NationalIntentState>>;
+  readonly lastPlannedRound: number | null;
+  readonly lastProcessedRound: number | null;
+  readonly lastFinalizedRound: number | null;
 }
 
 /**

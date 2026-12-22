@@ -24,6 +24,7 @@ import {
   getMajorCivBlockadeCityIds,
 } from '@/systems/blockade-system';
 import { simTimeout } from '../helpers/sim-timeout';
+import { ownedOpponentAI } from '../helpers/owned-state';
 
 function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terrain']]>, width = 20): GameMap {
   return {
@@ -258,7 +259,7 @@ describe('pirate escort and targeting', () => {
         'camp-a': { id: 'camp-a', position: { q: 14, r: 14 }, strength: 5, spawnCooldown: 2 },
         'camp-b': { id: 'camp-b', position: { q: 13, r: 14 }, strength: 5, spawnCooldown: 2 },
       };
-      state.opponentAI!.pressureByCiv.player = {
+      ownedOpponentAI(state).pressureByCiv.player = {
         activeIndependentThreatIds: atCap ? ['barbarian:camp-a', 'barbarian:camp-b'] : ['barbarian:camp-a'],
         recoveryUntilTurn: 0, lastResolvedThreatTurn: null, lastWarningTurnByKey: {}, lastStrategicAudioTurn: null,
       };

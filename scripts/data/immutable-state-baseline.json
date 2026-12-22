@@ -324,26 +324,8 @@
     "src/core/types.ts#WorkerTask": {
       "writable": 2
     },
-    "src/core/types/ai.ts#AIStrategicPlan": {
-      "writable": 37
-    },
-    "src/core/types/ai.ts#AITarget": {
-      "writable": 6
-    },
     "src/core/types/ai.ts#AiGameState": {
       "writable": 7
-    },
-    "src/core/types/ai.ts#CivPressureLedger": {
-      "writable": 7
-    },
-    "src/core/types/ai.ts#MajorCivPlanPortfolio": {
-      "writable": 11
-    },
-    "src/core/types/ai.ts#NationalIntentState": {
-      "writable": 8
-    },
-    "src/core/types/ai.ts#OpponentAIState": {
-      "writable": 17
     },
     "src/core/types/commerce.ts#ActiveMaterialCommitment": {
       "writable": 4

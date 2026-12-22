@@ -1,4 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
+import { type Draft } from '@/core/types/immutability';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { captureAIUsage, usageFailures } from '../simulation/ai-action-usage';
@@ -29,8 +30,8 @@ import { simTimeout } from '../helpers/sim-timeout';
 function prepared(
   state: ReturnType<typeof createNewGame>,
   civId: string,
-  primaryPlan?: AIStrategicPlan,
-): PreparedMajorCivPlan {
+  primaryPlan?: Draft<AIStrategicPlan>,
+): Omit<PreparedMajorCivPlan, 'portfolio'> & { portfolio: Draft<PreparedMajorCivPlan['portfolio']> } {
   const portfolio = createEmptyMajorCivPortfolio();
   if (primaryPlan) portfolio.primaryPlan = primaryPlan;
   return {
@@ -131,7 +132,7 @@ describe('AI round scheduler', () => {
     state.civilizations[aiId]!.diplomacy.atWarWith = ['player'];
     fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiId];
     state.civilizations[aiId]!.visibility.tiles['4,2'] = 'visible';
-    const plan: AIStrategicPlan = {
+    const plan: Draft<AIStrategicPlan> = {
       id: 'plan-1', actorId: aiId, objective: 'capture',
       target: { kind: 'unit', id: 'target-1', lastKnownPosition: { q: 4, r: 2 } },
       theaterId: 'theater-1', phase: 'attacking', reasonCodes: ['nearby-opportunity'], commitment: 1,
@@ -544,7 +545,7 @@ describe('AI round scheduler', () => {
     state.cities[capturedCity.id] = capturedCity;
     fixtureValue(state.civilizations['ai-2']).cities.push(capturedCity.id);
 
-    const consolidatingPlan: AIStrategicPlan = {
+    const consolidatingPlan: Draft<AIStrategicPlan> = {
       id: 'capture-consolidating',
       actorId: 'ai-2',
       objective: 'capture',
@@ -599,7 +600,7 @@ describe('AI round scheduler', () => {
     state.cities[ownedCity.id] = ownedCity;
     fixtureValue(state.civilizations['ai-2']).cities.push(ownedCity.id);
 
-    const advancingPlan: AIStrategicPlan = {
+    const advancingPlan: Draft<AIStrategicPlan> = {
       id: 'capture-advancing-but-owned',
       actorId: 'ai-2',
       objective: 'capture',
@@ -854,7 +855,7 @@ describe('AI round scheduler', () => {
     fixtureValue(state.civilizations['ai-2']).cities.push(defendedCity.id);
     expect(defendedCity.focus).toBe('balanced');
 
-    const defensePlan: AIStrategicPlan = {
+    const defensePlan: Draft<AIStrategicPlan> = {
       id: 'defend-home',
       actorId: 'ai-2',
       objective: 'defend' as const,
@@ -1087,7 +1088,7 @@ describe('#544 MR5 — General command runs during the AI round', () => {
     state.civilizations[aiId]!.diplomacy.atWarWith = ['player'];
     fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiId];
     state.civilizations[aiId]!.visibility.tiles['4,2'] = 'visible';
-    const mobilizingPlan: AIStrategicPlan = {
+    const mobilizingPlan: Draft<AIStrategicPlan> = {
       id: 'plan-mob', actorId: aiId, objective: 'capture',
       target: { kind: 'unit', id: 'target-1', lastKnownPosition: { q: 4, r: 2 } },
       theaterId: 'theater-1', phase: 'mobilizing', reasonCodes: ['nearby-opportunity'], commitment: 1,
