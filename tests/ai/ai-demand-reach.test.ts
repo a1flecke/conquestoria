@@ -77,7 +77,7 @@ describe('restrictLandDemandsToReach (#1934)', () => {
 
 /** A one-row corridor: `home` and `front` are own cities, a third civ's land lies between `home` and the target. */
 function corridorMap(borderOwner: string | null) {
-  const map = structuredClone(createNewGame(undefined, 'demand-reach', 'small').map);
+  const map = structuredClone(owned(createNewGame(undefined, 'demand-reach', 'small'), 'map'));
   map.wrapsHorizontally = false;
   for (const tile of Object.values(map.tiles)) {
     tile.terrain = tile.coord.r === 5 && tile.coord.q >= 2 && tile.coord.q <= 9 ? 'plains' : 'ocean';

@@ -1352,8 +1352,8 @@ describe('#592 MR5 — missionary production scoring', () => {
     const home = state.map.tiles[hexKey(state.cities[cityIds[0]!]!.position)]!;
     for (const minor of Object.values(state.minorCivs)) {
       const position = state.cities[minor.cityId]!.position;
-      state.map.tiles[hexKey(position)]!.regionKey = home.regionKey;
-      fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey(position)] = 'visible';
+      owned(state, 'map').tiles[hexKey(position)]!.regionKey = home.regionKey;
+      owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(position)] = 'visible';
     }
   }
 
@@ -1426,7 +1426,7 @@ describe('#592 MR5 — missionary production scoring', () => {
     it('offers none when the only cities left to convert lie on another landmass (#1934)', () => {
       const state = withOwnFaith(['city-a', 'city-b']);
       for (const minor of Object.values(state.minorCivs)) {
-        state.map.tiles[hexKey(state.cities[minor.cityId]!.position)]!.regionKey = 'far-island';
+        owned(state, 'map').tiles[hexKey(state.cities[minor.cityId]!.position)]!.regionKey = 'far-island';
       }
 
       expect(missionaryCandidate(state)).toBeUndefined();
