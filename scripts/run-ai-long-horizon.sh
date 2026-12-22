@@ -123,6 +123,18 @@ if [ -f scripts/known-gap-owners.mjs ]; then
   fi
 fi
 
+# #1934: the campaigns are separate files, so Vitest plays this many at once. Three: with one worker busy on
+# lh-veteran-large the other two finish the rest in about the same time, so a fourth would sit idle and take a core from
+# the other agents on this host. Use 1 for wall-clock measurements.
+AI_LONG_HORIZON_WORKERS="${AI_LONG_HORIZON_WORKERS:-3}"
+
+# #1454/#1934: no campaign sees another's findings, so after a whole matrix the known-gap ratchet is evaluated from the
+# artifacts it just wrote. A filtered run plays only part of the matrix and skips it.
+evaluate_ratchet() {
+  CAMPAIGN_RATCHET_FROM_ARTIFACTS=1 ./scripts/run-with-mise.sh yarn vitest run \
+    --config vitest.long-horizon.config.ts simulation/long-horizon/campaign-artifact-ratchet.test.ts
+}
+
 attempt=0
 while :; do
   attempt=$((attempt + 1))
@@ -134,8 +146,13 @@ while :; do
     --config vitest.long-horizon.config.ts \
     --testTimeout=1800000 \
     --hookTimeout=1800000 \
+    --maxWorkers="$AI_LONG_HORIZON_WORKERS" \
     "$@"
   matrix_status=$?
+  if [ "$matrix_status" -eq 0 ] && [ "$#" -eq 0 ]; then
+    evaluate_ratchet
+    matrix_status=$?
+  fi
   set -e
   hvl_release_budget_slot
 

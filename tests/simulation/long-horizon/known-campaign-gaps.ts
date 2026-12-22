@@ -6,7 +6,7 @@
  * obviously in-scope is recorded here against a focused follow-up issue rather
  * than fixed in place.
  *
- * The register is a TWO-WAY RATCHET, enforced by `campaign-matrix.test.ts`:
+ * The register is a TWO-WAY RATCHET, enforced by `campaign-artifact-ratchet.test.ts`:
  *
  *   1. Every finding a scenario produces MUST be covered by an entry here whose
  *      `scenarios` includes that scenario (or is `'any'`). An UNKNOWN finding

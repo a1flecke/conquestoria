@@ -33,7 +33,7 @@ from the saved artifacts (below).
 - The **AI Quality Scorecard** (`scorecard` in each artifact: mistakes per 100 opportunities, each category with its own
   denominator) and the **campaign timings** (`<seed>.timings.json` spans) are diagnostics, **never a gate or a ratchet
   input**. Compare only cards built with the same `DEFAULT_SCORECARD_CONFIG`, and wall-clock only from the same host
-  with nothing else running.
+  with nothing else running (`AI_LONG_HORIZON_WORKERS=1`).
 - The **arena** (`yarn test:arena`, after `./scripts/prepare-arena-baseline.sh <ref>`) plays the current AI against a
   frozen tree. It is explicit-run only like this suite: `vite.config.ts` excludes `tests/simulation/arena/**` and
   `tests/scripts/arena-isolation.test.ts` keeps it out of every default path. Its two harness controls (current-vs-plain
@@ -46,7 +46,7 @@ from the saved artifacts (below).
 ### The known-gap ratchet
 
 `tests/simulation/long-horizon/known-campaign-gaps.ts` is a **two-way ratchet**,
-enforced by `campaign-matrix.test.ts`:
+enforced by `campaign-artifact-ratchet.test.ts`, which `run-ai-long-horizon.sh` runs once every campaign has passed:
 
 1. A finding with **no** `KNOWN_CAMPAIGN_GAPS` entry fails the run. A new stall
    can never land silently — either fix it, or add an entry citing a focused
@@ -77,7 +77,7 @@ duplicate all fail. Refresh the snapshot with `./scripts/dev.sh known-gap-owners
 (`./scripts/dev.sh known-gap-owners` checks it live, and `run-ai-long-horizon.sh` runs that first).
 `./scripts/pr-body.sh check` refuses a PR body that closes an issue the register still names as an owner.
 
-The in-test ratchet needs every scenario in one run. After running the matrix in pieces, evaluate it from the artifacts:
+A filtered run skips the ratchet. After running the matrix in pieces, evaluate it from the artifacts:
 
 ```sh
 CAMPAIGN_RATCHET_FROM_ARTIFACTS=1 ./scripts/run-with-mise.sh yarn vitest run --config vitest.long-horizon.config.ts tests/simulation/long-horizon/campaign-artifact-ratchet.test.ts
@@ -85,7 +85,9 @@ CAMPAIGN_RATCHET_FROM_ARTIFACTS=1 ./scripts/run-with-mise.sh yarn vitest run --c
 
 ### Adding a scenario
 
-Append a row to `LONG_HORIZON_SCENARIOS` (`campaign-scenarios.ts`). The matrix is already slow: add an expensive
+Append a row to `LONG_HORIZON_SCENARIOS` (`campaign-scenarios.ts`), give it a file `matrix/<seed>.test.ts` (campaigns run
+side by side only as separate files, #1934; `ai-long-horizon-isolation.test.ts` checks it), and add it to
+`diagnostics.yml` and, by its time, to `SLOWEST_FIRST` in `vitest.long-horizon.config.ts`. The matrix is already slow: add an expensive
 scenario only with a coverage reason. Put the measured wall-clock in the row comment, size `SCENARIO_TIMEOUT_MS` off
 the slowest row × 3 (#608), and keep `run-ai-long-horizon.sh`'s outer wrapper larger than it (#1125).
 

@@ -106,7 +106,7 @@ describe('#1232 verification impact map', () => {
       'src-files': 'M:src/ai/basic-ai.ts',
       'architecture-layers': 'M:architecture/layers.mjs',
       'ai-behavior': 'M:src/ai/basic-ai.ts',
-      'ai-long-horizon': 'M:tests/simulation/long-horizon/campaign-matrix.test.ts',
+      'ai-long-horizon': 'M:tests/simulation/long-horizon/campaign-matrix.ts',
       'performance-paths': 'M:src/core/turn-manager.ts',
       'wonder-content': 'M:src/systems/wonder-definitions.ts',
       'dual-release': 'M:src/platform/browser-save-file-adapter.ts',
