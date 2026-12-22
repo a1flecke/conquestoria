@@ -50,6 +50,7 @@ import {
 import { GOVERNANCE_POLICY_LOCK_TURNS } from '@/systems/governance-policy-system';
 import { BUILDINGS } from '@/systems/city-system';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function completedTechsForEra(era: number): string[] {
   return Array.from({ length: Math.max(0, era - 1) }, (_, index) => index + 2)
@@ -1765,7 +1766,7 @@ describe('#927 Rung 5 — Railway Administration unrest relief', () => {
 
   it('does not touch Empire overextension, war weariness, or recent conquest', () => {
     const state = connectedRailState(['military-logistics', 'railway-expansion']);
-    state.civilizations.player!.diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(state.civilizations.player).atWarWith = ['ai-1'];
     state.cities['city-1']!.conquestTurn = 9;
     const rows = getUnrestPressureBreakdown('city-1', state);
     expect(rows.find(r => r.label === 'War weariness')?.amount).toBe(8);

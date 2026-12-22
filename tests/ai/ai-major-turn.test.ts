@@ -48,6 +48,7 @@ import * as attackExecution from '@/ai/ai-unit-attack-execution';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from '@/ai/ai-operational-routing';
 import { simTimeout } from '../helpers/sim-timeout';
 import { ownedOpponentAI } from '../helpers/owned-state';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const AI = 'ai-1';
 const HUMAN = 'player';
@@ -98,8 +99,8 @@ function makeState(): GameState {
     state.units[id] = settler;
     fixtureValue(state.civilizations[owner]).units.push(id);
   }
-  fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [HUMAN];
-  fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [AI];
+  ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [HUMAN];
+  ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [AI];
   fixtureValue(state.civilizations[AI]).visibility.tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
   );
@@ -438,8 +439,8 @@ describe('processMajorCivStrategicTurn', () => {
 
   it.each([1, 8])('makes a bounded mixed-force siege against population %s through canonical history', population => {
     let state = makeState();
-    fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [];
-    fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [];
     addCity(state, 'siege-base', AI, { q: 0, r: 4 });
     const target = addCity(state, 'walled-target', HUMAN, { q: 5, r: 0 });
     target.buildings = ['walls'];
@@ -1119,8 +1120,8 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('does not attack or capture a peaceful major civilization', () => {
     const state = makeState();
-    fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [];
-    fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [];
     addUnit(state, 'captor', 'swordsman', AI, { q: 0, r: 0 });
     const target = addCity(state, 'target-city', HUMAN, { q: 1, r: 0 });
     const plan = makePlan(
@@ -1423,8 +1424,8 @@ describe('processMajorCivStrategicTurn', () => {
     if (!minor) throw new Error('missing generated minor civilization');
     minor.isDestroyed = false;
     minor.units = [];
-    minor.diplomacy.atWarWith = [AI];
-    fixtureValue(state.civilizations[AI]).diplomacy.atWarWith.push(minor.id);
+    ownedDiplomacy(minor).atWarWith = [AI];
+    ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith.push(minor.id);
     addUnit(state, 'captor', 'swordsman', AI, { q: 0, r: 0 });
     const target = addCity(state, minor.cityId, minor.id, { q: 1, r: 0 });
     const plan = makePlan(
@@ -1453,7 +1454,7 @@ describe('processMajorCivStrategicTurn', () => {
     if (!minor) throw new Error('missing generated minor civilization');
     minor.isDestroyed = false;
     minor.units = [];
-    minor.diplomacy.atWarWith = [];
+    ownedDiplomacy(minor).atWarWith = [];
     addUnit(state, 'captor', 'swordsman', AI, { q: 0, r: 0 });
     const target = addCity(state, minor.cityId, minor.id, { q: 1, r: 0 });
     const plan = makePlan(
@@ -1548,7 +1549,7 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('does not withdraw from a stronger nearby civilization while at peace', () => {
     const state = makeState();
-    fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [HUMAN];
+    ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [HUMAN];
     addUnit(state, 'attacker', 'warrior', AI, { q: 0, r: 0 });
     addUnit(state, 'peaceful-army', 'tank', 'ai-2', { q: 2, r: 0 });
     const target = addCity(state, 'target-city', HUMAN, { q: 5, r: 0 });

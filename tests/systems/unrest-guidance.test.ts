@@ -4,6 +4,7 @@ import type { GameState, City, HexCoord } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { getUnrestRecommendations, getTopUnrestLever } from '@/systems/unrest-guidance';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function completedTechsForEra(era: number): string[] {
   return Array.from({ length: Math.max(0, era - 1) }, (_, index) => index + 2)
@@ -218,7 +219,7 @@ describe('unrest-guidance', () => {
 
   it('#1041: city-state war ids do not produce a War weariness / make-peace recommendation', () => {
     const state = makeState({ cityCount: 1, era: 2, atWarCount: 0 });
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['mc-athens', 'mc-sparta', 'mc-thebes'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['mc-athens', 'mc-sparta', 'mc-thebes'];
     const recs = getUnrestRecommendations('city-1', state);
     expect(recs.find(r => r.rowLabel === 'War weariness')).toBeUndefined();
     expect(recs.find(r => r.kind === 'make-peace')).toBeUndefined();
@@ -226,7 +227,7 @@ describe('unrest-guidance', () => {
 
   it('#1041: only major-civ ids reach params.warCivIds when a real major war is mixed in', () => {
     const state = makeState({ cityCount: 1, era: 2, atWarCount: 0 });
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['mc-athens', 'ai-2', 'mc-sparta'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['mc-athens', 'ai-2', 'mc-sparta'];
     const rec = getUnrestRecommendations('city-1', state).find(r => r.rowLabel === 'War weariness');
     expect(rec?.kind).toBe('make-peace');
     expect((rec?.params as { warCivIds: string[] }).warCivIds).toEqual(['ai-2']);

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { PendingDiplomaticRequest } from '@/core/types/diplomacy';
 import { describe, it, vi, afterEach } from 'vitest';
 import { panelViews } from '@/ui/panel-views';
 import { createNewGame } from '@/core/game-state';
@@ -19,6 +20,7 @@ import {
   type ViewerSurface,
   type WorldMutation,
 } from '../../helpers/viewer-safety';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 /**
  * #1002 differential cover for what the diplomacy controller tells a seat (#901, #1221).
@@ -104,9 +106,9 @@ function addCiv(state: GameState, id: string, name: string): void {
     diplomacy: structuredClone(state.civilizations[AI]!.diplomacy),
   };
   for (const civ of Object.values(state.civilizations)) {
-    civ.diplomacy.relationships[id] = civ.diplomacy.relationships[id] ?? 0;
-    civ.diplomacy.relationships[id] = 0;
-    state.civilizations[id]!.diplomacy.relationships[civ.id] = 0;
+    ownedDiplomacy(civ).relationships[id] = civ.diplomacy.relationships[id] ?? 0;
+    ownedDiplomacy(civ).relationships[id] = 0;
+    ownedDiplomacy(state.civilizations[id]).relationships[civ.id] = 0;
   }
   state.civilizations[id]!.knownCivilizations = [];
 }
@@ -126,8 +128,12 @@ function buildState(): GameState {
 }
 
 function bilateralWar(state: GameState, a: string, b: string): void {
-  state.civilizations[a]!.diplomacy.atWarWith = [...new Set([...state.civilizations[a]!.diplomacy.atWarWith, b])];
-  state.civilizations[b]!.diplomacy.atWarWith = [...new Set([...state.civilizations[b]!.diplomacy.atWarWith, a])];
+  ownedDiplomacy(state.civilizations[a]).atWarWith = [...new Set([...state.civilizations[a]!.diplomacy.atWarWith, b])];
+  ownedDiplomacy(state.civilizations[b]).atWarWith = [...new Set([...state.civilizations[b]!.diplomacy.atWarWith, a])];
+}
+
+function editRequests(state: GameState, change: (request: PendingDiplomaticRequest) => PendingDiplomaticRequest): void {
+  state.pendingDiplomacyRequests = state.pendingDiplomacyRequests!.map(change);
 }
 
 describe('what the diplomacy controller tells a seat is viewer-safe (differential)', () => {
@@ -146,9 +152,9 @@ describe('what the diplomacy controller tells a seat is viewer-safe (differentia
       hidden: [
         edit('the unmet civilization is renamed', w => { w.state.civilizations[STRANGER]!.name = 'Outsiders'; }),
         edit('the unmet civilization is at war with a rival', w => bilateralWar(w.state, STRANGER, AI)),
-        edit('the unmet civilization is a vassal of a rival', w => { w.state.civilizations[STRANGER]!.diplomacy.vassalage.overlord = AI; }),
+        edit('the unmet civilization is a vassal of a rival', w => { ownedDiplomacy(w.state.civilizations[STRANGER]).vassalage.overlord = AI; }),
         edit('the unmet civilization is hostile to everyone', w => {
-          for (const civ of Object.values(w.state.civilizations)) civ.diplomacy.relationships[STRANGER] = -90;
+          for (const civ of Object.values(w.state.civilizations)) ownedDiplomacy(civ).relationships[STRANGER] = -90;
         }),
         edit('there is no such civilization at all', w => { delete w.state.civilizations[STRANGER]; }),
       ],
@@ -164,12 +170,12 @@ describe('what the diplomacy controller tells a seat is viewer-safe (differentia
       viewerId: 'player',
       hidden: [
         edit('an unmet civilization is renamed', w => { w.state.civilizations[THIRD]!.name = 'Outsiders'; }),
-        edit('an unmet civilization is hostile to the rival', w => { w.state.civilizations[AI]!.diplomacy.relationships[THIRD] = -80; }),
-        edit('the rival is hostile to an unmet civilization', w => { w.state.civilizations[THIRD]!.diplomacy.relationships[AI] = -80; }),
+        edit('an unmet civilization is hostile to the rival', w => { ownedDiplomacy(w.state.civilizations[AI]).relationships[THIRD] = -80; }),
+        edit('the rival is hostile to an unmet civilization', w => { ownedDiplomacy(w.state.civilizations[THIRD]).relationships[AI] = -80; }),
         edit('two unmet civilizations are at war', w => bilateralWar(w.state, THIRD, STRANGER)),
       ],
       earned: [
-        edit('the rival turns against the seat', w => { w.state.civilizations[AI]!.diplomacy.relationships.player = -50; }),
+        edit('the rival turns against the seat', w => { ownedDiplomacy(w.state.civilizations[AI]).relationships.player = -50; }),
       ],
     });
   });
@@ -193,15 +199,15 @@ describe('what the diplomacy controller tells a seat is viewer-safe (differentia
       hidden: [
         edit('the requests do not exist', w => { w.state.pendingDiplomacyRequests = []; }),
         edit('the treaty is a different kind', w => {
-          for (const r of w.state.pendingDiplomacyRequests!) if (r.type === 'treaty') r.treatyType = 'alliance';
+          editRequests(w.state, r => (r.type === 'treaty' ? { ...r, treatyType: 'alliance' } : r));
         }),
         edit('the requests come from a different civilization', w => {
-          for (const r of w.state.pendingDiplomacyRequests!) r.fromCivId = STRANGER;
+          editRequests(w.state, r => ({ ...r, fromCivId: STRANGER }));
         }),
       ],
       earned: [
         edit('the treaty is addressed to the seat', w => {
-          for (const r of w.state.pendingDiplomacyRequests!) if (r.type === 'treaty') r.toCivId = 'player';
+          editRequests(w.state, r => (r.type === 'treaty' ? { ...r, toCivId: 'player' } : r));
         }),
       ],
     });

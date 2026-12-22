@@ -62,7 +62,7 @@ export function describeRivalry(state: GameState, viewerId: string, opponentCivI
 // #988: summarize a settlement offer's terms for display to the recipient.
 // The offer's own terms are the only information source -- it was
 // constructed by the proposer and already names whatever it names.
-export function summarizeSettlementTerms(state: GameState, terms: SettlementTerm[]): string {
+export function summarizeSettlementTerms(state: GameState, terms: readonly SettlementTerm[]): string {
   if (terms.length === 0) return 'Unconditional (white) peace.';
   return terms.map(term => {
     switch (term.kind) {

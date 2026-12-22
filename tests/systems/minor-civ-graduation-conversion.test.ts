@@ -19,6 +19,7 @@ import {
   fixtureMilitaristic, fixturePeacefulIsolated, fixtureProsperousMercantile, fixtureThreatenedNoWar,
 } from './helpers/minor-civ-scenario-fixtures';
 import { normalizeLoadedStateForTest } from '@/storage/save-manager';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const BUILDING_IDS = ['barracks', 'marketplace', 'library', 'granary', 'walls', 'temple', 'workshop', 'harbor'];
 const TUNING = MINOR_CIV_GRADUATION_TUNING.standard;
@@ -94,7 +95,7 @@ describe('graduateMinorCiv (#497)', () => {
 
   it('links every other civilization both ways, using the city-state\'s own relationship', () => {
     const { state, minorCivId } = ripeFixture();
-    state.minorCivs[minorCivId]!.diplomacy.relationships.player = 37;
+    ownedDiplomacy(state.minorCivs[minorCivId]).relationships.player = 37;
     const { state: next, transition } = ok(graduateMinorCiv(state, minorCivId));
     const civ = next.civilizations[transition.civId]!;
     for (const otherId of Object.keys(state.civilizations)) {
@@ -117,7 +118,7 @@ describe('graduateMinorCiv (#497)', () => {
 
   it('scrubs the old id from a major\'s war list, and from a coalition it belonged to', () => {
     const { state, minorCivId } = ripeFixture();
-    state.civilizations.player!.diplomacy.atWarWith = [minorCivId];
+    ownedDiplomacy(state.civilizations.player).atWarWith = [minorCivId];
     state.minorCivCoalitions = { c1: { id: 'c1', targetCivId: 'ai-1', memberIds: [minorCivId, 'mc-other'], status: 'cooling', createdTurn: 1, updatedTurn: 1, cooldownUntilTurn: 0 } };
     const { state: next } = ok(graduateMinorCiv(state, minorCivId));
     expect(next.civilizations.player!.diplomacy.atWarWith).toEqual([]);
@@ -168,7 +169,7 @@ describe('graduateMinorCiv (#497)', () => {
 
     it('never leaves the old id in any war list, whatever was recorded', () => {
       const { state, minorCivId } = ripeFixture();
-      for (const civ of Object.values(state.civilizations)) civ.diplomacy.atWarWith = [minorCivId];
+      for (const civ of Object.values(state.civilizations)) ownedDiplomacy(civ).atWarWith = [minorCivId];
       const { state: next } = ok(graduateMinorCiv(state, minorCivId));
       for (const civ of Object.values(next.civilizations)) expect(civ.diplomacy.atWarWith).not.toContain(minorCivId);
       assertSaveStateInvariants(next, 'after graduation');
@@ -186,7 +187,7 @@ describe('graduateMinorCiv (#497)', () => {
     it.each([
       ['an unknown city-state', () => 'mc-nobody', 'missing-minor-civ'],
       ['a city-state too young to graduate', (s: GameState, id: string) => { s.minorCivs[id]!.foundedTurn = s.turn - 1; return id; }, 'too-young'],
-      ['a city-state at war', (s: GameState, id: string) => { s.minorCivs[id]!.diplomacy.atWarWith = ['player']; return id; }, 'at-war'],
+      ['a city-state at war', (s: GameState, id: string) => { ownedDiplomacy(s.minorCivs[id]).atWarWith = ['player']; return id; }, 'at-war'],
       ['an already conquered city-state', (s: GameState, id: string) => { s.minorCivs[id]!.isDestroyed = true; return id; }, 'destroyed'],
     ])('%s', (_name, prepare, reason) => {
       const { state, minorCivId } = ripeFixture();
@@ -278,7 +279,7 @@ describe('minor-civ-graduation-integrity (#497)', () => {
     ['a record that still lists units', (s: GameState, id: string) => { s.minorCivs[id]!.units = ['unit-x']; }],
     ['a civilization that forgot where it came from', (s: GameState, _id: string, civId: string) => { delete s.civilizations[civId]!.graduatedFrom; }],
     ['a city the graduate does not own', (s: GameState, id: string) => { s.cities[s.minorCivs[id]!.cityId]!.owner = 'player'; }],
-    ['a war list that still names the old id', (s: GameState, id: string) => { s.civilizations.player!.diplomacy.atWarWith = [id]; }],
+    ['a war list that still names the old id', (s: GameState, id: string) => { ownedDiplomacy(s.civilizations.player).atWarWith = [id]; }],
     ['a coalition that still lists the old id', (s: GameState, id: string) => { s.minorCivCoalitions = { c: { id: 'c', targetCivId: 'player', memberIds: [id], status: 'forming', createdTurn: 1, updatedTurn: 1, cooldownUntilTurn: 0 } }; }],
   ])('rejects %s', (_name, corrupt) => {
     const { state, minorCivId, civId } = graduated();
@@ -299,8 +300,8 @@ describe('conversion across the long-run fixtures (#497)', () => {
       state.turn = 400;
       const mc = state.minorCivs[minorCivId]!;
       mc.foundedTurn = 200;
-      mc.diplomacy.atWarWith = [];
-      for (const civ of Object.values(state.civilizations)) civ.diplomacy.atWarWith = civ.diplomacy.atWarWith.filter(id => id !== minorCivId);
+      ownedDiplomacy(mc).atWarWith = [];
+      for (const civ of Object.values(state.civilizations)) ownedDiplomacy(civ).atWarWith = civ.diplomacy.atWarWith.filter(id => id !== minorCivId);
       state.minorCivCoalitions = {};
       mc.regionalGrievanceByCiv = {};
       const city = state.cities[mc.cityId]!;

@@ -24,6 +24,7 @@ import { transferLegendaryWondersForCity } from '@/systems/legendary-wonder-owne
 import { getLegendaryWonderCivYieldBonus, getLegendaryWonderCityYieldBonus } from '@/systems/legendary-wonder-system';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { assertEspionageSpyIntegrity } from '@/systems/state-invariants/content-invariants';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -52,8 +53,8 @@ describe('city-capture-system', () => {
     const state = createNewGame(undefined, 'capture-empty-city', 'small');
     fixtureValue(state.civilizations.player).cities = [];
     fixtureValue(state.civilizations['ai-1']).cities = [];
-    fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = 0;
-    fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player = 0;
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 0;
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 0;
     state.cities = {};
 
     state.cities.athens = {
@@ -110,8 +111,8 @@ describe('city-capture-system', () => {
     attacker.movementPointsLeft = 2;
     state.units = { ...state.units, [attacker.id]: attacker };
     fixtureValue(state.civilizations.player).units = [...fixtureValue(state.civilizations.player).units, attacker.id];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     fixtureValue(state.map.tiles['0,0']).terrain = 'grassland';
     fixtureValue(state.map.tiles['1,0']).terrain = 'grassland';
     return state;
@@ -263,8 +264,8 @@ describe('city-capture-system', () => {
     {
       name: 'peace',
       mutate: (state: GameState) => {
-        fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
-        fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = [];
+        ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
+        ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
       },
       reason: 'not-at-war',
     },
@@ -815,8 +816,8 @@ describe('city-capture-system', () => {
       state.units = { [attacker.id]: attacker };
       fixtureValue(state.civilizations.player).units = [attacker.id];
       fixtureValue(state.civilizations['ai-1']).units = [];
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-      fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
       fixtureValue(state.map.tiles['0,0']).terrain = 'grassland';
       fixtureValue(state.map.tiles['1,0']).terrain = 'grassland';
       return state;

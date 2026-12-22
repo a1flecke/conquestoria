@@ -24,6 +24,7 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getChallengeProfileForCiv } from '@/core/opponent-challenge';
 import { ownedOpponentAI } from '../helpers/owned-state';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function makeTestState(overrides: Partial<GameState> = {}): GameState {
   const tiles: Record<string, HexTile> = {};
@@ -795,7 +796,7 @@ describe('independent threat pressure governor', () => {
       isHuman: false,
     };
     state.cities['ai-city'] = { id: 'ai-city', owner: 'ai', position: { q: 9, r: 0 } } as any;
-    fixtureValue(state.civilizations['player-1']).diplomacy.atWarWith = ['ai', 'player-2'];
+    ownedDiplomacy(fixtureValue(state.civilizations['player-1'])).atWarWith = ['ai', 'player-2'];
     state.minorCivs.minor = { id: 'minor', isDestroyed: false } as any;
     state.units.rebel = { id: 'rebel', owner: 'rebels', position: { q: 0, r: 1 } } as any;
     state.beasts = {

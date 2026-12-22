@@ -2,6 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 describe('isHostileOwnerTo', () => {
   it('uses world-actor and diplomacy hostility without treating neutral civs as hostile', () => {
@@ -11,14 +12,14 @@ describe('isHostileOwnerTo', () => {
     expect(isHostileOwnerTo(state, 'player', 'beasts')).toBe(true);
     expect(isHostileOwnerTo(state, 'player', 'ai-1')).toBe(false);
 
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     expect(isHostileOwnerTo(state, 'player', 'ai-1')).toBe(true);
   });
 
   it('honors minor-civilization hostility regardless of which side is evaluating it', () => {
     const state = createNewGame(undefined, 'owner-hostility-minor', 'small');
     const minorCivId = Object.keys(state.minorCivs)[0]!;
-    fixtureValue(state.minorCivs[minorCivId]).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.minorCivs[minorCivId])).atWarWith = ['player'];
 
     expect(isHostileOwnerTo(state, 'player', minorCivId)).toBe(true);
     expect(isHostileOwnerTo(state, minorCivId, 'player')).toBe(true);

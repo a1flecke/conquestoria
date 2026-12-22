@@ -18,6 +18,7 @@ import { createEmptyPirateState } from '@/core/pirate-state';
 import { createNewGame } from '@/core/game-state';
 import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
 import { explainerState } from './helpers/movement-explainer-fixture';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -205,7 +206,7 @@ function zocRangeState(): GameState {
   const enemy = { ...createUnit('warrior', 'ai-1', { q: 2, r: -1 }, mkC()), id: 'enemy' };
   state.units = { mover, enemy };
   fixtureValue(state.civilizations.player).units = ['mover'];
-  fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+  ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
   for (const key of ['0,0', '1,0', '2,0', '2,-1']) {
     state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'plains' };
   }
@@ -249,8 +250,8 @@ function undefendedCityRangeState(
   const mover = { ...createUnit('scout', 'player', moverPosition, mkC()), id: 'mover', movementPointsLeft };
   state.units = { mover };
   fixtureValue(state.civilizations.player).units = ['mover'];
-  fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-  fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+  ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
   for (const key of ['0,0', '1,0', '2,0', '3,0']) {
     state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'plains' };
   }
@@ -295,7 +296,7 @@ describe('#843 getMovementRangeDetails vs undefended foreign city', () => {
 
   it('leaves an allied foreign city fully passable, matching validateUnitMove', () => {
     const state = undefendedCityRangeState({ q: 0, r: 0 });
-    fixtureValue(state.civilizations.player).diplomacy.treaties.push({
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties.push({
       type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: 5,
     });
     const range = getMovementRangeDetails(state, 'mover');
@@ -365,7 +366,7 @@ describe('#843 getBlockingMapEntityAt', () => {
 
   it('returns null for an allied foreign city', () => {
     const state = undefendedCityRangeState();
-    fixtureValue(state.civilizations.player).diplomacy.treaties.push({
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties.push({
       type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: 5,
     });
     const unit = state.units.mover;
@@ -425,8 +426,8 @@ function hotSeatCityBlockState(activePlayer: 'civ-a' | 'civ-b'): GameState {
   };
   delete state.civilizations.player;
   delete state.civilizations['ai-1'];
-  fixtureValue(state.civilizations['civ-a']).diplomacy.atWarWith = ['civ-b'];
-  fixtureValue(state.civilizations['civ-b']).diplomacy.atWarWith = ['civ-a'];
+  ownedDiplomacy(fixtureValue(state.civilizations['civ-a'])).atWarWith = ['civ-b'];
+  ownedDiplomacy(fixtureValue(state.civilizations['civ-b'])).atWarWith = ['civ-a'];
   const city = foundCity('civ-b', { q: 1, r: 0 }, state.map, state.idCounters);
   city.id = 'civ-b-city';
   state.cities = { [city.id]: city };

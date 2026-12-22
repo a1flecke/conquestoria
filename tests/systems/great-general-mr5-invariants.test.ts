@@ -3,6 +3,7 @@ import { createNewGame } from '@/core/game-state';
 import { chooseGeneralCommandAction, processAIGeneralCommand } from '@/ai/ai-general-command';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/core/opponent-challenge';
 import type { Unit } from '@/core/types';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function makeGeneral(overrides: Partial<Unit> = {}): Unit {
   return {
@@ -54,8 +55,8 @@ describe('#544 MR5 — contract items 80-82: AI uses Rally, Seize, and Last Stan
     // without one, a bare 2-unit/zero-threat brace falls under the shared
     // spend layer's MINIMUM_OPPORTUNITY_VALUE floor and correctly gets
     // skipped as too marginal to spend a scarce charge on.
-    state.civilizations[aiId]!.diplomacy.atWarWith = ['player'];
-    state.civilizations.player!.diplomacy.atWarWith = [aiId];
+    ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
+    ownedDiplomacy(state.civilizations.player).atWarWith = [aiId];
     state.units['attacker-1'] = {
       id: 'attacker-1', type: 'warrior', owner: 'player', position: { q: 2, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
@@ -119,8 +120,8 @@ describe('#544 MR5 — contract item 84: no hidden-info AI', () => {
     const baselineScore = chooseGeneralCommandAction(state, 'gen-1')?.score ?? 0;
 
     const withHiddenEnemy = structuredClone(state);
-    withHiddenEnemy.civilizations[aiId]!.diplomacy.atWarWith = ['player'];
-    withHiddenEnemy.civilizations.player!.diplomacy.atWarWith = [aiId];
+    ownedDiplomacy(withHiddenEnemy.civilizations[aiId]).atWarWith = ['player'];
+    ownedDiplomacy(withHiddenEnemy.civilizations.player).atWarWith = [aiId];
     withHiddenEnemy.units['hidden-enemy'] = {
       id: 'hidden-enemy', type: 'warrior', owner: 'player', position: { q: 50, r: 50 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,

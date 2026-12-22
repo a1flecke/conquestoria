@@ -25,6 +25,7 @@ import {
   tryReabsorbBreakaway,
 } from '@/systems/breakaway-system';
 import { assertCityRosters } from '../helpers/save-state-invariants';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 // #997 — every city-lifecycle transition must leave `city.owner` and the
 // major-civ `cities` rosters in agreement. The invariant itself is owned by
@@ -58,8 +59,8 @@ function twoCityState(seed: string): { state: GameState; playerCityId: string; a
   const state = createNewGame(undefined, seed, 'small');
   // Fresh majors hold no cities (only settlers); leave minor-civ cities alone —
   // wiping `state.cities` would orphan every minorCiv.cityId pointer.
-  fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = 0;
-  fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player = 0;
+  ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 0;
+  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 0;
   placeCity(state, 'c-player', 'player', { q: 1, r: 0 });
   placeCity(state, 'c-ai', 'ai-1', { q: 5, r: 4 });
   assertCityRosters(state);
@@ -155,7 +156,7 @@ describe('#997 breakaway and reabsorption keep owner and roster in agreement', (
     const seceded = createBreakawayFromCity(state, aiCityId, new EventBus());
     const breakawayId = `breakaway-${aiCityId}`;
     fixtureValue(seceded.civilizations['ai-1']).gold = 500;
-    fixtureValue(seceded.civilizations['ai-1']).diplomacy.relationships[breakawayId] = 80;
+    ownedDiplomacy(fixtureValue(seceded.civilizations['ai-1'])).relationships[breakawayId] = 80;
     fixtureValue(seceded.civilizations[breakawayId]).breakaway!.reunification = 60;
 
     const next = tryReabsorbBreakaway(seceded, 'ai-1', breakawayId);
@@ -188,7 +189,7 @@ describe('#997 minor-civ conquest and absorption keep owner and roster in agreem
     const state = createNewGame(undefined, '997-conquest', 'small');
     const mcId = freshMinor(state);
     const mcCityId = fixtureValue(state.minorCivs[mcId]).cityId;
-    fixtureValue(state.minorCivs[mcId]).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.minorCivs[mcId])).atWarWith = ['player'];
 
     const { state: next, conquered } = conquestMinorCiv(state, mcId, 'player');
 

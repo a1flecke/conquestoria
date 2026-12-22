@@ -21,6 +21,7 @@ import { visitVillage } from '@/systems/village-system';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/systems/hex-utils';
 import { assertUnitRosters } from '../helpers/save-state-invariants';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #996 — every unit-lifecycle transition must leave `unit.owner` and the
@@ -40,8 +41,8 @@ const mkCounters = () => ({ nextUnitId: 9000, nextCityId: 9000, nextCampId: 9000
 
 function baseState(seed: string): GameState {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed, gameTitle: seed });
-  fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = 0;
-  fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player = 0;
+  ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 0;
+  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 0;
   return state;
 }
 
@@ -204,7 +205,7 @@ describe('#996 ownership transfer keeps owner and roster in agreement', () => {
     const state = baseState('996-minor-conquest');
     const mcId = Object.keys(state.minorCivs).find(id => !fixtureValue(state.minorCivs[id]).isDestroyed)!;
     addUnit(state, 'unit-mc-guard', 'warrior', mcId, { q: 5, r: 5 });
-    fixtureValue(state.minorCivs[mcId]).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.minorCivs[mcId])).atWarWith = ['player'];
 
     const { state: next, conquered } = conquestMinorCiv(state, mcId, 'player');
 

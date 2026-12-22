@@ -16,6 +16,7 @@ import {
   payPirateTribute,
 } from '@/systems/pirate-actions';
 import { getPirateBounty, getPirateTributeCost } from '@/systems/pirate-definitions';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terrain']]>): GameMap {
   return {
@@ -107,7 +108,7 @@ function addFaction(state: GameState, value = faction()): PirateFactionState {
 }
 
 function revealKnownCoastalTarget(state: GameState): void {
-  fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = 0;
+  ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 0;
   addCity(state, 'target-port', 'ai-1', { q: 8, r: 8 });
   state.map.tiles['8,8'] = { ...fixtureValue(state.map.tiles['8,8']), terrain: 'plains' };
   state.map.tiles['8,7'] = { ...fixtureValue(state.map.tiles['8,7']), terrain: 'coast' };
@@ -216,7 +217,7 @@ describe('pirate contracts', () => {
       kind: 'deep-sea-flotilla', flagshipUnitId: 'flagship', relocation: { planned: null, lastRelocatedRound: null },
     }, 5));
     addUnit(state, 'flagship', 'pirate_mothership', current.id, { q: 4, r: 4 });
-    fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = 0;
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 0;
     addCity(state, 'target-port', 'ai-1', { q: 8, r: 8 });
     state.map.tiles['8,8'] = { ...fixtureValue(state.map.tiles['8,8']), terrain: 'plains' };
     state.map.tiles['8,7'] = { ...fixtureValue(state.map.tiles['8,7']), terrain: 'coast' };
@@ -268,7 +269,7 @@ describe('pirate contracts', () => {
       employerId: 'player', targetId: 'ai-1', startedRound: 12, expiresAfterRound: 28,
       successfulRaidCount: 0, exposed: false, exposureResolvedRaidKeys: [],
     };
-    fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player = 10;
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 10;
 
     let exposedResult: ReturnType<typeof recordPirateContractRaid> | undefined;
     for (let index = 0; index < 100 && !exposedResult?.exposed; index++) {

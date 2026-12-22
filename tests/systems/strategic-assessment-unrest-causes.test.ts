@@ -8,6 +8,7 @@ import { buildCouncilAgenda } from '@/systems/council-system';
 import { buildStrategicAssessment } from '@/systems/strategic-assessment';
 import { AI_A, HUMAN_A } from '../helpers/viewer-knowledge-fixtures';
 import { twoCityWorld } from '../helpers/assessment-fixtures';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 // #1356: the unrest constraint explains itself from the canonical pressure rows, and only from them.
 const CITY = 'city-a-first';
@@ -82,8 +83,8 @@ describe('unrest copy comes from the canonical pressure rows (#1356)', () => {
     const state = restless();
     fixtureValue(state.cities[CITY]).conquestTurn = state.turn - 2;
     fixtureValue(state.cities[CITY]).levy = 'light';
-    fixtureValue(state.civilizations[HUMAN_A]).diplomacy.atWarWith = [AI_A];
-    fixtureValue(state.civilizations[AI_A]).diplomacy.atWarWith = [HUMAN_A];
+    ownedDiplomacy(fixtureValue(state.civilizations[HUMAN_A])).atWarWith = [AI_A];
+    ownedDiplomacy(fixtureValue(state.civilizations[AI_A])).atWarWith = [HUMAN_A];
     const rows = getTopUnrestPressureCauses(getUnrestPressureBreakdown(CITY, state));
     expect(rows).toHaveLength(2);
     const why = unrest(state).why;
@@ -95,8 +96,8 @@ describe('unrest copy comes from the canonical pressure rows (#1356)', () => {
 
   it('reflects war weariness', () => {
     const state = restless();
-    fixtureValue(state.civilizations[HUMAN_A]).diplomacy.atWarWith = [AI_A];
-    fixtureValue(state.civilizations[AI_A]).diplomacy.atWarWith = [HUMAN_A];
+    ownedDiplomacy(fixtureValue(state.civilizations[HUMAN_A])).atWarWith = [AI_A];
+    ownedDiplomacy(fixtureValue(state.civilizations[AI_A])).atWarWith = [HUMAN_A];
     const row = getUnrestPressureBreakdown(CITY, state).find(r => r.label === 'War weariness')!;
     expect(unrest(state).why).toContain(`War weariness (+${row.amount})`);
   });

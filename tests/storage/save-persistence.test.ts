@@ -2,6 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { resolveCivDefinition } from '@/systems/civ-registry';
+import { ownedDiplomacy } from '../helpers/owned-state';
 const dbState = new Map<string, unknown>();
 
 vi.mock('@/storage/db', () => ({
@@ -267,7 +268,7 @@ describe('save persistence (#38)', () => {
   it('keeps an absent legacy minor-civ notification history empty', () => {
     const state = createNewGame(undefined, 'legacy-minor-chain-maps', 'small');
     const minorCiv = fixtureValue(Object.values(state.minorCivs)[0]);
-    minorCiv.diplomacy.relationships.player = 35;
+    ownedDiplomacy(minorCiv).relationships.player = 35;
     delete (fixtureValue(minorCiv as Partial<typeof minorCiv>)).chainStatusByCiv;
     delete (fixtureValue(minorCiv as Partial<typeof minorCiv>)).questCooldownUntilByCiv;
     delete (fixtureValue(minorCiv as Partial<typeof minorCiv>)).lastNotifiedStatusByCiv;

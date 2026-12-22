@@ -21,6 +21,7 @@ import {
   type PanelActionsControllerDeps,
 } from '@/app/controllers/panel-actions-controller';
 import { ownedContest } from '../../helpers/owned-state';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 vi.mock('@/ui/pacing-debug-panel', () => ({ createPacingDebugPanel: vi.fn() }));
 vi.mock('@/ui/bestiary-panel', () => ({ createBestiaryPanel: vi.fn() }));
@@ -1000,7 +1001,7 @@ describe('PanelActionsController', () => {
       state.cities['target'] = makeCity('target', { owner: aiCivId, position: targetPos });
       fixtureValue(state.civilizations[aiCivId]).cities = ['target'];
       fixtureValue(state.civilizations.player).strategicArsenal = 1;
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiCivId];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiCivId];
       fixtureValue(state.civilizations.player).visibility = { tiles: { [hexKey(targetPos)]: 'visible' }, lastSeen: {} };
       const { deps, controller } = build(state);
       const emitted: unknown[] = [];

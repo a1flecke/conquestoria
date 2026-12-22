@@ -8,6 +8,7 @@ import { resolveCityInteraction } from '@/systems/city-interaction';
 import { beginMajorCityAssault } from '@/systems/city-capture-system';
 import { canUnitAttackTarget } from '@/systems/attack-targeting';
 import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -40,8 +41,8 @@ function scenario(options: {
 
   const owner = options.cityOwner ?? 'ai-1';
   if (options.atWar !== false) {
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [owner];
-    if (state.civilizations[owner]) state.civilizations[owner].diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [owner];
+    if (state.civilizations[owner]) ownedDiplomacy(state.civilizations[owner]).atWarWith = ['player'];
   }
 
   state.cities = {};
@@ -178,7 +179,7 @@ describe('#966 resolveCityInteraction', () => {
   describe('minor-civ (city-state) cities', () => {
     function minorCivScenario(attackerType: UnitType, attackerPos: { q: number; r: number }) {
       const built = scenario({ attackerType, attackerPos, cityOwner: 'mc-warriors' });
-      fixtureValue(built.state.civilizations.player).diplomacy.atWarWith = ['mc-warriors'];
+      ownedDiplomacy(fixtureValue(built.state.civilizations.player)).atWarWith = ['mc-warriors'];
       return built;
     }
 

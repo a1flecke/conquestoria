@@ -28,6 +28,7 @@ import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { simTimeout } from '../helpers/sim-timeout';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { ownedAutonomy, ownedOpponentAI } from '../helpers/owned-state';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -1341,7 +1342,7 @@ describe('processTurn', () => {
     playerCiv.gold = 0;
     playerCiv.techState.currentResearch = 'cyber-warfare';
     playerCiv.techState.researchProgress = 0;
-    playerCiv.diplomacy.treaties.push({
+    ownedDiplomacy(playerCiv).treaties.push({
       type: 'alliance',
       civA: 'player',
       civB: 'ai-1',
@@ -1350,7 +1351,7 @@ describe('processTurn', () => {
 
     const controlState = structuredClone(state);
     fixtureValue(controlState.civilizations.player).civType = 'egypt';
-    fixtureValue(controlState.civilizations.player).diplomacy.treaties = [];
+    ownedDiplomacy(fixtureValue(controlState.civilizations.player)).treaties = [];
 
     const result = processTurn(state, bus);
     const control = processTurn(controlState, new EventBus());
@@ -1384,7 +1385,7 @@ describe('processTurn', () => {
       state.cities[playerCity.id] = playerCity;
       fixtureValue(state.civilizations.player).cities = [playerCity.id];
 
-      fixtureValue(state.civilizations.player).diplomacy.treaties.push({
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties.push({
         type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1,
       });
 
@@ -1411,7 +1412,7 @@ describe('processTurn', () => {
     it('does not reveal an allied civ with the tech but no alliance', () => {
       const state = setUpAlliedCivs();
       fixtureValue(state.civilizations.player).techState.completed.push('electric-telegraph');
-      fixtureValue(state.civilizations.player).diplomacy.treaties = [];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [];
 
       const result = processTurn(state, new EventBus());
 
@@ -1452,8 +1453,8 @@ describe('processTurn', () => {
         civ.cities = [];
         civ.visibility = createVisibilityMap();
         civ.knownCivilizations = [];
-        civ.diplomacy.atWarWith = [];
-        civ.diplomacy.treaties = [];
+        ownedDiplomacy(civ).atWarWith = [];
+        ownedDiplomacy(civ).treaties = [];
       }
 
       const counters = mkC();

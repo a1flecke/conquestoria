@@ -27,6 +27,7 @@ import {
 import { subscribeRecordingViews } from '../../helpers/session-subscribers';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 import { panelViews } from '@/ui/panel-views';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 function makeFixture(): GameState {
   const state = createNewGame(undefined, 'selection-controller', 'small');
@@ -691,7 +692,7 @@ describe('SelectionController', () => {
       state.cities.target = { ...Object.values(state.cities)[0]!, id: 'target', name: 'Target City', owner: 'ai-1', position: targetPos };
       fixtureValue(state.civilizations['ai-1']).cities = ['target'];
       fixtureValue(state.civilizations.player).strategicArsenal = 1;
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
       fixtureValue(state.civilizations.player).visibility = { tiles: { [hexKey(targetPos)]: 'visible' }, lastSeen: {} };
       document.body.innerHTML = '<div id="info-panel"></div>';
       const deps = baseDeps(state);

@@ -7,6 +7,7 @@ import { createNewGame } from '@/core/game-state';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const AI = 'ai-1';
 const HUMAN = 'player';
@@ -39,8 +40,8 @@ function makeState(): GameState {
     civ.units = [];
     civ.cities = [];
   }
-  fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [HUMAN];
-  fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [AI];
+  ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [HUMAN];
+  ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [AI];
   fixtureValue(state.civilizations[AI]).visibility.tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
   );

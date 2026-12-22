@@ -40,7 +40,11 @@ measurements are on issue #1976.
    `Readonly<Record<…>>` or `{ readonly [k: string]: T }`. `Readonly<T>` on a field is shallow and does not count.
 2. Fix each compile error at its cause: spread instead of writing, or take an owned `Draft` where in-place writing is
    the design. A constructor the tests edit returns `Draft<…>`; a test that edits a system's output calls `draftOf`.
-3. Run `./scripts/dev.sh immutable-state-refresh` to lower the baseline, and commit it.
+3. Before replacing an in-place write, look for a second holder of the same object. A write into a shared nested object
+   reached every holder; a copy reaches only the one you assign. The per-civ phase keeps a snapshot (`turn.civ`) beside
+   the live record, and a later step computed from the snapshot silently undid a peak count recorded since. Run
+   `tests/core/round-phase-order.test.ts`: a changed digest is that bug, never a reason to regenerate it.
+4. Run `./scripts/dev.sh immutable-state-refresh` to lower the baseline, and commit it.
 
 ## What enforces it
 - `scripts/immutable-state-ratchet.mjs` (`./scripts/dev.sh immutable-state`; CI hooks shard 1) counts the writable

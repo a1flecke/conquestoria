@@ -9,6 +9,7 @@ import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
 import { hexKey } from '@/systems/hex-utils';
 import { hexNeighbors } from '@/systems/deterministic-hex-plane';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function city(id: string, owner: string, q: number): City {
   return {
@@ -78,8 +79,8 @@ describe('Propagandist actions', () => {
     expect(fixtureValue(result.state.cities.enemy).spyUnrestBonus).toBe(10);
     expect(fixtureValue(result.state.units.propagandist).hasActed).toBe(true);
 
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
     expect(usePropagandistAction(state, 'propagandist', 'undermine', 'enemy')).toMatchObject({ ok: false, reason: 'not-at-war' });
   });
 

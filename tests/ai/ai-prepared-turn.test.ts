@@ -56,6 +56,7 @@ import { createEspionageCivState, createSpyFromUnit, isSpyUnitType } from '@/sys
 import { simTimeout } from '../helpers/sim-timeout';
 import { enqueueCityProduction } from '@/systems/planning-system';
 import { ownedOpponentAI } from '../helpers/owned-state';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 /** #1704 (B7): a civ answers a pirate fleet only when it owns a warship to send. */
 function giveWarship(state: GameState, civId: string, position: HexCoord): string {
@@ -157,7 +158,7 @@ function setupVisibleDefendedCapture(
     fixtureValue(state.civilizations.player).units.push(garrison.id);
   }
   civ.knownCivilizations = ['player'];
-  civ.diplomacy.atWarWith = ['player'];
+  ownedDiplomacy(civ).atWarWith = ['player'];
   if (options.archery) civ.techState.completed = ['archery'];
   civ.visibility.tiles = {
     [hexKey(anchor)]: 'visible',
@@ -272,8 +273,8 @@ describe('prepared major-civilization planning', () => {
       expect(prepared.forceDemands.some(demand => demand.role === 'espionage' && demand.missing === 1)).toBe(true);
       const queued = enqueueCityProduction(state, fixtureValue(cityId), 'spy_informant');
       expect(queued.ok).toBe(true);
-      fixtureValue(queued.state.civilizations[fixtureValue(civ).id]).diplomacy.atWarWith = ['player'];
-      fixtureValue(queued.state.civilizations.player).diplomacy.atWarWith = [fixtureValue(civ).id];
+      ownedDiplomacy(fixtureValue(queued.state.civilizations[fixtureValue(civ).id])).atWarWith = ['player'];
+      ownedDiplomacy(fixtureValue(queued.state.civilizations.player)).atWarWith = [fixtureValue(civ).id];
 
       const result = processPreparedAITurn(queued.state, prepared, new EventBus());
 
@@ -303,7 +304,7 @@ describe('prepared major-civilization planning', () => {
     const civ = state.civilizations['ai-1'];
     state.opponentChallenge = challenge;
     fixtureValue(civ).knownCivilizations = ['player'];
-    fixtureValue(civ).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(civ)).atWarWith = ['player'];
     const tiles = Object.values(state.map.tiles)
       .filter(tile => tile.terrain !== 'mountain')
       .slice(0, 3);
@@ -370,7 +371,7 @@ describe('prepared major-civilization planning', () => {
     state.units[tank.id] = tank;
     fixtureValue(state.civilizations.player).units.push(tank.id);
     fixtureValue(civ).knownCivilizations = ['player'];
-    fixtureValue(civ).diplomacy.atWarWith = [];
+    ownedDiplomacy(fixtureValue(civ)).atWarWith = [];
     fixtureValue(civ).visibility.tiles[hexKey(tile.coord)] = 'visible';
 
     const demand = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).forceDemands
@@ -383,7 +384,7 @@ describe('prepared major-civilization planning', () => {
     const state = createNewGame(undefined, 'prepared-air-defense', 'small');
     const civ = fixtureValue(state.civilizations['ai-1']);
     civ.knownCivilizations = ['player'];
-    civ.diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(civ).atWarWith = ['player'];
     const [strikeTile, reconTile] = Object.values(state.map.tiles).filter(tile => tile.terrain !== 'mountain').slice(0, 2);
     const fighter = createUnit('biplane', 'player', strikeTile!.coord, state.idCounters);
     const balloon = createUnit('observation_balloon', 'player', reconTile!.coord, state.idCounters);
@@ -515,7 +516,7 @@ describe('prepared major-civilization planning', () => {
       }
       civ.techState.completed = TECH_TREE.filter(tech => tech.era <= (options.maxTechEra ?? 7)).map(tech => tech.id);
       civ.knownCivilizations = ['player'];
-      civ.diplomacy.relationships.player = options.relationship;
+      ownedDiplomacy(civ).relationships.player = options.relationship;
       civ.visibility.tiles = options.minDistance
         ? Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]))
         : { [hexKey(anchor)]: 'visible', [hexKey(targetCity.position)]: 'visible' };
@@ -853,7 +854,7 @@ describe('prepared major-civilization planning', () => {
           if (distance >= 2 && distance <= 3) tile.owner = wallOwner;
         }
         fixtureValue(civ).knownCivilizations = ['player', wallOwner];
-        fixtureValue(civ).diplomacy.relationships[wallOwner] = 0;
+        ownedDiplomacy(fixtureValue(civ)).relationships[wallOwner] = 0;
         return { ...setup, wallOwner };
       }
 
@@ -870,8 +871,8 @@ describe('prepared major-civilization planning', () => {
       it('is an eligible objective once the wall grants passage', () => {
         // Same world, with Open Borders through the wall: only the closed border made the capture ineligible.
         const { state, civ, targetCity, wallOwner } = walledState('war-intent-walled');
-        fixtureValue(civ).diplomacy.treaties.push({ type: 'open_borders', civA: fixtureValue(civ).id, civB: wallOwner, turnsRemaining: 20 });
-        state.civilizations[wallOwner]!.diplomacy.treaties.push({ type: 'open_borders', civA: wallOwner, civB: fixtureValue(civ).id, turnsRemaining: 20 });
+        ownedDiplomacy(fixtureValue(civ)).treaties.push({ type: 'open_borders', civA: fixtureValue(civ).id, civB: wallOwner, turnsRemaining: 20 });
+        ownedDiplomacy(state.civilizations[wallOwner]).treaties.push({ type: 'open_borders', civA: wallOwner, civB: fixtureValue(civ).id, turnsRemaining: 20 });
         const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
         const candidate = prepared.traces[0]!.candidates.find(entry => entry.id === `capture:city:${targetCity.id}`);
         expect(candidate).toMatchObject({ eligible: true });
@@ -900,7 +901,7 @@ describe('prepared major-civilization planning', () => {
       const { state, civ } = warIntentState('war-intent-after-peace', { civType: 'mongolia', relationship: -50 });
       const targets = () => getPersonalityWarTargets(state, fixtureValue(civ).id, buildMajorCivPerception(state, fixtureValue(civ).id),
         resolveCivDefinition(state, fixtureValue(civ).civType)!.personality, NATIONAL_INTENT_POSTURE.develop);
-      fixtureValue(civ).diplomacy.events.push({ type: 'peace_made', turn: state.turn - 5, otherCiv: 'player', weight: 1 } as never);
+      ownedDiplomacy(fixtureValue(civ)).events.push({ type: 'peace_made', turn: state.turn - 5, otherCiv: 'player', weight: 1 } as never);
       expect(targets().has('player')).toBe(false);
       state.turn += 40;
       expect(targets().has('player')).toBe(true);
@@ -935,7 +936,7 @@ describe('prepared major-civilization planning', () => {
 
     it('a vassal, whose overlord decides its wars, has no war target', () => {
       const { state, civ } = warIntentState('war-intent-vassal', { civType: 'mongolia', relationship: -50 });
-      fixtureValue(civ).diplomacy.vassalage = { ...fixtureValue(civ).diplomacy.vassalage, overlord: 'ai-2' };
+      ownedDiplomacy(civ).vassalage.overlord = 'ai-2';
       expect(getAvailableActions(fixtureValue(civ).diplomacy, 'player', {
         completedTechs: fixtureValue(civ).techState.completed,
         civilizationEra: resolveCivilizationEra(fixtureValue(civ).techState.completed),
@@ -1161,7 +1162,7 @@ describe('prepared major-civilization planning', () => {
       state.units[defender.id] = defender;
       fixtureValue(state.civilizations.player).units.push(defender.id);
       civ.knownCivilizations = ['player'];
-      civ.diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(civ).atWarWith = ['player'];
       civ.visibility.tiles = {
         [hexKey(anchor)]: 'visible',
         [hexKey(city.position)]: 'visible',
@@ -1189,7 +1190,7 @@ describe('prepared major-civilization planning', () => {
       state.cities[city.id] = city;
       fixtureValue(state.civilizations.player).cities.push(city.id);
       civ.knownCivilizations = ['player'];
-      civ.diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(civ).atWarWith = ['player'];
       civ.visibility.tiles = {
         [hexKey(anchor)]: 'visible',
         [hexKey(city.position)]: 'visible',
@@ -1239,7 +1240,7 @@ describe('prepared major-civilization planning', () => {
       state.cities[targetCity.id] = targetCity;
       fixtureValue(state.civilizations.player).cities.push(targetCity.id);
       fixtureValue(civ).knownCivilizations = ['player'];
-      fixtureValue(civ).diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(fixtureValue(civ)).atWarWith = ['player'];
       fixtureValue(civ).visibility.tiles = Object.fromEntries(
         Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
       );
@@ -1284,7 +1285,7 @@ describe('prepared major-civilization planning', () => {
       if (tile) tile.terrain = 'ocean';
     }
     fixtureValue(civ).knownCivilizations = ['player'];
-    fixtureValue(civ).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(civ)).atWarWith = ['player'];
     fixtureValue(civ).visibility.tiles = Object.fromEntries(
       Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
     );
@@ -1478,7 +1479,7 @@ describe('prepared major-civilization planning', () => {
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
     civ.knownCivilizations = ['player'];
-    civ.diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(civ).atWarWith = ['player'];
     civ.visibility.tiles[hexKey(anchor)] = 'visible';
     civ.visibility.tiles[hexKey(city.position)] = 'visible';
 
@@ -1951,7 +1952,7 @@ describe('prepared major-civilization planning', () => {
     civ.cities = [ownCity.id];
     fixtureValue(state.civilizations.player).cities = [targetCity.id];
     civ.knownCivilizations = ['player'];
-    civ.diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(civ).atWarWith = ['player'];
     civ.visibility.tiles = {
       [hexKey(anchor)]: 'visible',
       [hexKey(targetCity.position)]: 'visible',
@@ -2137,8 +2138,8 @@ describe('#1064 bounded force demands', () => {
           civB: fixtureValue(civ).id,
           turnsRemaining: -1,
         };
-        state.civilizations[partner]!.diplomacy.treaties.push(treaty);
-        fixtureValue(civ).diplomacy.treaties.push({ ...treaty });
+        ownedDiplomacy(state.civilizations[partner]).treaties.push(treaty);
+        ownedDiplomacy(fixtureValue(civ)).treaties.push({ ...treaty });
       }
       return state;
     }
@@ -2226,7 +2227,7 @@ describe('#1064 bounded force demands', () => {
     addSpacedCities(state, fixtureValue(civ).id, 0);           // ai-1 needs a city to place the warrior in
     addSpacedCities(state, 'player', 0);         // player needs a city to be a capture target
     fixtureValue(civ).knownCivilizations = ['player'];
-    fixtureValue(civ).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(civ)).atWarWith = ['player'];
     // Reveal the enemy capital so a capture candidate (frontline + capture) exists.
     const enemyCity = state.cities[fixtureValue(state.civilizations.player).cities[0]!]!;
     for (const coord of mapHexesInRange(state.map, enemyCity.position, 2)) {
@@ -2406,7 +2407,7 @@ describe('#1064 expand objective candidates', () => {
     const allCivIds = Object.keys(state.civilizations);
     for (const civ of Object.values(state.civilizations)) {
       civ.knownCivilizations = allCivIds.filter(id => id !== civ.id);
-      civ.diplomacy.atWarWith = allCivIds.filter(id => id !== civ.id);
+      ownedDiplomacy(civ).atWarWith = allCivIds.filter(id => id !== civ.id);
       for (const key of Object.keys(state.map.tiles)) civ.visibility.tiles[key] = 'visible';
     }
 

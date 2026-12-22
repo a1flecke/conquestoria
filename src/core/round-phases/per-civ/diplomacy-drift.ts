@@ -52,7 +52,9 @@ export function driftCivDiplomacy(state: GameState, turn: CivTurn, grossGoldByCi
     }
 
     const live = state.civilizations[civId];
-    if (live) live.diplomacy = dipState;
+    // `civ` is the snapshot this visit began with. Vassalage is not drift's to change, and `recordVassalagePeaks` has
+    // already updated it on the live record this visit, so the live value is kept.
+    if (live) live.diplomacy = { ...dipState, vassalage: live.diplomacy.vassalage };
   }
 }
 
@@ -69,10 +71,10 @@ export function recordVassalagePeaks(state: GameState, turn: CivTurn): void {
     const live = state.civilizations[civId];
     if (!live) return;
     if (cityCount > currentCivState.diplomacy.vassalage.peakCities) {
-      live.diplomacy.vassalage.peakCities = cityCount;
+      live.diplomacy = { ...live.diplomacy, vassalage: { ...live.diplomacy.vassalage, peakCities: cityCount } };
     }
     if (milCount > currentCivState.diplomacy.vassalage.peakMilitary) {
-      live.diplomacy.vassalage.peakMilitary = milCount;
+      live.diplomacy = { ...live.diplomacy, vassalage: { ...live.diplomacy.vassalage, peakMilitary: milCount } };
     }
   }
 }

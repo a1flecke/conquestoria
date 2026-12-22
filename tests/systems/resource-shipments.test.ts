@@ -38,6 +38,7 @@ import {
   evaluateAuthoredClaimants, evaluateAuthoredPassage, markAuthoredServiceChange, removeAuthoredFreightParticipant,
 } from '../helpers/engineering-passage-evaluation';
 import { recordAuthoredQualifications, replayAuthoredPassageRound } from '../helpers/engineering-passage-round';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #1509 MR12 — one load at the supplier, one delivery at home.
@@ -400,7 +401,7 @@ describe('#1125 engineering passage feasibility', () => {
       state.civilizations[freightPartner] = { ...civ(freightPartner, 1000, ['bronze-working', 'steam-power'], SELLER), cities: [] };
       const seller = state.civilizations[SELLER]!;
       seller.knownCivilizations = [...(seller.knownCivilizations ?? []), freightPartner];
-      seller.diplomacy.treaties.push({ type: 'trade_agreement', civA: SELLER, civB: freightPartner, turnsRemaining: -1 });
+      ownedDiplomacy(seller).treaties.push({ type: 'trade_agreement', civA: SELLER, civB: freightPartner, turnsRemaining: -1 });
       const permissions = state.commercePermissions!;
       permissions.resourcePolicies = permissions.resourcePolicies!.map(policy => ({
         ...policy, partnerCivIds: [...policy.partnerCivIds, freightPartner],

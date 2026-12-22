@@ -6,6 +6,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { getAIProcurementTerms, processAIResourceMarketplace } from '@/ai/ai-resource-marketplace';
 import { refreshMarketOffers, setCommerceResourcePolicy } from '@/systems/resource-market-offers';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 describe('processAIResourceMarketplace — MR01 containment (#1498)', () => {
   it('does not buy instant resource access even when every legacy purchase condition holds', () => {
@@ -36,7 +37,7 @@ describe('processAIResourceMarketplace — MR01 containment (#1498)', () => {
     sellerTile.resource = 'iron';
     sellerTile.improvement = 'none';
     sellerTile.improvementTurnsLeft = 0;
-    fixtureValue(ai).diplomacy.relationships[fixtureValue(player).id] = 10;
+    ownedDiplomacy(fixtureValue(ai)).relationships[fixtureValue(player).id] = 10;
 
     const result = processAIResourceMarketplace(state, fixtureValue(ai).id);
 
@@ -53,7 +54,7 @@ describe('processAIResourceMarketplace — MR01 containment (#1498)', () => {
 
     // A permitted, knowledgeable supplier makes the same conservative terms available to the route
     // the AI establishes later; no stock moves yet.
-    fixtureValue(ai).diplomacy.treaties = [{ type: 'trade_agreement', civA: fixtureValue(ai).id, civB: fixtureValue(player).id, turnsRemaining: -1 }];
+    ownedDiplomacy(fixtureValue(ai)).treaties = [{ type: 'trade_agreement', civA: fixtureValue(ai).id, civB: fixtureValue(player).id, turnsRemaining: -1 }];
     result.materialReservesByCiv = {
       [fixtureValue(player).id]: {
         balances: { [resourceGoodId('iron')]: { native: 20, imported: 0 } },

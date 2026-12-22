@@ -1,6 +1,7 @@
 import { fixtureValue } from '../../helpers/fixture-value';
 import type { City, GameState, HexCoord, Unit } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 function makeTile(coord: HexCoord, owner: string | null) {
   return {
@@ -205,14 +206,14 @@ export function makeBreakawayFixture({
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
   } as GameState;
 
-  fixtureValue(state.civilizations[playerId]).diplomacy.relationships[breakawayId] = relationship;
+  ownedDiplomacy(fixtureValue(state.civilizations[playerId])).relationships[breakawayId] = relationship;
   if (state.civilizations[breakawayId]) {
-    state.civilizations[breakawayId].diplomacy.relationships[playerId] = relationship;
+    ownedDiplomacy(state.civilizations[breakawayId]).relationships[playerId] = relationship;
   }
   if (includeThirdCiv) {
-    fixtureValue(state.civilizations[outsiderId]).diplomacy.relationships[breakawayId] = relationship;
+    ownedDiplomacy(fixtureValue(state.civilizations[outsiderId])).relationships[breakawayId] = relationship;
     if (state.civilizations[breakawayId]) {
-      state.civilizations[breakawayId].diplomacy.relationships[outsiderId] = relationship;
+      ownedDiplomacy(state.civilizations[breakawayId]).relationships[outsiderId] = relationship;
     }
   }
 

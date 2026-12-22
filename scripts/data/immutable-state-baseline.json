@@ -417,48 +417,6 @@
     "src/core/types/council.ts#CouncilGameState": {
       "writable": 3
     },
-    "src/core/types/diplomacy.ts#BorderConfrontation": {
-      "writable": 7
-    },
-    "src/core/types/diplomacy.ts#DefensiveLeague": {
-      "writable": 4
-    },
-    "src/core/types/diplomacy.ts#DiplomacyState": {
-      "writable": 14
-    },
-    "src/core/types/diplomacy.ts#DiplomaticEvent": {
-      "writable": 4
-    },
-    "src/core/types/diplomacy.ts#Embargo": {
-      "writable": 5
-    },
-    "src/core/types/diplomacy.ts#PendingDiplomaticRequest": {
-      "writable": 11
-    },
-    "src/core/types/diplomacy.ts#SettlementTerm": {
-      "writable": 7
-    },
-    "src/core/types/diplomacy.ts#Treaty": {
-      "writable": 7
-    },
-    "src/core/types/diplomacy.ts#TributeTerms": {
-      "writable": 3
-    },
-    "src/core/types/diplomacy.ts#VassalageState": {
-      "writable": 10
-    },
-    "src/core/types/diplomacy.ts#WarGoal": {
-      "writable": 6
-    },
-    "src/core/types/diplomacy.ts#WarHistoryEvent": {
-      "writable": 16
-    },
-    "src/core/types/diplomacy.ts#WarParticipant": {
-      "writable": 5
-    },
-    "src/core/types/diplomacy.ts#WarRecord": {
-      "writable": 11
-    },
     "src/core/types/ids.ts#IdCounters": {
       "writable": 9
     }

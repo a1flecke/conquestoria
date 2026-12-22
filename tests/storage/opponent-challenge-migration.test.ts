@@ -2,6 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { initializeLegacyOpponentChallenge } from '@/storage/save-state-normalization';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 describe('legacy opponent challenge migration', () => {
   it('initializes the selected challenge and exactly two grace rounds', () => {
@@ -22,7 +23,7 @@ describe('legacy opponent challenge migration', () => {
     fixtureValue(legacy.civilizations.player).techState.currentResearch = 'writing';
     fixtureValue(legacy.civilizations.player).techState.researchProgress = 9;
     fixtureValue(legacy.civilizations.player).techState.researchQueue = ['wheel'];
-    fixtureValue(legacy.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(legacy.civilizations.player)).atWarWith = ['ai-1'];
     const before = {
       gameId: legacy.gameId,
       gameTitle: legacy.gameTitle,

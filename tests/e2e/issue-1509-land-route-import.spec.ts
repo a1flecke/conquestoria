@@ -4,6 +4,7 @@ import { createScenarioState, findVisibleOwnedCity, installAutosave } from './he
 import { openPrimaryPanel, requestEndTurn, revealPrimaryTask } from './helpers/primary-action-bar';
 import { hexKey } from '@/systems/hex-utils';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #1509 MR12 — a live land-route import.
@@ -55,11 +56,11 @@ function buildFixture() {
   player.techState.researchProgress = 0;
   seller.techState.completed = [...new Set([...seller.techState.completed, 'bronze-working'])];
   // Each side holds its own record, naming itself as civA, as `commitTreatyAgreement` writes them (#1995).
-  player.diplomacy.treaties = [...player.diplomacy.treaties,
+  ownedDiplomacy(player).treaties = [...player.diplomacy.treaties,
     { type: 'trade_agreement' as const, civA: player.id, civB: seller.id, turnsRemaining: -1 }];
-  seller.diplomacy.treaties = [...seller.diplomacy.treaties,
+  ownedDiplomacy(seller).treaties = [...seller.diplomacy.treaties,
     { type: 'trade_agreement' as const, civA: seller.id, civB: player.id, turnsRemaining: -1 }];
-  player.diplomacy.relationships[seller.id] = 10;
+  ownedDiplomacy(player).relationships[seller.id] = 10;
   player.gold = 1000;
 
   state.marketplace = {

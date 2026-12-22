@@ -34,6 +34,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey } from '@/systems/hex-utils';
 import { getMajorCivBlockadeCityIds } from '@/systems/blockade-system';
 import { CITY_LEVY_GOLD_BONUS } from '@/systems/city-levy-system';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function makeState(): GameState {
   const state = createNewGame(undefined, 'economy-test', 'small');
@@ -772,8 +773,8 @@ describe('major-civ naval blockade economy reuse (#1333)', () => {
       const key = hexKey(coord);
       if (state.map.tiles[key]) state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'ocean' };
     }
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     for (const [id, position] of [['e1', { q: 3, r: 2 }], ['e2', { q: 4, r: 2 }]] as const) {
       const ship = createUnit('frigate', 'ai-1', position, state.idCounters);
       ship.id = id;

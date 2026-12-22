@@ -5,6 +5,7 @@ import { migrateSaveToCurrent, CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/sav
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { applyDiplomaticAction, acceptDiplomaticRequest } from '@/systems/diplomacy-system';
 import { EventBus } from '@/core/event-bus';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 describe('#910 vassalage save data', () => {
   it('defaults missing nested state and repairs malformed scalar/array fields without mutating input', () => {
@@ -39,7 +40,7 @@ describe('#910 vassalage save data', () => {
     expect(expired.pendingDiplomacyRequests).toEqual([]);
     expect(fixtureValue(expired.civilizations.vassal).diplomacy.vassalage.overlord).toBe('overlord');
     const malformed = structuredClone(petition);
-    fixtureValue(malformed.civilizations.overlord).diplomacy.vassalage.vassals = [];
+    ownedDiplomacy(fixtureValue(malformed.civilizations.overlord)).vassalage.vassals = [];
     const normalized = normalizeVassalage(malformed);
     expect(fixtureValue(normalized.civilizations.vassal).diplomacy.vassalage.overlord).toBeNull();
     expect(fixtureValue(normalized.civilizations.vassal).diplomacy.treaties.some(t => t.type === 'vassalage')).toBe(false);
@@ -51,7 +52,7 @@ describe('#910 vassalage save data', () => {
 it('does not restart malformed or expired protection timers during load', () => {
   const pending = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state;
   const active = acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, new EventBus()).state;
-  fixtureValue(active.civilizations.vassal).diplomacy.atWarWith = ['third'];
+  ownedDiplomacy(fixtureValue(active.civilizations.vassal)).atWarWith = ['third'];
   for (const turnsRemaining of [NaN, -1, 0, 'bad']) {
     (fixtureValue(active.civilizations.vassal).diplomacy.vassalage as any).protectionTimers = [{attackerCivId: 'third', turnsRemaining}];
     expect(fixtureValue(normalizeVassalage(active).civilizations.vassal).diplomacy.vassalage.protectionTimers).toEqual([]);

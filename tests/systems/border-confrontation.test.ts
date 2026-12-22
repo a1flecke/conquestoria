@@ -34,6 +34,7 @@ import {
   addBorderUnit,
   makeBorderConfrontationState,
 } from './helpers/border-confrontation-fixture';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const bus = () => new EventBus();
 const reason = (state: GameState) => {
@@ -91,8 +92,8 @@ describe('border-confrontation eligibility (#1766)', () => {
     }
 
     const vassal = makeBorderConfrontationState();
-    fixtureValue(vassal.civilizations[HOST]).diplomacy.vassalage.overlord = INTRUDER;
-    fixtureValue(vassal.civilizations[INTRUDER]).diplomacy.vassalage.vassals = [HOST];
+    ownedDiplomacy(fixtureValue(vassal.civilizations[HOST])).vassalage.overlord = INTRUDER;
+    ownedDiplomacy(fixtureValue(vassal.civilizations[INTRUDER])).vassalage.vassals = [HOST];
     expect(reason(vassal)).toBe('vassal-relationship');
   });
 

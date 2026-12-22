@@ -8,6 +8,7 @@ import {
 } from '../helpers/viewer-knowledge-fixtures';
 import { addCity, pickSites, twoCityWorld } from '../helpers/assessment-fixtures';
 import { expectViewerSafety, expectHotSeatDifferential, type ViewerSurface } from '../helpers/viewer-safety';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 describe('buildStrategicAssessment (#1236)', () => {
   it('names the starving SECOND city, not the first roster city (#1229 regression)', () => {
@@ -186,8 +187,8 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
         {
           label: 'unmet rivals fight each other and sign a treaty',
           apply: s => {
-            fixtureValue(s.civilizations[AI_A]).diplomacy.atWarWith.push(AI_B);
-            fixtureValue(s.civilizations[AI_B]).diplomacy.atWarWith.push(AI_A);
+            ownedDiplomacy(fixtureValue(s.civilizations[AI_A])).atWarWith.push(AI_B);
+            ownedDiplomacy(fixtureValue(s.civilizations[AI_B])).atWarWith.push(AI_A);
           },
         },
       ],
@@ -195,7 +196,7 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
         {
           label: 'viewer meets a rival it is at war with',
           apply: s => {
-            fixtureValue(s.civilizations[HUMAN_A]).diplomacy.atWarWith.push(AI_A);
+            ownedDiplomacy(fixtureValue(s.civilizations[HUMAN_A])).atWarWith.push(AI_A);
             makeMet(s, HUMAN_A, AI_A);
           },
         },
@@ -215,7 +216,7 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
     expect(buildStrategicAssessment(state, HUMAN_A).threats).toEqual([]);
 
     // War is itself contact evidence (hasMetCivilization), so a war with Carthage is a known one.
-    fixtureValue(state.civilizations[HUMAN_A]).diplomacy.atWarWith.push(AI_A);
+    ownedDiplomacy(fixtureValue(state.civilizations[HUMAN_A])).atWarWith.push(AI_A);
     makeMet(state, HUMAN_A, AI_A);
     const threats = buildStrategicAssessment(state, HUMAN_A).threats;
 
@@ -256,7 +257,7 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
       mutation: {
         label: 'Bob meets and fights Carthage',
         apply: s => {
-          fixtureValue(s.civilizations[HUMAN_B]).diplomacy.atWarWith.push(AI_A);
+          ownedDiplomacy(fixtureValue(s.civilizations[HUMAN_B])).atWarWith.push(AI_A);
           makeMet(s, HUMAN_B, AI_A);
         },
       },

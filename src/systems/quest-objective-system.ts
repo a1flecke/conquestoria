@@ -216,7 +216,7 @@ function getIssuerContext(context: QuestGenerationContext) {
  * - the state itself and `idCounters` (a new quest id, a reward unit's id);
  * - the major civilization (`gold`; `units`, `techState` are replaced, never mutated);
  * - the city-state and its quest records: `activeQuests`, `chainStatusByCiv`, `questCooldownUntilByCiv`,
- *   `lastNotifiedStatusByCiv` and `diplomacy.relationships`.
+ *   `lastNotifiedStatusByCiv` (`diplomacy` is readonly, so it is replaced, never mutated).
  *
  * A record the city-state does not have stays absent. Anything else a transition changes (a reward unit in `units`,
  * a quest's own fields) it replaces with a new object. A whole-state `structuredClone` here cost three copies of the
@@ -239,10 +239,6 @@ function writableQuestRecords(minorCiv: MinorCivState): MinorCivState {
   if (minorCiv.chainStatusByCiv) copy.chainStatusByCiv = { ...minorCiv.chainStatusByCiv };
   if (minorCiv.questCooldownUntilByCiv) copy.questCooldownUntilByCiv = { ...minorCiv.questCooldownUntilByCiv };
   if (minorCiv.lastNotifiedStatusByCiv) copy.lastNotifiedStatusByCiv = { ...minorCiv.lastNotifiedStatusByCiv };
-  if (minorCiv.diplomacy) {
-    copy.diplomacy = { ...minorCiv.diplomacy };
-    if (minorCiv.diplomacy.relationships) copy.diplomacy.relationships = { ...minorCiv.diplomacy.relationships };
-  }
   return copy;
 }
 

@@ -34,9 +34,9 @@ export type TreatyType = 'non_aggression_pact' | 'trade_agreement' | 'open_borde
  * into a temporary gold payment without war). Fixed when the demand is made; never recomputed from a later era.
  */
 export interface TributeTerms {
-  demanderId: string;
-  payerId: string;
-  goldPerRound: number;
+  readonly demanderId: string;
+  readonly payerId: string;
+  readonly goldPerRound: number;
 }
 
 /**
@@ -47,44 +47,44 @@ export interface TributeTerms {
 export type TreatyDeclineReason = 'relations-too-strained' | 'strategic-caution' | 'peace-not-acceptable' | 'terms-too-costly';
 
 export interface Treaty {
-  type: TreatyType;
-  civA: string;
-  civB: string;
-  turnsRemaining: number;     // -1 = permanent until broken
-  goldPerTurn?: number;       // for trade agreements
+  readonly type: TreatyType;
+  readonly civA: string;
+  readonly civB: string;
+  readonly turnsRemaining: number;     // -1 = permanent until broken
+  readonly goldPerTurn?: number;       // for trade agreements
   // #545 MR6: only set for arms_control_pact -- see computeArmsControlCap in
   // strategic-arsenal-system.ts. Absent on every other treaty type.
-  arsenalCap?: number;
+  readonly arsenalCap?: number;
   /** #1334: only set for `type === 'tribute'`; `turnsRemaining` counts the payment rounds left. Mirrored on both civs. */
-  tribute?: TributeTerms;
+  readonly tribute?: TributeTerms;
 }
 
 export interface DiplomaticEvent {
-  type: string;               // 'war_declared', 'peace_made', 'treaty_broken', etc.
-  turn: number;
-  otherCiv: string;
-  weight: number;             // decays over time
+  readonly type: string;               // 'war_declared', 'peace_made', 'treaty_broken', etc.
+  readonly turn: number;
+  readonly otherCiv: string;
+  readonly weight: number;             // decays over time
 }
 
 export interface VassalageState {
-  overlord: string | null;
-  vassals: string[];
-  protectionScore: number;
-  protectionTimers: Array<{
-    attackerCivId: string;
-    turnsRemaining: number;
+  readonly overlord: string | null;
+  readonly vassals: readonly string[];
+  readonly protectionScore: number;
+  readonly protectionTimers: ReadonlyArray<{
+    readonly attackerCivId: string;
+    readonly turnsRemaining: number;
   }>;
-  peakCities: number;
-  peakMilitary: number;
+  readonly peakCities: number;
+  readonly peakMilitary: number;
 }
 
 export interface DiplomacyState {
-  relationships: Record<string, number>;    // civId -> score (-100 to +100)
-  treaties: Treaty[];
-  events: DiplomaticEvent[];
-  atWarWith: string[];
-  treacheryScore: number;
-  vassalage: VassalageState;
+  readonly relationships: Readonly<Record<string, number>>;    // civId -> score (-100 to +100)
+  readonly treaties: readonly Treaty[];
+  readonly events: readonly DiplomaticEvent[];
+  readonly atWarWith: readonly string[];
+  readonly treacheryScore: number;
+  readonly vassalage: VassalageState;
   /** #545 MR4 spec §11: ids of every civ that has ever struck this civ with a
    * strategic strike. Append-only, never pruned or decayed -- unlike the
    * capped rolling `events` log, a nuclear strike must never be "forgotten"
@@ -94,34 +94,34 @@ export interface DiplomacyState {
    * required field here would break every test file that builds a
    * `DiplomacyState` literal without it. Always read via `?? []`; see
    * strategic-launch-system.ts's isStrategicStrikeRetaliation. */
-  strategicStrikesReceivedFrom?: string[];
+  readonly strategicStrikesReceivedFrom?: readonly string[];
   /** #988: this civ's own declared purpose for each war it holds, keyed by
    * opponent civ id. Absent map, or a missing key for an opponent this civ is
    * at war with, both mean "no declared goal" (a war can exist without one --
    * white peace stays available either way). Never persist derived
    * satisfaction here; {@link getWarGoalStatus} recomputes it from live state
    * every time. */
-  warGoals?: Record<string, WarGoal>;
+  readonly warGoals?: Readonly<Record<string, WarGoal>>;
 }
 
 export type WarGoalKind = 'conquer_city' | 'liberate_city' | 'force_vassalage';
 
 export interface WarGoal {
-  kind: WarGoalKind;
-  opponentCivId: string;
+  readonly kind: WarGoalKind;
+  readonly opponentCivId: string;
   /** Required for 'conquer_city' and 'liberate_city'; unused for 'force_vassalage'. */
-  targetCityId?: string;
-  declaredTurn: number;
+  readonly targetCityId?: string;
+  readonly declaredTurn: number;
   /** Bookkeeping for overreach detection (#988) -- every city taken from
    * `opponentCivId` while this goal is active increments this, regardless of
    * whether it was the declared target. Not a history ledger: a per-war
    * counter only, cleared by peace (see `makePeace`). Redeclaring a goal
    * against the same still-at-war opponent deliberately carries this forward
    * rather than resetting it -- see `declareWarGoal`'s doc comment for why. */
-  citiesCapturedFromOpponent: number;
+  readonly citiesCapturedFromOpponent: number;
   /** One-time guard so exceeding the goal costs reputation exactly once per
    * war, not once per turn it stays exceeded. */
-  overreachPenaltyApplied: boolean;
+  readonly overreachPenaltyApplied: boolean;
 }
 
 export type WarGoalStatus = 'none' | 'active' | 'satisfied' | 'exceeded' | 'abandoned';
@@ -135,19 +135,19 @@ export type SettlementTermKind = 'transfer_city' | 'reparations' | 'vassalize' |
  * term the engine cannot enforce must never be constructed (#988).
  */
 export interface SettlementTerm {
-  kind: SettlementTermKind;
+  readonly kind: SettlementTermKind;
   /** transfer_city only: the city changing hands. */
-  cityId?: string;
+  readonly cityId?: string;
   /** transfer_city: current owner ceding the city. reparations: the payer. */
-  fromCivId?: string;
+  readonly fromCivId?: string;
   /** transfer_city: the recipient. reparations: the payee. */
-  toCivId?: string;
+  readonly toCivId?: string;
   /** reparations only: one-time gold amount. */
-  goldAmount?: number;
+  readonly goldAmount?: number;
   /** vassalize / release_vassal: the civ becoming/ceasing to be a vassal. */
-  vassalId?: string;
+  readonly vassalId?: string;
   /** vassalize only: the civ becoming overlord. */
-  overlordId?: string;
+  readonly overlordId?: string;
 }
 
 // --- War History (#991) ---
@@ -159,12 +159,12 @@ export type WarOutcome = 'settled' | 'white-peace' | 'aggressor-eliminated' | 'd
 /** One civ's membership span in a war. A civ dragged in later (vassal, league)
  * gets its own entry with `joinedTurn` after `war.startTurn`. */
 export interface WarParticipant {
-  civId: string;
-  side: WarParticipantSide;
-  joinedTurn: number;
+  readonly civId: string;
+  readonly side: WarParticipantSide;
+  readonly joinedTurn: number;
   /** Absent while still a combatant. */
-  leftTurn?: number;
-  leaveReason?: WarLeaveReason;
+  readonly leftTurn?: number;
+  readonly leaveReason?: WarLeaveReason;
 }
 
 /**
@@ -176,14 +176,14 @@ export interface WarParticipant {
  * presentation resolves names/copy later, never stored here.
  */
 export type WarHistoryEvent =
-  | { type: 'declared'; turn: number; aggressorId: string; defenderId: string }
-  | { type: 'participant-joined'; turn: number; civId: string; side: WarParticipantSide }
-  | { type: 'participant-left'; turn: number; civId: string; reason: WarLeaveReason }
-  | { type: 'participant-eliminated'; turn: number; civId: string }
-  | { type: 'city-captured'; turn: number; cityId: string; cityName: string; fromCivId: string; toCivId: string; wasCapital: boolean }
-  | { type: 'goal-declared'; turn: number; civId: string; opponentCivId: string; kind: WarGoalKind }
-  | { type: 'settlement-signed'; turn: number; termCount: number }
-  | { type: 'concluded'; turn: number; outcome: WarOutcome };
+  | { readonly type: 'declared'; readonly turn: number; readonly aggressorId: string; readonly defenderId: string }
+  | { readonly type: 'participant-joined'; readonly turn: number; readonly civId: string; readonly side: WarParticipantSide }
+  | { readonly type: 'participant-left'; readonly turn: number; readonly civId: string; readonly reason: WarLeaveReason }
+  | { readonly type: 'participant-eliminated'; readonly turn: number; readonly civId: string }
+  | { readonly type: 'city-captured'; readonly turn: number; readonly cityId: string; readonly cityName: string; readonly fromCivId: string; readonly toCivId: string; readonly wasCapital: boolean }
+  | { readonly type: 'goal-declared'; readonly turn: number; readonly civId: string; readonly opponentCivId: string; readonly kind: WarGoalKind }
+  | { readonly type: 'settlement-signed'; readonly turn: number; readonly termCount: number }
+  | { readonly type: 'concluded'; readonly turn: number; readonly outcome: WarOutcome };
 
 /**
  * A persistent, named historical record of one war -- the object #991 exists
@@ -193,36 +193,36 @@ export type WarHistoryEvent =
  * a chronicle entry, like `GeneralHistoryEntry`/discovered wonders.
  */
 export interface WarRecord {
-  id: string;
+  readonly id: string;
   /** Deterministic template choice (index into a fixed candidate array) so a
    * viewer missing knowledge of a participant can re-render the SAME chosen
    * template with a redacted name, rather than a different canonical string
    * being computed twice. Never re-rolled. */
-  nameTemplateIndex: number;
+  readonly nameTemplateIndex: number;
   /** The two civs at the moment of declaration -- distinct from `participants`,
    * which also carries every later join/leave. */
-  originalAggressorId: string;
-  originalDefenderId: string;
-  startTurn: number;
+  readonly originalAggressorId: string;
+  readonly originalDefenderId: string;
+  readonly startTurn: number;
   /** Absent while the war is ongoing. */
-  endTurn?: number;
-  participants: WarParticipant[];
+  readonly endTurn?: number;
+  readonly participants: readonly WarParticipant[];
   /** Append-only, soft-capped (see `MAX_WAR_HISTORY_EVENTS` in war-history-system.ts). */
-  events: WarHistoryEvent[];
-  outcome?: WarOutcome;
+  readonly events: readonly WarHistoryEvent[];
+  readonly outcome?: WarOutcome;
 }
 
 export interface Embargo {
-  id: string;
-  targetCivId: string;
-  participants: string[];
-  proposedTurn: number;
+  readonly id: string;
+  readonly targetCivId: string;
+  readonly participants: readonly string[];
+  readonly proposedTurn: number;
 }
 
 export interface DefensiveLeague {
-  id: string;
-  members: string[];
-  formedTurn: number;
+  readonly id: string;
+  readonly members: readonly string[];
+  readonly formedTurn: number;
 }
 
 /**
@@ -244,32 +244,32 @@ export const PENDING_DIPLOMATIC_REQUEST_TYPES = ['peace', 'treaty', 'independenc
  */
 export interface BorderConfrontation {
   /** The pending request id this outcome answered. */
-  id: string;
+  readonly id: string;
   /** The approached civ -- the one whose cities are threatened. */
-  hostCivId: string;
+  readonly hostCivId: string;
   /** The civ asked to withdraw. */
-  intruderCivId: string;
-  issuedTurn: number;
+  readonly intruderCivId: string;
+  readonly issuedTurn: number;
   /** Last turn on which compliance is evaluated. Set only for an accepted promise. */
-  deadlineTurn?: number;
-  status: 'promised' | 'fulfilled' | 'broken' | 'refused' | 'invalidated';
+  readonly deadlineTurn?: number;
+  readonly status: 'promised' | 'fulfilled' | 'broken' | 'refused' | 'invalidated';
   /** Set when the record reached a terminal status. */
-  resolvedTurn?: number;
+  readonly resolvedTurn?: number;
 }
 
 export interface PendingDiplomaticRequest {
-  id: string;
-  type: typeof PENDING_DIPLOMATIC_REQUEST_TYPES[number];
-  treatyType?: TreatyType;        // set when type === 'treaty'
-  turnsRemaining?: number;         // treaty duration to sign with (mirrors AI decision: 10 for NAP, -1 otherwise); for a withdrawal demand, the promise window on acceptance
+  readonly id: string;
+  readonly type: typeof PENDING_DIPLOMATIC_REQUEST_TYPES[number];
+  readonly treatyType?: TreatyType;        // set when type === 'treaty'
+  readonly turnsRemaining?: number;         // treaty duration to sign with (mirrors AI decision: 10 for NAP, -1 otherwise); for a withdrawal demand, the promise window on acceptance
   /** #988: set when type === 'settlement' -- a negotiated peace offer with
    * executable terms. An empty array is a valid (if unusual) settlement offer
    * carrying no terms beyond ending the war; plain unconditional white peace
    * keeps using type 'peace' with no terms field at all. */
-  terms?: SettlementTerm[];
+  readonly terms?: readonly SettlementTerm[];
   /** #1334: set when type === 'tribute' -- the immutable proposed terms (`fromCivId` is the demander, `toCivId` the payer). */
-  tribute?: TributeTerms & { rounds: number };
-  fromCivId: string;
-  toCivId: string;
-  turnIssued: number;
+  readonly tribute?: TributeTerms & { readonly rounds: number };
+  readonly fromCivId: string;
+  readonly toCivId: string;
+  readonly turnIssued: number;
 }

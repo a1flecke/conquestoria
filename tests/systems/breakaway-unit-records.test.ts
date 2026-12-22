@@ -10,6 +10,7 @@ import { getNationalProjectCivYieldBonus } from '@/systems/national-project-syst
 import { createUnit } from '@/systems/unit-lifecycle';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { buildBaselineSave } from '../storage/fixtures/save-compat/baseline';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * A breakaway hands the seceding city's territory, and every unit of the old owner standing in it,
@@ -109,8 +110,8 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
       id !== 'ai-1' && id !== breakawayId && !fixtureValue(seceded.civilizations[id]).isEliminated)!;
     // The third civ is allied with the breakaway, so its unit may stand in the breakaway's city.
     const alliance = { type: 'alliance', civA: breakawayId, civB: third, turnsRemaining: -1 } as never;
-    fixtureValue(seceded.civilizations[breakawayId]).diplomacy.treaties = [...fixtureValue(seceded.civilizations[breakawayId]).diplomacy.treaties, alliance];
-    fixtureValue(seceded.civilizations[third]).diplomacy.treaties = [...fixtureValue(seceded.civilizations[third]).diplomacy.treaties, alliance];
+    ownedDiplomacy(fixtureValue(seceded.civilizations[breakawayId])).treaties = [...fixtureValue(seceded.civilizations[breakawayId]).diplomacy.treaties, alliance];
+    ownedDiplomacy(fixtureValue(seceded.civilizations[third])).treaties = [...fixtureValue(seceded.civilizations[third]).diplomacy.treaties, alliance];
     // The city holds only the ally's unit (the seceded garrison stepped away), as a real reinforcement would.
     const cityKey = hexKey(fixtureValue(seceded.cities[cityId]).position);
     const friend = createUnit('warrior', third, fixtureValue(seceded.cities[cityId]).position, seceded.idCounters);
@@ -123,7 +124,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     }
     seceded.units[friend.id] = friend;
     fixtureValue(seceded.civilizations[third]).units.push(friend.id);
-    fixtureValue(seceded.civilizations['ai-1']).diplomacy.relationships[breakawayId] = 80;
+    ownedDiplomacy(fixtureValue(seceded.civilizations['ai-1'])).relationships[breakawayId] = 80;
     fixtureValue(seceded.civilizations['ai-1']).gold = 1000;
     fixtureValue(seceded.civilizations[breakawayId]).breakaway!.reunification = 60;
 
@@ -157,16 +158,16 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     // A third civilization went to war with the breakaway, and the breakaway signed a treaty.
     const third = Object.keys(seceded.civilizations).find(id =>
       id !== 'ai-1' && id !== breakawayId && !fixtureValue(seceded.civilizations[id]).isEliminated)!;
-    fixtureValue(seceded.civilizations[third]).diplomacy.atWarWith = [...fixtureValue(seceded.civilizations[third]).diplomacy.atWarWith, breakawayId];
-    fixtureValue(seceded.civilizations[breakawayId]).diplomacy.atWarWith = [third];
+    ownedDiplomacy(fixtureValue(seceded.civilizations[third])).atWarWith = [...fixtureValue(seceded.civilizations[third]).diplomacy.atWarWith, breakawayId];
+    ownedDiplomacy(fixtureValue(seceded.civilizations[breakawayId])).atWarWith = [third];
     const otherThird = Object.keys(seceded.civilizations).find(id =>
       id !== 'ai-1' && id !== breakawayId && id !== third && !fixtureValue(seceded.civilizations[id]).isEliminated);
     if (otherThird) {
       const pact = { type: 'non_aggression_pact', civA: breakawayId, civB: otherThird, turnsRemaining: 10 } as never;
-      fixtureValue(seceded.civilizations[breakawayId]).diplomacy.treaties = [pact];
-      fixtureValue(seceded.civilizations[otherThird]).diplomacy.treaties = [...fixtureValue(seceded.civilizations[otherThird]).diplomacy.treaties, pact];
+      ownedDiplomacy(fixtureValue(seceded.civilizations[breakawayId])).treaties = [pact];
+      ownedDiplomacy(fixtureValue(seceded.civilizations[otherThird])).treaties = [...fixtureValue(seceded.civilizations[otherThird]).diplomacy.treaties, pact];
     }
-    fixtureValue(seceded.civilizations['ai-1']).diplomacy.relationships[breakawayId] = 80;
+    ownedDiplomacy(fixtureValue(seceded.civilizations['ai-1'])).relationships[breakawayId] = 80;
     fixtureValue(seceded.civilizations['ai-1']).gold = 1000;
     fixtureValue(seceded.civilizations[breakawayId]).breakaway!.reunification = 60;
     assertSaveStateInvariants(seceded, 'after the secession');
@@ -194,7 +195,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     // The breakaway is a generic civilization: Mongolia's Horse Lords bonus is not its own.
     expect(fixtureValue(seceded.units[horseman.id]).movementBonus ?? 0).toBe(0);
 
-    fixtureValue(seceded.civilizations['ai-1']).diplomacy.relationships[breakawayId] = 80;
+    ownedDiplomacy(fixtureValue(seceded.civilizations['ai-1'])).relationships[breakawayId] = 80;
     fixtureValue(seceded.civilizations['ai-1']).gold = 1000;
     fixtureValue(seceded.civilizations[breakawayId]).breakaway!.reunification = 60;
     const reabsorbed = tryReabsorbBreakaway(seceded, 'ai-1', breakawayId, new EventBus());

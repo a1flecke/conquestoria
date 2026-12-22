@@ -18,6 +18,7 @@ import { choosePirateIntent } from '@/systems/pirate-behavior';
 import { deliverPirateActivationWarnings } from '@/systems/pirate-notifications';
 import { getPirateWatersPresentation, refreshPirateIntel } from '@/systems/pirate-presentation';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const PROJECT_ROOT = resolve(__dirname, '../..');
 
@@ -196,7 +197,7 @@ describe('deterministic pirate campaign lifecycle', () => {
     };
     actionState.cities[targetCity.id] = targetCity;
     fixtureValue(actionState.civilizations['ai-1']).cities = [targetCity.id];
-    fixtureValue(actionState.civilizations.player).diplomacy.relationships['ai-1'] = 0;
+    ownedDiplomacy(fixtureValue(actionState.civilizations.player)).relationships['ai-1'] = 0;
     fixtureValue(actionState.civilizations.player).visibility.tiles['2,2'] = 'fog';
 
     const hired = hirePirateFlotilla(actionState, factionId, 'player', 'ai-1');

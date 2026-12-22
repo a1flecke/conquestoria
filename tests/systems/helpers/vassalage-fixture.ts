@@ -4,6 +4,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import type { GameState } from '@/core/types';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 export function makeVassalageFixture(vassalHuman = true, overlordHuman = true): GameState {
   const state = createHotSeatGame({
@@ -35,8 +36,8 @@ export function makeVassalageFixture(vassalHuman = true, overlordHuman = true): 
     civ.cities = [city.id];
     civ.knownCivilizations = ['vassal', 'overlord', 'third'].filter(other => other !== id);
     civ.techState.completed = TECH_TREE.filter(tech => tech.era <= 2).map(tech => tech.id);
-    civ.diplomacy.vassalage.peakCities = id === 'vassal' ? 3 : 1;
-    civ.diplomacy.vassalage.peakMilitary = id === 'vassal' ? 6 : 4;
+    ownedDiplomacy(civ).vassalage.peakCities = id === 'vassal' ? 3 : 1;
+    ownedDiplomacy(civ).vassalage.peakMilitary = id === 'vassal' ? 6 : 4;
     civ.units = [];
     for (let i = 0; i < (id === 'vassal' ? 1 : 4); i++) {
       const unit = createUnit('warrior', id, { q: fixtureValue(settler).position.q + i, r: fixtureValue(settler).position.r }, state.idCounters);
@@ -44,7 +45,7 @@ export function makeVassalageFixture(vassalHuman = true, overlordHuman = true): 
       civ.units.push(unit.id);
     }
     delete state.units[fixtureValue(settler).id];
-    for (const other of civ.knownCivilizations) civ.diplomacy.relationships[other] = 30;
+    for (const other of civ.knownCivilizations) ownedDiplomacy(civ).relationships[other] = 30;
   }
   state.defensiveLeagues = [{ id: 'league', members: ['vassal', 'third'], formedTurn: 1 }];
   return state;

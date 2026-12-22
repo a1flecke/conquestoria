@@ -19,6 +19,7 @@ import {
   tryReabsorbBreakaway,
 } from '@/systems/breakaway-system';
 import { makeBreakawayFixture } from './helpers/breakaway-fixture';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 describe('breakaway-system', () => {
   it('turns an unresolved revolt into a breakaway civ with deterministic metadata', () => {
@@ -111,7 +112,7 @@ describe('breakaway-system', () => {
 
   it('refuses an offer while at war with the breakaway', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12, gold: 1000, reunification: 80 });
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [breakawayId];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [breakawayId];
     expect(getReabsorbQuote(state, 'player', breakawayId)).toEqual({ ok: false, reason: 'at-war' });
   });
 
@@ -184,8 +185,8 @@ describe('the reunification race', () => {
 
   it('falls during a war, and never below zero', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12, turn: 20, reunification: 15 });
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [breakawayId];
-    fixtureValue(state.civilizations[breakawayId]).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [breakawayId];
+    ownedDiplomacy(fixtureValue(state.civilizations[breakawayId])).atWarWith = ['player'];
 
     const once = processBreakawayTurn(state, new EventBus());
     expect(fixtureValue(once.civilizations[breakawayId]).breakaway?.reunification).toBe(15 - REUNIFICATION_WAR_LOSS);

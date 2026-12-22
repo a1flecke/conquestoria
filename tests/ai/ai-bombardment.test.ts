@@ -6,6 +6,7 @@ import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { rankUnitTacticalActions, AI_BOMBARDMENT_FOLLOWUP_RADIUS, type AITacticalContext } from '@/ai/ai-tactics';
 import { resolveCityInteraction } from '@/systems/city-interaction';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -36,8 +37,8 @@ function siegeState(options: {
   }
 
   fixtureValue(state.civilizations['ai-1']).units = aiUnits;
-  fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
-  fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+  ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
   fixtureValue(state.civilizations['ai-1']).visibility = { tiles: Object.fromEntries(
     Array.from({ length: 11 }, (_, q) => [`${q},0`, 'visible' as const]),
   ) };

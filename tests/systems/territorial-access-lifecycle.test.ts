@@ -23,6 +23,7 @@ import { routeAccessLost } from '@/ui/notification-routes/diplomacy-routes';
 import {
   addUnit, asPlayer, makeTerritorialWorld, setVassal, setWar, signBoth, type TerritorialWorld,
 } from './helpers/territorial-fixture';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 type Notice = { civId: string; message: string; kind: string };
 
@@ -78,7 +79,7 @@ describe('dynamic diplomacy movement parity', () => {
     const world = readyWorld();
     setVassal(world, 'player', 'rival');
     signBoth(world, 'player', 'rival', 'vassalage');
-    fixtureValue(world.state.civilizations.player).diplomacy.vassalage.protectionScore = 0;
+    ownedDiplomacy(fixtureValue(world.state.civilizations.player)).vassalage.protectionScore = 0;
     assertParity(world, true);
     world.state.units['unit-army'] = { ...fixtureValue(world.state.units['unit-army']), position: { q: 4, r: 1 } };
     world.state = command === 'release'

@@ -10,6 +10,7 @@ import {
   setCommerceResourcePolicy,
   setMarketProcurementPolicy,
 } from '@/systems/resource-market-offers';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * Same shape as the projection fixture: alpha's own cities at (0,0)/(2,0), a discovered beta city at
@@ -189,7 +190,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
     alpha.techState.completed.push('bronze-working', 'steam-power');
     alpha.knownCivilizations!.push('gamma');
     alpha.visibility.tiles['5,0'] = 'fog';
-    alpha.diplomacy.treaties.push({
+    ownedDiplomacy(alpha).treaties.push({
       type: 'trade_agreement', civA: 'alpha', civB: 'gamma', turnsRemaining: -1,
     });
     state = withSupplierOffers(state, 'beta', 'resource:coal');

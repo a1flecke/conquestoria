@@ -25,6 +25,7 @@ import {
 } from '@/systems/blockade-system';
 import { simTimeout } from '../helpers/sim-timeout';
 import { ownedOpponentAI } from '../helpers/owned-state';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terrain']]>, width = 20): GameMap {
   return {
@@ -439,8 +440,8 @@ describe('major-civ naval blockade (#1333)', () => {
   }
 
   function atWar(state: GameState, a: string, b: string): void {
-    fixtureValue(state.civilizations[a]).diplomacy.atWarWith = [b];
-    fixtureValue(state.civilizations[b]).diplomacy.atWarWith = [a];
+    ownedDiplomacy(fixtureValue(state.civilizations[a])).atWarWith = [b];
+    ownedDiplomacy(fixtureValue(state.civilizations[b])).atWarWith = [a];
   }
 
   it('requires >=2 hostile warships within radius 2 and at least one adjacent', () => {

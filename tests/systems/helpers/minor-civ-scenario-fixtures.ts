@@ -14,6 +14,7 @@ import {
   getMinorCivUnitCap,
   MINOR_CIV_ECONOMY_TUNING,
 } from '@/systems/minor-civ-economy-system';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 /**
  * Deterministic scenario fixtures for the #949 (H4, #490 audit) long-run coverage gap: this repo
@@ -114,8 +115,8 @@ export function fixtureThreatenedNoWar(seed: string): MinorCivFixture {
 export function fixtureAtWarWithMajor(seed: string): MinorCivFixture {
   const fixture = firstMinorCiv(createNewGame(undefined, seed, 'small'));
   const minorCiv = fixture.state.minorCivs[fixture.minorCivId];
-  fixtureValue(minorCiv).diplomacy.atWarWith = ['player'];
-  fixtureValue(fixture.state.civilizations.player).diplomacy.atWarWith = [fixture.minorCivId];
+  ownedDiplomacy(fixtureValue(minorCiv)).atWarWith = ['player'];
+  ownedDiplomacy(fixtureValue(fixture.state.civilizations.player)).atWarWith = [fixture.minorCivId];
   advancePlayerCivToEra(fixture.state, 4);
   fixture.state.era = 4;
   return fixture;
@@ -146,7 +147,7 @@ export function fixtureAlliedWithMajor(seed: string): MinorCivFixture {
   const fixture = firstMinorCiv(createNewGame(undefined, seed, 'small'));
   const minorCiv = fixtureValue(fixture.state.minorCivs[fixture.minorCivId]);
   minorCiv.definitionId = 'carthage';
-  minorCiv.diplomacy.relationships.player = 65;
+  ownedDiplomacy(minorCiv).relationships.player = 65;
   minorCiv.chainStatusByCiv.player = {
     chainId: 'trade-partnership', status: 'allied', statusTurn: fixture.state.turn, earnedTurn: fixture.state.turn,
   };

@@ -8,6 +8,7 @@ import { buildStrategicAssessment } from '@/systems/strategic-assessment';
 import { AI_A, AI_B, HUMAN_A, HUMAN_B, setNationalIntent } from '../helpers/viewer-knowledge-fixtures';
 import { addCity, pickSites, twoCityWorld } from '../helpers/assessment-fixtures';
 import { expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 /** Every card across the four buckets. */
 function allCards(agenda: CouncilAgenda): CouncilCard[] {
@@ -193,8 +194,8 @@ describe('Council agenda viewer safety and hot seat (#1237)', () => {
         {
           label: 'unmet rivals go to war',
           apply: s => {
-            fixtureValue(s.civilizations[AI_A]).diplomacy.atWarWith.push(AI_B);
-            fixtureValue(s.civilizations[AI_B]).diplomacy.atWarWith.push(AI_A);
+            ownedDiplomacy(fixtureValue(s.civilizations[AI_A])).atWarWith.push(AI_B);
+            ownedDiplomacy(fixtureValue(s.civilizations[AI_B])).atWarWith.push(AI_A);
           },
         },
       ],

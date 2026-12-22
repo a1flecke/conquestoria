@@ -21,6 +21,7 @@ import { EventBus } from '@/core/event-bus';
 import { BEAST_OWNER } from '@/systems/beast-system';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { assertAirBaseIntegrity, assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -841,8 +842,8 @@ describe('applyCombatOutcomeToState', () => {
 
   it('records an attributed hostile defeat at the combat mutation source', () => {
     const state = makeRewardState();
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     state.minorCivs['mc-sparta'] = {
       id: 'mc-sparta', definitionId: 'sparta', cityId: 'mc-city', units: [],
       diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, relationships: { player: 0 } },
@@ -933,8 +934,8 @@ describe('applyCombatOutcomeToState', () => {
     const state = makeRewardState();
     state.units.defender = { ...fixtureValue(state.units.defender), type: 'worker', owner: 'ai-1' };
     fixtureValue(state.civilizations['ai-1']).units = ['defender'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     state.minorCivs['mc-sparta'] = {
       id: 'mc-sparta', definitionId: 'sparta', cityId: 'mc-city', units: [],
       diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, relationships: { player: 0 } },

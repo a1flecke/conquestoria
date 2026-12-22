@@ -8,6 +8,7 @@ import { evaluateDiplomacy } from '@/ai/ai-diplomacy';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
 import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/tech-definitions';
 import { civilizationEraFromNumber } from '@/systems/era-types';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const LAGGARD = 'player';
 
@@ -52,7 +53,7 @@ describe('#1027 — diplomacy action gates must use the acting civ\'s own era', 
     const state = laggardWorldState('human-ai-parity');
     const civ = state.civilizations[LAGGARD];
     const civEra = resolveCivilizationEra(fixtureValue(civ).techState.completed);
-    fixtureValue(civ).diplomacy.relationships['ai-1'] = 90;
+    ownedDiplomacy(fixtureValue(civ)).relationships['ai-1'] = 90;
 
     // Human path (diplomacy-panel.ts): always uses the actor's own civ era.
     const humanActions = getAvailableActions(fixtureValue(civ).diplomacy, 'ai-1', { completedTechs: fixtureValue(civ).techState.completed, civilizationEra: civEra, hasArmsControlTreaty: hasArmsControlTreaty(state, LAGGARD) });
@@ -125,7 +126,7 @@ describe('#1027 — diplomacy action gates must use the acting civ\'s own era', 
   it('Trade Agreement: unavailable below civ era 3 despite high World Age, relationship > 0 required', () => {
     const state = laggardWorldState('trade-below-gate');
     const civ = fixtureValue(state.civilizations[LAGGARD]);
-    civ.diplomacy.relationships['ai-1'] = 50;
+    ownedDiplomacy(civ).relationships['ai-1'] = 50;
     const civEra = resolveCivilizationEra(civ.techState.completed);
     expect(civEra).toBeLessThan(3);
 
@@ -139,11 +140,11 @@ describe('#1027 — diplomacy action gates must use the acting civ\'s own era', 
     civ.techState.completed = ['currency'];
     const civEra = resolveCivilizationEra(civ.techState.completed);
 
-    civ.diplomacy.relationships['ai-1'] = 50;
+    ownedDiplomacy(civ).relationships['ai-1'] = 50;
     expect(getAvailableActions(civ.diplomacy, 'ai-1', { completedTechs: civ.techState.completed, civilizationEra: civEra, hasArmsControlTreaty: false }))
       .toContain('trade_agreement');
 
-    civ.diplomacy.relationships['ai-1'] = 0;
+    ownedDiplomacy(civ).relationships['ai-1'] = 0;
     expect(getAvailableActions(civ.diplomacy, 'ai-1', { completedTechs: civ.techState.completed, civilizationEra: civEra, hasArmsControlTreaty: false }))
       .not.toContain('trade_agreement');
   });
@@ -174,7 +175,7 @@ describe('#1027 — diplomacy action gates must use the acting civ\'s own era', 
     const state = laggardWorldState('alliance-duplicate');
     const civ = fixtureValue(state.civilizations[LAGGARD]);
     civ.techState.completed = techsThroughEra(4);
-    civ.diplomacy.treaties = [{ type: 'alliance', civA: LAGGARD, civB: 'ai-1', turnsRemaining: -1 }];
+    ownedDiplomacy(civ).treaties = [{ type: 'alliance', civA: LAGGARD, civB: 'ai-1', turnsRemaining: -1 }];
     const civEra = resolveCivilizationEra(civ.techState.completed);
 
     const actions = getAvailableActions(civ.diplomacy, 'ai-1', { completedTechs: civ.techState.completed, civilizationEra: civEra, hasArmsControlTreaty: false });
@@ -219,7 +220,7 @@ describe('#1027 — diplomacy action gates must use the acting civ\'s own era', 
     const state = laggardWorldState('ai-cannot-exceed-canonical');
     const civ = state.civilizations[LAGGARD];
     const civEra = resolveCivilizationEra(fixtureValue(civ).techState.completed);
-    fixtureValue(civ).diplomacy.relationships['ai-1'] = 90;
+    ownedDiplomacy(fixtureValue(civ)).relationships['ai-1'] = 90;
 
     const canonical = getAvailableActions(fixtureValue(civ).diplomacy, 'ai-1', { completedTechs: fixtureValue(civ).techState.completed, civilizationEra: civEra, hasArmsControlTreaty: false });
     const decisions = evaluateDiplomacy(

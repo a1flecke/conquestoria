@@ -7,6 +7,7 @@ import { applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { TRIBUTE_DENIAL_MESSAGES } from '@/systems/diplomacy-tribute';
 import { createTributeControls } from '@/ui/tribute-controls';
 import { DEMANDER, TARGET, letTargetSeeDemander, makeTributeState } from '../systems/helpers/tribute-fixture';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 // #1334: the diplomacy panel's tribute section. Everything it shows is the viewer's own.
 const callbacks = () => ({
@@ -55,8 +56,8 @@ describe('tribute controls (#1334)', () => {
   it('says nothing for a civilization the viewer is at war with or has not met', () => {
     const war = makeTributeState();
     war.currentPlayer = DEMANDER;
-    fixtureValue(war.civilizations[DEMANDER]).diplomacy.atWarWith.push(TARGET);
-    fixtureValue(war.civilizations[TARGET]).diplomacy.atWarWith.push(DEMANDER);
+    ownedDiplomacy(fixtureValue(war.civilizations[DEMANDER])).atWarWith.push(TARGET);
+    ownedDiplomacy(fixtureValue(war.civilizations[TARGET])).atWarWith.push(DEMANDER);
     expect(mount(war, TARGET).host.textContent).toBe('');
   });
 

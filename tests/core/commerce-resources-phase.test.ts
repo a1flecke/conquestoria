@@ -12,6 +12,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { getCityMaterialProjection, consumeCityMaterialCommitment } from '@/systems/city-production-materials';
 import { getCommittedQuantity, getReserveBalance } from '@/systems/resource-reserve-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #1506 MR09 task 5 — the commerce-resources phase.
@@ -72,8 +73,8 @@ function fixture(seed: string, options: { stock?: number; progress?: number; min
   };
 
   if (options.mine === 'occupied') {
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     state.units['unit-raider'] = {
       id: 'unit-raider', type: 'warrior', owner: 'ai-1', position: { ...mine },
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,

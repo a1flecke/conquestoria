@@ -228,10 +228,13 @@ function findValidPosition(
 
 /** Elimination ends hostilities without a negotiated peace or relationship change. */
 function clearDestroyedMinorCivWars(state: GameState, minorCiv: MinorCivState): void {
-  minorCiv.diplomacy.atWarWith = [];
+  minorCiv.diplomacy = { ...minorCiv.diplomacy, atWarWith: [] };
   for (const opponent of [...Object.values(state.civilizations), ...Object.values(state.minorCivs)]) {
     if (opponent.diplomacy.atWarWith.includes(minorCiv.id)) {
-      opponent.diplomacy.atWarWith = opponent.diplomacy.atWarWith.filter(id => id !== minorCiv.id);
+      opponent.diplomacy = {
+        ...opponent.diplomacy,
+        atWarWith: opponent.diplomacy.atWarWith.filter(id => id !== minorCiv.id),
+      };
     }
   }
 }

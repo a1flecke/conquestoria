@@ -16,12 +16,13 @@ import { getAvailableActions, applyDiplomaticAction } from '@/systems/diplomacy-
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { resolveCivilizationEra, TECH_TREE } from '@/systems/tech-definitions';
 import { assertPreviewExecutable } from '../helpers/preview-execute-parity';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function metCivsAtRelationship(): GameState {
   const state = createNewGame(undefined, 'diplomacy-preview-parity', 'small');
   fixtureValue(state.civilizations.player).techState.completed = TECH_TREE.filter(t => t.era <= 4).map(t => t.id);
-  fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = 10;
-  fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player = 10;
+  ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 10;
+  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 10;
   fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
   fixtureValue(state.civilizations['ai-1']).knownCivilizations = ['player'];
   return state;

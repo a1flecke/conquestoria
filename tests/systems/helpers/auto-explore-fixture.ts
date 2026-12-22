@@ -2,6 +2,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import type { Civilization, GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createTechState } from '@/systems/tech-system';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 interface AutoExploreFixtureOptions {
   visibleHostileNearEast?: boolean;
@@ -154,8 +155,8 @@ export function makeAutoExploreFixture(options: AutoExploreFixtureOptions = {}):
   }
 
   if (options.visibleHostileNearEast || options.trappedByVisibleHostiles) {
-    player.diplomacy.atWarWith = ['raiders'];
-    raiders.diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(player).atWarWith = ['raiders'];
+    ownedDiplomacy(raiders).atWarWith = ['player'];
     const hostile = makeWarrior('raider-east', 'raiders', { q: east.q + 1, r: east.r });
     units[hostile.id] = hostile;
     raiders.units.push(hostile.id);
@@ -180,8 +181,8 @@ export function makeAutoExploreFixture(options: AutoExploreFixtureOptions = {}):
   }
 
   if (options.majorWarNorth) {
-    player.diplomacy.atWarWith = ['raiders'];
-    raiders.diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(player).atWarWith = ['raiders'];
+    ownedDiplomacy(raiders).atWarWith = ['player'];
     const hostile = makeWarrior('raider-war', 'raiders', { q: east.q + 1, r: east.r });
     units[hostile.id] = hostile;
     raiders.units.push(hostile.id);
@@ -224,7 +225,7 @@ export function makeAutoExploreFixture(options: AutoExploreFixtureOptions = {}):
       lastEraUpgrade: 0,
     };
     if (options.minorCivAtWar) {
-      minorCivs[minorId].diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(minorCivs[minorId]).atWarWith = ['player'];
     }
     units['mc-warrior'] = makeWarrior('mc-warrior', minorId, { q: east.q + 1, r: east.r });
     player.visibility.tiles[`${east.q + 1},${east.r}`] = 'visible';

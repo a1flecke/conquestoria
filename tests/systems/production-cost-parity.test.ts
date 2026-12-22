@@ -16,6 +16,7 @@ import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/te
 import { buildProductionCostContext } from '@/systems/production-cost-context';
 import { hexKey } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const LAGGARD = 'player';
 
@@ -131,7 +132,7 @@ describe('#984 — national-project discounts reach every production consumer', 
     sellerTile.improvementTurnsLeft = 0;
     const laggard = fixtureValue(state.civilizations[LAGGARD]);
     laggard.gold = 500;
-    laggard.diplomacy.relationships[seller.id] = 10;
+    ownedDiplomacy(laggard).relationships[seller.id] = 10;
     return seller.id;
   }
 

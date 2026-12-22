@@ -9,7 +9,7 @@ export const EXPOSE_SCANDAL_PENALTY = -10;
 export const EXPOSE_SCANDAL_MAX_PARTNERS = 4;
 
 interface ScandalWorld {
-  civilizations: Record<string, { diplomacy: { treaties: Treaty[] } } | undefined>;
+  civilizations: Readonly<Record<string, { diplomacy: { treaties: readonly Treaty[] } } | undefined>>;
 }
 
 /**

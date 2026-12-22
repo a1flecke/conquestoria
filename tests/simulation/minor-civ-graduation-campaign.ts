@@ -17,6 +17,7 @@ import { simTimeout } from '../helpers/sim-timeout';
 import { ripeGraduationState } from '../helpers/graduation-fixture';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { advancePlayerCivToEra } from '../systems/helpers/minor-civ-scenario-fixtures';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #497 PR 7 -- campaign validation of city-state graduation with the opt-in flag ON.
@@ -87,7 +88,7 @@ function runMediumCampaign(tier: OpponentChallenge, seed: number): CampaignResul
   for (const civ of Object.values(state.civilizations)) civ.techState.completed = [...fixtureValue(state.civilizations.player).techState.completed];
   for (const minorCiv of Object.values(state.minorCivs)) {
     minorCiv.foundedTurn = 1;
-    minorCiv.diplomacy.atWarWith = [];
+    ownedDiplomacy(minorCiv).atWarWith = [];
     const city = state.cities[minorCiv.cityId]!;
     city.population = getMinorCivPopulationCeiling(state, minorCiv.id) - tuning.populationHeadroom;
     city.buildings = ['barracks', 'marketplace', 'library', 'granary', 'walls', 'temple', 'workshop', 'harbor'].slice(0, tuning.minBuildings);

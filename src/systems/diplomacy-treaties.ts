@@ -31,13 +31,9 @@ export function signTreaty(
     civA: selfId,
     civB: otherCivId,
     turnsRemaining,
+    ...(type === 'trade_agreement' ? { goldPerTurn: 2 } : {}),
+    ...(type === 'arms_control_pact' && arsenalCap !== undefined ? { arsenalCap } : {}),
   };
-  if (type === 'trade_agreement') {
-    treaty.goldPerTurn = 2;
-  }
-  if (type === 'arms_control_pact' && arsenalCap !== undefined) {
-    treaty.arsenalCap = arsenalCap;
-  }
   const newState = {
     ...state,
     treaties: [...state.treaties, treaty],

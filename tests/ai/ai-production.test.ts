@@ -45,6 +45,7 @@ import {
   isCityCenterTerrain,
   MIN_CITY_CENTER_DISTANCE,
 } from '@/systems/city-territory-system';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const aggressive: PersonalityTraits = {
   traits: ['aggressive'],
@@ -155,7 +156,7 @@ describe('strategicArsenalValueScore (#545)', () => {
       .find(candidate => candidate.itemId === 'warhead')!;
     expect(atPeace.strategicArsenalValueScore).toBe(0);
 
-    state.civilizations['ai-1']!.diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(state.civilizations['ai-1']).atWarWith = ['player'];
     const atWar = generateAIProductionCandidates(state, 'ai-1', 'city-a', [], aggressive)
       .find(candidate => candidate.itemId === 'warhead')!;
     expect(atWar.strategicArsenalValueScore).toBeGreaterThan(0);
@@ -168,12 +169,12 @@ describe('strategicArsenalValueScore (#545)', () => {
       'ai-1:manhattan_project': { civId: 'ai-1', cityId: 'city-a', eraBuilt: 10 },
     };
     grantResources(state, ['uranium']);
-    state.civilizations['ai-1']!.diplomacy.atWarWith = ['player', 'civ-c', 'civ-d'];
+    ownedDiplomacy(state.civilizations['ai-1']).atWarWith = ['player', 'civ-c', 'civ-d'];
 
     const atThreeWars = generateAIProductionCandidates(state, 'ai-1', 'city-a', [], aggressive)
       .find(candidate => candidate.itemId === 'warhead')!;
 
-    state.civilizations['ai-1']!.diplomacy.atWarWith = ['player', 'civ-c', 'civ-d', 'civ-e', 'civ-f'];
+    ownedDiplomacy(state.civilizations['ai-1']).atWarWith = ['player', 'civ-c', 'civ-d', 'civ-e', 'civ-f'];
     const atFiveWars = generateAIProductionCandidates(state, 'ai-1', 'city-a', [], aggressive)
       .find(candidate => candidate.itemId === 'warhead')!;
 
@@ -183,7 +184,7 @@ describe('strategicArsenalValueScore (#545)', () => {
   it('is 0 for a building with no arsenalCapacityGated capability, even at war', () => {
     const state = setupState(['nuclear-weapons', 'nuclear-physics']);
     grantResources(state, ['uranium']);
-    state.civilizations['ai-1']!.diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(state.civilizations['ai-1']).atWarWith = ['player'];
     const nuclearArsenal = generateAIProductionCandidates(state, 'ai-1', 'city-a', [], aggressive)
       .find(candidate => candidate.itemId === 'nuclear_arsenal')!;
     expect(nuclearArsenal.strategicArsenalValueScore).toBe(0);
@@ -195,7 +196,7 @@ describe('strategicArsenalValueScore (#545)', () => {
       'ai-1:manhattan_project': { civId: 'ai-1', cityId: 'city-a', eraBuilt: 10 },
     };
     grantResources(state, ['uranium']);
-    state.civilizations['ai-1']!.diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(state.civilizations['ai-1']).atWarWith = ['player'];
     // A believable era-10/11 production city, not this fixture's bare freshly-founded
     // default (near-zero yields) -- matches the ~22/turn baseline
     // era-pacing-profiles.ts calibrates marquee-band items like warhead against.
@@ -233,7 +234,7 @@ describe('strategicArsenalValueScore (#545)', () => {
     // strategicArsenal (1) and the test would pass for the wrong reason.
     state.cities['city-a']!.buildings.push('nuclear_arsenal');
     state.civilizations['ai-1']!.strategicArsenal = 1;
-    state.civilizations['ai-1']!.diplomacy.treaties = [
+    ownedDiplomacy(state.civilizations['ai-1']).treaties = [
       { type: 'arms_control_pact', civA: 'ai-1', civB: 'ai-2', turnsRemaining: -1, arsenalCap: 1 },
     ];
 
@@ -253,7 +254,7 @@ describe('strategicArsenalValueScore (#545)', () => {
     const state = setupState(['nuclear-weapons', 'nuclear-physics']);
     grantResources(state, ['uranium']);
     state.settings.superweapons = 'off';
-    state.civilizations['ai-1']!.diplomacy.atWarWith = ['player', 'ai-2', 'ai-3'];
+    ownedDiplomacy(state.civilizations['ai-1']).atWarWith = ['player', 'ai-2', 'ai-3'];
     state.builtNationalProjects = {
       'ai-1:manhattan_project': { civId: 'ai-1', cityId: 'city-a', eraBuilt: 10 },
     };
@@ -312,8 +313,8 @@ describe('AI strategic production', () => {
     const state = setupState(['radar-systems', 'rocketry']);
     const city = state.cities['city-a']!;
     city.buildings = ['anti_air_battery', 'radar_station'];
-    state.civilizations['ai-1']!.diplomacy.atWarWith = ['player'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(state.civilizations['ai-1']).atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     const bomber = createUnit('bomber', 'player', city.position, state.idCounters);
     bomber.id = 'visible-hostile-bomber';
     state.units[bomber.id] = bomber;
@@ -769,7 +770,7 @@ describe('AI strategic production', () => {
     const city = state.cities['city-a'];
     fixtureValue(state.civilizations['ai-1']).techState.completed.push('nuclear-weapons', 'nuclear-physics');
     state.builtNationalProjects = { 'ai-1:manhattan_project': { civId: 'ai-1', cityId: fixtureValue(city).id, eraBuilt: 10 } };
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     grantResources(state, ['uranium']);
     fixtureValue(city).buildings = Object.keys(BUILDINGS).filter(id => id !== 'warhead');
     const demands = [demand('worker', 1, 40, ['worker-infrastructure'])];
@@ -1116,7 +1117,7 @@ describe('#919 MR2 — AI values unrest relief (Courthouse)', () => {
       state.cities[`c${i}`] = clone;
       fixtureValue(civ).cities.push(`c${i}`);
     }
-    fixtureValue(civ).diplomacy.atWarWith = Array.from({ length: opts.warCount }, (_, i) => `enemy-${i}`);
+    ownedDiplomacy(fixtureValue(civ)).atWarWith = Array.from({ length: opts.warCount }, (_, i) => `enemy-${i}`);
     fixtureValue(civ).gold = 5000;
     return state;
   }
@@ -1204,7 +1205,7 @@ describe('#919 MR2 — AI values unrest relief (Courthouse)', () => {
       const state = setupState([...completed, 'civil-service']);
       state.opponentChallenge = difficulty;
       state.cities['city-a']!.conquestTurn = state.turn;
-      fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['enemy-1', 'enemy-2', 'enemy-3'];
+      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['enemy-1', 'enemy-2', 'enemy-3'];
 
       const administration = candidate(state, 'military-administration');
 

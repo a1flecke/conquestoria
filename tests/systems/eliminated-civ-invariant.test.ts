@@ -12,6 +12,7 @@ import {
   assertEliminatedCivHasNoLiveEntities,
   type EliminatedCivArea,
 } from '../helpers/eliminated-civ-areas';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #1001 — once `civ.isEliminated`, that civ retains no live owned entity and no
@@ -110,8 +111,8 @@ describe('#1001 every teardown area is actually asserted', () => {
     // Scrub the other civs' references so ONLY the planted one remains.
     for (const [oid, other] of Object.entries(state.civilizations)) {
       if (oid === 'ai-1') continue;
-      delete other.diplomacy.relationships['ai-1'];
-      other.diplomacy.atWarWith = other.diplomacy.atWarWith.filter(x => x !== 'ai-1');
+      delete ownedDiplomacy(other).relationships['ai-1'];
+      ownedDiplomacy(other).atWarWith = other.diplomacy.atWarWith.filter(x => x !== 'ai-1');
     }
     return state;
   }
@@ -119,7 +120,7 @@ describe('#1001 every teardown area is actually asserted', () => {
   const planters: Partial<Record<keyof GameState, (s: GameState) => void>> = {
     currentPlayer: s => { s.currentPlayer = 'ai-1'; },
     winner: s => { s.winner = 'ai-1'; },
-    civilizations: s => { fixtureValue(s.civilizations.player).diplomacy.atWarWith = ['ai-1']; },
+    civilizations: s => { ownedDiplomacy(fixtureValue(s.civilizations.player)).atWarWith = ['ai-1']; },
     units: s => { const u = Object.values(s.units)[0]!; s.units['zombie-1'] = { ...u, id: 'zombie-1', owner: 'ai-1' }; },
     cities: s => { const c = Object.values(s.cities)[0]!; s.cities['zombie-city'] = { ...c, id: 'zombie-city', owner: 'ai-1' }; },
     embargoes: s => { s.embargoes = [{ targetCivId: 'ai-1', participants: ['player'], startedTurn: 1 } as never]; },
@@ -201,7 +202,7 @@ describe('#1001 every teardown area is actually asserted', () => {
     beasts: s => { s.beasts = { mode: 'wild', lairs: {}, sightingsByCiv: { 'ai-1': [] } } as never; },
     minorCivs: s => {
       const mcId = Object.keys(s.minorCivs)[0]!;
-      fixtureValue(s.minorCivs[mcId]).diplomacy.atWarWith = [...fixtureValue(s.minorCivs[mcId]).diplomacy.atWarWith, 'ai-1'];
+      ownedDiplomacy(fixtureValue(s.minorCivs[mcId])).atWarWith = [...fixtureValue(s.minorCivs[mcId]).diplomacy.atWarWith, 'ai-1'];
       fixtureValue(s.minorCivs[mcId]).activeQuests['ai-1'] = { id: 'q1' } as never; // #1001 gap: an offered quest to a dead civ
     },
     minorCivCoalitions: s => { s.minorCivCoalitions = { k1: { id: 'k1', targetCivId: 'ai-1', memberIds: [], status: 'forming', createdTurn: 1, updatedTurn: 1, cooldownUntilTurn: 0 } }; },

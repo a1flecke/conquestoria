@@ -28,6 +28,7 @@ import { PRE_V24_TECH_COST_BY_ID } from '@/storage/research-cost-migration-v24';
 import { migrateMinorCivFoundedTurn } from '@/storage/migrations/steps/minor-civ-founded-turn';
 import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/systems/improvement-system';
 import { ownedAutonomy } from '../helpers/owned-state';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 describe('save migration registry integrity (#1004)', () => {
   // CURRENT_SAVE_SCHEMA_VERSION was extracted to the dependency-free leaf
@@ -782,7 +783,7 @@ describe('save migrations', () => {
   it('#545 MR4 preserves an existing strategicStrikesReceivedFrom value through migration', () => {
     const save = createNewGame('rome', 'strategic-strikes-received-preserved', 'small');
     save.saveSchemaVersion = 19;
-    fixtureValue(save.civilizations.player).diplomacy.strategicStrikesReceivedFrom = ['ai-1'];
+    ownedDiplomacy(fixtureValue(save.civilizations.player)).strategicStrikesReceivedFrom = ['ai-1'];
 
     const migrated = migrateSaveToCurrent(save);
 

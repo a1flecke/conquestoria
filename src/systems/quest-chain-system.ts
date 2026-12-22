@@ -226,7 +226,11 @@ function completeQuest(
   }
 
   const minorCiv = requireIndex(nextState.minorCivs, minorCivId);
-  minorCiv.diplomacy.relationships[majorCivId] = Math.max(60, minorCiv.diplomacy.relationships[majorCivId] ?? 0);
+  const { relationships } = minorCiv.diplomacy;
+  minorCiv.diplomacy = {
+    ...minorCiv.diplomacy,
+    relationships: { ...relationships, [majorCivId]: Math.max(60, relationships[majorCivId] ?? 0) },
+  };
   minorCiv.chainStatusByCiv[majorCivId] = {
     chainId: chain.id,
     status: 'allied',

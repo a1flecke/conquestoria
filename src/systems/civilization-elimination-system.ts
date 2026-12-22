@@ -1,6 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import type { AIStrategicPlan, MajorCivPlanPortfolio } from '@/core/types/ai';
+import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { EventBus } from '@/core/event-bus';
 import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
 import { getCivilizationLiveness } from './civilization-liveness';
@@ -375,10 +376,15 @@ export function eliminateCivilization(
   for (const minorCiv of Object.values(next.minorCivs ?? {})) {
     const d = minorCiv.diplomacy;
     if (d) {
-      if (d.relationships) delete d.relationships[civId];
-      d.atWarWith = (d.atWarWith ?? []).filter(id => id !== civId);
-      d.treaties = (d.treaties ?? []).filter(t => t.civA !== civId && t.civB !== civId);
-      d.events = (d.events ?? []).filter(e => e.otherCiv !== civId);
+      const saved: Partial<DiplomacyState> = d;
+      const { [civId]: _relationship, ...relationships } = saved.relationships ?? {};
+      minorCiv.diplomacy = {
+        ...d,
+        ...(saved.relationships ? { relationships } : {}),
+        atWarWith: (saved.atWarWith ?? []).filter(id => id !== civId),
+        treaties: (saved.treaties ?? []).filter(t => t.civA !== civId && t.civB !== civId),
+        events: (saved.events ?? []).filter(e => e.otherCiv !== civId),
+      };
     }
     if (minorCiv.activeQuests) delete minorCiv.activeQuests[civId];
     if (minorCiv.regionalGrievanceByCiv) delete minorCiv.regionalGrievanceByCiv[civId];

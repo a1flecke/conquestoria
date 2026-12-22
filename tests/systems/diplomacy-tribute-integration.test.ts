@@ -25,6 +25,7 @@ import {
   routeTributeRefused,
 } from '@/ui/notification-routes/diplomacy-routes';
 import { DEMANDER, TARGET, addUnit, letTargetSeeDemander, makeTributeState } from './helpers/tribute-fixture';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const bus = () => new EventBus();
 const demand = (state: GameState) => applyDiplomaticAction(state, DEMANDER, TARGET, 'demand_tribute', bus());
@@ -64,7 +65,7 @@ describe('the tribute action contract (#1334)', () => {
     fixtureValue(state.civilizations[DEMANDER]).visibility.tiles = {};
     expect(resolveDiplomaticAction(state, DEMANDER, TARGET, 'demand_tribute')).toEqual({ ok: false, reason: 'not-met' });
     const vassal = makeTributeState();
-    fixtureValue(vassal.civilizations[DEMANDER]).diplomacy.vassalage.overlord = 'ai-9';
+    ownedDiplomacy(fixtureValue(vassal.civilizations[DEMANDER])).vassalage.overlord = 'ai-9';
     expect(resolveDiplomaticAction(vassal, DEMANDER, TARGET, 'demand_tribute')).toEqual({ ok: false, reason: 'vassal-restricted' });
   });
 

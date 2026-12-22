@@ -6,6 +6,7 @@ import type { GameState } from '@/core/types';
 import { applyHoldSiegeOrder } from '@/core/turn-manager';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -28,8 +29,8 @@ function siegeState(overrides: { cityBuildings?: string[]; attackerPos?: { q: nu
   fixtureValue(state.civilizations.player).visibility.tiles = {
     '0,0': 'visible', '1,0': 'visible', '2,0': 'visible', '3,0': 'visible', '4,0': 'visible', '5,0': 'visible',
   };
-  fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-  fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+  ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
 
   state.cities = {};
   const city = {

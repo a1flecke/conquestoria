@@ -11,6 +11,7 @@ import {
   finalizePlayerCityAssaultChoice,
   shouldPromptForPlayerCityCapture,
 } from '@/app/city-assault-flow';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -48,8 +49,8 @@ function makePlayerAssaultState({ population }: { population: number }): GameSta
     ownedTiles: [{ q: 1, r: 0 }],
   };
   fixtureValue(state.civilizations['ai-1']).cities = ['athens'];
-  fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-  fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+  ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
 
   return state;
 }
@@ -82,8 +83,8 @@ describe('city-assault-flow', () => {
 
   it('rejects a city assault when war has not been declared', () => {
     const state = makePlayerAssaultState({ population: 1 });
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
 
     const result = beginPlayerCityAssaultChoice(
       state,

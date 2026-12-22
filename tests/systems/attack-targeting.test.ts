@@ -7,6 +7,7 @@ import {
 } from '@/systems/attack-targeting';
 import { hexKey, mapHexesInRange } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -20,8 +21,8 @@ function stateWithUnits(units: Record<string, Unit>, visibility: Record<string, 
   fixtureValue(state.civilizations.player).units = Object.keys(units).filter(id => fixtureValue(units[id]).owner === 'player');
   fixtureValue(state.civilizations['ai-1']).units = Object.keys(units).filter(id => fixtureValue(units[id]).owner === 'ai-1');
   fixtureValue(state.civilizations.player).visibility.tiles = visibility;
-  fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-  fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+  ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
   return state;
 }
 
@@ -177,8 +178,8 @@ describe('attack-targeting', () => {
     const attacker = unit('attacker', 'archer', 'player', { q: 0, r: 0 });
     const defender = unit('defender', 'warrior', 'ai-1', { q: 2, r: 0 });
     const state = stateWithUnits({ attacker, defender }, { '2,0': 'visible' });
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
 
     expect(canUnitAttackTarget(state, attacker, { q: 2, r: 0 }, { viewerId: 'player' })).toEqual({
       ok: false,
@@ -190,7 +191,7 @@ describe('attack-targeting', () => {
     const player = unit('player-warrior', 'warrior', 'player', { q: 0, r: 0 });
     const pirate = unit('pirate-warrior', 'warrior', 'pirate-7', { q: 1, r: 0 });
     const state = stateWithUnits({ 'player-warrior': player, 'pirate-warrior': pirate }, { '0,0': 'visible', '1,0': 'visible' });
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
 
     expect(canUnitAttackTarget(state, player, { q: 1, r: 0 }, { viewerId: 'player' })).toMatchObject({
       ok: true,
@@ -252,7 +253,7 @@ describe('attack-targeting', () => {
       ok: false,
       reason: 'not-hostile',
     });
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith.push('mc-sparta');
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith.push('mc-sparta');
     expect(canUnitAttackTarget(state, attacker, { q: 1, r: 0 }, { viewerId: 'player' })).toMatchObject({
       ok: true,
       targetType: 'unit',

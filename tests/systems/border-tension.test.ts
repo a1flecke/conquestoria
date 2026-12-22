@@ -5,6 +5,7 @@ import { BORDER_TENSION_RADIUS, hasBorderTension } from '@/systems/border-tensio
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { driftCivDiplomacy } from '@/core/round-phases/per-civ/diplomacy-drift';
 import type { CivTurn } from '@/core/round-phases/per-civ/types';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const WIDTH = 20;
 
@@ -34,8 +35,8 @@ function world(opts: { unitAt: { q: number; r: number }; unitType?: UnitType; wr
 
 function sign(state: GameState, type: 'alliance' | 'open_borders'): void {
   const treaty = { type, civA: 'host', civB: 'rival', turnsRemaining: -1 };
-  fixtureValue(state.civilizations.host).diplomacy.treaties.push(treaty as never);
-  fixtureValue(state.civilizations.rival).diplomacy.treaties.push(treaty as never);
+  ownedDiplomacy(fixtureValue(state.civilizations.host)).treaties.push(treaty as never);
+  ownedDiplomacy(fixtureValue(state.civilizations.rival)).treaties.push(treaty as never);
 }
 
 describe('border tension', () => {

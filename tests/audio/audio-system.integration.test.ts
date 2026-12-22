@@ -1,3 +1,4 @@
+import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { MockAudioContext } from '../helpers/mock-audio-context';
@@ -419,7 +420,7 @@ describe('AudioSystem integration', () => {
   });
   it('initializes saved war state before loading loops', async () => {
     const state = makeState();
-    state.civilizations.rome!.diplomacy = { atWarWith: ['egypt'] } as (typeof state.civilizations)[string]['diplomacy'];
+    state.civilizations.rome!.diplomacy = { ...createDiplomacyState([], 'rome'), atWarWith: ['egypt'] };
     system.start(state, busHelper.bus);
     await flushPromises();
     const internals = system as unknown as { director: { resolveSnapshot(): string } };

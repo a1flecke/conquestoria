@@ -192,6 +192,8 @@ export function createBreakawayFromCity(
   // (#1001), and every living civ gets an entry for the newcomer (Diplomacy Lifecycle).
   const livingCivIds = Object.keys(state.civilizations).filter(id => !requireIndex(state.civilizations, id).isEliminated);
   const newCivIds = [...livingCivIds, breakawayId];
+  const breakawayDiplomacy = createDiplomacyState(newCivIds, breakawayId);
+  breakawayDiplomacy.relationships[previousOwner.id] = -80;
   const breakawayCiv: Civilization = {
     id: breakawayId,
     name: `${city.name} Secession`,
@@ -208,11 +210,9 @@ export function createBreakawayFromCity(
     gold: 0,
     visibility: { tiles: { ...previousOwner.visibility.tiles }, lastSeen: { ...(previousOwner.visibility.lastSeen ?? {}) } },
     score: 0,
-    diplomacy: createDiplomacyState(newCivIds, breakawayId),
+    diplomacy: breakawayDiplomacy,
     breakaway: metadata,
   };
-
-  breakawayCiv.diplomacy.relationships[previousOwner.id] = -80;
 
   const updatedCivilizations = { ...state.civilizations };
   for (const civId of livingCivIds) {

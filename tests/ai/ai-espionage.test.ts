@@ -27,6 +27,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { completeUnitProduction } from '@/systems/unit-production-completion';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function makeAiTestState(): GameState {
   return {
@@ -141,7 +142,7 @@ describe('AI espionage decisions', () => {
 
     it('prefers civs at war over civs with low relationship', () => {
       const state = makeAiTestState();
-      fixtureValue(state.civilizations['ai-egypt']).diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(fixtureValue(state.civilizations['ai-egypt'])).atWarWith = ['player'];
       const target = chooseAiSpyTarget(state, 'ai-egypt');
       expect(target!.civId).toBe('player');
     });
@@ -869,8 +870,8 @@ describe('AI capture verdict', () => {
   it('bilateral diplomacy is applied when AI expels a spy', () => {
     const state = makeAiTestState();
     // Force relationship away from war so AI chooses expel (rel >= 30, not at war)
-    fixtureValue(state.civilizations['ai-egypt']).diplomacy.relationships['player'] = 50;
-    fixtureValue(state.civilizations['ai-egypt']).diplomacy.atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-egypt'])).relationships['player'] = 50;
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-egypt'])).atWarWith = [];
 
     let playerEsp = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: playerEsp } = createSpyFromUnit(playerEsp, 'spy-expel', 'player', 'spy_scout', 'seed-expel'));
@@ -916,7 +917,7 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
       state.espionage![id] = createEspionageCivState();
     }
     // The neighbour is disliked more than the rival, so with no memory it is the better target.
-    fixtureValue(state.civilizations['ai-egypt']).diplomacy.relationships = { player: 0, rival: -20, neighbor: -60 };
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-egypt'])).relationships = { player: 0, rival: -20, neighbor: -60 };
     return state;
   }
 
@@ -1023,7 +1024,7 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
     function goPublicState(): GameState {
       const state = withIncidents(threeCivState(), [incident('rival', 14, 15)]);
       state.turn = 15;
-      fixtureValue(state.civilizations['rival']).diplomacy.treaties = [
+      ownedDiplomacy(fixtureValue(state.civilizations['rival'])).treaties = [
         { type: 'trade_agreement', civA: 'rival', civB: 'neighbor', turnsRemaining: -1 },
       ] as never;
       return state;
@@ -1056,7 +1057,7 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
       stale.turn = 17;
       expect(applyAiGoPublic(stale, 'ai-egypt', bus)).toBe(stale);
       const lonely = goPublicState();
-      fixtureValue(lonely.civilizations['rival']).diplomacy.treaties = [];
+      ownedDiplomacy(fixtureValue(lonely.civilizations['rival'])).treaties = [];
       expect(applyAiGoPublic(lonely, 'ai-egypt', bus)).toBe(lonely);
       expect(submit).not.toHaveBeenCalled();
     });

@@ -9,6 +9,7 @@ import {
   syncCivilizationContactsFromVisibility,
 } from '@/systems/discovery-system';
 import { makeBreakawayFixture } from './helpers/breakaway-fixture';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 describe('discovery-system', () => {
   it('treats a civ as met after one of its city tiles has been explored', () => {
@@ -170,7 +171,7 @@ describe('discovery-system', () => {
     expect(outsiderKnown).toEqual(['player']);
 
     fixtureValue(state.civilizations.outsider).knownCivilizations = undefined;
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['outsider'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['outsider'];
     expect(syncCivilizationContactsFromVisibility(state, 'player')).toEqual([]);
     expect(fixtureValue(state.civilizations.outsider).knownCivilizations).toEqual(['player']);
   });

@@ -7,6 +7,7 @@ import {
 } from '@/systems/civilization-elimination-system';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
 import { ownedOpponentAI } from '../helpers/owned-state';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function stateWithDefeatedActor() {
   const state = createHotSeatGame({
@@ -23,17 +24,17 @@ function stateWithDefeatedActor() {
   delete state.units[settlerId];
   fixtureValue(state.civilizations['player-2']).units = fixtureValue(state.civilizations['player-2']).units
     .filter(unitId => unitId !== settlerId);
-  fixtureValue(state.civilizations['player-1']).diplomacy.relationships['player-2'] = -80;
-  fixtureValue(state.civilizations['player-1']).diplomacy.atWarWith = ['player-2'];
+  ownedDiplomacy(fixtureValue(state.civilizations['player-1'])).relationships['player-2'] = -80;
+  ownedDiplomacy(fixtureValue(state.civilizations['player-1'])).atWarWith = ['player-2'];
   // #988: both the winner's goal against the defeated civ, and the defeated
   // civ's own goal against the winner, must not survive elimination.
-  fixtureValue(state.civilizations['player-1']).diplomacy.warGoals = {
+  ownedDiplomacy(fixtureValue(state.civilizations['player-1'])).warGoals = {
     'player-2': { kind: 'force_vassalage', opponentCivId: 'player-2', declaredTurn: 1, citiesCapturedFromOpponent: 0, overreachPenaltyApplied: false },
   };
-  fixtureValue(state.civilizations['player-2']).diplomacy.warGoals = {
+  ownedDiplomacy(fixtureValue(state.civilizations['player-2'])).warGoals = {
     'player-1': { kind: 'force_vassalage', opponentCivId: 'player-1', declaredTurn: 1, citiesCapturedFromOpponent: 0, overreachPenaltyApplied: false },
   };
-  fixtureValue(state.civilizations['player-1']).diplomacy.treaties = [{
+  ownedDiplomacy(fixtureValue(state.civilizations['player-1'])).treaties = [{
     type: 'open_borders',
     civA: 'player-1',
     civB: 'player-2',
