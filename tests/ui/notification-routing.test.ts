@@ -70,7 +70,7 @@ import {
   getEspionageNotificationAudience,
   type EspionageNotificationEvent,
   type EspionageNotificationEventType,
-} from '@/ui/espionage-notification-audience';
+} from '@/ui/notification-routes/espionage-notification-audience';
 import { worldAgeFromNumber } from '@/systems/era-types';
 
 vi.mock('@/systems/discovery-system', () => ({

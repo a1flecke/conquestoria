@@ -16,7 +16,7 @@ import { EventBus } from '@/core/event-bus';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { foundCity } from '@/systems/city-system';
 import { resolveBarbarianArchetype, type BarbarianArchetype } from '@/systems/barbarian-archetype';
-import { presentStrategicWarning } from '@/ui/strategic-warning-presentation';
+import { presentStrategicWarning } from '@/ui/notification-routes/strategic-warning-presentation';
 import { createNotificationDelivery } from '@/ui/notification-delivery';
 import { routeStrategicWarning } from '@/ui/notification-routes/world-routes';
 import { generateSummary } from '@/core/hotseat-events';

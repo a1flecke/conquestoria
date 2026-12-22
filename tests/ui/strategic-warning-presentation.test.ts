@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvents } from '@/core/types';
-import { presentStrategicWarning } from '@/ui/strategic-warning-presentation';
+import { presentStrategicWarning } from '@/ui/notification-routes/strategic-warning-presentation';
 
 function warning(
   overrides: Partial<GameEvents['ai:strategic-warning']> = {},

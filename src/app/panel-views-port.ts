@@ -7,7 +7,7 @@
  */
 import type {
   AirBaseRef, BuildableImprovementType, City, CityFocus, DisguiseType, GameOverReason, GameState, GeneralDefinition, HexCoord,
-  ReligionBoon, ResourceType, TradeRouteModeId, WorkerActionType,
+  ReligionBoon, ResourceType, TradeRouteModeId, UnitType, WorkerActionType,
 } from '@/core/types';
 import type { TurnSummary } from '@/core/hotseat-events';
 import type { LandUnitWaterRecovery } from '@/systems/unit-water-recovery';
@@ -654,6 +654,26 @@ export interface LegendaryWonderCompletionCeremonyOptions {
 
 /** The big moments the ceremony coordinator sequences (`ceremony-coordinator`, its two queues): each opener only
  * renders; when and in which order they play is the coordinator's. */
+export interface BeastSlayCeremonyOptions {
+  beastName: string;
+  unitType: UnitType;
+  slayerName: string;
+  rewardLines: string[];
+  onContinue: () => void;
+  /** The beast's sprite (#2056 B4): the renderer's catalog, handed in, never imported. */
+  art: SpriteArt;
+}
+
+export interface BeastSightingBannerOptions {
+  name: string;
+  flavor: string;
+  unitType: UnitType;
+  onContinue: () => void;
+  onOpenBestiary: () => void;
+  /** The beast's sprite (#2056 B4): the renderer's catalog, handed in, never imported. */
+  art: SpriteArt;
+}
+
 export interface CeremonyPanelViews {
   wonderDiscovery(
     container: HTMLElement,
@@ -680,6 +700,8 @@ export interface CeremonyPanelViews {
   generalRetirement(container: HTMLElement, options: GeneralRetirementCeremonyOptions): HTMLElement;
   grandContestMedal(container: HTMLElement, item: GrandContestMedalMomentItem, callbacks: GrandContestMedalCeremonyCallbacks): HTMLElement;
   victory(container: HTMLElement, options: VictoryPanelOptions): void;
+  beastSlay(container: HTMLElement, options: BeastSlayCeremonyOptions): HTMLElement;
+  beastSighting(container: HTMLElement, options: BeastSightingBannerOptions): HTMLElement;
 }
 
 export interface TurnHandoffOptions {

@@ -6,7 +6,7 @@ import {
   getEspionageNotificationAudience,
   type EspionageNotificationEvent,
   type EspionageNotificationEventType,
-} from '@/ui/espionage-notification-audience';
+} from './espionage-notification-audience';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { getOperationAttribution } from '@/systems/espionage-presentation';
 import { getRushBuyQuote } from '@/systems/economy-system';

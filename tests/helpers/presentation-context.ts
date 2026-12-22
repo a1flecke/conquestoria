@@ -4,6 +4,8 @@ import type { SelectionStore, SoundCue } from '@/app/ports';
 import type { PresentationContext } from '@/presentation/register-all';
 import { NO_LAND_UNIT_WATER_RECOVERY } from '@/systems/unit-water-recovery';
 import type { NotificationSink } from '@/ui/notification-routes/notification-sink';
+import { showBeastSightingBanner } from '@/ui/beast-sighting-banner';
+import { showBeastSlayCeremony } from '@/ui/beast-slay-ceremony';
 import { spriteArt } from './sprite-art';
 
 function makeSelectionStoreDouble(): SelectionStore {
@@ -101,6 +103,7 @@ export function makePresentationContext(overrides: {
     // call from a plain node environment. Pass a real element explicitly
     // (from a jsdom-enabled test) if a registrar actually touches it.
     uiLayer: overrides.uiLayer ?? ({} as HTMLElement),
+    panelViews: { ceremonies: { beastSlay: showBeastSlayCeremony, beastSighting: showBeastSightingBanner } },
     art: spriteArt,
     playCue: vi.fn(),
     maybeShowPendingHoardChoice: vi.fn(),

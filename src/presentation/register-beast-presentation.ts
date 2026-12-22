@@ -5,8 +5,6 @@
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { getBeastTrophyGoldPerTurn, getHoardChoicePreview } from '@/systems/beast-system';
 import { getVisibility } from '@/systems/fog-of-war';
-import { showBeastSlayCeremony } from '@/ui/beast-slay-ceremony';
-import { showBeastSightingBanner } from '@/ui/beast-sighting-banner';
 import type { PresentationRegistrar } from '@/presentation/register-all';
 
 export const registerBeastPresentation: PresentationRegistrar = (bus, ctx) => {
@@ -53,7 +51,7 @@ export const registerBeastPresentation: PresentationRegistrar = (bus, ctx) => {
               `Trophy: +${preview.trophyGoldPerTurn} gold/turn`,
             ];
           }
-          showBeastSlayCeremony(ctx.uiLayer, {
+          ctx.panelViews.ceremonies.beastSlay(ctx.uiLayer, {
             beastName: def.name,
             unitType: def.unitType,
             slayerName,
@@ -85,7 +83,7 @@ export const registerBeastPresentation: PresentationRegistrar = (bus, ctx) => {
       const target = lair ? { kind: 'map' as const, coord: lair.position, label: def.name } : undefined;
       ctx.notifier.deliver(civId, def.sightingFlavor, 'info', target);
       if (civId === state.currentPlayer) {
-        showBeastSightingBanner(ctx.uiLayer, {
+        ctx.panelViews.ceremonies.beastSighting(ctx.uiLayer, {
           name: def.name,
           flavor: def.sightingFlavor,
           unitType: def.unitType,

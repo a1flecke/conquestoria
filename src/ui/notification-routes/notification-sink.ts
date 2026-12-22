@@ -2,6 +2,11 @@
 // #1250: the delivery contract shared by notification routers.
 import type { CombatNotificationDetails, NotificationCityAction, NotificationEntry } from '@/core/notification-log';
 
+/** #2056 B4: the stingers a crisis toast may ask for; `src/audio/sfx-catalog.ts` must define a sound for each. */
+export type CrisisToastCue = `${'outbreak' | 'catastrophe' | 'hunt'}-${'onset' | 'resolved'}`;
+/** #2056 B4: the stinger a lost wonder race asks for; `src/audio/sfx-catalog.ts` must define its sound. */
+export type WonderLossToastCue = 'wonder-lost';
+
 type HandoffWarning = 'ai:strategic-warning' | 'supply:warning';
 
 export type NotificationSink = (

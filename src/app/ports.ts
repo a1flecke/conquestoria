@@ -399,6 +399,9 @@ export interface MapRenderer {
   cityBadgeSlots(cityId: string, slot: CityBadgeSlot): CityBadgeSlotLayout[];
 }
 
+/** The stingers a notification may ask for, which the audio catalog must define. */
+export type { CrisisToastCue, WonderLossToastCue } from '@/ui/notification-routes/notification-sink';
+
 /** #2056 B4: the sound effects the application plays, by name (`src/audio/sfx.ts` defines each). */
 export type SoundCue =
   | 'tap' | 'select' | 'error' | 'notification' | 'endTurn' | 'foundCity' | 'research'

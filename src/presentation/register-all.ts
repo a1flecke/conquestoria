@@ -11,6 +11,7 @@ import type { GeneralAbilityMoment } from '@/systems/great-general-ability-prese
 import type { NotificationEntry } from '@/core/notification-log';
 import type { GameStateReader, Notifier, SelectionStore, SoundCue, SpriteArt } from '@/app/ports';
 import type { PanelRouter } from '@/app/panel-router';
+import type { PanelViews } from '@/app/panel-views-port';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import { registerDiplomacyPresentation } from '@/presentation/register-diplomacy-presentation';
 import { registerEraPresentation } from '@/presentation/register-era-presentation';
@@ -60,12 +61,13 @@ export interface PresentationContext {
    */
   readonly showEspionageCaptureChoice: (spyId: string, spyOwner: string) => void;
   /**
-   * The panel DOM layer, for `src/ui/*` ceremony/banner builders that take a
-   * container element directly (`showBeastSlayCeremony`,
-   * `showBeastSightingBanner`) -- not a concrete service like `RenderLoop`,
+   * The panel DOM layer the beast ceremony and banner open in (`panelViews`
+   * takes a container) -- not a concrete service like `RenderLoop`,
    * the same class of dependency `PanelHost.layer` already exposes.
    */
   readonly uiLayer: HTMLElement;
+  /** #2056 B4: opens the beast slay ceremony and sighting banner. */
+  readonly panelViews: { readonly ceremonies: Pick<PanelViews['ceremonies'], 'beastSlay' | 'beastSighting'> };
   /** #2056 B4: the beast sprites the sighting banner and slay ceremony draw, from `main.ts`. */
   readonly art: SpriteArt;
   /** #2056 B4: plays a named sound effect (research, era, strikes, national projects, raiders). */

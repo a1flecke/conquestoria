@@ -1,4 +1,5 @@
 import type { UnitType } from '@/core/types';
+import type { CrisisToastCue, WonderLossToastCue } from '@/app/ports';
 import type { TrackEntry } from './audio-catalog';
 
 export type SfxClass =
@@ -103,9 +104,7 @@ export const CRISIS_SFX = {
   'catastrophe-resolved': real('stinger-catastrophe-resolved', 'audio/stinger/crisis/catastrophe-resolved.ogg', 1.42, 'stinger'),
   'hunt-onset': real('stinger-hunt-onset', 'audio/stinger/crisis/hunt-onset.ogg', 1.28, 'stinger'),
   'hunt-resolved': real('stinger-hunt-resolved', 'audio/stinger/crisis/hunt-resolved.ogg', 1.19, 'stinger'),
-} as const;
-
-export type CrisisToastCue = keyof typeof CRISIS_SFX;
+} as const satisfies Record<CrisisToastCue, TrackEntry>;
 
 export function isCrisisToastCue(cue: string): cue is CrisisToastCue {
   return Object.hasOwn(CRISIS_SFX, cue);
@@ -115,7 +114,7 @@ export const LOSS_SFX = {
   'city-lost': real('stinger-city-lost', 'audio/stinger/loss/city-lost.ogg', 1.08, 'stinger'),
   'wonder-lost': real('stinger-wonder-lost', 'audio/stinger/loss/wonder-lost.ogg', 1.38, 'stinger'),
   'near-defeat': real('stinger-near-defeat', 'audio/stinger/loss/near-defeat.ogg', 1.26, 'stinger'),
-} as const;
+} as const satisfies Record<WonderLossToastCue | 'city-lost' | 'near-defeat', TrackEntry>;
 
 export const NETWORK_STRATEGIC_SFX = {
   'constructive-resolution': real('stinger-network-constructive-resolution', 'audio/stinger/network/constructive-resolution.ogg', 0.72, 'stinger'),

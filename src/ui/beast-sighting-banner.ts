@@ -1,17 +1,6 @@
-import type { UnitType } from '@/core/types';
 import { NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
 import { createGameButton } from '@/ui/ui-kit';
-import type { SpriteArt } from '@/app/ports';
-
-export interface BeastSightingBannerOptions {
-  name: string;
-  flavor: string;
-  unitType: UnitType;
-  onContinue: () => void;
-  onOpenBestiary: () => void;
-  /** The beast's sprite (#2056 B4): the renderer's catalog, handed in, never imported. */
-  art: SpriteArt;
-}
+import type { BeastSightingBannerOptions } from '@/app/panel-views-port';
 
 export function showBeastSightingBanner(container: HTMLElement, options: BeastSightingBannerOptions): HTMLElement {
   container.querySelector('#beast-sighting-banner')?.remove();

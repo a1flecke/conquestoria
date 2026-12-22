@@ -1,18 +1,7 @@
 import { createGameButton } from '@/ui/ui-kit';
-import type { UnitType } from '@/core/types';
-import type { SpriteArt } from '@/app/ports';
+import type { BeastSlayCeremonyOptions } from '@/app/panel-views-port';
 import { NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
 import { markModal } from '@/ui/modal-contract';
-
-export interface BeastSlayCeremonyOptions {
-  beastName: string;
-  unitType: UnitType;
-  slayerName: string;
-  rewardLines: string[];
-  onContinue: () => void;
-  /** The beast's sprite (#2056 B4): the renderer's catalog, handed in, never imported. */
-  art: SpriteArt;
-}
 
 export function showBeastSlayCeremony(container: HTMLElement, options: BeastSlayCeremonyOptions): HTMLElement {
   container.querySelector('#beast-slay-ceremony')?.remove();

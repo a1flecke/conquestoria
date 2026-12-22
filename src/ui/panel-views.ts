@@ -62,6 +62,8 @@ import { createWorldRaceConclusionCeremony } from '@/ui/world-race-conclusion-ce
 import { showGeneralRetirementCeremony } from '@/ui/general-retirement-ceremony';
 import { createGrandContestMedalCeremony } from '@/ui/grand-contest-medal-ceremony';
 import { showVictoryPanel } from '@/ui/victory-panel';
+import { showBeastSightingBanner } from '@/ui/beast-sighting-banner';
+import { showBeastSlayCeremony } from '@/ui/beast-slay-ceremony';
 import { createForeignCityEntryPanel } from '@/ui/foreign-city-entry-panel';
 import { createCityCapturePanel } from '@/ui/city-capture-panel';
 import { createWorkerReplacementConfirmPanel, createWorkerTaskWarningPanel } from '@/ui/worker-task-warning-panel';
@@ -142,6 +144,8 @@ export const panelViews: PanelViews = {
     generalRetirement: (container, options) => showGeneralRetirementCeremony(container, options),
     grandContestMedal: (container, item, callbacks) => createGrandContestMedalCeremony(container, item, callbacks),
     victory: (container, options) => showVictoryPanel(container, options),
+    beastSlay: (container, options) => showBeastSlayCeremony(container, options),
+    beastSighting: (container, options) => showBeastSightingBanner(container, options),
   },
   turnFlow: {
     handoff: (container, state, nextCivId, playerName, options) => showTurnHandoff(container, state, nextCivId, playerName, options),
