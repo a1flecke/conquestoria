@@ -18,6 +18,7 @@ import { projectDominationProgressForViewer } from '@/systems/domination-present
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import { AdvisorSystem, SESSION_SHOWN_TIPS } from '@/app/advisor-system';
 import { perturbHiddenStateForViewer } from './hidden-state';
+import { expectViewerSafety } from './viewer-safety';
 
 // Record arguments and paint changes, since an identical call count can still reveal a name or health.
 function drawOperations(state: GameState, viewer: string) {
@@ -94,6 +95,19 @@ export function checkSeatPrivacy(state: GameState, context: string) {
   for (const viewer of viewers) {
     const world = { ...state, currentPlayer: viewer };
     const label = context + ' seat ' + viewer;
+    // Isolate each treasury so changes to multiple civilizations cannot cancel each other out.
+    const treasury = (id: string) => ({
+      label: id + ' treasury',
+      apply(s: GameState) { fixtureValue(s.civilizations[id]).gold += 4321; },
+    });
+    expectViewerSafety({
+      name: label,
+      project: (s: GameState, id) => formatGoldHudText(calculateCivEconomy(s, id), fixtureValue(s.civilizations[id]).gold),
+    }, {
+      world, viewerId: viewer,
+      hidden: Object.keys(world.civilizations).filter(id => id !== viewer).map(treasury),
+      earned: [treasury(viewer)],
+    });
     const { perturbed, stats } = perturbHiddenStateForViewer(world, viewer, {
       mutateForeignCivInternals: true, varyHiddenArmor: true,
     });

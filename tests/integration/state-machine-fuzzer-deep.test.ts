@@ -16,7 +16,7 @@ import { tradeAssignment, routeControls, tradeVariant, routeVariants } from '../
 import { checkSeatPrivacy } from '../helpers/seat-privacy';
 import { corpusCases, corpusSnapshots } from '../helpers/state-corpus';
 import { foreseeableAIRefusals } from '../helpers/corpus-ai-refusals';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { saveAndReload } from '../helpers/save-and-reload';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { simTimeout } from '../helpers/sim-timeout';
 import { restOrder, tributeDemand, tributeEraVariant, woundedVariant } from '../helpers/corpus-orders';
@@ -47,7 +47,7 @@ afterAll(() => {
   expect(corpusVacuityProblems(familyTally)).toEqual([]);
   expect(familyTally.get(cityAssault.family + ': airfield')?.offered, 'airfield capture').toBeGreaterThan(0);
   expect(familyTally.get(movement.family + ': foreign-city')?.withheld, 'ordinary city entry').toBeGreaterThan(0);
-  expect(graduatedSeeds.size, 'graduated save round trips').toBeGreaterThan(0);
+  expect(graduatedSeeds, 'graduated save round trips').toEqual(new Set(corpusCases.filter(c => c.enabled).map(c => c.seed)));
   for (const key of [
     productionCompletion.family, transport.family + ': load', transport.family + ': unload',
     'Grand Contest donation', ...['rally', 'last-stand', 'seize', 'breach'].map(a => 'Great General abilities: ' + a),
@@ -68,6 +68,15 @@ afterAll(() => {
 });
 
 describe('corpus action-family coverage (#1985)', () => {
+  it('retains distinct seeds and both map types for each seat mode', () => {
+    expect(new Set(corpusCases.map(c => c.seed)).size).toBe(corpusCases.length);
+    for (const hotSeat of [false, true]) {
+      const cases = corpusCases.filter(c => c.hotSeat === hotSeat);
+      expect(cases.map(c => c.mapScript)).toEqual(expect.arrayContaining(['procedural', 'old-world']));
+      expect(cases.map(c => c.enabled)).toEqual(expect.arrayContaining([true, false]));
+    }
+  });
+
   it('classifies every action family of docs/action-contract-inventory.md', () => {
     expect(corpusFamilyCoverageProblems(readInventoryFamilies())).toEqual([]);
     expect(Object.keys(CORPUS_FAMILY_COVERAGE).filter(key => 'deferred' in fixtureValue(CORPUS_FAMILY_COVERAGE[key])))
@@ -125,7 +134,11 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       rounds.push(round);
       const context = scenario.seed + ' round ' + round;
       assertGameStateInvariants(state, context);
-      const loaded = normalizeLoadedState(JSON.parse(JSON.stringify(state)));
+      expect(state.map.wrapsHorizontally, context).toBe(scenario.mapScript === 'procedural');
+      expect(state.hotSeat?.players.filter(p => p.isHuman).length ?? 1, context).toBe(scenario.hotSeat ? 2 : 1);
+      const toggle = scenario.enabled ? 'on' : 'off';
+      expect(state.settings, context).toMatchObject({ superweapons: toggle, cityStateGraduation: toggle });
+      const loaded = saveAndReload(state);
       assertSimulationEquivalent(state, loaded, context);
       checkCorpusProperties(state, 1986 + round);
       checkSeatPrivacy(state, context);
@@ -142,7 +155,7 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
           const graduated = graduatedCampaign(state);
           if (graduated) {
             assertGameStateInvariants(graduated, context + ' (graduation)');
-            const restored = normalizeLoadedState(JSON.parse(JSON.stringify(graduated)));
+            const restored = saveAndReload(graduated);
             assertSimulationEquivalent(graduated, restored, context + ' (graduated save)');
             graduatedSeeds.add(scenario.seed);
           }
