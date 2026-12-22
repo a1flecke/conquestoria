@@ -41,6 +41,7 @@ import { chooseProduction } from './ai-strategy';
 import { applyAiCityStateWar, buildDiplomacyContexts, applyAiMinorCivGifts, applyAiMinorCivPeace, applyAiMinorCivReparations, applyAiMinorCivQuestPayments, evaluateDiplomacy, evaluateVassalage, evaluateEmbargoResponse, evaluateLeagueResponse } from './ai-diplomacy';
 import { NATIONAL_INTENT_POSTURE } from './ai-national-intent-posture';
 import { chooseWarGoal } from './ai-war-goals';
+import { rememberOvermatchedWar } from './ai-overmatched-war';
 import { declareWarGoal, getWarGoalStatus } from '@/systems/war-goal-system';
 import { getRivalryProfile } from '@/systems/rivalry-system';
 import { proposeSettlement, validateSettlementOffer } from '@/systems/settlement-system';
@@ -1354,6 +1355,7 @@ function processAITurnInternal(
             const beforeWar = newState;
             newState = declareMajorWar(newState, civId, decision.targetCiv, bus);
             if (newState === beforeWar) break;
+            newState = rememberOvermatchedWar(newState, civId, decision.targetCiv, newState.opponentAI?.majorCivs[civId]?.primaryPlan ?? preparedForTurn.portfolio.primaryPlan);
             bus.emit('diplomacy:war-declared', { attackerId: civId, defenderId: decision.targetCiv, opponentKind: resolveOpponentKind(decision.targetCiv) });
             // #988: the AI states a purpose for a war it just started, from
             // only what it has perceived/knows publicly -- never omniscient

@@ -23,7 +23,9 @@ import { PERSONALITY_WAR_MAX_TRAVEL_TURNS } from '@/ai/ai-amphibious-routing';
 import { acceptTributeDemand, demandTribute, getTributeDemandEligibility, refuseTributeDemand } from '@/systems/diplomacy-tribute';
 import { createEmptyMajorCivPortfolio } from '@/ai/ai-plan-portfolio';
 import { buildMajorCivPerception, refreshMajorCivIntel } from '@/ai/ai-perception';
+import { processAITurn } from '@/ai/basic-ai';
 import { chooseWarScoutTarget } from '@/ai/ai-tribute';
+import { isOvermatchedWar, rememberOvermatchedWar } from '@/ai/ai-overmatched-war';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
 import { getPersonalityWarTargets } from '@/ai/ai-diplomacy';
 import { resolveCivDefinition } from '@/systems/civ-registry';
@@ -628,25 +630,61 @@ describe('prepared major-civilization planning', () => {
       expect(prepared.traces[0]?.candidates.some(entry => entry.id === `capture:city:${targetCity.id}`)).toBe(false);
     });
 
-    it('keeps the war it started on an overmatched rival within reach once its army is out of sight (#2210)', () => {
-      const { state, civ, targetCity } = distantEarlyRival('war-intent-early-overmatch');
-      const captureOf = (from: GameState) => prepareMajorCivStrategicPlan(from, civ.id).traces[0]?.candidates
-        .find(entry => entry.id === `capture:city:${targetCity.id}`);
-      const begun = prepareMajorCivStrategicPlan(state, civ.id).portfolio;
-      expect(begun.primaryPlan?.reasonCodes).toContain('overmatched-rival');
-      const atWar = declareMajorWar({ ...state, opponentAI: { ...fixtureValue(state.opponentAI), majorCivs: { [civ.id]: begun } } }, civ.id, 'player');
-      const player = fixtureValue(atWar.civilizations.player);
-      const unseen: GameState = {
-        ...atWar,
-        units: Object.fromEntries(Object.entries(atWar.units).filter(([, unit]) => unit.owner !== 'player')),
-        civilizations: { ...atWar.civilizations, player: { ...player, units: [] } },
-      };
-      expect(captureOf(unseen)).toMatchObject({ eligible: true, reasonCodes: ['overmatched-rival'] });
-      expect(captureOf(unseen)?.score ?? 0).toBeGreaterThan(0);
-      // The same war with no such plan behind it is too far to be worth the march.
-      const forgotten = captureOf({ ...unseen, opponentAI: state.opponentAI });
-      expect(forgotten?.reasonCodes ?? []).not.toContain('overmatched-rival');
-      expect(forgotten?.score ?? -1).toBeLessThan(0);
+    describe('a war begun on an overmatched rival keeps its reach until peace (#2210)', () => {
+      // lh-standard-large: ai-2 went to war on the idle human, then a nearer war took its plan over. Its attack on the
+      // human fell from 52 to -501 and was never chosen again: a war declared and not fought.
+      function begunWar() {
+        const { state, civ, targetCity } = distantEarlyRival('war-intent-early-overmatch');
+        const plan = prepareMajorCivStrategicPlan(state, civ.id).portfolio.primaryPlan;
+        expect(plan?.reasonCodes).toContain('overmatched-rival');
+        const atWar = declareMajorWar(state, civ.id, 'player');
+        const captureOf = (from: GameState) => prepareMajorCivStrategicPlan(from, civ.id).traces[0]?.candidates
+          .find(entry => entry.id === `capture:city:${targetCity.id}`);
+        return { atWar, war: rememberOvermatchedWar(atWar, civ.id, 'player', plan), civ, targetCity, captureOf };
+      }
+      const outOfSight = (state: GameState): GameState => ({
+        ...state,
+        units: Object.fromEntries(Object.entries(state.units).filter(([, unit]) => unit.owner !== 'player')),
+        civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations.player), units: [] } },
+      });
+
+      it('with no plan left behind it and the rival\'s army out of sight', () => {
+        const { atWar, war, captureOf } = begunWar();
+        expect(captureOf(outOfSight(war))).toMatchObject({ eligible: true, reasonCodes: ['overmatched-rival'] });
+        expect(captureOf(outOfSight(war))?.score ?? 0).toBeGreaterThan(0);
+        // The same war, begun for some other reason, is too far to be worth the march.
+        expect(captureOf(outOfSight(atWar))?.reasonCodes ?? []).not.toContain('overmatched-rival');
+        expect(captureOf(outOfSight(atWar))?.score ?? -1).toBeLessThan(0);
+      });
+
+      it('after the civ reaches the era a tribute demand needs', () => {
+        const { war, civ, captureOf } = begunWar();
+        const grown = fixtureValue(war.civilizations[civ.id]);
+        const later: GameState = { ...war, civilizations: { ...war.civilizations, [civ.id]: { ...grown,
+          techState: { ...grown.techState, completed: TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id) } } } };
+        expect(captureOf(later)).toMatchObject({ eligible: true, reasonCodes: ['overmatched-rival'] });
+      });
+
+      it('but not once it sees that the rival is no longer weak', () => {
+        const { war, targetCity, captureOf } = begunWar();
+        const armed = structuredClone(war);
+        for (let index = 0; index < 6; index += 1) {
+          const tank = { ...createUnit('tank', 'player', targetCity.position, armed.idCounters), id: `war-intent-player-tank-${index}` };
+          armed.units[tank.id] = tank;
+          fixtureValue(armed.civilizations.player).units.push(tank.id);
+        }
+        expect(captureOf(armed)?.reasonCodes ?? []).not.toContain('overmatched-rival');
+      });
+
+      it('is remembered by the turn that declares it', () => {
+        const { state, civ } = distantEarlyRival('war-intent-early-overmatch');
+        const portfolio = prepareMajorCivStrategicPlan(state, civ.id).portfolio;
+        const ready: GameState = { ...state, opponentAI: { ...fixtureValue(state.opponentAI), majorCivs: {
+          ...fixtureValue(state.opponentAI).majorCivs, [civ.id]: { ...portfolio, primaryPlan: { ...portfolio.primaryPlan!, phase: 'advancing' } } } } };
+        const after = processAITurn(ready, civ.id, new EventBus());
+        expect(fixtureValue(after.civilizations[civ.id]).diplomacy.atWarWith).toContain('player');
+        expect(isOvermatchedWar(after, civ.id, 'player')).toBe(true);
+      });
     });
 
     it('does not plan war on a rival that pays its tribute, or is still deciding whether to (#1934)', () => {
