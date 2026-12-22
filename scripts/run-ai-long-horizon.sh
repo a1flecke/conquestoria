@@ -80,7 +80,7 @@ export HOST_VERIFICATION_LEASE_ROOT="$hvl_host_scope_dir/ai-long-horizon-lease"
 export HVL_CAPACITY_LANE=background
 
 hvl_acquire "ai-long-horizon"
-trap 'hvl_release_budget_slot; hvl_release' EXIT
+trap 'rm -f "${CAMPAIGN_FINISHED_FILE:-}"; hvl_release_budget_slot; hvl_release' EXIT
 # hvl_acquire/hvl_acquire_budget_slot reset INT/TERM when they return, so the
 # cancel handler (forward to the job's whole tree, release, exit) is
 # re-installed after every acquisition.
@@ -123,10 +123,25 @@ if [ -f scripts/known-gap-owners.mjs ]; then
   fi
 fi
 
-# #1934: the campaigns are separate files, so Vitest plays this many at once. Three: with one worker busy on
-# lh-veteran-large the other two finish the rest in about the same time, so a fourth would sit idle and take a core from
-# the other agents on this host. Use 1 for wall-clock measurements.
-AI_LONG_HORIZON_WORKERS="${AI_LONG_HORIZON_WORKERS:-3}"
+# #1934: a full run plays each campaign as a verification job of its own (run-campaign-games.mjs), up to
+# AI_LONG_HORIZON_WORKERS at once and only as many as the scheduler admits. Use 1 for wall-clock measurements. The
+# campaigns that passed are remembered for this run, so a retry after a stall replays only the others.
+CAMPAIGN_FINISHED_FILE="$(mktemp)"
+export CAMPAIGN_FINISHED_FILE
+
+# A run with arguments (`-t <seed>`, a file) is one Vitest job, as before.
+play_campaigns() {
+  if [ "$#" -eq 0 ]; then
+    hvl_run_registering_job ./scripts/run-with-mise.sh node ./scripts/run-campaign-games.mjs
+    return
+  fi
+  hvl_run_registering_job ./scripts/run-with-mise.sh node ./scripts/run-with-timeout.mjs 8400 ai-long-horizon -- \
+    ./scripts/run-with-mise.sh yarn vitest run \
+    --config vitest.long-horizon.config.ts \
+    --testTimeout=1800000 \
+    --hookTimeout=1800000 \
+    "$@"
+}
 
 # #1454/#1934: no campaign sees another's findings, so after a whole matrix the known-gap ratchet is evaluated from the
 # artifacts it just wrote. A filtered run plays only part of the matrix and skips it.
@@ -141,13 +156,7 @@ while :; do
   hvl_acquire_budget_slot ai-long
   install_cancel_traps
   set +e
-  hvl_run_registering_job ./scripts/run-with-mise.sh node ./scripts/run-with-timeout.mjs 8400 ai-long-horizon -- \
-    ./scripts/run-with-mise.sh yarn vitest run \
-    --config vitest.long-horizon.config.ts \
-    --testTimeout=1800000 \
-    --hookTimeout=1800000 \
-    --maxWorkers="$AI_LONG_HORIZON_WORKERS" \
-    "$@"
+  play_campaigns "$@"
   matrix_status=$?
   if [ "$matrix_status" -eq 0 ] && [ "$#" -eq 0 ]; then
     evaluate_ratchet

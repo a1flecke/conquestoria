@@ -2,6 +2,7 @@
 paths:
   - "tests/simulation/**"
   - "scripts/run-ai-long-horizon.sh"
+  - "scripts/run-campaign-games.mjs"
   - "scripts/prepare-arena-baseline.sh"
   - "vitest.long-horizon.config.ts"
   - "vitest.arena.config.ts"
@@ -87,7 +88,7 @@ CAMPAIGN_RATCHET_FROM_ARTIFACTS=1 ./scripts/run-with-mise.sh yarn vitest run --c
 
 Append a row to `LONG_HORIZON_SCENARIOS` (`campaign-scenarios.ts`), give it a file `matrix/<seed>.test.ts` (campaigns run
 side by side only as separate files, #1934; `ai-long-horizon-isolation.test.ts` checks it), and add it to
-`diagnostics.yml` and, by its time, to `SLOWEST_FIRST` in `vitest.long-horizon.config.ts`. The matrix is already slow: add an expensive
+`diagnostics.yml` and, by its time, to `SLOWEST_FIRST` in `scripts/run-campaign-games.mjs`. The matrix is already slow: add an expensive
 scenario only with a coverage reason. Put the measured wall-clock in the row comment, size `SCENARIO_TIMEOUT_MS` off
 the slowest row × 3 (#608), and keep `run-ai-long-horizon.sh`'s outer wrapper larger than it (#1125).
 

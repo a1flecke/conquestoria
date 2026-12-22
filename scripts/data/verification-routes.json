@@ -67,6 +67,12 @@
       "reason": "Plays the same campaigns with a frozen and the current AI, three at a time; each step waits for a capacity slot through run-with-capacity-slot.sh."
     },
     {
+      "route": "scripts/run-campaign-games.mjs",
+      "admission": "nested",
+      "via": "scripts/run-ai-long-horizon.sh",
+      "reason": "Plays each campaign file as a one-worker job with its own scheduler admission (caller ai-long-game): one always, up to three while no suite runs or waits."
+    },
+    {
       "route": "scripts/run-ai-playability-regressions.sh",
       "admission": "bounded",
       "reason": "One test file (tests/simulation/ai-playability.test.ts), so one Vitest worker, under a 300 s runaway ceiling."
