@@ -7,6 +7,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { deterministicCombatSeed } from '@/systems/combat-system';
 import { migrateLegacyCoastalData } from '@/storage/save-manager';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-migrations';
+import { ownedPirates } from '../helpers/owned-state';
 
 const dbState = new Map<string, unknown>();
 
@@ -226,8 +227,8 @@ describe('save-manager autosave listing', () => {
 
   it('round-trips pirate state, viewer notifications, and repaired counters through a manual save', async () => {
     const state = createNewGame(undefined, 'pirate-save-round-trip', 'small');
-    state.pirates!.activatedTurn = 20;
-    state.pirates!.nextSpawnCheckTurn = 24;
+    ownedPirates(state).activatedTurn = 20;
+    ownedPirates(state).nextSpawnCheckTurn = 24;
     appendNotification(state, 'player', {
       message: 'Pirates sighted',
       type: 'warning',
@@ -258,7 +259,7 @@ describe('save-manager autosave listing', () => {
     // only showed up as a real state divergence on a SECOND save/reload of a
     // long-running campaign that had since created one -- see #1099.
     const state = createNewGame(undefined, 'pirate-ship-only-sighting', 'small');
-    state.pirates!.factions['pirate-1'] = {
+    ownedPirates(state).factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Ghost Fleet', spawnedRound: 10, behavior: 'patrolling',
       blockadeStreakByCity: {},
       maritimeStage: 1, notoriety: 0, shipIds: ['pirate-ship-1'],
@@ -266,7 +267,7 @@ describe('save-manager autosave listing', () => {
       tributeByCiv: {}, demandByCiv: {}, contract: null, intent: null,
       transitionGuards: { emittedEventKeys: [] },
     };
-    state.pirates!.intelByCiv['ai-1'] = {
+    ownedPirates(state).intelByCiv['ai-1'] = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 12, lastUpdatedRound: 15,
         observedUnitIds: ['pirate-ship-1'],
@@ -277,14 +278,14 @@ describe('save-manager autosave listing', () => {
     const loadedOnce = await loadGame('pirate-ship-only-slot');
     expect(loadedOnce?.pirates?.factions['pirate-1']?.blockadeStreakByCity).toEqual({});
     expect(loadedOnce?.pirates?.intelByCiv['ai-1']?.['pirate-1']).toEqual(
-      state.pirates!.intelByCiv['ai-1']['pirate-1'],
+      fixtureValue(state.pirates!.intelByCiv['ai-1'])['pirate-1'],
     );
 
     await saveGame('pirate-ship-only-slot', 'Pirate Ship Only Save', loadedOnce!);
     const loadedTwice = await loadGame('pirate-ship-only-slot');
     expect(loadedTwice?.pirates?.factions['pirate-1']?.blockadeStreakByCity).toEqual({});
     expect(loadedTwice?.pirates?.intelByCiv['ai-1']?.['pirate-1']).toEqual(
-      state.pirates!.intelByCiv['ai-1']['pirate-1'],
+      fixtureValue(state.pirates!.intelByCiv['ai-1'])['pirate-1'],
     );
   });
 

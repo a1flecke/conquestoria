@@ -26,7 +26,7 @@ import {
   assertSaveStateInvariants,
   SAVE_STATE_INVARIANTS,
 } from './save-state-invariants';
-import { ownedDiplomacy } from './owned-state';
+import { ownedDiplomacy, ownedPirates } from './owned-state';
 
 /**
  * #1006 — the shared cross-system validators the save-compatibility matrix
@@ -1231,7 +1231,7 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
   it('throws when a non-pirate unit sits on a pirate coastal-enclave anchor tile (#965)', () => {
     const state = freshState('occ-enclave');
     state.pirates = createEmptyPirateState();
-    state.pirates.factions['pirate-1'] = {
+    ownedPirates(state).factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Salt Reavers', spawnedRound: 1, behavior: 'raiding',
       maritimeStage: 2, notoriety: 2, shipIds: [],
       headquarters: { kind: 'coastal-enclave', position: { q: 4, r: 4 }, integrity: 100, maxIntegrity: 100 },
@@ -1247,7 +1247,7 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
   it('does not throw when a pirate unit sits on its own faction enclave', () => {
     const state = freshState('occ-enclave-own');
     state.pirates = createEmptyPirateState();
-    state.pirates.factions['pirate-1'] = {
+    ownedPirates(state).factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Salt Reavers', spawnedRound: 1, behavior: 'raiding',
       maritimeStage: 2, notoriety: 2, shipIds: [],
       headquarters: { kind: 'coastal-enclave', position: { q: 4, r: 4 }, integrity: 100, maxIntegrity: 100 },

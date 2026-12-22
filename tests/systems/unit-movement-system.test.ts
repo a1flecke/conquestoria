@@ -15,6 +15,7 @@ import { makeEdgeMoveState } from './unit-movement-system.test-helpers';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { ownedDiplomacy } from '../helpers/owned-state';
+import { ownedPirates } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -514,7 +515,7 @@ describe('unit-movement-system', () => {
   // and it was never razed (the only assault path is naval, from an adjacent sea tile).
   function withEnclave(state: GameState, position: HexCoord): GameState {
     state.pirates = createEmptyPirateState();
-    state.pirates.factions['pirate-1'] = {
+    ownedPirates(state).factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Salt Reavers', spawnedRound: 1, behavior: 'raiding',
       maritimeStage: 2, notoriety: 2, shipIds: [],
       headquarters: { kind: 'coastal-enclave', position, integrity: 100, maxIntegrity: 100 },

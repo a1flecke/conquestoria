@@ -6,54 +6,6 @@
     "src/core/notification-log.ts#NotificationLogState": {
       "writable": 2
     },
-    "src/core/pirate-state.ts#PirateContractState": {
-      "writable": 8
-    },
-    "src/core/pirate-state.ts#PirateDemandRecord": {
-      "writable": 3
-    },
-    "src/core/pirate-state.ts#PirateFactionIntel": {
-      "writable": 11
-    },
-    "src/core/pirate-state.ts#PirateFactionState": {
-      "writable": 18
-    },
-    "src/core/pirate-state.ts#PirateHeadquarters": {
-      "writable": 6
-    },
-    "src/core/pirate-state.ts#PirateHeadquartersIntel": {
-      "writable": 4
-    },
-    "src/core/pirate-state.ts#PirateHistoryEntry": {
-      "writable": 15
-    },
-    "src/core/pirate-state.ts#PirateIntelRegion": {
-      "writable": 2
-    },
-    "src/core/pirate-state.ts#PirateIntentState": {
-      "writable": 9
-    },
-    "src/core/pirate-state.ts#PiratePressureState": {
-      "writable": 3
-    },
-    "src/core/pirate-state.ts#PirateRelocationPlan": {
-      "writable": 5
-    },
-    "src/core/pirate-state.ts#PirateRelocationState": {
-      "writable": 2
-    },
-    "src/core/pirate-state.ts#PirateState": {
-      "writable": 13
-    },
-    "src/core/pirate-state.ts#PirateSuppressionRecord": {
-      "writable": 3
-    },
-    "src/core/pirate-state.ts#PirateTransitionGuards": {
-      "writable": 7
-    },
-    "src/core/pirate-state.ts#PirateTributeRecord": {
-      "writable": 2
-    },
     "src/core/types.ts#ActiveCrisis": {
       "writable": 28
     },

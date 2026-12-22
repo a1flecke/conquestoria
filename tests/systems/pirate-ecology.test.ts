@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
+import type { Draft } from '@/core/types/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import { canPirateHullSail } from '@/systems/pirate-definitions';
 import {
@@ -15,6 +16,7 @@ import {
   processPirateEcology,
   spawnPirateFaction,
 } from '@/systems/pirate-ecology';
+import { ownedPirates } from '../helpers/owned-state';
 
 function mapWith(
   entries: Array<[number, number, GameMap['tiles'][string]['terrain'], (string | null)?]>,
@@ -71,7 +73,7 @@ function addCombatUnit(state: GameState, id: string, owner: string, position: He
   return unit;
 }
 
-function faction(id: `pirate-${number}`, headquarters: PirateFactionState['headquarters']): PirateFactionState {
+function faction(id: `pirate-${number}`, headquarters: Draft<PirateFactionState['headquarters']>): Draft<PirateFactionState> {
   return {
     id, name: id, spawnedRound: 1, behavior: 'patrolling', maritimeStage: 2,
     notoriety: 0, shipIds: [], headquarters, tributeByCiv: {}, demandByCiv: {},
@@ -247,7 +249,7 @@ describe('pirate habitat candidates', () => {
   it('applies city, headquarters, combat-unit, and occupancy exclusions to flotillas', () => {
     const state = stateWithMap(mapWith([[6, 6, 'ocean'], [10, 10, 'ocean']]));
     addCity(state, 'far-city', 'player', { q: 0, r: 0 });
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', {
       kind: 'coastal-enclave', position: { q: 0, r: 10 }, integrity: 100, maxIntegrity: 100,
     });
     addCombatUnit(state, 'patrol', 'player', { q: 10, r: 9 });
@@ -286,7 +288,7 @@ describe('pirate habitat candidates', () => {
     const state = stateWithMap(mapWith([
       [3, 3, 'plains'], [3, 2, 'coast'], [10, 10, 'plains'], [10, 9, 'coast'],
     ], 20, 20));
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', {
       kind: 'coastal-enclave', position: { q: 3, r: 3 }, integrity: 100, maxIntegrity: 100,
     });
     const unguardedScore = getCoastalEnclaveCandidates(state)
@@ -330,13 +332,13 @@ describe('pirate spawn selection and creation', () => {
     }
 
     fixtureValue(state.civilizations.player).techState.completed.push('navigation');
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', { kind: 'deep-sea-flotilla', flagshipUnitId: 'f1', relocation: { planned: null, lastRelocatedRound: null } });
-    state.pirates!.factions['pirate-2'] = faction('pirate-2', { kind: 'deep-sea-flotilla', flagshipUnitId: 'f2', relocation: { planned: null, lastRelocatedRound: null } });
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', { kind: 'deep-sea-flotilla', flagshipUnitId: 'f1', relocation: { planned: null, lastRelocatedRound: null } });
+    ownedPirates(state).factions['pirate-2'] = faction('pirate-2', { kind: 'deep-sea-flotilla', flagshipUnitId: 'f2', relocation: { planned: null, lastRelocatedRound: null } });
     for (const seed of Array.from({ length: 20 }, (_, index) => `flotilla-cap-${index}`)) {
       expect(choosePirateSpawn(state, seed)?.habitat).toBe('coastal-enclave');
     }
 
-    state.pirates!.factions['pirate-3'] = faction('pirate-3', { kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100 });
+    ownedPirates(state).factions['pirate-3'] = faction('pirate-3', { kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100 });
     state.settings.mapSize = 'small';
     expect(choosePirateSpawn(state, 'small-cap')).toBeNull();
   });

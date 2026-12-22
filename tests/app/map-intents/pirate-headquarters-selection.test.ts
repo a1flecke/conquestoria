@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import { resolvePirateHeadquartersSelection } from '@/app/map-intents/pirate-headquarters-selection';
+import { ownedPirates } from '../../helpers/owned-state';
 
 function fixture() {
   const state = createNewGame(undefined, 'pirate-map-selection', 'small');
   state.pirates = createEmptyPirateState();
-  state.pirates.factions['pirate-1'] = {
+  ownedPirates(state).factions['pirate-1'] = {
     id: 'pirate-1', name: 'The Red Wake', spawnedRound: 2, behavior: 'raiding', maritimeStage: 3,
     notoriety: 3, shipIds: [],
     headquarters: { kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 40, maxIntegrity: 100 },
@@ -21,7 +22,7 @@ describe('pirate headquarters selection', () => {
   it('opens a faction dossier only at an earned exact headquarters coordinate', () => {
     const state = fixture();
     fixtureValue(state.civilizations.player).visibility.tiles['5,5'] = 'visible';
-    state.pirates!.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 1, lastUpdatedRound: 1,
         lastKnownHeadquarters: { kind: 'coastal-enclave', position: { q: 5, r: 5 }, observedRound: 1 },
@@ -34,7 +35,7 @@ describe('pirate headquarters selection', () => {
 
   it('returns only an approximate region intent for rumor-level intel', () => {
     const state = fixture();
-    state.pirates!.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'rumor', discoveredRound: 1, lastUpdatedRound: 1,
         approximateRegion: { center: { q: 2, r: 2 }, radius: 3 },

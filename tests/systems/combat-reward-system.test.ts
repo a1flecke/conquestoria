@@ -22,6 +22,7 @@ import { BEAST_OWNER } from '@/systems/beast-system';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { assertAirBaseIntegrity, assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 import { ownedDiplomacy } from '../helpers/owned-state';
+import { ownedPirates } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -1113,7 +1114,7 @@ describe('applyCombatOutcomeToState', () => {
     state.units.defender = { ...fixtureValue(state.units.defender), owner: 'pirate-1' };
     fixtureValue(state.civilizations['ai-1']).units = [];
     state.pirates = createEmptyPirateState();
-    state.pirates.factions['pirate-1'] = {
+    ownedPirates(state).factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding',
       maritimeStage: 3, notoriety: 2, shipIds: ['defender'],
       headquarters: { kind: 'coastal-enclave', position: { q: 3, r: 3 }, integrity: 100, maxIntegrity: 100 },
@@ -1137,7 +1138,7 @@ describe('applyCombatOutcomeToState', () => {
     state.units.defender = { ...fixtureValue(state.units.defender), owner: 'pirate-1', type: 'pirate_frigate' };
     fixtureValue(state.civilizations['ai-1']).units = [];
     state.pirates = createEmptyPirateState();
-    state.pirates.factions['pirate-1'] = {
+    ownedPirates(state).factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding',
       maritimeStage: 3, notoriety: 2, shipIds: ['defender'],
       headquarters: { kind: 'deep-sea-flotilla', flagshipUnitId: 'defender', relocation: { planned: null, lastRelocatedRound: null } },
@@ -1710,7 +1711,7 @@ describe('applyCombatOutcomeToState', () => {
     state.units.attacker = { ...fixtureValue(state.units.attacker), type: 'frigate', owner: 'player', health: 100 };
     state.units.defender = { ...fixtureValue(state.units.defender), type: 'pirate_frigate', owner: 'pirate-1' };
     state.pirates = createEmptyPirateState();
-    state.pirates.factions['pirate-1'] = {
+    ownedPirates(state).factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding',
       maritimeStage: 3, notoriety: 2, shipIds: ['defender'],
       headquarters: { kind: 'deep-sea-flotilla', flagshipUnitId: 'defender', relocation: { planned: null, lastRelocatedRound: null } },

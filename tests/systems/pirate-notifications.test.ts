@@ -6,19 +6,20 @@ import {
   applyPirateNotifications,
   type PirateNotificationEvent,
 } from '@/systems/pirate-notifications';
+import { ownedPirates } from '../helpers/owned-state';
 
 function fixture() {
   const state = createNewGame(undefined, 'pirate-notifications', 'small');
   state.turn = 14;
   state.pirates = createEmptyPirateState();
-  state.pirates.factions['pirate-1'] = {
+  ownedPirates(state).factions['pirate-1'] = {
     id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding', maritimeStage: 3,
     notoriety: 3, shipIds: [],
     headquarters: { kind: 'coastal-enclave', position: { q: 3, r: 3 }, integrity: 100, maxIntegrity: 100 },
     tributeByCiv: {}, demandByCiv: {}, contract: null, intent: null,
     transitionGuards: { emittedEventKeys: [] },
   } satisfies PirateFactionState;
-  state.pirates.intelByCiv.player = {
+  ownedPirates(state).intelByCiv.player = {
     'pirate-1': { factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 14 },
   };
   return state;

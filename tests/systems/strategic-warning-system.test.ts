@@ -1,5 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
-import { type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { withReportTurn } from '../helpers/domination-intel';
@@ -35,6 +35,7 @@ import {
   signTreatyForTest,
 } from '../helpers/viewer-knowledge-fixtures';
 import { ownedOpponentAI } from '../helpers/owned-state';
+import { ownedPirates } from '../helpers/owned-state';
 
 function makePlan(
   actorId: string,
@@ -332,7 +333,7 @@ describe('strategic warning transition derivation', () => {
     const { before, after } = fixture();
     before.pirates = createEmptyPirateState();
     after.pirates = createEmptyPirateState();
-    after.pirates.factions['pirate-1'] = {
+    ownedPirates(after).factions['pirate-1'] = {
       id: 'pirate-1',
       name: 'Secret Richer Name',
       spawnedRound: 1,
@@ -352,7 +353,7 @@ describe('strategic warning transition derivation', () => {
       intent: null,
       transitionGuards: { emittedEventKeys: [] },
     };
-    before.pirates.intelByCiv.player = {
+    ownedPirates(before).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1',
         level: 'sighted',
@@ -361,11 +362,11 @@ describe('strategic warning transition derivation', () => {
         knownBehavior: 'patrolling',
       },
     };
-    after.pirates.intelByCiv.player = structuredClone(before.pirates.intelByCiv.player);
+    ownedPirates(after).intelByCiv.player = draftOf(fixtureValue(before.pirates.intelByCiv.player));
 
     expect(deriveStrategicWarningTransitions(before, after, 'player')).toEqual([]);
 
-    fixtureValue(after.pirates.intelByCiv.player['pirate-1']).knownBehavior = 'blockading';
+    fixtureValue(fixtureValue(ownedPirates(after).intelByCiv.player)['pirate-1']).knownBehavior = 'blockading';
     const [warning] = deriveStrategicWarningTransitions(before, after, 'player');
     expect(warning).toMatchObject({
       actorId: 'pirate-1',
@@ -380,7 +381,7 @@ describe('strategic warning transition derivation', () => {
     const { before, after } = fixture();
     before.pirates = createEmptyPirateState();
     after.pirates = createEmptyPirateState();
-    after.pirates.factions['pirate-1'] = {
+    ownedPirates(after).factions['pirate-1'] = {
       id: 'pirate-1',
       name: 'The Iron Reef',
       spawnedRound: 1,
@@ -400,7 +401,7 @@ describe('strategic warning transition derivation', () => {
       intent: null,
       transitionGuards: { emittedEventKeys: [] },
     };
-    before.pirates.intelByCiv.player = {
+    ownedPirates(before).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1',
         level: 'sighted',
@@ -409,8 +410,8 @@ describe('strategic warning transition derivation', () => {
         knownBehavior: 'blockading',
       },
     };
-    after.pirates.intelByCiv.player = structuredClone(before.pirates.intelByCiv.player);
-    fixtureValue(after.pirates.intelByCiv.player['pirate-1']).knownBehavior = 'besieging';
+    ownedPirates(after).intelByCiv.player = draftOf(fixtureValue(before.pirates.intelByCiv.player));
+    fixtureValue(fixtureValue(ownedPirates(after).intelByCiv.player)['pirate-1']).knownBehavior = 'besieging';
 
     const [warning] = deriveStrategicWarningTransitions(before, after, 'player');
 

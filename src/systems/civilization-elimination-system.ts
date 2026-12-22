@@ -402,17 +402,25 @@ export function eliminateCivilization(
   // Pirates: intel, tribute/demand ledgers and any active contract naming the
   // dead civ are void; the raid history chronicle is kept.
   if (next.pirates) {
-    delete next.pirates.intelByCiv[civId];
-    delete next.pirates.activationWarningDeliveredByCiv[civId];
-    for (const faction of Object.values(next.pirates.factions)) {
-      delete faction.tributeByCiv[civId];
-      delete faction.demandByCiv[civId];
-      if (faction.contract && (faction.contract.employerId === civId || faction.contract.targetId === civId)) {
-        faction.contract = null;
-      }
-      const intentTarget = (faction.intent as { targetCivId?: string } | null)?.targetCivId;
-      if (intentTarget === civId) faction.intent = null;
-    }
+    const { [civId]: _intel, ...intelByCiv } = next.pirates.intelByCiv;
+    const { [civId]: _warning, ...activationWarningDeliveredByCiv } = next.pirates.activationWarningDeliveredByCiv;
+    next.pirates = {
+      ...next.pirates,
+      factions: Object.fromEntries(Object.entries(next.pirates.factions).map(([factionId, faction]) => {
+        const { [civId]: _tribute, ...tributeByCiv } = faction.tributeByCiv;
+        const { [civId]: _demand, ...demandByCiv } = faction.demandByCiv;
+        const contractVoid = faction.contract?.employerId === civId || faction.contract?.targetId === civId;
+        return [factionId, {
+          ...faction,
+          tributeByCiv,
+          demandByCiv,
+          contract: contractVoid ? null : faction.contract,
+          intent: faction.intent?.targetCivId === civId ? null : faction.intent,
+        }];
+      })),
+      intelByCiv,
+      activationWarningDeliveredByCiv,
+    };
   }
 
   // #991: a war this civ was fighting concludes with an attributed outcome

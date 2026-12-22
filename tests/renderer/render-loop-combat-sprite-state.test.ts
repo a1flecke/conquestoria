@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, it, expect, vi } from 'vitest';
+import { ownedPirates } from '../helpers/owned-state';
 
 vi.mock('@/renderer/hex-renderer', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/renderer/hex-renderer')>();
@@ -400,14 +401,14 @@ describe('render-loop — pirate death snapshots (#1439 characterization)', () =
     state.currentPlayer = 'player';
     state.turn = 20;
     state.pirates = createEmptyPirateState();
-    state.pirates.factions['pirate-1'] = {
+    ownedPirates(state).factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Red Wake', spawnedRound: 2, behavior: 'raiding', maritimeStage: 3,
       notoriety: 3, shipIds: [],
       headquarters: { kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 40, maxIntegrity: 100 },
       tributeByCiv: {}, demandByCiv: {}, contract: null, intent: null,
       transitionGuards: { emittedEventKeys: [] },
-    } as unknown as (typeof state.pirates)['factions'][string];
-    state.pirates.intelByCiv.player = {
+    };
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 20,
         lastKnownHeadquarters: {
@@ -415,7 +416,7 @@ describe('render-loop — pirate death snapshots (#1439 characterization)', () =
         },
         knownBehavior: 'raiding', knownMaritimeStage: 3, observedUnitIds: [],
       },
-    } as unknown as (typeof state.pirates)['intelByCiv'][string];
+    };
     for (const civ of Object.values(state.civilizations)) civ.visibility = { tiles: { '5,5': 'visible' }, lastSeen: {} };
 
     loop.setGameState(state);
@@ -430,7 +431,7 @@ describe('render-loop — pirate death snapshots (#1439 characterization)', () =
 
     // The viewer's intel on the faction is gone (e.g. the faction's defeat was
     // processed): only the render-loop snapshot can still show the collapse.
-    state.pirates.intelByCiv.player = {};
+    ownedPirates(state).intelByCiv.player = {};
 
     renderAt(loop, nowMs + 100);
     const liveEntities = syncSpy.mock.calls.at(-1)?.[1] as Array<{ id: string; state: string }>;

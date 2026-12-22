@@ -1,3 +1,5 @@
+import { createNewGame } from '@/core/game-state';
+import { ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameSession, GameStateReader } from '@/app/ports';
 import { draftOf, type DeepReadonly, type Draft } from '@/core/types/immutability';
@@ -131,5 +133,35 @@ describe('#1976 immutable state: an escape from the types still meets the runtim
     // Object.assign's target is typed `T extends {}`, so `readonly` does not stop it: the freeze does.
     expect(() => Object.assign(published.units, { u3: published.units.u1 })).toThrow(TypeError);
     expect(Object.keys(published.units)).toEqual(['u1']);
+  });
+});
+
+describe('the fixture ownership helpers (tests/helpers/owned-state.ts)', () => {
+  it('hand back the same copy while the state holds it, so an installed record stays live', () => {
+    const state = createNewGame('rome', 'owned-state-helpers', 'small');
+    const published = state.pirates;
+    const owned = ownedPirates(state);
+    expect(owned).not.toBe(published);
+    expect(state.pirates).toBe(owned);
+    expect(ownedPirates(state)).toBe(owned);
+  });
+
+  it('take a new copy for another state, so the first is never written through it', () => {
+    const state = createNewGame('rome', 'owned-state-helpers', 'small');
+    ownedPirates(state).nextSpawnCheckTurn = 5;
+    const next = { ...state };
+    ownedPirates(next).nextSpawnCheckTurn = 9;
+    expect(state.pirates?.nextSpawnCheckTurn).toBe(5);
+    expect(next.pirates?.nextSpawnCheckTurn).toBe(9);
+  });
+
+  it('take a new copy once something else replaced the slice, and fail on a missing holder', () => {
+    const state = createNewGame('rome', 'owned-state-helpers', 'small');
+    const civ = state.civilizations.player;
+    const first = ownedDiplomacy(civ);
+    if (civ) civ.diplomacy = { ...first, treacheryScore: 3 };
+    expect(ownedDiplomacy(civ)).not.toBe(first);
+    expect(ownedDiplomacy(civ).treacheryScore).toBe(3);
+    expect(() => ownedDiplomacy(state.civilizations.nobody)).toThrow(/undefined/);
   });
 });

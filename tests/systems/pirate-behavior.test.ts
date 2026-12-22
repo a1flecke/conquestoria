@@ -2,6 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import {
   applyBlockadeStreaks,
@@ -26,6 +27,7 @@ import {
 import { simTimeout } from '../helpers/sim-timeout';
 import { ownedOpponentAI } from '../helpers/owned-state';
 import { ownedDiplomacy } from '../helpers/owned-state';
+import { ownedPirates } from '../helpers/owned-state';
 
 function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terrain']]>, width = 20): GameMap {
   return {
@@ -91,10 +93,10 @@ function city(state: GameState, id: string, owner: string, position: HexCoord): 
 function faction(
   id: `pirate-${number}`,
   behavior: PirateFactionState['behavior'],
-  headquarters: PirateFactionState['headquarters'],
+  headquarters: Draft<PirateFactionState['headquarters']>,
   shipIds: string[],
   stage: PirateFactionState['maritimeStage'] = 3,
-): PirateFactionState {
+): Draft<PirateFactionState> {
   return {
     id, name: id, spawnedRound: 1, behavior, maritimeStage: stage,
     notoriety: behavior === 'blockading' ? 5 : behavior === 'raiding' ? 2 : 0,
@@ -123,7 +125,7 @@ describe('pirate escort and targeting', () => {
       lastTargetDistance: 10,
     };
     state.turn = 5;
-    state.pirates!.factions[current.id] = current;
+    ownedPirates(state).factions[current.id] = current;
 
     expect(choosePersistentPirateIntent(state, current.id)).toMatchObject({
       targetUnitId: 'old-target',
@@ -140,7 +142,7 @@ describe('pirate escort and targeting', () => {
     addUnit(state, unit('flagship', 'pirate_corsair', 'pirate-1', { q: 2, r: 2 }));
     addUnit(state, unit('strong-b', 'pirate_frigate', 'pirate-1', { q: 2, r: 3 }));
     addUnit(state, unit('strong-a', 'pirate_frigate', 'pirate-1', { q: 3, r: 2 }));
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
       kind: 'deep-sea-flotilla',
       flagshipUnitId: 'flagship',
       relocation: { planned: null, lastRelocatedRound: null },
@@ -157,7 +159,7 @@ describe('pirate escort and targeting', () => {
     flagship.health = 30;
     addUnit(state, flagship);
     addUnit(state, unit('hostile', 'pirate_mothership', 'player', { q: 3, r: 2 }));
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
       kind: 'deep-sea-flotilla',
       flagshipUnitId: 'flagship',
       relocation: { planned: null, lastRelocatedRound: null },
@@ -179,7 +181,7 @@ describe('pirate escort and targeting', () => {
       flagshipUnitId: 'flagship',
       relocation: { planned: null, lastRelocatedRound: null },
     }, ['flagship'], 5);
-    state.pirates!.factions[current.id] = current;
+    ownedPirates(state).factions[current.id] = current;
     state.opponentChallenge = 'standard';
     expect(shouldPirateFleetWithdraw(state, current.id)).toBe(true);
 
@@ -204,7 +206,7 @@ describe('pirate escort and targeting', () => {
     const state = stateWithMap(oceanGrid(0, 60));
     addUnit(state, unit('pirate', 'pirate_frigate', 'pirate-1', { q: 1, r: 1 }));
     addUnit(state, unit('distant-transport', 'transport', 'player', { q: 50, r: 50 }));
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
       kind: 'deep-sea-flotilla', flagshipUnitId: 'pirate',
       relocation: { planned: null, lastRelocatedRound: null },
     }, ['pirate']);
@@ -222,7 +224,7 @@ describe('pirate escort and targeting', () => {
       addUnit(state, unit(`screen-${index}`, type, 'ai-1', { q: 1 + (index % 5), r: 2 + Math.floor(index / 5) }));
     }
     addUnit(state, unit('transport', 'transport', 'player', { q: 12, r: 1 }));
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
       kind: 'deep-sea-flotilla', flagshipUnitId: 'pirate',
       relocation: { planned: null, lastRelocatedRound: null },
     }, ['pirate']);
@@ -253,7 +255,7 @@ describe('pirate escort and targeting', () => {
       addUnit(state, unit('pirate', 'pirate_frigate', 'pirate-1', { q: 1, r: 1 }));
       addUnit(state, unit('transport', 'transport', 'player', { q: 3, r: 3 }));
       addUnit(state, unit('enemy-warship', 'galley', 'ai-1', { q: 6, r: 6 }));
-      state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
+      ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
         kind: 'coastal-enclave', position: { q: 0, r: 0 }, integrity: 100, maxIntegrity: 100,
       }, ['pirate']);
       state.barbarianCamps = {
@@ -279,7 +281,7 @@ describe('pirate escort and targeting', () => {
     addUnit(state, unit('independent-warship', 'galley', 'player', { q: 3, r: 2 }));
     city(state, 'port', 'ai-1', { q: 5, r: 5 });
     state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
       kind: 'coastal-enclave', position: { q: 0, r: 0 }, integrity: 100, maxIntegrity: 100,
     }, ['pirate']);
 
@@ -289,11 +291,11 @@ describe('pirate escort and targeting', () => {
       kind: 'raid', targetCityId: 'port', targetCivId: 'ai-1',
     });
 
-    state.pirates!.factions['pirate-1'].tributeByCiv['ai-1'] = { paidRound: 1, protectedUntilRound: 20 };
+    fixtureValue(ownedPirates(state).factions['pirate-1']).tributeByCiv['ai-1'] = { paidRound: 1, protectedUntilRound: 20 };
     expect(choosePirateIntent(state, 'pirate-1')).toMatchObject({ kind: 'raid', targetUnitId: 'independent-warship' });
     delete state.units['independent-warship'];
     expect(choosePirateIntent(state, 'pirate-1')).toBeNull();
-    state.pirates!.factions['pirate-1'].behavior = 'blockading';
+    fixtureValue(ownedPirates(state).factions['pirate-1']).behavior = 'blockading';
     expect(choosePirateIntent(state, 'pirate-1')).toMatchObject({ kind: 'raid', targetUnitId: 'transport' });
   });
 
@@ -305,7 +307,7 @@ describe('pirate escort and targeting', () => {
       const state = stateWithMap(oceanGrid());
       addUnit(state, unit('pirate', 'pirate_frigate', 'pirate-1', { q: 1, r: 1 }));
       addUnit(state, unit('hull', type, 'player', { q: 4, r: 1 }));
-      state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
+      ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
         kind: 'coastal-enclave', position: { q: 0, r: 0 }, integrity: 100, maxIntegrity: 100,
       }, ['pirate']);
 
@@ -319,7 +321,7 @@ describe('pirate escort and targeting', () => {
     const state = stateWithMap(oceanGrid());
     addUnit(state, unit('pirate', 'pirate_frigate', 'pirate-1', { q: 1, r: 1 }));
     addUnit(state, unit('hull', 'steamship_trader', 'player', { q: 10, r: 10 }));
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
       kind: 'coastal-enclave', position: { q: 0, r: 0 }, integrity: 100, maxIntegrity: 100,
     }, ['pirate']);
 
@@ -328,10 +330,10 @@ describe('pirate escort and targeting', () => {
     addUnit(state, unit('escort', 'galley', 'player', { q: 10, r: 9 }));
     expect(choosePirateIntent(state, 'pirate-1')).toBeNull();
     // A blockading fleet presses through the escort to reach the prize.
-    state.pirates!.factions['pirate-1'].behavior = 'blockading';
+    fixtureValue(ownedPirates(state).factions['pirate-1']).behavior = 'blockading';
     expect(choosePirateIntent(state, 'pirate-1')).toMatchObject({ kind: 'raid', targetUnitId: 'hull' });
     // Tribute protection still outweighs a blockading fleet.
-    state.pirates!.factions['pirate-1'].tributeByCiv['player'] = { paidRound: 1, protectedUntilRound: 20 };
+    fixtureValue(ownedPirates(state).factions['pirate-1']).tributeByCiv['player'] = { paidRound: 1, protectedUntilRound: 20 };
     expect(choosePirateIntent(state, 'pirate-1')).toBeNull();
   });
 });
@@ -344,10 +346,10 @@ describe('pirate raids and blockades', () => {
     state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
     addUnit(state, unit('p1', 'pirate_galley', 'pirate-1', { q: 5, r: 4 }));
     addUnit(state, unit('p2', 'pirate_corsair', 'pirate-2', { q: 6, r: 5 }));
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
       kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
     }, ['p1'], 1);
-    state.pirates!.factions['pirate-2'] = faction('pirate-2', 'raiding', {
+    ownedPirates(state).factions['pirate-2'] = faction('pirate-2', 'raiding', {
       kind: 'coastal-enclave', position: { q: 2, r: 2 }, integrity: 100, maxIntegrity: 100,
     }, ['p2'], 2);
 
@@ -366,7 +368,7 @@ describe('pirate raids and blockades', () => {
     city(state, 'port', 'player', { q: 5, r: 5 });
     state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
     addUnit(state, unit('pirate', 'pirate_galley', 'pirate-1', { q: 5, r: 4 }));
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
       kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
     }, ['pirate']);
 
@@ -382,11 +384,11 @@ describe('pirate raids and blockades', () => {
       city(state, 'port', 'player', { q: 5, r: 5 });
       state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
       addUnit(state, unit('pirate', 'pirate_galley', 'pirate-1', { q: 5, r: 4 }));
-      state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
+      ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
         kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
       }, ['pirate'], (index + 1) as PirateFactionState['maritimeStage']);
       expect(fixtureValue(derivePirateRaids(state, { movements: [], attacks: [], transportKills: [] })[0]).amount).toBe(expected);
-      state.pirates!.factions['pirate-1'].tributeByCiv.player = { paidRound: 1, protectedUntilRound: 20 };
+      fixtureValue(ownedPirates(state).factions['pirate-1']).tributeByCiv.player = { paidRound: 1, protectedUntilRound: 20 };
       expect(derivePirateRaids(state, { movements: [], attacks: [], transportKills: [] })).toEqual([]);
     }
   }, simTimeout(1_025));
@@ -397,7 +399,7 @@ describe('pirate raids and blockades', () => {
     state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
     addUnit(state, unit('adjacent', 'pirate_corsair', 'pirate-1', { q: 5, r: 4 }));
     addUnit(state, unit('nearby', 'pirate_corsair', 'pirate-1', { q: 7, r: 4 }));
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', 'blockading', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'blockading', {
       kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
     }, ['adjacent', 'nearby']);
 
@@ -405,17 +407,17 @@ describe('pirate raids and blockades', () => {
     fixtureValue(state.units.nearby).position = { q: 10, r: 10 };
     expect(derivePirateBlockades(state)).toEqual([]);
     fixtureValue(state.units.nearby).position = { q: 6, r: 4 };
-    state.pirates!.factions['pirate-1'].tributeByCiv.player = { paidRound: 1, protectedUntilRound: 20 };
+    fixtureValue(ownedPirates(state).factions['pirate-1']).tributeByCiv.player = { paidRound: 1, protectedUntilRound: 20 };
     expect(derivePirateBlockades(state)).toEqual([]);
-    delete state.pirates!.factions['pirate-1'].tributeByCiv.player;
-    state.pirates!.factions['pirate-1'].maritimeStage = 5;
-    state.pirates!.factions['pirate-1'].contract = {
+    delete fixtureValue(ownedPirates(state).factions['pirate-1']).tributeByCiv.player;
+    fixtureValue(ownedPirates(state).factions['pirate-1']).maritimeStage = 5;
+    fixtureValue(ownedPirates(state).factions['pirate-1']).contract = {
       employerId: 'ai-1', targetId: 'ai-1', startedRound: 1, expiresAfterRound: 20,
       successfulRaidCount: 0, exposed: false, exposureResolvedRaidKeys: [],
     };
     expect(derivePirateBlockades(state)).toEqual([]);
-    state.pirates!.factions['pirate-1'].contract = null;
-    state.pirates!.factions['pirate-1'].behavior = 'raiding';
+    fixtureValue(ownedPirates(state).factions['pirate-1']).contract = null;
+    fixtureValue(ownedPirates(state).factions['pirate-1']).behavior = 'raiding';
     expect(derivePirateBlockades(state)).toEqual([]);
   });
 
@@ -425,7 +427,7 @@ describe('pirate raids and blockades', () => {
     state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
     addUnit(state, unit('adjacent', 'pirate_frigate', 'pirate-1', { q: 5, r: 4 }));
     addUnit(state, unit('nearby', 'pirate_frigate', 'pirate-1', { q: 7, r: 4 }));
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', 'besieging', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'besieging', {
       kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
     }, ['adjacent', 'nearby']);
 
@@ -527,7 +529,7 @@ describe('major-civ naval blockade (#1333)', () => {
     addUnit(state, unit('s2', 'frigate', 'ai-1', { q: 6, r: 5 }));
     addUnit(state, unit('p1', 'pirate_corsair', 'pirate-1', { q: 5, r: 4 }));
     addUnit(state, unit('p2', 'pirate_corsair', 'pirate-1', { q: 5, r: 6 }));
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', 'blockading', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'blockading', {
       kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
     }, ['p1', 'p2']);
 
@@ -551,7 +553,7 @@ describe('major-civ naval blockade (#1333)', () => {
 describe('applyBlockadeStreaks (#522)', () => {
   it('increments a faction\'s blockade streak for each currently-blockaded city', () => {
     const state = stateWithMap(oceanGrid());
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', 'besieging', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'besieging', {
       kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
     }, []);
 
@@ -564,7 +566,7 @@ describe('applyBlockadeStreaks (#522)', () => {
 
   it('resets the streak for a city that is no longer in the active blockade set', () => {
     const state = stateWithMap(oceanGrid());
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', 'besieging', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'besieging', {
       kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
     }, []);
 
@@ -576,7 +578,7 @@ describe('applyBlockadeStreaks (#522)', () => {
 
   it('tracks streaks independently per city for the same faction', () => {
     const state = stateWithMap(oceanGrid());
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', 'besieging', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'besieging', {
       kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
     }, []);
 
@@ -597,7 +599,7 @@ describe('applyBlockadeStreaks (#522)', () => {
       kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
     }, []);
     delete (legacyFaction as { blockadeStreakByCity?: unknown }).blockadeStreakByCity;
-    state.pirates!.factions['pirate-1'] = legacyFaction;
+    ownedPirates(state).factions['pirate-1'] = legacyFaction;
 
     const result = applyBlockadeStreaks(state, [{ factionId: 'pirate-1', cityId: 'city-a', victimCivId: 'player' }]);
 
@@ -617,7 +619,7 @@ describe('derivePirateSieges (#522)', () => {
     behavior: PirateFactionState['behavior'],
     stage: PirateFactionState['maritimeStage'],
     streak: number,
-  ): PirateFactionState {
+  ): Draft<PirateFactionState> {
     const f = faction('pirate-1', behavior, {
       kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
     }, [], stage);
@@ -629,7 +631,7 @@ describe('derivePirateSieges (#522)', () => {
 
   it('produces a siege for a besieging faction on a city blockaded >= the threshold', () => {
     const state = stateWithMap(oceanGrid());
-    state.pirates!.factions['pirate-1'] = blockadeReadyFaction('besieging', PIRATE_SIEGE_MIN_STAGE, PIRATE_SIEGE_BLOCKADE_TURNS);
+    ownedPirates(state).factions['pirate-1'] = blockadeReadyFaction('besieging', PIRATE_SIEGE_MIN_STAGE, PIRATE_SIEGE_BLOCKADE_TURNS);
 
     const sieges = derivePirateSieges(state, activeBlockade);
 
@@ -640,21 +642,21 @@ describe('derivePirateSieges (#522)', () => {
 
   it('produces no siege below the streak threshold (blockade-first warning window)', () => {
     const state = stateWithMap(oceanGrid());
-    state.pirates!.factions['pirate-1'] = blockadeReadyFaction('besieging', PIRATE_SIEGE_MIN_STAGE, PIRATE_SIEGE_BLOCKADE_TURNS - 1);
+    ownedPirates(state).factions['pirate-1'] = blockadeReadyFaction('besieging', PIRATE_SIEGE_MIN_STAGE, PIRATE_SIEGE_BLOCKADE_TURNS - 1);
 
     expect(derivePirateSieges(state, activeBlockade)).toHaveLength(0);
   });
 
   it('produces no siege for a merely blockading (not besieging) faction', () => {
     const state = stateWithMap(oceanGrid());
-    state.pirates!.factions['pirate-1'] = blockadeReadyFaction('blockading', PIRATE_SIEGE_MIN_STAGE, PIRATE_SIEGE_BLOCKADE_TURNS);
+    ownedPirates(state).factions['pirate-1'] = blockadeReadyFaction('blockading', PIRATE_SIEGE_MIN_STAGE, PIRATE_SIEGE_BLOCKADE_TURNS);
 
     expect(derivePirateSieges(state, activeBlockade)).toHaveLength(0);
   });
 
   it('produces no siege below the siege stage floor', () => {
     const state = stateWithMap(oceanGrid());
-    state.pirates!.factions['pirate-1'] = blockadeReadyFaction(
+    ownedPirates(state).factions['pirate-1'] = blockadeReadyFaction(
       'besieging', (PIRATE_SIEGE_MIN_STAGE - 1) as PirateFactionState['maritimeStage'], PIRATE_SIEGE_BLOCKADE_TURNS,
     );
 
@@ -663,7 +665,7 @@ describe('derivePirateSieges (#522)', () => {
 
   it('produces no siege for a city that is not in this round\'s active blockade set', () => {
     const state = stateWithMap(oceanGrid());
-    state.pirates!.factions['pirate-1'] = blockadeReadyFaction('besieging', PIRATE_SIEGE_MIN_STAGE, PIRATE_SIEGE_BLOCKADE_TURNS);
+    ownedPirates(state).factions['pirate-1'] = blockadeReadyFaction('besieging', PIRATE_SIEGE_MIN_STAGE, PIRATE_SIEGE_BLOCKADE_TURNS);
 
     expect(derivePirateSieges(state, [])).toHaveLength(0);
   });
@@ -684,7 +686,7 @@ describe('flotilla relocation', () => {
     // needs an ocean-going hull instead (leadership here is flagship-based, not strength-based,
     // so hull choice doesn't affect who leads).
     addUnit(state, unit('escort', 'pirate_ironclad', 'pirate-1', { q: 6, r: 7 }));
-    state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
       kind: 'deep-sea-flotilla', flagshipUnitId: 'flagship', relocation: { planned: null, lastRelocatedRound: null },
     }, ['flagship', 'escort']);
 
@@ -693,9 +695,9 @@ describe('flotilla relocation', () => {
     expect(plan?.path.length).toBeLessThanOrEqual(4);
     expect(plan?.plannedRound).toBe(4);
     expect(plan?.resolvesOnRound).toBe(5);
-    state.pirates!.factions['pirate-1'].headquarters = {
+    fixtureValue(ownedPirates(state).factions['pirate-1']).headquarters = {
       kind: 'deep-sea-flotilla', flagshipUnitId: 'flagship',
-      relocation: { planned: plan, lastRelocatedRound: null },
+      relocation: { planned: draftOf(plan), lastRelocatedRound: null },
     };
     const beforeOffset = {
       q: fixtureValue(state.units.escort).position.q - fixtureValue(state.units.flagship).position.q,
@@ -719,7 +721,7 @@ describe('flotilla relocation', () => {
       state.turn = 5;
       addUnit(state, unit('flagship', 'pirate_frigate', 'pirate-1', { q: 6, r: 6 }));
       addUnit(state, unit('escort', 'pirate_corsair', 'pirate-1', { q: 6, r: 7 }));
-      state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
+      ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
         kind: 'deep-sea-flotilla', flagshipUnitId: 'flagship', relocation: {
           planned: { plannedRound: 4, resolvesOnRound: 5, direction: 'north', path: [{ q: 6, r: 5 }, { q: 6, r: 4 }] },
           lastRelocatedRound: null,
@@ -729,7 +731,7 @@ describe('flotilla relocation', () => {
     };
 
     const attacked = makeDue();
-    fixtureValue(attacked.pirates!.factions['pirate-1']).transitionGuards.lastFlagshipAttackedRound = 4;
+    fixtureValue(ownedPirates(attacked).factions['pirate-1']).transitionGuards.lastFlagshipAttackedRound = 4;
     expect(applyPlannedRelocation(attacked, 'pirate-1').facts.relocation.status).toBe('cancelled');
 
     const threatened = makeDue();
@@ -743,14 +745,14 @@ describe('flotilla relocation', () => {
 
   it('reveals a relocation direction only through tracked viewer intel', () => {
     const state = stateWithMap(oceanGrid());
-    state.pirates!.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'rumor', discoveredRound: 1, lastUpdatedRound: 1,
         approximateRegion: { center: { q: 5, r: 5 }, radius: 4 },
       },
     };
     expect(getRelocationDirectionForViewer(state, 'player', 'pirate-1')).toBeNull();
-    state.pirates!.intelByCiv.player['pirate-1'] = {
+    fixtureValue(ownedPirates(state).intelByCiv.player)['pirate-1'] = {
       factionId: 'pirate-1', level: 'tracked', discoveredRound: 1, lastUpdatedRound: 4,
       lastKnownHeadquarters: { kind: 'deep-sea-flotilla', position: { q: 5, r: 5 }, observedRound: 4 },
       plannedRelocationDirection: 'south-east',

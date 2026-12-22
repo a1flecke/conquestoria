@@ -22,6 +22,7 @@ import { resolveCityInteraction } from '@/systems/city-interaction';
 import { resolveSelectedUnitTapIntent } from '@/app/map-intents/selected-unit-tap-intent';
 import { processTurn } from '@/core/turn-manager';
 import { assertPreviewExecutable } from '../helpers/preview-execute-parity';
+import { ownedPirates } from '../helpers/owned-state';
 
 function grasslandMap(w: number, h: number): GameMap {
   const tiles: GameMap['tiles'] = {};
@@ -70,7 +71,7 @@ function obstructedFixture(): { state: GameState; moverId: string } {
       },
     },
   } as unknown as GameState;
-  state.pirates!.factions['pirate-1'] = {
+  ownedPirates(state).factions['pirate-1'] = {
     id: 'pirate-1', name: 'The Salt Reavers', spawnedRound: 1, behavior: 'raiding',
     maritimeStage: 2, notoriety: 2, shipIds: [],
     headquarters: { kind: 'coastal-enclave', position: { q: 6, r: 2 }, integrity: 100, maxIntegrity: 100 },

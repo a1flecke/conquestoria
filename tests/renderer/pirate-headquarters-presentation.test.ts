@@ -8,12 +8,13 @@ import {
   getPirateHeadquartersSpriteId,
 } from '@/renderer/pirate-headquarters-presentation';
 import { PirateSpriteStateController } from '@/renderer/pirate-sprite-state';
+import { ownedPirates } from '../helpers/owned-state';
 
 function fixture() {
   const state = createNewGame(undefined, 'pirate-map-presentation', 'small');
   state.turn = 20;
   state.pirates = createEmptyPirateState();
-  state.pirates.factions['pirate-1'] = {
+  ownedPirates(state).factions['pirate-1'] = {
     id: 'pirate-1', name: 'The Red Wake', spawnedRound: 2, behavior: 'raiding', maritimeStage: 3,
     notoriety: 3, shipIds: [],
     headquarters: { kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 40, maxIntegrity: 100 },
@@ -38,7 +39,7 @@ describe('pirate headquarters map presentation', () => {
 
   it('renders rumor intel as an approximate region and never an exact entity', () => {
     const state = fixture();
-    state.pirates!.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'rumor', discoveredRound: 10, lastUpdatedRound: 10,
         approximateRegion: { center: { q: 2, r: 2 }, radius: 4 },
@@ -56,7 +57,7 @@ describe('pirate headquarters map presentation', () => {
   it('maps current and last-seen headquarters with stage, tier, damage, and selection', () => {
     const state = fixture();
     fixtureValue(state.civilizations.player).visibility.tiles['5,5'] = 'visible';
-    state.pirates!.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 20,
         lastKnownHeadquarters: {
@@ -72,7 +73,7 @@ describe('pirate headquarters map presentation', () => {
       coord: { q: 5, r: 5 }, stage: 3, tier: 2, mode: 'current', damage: 2, selected: true,
     });
 
-    fixtureValue(state.pirates!.factions['pirate-1']).headquarters = {
+    fixtureValue(ownedPirates(state).factions['pirate-1']).headquarters = {
       kind: 'coastal-enclave', position: { q: 7, r: 5 }, integrity: 100, maxIntegrity: 100,
     };
     const stale = buildPirateHeadquartersMapPresentation(state, 'player').entities[0];
@@ -81,13 +82,13 @@ describe('pirate headquarters map presentation', () => {
 
   it('does not expose one hot-seat viewers exact landmark to another viewer', () => {
     const state = fixture();
-    state.pirates!.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 20,
         lastKnownHeadquarters: { kind: 'coastal-enclave', position: { q: 5, r: 5 }, observedRound: 20 },
       },
     };
-    state.pirates!.intelByCiv['ai-1'] = {
+    ownedPirates(state).intelByCiv['ai-1'] = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'rumor', discoveredRound: 19, lastUpdatedRound: 19,
         approximateRegion: { center: { q: 1, r: 1 }, radius: 5 },
@@ -102,7 +103,7 @@ describe('pirate headquarters map presentation', () => {
   it('keeps all four production damage states reachable from saved intel', () => {
     const state = fixture();
     fixtureValue(state.civilizations.player).visibility.tiles['5,5'] = 'visible';
-    state.pirates!.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 20,
         lastKnownHeadquarters: {
@@ -118,7 +119,7 @@ describe('pirate headquarters map presentation', () => {
   it('builds live landmark entities from current faction mode and transient combat state', () => {
     const state = fixture();
     fixtureValue(state.civilizations.player).visibility.tiles['5,5'] = 'visible';
-    state.pirates!.intelByCiv.player = {
+    ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'tracked', discoveredRound: 10, lastUpdatedRound: 20,
         lastKnownHeadquarters: {

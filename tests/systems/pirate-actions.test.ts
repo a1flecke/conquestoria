@@ -2,6 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
+import type { Draft } from '@/core/types/immutability';
 import { createEmptyPirateState, type PirateBehavior, type PirateFactionState } from '@/core/pirate-state';
 import {
   assaultPirateEnclave,
@@ -17,6 +18,7 @@ import {
 } from '@/systems/pirate-actions';
 import { getPirateBounty, getPirateTributeCost } from '@/systems/pirate-definitions';
 import { ownedDiplomacy } from '../helpers/owned-state';
+import { ownedPirates } from '../helpers/owned-state';
 
 function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terrain']]>): GameMap {
   return {
@@ -89,11 +91,11 @@ function addUnit(
 
 function faction(
   behavior: PirateBehavior = 'raiding',
-  headquarters: PirateFactionState['headquarters'] = {
+  headquarters: Draft<PirateFactionState['headquarters']> = {
     kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100,
   },
   stage: PirateFactionState['maritimeStage'] = 3,
-): PirateFactionState {
+): Draft<PirateFactionState> {
   return {
     id: 'pirate-1', name: 'The Red Wake', spawnedRound: 4, behavior,
     maritimeStage: stage, notoriety: behavior === 'blockading' ? 5 : behavior === 'raiding' ? 2 : 0,
@@ -102,8 +104,8 @@ function faction(
   };
 }
 
-function addFaction(state: GameState, value = faction()): PirateFactionState {
-  state.pirates!.factions[value.id] = value;
+function addFaction(state: GameState, value = faction()): Draft<PirateFactionState> {
+  ownedPirates(state).factions[value.id] = value;
   return value;
 }
 
@@ -161,7 +163,7 @@ describe('pirate tribute', () => {
     current.tributeByCiv.player = { paidRound: 10, protectedUntilRound: 30 };
     const other = { ...faction(), id: 'pirate-2' as const, name: 'The Black Current' };
     other.tributeByCiv = { player: { paidRound: 10, protectedUntilRound: 30 } };
-    state.pirates!.factions[other.id] = other;
+    ownedPirates(state).factions[other.id] = other;
 
     const next = breakPirateTributeOnAttack(state, current.id, 'player');
 
@@ -350,9 +352,9 @@ describe('enclave assault and canonical destruction', () => {
   it('destroys an enclave through the canonical helper and does not duplicate side effects', () => {
     const state = stateFixture();
     const current = addFaction(state, faction('blockading'));
-    current.headquarters = { ...current.headquarters, integrity: 1 } as PirateFactionState['headquarters'];
+    current.headquarters = { ...current.headquarters, integrity: 1 } as Draft<PirateFactionState['headquarters']>;
     addUnit(state, 'attacker', 'trireme', 'player', { q: 5, r: 4 });
-    state.pirates!.intelByCiv.player = { [current.id]: {
+    ownedPirates(state).intelByCiv.player = { [current.id]: {
       factionId: current.id, level: 'sighted', discoveredRound: 10, lastUpdatedRound: 20,
     } };
 

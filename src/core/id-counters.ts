@@ -11,8 +11,8 @@ type ScanableState = {
   minorCivs?:      Record<string, { activeQuests: Record<string, { id: string }> }>;
   marketplace?:    { tradeRoutes?: Array<{ id?: string }> };
   pirates?: {
-    factions?: Record<string, { id?: string }>;
-    history?: Array<{ factionId?: string }>;
+    factions?: Readonly<Record<string, { readonly id?: string }>>;
+    history?: ReadonlyArray<{ readonly factionId?: string }>;
   };
   notificationLog?: Readonly<Record<string, ReadonlyArray<{ readonly id?: string }>>>;
   autonomyByCiv?: Record<string, {
