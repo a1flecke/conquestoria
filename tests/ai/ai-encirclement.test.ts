@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ownedDiplomacy } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { getEncirclingRoute } from '@/ai/ai-encirclement';
 import { createOperationalRouting } from '@/ai/ai-operational-routing';
@@ -29,8 +30,8 @@ function siege(): GameState {
     civ.units = [];
     civ.cities = [];
   }
-  fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [HUMAN];
-  fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [AI];
+  ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [HUMAN];
+  ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [AI];
   fixtureValue(state.civilizations[AI]).visibility.tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
   const city = foundCity(HUMAN, CITY, state.map, state.idCounters);
