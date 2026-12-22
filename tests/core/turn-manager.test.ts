@@ -274,8 +274,8 @@ describe('processTurn', () => {
     const state = createNewGame(undefined, 'turn-test');
     const bus = new EventBus();
     const unitId = Object.keys(state.units)[0];
-    fixtureValue(state.units[fixtureValue(unitId)]).movementPointsLeft = 0;
-    fixtureValue(state.units[fixtureValue(unitId)]).hasMoved = true;
+    owned(state.units, fixtureValue(unitId)).movementPointsLeft = 0;
+    owned(state.units, fixtureValue(unitId)).hasMoved = true;
 
     const newState = processTurn(state, bus);
     const unit = newState.units[fixtureValue(unitId)];

@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -21,7 +22,7 @@ function setTerrain(state: GameState, position: HexCoord, terrain: 'ocean' | 'pl
   fixtureValue(owned(state, 'map').tiles[hexKey(position)]).terrain = terrain;
 }
 
-function placeUnit(state: GameState, civId: string, type: UnitType, position: HexCoord): Unit {
+function placeUnit(state: GameState, civId: string, type: UnitType, position: HexCoord): Draft<Unit> {
   const unit = createUnit(type, civId, position, state.idCounters);
   state.units[unit.id] = unit;
   fixtureValue(state.civilizations[civId]).units.push(unit.id);

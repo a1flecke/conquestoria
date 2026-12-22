@@ -8,7 +8,7 @@ import { getAvailableTechs } from '@/systems/tech-system';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { installAutosave } from './helpers/save-fixture';
 import { openPrimaryPanel } from './helpers/primary-action-bar';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedAll } from '../helpers/owned-state';
 
 // This fixture mounts a complete small-map campaign. On GitHub's shared Linux
 // runners, the first mount has legitimately exceeded the default 30-second
@@ -33,7 +33,7 @@ function fixture(vassalHuman = true, overlordHuman = false, hotSeat = false): Ga
     owned(civ, 'techState').currentResearch = getAvailableTechs(civ.techState)[0]?.id ?? null;
     for (const id of civ.cities) fixtureValue(state.cities[id]).productionQueue = ['warrior'];
   }
-  for (const unit of Object.values(state.units)) { unit.hasActed = true; unit.hasMoved = true; }
+  for (const unit of ownedAll(state.units)) { unit.hasActed = true; unit.hasMoved = true; }
   return state;
 }
 

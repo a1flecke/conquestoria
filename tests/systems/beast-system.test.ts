@@ -656,10 +656,10 @@ describe('isCivUnitInBeastTerritory', () => {
     state.units['scout-1'] = makeUnit({ id: 'scout-1', owner: me, position: { q: 12, r: 10 } });
     expect(isCivUnitInBeastTerritory(state, me)).toBe(true);
 
-    state.units['scout-1'].position = { q: 20, r: 20 };
+    owned(state.units, 'scout-1').position = { q: 20, r: 20 };
     expect(isCivUnitInBeastTerritory(state, me)).toBe(false);
 
-    state.units['scout-1'].position = { q: 12, r: 10 };
+    owned(state.units, 'scout-1').position = { q: 12, r: 10 };
     fixtureValue(owned(state, 'beasts').lairs['lair-giant_boar']).status = 'dormant';
     expect(isCivUnitInBeastTerritory(state, me)).toBe(false);
   });

@@ -571,8 +571,9 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
       owned(civ, 'techState').researchProgress = 0;
       civ.gold = 1_000;
       if (civ.isHuman) continue;
-      const warrior = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'warrior');
-      if (warrior) {
+      const warriorId = civ.units.find(id => state.units[id]?.type === 'warrior');
+      if (warriorId) {
+        const warrior = owned(state.units, warriorId);
         warrior.type = 'tank';
         warrior.movementPointsLeft = UNIT_DEFINITIONS.tank.movementPoints;
       }

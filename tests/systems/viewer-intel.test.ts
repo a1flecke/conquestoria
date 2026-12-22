@@ -113,7 +113,7 @@ function makeState(): GameState {
 describe('viewer intel', () => {
   it('an undetected submarine cannot identify an unmet rival or establish bilateral contact', () => {
     const state = makeState();
-    const unit = fixtureValue(state.units['rival-unit']);
+    const unit = owned(state.units, 'rival-unit');
     unit.type = 'submarine';
     owned(state.civilizations.player, 'visibility').tiles['3,3'] = 'visible';
     const contact = (s: GameState) => {

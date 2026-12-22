@@ -6,7 +6,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { createEmptyOpponentAIState, createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
 import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import type { AIStrategicPlan, GameState, NationalIntentState } from '@/core/types';
-import { ownedOpponentAI } from '../helpers/owned-state';
+import { owned, ownedOpponentAI } from '../helpers/owned-state';
 
 function makePlan(overrides: Partial<Draft<AIStrategicPlan>> = {}): Draft<AIStrategicPlan> {
   return {
@@ -129,7 +129,7 @@ describe('opponent AI state normalization', () => {
   it('preserves live barbarian assignments owned through a camp mapping', () => {
     const state = makeState();
     const unitId = fixtureValue(state.civilizations.player).units[0]!;
-    fixtureValue(state.units[unitId]).owner = 'barbarian';
+    owned(state.units, unitId).owner = 'barbarian';
     state.barbarianCamps['camp-purposeful'] = {
       id: 'camp-purposeful',
       position: fixtureValue(state.units[unitId]).position,

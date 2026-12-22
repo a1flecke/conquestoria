@@ -94,7 +94,7 @@ describe('buildScenario', () => {
     const site = getCoastStudySite('01');
     const viewer = state.currentPlayer;
     expect(getCapitalComparison(state, viewer, site)?.passage).toBeDefined();
-    fixtureValue(state.units[site.trader]).hasActed = true;
+    owned(state.units, site.trader).hasActed = true;
     const comparison = getCapitalComparison(state, viewer, site);
     expect(comparison?.freeGold).toBeGreaterThan(site.passageCost);
     expect(comparison?.passage).toBeUndefined();

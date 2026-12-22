@@ -20,7 +20,7 @@ import {
   type AISimulationOptions,
 } from './ai-playability-fixture';
 import type { CampaignRoundSample } from './campaign-sample';
-import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';
 
 /**
  * #1693: hand the campaign an AI spy that is already in a mission-ready position.
@@ -147,7 +147,7 @@ describe('purposeful AI playability simulation', () => {
       personalitySet: ['diplomatic', 'trader'],
       prepareState(state) {
         const civ = state.civilizations['ai-1']!;
-        const warrior = Object.values(state.units).find(unit => unit.owner === civ.id && unit.type === 'warrior')!;
+        const warrior = ownedFirst(state.units, unit => unit.owner === civ.id && unit.type === 'warrior');
         expect(warrior).toBeDefined();
         woundedId = warrior.id;
         warrior.health = 40;
@@ -172,7 +172,7 @@ describe('purposeful AI playability simulation', () => {
       seed, challenge: 'veteran', turns: 1, mapSize: 'small', humanCount: 1, aiCount: 2,
       personalitySet: ['diplomatic', 'trader'],
       prepareState(state) {
-        const warrior = Object.values(state.units).find(unit => unit.owner === 'ai-1' && unit.type === 'warrior')!;
+        const warrior = ownedFirst(state.units, unit => unit.owner === 'ai-1' && unit.type === 'warrior');
         expect(warrior).toBeDefined();
         // Off the tile the capital is founded on: in a friendly city it heals more than a rest would.
         const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));

@@ -1450,7 +1450,7 @@ describe('prepared major-civilization planning', () => {
       [hexKey(fixtureValue(strait))]: 'visible',
       [hexKey(fixtureValue(shipPosition))]: 'visible',
     };
-    const warship = state.units[giveWarship(state, fixtureValue(civ).id, fixtureValue(warshipPosition))]!;
+    const warship = owned(state.units, giveWarship(state, fixtureValue(civ).id, fixtureValue(warshipPosition)));
     state.units['pirate-ship'] = {
       id: 'pirate-ship', type: 'pirate_frigate', owner: 'pirate-1', position: fixtureValue(shipPosition),
       movementPointsLeft: 4, health: 100, experience: 0,
@@ -2404,7 +2404,7 @@ describe('#1064 bounded force demands', () => {
 function standStartSettlers(state: GameState, civId: string, at: HexCoord | null): void {
   const civ = state.civilizations[civId]!;
   for (const unitId of [...civ.units]) {
-    const unit = state.units[unitId];
+    const unit = owned(state.units, unitId);
     if (unit?.type !== 'settler') continue;
     if (at) unit.position = { ...at };
     else delete state.units[unitId];

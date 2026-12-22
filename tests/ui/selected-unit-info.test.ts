@@ -2102,8 +2102,8 @@ describe('renderSelectedUnitInfo - veterancy', () => {
       experience: 25,
       health: 88,
     });
-    fixtureValue(state.units['worker-1']).type = 'warrior';
-    fixtureValue(state.units['worker-1']).experience = 25;
+    owned(state.units, 'worker-1').type = 'warrior';
+    owned(state.units, 'worker-1').experience = 25;
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'worker-1', {});
@@ -2925,7 +2925,7 @@ describe('renderSelectedUnitInfo - transport actions', () => {
 
   it('does not render land-unit actions for cargo while aboard', () => {
     const state = makeTransportState({ loaded: true });
-    fixtureValue(state.units['warrior-1']).health = 60;
+    owned(state.units, 'warrior-1').health = 60;
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'warrior-1', {
@@ -3262,7 +3262,7 @@ describe('renderSelectedUnitInfo — Paradrop button (#543)', () => {
 
   it('does not show a Paradrop button for a unit with no paradrop capability', () => {
     const state = makeParatrooperState();
-    state.units['para-1']!.type = 'infantry';
+    owned(state.units, 'para-1').type = 'infantry';
     const container = new MockElement('div');
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'para-1', { onStartParadrop: vi.fn() });
 
@@ -3272,7 +3272,7 @@ describe('renderSelectedUnitInfo — Paradrop button (#543)', () => {
 
   it('shows a disabled Paradrop button with a reason when the unit is not standing on a friendly airfield city', () => {
     const state = makeParatrooperState();
-    state.units['para-1']!.position = { q: 9, r: 9 }; // no city there
+    owned(state.units, 'para-1').position = { q: 9, r: 9 }; // no city there
     const container = new MockElement('div');
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'para-1', { onStartParadrop: vi.fn() });
 
@@ -3358,7 +3358,7 @@ describe('renderSelectedUnitInfo — Air Assault button (#543 Phase 2)', () => {
 
   it('does not show an Air Assault button for a unit with no airAssaultPassengerEligible flag', () => {
     const state = makeAirAssaultInfantryState();
-    state.units['inf-1']!.type = 'tank';
+    owned(state.units, 'inf-1').type = 'tank';
     const container = new MockElement('div');
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'inf-1', { onStartAirAssault: vi.fn() });
 
@@ -3484,7 +3484,7 @@ describe('naval operational state line (#883)', () => {
   it('shows nothing about a foreign ship (no logistics leak to another viewer)', () => {
     const state = navalState('naval-ops-foreign', { awayTurns: 12 });
     const other = Object.keys(state.civilizations).find(id => id !== 'player')!;
-    state.units.u1!.owner = other;
+    owned(state.units, 'u1').owner = other;
     const container = new MockElement('div');
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'u1', {});
     const text = collectAllText(container).join(' ');
@@ -3538,7 +3538,7 @@ describe('air readiness line (#884)', () => {
   it('shows nothing about a foreign aircraft’s readiness', () => {
     const state = airState('air-foreign', 6);
     const other = Object.keys(state.civilizations).find(id => id !== 'player')!;
-    state.units.u1!.owner = other;
+    owned(state.units, 'u1').owner = other;
     const text = render(state);
     expect(text).not.toContain('Readiness:');
     expect(text).not.toMatch(/let it rest/);

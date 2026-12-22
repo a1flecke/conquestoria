@@ -58,7 +58,7 @@ describe('processAIResettlement', () => {
     const enemyCity = foundCity('player', { q: 10, r: 10 }, state.map, state.idCounters);
     state.cities = { [enemyCity.id]: enemyCity };
     fixtureValue(state.civilizations.player).cities = [enemyCity.id];
-    fixtureValue(state.units[settlerId]).position = { q: 11, r: 10 };
+    owned(state.units, settlerId).position = { q: 11, r: 10 };
     // Reveal local ring around settler (within 3 hexes of enemyCity, so all visible tiles are < 4 away initially).
     owned(state.civilizations[civId], 'visibility').tiles = {};
     for (const tile of Object.values(state.map.tiles)) {
@@ -87,8 +87,8 @@ describe('processAIResettlement', () => {
 
   it('acts with a second ready settler when settlers[0] has already acted (#1902)', () => {
     const { state, civId, settlerId } = citylessAiState();
-    fixtureValue(state.units[settlerId]).hasActed = true;
-    fixtureValue(state.units[settlerId]).movementPointsLeft = 0;
+    owned(state.units, settlerId).hasActed = true;
+    owned(state.units, settlerId).movementPointsLeft = 0;
     const second = createUnit('settler', civId, { ...fixtureValue(state.units[settlerId]).position }, state.idCounters);
     second.id = 'zz-settler-2';
     state.units[second.id] = second;

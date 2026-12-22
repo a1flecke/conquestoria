@@ -413,7 +413,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
 
   it('keeps air commerce available but explains that air imports are unavailable', () => {
     const state = withSupplierOffers(makeState(), 'beta', 'resource:iron');
-    state.units['trader-1']!.type = 'air_freighter';
+    owned(state.units, 'trader-1').type = 'air_freighter';
     owned(state.civilizations.alpha, 'techState').completed.push('bronze-working');
     const onEstablish = vi.fn();
     openEstablishRoutePanel(container, state, 'trader-1', onEstablish);
@@ -470,7 +470,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
 
   it('shows no positioning needed for a ship beside its home port', () => {
     const state = makeState({ unitPosition: { q: 0, r: 1 } });
-    state.units['trader-1']!.type = 'naval_trader';
+    owned(state.units, 'trader-1').type = 'naval_trader';
     for (const key of ['0,1', '1,1', '2,1', '3,1', '4,1']) {
       owned(state, 'map').tiles[key]!.terrain = 'coast';
     }

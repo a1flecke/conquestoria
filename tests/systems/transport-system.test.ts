@@ -237,7 +237,7 @@ describe('transport system', () => {
 
   it('boards a transport on the same tile only in a friendly coastal city', () => {
     const s = state();
-    const hull = fixtureValue(s.units['transport-1']);
+    const hull = owned(s.units, 'transport-1');
     const rider = fixtureValue(s.units['warrior-1']);
     hull.position = rider.position;
     const check = () => canLoadUnitOntoTransport(s, rider.id, hull.id);

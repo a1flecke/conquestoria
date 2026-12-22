@@ -45,7 +45,7 @@ import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { assertBilateralWar } from '../helpers/save-state-invariants';
 import { buildKnownPathMap, findLandFrontier } from '@/ai/ai-path-knowledge';
 import { withReportTurn } from '../helpers/domination-intel';
-import { owned, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedFirst, ownedOpponentAI } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -149,7 +149,7 @@ describe('#1784 city-state conquest through the AI turn', () => {
     const approach = mapNeighbors(atWar.map, fixtureValue(target).position);
     for (const coord of approach) fixtureValue(owned(atWar, 'map').tiles[hexKey(coord)]).terrain = 'ocean';
     for (const unitId of fixtureValue(atWar.civilizations[aiId]).units) {
-      fixtureValue(atWar.units[unitId]).position = { ...fixtureValue(state.units[unitId]).position };
+      owned(atWar.units, unitId).position = { ...fixtureValue(state.units[unitId]).position };
     }
     const peace = processNextTurn(atWar);
     expect(peace.opponentAI?.majorCivs[aiId]?.primaryPlan?.target).not.toMatchObject({ kind: 'city', id: fixtureValue(target).id });
@@ -184,9 +184,9 @@ describe('#1784 city-state conquest through the AI turn', () => {
     const peace = setMinorCivWarState(atWar, aiId, minorId, false, bus).state;
     peace.turn += 6;
     for (const unitId of plan.assignedUnitIds) {
-      fixtureValue(peace.units[unitId]).position = { ...fixtureValue(state.units[unitId]).position };
+      owned(peace.units, unitId).position = { ...fixtureValue(state.units[unitId]).position };
     }
-    const unit = peace.units[fixtureValue(plan.assignedUnitIds[0])];
+    const unit = owned(peace.units, fixtureValue(plan.assignedUnitIds[0]));
     expect(mapDistance(peace.map, fixtureValue(unit).position, fixtureValue(target).position)).toBe(2);
     const route = getOperationalRoute(peace, fixtureValue(unit), fixtureValue(target).position, createOperationalRouting());
     expect(route?.length).toBeGreaterThan(2);
@@ -368,7 +368,7 @@ describe('purposeful AI administrative intel', () => {
     const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
     state.cities[city.id] = city;
     civ.cities = [city.id];
-    const warrior = Object.values(state.units).find(unit => unit.owner === aiId && unit.type === 'warrior');
+    const warrior = ownedFirst(state.units, unit => unit.owner === aiId && unit.type === 'warrior');
     if (!warrior) throw new Error('missing ai warrior');
     warrior.automation = { mode: 'auto-explore', startedTurn: state.turn, lastTargets: [] };
     const prepared = prepareMajorCivStrategicPlan(state, aiId);
@@ -1836,7 +1836,7 @@ describe('processAITurn', () => {
     ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = -60;
     ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = -60;
 
-    const playerWarrior = Object.values(state.units).find(u => u.owner === 'player' && u.type === 'warrior');
+    const playerWarrior = ownedFirst(state.units, u => u.owner === 'player' && u.type === 'warrior');
     if (playerWarrior) {
       playerWarrior.health = 10;
     }
@@ -1877,7 +1877,7 @@ describe('processAITurn', () => {
       fixtureValue(state.civilizations.player).units.push(unit.id);
     }
     for (const id of fixtureValue(state.civilizations['ai-1']).units) {
-      if (state.units[id]) state.units[id].movementPointsLeft = 0;
+      if (state.units[id]) owned(state.units, id).movementPointsLeft = 0;
     }
 
     const result = processAITurn(state, 'ai-1', new EventBus());
@@ -1956,8 +1956,8 @@ describe('processAITurn', () => {
   it('does not resolve unplanned attacks across either open or river edges', () => {
     const openState = makeAiRebelState();
     const crossingState = makeAiRebelState();
-    fixtureValue(openState.units['unit-rebel']).health = 100;
-    fixtureValue(crossingState.units['unit-rebel']).health = 100;
+    owned(openState.units, 'unit-rebel').health = 100;
+    owned(crossingState.units, 'unit-rebel').health = 100;
     owned(crossingState, 'map').rivers = [{
       from: fixtureValue(crossingState.units['unit-ai']).position,
       to: fixtureValue(crossingState.units['unit-rebel']).position,
@@ -3690,8 +3690,8 @@ describe('#910 AI vassalage offer wiring', () => {
       owned(state.civilizations.vassal, 'visibility').tiles[hexKey(fixtureValue(unit).position)] = 'visible';
     }
     for (const id of fixtureValue(state.civilizations.vassal).units) {
-      fixtureValue(state.units[id]).hasMoved = true;
-      fixtureValue(state.units[id]).hasActed = true;
+      owned(state.units, id).hasMoved = true;
+      owned(state.units, id).hasActed = true;
     }
     const result = processAITurn(state, 'vassal', new EventBus());
     if (human) {
@@ -3712,8 +3712,8 @@ describe('#910 AI vassalage offer wiring', () => {
     state.embargoes = [{ id: 'embargo', targetCivId: 'third', participants: ['overlord'], proposedTurn: 19 }];
     state.defensiveLeagues = [{ id: 'league', members: ['overlord'], formedTurn: 19 }];
     for (const id of fixtureValue(state.civilizations.vassal).units) {
-      fixtureValue(state.units[id]).hasMoved = true;
-      fixtureValue(state.units[id]).hasActed = true;
+      owned(state.units, id).hasMoved = true;
+      owned(state.units, id).hasActed = true;
     }
 
     const result = processAITurn(state, 'vassal', new EventBus());
@@ -4035,8 +4035,8 @@ describe('AI fog-of-war discovery and diplomatic contact gates (#1903)', () => {
     state.embargoes = [{ id: 'embargo-1', targetCivId: 'player', participants: [otherId], proposedTurn: 19 }];
     state.defensiveLeagues = [{ id: 'league-1', members: [otherId], formedTurn: 19 }];
     for (const id of state.civilizations[aiId]!.units) {
-      state.units[id]!.hasMoved = true;
-      state.units[id]!.hasActed = true;
+      owned(state.units, id).hasMoved = true;
+      owned(state.units, id).hasActed = true;
     }
 
     const next = processAITurn(state, aiId, new EventBus());

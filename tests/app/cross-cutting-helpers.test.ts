@@ -227,7 +227,7 @@ describe('scanSubmarineSightings', () => {
 
   it('does not emit for a reveal-on-fire submarine (combat notification already covers it)', () => {
     const state = stateWithSubmarine('scan-4');
-    fixtureValue(state.units['sub-1']).revealedThisTurn = true;
+    owned(state.units, 'sub-1').revealedThisTurn = true;
     const session = createGameSession(state);
     const bus = new EventBus();
     const emit = vi.spyOn(bus, 'emit');
@@ -248,11 +248,11 @@ describe('scanSubmarineSightings', () => {
     scanSubmarineSightings(session, bus); // detected, notifies
 
     // detector leaves -- submarine conceals again
-    editSessionState(session, draft => { fixtureValue(draft.units.galley).position = { q: 5, r: 5 }; });
+    editSessionState(session, draft => { owned(draft.units, 'galley').position = { q: 5, r: 5 }; });
     scanSubmarineSightings(session, bus); // concealed: clears the "already notified" entry
 
     // detector returns
-    editSessionState(session, draft => { fixtureValue(draft.units.galley).position = { q: 1, r: 0 }; });
+    editSessionState(session, draft => { owned(draft.units, 'galley').position = { q: 1, r: 0 }; });
     const emit = vi.spyOn(bus, 'emit');
     scanSubmarineSightings(session, bus);
 

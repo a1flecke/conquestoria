@@ -914,8 +914,11 @@ export function processScuffles(state: GameState, bus: EventBus): void {
             resolveCombatEra(state, attackerUnit, defenderUnit),
             state,
           );
-          attackerUnit.health = Math.max(1, attackerUnit.health - result.attackerDamage);
-          defenderUnit.health = Math.max(1, defenderUnit.health - result.defenderDamage);
+          state.units = {
+            ...state.units,
+            [attackerUnit.id]: { ...attackerUnit, health: Math.max(1, attackerUnit.health - result.attackerDamage) },
+            [defenderUnit.id]: { ...defenderUnit, health: Math.max(1, defenderUnit.health - result.defenderDamage) },
+          };
           bus.emit('minor-civ:scuffle', {
             attackerId: mc.id,
             defenderId: other.id,

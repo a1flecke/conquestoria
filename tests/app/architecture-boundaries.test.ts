@@ -315,8 +315,9 @@ describe('#1010 — unit-system decomposition boundaries', () => {
       expect(importsOf(`${leaf}.ts`).filter(s => !s.startsWith('@/core/types')), `${leaf} must be a types-only leaf`).toEqual([]);
     }
     // Lifecycle depends on the catalog leaf and the naval-endurance leaf (#883: the depleted-fleet movement
-    // penalty feeds the one per-turn allowance) and nothing else.
-    expect(importsOf('unit-lifecycle.ts').filter(s => !['@/core/types', '@/core/types/ids', 'unit-definitions', 'naval-endurance'].includes(s))).toEqual([]);
+    // penalty feeds the one per-turn allowance) and nothing else. `types/immutability` is imported for the `Draft`
+    // type only: `createUnit` returns a unit its caller may still finish (#1976).
+    expect(importsOf('unit-lifecycle.ts').filter(s => !['@/core/types', '@/core/types/ids', '@/core/types/immutability', 'unit-definitions', 'naval-endurance'].includes(s))).toEqual([]);
     // #883: the endurance leaf must stay light enough for lifecycle/combat to read.
     // #884: air readiness may read the naval leaf (a carrier's #883 state) and nothing heavier -- it must
     // never import the air-operations system (which imports it).

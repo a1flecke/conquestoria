@@ -23,7 +23,7 @@ import { resolveCityInteraction } from '@/systems/city-interaction';
 import { resolveSelectedUnitTapIntent } from '@/app/map-intents/selected-unit-tap-intent';
 import { processTurn } from '@/core/turn-manager';
 import { assertPreviewExecutable } from '../helpers/preview-execute-parity';
-import { ownedPirates } from '../helpers/owned-state';
+import { ownedFirst, ownedPirates } from '../helpers/owned-state';
 
 function grasslandMap(w: number, h: number): Draft<GameMap> {
   const tiles: Draft<GameMap['tiles']> = {};
@@ -131,7 +131,7 @@ function movementParityCase(state: GameState, moverId: string, label: string) {
 describe('#998 movement preview⇒execute parity', () => {
   it('uses the reachable detour around a hostile intermediate unit for both AI and player', () => {
     const { state, moverId } = obstructedFixture();
-    const hostile = Object.values(state.units).find(unit => unit.owner === 'civ-b')!;
+    const hostile = ownedFirst(state.units, unit => unit.owner === 'civ-b');
     hostile.position = { q: 1, r: 2 };
     hostile.type = 'settler'; // Blocks transit without projecting a zone of control.
     const target = { q: 2, r: 2 };

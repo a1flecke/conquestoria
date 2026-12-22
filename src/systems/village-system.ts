@@ -222,7 +222,7 @@ export function visitVillage(
     }
     case 'illness': {
       const damage = 20 + Math.floor(rng() * 21); // 20-40
-      unit.health = Math.max(1, unit.health - damage);
+      state.units = { ...state.units, [unit.id]: { ...unit, health: Math.max(1, unit.health - damage) } };
       message = `Your unit contracts an illness! -${damage} HP.`;
       break;
     }

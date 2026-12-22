@@ -394,7 +394,7 @@ describe('MapInteractionController', () => {
 
       it.each(['recon', 'patrol', 'strike'] as const)('clears a stale %s tap without acting for the previous seat', mission => {
         const { controller, session, selection, deps } = airStrikeFixture({ setup(state) {
-          fixtureValue(state.units.b1).type = mission === 'recon' ? 'recon_aircraft' : mission === 'patrol' ? 'maritime_patrol_aircraft' : 'bomber';
+          owned(state.units, 'b1').type = mission === 'recon' ? 'recon_aircraft' : mission === 'patrol' ? 'maritime_patrol_aircraft' : 'bomber';
         } });
         selection.setPendingIntent({ kind: 'air-mission', unitId: 'b1', mission });
         const next = { ...session.getState(), currentPlayer: 'ai-1' };
@@ -449,7 +449,7 @@ describe('MapInteractionController', () => {
       it('reports the true type of a surviving disguised strike target once, after committing the strike', () => {
         const { controller, session, deps, state, selection } = airStrikeFixture({ setup: draft => {
           draft.gameId = 'air-spy-report';
-          const e1 = draft.units.e1!;
+          const e1 = owned(draft.units, 'e1');
           e1.type = 'spy_scout';
           e1.geneTherapyReady = true;
           placeCity(draft, 'rival-home', e1.owner, { q: 6, r: 0 });

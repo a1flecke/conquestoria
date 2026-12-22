@@ -141,8 +141,8 @@ describe('AI modernization', () => {
       expect(result.routedUnitIds).toEqual([]);
       expect(executor).not.toHaveBeenCalled();
       expect(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId).toEqual(routes);
-      fixtureValue(result.state.units.traveler).movementPointsLeft = 2;
-      fixtureValue(result.state.units.traveler).hasMoved = false;
+      owned(result.state.units, 'traveler').movementPointsLeft = 2;
+      owned(result.state.units, 'traveler').hasMoved = false;
       const refreshed = processAIUpgrades(result.state, AI, plan, new EventBus());
       expect(refreshed.routedUnitIds).toEqual(['traveler']);
     } finally {

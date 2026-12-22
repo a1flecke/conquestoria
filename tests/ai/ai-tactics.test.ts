@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { perturbHiddenStateForViewer } from '../helpers/hidden-state';
@@ -163,8 +164,8 @@ function addUnit(
   type: UnitType,
   owner: string,
   position: HexCoord,
-  overrides: Partial<Unit> = {},
-): Unit {
+  overrides: Partial<Draft<Unit>> = {},
+): Draft<Unit> {
   const unit = {
     ...createUnit(type, owner, position, state.idCounters),
     id,
@@ -2188,7 +2189,7 @@ describe('#883 naval endurance: AI fleets recover instead of sailing to exhausti
     expect(homeward).toMatchObject({ kind: 'withdraw', unitId: 'fleet' });
     expect(routeLength(homeward?.kind === 'withdraw' ? homeward.destination : start)).toBeLessThan(routeLength(start));
 
-    state.units.fleet!.navalOps = { awayTurns: 11 };
+    owned(state.units, 'fleet').navalOps = { awayTurns: 11 };
     expect(chooseIdleDepletedShipReturn(state, 'fleet')).toBeNull();
   });
 

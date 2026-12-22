@@ -28,7 +28,7 @@ import { getEffectiveTechCost, getTechById } from '@/systems/tech-system';
 import { PRE_V24_TECH_COST_BY_ID } from '@/storage/research-cost-migration-v24';
 import { migrateMinorCivFoundedTurn } from '@/storage/migrations/steps/minor-civ-founded-turn';
 import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/systems/improvement-system';
-import { owned, ownedAutonomy, ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedAutonomy, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';
 
 describe('save migration registry integrity (#1004)', () => {
   // CURRENT_SAVE_SCHEMA_VERSION was extracted to the dependency-free leaf
@@ -264,7 +264,7 @@ describe('save migrations', () => {
   it.each(['legacy', 'current'] as const)('preserves an upgraded damaged veteran through %s save normalization', schema => {
     const save = createNewGame('rome', `upgrade-${schema}-round-trip`, 'small');
     const civ = fixtureValue(save.civilizations.player);
-    const source = civ.units.map(id => save.units[id]).find(Boolean)!;
+    const source = owned(save.units, civ.units.find(id => save.units[id])!);
     const city = foundCity(civ.id, source.position, save.map, save.idCounters);
     save.cities[city.id] = city;
     civ.cities = [city.id];
@@ -326,7 +326,7 @@ describe('save migrations', () => {
 
   it('#672 Chariot is definition data, so a saved Chariot round-trips without a schema migration', () => {
     const savedGame = createNewGame('rome', 'chariot-save-compatibility', 'small');
-    const unit = Object.values(savedGame.units)[0]!;
+    const unit = ownedFirst(savedGame.units);
     unit.type = 'chariot';
 
     const loaded = migrateSaveToCurrent(structuredClone(savedGame));
@@ -396,7 +396,7 @@ describe('save migrations', () => {
     };
     legacySave.cities = { ...legacySave.cities, [playerCityId]: playerCity };
     fixtureValue(legacySave.civilizations.player).cities = [playerCityId];
-    const aircraft: Unit = {
+    const aircraft: Draft<Unit> = {
       id: 'legacy-biplane', type: 'biplane', owner: 'player', position: { q: playerCity.position.q + 2, r: playerCity.position.r },
       movementPointsLeft: 4, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     };
@@ -741,7 +741,7 @@ describe('save migrations', () => {
       ownedTiles: [], workedTiles: [], focus: 'balanced', maturity: 'village', unrestLevel: 0,
       unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
     };
-    const cyber = (id: string): Unit => ({
+    const cyber = (id: string): Draft<Unit> => ({
       id, type: 'cyber_unit', owner: 'player', position: { q: 1, r: 0 }, movementPointsLeft: 3,
       health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     });

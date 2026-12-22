@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { Civilization, GameState, UnitType } from '@/core/types';
@@ -92,12 +93,12 @@ describe('getCivilizationLiveness', () => {
     state.units[transport.id] = { ...transport, cargoUnitIds: [settlerId] };
     state.units[settlerId] = { ...fixtureValue(settler), transportId: transport.id };
     switch (corruption) {
-      case 'missing-manifest': fixtureValue(state.units[transport.id]).cargoUnitIds = []; break;
+      case 'missing-manifest': owned(state.units, transport.id).cargoUnitIds = []; break;
       case 'missing-host': delete state.units[transport.id]; break;
-      case 'wrong-owner': fixtureValue(state.units[transport.id]).owner = 'player'; break;
-      case 'dead-host': fixtureValue(state.units[transport.id]).health = 0; break;
-      case 'nested-host': fixtureValue(state.units[transport.id]).transportId = 'another-host'; break;
-      case 'self-link': fixtureValue(state.units[settlerId]).transportId = settlerId; break;
+      case 'wrong-owner': owned(state.units, transport.id).owner = 'player'; break;
+      case 'dead-host': owned(state.units, transport.id).health = 0; break;
+      case 'nested-host': owned(state.units, transport.id).transportId = 'another-host'; break;
+      case 'self-link': owned(state.units, settlerId).transportId = settlerId; break;
     }
     const before = structuredClone(state);
 

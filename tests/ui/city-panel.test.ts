@@ -1,4 +1,4 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -3311,7 +3311,7 @@ describe('#1506 MR09 — upgrade rows carry material shortages', () => {
     ];
     fixtureValue(state.civilizations.player).gold = 1000;
     grantTestResourceAccess(state, 'player', ['horses', 'iron']);
-    const knight: Unit = createUnit('knight', 'player', { ...city.position }, state.idCounters, undefined);
+    const knight: Draft<Unit> = createUnit('knight', 'player', { ...city.position }, state.idCounters, undefined);
     knight.id = 'unit-knight-upgrade';
     state.units[knight.id] = knight;
     fixtureValue(state.civilizations.player).units.push(knight.id);

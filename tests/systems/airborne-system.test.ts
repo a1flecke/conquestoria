@@ -139,7 +139,7 @@ describe.each([
 ])('$name launch safety', ({ setup, targets, execute }) => {
   it('cannot detach a passenger from a ship sharing the base tile', () => {
     const { state, unitId } = setup();
-    state.units[unitId]!.transportId = 'ship';
+    owned(state.units, unitId).transportId = 'ship';
     expect(targets(state, unitId)).toEqual([]);
     const result = execute(state, unitId, { q: 1, r: 1 });
     expect(result.ok).toBe(false);
@@ -261,7 +261,7 @@ describe('canParadrop', () => {
 describe('getAirAssaultLaunchState', () => {
   it('rejects a foreign helicopter with a stale base reference', () => {
     const { state, unitId, helicopterId } = makeAirAssaultFixture();
-    state.units[helicopterId]!.owner = 'civ-b';
+    owned(state.units, helicopterId).owner = 'civ-b';
     expect(getAirAssaultLaunchState(state, unitId)).toEqual({ ok: false, reason: 'no-launch-helicopter' });
   });
 

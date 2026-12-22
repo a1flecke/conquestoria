@@ -179,7 +179,7 @@ describe('what the player-action controller tells a seat is viewer-safe (differe
     const state = buildState();
     placeUnit(state, 'warrior', 'player', 'attacker-1', { q: 0, r: 0 });
     placeUnit(state, 'warrior', AI, 'defender-1', { q: 1, r: 0 });
-    state.units['defender-1']!.health = 1;
+    owned(state.units, 'defender-1').health = 1;
     bilateralWar(state, 'player', AI);
     owned(state.civilizations.player, 'visibility').tiles[hexKey({ q: 1, r: 0 })] = 'visible';
     expectViewerSafety(surface, {
@@ -187,14 +187,14 @@ describe('what the player-action controller tells a seat is viewer-safe (differe
       viewerId: 'player',
       hidden: [
         edit('the defender is secretly a disguised spy', w => {
-          w.state.units['defender-1']!.type = 'spy_scout';
-          w.state.units['defender-1']!.health = 1;
+          owned(w.state.units, 'defender-1').type = 'spy_scout';
+          owned(w.state.units, 'defender-1').health = 1;
           const defender = w.state.units['defender-1']!;
           const record = createSpyFromUnit(createEspionageCivState(), defender.id, defender.owner, defender.type, w.state.gameId ?? 'viewer-safety');
           w.state.espionage = { ...w.state.espionage, [AI]: setDisguise(record.state, defender.id, 'warrior') };
         }),
         edit('the defender had a different history', w => {
-          w.state.units['defender-1']!.experience = 50;
+          owned(w.state.units, 'defender-1').experience = 50;
         }),
         edit('another civ has a private war elsewhere', w => {
           for (const civ of Object.values(w.state.civilizations)) {
@@ -204,8 +204,8 @@ describe('what the player-action controller tells a seat is viewer-safe (differe
       ],
       earned: [
         edit('the seat\'s own unit is the one that falls', w => {
-          w.state.units['attacker-1']!.health = 1;
-          w.state.units['defender-1']!.health = 100;
+          owned(w.state.units, 'attacker-1').health = 1;
+          owned(w.state.units, 'defender-1').health = 100;
         }),
       ],
     });

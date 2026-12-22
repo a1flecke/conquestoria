@@ -143,7 +143,7 @@ describe('foundCityInState', () => {
   it('rejects an exhausted settler without mutating the input', () => {
     const state = createNewGame(undefined, 'founding-exhausted', 'small');
     const settlerId = getSettlerId(state, 'player');
-    fixtureValue(state.units[settlerId]).hasActed = true;
+    owned(state.units, settlerId).hasActed = true;
     const before = structuredClone(state);
 
     expect(() => foundCityInState(state, settlerId, new EventBus()))
@@ -154,7 +154,7 @@ describe('foundCityInState', () => {
   it('rejects a settler aboard a transport without mutating the input', () => {
     const state = createNewGame(undefined, 'founding-cargo-settler', 'small');
     const settlerId = getSettlerId(state, 'player');
-    fixtureValue(state.units[settlerId]).transportId = 'missing-transport';
+    owned(state.units, settlerId).transportId = 'missing-transport';
     const before = structuredClone(state);
 
     expect(() => foundCityInState(state, settlerId, new EventBus()))
@@ -270,7 +270,7 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
     owned(state, 'map').tiles = draftOf(tagLandmassRegions(state.map));
 
     const settlerId = getSettlerId(state, civId);
-    fixtureValue(state.units[settlerId]).position = { q: width - 3, r: 5 };
+    owned(state.units, settlerId).position = { q: width - 3, r: 5 };
     const existing = foundCity(civId, { q: 2, r: 5 }, state.map, state.idCounters);
     state.cities[existing.id] = existing;
     fixtureValue(state.civilizations[civId]).cities = [existing.id];

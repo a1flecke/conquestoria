@@ -142,9 +142,7 @@ describe('last-seen-presentation', () => {
     };
 
     // Keep viewer pieces away so Lothlorien's enemy unit remains concealed.
-    const playerUnit = fixtureValue(state.civilizations.player).units
-      .map(id => state.units[id])
-      .find(Boolean)!;
+    const playerUnit = owned(state.units, fixtureValue(state.civilizations.player).units.find(id => state.units[id])!);
     playerUnit.position = { q: 0, r: 0 };
     visible.owner = 'player';
 

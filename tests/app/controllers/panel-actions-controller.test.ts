@@ -21,7 +21,7 @@ import {
   createPanelActionsController,
   type PanelActionsControllerDeps,
 } from '@/app/controllers/panel-actions-controller';
-import { owned, ownedContest, ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';
+import { owned, ownedAll, ownedContest, ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';
 
 vi.mock('@/ui/pacing-debug-panel', () => ({ createPacingDebugPanel: vi.fn() }));
 vi.mock('@/ui/bestiary-panel', () => ({ createBestiaryPanel: vi.fn() }));
@@ -650,7 +650,7 @@ describe('PanelActionsController', () => {
       it('scout: starts auto-explore on the first idle, non-settler/worker unit and closes the panel', () => {
         const { state } = makeFixture('council-scout');
         const eligibleUnitId = fixtureValue(state.civilizations.player).units.find(unitId => {
-          const unit = state.units[unitId];
+          const unit = owned(state.units, unitId);
           return Boolean(unit && !unit.hasActed && unit.movementPointsLeft > 0 && unit.type !== 'settler');
         });
         expect(eligibleUnitId).toBeTruthy();
@@ -663,7 +663,7 @@ describe('PanelActionsController', () => {
 
       it('scout: notifies instead of starting auto-explore when no unit is eligible', () => {
         const { state } = makeFixture('council-scout-none');
-        for (const unit of Object.values(state.units)) {
+        for (const unit of ownedAll(state.units)) {
           unit.hasActed = true;
         }
         const { deps, onCardAction } = openCouncilCardActionCallback(state);

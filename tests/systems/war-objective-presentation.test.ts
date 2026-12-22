@@ -8,7 +8,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { expectViewerSafety } from '../helpers/viewer-safety';
 import { makeWarGoalFixture } from './helpers/war-goal-fixture';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
 
 function fixture(): GameState {
   return makeWarGoalFixture(new EventBus());
@@ -368,13 +368,13 @@ describe('war objective x own-force readiness (#1398)', () => {
         world: hurt,
         viewerId: 'attacker',
         hidden: [
-          { label: 'enemy army wounded', apply: w => { for (const u of Object.values(w.units)) if (u.owner === 'defender') u.health = 5; } },
+          { label: 'enemy army wounded', apply: w => { for (const u of ownedAll(w.units)) if (u.owner === 'defender') u.health = 5; } },
           { label: 'enemy reinforcements appear', apply: w => { const home = w.cities[fixtureValue(fixtureValue(w.civilizations['defender']).cities[0])]; const u = createUnit('warrior', 'defender', { q: fixtureValue(home).position.q, r: fixtureValue(home).position.r + 2 }, w.idCounters); w.units[u.id] = u; } },
           { label: 'enemy AI intent changes', apply: w => { w.opponentAI = { ...(w.opponentAI ?? ({} as never)), nationalIntentByCiv: { defender: { current: 'dominate' } } } as never; } },
         ],
         earned: [
-          { label: 'own units recover', apply: w => { for (const id of ids) fixtureValue(w.units[id]).health = 100; } },
-          { label: 'a third own unit is badly wounded', apply: w => { const extra = Object.values(w.units).find(u => u.owner === 'attacker' && !ids.includes(u.id))!; fixtureValue(w.units[extra.id]).health = 10; } },
+          { label: 'own units recover', apply: w => { for (const id of ids) owned(w.units, id).health = 100; } },
+          { label: 'a third own unit is badly wounded', apply: w => { const extra = Object.values(w.units).find(u => u.owner === 'attacker' && !ids.includes(u.id))!; owned(w.units, extra.id).health = 10; } },
         ],
       },
     );

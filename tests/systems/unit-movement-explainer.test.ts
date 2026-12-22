@@ -214,7 +214,7 @@ describe('#1002 — path-aware movement redaction', () => {
       world,
       viewerId: 'civ-a',
       hidden: [
-        { label: 'the unseen blocker is a different unit type', apply: w => { w.state.units[enemyUnitId(w)]!.type = 'spearman'; } },
+        { label: 'the unseen blocker is a different unit type', apply: w => { owned(w.state.units, enemyUnitId(w)).type = 'spearman'; } },
         { label: 'a second unseen enemy (an unmet civ) joins it', apply: w => { placeUnit(w, 'archer', 'civ-c', { q: 1, r: 0 }); } },
       ],
       earned: [{ label: 'the path tile comes into view', apply: w => setVis(w, { q: 1, r: 0 }, 'visible') }],
@@ -248,7 +248,7 @@ describe('#1002 — path-aware movement redaction', () => {
     expectViewerSafety(movementExplainerSurface, {
       world,
       viewerId: 'civ-a',
-      hidden: [{ label: 'the unseen ZoC source is a different unit type', apply: w => { w.state.units[enemyUnitId(w)]!.type = 'spearman'; } }],
+      hidden: [{ label: 'the unseen ZoC source is a different unit type', apply: w => { owned(w.state.units, enemyUnitId(w)).type = 'spearman'; } }],
       earned: [{ label: 'the ZoC source comes into view', apply: w => setVis(w, { q: 2, r: 1 }, 'visible') }],
     });
     const seen = structuredClone(world);
@@ -264,8 +264,8 @@ describe('#1002 — path-aware movement redaction', () => {
     expectViewerSafety(movementExplainerSurface, {
       world,
       viewerId: 'civ-a',
-      hidden: [{ label: 'the concealed sub is a missile submarine instead', apply: w => { w.state.units[subId]!.type = 'missile_submarine'; } }],
-      earned: [{ label: 'the sub fires and is revealed this turn', apply: w => { w.state.units[subId]!.revealedThisTurn = true; } }],
+      hidden: [{ label: 'the concealed sub is a missile submarine instead', apply: w => { owned(w.state.units, subId).type = 'missile_submarine'; } }],
+      earned: [{ label: 'the sub fires and is revealed this turn', apply: w => { owned(w.state.units, subId).revealedThisTurn = true; } }],
     });
   });
 

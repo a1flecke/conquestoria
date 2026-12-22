@@ -9,7 +9,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { buildUnitOccupancy } from '@/systems/unit-occupancy';
 import { TECH_TREE, getTechById } from '@/systems/tech-system';
 import type { GameState } from '@/core/types';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedFirst } from '../helpers/owned-state';
 
 /**
  * Hexes holding map units from more than one owner — the exact condition
@@ -114,7 +114,7 @@ describe('visitVillage', () => {
       'v1': { id: 'v1', position: { q: 5, r: 5 } },
     };
 
-    const unit = Object.values(state.units).find(u => u.owner === 'player')!;
+    const unit = ownedFirst(state.units, u => u.owner === 'player');
     unit.position = { q: 5, r: 5 };
 
     visitVillage(state, 'v1', unit, () => 0.1);
@@ -126,7 +126,7 @@ describe('visitVillage', () => {
     state.tribalVillages = {
       'v1': { id: 'v1', position: { q: 5, r: 5 } },
     };
-    const unit = Object.values(state.units).find(u => u.owner === 'player')!;
+    const unit = ownedFirst(state.units, u => u.owner === 'player');
     unit.position = { q: 5, r: 5 };
 
     visitVillage(state, 'v1', unit, () => 0.2);
@@ -149,7 +149,7 @@ describe('visitVillage', () => {
     const state = makeGameState();
     const villagePosition = { q: 5, r: 5 };
     state.tribalVillages = { v1: { id: 'v1', position: villagePosition } };
-    const visitors = Object.values(state.units).find(u => u.owner === 'player')!;
+    const visitors = ownedFirst(state.units, u => u.owner === 'player');
     visitors.position = villagePosition;
     for (const coord of [villagePosition, ...mapNeighbors(state.map, villagePosition)]) {
       owned(state, 'map').tiles[hexKey(coord)] = {
@@ -173,7 +173,7 @@ describe('visitVillage', () => {
     const state = makeGameState();
     const villagePosition = { q: 5, r: 5 };
     state.tribalVillages = { v1: { id: 'v1', position: villagePosition } };
-    const visitors = Object.values(state.units).find(u => u.owner === 'player')!;
+    const visitors = ownedFirst(state.units, u => u.owner === 'player');
     visitors.position = villagePosition;
     const neighbors = mapNeighbors(state.map, villagePosition);
     for (const coord of [villagePosition, ...neighbors]) {
@@ -202,7 +202,7 @@ describe('visitVillage', () => {
     state.tribalVillages = {
       'v1': { id: 'v1', position: { q: 5, r: 5 } },
     };
-    const unit = Object.values(state.units).find(u => u.owner === 'player')!;
+    const unit = ownedFirst(state.units, u => u.owner === 'player');
     unit.position = { q: 5, r: 5 };
     const goldBefore = fixtureValue(state.civilizations.player).gold;
 
@@ -216,7 +216,7 @@ describe('visitVillage', () => {
     state.tribalVillages = {
       'v1': { id: 'v1', position: { q: 5, r: 5 } },
     };
-    const unit = Object.values(state.units).find(u => u.owner === 'player')!;
+    const unit = ownedFirst(state.units, u => u.owner === 'player');
     unit.position = { q: 5, r: 5 };
     const goldBefore = fixtureValue(state.civilizations.player).gold;
 
@@ -229,13 +229,14 @@ describe('visitVillage', () => {
     state.tribalVillages = {
       'v1': { id: 'v1', position: { q: 5, r: 5 } },
     };
-    const unit = Object.values(state.units).find(u => u.owner === 'player')!;
+    const unit = ownedFirst(state.units, u => u.owner === 'player');
     unit.position = { q: 5, r: 5 };
     unit.health = 30;
 
     visitVillage(state, 'v1', unit, () => 0.96); // 0.96 > 0.95 = illness
-    expect(unit.health).toBeLessThan(30);
-    expect(unit.health).toBeGreaterThanOrEqual(1);
+    const visitor = state.units[unit.id]!;
+    expect(visitor.health).toBeLessThan(30);
+    expect(visitor.health).toBeGreaterThanOrEqual(1);
   });
 
   it('free unit outcome spawns unit at village position', () => {
@@ -243,7 +244,7 @@ describe('visitVillage', () => {
     state.tribalVillages = {
       'v1': { id: 'v1', position: { q: 5, r: 5 } },
     };
-    const unit = Object.values(state.units).find(u => u.owner === 'player')!;
+    const unit = ownedFirst(state.units, u => u.owner === 'player');
     unit.position = { q: 5, r: 5 };
     const unitCountBefore = Object.keys(state.units).length;
 
@@ -255,7 +256,7 @@ describe('visitVillage', () => {
     const state = makeGameState();
     fixtureValue(state.civilizations.player).civType = 'viking';
     state.tribalVillages = { 'v1': { id: 'v1', position: { q: 5, r: 5 } } };
-    const unit = Object.values(state.units).find(u => u.owner === 'player')!;
+    const unit = ownedFirst(state.units, u => u.owner === 'player');
     unit.position = { q: 5, r: 5 };
     const before = new Set(Object.keys(state.units));
 
@@ -272,7 +273,7 @@ describe('visitVillage', () => {
     state.tribalVillages = {
       'v1': { id: 'v1', position: { q: 5, r: 5 } },
     };
-    const unit = Object.values(state.units).find(u => u.owner === 'player')!;
+    const unit = ownedFirst(state.units, u => u.owner === 'player');
     unit.position = { q: 5, r: 5 };
     const fire = getTechById('fire')!;
     const rolls = [0.5, 0.999];
@@ -300,7 +301,7 @@ describe('visitVillage', () => {
     state.tribalVillages = {
       'v1': { id: 'v1', position: { q: 5, r: 5 } },
     };
-    const unit = Object.values(state.units).find(u => u.owner === 'player')!;
+    const unit = ownedFirst(state.units, u => u.owner === 'player');
     unit.position = { q: 5, r: 5 };
     const availableTechs = TECH_TREE.filter(tech =>
       !fixtureValue(state.civilizations.player).techState.completed.includes(tech.id)

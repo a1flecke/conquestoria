@@ -423,7 +423,7 @@ describe('#1125 engineering passage feasibility', () => {
     for (const civ of Object.values(state.civilizations)) {
       civ.visibility = { tiles: Object.fromEntries(Object.keys(tiles).map(key => [key, 'visible'])) };
     }
-    state.units[traderId]!.position = state.cities[BUYER_CITY]!.position;
+    owned(state.units, traderId).position = state.cities[BUYER_CITY]!.position;
     state.units[northernTraderId] = { ...state.units[traderId]!, id: northernTraderId, owner: northernOperator, position: northernPort.position };
     state.civilizations[northernOperator]!.units.push(northernTraderId);
     const westernGood = fuelPort === 'west' ? COAL : IRON;
@@ -1254,7 +1254,7 @@ describe('#1125 engineering passage feasibility', () => {
       ok: false,
       reason: 'insufficient-movement',
     });
-    state.units[traderId]!.movementPointsLeft = 2;
+    owned(state.units, traderId).movementPointsLeft = 2;
     expect(executeUnitMove(state, traderId, passage, options)).toMatchObject({
       ok: true,
       path: [wrongSide, { q: 5, r: 1 }, passage],

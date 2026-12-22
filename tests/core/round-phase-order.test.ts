@@ -210,7 +210,7 @@ function buildRoundPhaseFixture(): GameState {
   // Wounded units, so the per-civ healing step runs (every fifth unit in roster order).
   for (const civ of Object.values(state.civilizations)) {
     civ.units.forEach((unitId, index) => {
-      const unit = state.units[unitId];
+      const unit = owned(state.units, unitId);
       if (unit && index % 5 === 0) unit.health = 60;
     });
   }
@@ -218,8 +218,9 @@ function buildRoundPhaseFixture(): GameState {
   // Standing unit orders, so the per-civ automation step runs and its place relative to the movement reset matters:
   // each human civ's first warrior auto-explores; each AI civ's first warrior walks to its own first city (a journey).
   for (const civ of Object.values(state.civilizations)) {
-    const warrior = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'warrior');
-    if (!warrior) continue;
+    const warriorId = civ.units.find(id => state.units[id]?.type === 'warrior');
+    if (!warriorId) continue;
+    const warrior = owned(state.units, warriorId);
     if (civ.isHuman) {
       warrior.automation = { mode: 'auto-explore', lastTargets: [], startedTurn: state.turn };
     } else {

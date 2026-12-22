@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import type { UnitType, Unit, HexCoord, CivBonusEffect } from '@/core/types';
 import type { IdCounters } from '@/core/types/ids';
 import { UNIT_DEFINITIONS } from './unit-definitions';
@@ -23,7 +24,7 @@ export function createUnit(
   position: HexCoord,
   counters: IdCounters,
   bonusEffect?: CivBonusEffect,
-): Unit {
+): Draft<Unit> {
   const movementBonus = getCreationMovementBonus(type, bonusEffect);
   const definition = UNIT_DEFINITIONS[type];
   return {

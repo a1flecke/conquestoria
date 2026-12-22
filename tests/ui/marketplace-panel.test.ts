@@ -679,7 +679,7 @@ describe('createMarketplacePanel', () => {
       state.turn = 13;
       const route = fixtureValue(owned(state, 'marketplace').tradeRoutes[0]);
       route.serviceRoundsRemaining = 0;
-      fixtureValue(state.units.caravan1).routeDirection = 'inbound';
+      owned(state.units, 'caravan1').routeDirection = 'inbound';
       createMarketplacePanel(container, state, { onClose: vi.fn() });
 
       const routes = container.querySelector('[data-section="trade-supply-routes"]');

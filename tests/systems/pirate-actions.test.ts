@@ -307,10 +307,10 @@ describe('enclave assault and canonical destruction', () => {
     delete state.units.guard;
     current.shipIds = [];
     expect(getEnclaveAssaultPreview(state, current.id, 'attacker').available).toBe(true);
-    fixtureValue(state.units.attacker).hasActed = true;
+    owned(state.units, 'attacker').hasActed = true;
     expect(getEnclaveAssaultPreview(state, current.id, 'attacker').available).toBe(false);
-    fixtureValue(state.units.attacker).hasActed = false;
-    fixtureValue(state.units.attacker).type = 'transport';
+    owned(state.units, 'attacker').hasActed = false;
+    owned(state.units, 'attacker').type = 'transport';
     expect(getEnclaveAssaultPreview(state, current.id, 'attacker').available).toBe(false);
   });
 

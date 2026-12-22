@@ -650,7 +650,7 @@ describe('PlayerActionController', () => {
 
     it('refreshes the open selected-unit panel from post-combat state before delayed selection', () => {
       const base = buildCombatBaseState('attack-refresh-ordering');
-      base.units['defender-1']!.health = 1;
+      owned(base.units, 'defender-1').health = 1;
       base.cities = {}; // no city at the target -- exercises the non-capture tail, not the branch below
       const { deps } = runCombat(base, 1);
 
@@ -669,7 +669,7 @@ describe('PlayerActionController', () => {
       // writes six times must not publish six times -- and it must not publish a half-applied
       // fight either. The batch defers to the end; the selection refresh that follows sees it.
       const base = buildCombatBaseState('attack-single-publication');
-      base.units['defender-1']!.health = 1;
+      owned(base.units, 'defender-1').health = 1;
       base.cities = {};
       const state = structuredClone(base);
       state.turn = 1;
@@ -710,7 +710,7 @@ describe('PlayerActionController', () => {
     it('includes the surviving defender’s identification in the committed ground exchange', () => {
       const state = buildCombatBaseState('ground-spy-report');
       state.gameId = 'ground-spy-report';
-      const defender = state.units['defender-1']!;
+      const defender = owned(state.units, 'defender-1');
       defender.type = 'spy_scout';
       const record = createSpyFromUnit(createEspionageCivState(), defender.id, defender.owner, defender.type, state.gameId);
       state.espionage = { [defender.owner]: setDisguise(record.state, defender.id, 'archer') };
@@ -730,7 +730,7 @@ describe('PlayerActionController', () => {
     it('refreshes the open selected-unit panel before returning through the city-capture branch', () => {
       const base = buildCombatBaseState('attack-refresh-city-capture');
       const aiCivId = base.units['defender-1']!.owner;
-      base.units['defender-1']!.health = 1;
+      owned(base.units, 'defender-1').health = 1;
       base.cities['target-city'] = makeCity('target-city', { owner: aiCivId, position: base.units['defender-1']!.position, population: 3 });
       fixtureValue(base.civilizations[aiCivId]).cities = ['target-city'];
       const { deps } = runCombat(base, 1);
@@ -747,7 +747,7 @@ describe('PlayerActionController', () => {
       const state = createNewGame(undefined, seedName, 'small');
       state.currentPlayer = 'player';
       const civ = fixtureValue(state.civilizations.player);
-      const settler = civ.units.map(id => state.units[id]).find(Boolean)!;
+      const settler = owned(state.units, civ.units.find(id => state.units[id])!);
       settler.id = 'settler-1';
       settler.type = 'settler';
       state.units = { [settler.id]: settler };
@@ -794,7 +794,7 @@ describe('PlayerActionController', () => {
       const state = createNewGame(undefined, seedName, 'small');
       state.currentPlayer = 'player';
       const civ = fixtureValue(state.civilizations.player);
-      const source = civ.units.map(id => state.units[id]).find(Boolean)!;
+      const source = owned(state.units, civ.units.find(id => state.units[id])!);
       const city = foundCity(civ.id, source.position, state.map, state.idCounters);
       state.cities[city.id] = city;
       civ.cities = [city.id];
