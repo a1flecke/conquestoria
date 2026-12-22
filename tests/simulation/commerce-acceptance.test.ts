@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, Civilization, GameState, TradeRoute } from '@/core/types';
 import { completeRouteLeg } from '@/systems/trade-route-runner';
@@ -287,7 +288,7 @@ describe('#1515 MR18 — commerce acceptance matrix', () => {
 
   it('reserves give a visible response window before a fuel shortage', () => {
     const state = world();
-    state.cities[BUYER_CITY]!.buildings = ['factory'];
+    owned(state.cities, BUYER_CITY).buildings = ['factory'];
     (state.materialReservesByCiv![BUYER]!.balances as Record<string, unknown>)[COAL] = { native: 10, imported: 0 };
     const runway = getFuelRunway(state, BUYER, COAL);
     expect(runway.demandPerRound).toBe(1);
@@ -332,7 +333,7 @@ describe('#1515 MR18 — commerce acceptance matrix', () => {
       caravanUnitId: 'caravan-1', originCityId: BUYER_CITY, toCityId: SELLER_CITY,
     })!;
     const far = world();
-    far.cities[SELLER_CITY]!.position = { q: 7, r: 0 };
+    owned(far.cities, SELLER_CITY).position = { q: 7, r: 0 };
     const farQuote = getTradeRouteQuote(far, {
       caravanUnitId: 'caravan-1', originCityId: BUYER_CITY, toCityId: SELLER_CITY,
     })!;

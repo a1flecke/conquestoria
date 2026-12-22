@@ -1022,7 +1022,7 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
     fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['diplomatic-networks'];
     addOutsiderCrisis(state);
-    fixtureValue(state.cities['outsider-city']).name = 'Alexandria';
+    owned(state.cities, 'outsider-city').name = 'Alexandria';
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
 
@@ -1035,7 +1035,7 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
     fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
     owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
     addOutsiderCrisis(state);
-    fixtureValue(state.cities['outsider-city']).name = 'Alexandria';
+    owned(state.cities, 'outsider-city').name = 'Alexandria';
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
 

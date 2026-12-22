@@ -147,7 +147,7 @@ describe('#992 world race viewer-safety matrix', () => {
         },
         {
           label: 'unmet ai-2 queues the launch attempt',
-          apply: s => { s.cities['c-ai2']!.productionQueue = [LAUNCH]; s.cities['c-ai2']!.productionProgress = 50; },
+          apply: s => { owned(s.cities, 'c-ai2').productionQueue = [LAUNCH]; owned(s.cities, 'c-ai2').productionProgress = 50; },
         },
       ],
       earned: [ownComponentBuiltMutation()],
@@ -169,7 +169,7 @@ describe('#992 world race viewer-safety matrix', () => {
         },
         {
           label: 'met-but-un-spied ai-1 queues the launch and racks up progress',
-          apply: s => { s.cities['c-ai1']!.productionQueue = [LAUNCH]; s.cities['c-ai1']!.productionProgress = 120; },
+          apply: s => { owned(s.cities, 'c-ai1').productionQueue = [LAUNCH]; owned(s.cities, 'c-ai1').productionProgress = 120; },
         },
       ],
       earned: [ownComponentBuiltMutation()],
@@ -187,7 +187,7 @@ describe('#992 world race viewer-safety matrix', () => {
 
     // Live changes to ai-1 AFTER the report was taken do not retroactively update it --
     // the report is a one-shot snapshot, not a live feed.
-    world.cities['c-ai1']!.productionProgress = 999;
+    owned(world.cities, 'c-ai1').productionProgress = 999;
     expect(getWorldRacePresentationForViewer(world, 'p1', RACE).knownRivals[0]!.launchProgress).toBe(77);
   });
 
@@ -217,10 +217,10 @@ describe('#992 world race viewer-safety matrix', () => {
   it('5. first contact after the race already started does not retroactively leak history', () => {
     const world = baseWorld();
     (world.civilizations.p1 as { knownCivilizations: string[] }).knownCivilizations = []; // p1 has NOT met ai-2
-    world.cities['c-ai2']!.buildings = [COMPONENT];
+    owned(world.cities, 'c-ai2').buildings = [COMPONENT];
     world.builtNationalProjects = { [`ai-2:${COMPONENT}`]: { civId: 'ai-2', cityId: 'c-ai2', eraBuilt: 11 } };
-    world.cities['c-ai2']!.productionQueue = [LAUNCH];
-    world.cities['c-ai2']!.productionProgress = 150; // ai-2 has been racing for a while already
+    owned(world.cities, 'c-ai2').productionQueue = [LAUNCH];
+    owned(world.cities, 'c-ai2').productionProgress = 150; // ai-2 has been racing for a while already
 
     expectViewerSafety(surface, {
       world,

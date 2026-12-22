@@ -1,4 +1,4 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -56,8 +56,8 @@ function makeState(): GameState {
   return state;
 }
 
-function city(state: GameState): City {
-  return fixtureValue(state.cities.capital);
+function city(state: GameState): Draft<City> {
+  return owned(state.cities, 'capital');
 }
 
 function addUnitOfType(state: GameState, type: UnitType, id?: string): string {

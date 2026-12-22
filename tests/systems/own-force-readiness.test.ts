@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -28,7 +29,7 @@ function addUnit(state: GameState, type: UnitType, owner: string, patch: Partial
 
 function addAircraft(state: GameState, owner: string, patch: Partial<Unit> = {}): Unit {
   const cityId = fixtureValue(state.civilizations[owner]).cities[0];
-  const city = fixtureValue(state.cities[fixtureValue(cityId)]);
+  const city = owned(state.cities, fixtureValue(cityId));
   city.buildings = [...city.buildings, 'airfield'];
   return addUnit(state, 'bomber', owner, { position: { ...city.position }, airBase: { kind: 'city', cityId: fixtureValue(cityId) }, ...patch });
 }

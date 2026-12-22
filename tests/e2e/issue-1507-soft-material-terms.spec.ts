@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createNeutralCityProductionMaterials } from '@/core/types/commerce';
 import { createScenarioState, installAutosave } from './helpers/save-fixture';
 import { openPrimaryPanel, requestEndTurn } from './helpers/primary-action-bar';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedFirst } from '../helpers/owned-state';
 
 /**
  * #1507 MR10 — the live finite soft-material term.
@@ -21,8 +21,7 @@ function buildFixture() {
   owned(civ, 'techState').completed = [...new Set([...civ.techState.completed, 'steam-power', 'steel-production'])];
   owned(civ, 'techState').currentResearch = 'natural-philosophy';
 
-  const city = Object.values(state.cities).find(candidate => candidate.owner === state.currentPlayer);
-  if (!city) throw new Error('fixture requires a player city');
+  const city = ownedFirst(state.cities, candidate => candidate.owner === state.currentPlayer);
   city.productionQueue = ['factory'];
   city.productionProgress = 0;
   city.productionMaterials = createNeutralCityProductionMaterials();

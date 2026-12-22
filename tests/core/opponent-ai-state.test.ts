@@ -1,5 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
-import { type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -219,11 +219,11 @@ describe('opponent AI state normalization', () => {
   it('bounds saved role demand and rejects mislabeled defense plans', () => {
     const state = makeState();
     const aiUnitId = fixtureValue(state.civilizations['ai-1']).units[0]!;
-    const ownCity = structuredClone(Object.values(state.cities)[0]);
-    fixtureValue(ownCity).id = 'ai-owned-city';
-    fixtureValue(ownCity).owner = 'ai-1';
-    state.cities[fixtureValue(ownCity).id] = fixtureValue(ownCity);
-    fixtureValue(state.civilizations['ai-1']).cities.push(fixtureValue(ownCity).id);
+    const ownCity = draftOf(fixtureValue(Object.values(state.cities)[0]));
+    ownCity.id = 'ai-owned-city';
+    ownCity.owner = 'ai-1';
+    state.cities[ownCity.id] = ownCity;
+    fixtureValue(state.civilizations['ai-1']).cities.push(ownCity.id);
     fixtureValue(ownedOpponentAI(state).majorCivs['ai-1']).primaryPlan = makePlan({
       requiredRoles: { frontline: Number.MAX_SAFE_INTEGER },
       assignedUnitIds: [aiUnitId, 7 as unknown as string],

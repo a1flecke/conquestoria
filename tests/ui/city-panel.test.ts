@@ -123,7 +123,7 @@ describe('city-panel national projects', () => {
 
     const unlockedPanel = createCityPanel(container, city, state, {
       onBuild: (cityId, itemId) => {
-        state.cities[cityId]!.productionQueue = [itemId];
+        owned(state.cities, cityId).productionQueue = [itemId];
       }, onOpenWonderPanel: () => {}, onClose: () => {},
     });
     expect(unlockedPanel.querySelector('[data-item-id="bunker"]')).toBeTruthy();
@@ -336,7 +336,7 @@ describe('city-panel national projects', () => {
 
     const panel = createCityPanel(container, city, state, {
       onBuild: (cityId, itemId) => {
-        state.cities[cityId]!.productionQueue = [itemId];
+        owned(state.cities, cityId).productionQueue = [itemId];
       },
       onOpenWonderPanel: () => {},
       onClose: () => {},
@@ -864,7 +864,7 @@ describe('city-panel legendary wonders', () => {
 describe('city-panel navigation', () => {
   function makeMultiCityFixture() {
     const { container, city, state } = makeWonderPanelFixture();
-    const city2: City = {
+    const city2: Draft<City> = {
       ...city,
       id: 'city-2',
       name: 'SecondCity',
@@ -2905,7 +2905,7 @@ describe('city-panel unrest recommendations — #919 MR3', () => {
     const { container, state } = makeWonderPanelFixture();
     // The fixture already has a second civ ('rival') with its own city ('city-rival').
     // Make that civ the active human player and put its city in unrest + a war.
-    const rivalCity = fixtureValue(state.cities['city-rival']);
+    const rivalCity = owned(state.cities, 'city-rival');
     rivalCity.unrestLevel = 1;
     state.currentPlayer = 'rival';
     fixtureValue(state.civilizations.rival).isHuman = true;
@@ -3290,7 +3290,7 @@ describe('city-panel Imperial Levy (#1338)', () => {
       .toContain('End Imperial Levy');
 
     // Owner-gated: a foreign city never shows the levy control.
-    const rivalCity = fixtureValue(state.cities[Object.keys(state.cities).find(id => fixtureValue(state.cities[id]).owner === 'rival')!]);
+    const rivalCity = owned(state.cities, Object.keys(state.cities).find(id => fixtureValue(state.cities[id]).owner === 'rival')!);
     rivalCity.conquestTurn = 19;
     const foreignPanel = createCityPanel(container, rivalCity, state, {
       onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {},

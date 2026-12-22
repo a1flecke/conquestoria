@@ -82,8 +82,9 @@ export function perturbHiddenStateForViewer(
   for (const city of Object.values(perturbed.cities)) {
     if (city.owner === viewerId) continue;
     if (getVisibility(viewer.visibility, city.position) === 'visible') continue;
-    city.productionProgress = (city.productionProgress ?? 0) + 77;
-    city.unrestLevel = city.unrestLevel === 0 ? 1 : 0;
+    const hidden = owned(perturbed.cities, city.id);
+    hidden.productionProgress = (city.productionProgress ?? 0) + 77;
+    hidden.unrestLevel = city.unrestLevel === 0 ? 1 : 0;
     stats.hiddenCitiesMutated += 1;
   }
 

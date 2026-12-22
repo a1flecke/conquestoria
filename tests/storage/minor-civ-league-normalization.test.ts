@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -10,7 +11,7 @@ function makeFixture() {
   const minorCivIds = Object.keys(state.minorCivs).sort();
   if (minorCivIds.length < 4) throw new Error('normalization fixture requires four city-states');
   for (const [index, minorCivId] of minorCivIds.entries()) {
-    const city = fixtureValue(state.cities[fixtureValue(state.minorCivs[minorCivId]).cityId]);
+    const city = owned(state.cities, fixtureValue(state.minorCivs[minorCivId]).cityId);
     city.position = { q: 4 + index * 3, r: 4 };
     city.population = 3;
     if (city.buildings.length === 0) city.buildings.push('monument');
@@ -111,8 +112,8 @@ describe('#496 minor-civ league save normalization', () => {
 
   it('dissolves invalid geography with grace and reserves MAX_SAFE_INTEGER as an exhausted counter', () => {
     const { state, minorCivIds: [a, b] } = makeFixture();
-    fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(a)]).cityId]).position = { q: 0, r: 0 };
-    fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(b)]).cityId]).position = { q: 15, r: 0 };
+    owned(state.cities, fixtureValue(state.minorCivs[fixtureValue(a)]).cityId).position = { q: 0, r: 0 };
+    owned(state.cities, fixtureValue(state.minorCivs[fixtureValue(b)]).cityId).position = { q: 15, r: 0 };
     state.minorCivLeagues = {
       leagues: {
         [`minor-compact-${Number.MAX_SAFE_INTEGER}`]: {

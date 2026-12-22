@@ -17,7 +17,7 @@ import { migrateMaterialReserves } from '@/storage/migrations/steps/material-res
 import { migrateSaveToCurrent } from '@/storage/save-migrations';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-schema-version';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedAll } from '../helpers/owned-state';
 
 /**
  * #1506 MR09 task 3 — the one-time 35 → 36 reserve transition.
@@ -49,7 +49,7 @@ function foundedGame(seed: string): { state: GameState; cityId: string } {
 function asPreActivation(state: GameState): GameState {
   const raw = structuredClone(state);
   delete raw.materialReservesByCiv;
-  for (const city of Object.values(raw.cities)) delete city.productionMaterials;
+  for (const city of ownedAll(raw.cities)) delete city.productionMaterials;
   raw.saveSchemaVersion = 35;
   return raw;
 }
@@ -112,7 +112,7 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     const many = foundedGame('material-seed-many');
     revealIron(many.state);
     removeAllIron(many.state);
-    const city = fixtureValue(many.state.cities[many.cityId]);
+    const city = owned(many.state.cities, many.cityId);
     city.ownedTiles = [];
     for (let index = 0; index < 25; index += 1) {
       const coord = { q: 200 + index, r: 200 };
@@ -136,7 +136,7 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     revealIron(state);
     removeAllIron(state);
     addPurchasedIronAccess(state);
-    const city = fixtureValue(state.cities[cityId]);
+    const city = owned(state.cities, cityId);
     city.productionQueue = [swordsman, swordsman];
     city.productionProgress = 0;
 
@@ -162,8 +162,8 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     revealIron(state);
     removeAllIron(state);
     placeIronSource(state, cityId);
-    fixtureValue(state.cities[cityId]).productionQueue = [swordsman];
-    fixtureValue(state.cities[cityId]).productionProgress = 2;
+    owned(state.cities, cityId).productionQueue = [swordsman];
+    owned(state.cities, cityId).productionProgress = 2;
 
     const migrated = migrate(state);
     const ledger = migrated.materialReservesByCiv!.player;
@@ -179,7 +179,7 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     const { state, cityId } = foundedGame('material-progress-after-loss');
     revealIron(state);
     removeAllIron(state);
-    const city = fixtureValue(state.cities[cityId]);
+    const city = owned(state.cities, cityId);
     city.productionQueue = [swordsman];
     city.productionProgress = 5; // already under way when the source disappeared
     city.buildings = [...city.buildings, 'iron-foundry'];
@@ -193,7 +193,7 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     const settled = foundedGame('material-completed');
     revealIron(settled.state);
     removeAllIron(settled.state);
-    fixtureValue(settled.state.cities[settled.cityId]).buildings = ['iron-foundry'];
+    owned(settled.state.cities, settled.cityId).buildings = ['iron-foundry'];
     const after = migrate(settled.state);
     expect(fixtureValue(after.materialReservesByCiv!.player).reservations).toEqual([]);
     expect(fixtureValue(after.materialReservesByCiv!.player).incoming).toEqual([]);
@@ -204,7 +204,7 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     revealIron(state);
     removeAllIron(state);
     addPurchasedIronAccess(state);
-    fixtureValue(state.cities[cityId]).productionQueue = [swordsman];
+    owned(state.cities, cityId).productionQueue = [swordsman];
 
     const migrated = migrate(state);
     const commitment = fixtureValue(migrated.cities[cityId]).productionMaterials!.commitment!;
@@ -237,7 +237,7 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     revealIron(state);
     removeAllIron(state);
     placeIronSource(state, cityId);
-    fixtureValue(state.cities[cityId]).productionQueue = [swordsman];
+    owned(state.cities, cityId).productionQueue = [swordsman];
 
     const migrated = migrate(state);
     const commitment = fixtureValue(migrated.cities[cityId]).productionMaterials!.commitment!;
@@ -270,7 +270,7 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     revealIron(state);
     removeAllIron(state);
     addPurchasedIronAccess(state);
-    fixtureValue(state.cities[cityId]).productionQueue = [swordsman];
+    owned(state.cities, cityId).productionQueue = [swordsman];
 
     // Ordinary imported stock already owned by the civ (a legitimate prior delivery would look like
     // this at the ledger level; the point is that release must not touch it).

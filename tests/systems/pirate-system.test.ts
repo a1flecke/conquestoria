@@ -72,8 +72,8 @@ function addUnit(state: GameState, id: string, type: UnitType, owner: string, po
   return unit;
 }
 
-function addCity(state: GameState): City {
-  const city: City = {
+function addCity(state: GameState): Draft<City> {
+  const city: Draft<City> = {
     id: 'port', name: 'Port', owner: 'player', position: { q: 5, r: 5 }, population: 3,
     food: 0, foodNeeded: 15, buildings: ['marketplace'], productionQueue: [], productionProgress: 0,
     ownedTiles: [{ q: 5, r: 5 }], workedTiles: [], focus: 'balanced', maturity: 'town',

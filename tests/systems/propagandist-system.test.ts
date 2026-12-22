@@ -47,7 +47,7 @@ function stateWithCities(): ReturnType<typeof createNewGame> {
 describe('Propagandist actions', () => {
   it('Rally removes a bounded amount of enemy unrest pressure from a nearby friendly city', () => {
     const state = stateWithCities();
-    fixtureValue(state.cities.own).spyUnrestBonus = 14;
+    owned(state.cities, 'own').spyUnrestBonus = 14;
 
     const result = usePropagandistAction(state, 'propagandist', 'rally', 'own');
 
@@ -58,7 +58,7 @@ describe('Propagandist actions', () => {
 
   it('Digital Democracy makes Rally remove an additional five pressure without strengthening Undermine', () => {
     const state = stateWithCities();
-    fixtureValue(state.cities.own).spyUnrestBonus = 20;
+    owned(state.cities, 'own').spyUnrestBonus = 20;
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['digital-democracy'];
 
     const rally = usePropagandistAction(state, 'propagandist', 'rally', 'own');
@@ -110,7 +110,7 @@ describe('Propagandist actions', () => {
     state.map = { ...state.map, wrapsHorizontally: true };
     const last = state.map.width - 1;
     state.cities.enemy = { ...fixtureValue(state.cities.enemy), position: { q: last, r: 0 } };
-    fixtureValue(state.cities.enemy).spyUnrestBonus = 0;
+    owned(state.cities, 'enemy').spyUnrestBonus = 0;
 
     const result = usePropagandistAction(state, 'propagandist', 'undermine', 'enemy');
 

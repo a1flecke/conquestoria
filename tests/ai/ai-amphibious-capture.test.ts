@@ -525,7 +525,7 @@ describe('#1866 major-war crossing readiness', () => {
     owned(civ, 'techState').completed = ['frigate-construction'];
     civ.knownCivilizations = [];
     civ.gold = 500;
-    const city = state.cities[civ.cities[0]!]!;
+    const city = owned(state.cities, civ.cities[0]!);
     // #1866: unexplored home land would ask for a cheaper land scout first; owning one isolates the ocean scout.
     addUnit(state, 'land-scout', 'scout', AI, city.position);
     const demand = () => prepareMajorCivStrategicPlan(state, AI).forceDemands.find(entry =>

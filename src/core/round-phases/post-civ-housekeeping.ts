@@ -11,12 +11,12 @@ function runPostCivHousekeeping(state: GameState, context: RoundPhaseContext): G
   // #1766: evaluate accepted border promises after every civ has moved this round, then prune old outcome records.
   newState = reconcileBorderConfrontations(newState, context.bus);
 
-  for (const city of Object.values(newState.cities)) {
-    if ((city.productionDisabledTurns ?? 0) > 0) {
-      city.productionDisabledTurns = Math.max(0, (city.productionDisabledTurns ?? 0) - 1);
-    }
+  const cities = { ...newState.cities };
+  for (const [cityId, city] of Object.entries(cities)) {
+    const disabledTurns = city.productionDisabledTurns ?? 0;
+    if (disabledTurns > 0) cities[cityId] = { ...city, productionDisabledTurns: Math.max(0, disabledTurns - 1) };
   }
-  return newState;
+  return { ...newState, cities };
 }
 
 export const postCivHousekeepingPhase: RoundPhase = { id: 'post-civ-housekeeping', run: runPostCivHousekeeping };

@@ -24,7 +24,7 @@ describe('pacing simulation', () => {
     for (const coord of city.ownedTiles) {
       fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).owner = 'player';
     }
-    fixtureValue(state.cities[city.id]).productionQueue = ['warrior'];
+    owned(state.cities, city.id).productionQueue = ['warrior'];
     owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
 
     let next = state;

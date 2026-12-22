@@ -59,7 +59,7 @@ describe('getSupplyOverlayPresentationForViewer', () => {
   it('never includes another civ\'s territory or sources, even in-range and visible', () => {
     const state = makeOverlayState();
     owned(state, 'map').tiles[hexKey({ q: 5, r: 5 })]!.owner = 'carthage';
-    state.cities.c1!.owner = 'carthage';
+    owned(state.cities, 'c1').owner = 'carthage';
     const result = getSupplyOverlayPresentationForViewer(state, 'rome');
     expect(result.sources).toHaveLength(0);
     expect(result.tiles.every(t => t.coverage !== 'full')).toBe(true);

@@ -76,7 +76,7 @@ describe('#1069 -- research scoring baseline equivalence', () => {
 
     // When a city IS on idle-science conversion, a production-boosting unique national project
     // shifts that city's idleScienceBonus and must fall back to the full per-city rescan.
-    state.cities[civ.cities[1]!]!.idleProduction = 'science';
+    owned(state.cities, civ.cities[1]!).idleProduction = 'science';
     const baseline = computeResearchScoringBaseline(state, CIV);
 
     const yieldSpy = vi.spyOn(resourceSystem, 'calculateCityYields');

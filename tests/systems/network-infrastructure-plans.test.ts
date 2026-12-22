@@ -21,7 +21,7 @@ describe('network infrastructure plans', () => {
   it('returns Fabrication Sprint from an active city-sourced plan using the unmodified base cap', () => {
     const state = createNewGame('rome', 'fabrication-bonus', 'small');
     const cityId = addPlayerCity(state);
-    fixtureValue(state.cities[cityId]).buildings = ['smart_grid'];
+    owned(state.cities, cityId).buildings = ['smart_grid'];
     ownedAutonomy(state, 'player').plans['network-plan-1'] = {
       id: 'network-plan-1', ownerCivId: 'player', definitionId: 'fabrication-sprint',
       source: { kind: 'city', cityId }, target: { kind: 'city', cityId },
@@ -34,7 +34,7 @@ describe('network infrastructure plans', () => {
   it('adds Logistics Routing gold to only the first two stable routes from its target city', () => {
     const state = createNewGame('rome', 'logistics-bonus', 'small');
     const cityId = addPlayerCity(state);
-    fixtureValue(state.cities[cityId]).buildings = ['automated_port'];
+    owned(state.cities, cityId).buildings = ['automated_port'];
     ownedAutonomy(state, 'player').plans['network-plan-1'] = {
       id: 'network-plan-1', ownerCivId: 'player', definitionId: 'logistics-routing',
       source: { kind: 'city', cityId }, target: { kind: 'city', cityId },
@@ -52,7 +52,7 @@ describe('network infrastructure plans', () => {
     const state = createNewGame('rome', 'survey-vision', 'small');
     const cityId = addPlayerCity(state);
     const unitId = fixtureValue(state.civilizations.player).units[0];
-    fixtureValue(state.cities[cityId]).buildings = ['space_center'];
+    owned(state.cities, cityId).buildings = ['space_center'];
     ownedAutonomy(state, 'player').plans['network-plan-1'] = {
       id: 'network-plan-1', ownerCivId: 'player', definitionId: 'survey-grid',
       source: { kind: 'city', cityId }, target: { kind: 'city', cityId },
@@ -76,7 +76,7 @@ describe('network infrastructure plans', () => {
   it('uses the enhanced Fabrication cap only for the resolved Surge turn', () => {
     const state = createNewGame('rome', 'fabrication-surge', 'small');
     const cityId = addPlayerCity(state);
-    fixtureValue(state.cities[cityId]).buildings = ['smart_grid'];
+    owned(state.cities, cityId).buildings = ['smart_grid'];
     ownedAutonomy(state, 'player').plans['network-plan-1'] = {
       id: 'network-plan-1', ownerCivId: 'player', definitionId: 'fabrication-sprint',
       source: { kind: 'city', cityId }, target: { kind: 'city', cityId }, surgeResolutionTurn: state.turn,
@@ -91,13 +91,13 @@ describe('network infrastructure plans', () => {
     const state = createNewGame('rome', 'captured-network-source', 'small');
     const sourceCityId = addPlayerCity(state);
     const targetCityId = addPlayerCity(state);
-    fixtureValue(state.cities[sourceCityId]).buildings = ['smart_grid'];
+    owned(state.cities, sourceCityId).buildings = ['smart_grid'];
     ownedAutonomy(state, 'player').plans['network-plan-1'] = {
       id: 'network-plan-1', ownerCivId: 'player', definitionId: 'fabrication-sprint',
       source: { kind: 'city', cityId: sourceCityId }, target: { kind: 'city', cityId: targetCityId },
       status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null,
     };
-    fixtureValue(state.cities[sourceCityId]).owner = 'ai-1';
+    owned(state.cities, sourceCityId).owner = 'ai-1';
 
     expect(getNetworkCityYieldBonus(state, targetCityId, { production: 50, science: 0 }))
       .toEqual({ production: 0, science: 0 });

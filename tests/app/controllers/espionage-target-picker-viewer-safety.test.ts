@@ -150,11 +150,11 @@ describe('the espionage target picker is viewer-safe (differential)', () => {
         edit('an unmet empire grows another city', w => addCity(w, makeCity('stranger-two', STRANGER, 'Strangetown', { q: 9, r: 9 }))),
         edit('an unmet empire is renamed', w => { w.civilizations[STRANGER]!.name = 'Outsiders'; }),
         edit('a met empire founds a city the seat has not found', w => addCity(w, makeCity('late-city', AI, 'Aaa Latecity', { q: 6, r: 6 }))),
-        edit('a met empire\'s unfound city is renamed', w => { w.cities['unfound-city']!.name = 'Zzz Renamed'; }),
+        edit('a met empire\'s unfound city is renamed', w => { owned(w.cities, 'unfound-city').name = 'Zzz Renamed'; }),
         edit('an unmet empire\'s city is seen by someone else', w => discover(w, AI, 'stranger-city')),
         edit('the seat sees an unmet empire\'s city without having met it', w => discover(w, 'player', 'stranger-city')),
         edit('a met empire that has no found city is renamed', w => { w.civilizations[QUIET]!.name = 'Silent Folk'; }),
-        edit('the seat\'s own city is renamed', w => { w.cities['home-city']!.name = 'Zzz Homestead'; }),
+        edit('the seat\'s own city is renamed', w => { owned(w.cities, 'home-city').name = 'Zzz Homestead'; }),
       ],
       earned: [
         edit('the seat finds a city of a met empire that had none found', w => discover(w, 'player', 'quiet-city')),
@@ -173,9 +173,9 @@ describe('the espionage target picker is viewer-safe (differential)', () => {
       hidden: [
         edit('an unmet empire grows another city', w => addCity(w, makeCity('stranger-two', STRANGER, 'Strangetown', { q: 9, r: 9 }))),
         edit('an unmet empire\'s city is found by no one the seat knows', w => discover(w, AI, 'stranger-city')),
-        edit('a met empire\'s unfound city is renamed', w => { w.cities['unfound-city']!.name = 'Zzz Renamed'; }),
+        edit('a met empire\'s unfound city is renamed', w => { owned(w.cities, 'unfound-city').name = 'Zzz Renamed'; }),
         edit('a met empire founds a city the seat has not found', w => addCity(w, makeCity('late-city', AI, 'Aaa Latecity', { q: 6, r: 6 }))),
-        edit('the seat\'s own city is renamed', w => { w.cities['home-city']!.name = 'Zzz Homestead'; }),
+        edit('the seat\'s own city is renamed', w => { owned(w.cities, 'home-city').name = 'Zzz Homestead'; }),
         edit('the seat sees an unmet empire\'s city without having met it', w => discover(w, 'player', 'stranger-city')),
       ],
       earned: [

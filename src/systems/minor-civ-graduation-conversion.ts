@@ -2,6 +2,7 @@ import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { requireIndex } from '@/systems/record-entry';
 import type { ChainTransition } from '@/systems/quest-chain-system';
 import type { Civilization, GameState, HexTile } from '@/core/types';
+import { replaceCity } from '@/systems/city-ownership';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hasDiscoveredMinorCiv, recordCivilizationContact } from '@/systems/discovery-system';
 import { retireMinorCiv } from '@/systems/minor-civ-diplomacy';
@@ -111,7 +112,7 @@ export function graduateMinorCiv(state: GameState, minorCivId: string): MinorCiv
   }
 
   const transferredUnitIds = mc.units.filter(unitId => next.units[unitId] !== undefined);
-  city.owner = civId;
+  replaceCity(next, mc.cityId, { owner: civId });
   const tiles: Record<string, HexTile> = { ...next.map.tiles };
   for (const coord of city.ownedTiles) {
     const key = `${coord.q},${coord.r}`;

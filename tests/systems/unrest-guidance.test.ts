@@ -246,7 +246,7 @@ describe('unrest-guidance', () => {
       conquestTurn: 0,
       completed: [...completedTechsForEra(3), 'civil-service'],
     });
-    state.cities['city-1']!.productionQueue = ['military-administration'];
+    owned(state.cities, 'city-1').productionQueue = ['military-administration'];
     fixtureValue(state.civilizations.player).gold = 0;
 
     const kinds = getUnrestRecommendations('city-1', state).map(rec => rec.kind);

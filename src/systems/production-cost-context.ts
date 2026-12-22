@@ -61,7 +61,7 @@ export function buildProductionCostContext(
   const activeSoftDiscount = activeItemId
     ? softTerms
       && softTerms.itemId === activeItemId
-      && softTerms.occurrence === (hostCity?.productionMaterials?.activeOccurrence ?? 0)
+      && softTerms.occurrence === hostCity.productionMaterials.activeOccurrence
       ? softTerms.multiplier
       : 1
     : null;

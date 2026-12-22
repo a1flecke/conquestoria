@@ -31,6 +31,7 @@ import { UNIT_DEFINITIONS } from './unit-definitions';
 import { createUnit, resetUnitTurn } from './unit-lifecycle';
 import { findCityUnitSpawnTile } from './unit-spawn-placement';
 import { foundCity } from './city-system';
+import { replaceCity } from './city-ownership';
 import { collectUsedCityNames } from './city-name-system';
 import { generateQuest } from './quest-system';
 import { isMinorCivAtWar, isMinorCivHostileToOwner, replaceMinorCiv, retireMinorCiv } from './minor-civ-diplomacy';
@@ -663,7 +664,7 @@ function applyAllyBonuses(state: GameState, mc: MinorCivState, def: { allyBonus:
           .map(id => state.cities[id])
           .find(c => c && c.productionQueue.length > 0);
         if (cityWithQueue) {
-          cityWithQueue.productionProgress += def.allyBonus.amount;
+          replaceCity(state, cityWithQueue.id, { productionProgress: cityWithQueue.productionProgress + def.allyBonus.amount });
         }
         break;
       }
@@ -769,9 +770,8 @@ export function conquestMinorCiv(
   retireMinorCiv(nextState, mcId);
   clearDestroyedMinorCivWars(nextState, mcId);
 
-  const city = nextState.cities[mc.cityId];
-  if (city) {
-    city.owner = conquerorId;
+  if (nextState.cities[mc.cityId]) {
+    replaceCity(nextState, mc.cityId, { owner: conquerorId });
     const civ = nextState.civilizations[conquerorId];
     if (civ && !civ.cities.includes(mc.cityId)) {
       civ.cities.push(mc.cityId);
@@ -819,9 +819,8 @@ export function peacefullyAbsorbMinorCiv(
   retireMinorCiv(nextState, mcId);
   clearDestroyedMinorCivWars(nextState, mcId);
 
-  const city = nextState.cities[mc.cityId];
-  if (city) {
-    city.owner = newOwnerId;
+  if (nextState.cities[mc.cityId]) {
+    replaceCity(nextState, mc.cityId, { owner: newOwnerId });
     const civ = nextState.civilizations[newOwnerId];
     if (civ && !civ.cities.includes(mc.cityId)) {
       civ.cities.push(mc.cityId);

@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { fc } from '@fast-check/vitest';
 import { resolveCompletionCarry } from '@/systems/city-turn';
@@ -206,7 +207,7 @@ describe('isCityCoastal', () => {
     } as GameMap;
   }
 
-  function makeCity(ownedTiles?: HexCoord[]): City {
+  function makeCity(ownedTiles?: HexCoord[]): Draft<City> {
     return {
       id: 'c-coast',
       name: 'Test',
@@ -225,7 +226,7 @@ describe('isCityCoastal', () => {
       gridSize: 1,
       hp: 100,
       maturity: 'core',
-    } as unknown as City;
+    } as unknown as Draft<City>;
   }
 
   it('returns true when an adjacent tile is coast', () => {
@@ -1730,7 +1731,7 @@ describe('#1426: completion overflow carries forward, up to one turn of output',
     // The pre-#1426 3d-printing carry was uncapped: this exact loop banked 142, 284, ... 1136 after 8 turns.
     const map = generateMap(30, 30, 'carry-no-bank');
     const landTile = Object.values(map.tiles).find(t => t.terrain === 'grassland')!;
-    let city = { ...foundCity('p1', landTile.coord, map, mkC()), productionQueue: [] as string[], productionProgress: 0 };
+    let city: City = { ...foundCity('p1', landTile.coord, map, mkC()), productionQueue: [], productionProgress: 0 };
     const ctx = createProductionCostContext({ completedTechs: ['3d-printing'] });
     const stored: number[] = [];
     let gold = 0;

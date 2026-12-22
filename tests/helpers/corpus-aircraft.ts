@@ -1,3 +1,4 @@
+import { owned } from './owned-state';
 import { expect } from 'vitest';
 import type { AirBaseRef, GameState, Unit } from '@/core/types';
 import { isMajorCivOwner } from '@/core/owner-kind';
@@ -31,7 +32,7 @@ export function aircraftVariant(snapshot: GameState): GameState {
   if (!home || !rival) return snapshot;
   let state = structuredClone(declareMajorWar(structuredClone(snapshot), home.owner, rival.id));
   for (const city of cities) {
-    if (city.owner === home.owner) fixtureValue(state.cities[city.id]).buildings.push('airfield');
+    if (city.owner === home.owner) owned(state.cities, city.id).buildings.push('airfield');
   }
   for (const type of ['jet_fighter', 'recon_aircraft', 'maritime_patrol_aircraft'] as const) {
     const unit = createUnit(type, home.owner, home.position, state.idCounters);

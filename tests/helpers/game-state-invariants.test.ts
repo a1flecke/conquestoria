@@ -14,7 +14,7 @@ import {
   assertDiplomacyRequestsAndVictoryIntegrity,
   GameStateInvariantError,
 } from './game-state-invariants';
-import { owned } from './owned-state';
+import { owned, ownedFirst } from './owned-state';
 
 describe('assertGameStateInvariants unified oracle (#1957)', () => {
   it('passes on fresh solo and hot-seat games including save/load round-trip', () => {
@@ -62,17 +62,15 @@ describe('assertGameStateInvariants unified oracle (#1957)', () => {
 
   it('catches already-built building re-queued in productionQueue', () => {
     const state = createNewGame(undefined, 'oracle-prod-seed', 'small');
-    const city = Object.values(state.cities)[0];
-    expect(city).toBeDefined();
-    fixtureValue(city).buildings.push('granary');
-    fixtureValue(city).productionQueue.push('granary');
+    const city = ownedFirst(state.cities);
+    city.buildings.push('granary');
+    city.productionQueue.push('granary');
     expect(() => assertProductionQueueLegality(state)).toThrow(GameStateInvariantError);
   });
 
   it('catches negative unrestTurns and out-of-bounds unit health', () => {
     const state = createNewGame(undefined, 'oracle-bounds-seed', 'small');
-    const city = Object.values(state.cities)[0];
-    fixtureValue(city).unrestTurns = -1;
+    ownedFirst(state.cities).unrestTurns = -1;
     expect(() => assertEntityIdsAndNumericBounds(state)).toThrow(GameStateInvariantError);
   });
 

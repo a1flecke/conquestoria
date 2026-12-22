@@ -110,7 +110,7 @@ describe('#1006 assertCityRosters', () => {
 
   it('throws when a civ roster names a city it does not own', () => {
     const { state, cityId } = stateWithPlayerCity('inv-city-wrongowner');
-    fixtureValue(state.cities[cityId]).owner = 'ai-2'; // player roster still names it, owner now ai-2
+    owned(state.cities, cityId).owner = 'ai-2'; // player roster still names it, owner now ai-2
     expect(() => assertCityRosters(state)).toThrow(/its owner is "ai-2"/s);
   });
 
@@ -128,14 +128,14 @@ describe('#1006 assertCityRosters', () => {
 
   it('throws when a major-owned city names an owner civ that does not exist', () => {
     const { state, cityId } = stateWithPlayerCity('inv-city-ghostowner');
-    fixtureValue(state.cities[cityId]).owner = 'ai-ghost';
+    owned(state.cities, cityId).owner = 'ai-ghost';
     fixtureValue(state.civilizations.player).cities = fixtureValue(state.civilizations.player).cities.filter(id => id !== cityId);
     expect(() => assertCityRosters(state)).toThrow(/city .*neither a civilization nor a minor civ/s);
   });
 
   it('throws when a barbarian-owned city has no roster to belong to', () => {
     const { state, cityId } = stateWithPlayerCity('inv-city-barbarian');
-    fixtureValue(state.cities[cityId]).owner = 'barbarian';
+    owned(state.cities, cityId).owner = 'barbarian';
     fixtureValue(state.civilizations.player).cities = fixtureValue(state.civilizations.player).cities.filter(id => id !== cityId);
     expect(() => assertCityRosters(state)).toThrow(/city .*neither a civilization nor a minor civ/s);
   });
@@ -170,7 +170,7 @@ describe('#1006 assertCityRosters', () => {
     const state = freshState('inv-city-minor-absorbed');
     const mcId = Object.keys(state.minorCivs)[0];
     const mcCityId = fixtureValue(state.minorCivs[fixtureValue(mcId)]).cityId;
-    fixtureValue(state.cities[mcCityId]).owner = 'player';
+    owned(state.cities, mcCityId).owner = 'player';
     fixtureValue(state.civilizations.player).cities.push(mcCityId);
     owned(state.minorCivs, fixtureValue(mcId)).isDestroyed = true;
     expect(() => assertCityRosters(state)).not.toThrow();
@@ -1313,7 +1313,7 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
   // pass the full registry, not just the terrain check.
   it('passes a valid save with a coastal navy, based aircraft, cargo and an off-map spy', () => {
     const { state, cityId } = stateWithPlayerCity('inv-valid-special-locations');
-    const city = state.cities[cityId];
+    const city = owned(state.cities, cityId);
     const coast = hexNeighbors(fixtureValue(city).position).find(coord => state.map.tiles[hexKey(coord)])!;
     owned(state, 'map').tiles[hexKey(coast)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(coast)])), terrain: 'coast' };
     fixtureValue(city).buildings = [...fixtureValue(city).buildings, 'airfield'];
@@ -1460,7 +1460,7 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
           incoming: [],
         },
       };
-      fixtureValue(state.cities[cityId]).productionMaterials = {
+      owned(state.cities, cityId).productionMaterials = {
         queueRevision: 0,
         activeOccurrence: 0,
         commitment: { ref, recipe: [{ goodId: 'resource:iron', quantity: 10 }], reservationIds: ['r'] },
@@ -1471,7 +1471,7 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
       { state, cityId }: ReturnType<typeof build>,
       edit: (materials: Draft<CityProductionMaterials>) => void,
     ) => {
-      const city = fixtureValue(state.cities[cityId]);
+      const city = owned(state.cities, cityId);
       const materials = draftOf(fixtureValue(city.productionMaterials));
       edit(materials);
       city.productionMaterials = materials;

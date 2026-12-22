@@ -94,7 +94,7 @@ function getCivCityPositions(state: GameState, civId: string): HexCoord[] {
 
 /**
  * #1985: `visitVillage` and `processWonderDiscovery` write in place (the village table, the discovery records, the
- * mover's gold, roster, research and cities, the id counters). `nextState` is a shallow copy of the caller's state,
+ * mover's gold, roster and research, the city table, the id counters). `nextState` is a shallow copy of the caller's state,
  * so without this they wrote into the caller's state too: a preview, the AI's lookahead and a frozen published
  * state saw the village gone and the reward paid. This copies exactly those slices, only when a reward happens.
  */
@@ -112,9 +112,7 @@ function withOwnedRewardSlices(state: GameState, civId: string): GameState {
     civilizations: civ
       ? { ...state.civilizations, [civId]: { ...civ, units: [...civ.units], techState: { ...civ.techState } } }
       : state.civilizations,
-    cities: Object.fromEntries(
-      Object.entries(state.cities).map(([cityId, city]) => [cityId, city.owner === civId ? { ...city } : city]),
-    ),
+    cities: { ...state.cities },
   };
 }
 

@@ -360,8 +360,8 @@ const MATERIAL_RESERVES_V35_CASE: SaveCompatCase = {
   build: () => {
     const baseline = buildBaselineSave('save-compat-v35');
     const state = baseline.state;
-    const playerCity = state.cities[baseline.playerCityId];
-    const aiCity = state.cities[baseline.aiCityId];
+    const playerCity = owned(state.cities, baseline.playerCityId);
+    const aiCity = owned(state.cities, baseline.aiCityId);
     const ironTech = 'bronze-working';
 
     const reveal = (civId: string): void => {

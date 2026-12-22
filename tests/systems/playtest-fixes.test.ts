@@ -259,9 +259,9 @@ describe('slice 2 council guidance', () => {
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
 
-    fixtureValue(state.cities[city.id]).food = 0;
-    fixtureValue(state.cities[city.id]).population = 4;
-    fixtureValue(state.cities[city.id]).buildings = [];
+    owned(state.cities, city.id).food = 0;
+    owned(state.cities, city.id).population = 4;
+    owned(state.cities, city.id).buildings = [];
     for (const coord of fixtureValue(state.cities[city.id]).ownedTiles) {
       const key = `${coord.q},${coord.r}`;
       if (state.map.tiles[key]) {

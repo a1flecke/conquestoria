@@ -61,7 +61,7 @@ describe('resolveAirDefenseCoverage', () => {
 
   it('requires a completed Radar Station before a SAM Site provides coverage', () => {
     const next = state();
-    next.cities.alpha!.buildings = ['anti_air_battery', 'sam_site'];
+    owned(next.cities, 'alpha').buildings = ['anti_air_battery', 'sam_site'];
 
     expect(resolveAirDefenseCoverage(next, defender, 'defender')).toMatchObject({
       flatDefenseModifier: 8,
@@ -71,10 +71,10 @@ describe('resolveAirDefenseCoverage', () => {
 
   it('invalidates cached coverage when Radar is removed from the current state revision', () => {
     const next = state();
-    next.cities.alpha!.buildings = ['anti_air_battery', 'radar_station', 'sam_site'];
+    owned(next.cities, 'alpha').buildings = ['anti_air_battery', 'radar_station', 'sam_site'];
 
     expect(resolveAirDefenseCoverage(next, defender, 'defender').flatDefenseModifier).toBe(12);
-    next.cities.alpha!.buildings = ['anti_air_battery', 'sam_site'];
+    owned(next.cities, 'alpha').buildings = ['anti_air_battery', 'sam_site'];
 
     expect(resolveAirDefenseCoverage(next, defender, 'defender').flatDefenseModifier).toBe(8);
     expect(getKnownAirDefenseProviders(next, 'defender'))
@@ -83,7 +83,7 @@ describe('resolveAirDefenseCoverage', () => {
 
   it('uses SAM Site at radius two as the strongest ground air-defense provider', () => {
     const next = state();
-    next.cities.alpha!.buildings = ['anti_air_battery', 'radar_station', 'sam_site'];
+    owned(next.cities, 'alpha').buildings = ['anti_air_battery', 'radar_station', 'sam_site'];
     const covered = { ...defender, position: { q: 1, r: 0 } };
 
     const coverage = resolveAirDefenseCoverage(next, covered, 'defender');
@@ -97,7 +97,7 @@ describe('resolveAirDefenseCoverage', () => {
 
   it('does not cover a defender beyond the SAM Site radius or reveal it to an unseeing viewer', () => {
     const next = state();
-    next.cities.alpha!.buildings = ['anti_air_battery', 'radar_station', 'sam_site'];
+    owned(next.cities, 'alpha').buildings = ['anti_air_battery', 'radar_station', 'sam_site'];
     owned(next.civilizations.attacker, 'visibility').tiles = {};
 
     expect(resolveAirDefenseCoverage(next, { ...defender, position: { q: 4, r: 0 } }, 'defender').flatDefenseModifier).toBe(0);
@@ -221,7 +221,7 @@ describe('getHostileAirDefenseThreat (#543 paradrop flak)', () => {
 
   it('applies stacking-group dedup: SAM Site (12) supersedes Mobile AA/Battery (8) covering the same tile, not additive', () => {
     const next = state();
-    next.cities.alpha!.buildings = ['anti_air_battery', 'radar_station', 'sam_site'];
+    owned(next.cities, 'alpha').buildings = ['anti_air_battery', 'radar_station', 'sam_site'];
     const droppingUnit = { id: 'para-1', owner: 'attacker', type: 'paratrooper', position: { q: 1, r: 0 } } as Unit;
 
     const threat = getHostileAirDefenseThreat(next, droppingUnit, { q: 1, r: 0 });

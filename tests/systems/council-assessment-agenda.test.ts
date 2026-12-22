@@ -57,8 +57,8 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
 
   it('the top constraints feed doNow in severity order, at most three', () => {
     const state = twoCityWorld(true);
-    fixtureValue(state.cities['city-a-first']).unrestLevel = 2;
-    fixtureValue(state.cities['city-a-first']).unrestTurns = 4;
+    owned(state.cities, 'city-a-first').unrestLevel = 2;
+    owned(state.cities, 'city-a-first').unrestTurns = 4;
     state.economyStatusByCiv = {
       ...state.economyStatusByCiv,
       [HUMAN_A]: {
@@ -66,7 +66,7 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
         netGoldPerTurn: -7, unpaidMaintenance: 7, strainLevel: 'critical',
       },
     };
-    fixtureValue(state.cities['city-b-second']).productionQueue = ['warrior', 'warrior', 'warrior', 'warrior'];
+    owned(state.cities, 'city-b-second').productionQueue = ['warrior', 'warrior', 'warrior', 'warrior'];
 
     const assessment = buildStrategicAssessment(state, HUMAN_A);
     const constraintCards = buildCouncilAgenda(state, HUMAN_A).doNow.filter(c => c.id.startsWith('constraint-'));
@@ -81,8 +81,8 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
   it('soon comes from the assessment: a below-urgent constraint appears there and not in doNow', () => {
     const state = twoCityWorld(false);
     // One queued item on a city whose production is paused for a turn: severity 36, below the do-now floor.
-    fixtureValue(state.cities['city-a-first']).productionQueue = ['warrior'];
-    fixtureValue(state.cities['city-a-first']).productionDisabledTurns = 1;
+    owned(state.cities, 'city-a-first').productionQueue = ['warrior'];
+    owned(state.cities, 'city-a-first').productionDisabledTurns = 1;
     const assessment = buildStrategicAssessment(state, HUMAN_A);
     const production = assessment.constraints.find(c => c.kind === 'production');
     expect(production, 'fixture must pause production').toBeDefined();
@@ -130,8 +130,8 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
 
   it('every card that has an actionLabel has a typed action (or is an event-chain decision)', () => {
     const state = twoCityWorld(true);
-    fixtureValue(state.cities['city-a-first']).unrestLevel = 1;
-    fixtureValue(state.cities['city-a-first']).unrestTurns = 2;
+    owned(state.cities, 'city-a-first').unrestLevel = 1;
+    owned(state.cities, 'city-a-first').unrestTurns = 2;
     state.activeEventChains = { 'chain-1': pendingChain(HUMAN_A) };
 
     for (const card of allCards(buildCouncilAgenda(state, HUMAN_A))) {
@@ -166,8 +166,8 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
 
   it('never dispatches the same card id twice across buckets', () => {
     const state = twoCityWorld(true);
-    fixtureValue(state.cities['city-a-first']).unrestLevel = 1;
-    fixtureValue(state.cities['city-a-first']).unrestTurns = 1;
+    owned(state.cities, 'city-a-first').unrestLevel = 1;
+    owned(state.cities, 'city-a-first').unrestTurns = 1;
     const ids = allCards(buildCouncilAgenda(state, HUMAN_A)).map(c => c.id);
 
     expect(new Set(ids).size).toBe(ids.length);
@@ -203,7 +203,7 @@ describe('Council agenda viewer safety and hot seat (#1237)', () => {
         {
           label: 'the viewer\'s own second city starts starving',
           apply: s => {
-            fixtureValue(s.cities['city-b-second']).population = 6;
+            owned(s.cities, 'city-b-second').population = 6;
             for (const coord of fixtureValue(s.cities['city-b-second']).ownedTiles) fixtureValue(owned(s, 'map').tiles[hexKey(coord)]).terrain = 'desert';
           },
         },
@@ -226,7 +226,7 @@ describe('Council agenda viewer safety and hot seat (#1237)', () => {
       mutation: {
         label: 'Alice\'s second city starves',
         apply: s => {
-          fixtureValue(s.cities['city-b-second']).population = 6;
+          owned(s.cities, 'city-b-second').population = 6;
           for (const coord of fixtureValue(s.cities['city-b-second']).ownedTiles) fixtureValue(owned(s, 'map').tiles[hexKey(coord)]).terrain = 'desert';
         },
       },

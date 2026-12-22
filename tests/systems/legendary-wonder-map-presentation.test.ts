@@ -38,8 +38,8 @@ describe('legendary-wonder-map-presentation', () => {
   it('adds owned active construction ghosts only at final-works progress on visible owned cities', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
     state.currentPlayer = 'player';
-    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
-    fixtureValue(state.cities['city-river']).productionProgress = 72;
+    owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
+    owned(state.cities, 'city-river').productionProgress = 72;
     owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
     state.legendaryWonderProjects = {
       'oracle-of-delphi:player:city-river': {
@@ -65,8 +65,8 @@ describe('legendary-wonder-map-presentation', () => {
 
   it('does not add map ghosts below final-works progress', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
-    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
-    fixtureValue(state.cities['city-river']).productionProgress = 71;
+    owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
+    owned(state.cities, 'city-river').productionProgress = 71;
     owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
     state.legendaryWonderProjects = {
       'oracle-of-delphi:player:city-river': {
@@ -86,8 +86,8 @@ describe('legendary-wonder-map-presentation', () => {
 
   it('does not turn a lost Terracotta Army race into a map landmark from stale queue progress', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
-    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:terracotta-army'];
-    fixtureValue(state.cities['city-river']).productionProgress = 100;
+    owned(state.cities, 'city-river').productionQueue = ['legendary:terracotta-army'];
+    owned(state.cities, 'city-river').productionProgress = 100;
     owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
     state.legendaryWonderProjects = {
       'terracotta-army:player:city-river': {
@@ -107,8 +107,8 @@ describe('legendary-wonder-map-presentation', () => {
 
   it('uses live active city production for construction ghost progress when project investment lags', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
-    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
-    fixtureValue(state.cities['city-river']).productionProgress = 72;
+    owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
+    owned(state.cities, 'city-river').productionProgress = 72;
     owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
     state.legendaryWonderProjects = {
       'oracle-of-delphi:player:city-river': {

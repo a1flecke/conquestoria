@@ -208,7 +208,7 @@ function pickFocusedTiles(
   return picked.map(tile => tile.coord);
 }
 
-function countUnassigned(cityPopulation: number, workedTiles: HexCoord[]): number {
+function countUnassigned(cityPopulation: number, workedTiles: readonly HexCoord[]): number {
   return Math.max(0, cityPopulation - workedTiles.length);
 }
 

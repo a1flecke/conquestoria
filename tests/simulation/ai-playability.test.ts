@@ -211,7 +211,7 @@ describe('purposeful AI playability simulation', () => {
           .sort((left, right) => left.id.localeCompare(right.id))
           .at(0)!;
         expect(base).toBeDefined();
-        base.buildings = [...base.buildings, 'airfield'];
+        owned(state.cities, base.id).buildings.push('airfield');
         const fighter = createUnit('jet_fighter', civ.id, base.position, state.idCounters);
         fighter.airBase = { kind: 'city', cityId: base.id };
         state.units[fighter.id] = fighter;

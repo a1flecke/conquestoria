@@ -64,7 +64,7 @@ function setupState(completed: string[] = []): GameState {
 /** A mature city: every building already built, so ordinary selection has nothing to enqueue. */
 function setupMatureState(completed: string[] = []): GameState {
   const state = setupState(completed);
-  fixtureValue(state.cities['city-a']).buildings = Object.keys(BUILDINGS);
+  owned(state.cities, 'city-a').buildings = Object.keys(BUILDINGS);
   return state;
 }
 
@@ -202,7 +202,7 @@ describe('AI idle-production fallback', () => {
     expect(fixtureValue(converted.cities['city-a']).idleProduction).toBe('science');
 
     const reopened = structuredClone(converted);
-    fixtureValue(reopened.cities['city-a']).buildings = [];
+    owned(reopened.cities, 'city-a').buildings = [];
     const resumed = applyAIProduction(reopened, 'ai-1', [], calm);
     expect(fixtureValue(resumed.cities['city-a']).productionQueue.length).toBe(1);
   });

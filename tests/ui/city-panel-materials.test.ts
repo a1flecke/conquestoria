@@ -22,7 +22,7 @@ const iron = resourceGoodId('iron');
 
 function materialState(ironStock: number, queue: string[]): GameState {
   const state = makeLegendaryWonderFixture({ completedTechs: ['bronze-working', 'philosophy', 'sacred-sites'] });
-  const city = fixtureValue(state.cities['city-river']);
+  const city = owned(state.cities, 'city-river');
   city.productionQueue = [...queue];
   city.productionProgress = 0;
   city.productionMaterials = { queueRevision: 0, activeOccurrence: 0, commitment: null };
@@ -98,7 +98,7 @@ describe('#1506 MR09 task 9 — city material truth', () => {
     const state = materialState(9, ['swordsman', 'granary']);
     const onRemoveQueueItem = vi.fn((cityId: string, index: number) => {
       const next = structuredClone(state);
-      fixtureValue(next.cities[cityId]).productionQueue.splice(index, 1);
+      owned(next.cities, cityId).productionQueue.splice(index, 1);
       return next;
     });
     const panel = render(state, { onRemoveQueueItem });
@@ -112,7 +112,7 @@ describe('#1506 MR09 task 9 — city material truth', () => {
 
   it('shows the frozen soft-material term and its reserved allotment', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: ['steam-power', 'steel-production', 'philosophy', 'sacred-sites'] });
-    const city = fixtureValue(state.cities['city-river']);
+    const city = owned(state.cities, 'city-river');
     city.productionQueue = ['factory'];
     city.productionMaterials = { queueRevision: 0, activeOccurrence: 0, commitment: null, softTerms: null };
     grantTestResourceAccess(state, 'player', ['coal']);

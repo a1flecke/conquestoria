@@ -1,4 +1,4 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -67,12 +67,12 @@ function makeVisible(state: GameState, coord: { q: number; r: number }, kind: 'v
   owned(state.civilizations.player, 'visibility').tiles[`${coord.q},${coord.r}`] = kind;
 }
 
-function placeCity(state: GameState, id: string, owner: string, coord: { q: number; r: number }): City {
+function placeCity(state: GameState, id: string, owner: string, coord: { q: number; r: number }): Draft<City> {
   const city = foundCity(owner, coord, state.map, idCounters);
   state.cities[id] = { ...city, id };
   if (!fixtureValue(state.civilizations[owner]).cities.includes(id)) fixtureValue(state.civilizations[owner]).cities.push(id);
   makeVisible(state, coord);
-  return state.cities[id];
+  return owned(state.cities, id);
 }
 
 function fakeSelectionRenderer(): SelectionControllerRenderer {

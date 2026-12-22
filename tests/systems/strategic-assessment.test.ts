@@ -33,7 +33,7 @@ describe('buildStrategicAssessment (#1236)', () => {
   it('breaks an exact tie between two equally starving cities by city id', () => {
     const state = twoCityWorld(true);
     for (const coord of fixtureValue(state.cities['city-a-first']).ownedTiles) fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).terrain = 'desert';
-    fixtureValue(state.cities['city-a-first']).focus = fixtureValue(state.cities['city-b-second']).focus;
+    owned(state.cities, 'city-a-first').focus = fixtureValue(state.cities['city-b-second']).focus;
 
     const forward = buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'food');
     fixtureValue(state.civilizations[HUMAN_A]).cities.reverse();
@@ -51,8 +51,8 @@ describe('buildStrategicAssessment (#1236)', () => {
 
   it('is deterministic and does not mutate its input', () => {
     const state = twoCityWorld(true);
-    fixtureValue(state.cities['city-a-first']).unrestLevel = 1;
-    fixtureValue(state.cities['city-a-first']).unrestTurns = 2;
+    owned(state.cities, 'city-a-first').unrestLevel = 1;
+    owned(state.cities, 'city-a-first').unrestTurns = 2;
     const before = JSON.stringify(state);
 
     const first = buildStrategicAssessment(state, HUMAN_A);
@@ -64,9 +64,9 @@ describe('buildStrategicAssessment (#1236)', () => {
 
   it('ranks by severity, highest first, and keeps at most five constraints', () => {
     const state = twoCityWorld(true);
-    fixtureValue(state.cities['city-a-first']).unrestLevel = 2; // revolt
-    fixtureValue(state.cities['city-a-first']).unrestTurns = 3;
-    fixtureValue(state.cities['city-b-second']).productionQueue = ['warrior'];
+    owned(state.cities, 'city-a-first').unrestLevel = 2; // revolt
+    owned(state.cities, 'city-a-first').unrestTurns = 3;
+    owned(state.cities, 'city-b-second').productionQueue = ['warrior'];
     state.economyStatusByCiv = {
       ...state.economyStatusByCiv,
       [HUMAN_A]: {
@@ -94,8 +94,8 @@ describe('buildStrategicAssessment (#1236)', () => {
 
   it('keeps each first sentence of copy within 18 words', () => {
     const state = twoCityWorld(true);
-    fixtureValue(state.cities['city-a-first']).unrestLevel = 1;
-    fixtureValue(state.cities['city-a-first']).unrestTurns = 1;
+    owned(state.cities, 'city-a-first').unrestLevel = 1;
+    owned(state.cities, 'city-a-first').unrestTurns = 1;
     for (const constraint of buildStrategicAssessment(state, HUMAN_A).constraints) {
       const firstSentence = constraint.why.split(/(?<=[.!?])\s/)[0];
       expect(fixtureValue(firstSentence).split(/\s+/).length, constraint.why).toBeLessThanOrEqual(18);
@@ -121,17 +121,17 @@ describe('buildStrategicAssessment (#1236)', () => {
 
   it('reports a queue paused by disabled production, but leaves a revolt to the unrest constraint', () => {
     const state = twoCityWorld(false);
-    fixtureValue(state.cities['city-b-second']).productionQueue = ['warrior'];
-    fixtureValue(state.cities['city-b-second']).productionDisabledTurns = 3;
+    owned(state.cities, 'city-b-second').productionQueue = ['warrior'];
+    owned(state.cities, 'city-b-second').productionDisabledTurns = 3;
 
     const paused = buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'production');
     expect(paused?.focusCityId).toBe('city-b-second');
     expect(paused?.why).toMatch(/a cyber attack has paused its production for 3 more turns/); // #419: the cause is named
 
     // A city in revolt is production-locked too, but that is the unrest constraint's story.
-    fixtureValue(state.cities['city-b-second']).productionDisabledTurns = 0;
-    fixtureValue(state.cities['city-b-second']).unrestLevel = 2;
-    fixtureValue(state.cities['city-b-second']).unrestTurns = 1;
+    owned(state.cities, 'city-b-second').productionDisabledTurns = 0;
+    owned(state.cities, 'city-b-second').unrestLevel = 2;
+    owned(state.cities, 'city-b-second').unrestTurns = 1;
     const kinds = buildStrategicAssessment(state, HUMAN_A).constraints.map(c => c.kind);
     expect(kinds).toContain('unrest');
     expect(kinds).not.toContain('production');
@@ -145,7 +145,7 @@ describe('buildStrategicAssessment (#1236)', () => {
   it('only counts the viewer\'s own cities', () => {
     const state = twoCityWorld(true);
     // Move the starving city to Bob: Alice's empire is now healthy.
-    fixtureValue(state.cities['city-b-second']).owner = HUMAN_B;
+    owned(state.cities, 'city-b-second').owner = HUMAN_B;
     fixtureValue(state.civilizations[HUMAN_A]).cities = ['city-a-first'];
     fixtureValue(state.civilizations[HUMAN_B]).cities = ['city-b-second'];
 
@@ -203,7 +203,7 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
         {
           label: 'viewer\'s own city starts starving (control)',
           apply: s => {
-            fixtureValue(s.cities['city-a-first']).population = 6;
+            owned(s.cities, 'city-a-first').population = 6;
             for (const coord of fixtureValue(s.cities['city-a-first']).ownedTiles) fixtureValue(owned(s, 'map').tiles[hexKey(coord)]).terrain = 'desert';
           },
         },

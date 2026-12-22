@@ -29,7 +29,7 @@ import { AI_A, HUMAN_A, HUMAN_B } from '../helpers/viewer-knowledge-fixtures';
 import { twoCityWorld } from '../helpers/assessment-fixtures';
 
 function starveSecondCity(state: GameState): void {
-  fixtureValue(state.cities['city-b-second']).population = 6;
+  owned(state.cities, 'city-b-second').population = 6;
   for (const coord of fixtureValue(state.cities['city-b-second']).ownedTiles) fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).terrain = 'desert';
 }
 

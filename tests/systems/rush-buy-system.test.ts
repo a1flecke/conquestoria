@@ -205,7 +205,7 @@ describe('rush-buy refuses a national project its owner may not build', () => {
     const built = fixture('rush-national-project', { queue, progress: 10, gold: 5000 });
     owned(fixtureValue(built.state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 3).map(tech => tech.id);
     // The Sacred Council requires a temple in the city.
-    built.state.cities[built.cityId]!.buildings.push('temple');
+    owned(built.state.cities, built.cityId).buildings.push('temple');
     return built;
   };
 

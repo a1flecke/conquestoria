@@ -39,7 +39,7 @@ import {
   evaluateAuthoredClaimants, evaluateAuthoredPassage, markAuthoredServiceChange, removeAuthoredFreightParticipant,
 } from '../helpers/engineering-passage-evaluation';
 import { recordAuthoredQualifications, replayAuthoredPassageRound } from '../helpers/engineering-passage-round';
-import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #1509 MR12 — one load at the supplier, one delivery at home.
@@ -56,7 +56,7 @@ const BUYER = 'buyer';
 const SELLER_CITY = 'seller-city';
 const BUYER_CITY = 'buyer-city';
 
-function city(id: string, owner: string, q: number): City {
+function city(id: string, owner: string, q: number): Draft<City> {
   return {
     id,
     name: id,
@@ -75,7 +75,7 @@ function city(id: string, owner: string, q: number): City {
     focus: 'balanced',
     happiness: 0,
     health: 0,
-  } as unknown as City;
+  } as unknown as Draft<City>;
 }
 
 function civ(id: string, gold: number, completed: string[], partner: string): Civilization {
@@ -389,7 +389,7 @@ describe('#1125 engineering passage feasibility', () => {
       for (const key of ['2,4', '3,4', '6,4']) tiles[key]!.terrain = 'coast';
     }
     state.map = { ...state.map, tiles, height: state.map.height + 4 };
-    for (const port of Object.values(state.cities)) {
+    for (const port of ownedAll(state.cities)) {
       port.position = shift(port.position);
       port.ownedTiles = [port.position];
     }
@@ -635,8 +635,8 @@ describe('#1125 engineering passage feasibility', () => {
     const freightFunds = buyer.gold;
     buyer.gold += liquidGold + expeditionBudget;
     owned(buyer, 'techState').completed.push('harbor-tech', 'banking', 'foraging');
-    scenario.cities[BUYER_CITY]!.buildings = ['factory'];
-    scenario.cities[northernHomeId]!.buildings = ['bank'];
+    owned(scenario.cities, BUYER_CITY).buildings = ['factory'];
+    owned(scenario.cities, northernHomeId).buildings = ['bank'];
     const site = owned(scenario, 'map').tiles[hexKey(authoredPassage.site)]!;
     site.freightPassage = { ...site.freightPassage!, ownerId: BUYER };
 
@@ -666,7 +666,7 @@ describe('#1125 engineering passage feasibility', () => {
     const queued = enqueueCityProduction(fundedScenario, northernHomeId, 'harbor');
     if (!queued.ok) throw new Error(queued.reason);
     const start = queued.state;
-    const northPort = start.cities[northernHomeId]!;
+    const northPort = owned(start.cities, northernHomeId);
     const harborCost = getProductionCostForCivItem(start, BUYER, northernHomeId, 'harbor');
     northPort.productionProgress = harborCost - 18;
     const harborQuote = getRushBuyQuote(start, BUYER, northernHomeId);

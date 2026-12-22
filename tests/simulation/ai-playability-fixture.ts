@@ -581,7 +581,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
       if (city) {
         // #1934: the fighter is based at an airfield the way production bases one; a loose fighter can neither strike
         // nor rebase, so it sat out every war while idle-unit exploration walked it to the map's edge.
-        if (!city.buildings.includes('airfield')) city.buildings = [...city.buildings, 'airfield'];
+        if (!city.buildings.includes('airfield')) owned(state.cities, city.id).buildings.push('airfield');
         const support = createUnit('wwii_fighter', civ.id, city.position, state.idCounters);
         civ.units.push(support.id);
         const based = baseNewAirUnit(state, city.id, support);

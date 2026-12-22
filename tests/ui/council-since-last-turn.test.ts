@@ -11,7 +11,7 @@ import { twoCityWorld } from '../helpers/assessment-fixtures';
 import { owned } from '../helpers/owned-state';
 
 function starveSecondCity(state: GameState): void {
-  fixtureValue(state.cities['city-b-second']).population = 6;
+  owned(state.cities, 'city-b-second').population = 6;
   for (const coord of fixtureValue(state.cities['city-b-second']).ownedTiles) fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).terrain = 'desert';
 }
 
@@ -56,8 +56,8 @@ describe('Council "Since your last turn" (#1238)', () => {
   it('shows at most three changes', () => {
     const state = recordAssessmentDigest(twoCityWorld(false), HUMAN_A);
     starveSecondCity(state);
-    fixtureValue(state.cities['city-a-first']).unrestLevel = 2;
-    fixtureValue(state.cities['city-a-first']).unrestTurns = 1;
+    owned(state.cities, 'city-a-first').unrestLevel = 2;
+    owned(state.cities, 'city-a-first').unrestTurns = 1;
     owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').currentResearch = null;
     state.economyStatusByCiv = {
       ...state.economyStatusByCiv,
@@ -87,7 +87,7 @@ describe('Council "Since your last turn" (#1238)', () => {
 
   it('renders game-supplied text as text, never as markup', () => {
     const state = recordAssessmentDigest(twoCityWorld(false), HUMAN_A);
-    fixtureValue(state.cities['city-b-second']).name = '<img src=x onerror="alert(1)">';
+    owned(state.cities, 'city-b-second').name = '<img src=x onerror="alert(1)">';
     starveSecondCity(state);
     state.currentPlayer = HUMAN_A;
 

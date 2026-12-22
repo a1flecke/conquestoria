@@ -1,3 +1,5 @@
+import { cityStub } from '../helpers/city-stub';
+import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState } from '@/core/types';
@@ -17,9 +19,9 @@ import {
   resolvePopulationTier,
   selectPrimaryCityWonder,
 } from '@/renderer/city-map-presentation';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedFirst } from '../helpers/owned-state';
 
-function makeCity(state: GameState): City {
+function makeCity(state: GameState): Draft<City> {
   const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler')!;
   const city = foundCity('player', settler.position, state.map, state.idCounters);
   city.id = 'presentation-city';
@@ -66,7 +68,7 @@ describe('city map presentation', () => {
   });
 
   it('ranks at most two completed-building specializations deterministically', () => {
-    const city = { buildings: ['barracks', 'walls', 'workshop', 'forge', 'library', 'unknown'] } as City;
+    const city = cityStub({ buildings: ['barracks', 'walls', 'workshop', 'forge', 'library', 'unknown'] });
 
     expect(rankCitySpecializations(city)).toEqual(['military', 'production']);
   });
@@ -174,7 +176,7 @@ describe('city map presentation', () => {
 
   it('keeps minor civilizations on a generic visual family without major specializations', () => {
     const state = createNewGame(undefined, 'city-map-minor', 'small');
-    const city = Object.values(state.cities).find(candidate => candidate.owner.startsWith('mc-'))!;
+    const city = ownedFirst(state.cities, candidate => candidate.owner.startsWith('mc-'));
     city.buildings = ['barracks', 'walls'];
 
     expect(buildLiveCityMapPresentation(state, city, [])).toMatchObject({

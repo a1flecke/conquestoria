@@ -51,7 +51,7 @@ describe('AI refills a queue its own purchase emptied (#1688)', () => {
   it('a purchase alone leaves the queue empty with no idle conversion (the defect)', () => {
     const state = setupAICity('ai-purchase-refill-defect');
     state.civilizations['ai-1']!.gold = 5000;
-    state.cities['city-a']!.productionQueue = ['warrior'];
+    owned(state.cities, 'city-a').productionQueue = ['warrior'];
 
     const spent = applyAIGoldSpending(state, 'ai-1', new EventBus());
 
@@ -62,7 +62,7 @@ describe('AI refills a queue its own purchase emptied (#1688)', () => {
   it('refills the emptied city through the canonical pass', () => {
     const state = setupAICity('ai-purchase-refill-unit');
     state.civilizations['ai-1']!.gold = 5000;
-    state.cities['city-a']!.productionQueue = ['warrior'];
+    owned(state.cities, 'city-a').productionQueue = ['warrior'];
     const spent = applyAIGoldSpending(state, 'ai-1', new EventBus());
 
     const refilled = refillAIQueuesEmptiedByPurchase(
@@ -81,7 +81,7 @@ describe('AI refills a queue its own purchase emptied (#1688)', () => {
 
   it('leaves a city alone when its queue is not empty or it is not the civ\'s', () => {
     const state = setupAICity('ai-purchase-refill-guard');
-    state.cities['city-a']!.productionQueue = ['warrior'];
+    owned(state.cities, 'city-a').productionQueue = ['warrior'];
     const personality = { traits: [], warLikelihood: 0.5, diplomacyFocus: 0.5, expansionDrive: 0.5 };
 
     expect(refillAIQueuesEmptiedByPurchase(
@@ -96,7 +96,7 @@ describe('AI refills a queue its own purchase emptied (#1688)', () => {
   it('a whole AI turn that buys its only queued item still leaves the city work before the world phase', () => {
     const state = setupAICity('ai-purchase-refill-turn');
     state.civilizations['ai-1']!.gold = 5000;
-    state.cities['city-a']!.productionQueue = ['warrior'];
+    owned(state.cities, 'city-a').productionQueue = ['warrior'];
     const purchases: string[] = [];
     const original = rushBuy.rushBuyActiveProduction;
     const spy = vi.spyOn(rushBuy, 'rushBuyActiveProduction').mockImplementation((...args) => {

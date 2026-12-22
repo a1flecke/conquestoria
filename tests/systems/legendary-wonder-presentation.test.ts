@@ -75,8 +75,8 @@ describe('legendary-wonder-presentation', () => {
         { id: 'defeat-nearby-stronghold', description: 'Clear a nearby barbarian stronghold.', completed: true },
       ],
     };
-    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:sun-spire'];
-    fixtureValue(state.cities['city-river']).productionProgress = 70;
+    owned(state.cities, 'city-river').productionQueue = ['legendary:sun-spire'];
+    owned(state.cities, 'city-river').productionProgress = 70;
 
     const entries = getLegendaryWonderPresentationForCity(state, 'player', 'city-river', 10);
 
@@ -244,9 +244,9 @@ describe('legendary-wonder-presentation', () => {
       resources: ['stone'],
     });
     owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
-    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi', 'library'];
-    fixtureValue(state.cities['city-river']).productionProgress = 72;
-    fixtureValue(state.cities['city-river']).focus = 'production';
+    owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi', 'library'];
+    owned(state.cities, 'city-river').productionProgress = 72;
+    owned(state.cities, 'city-river').focus = 'production';
     const before = structuredClone(state.legendaryWonderProjects);
 
     const oracle = getLegendaryWonderPresentationForCity(state, 'player', 'city-river')
@@ -289,8 +289,8 @@ describe('legendary-wonder-presentation', () => {
       resources: ['stone'],
     });
     owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
-    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
-    fixtureValue(state.cities['city-river']).productionProgress = 10;
+    owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
+    owned(state.cities, 'city-river').productionProgress = 10;
 
     const oracle = getLegendaryWonderPresentationForCity(state, 'player', 'city-river')
       .find(entry => entry.wonderId === 'oracle-of-delphi');

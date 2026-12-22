@@ -58,7 +58,7 @@ function runCampaign(tier: OpponentChallenge, seed: number): CampaignResult {
   state.opponentChallenge = tier;
   owned(state, 'settings').cityStateGraduation = 'on';
   state.turn = 1;
-  const city = state.cities[Object.values(state.minorCivs)[0]!.cityId]!;
+  const city = owned(state.cities, Object.values(state.minorCivs)[0]!.cityId);
   const minorCiv = ownedFirst(state.minorCivs);
   // Ripe at the tier's own thresholds, as a campaign that played to the first cadence turn would have made it.
   const tuning = MINOR_CIV_GRADUATION_TUNING[tier];
@@ -90,7 +90,7 @@ function runMediumCampaign(tier: OpponentChallenge, seed: number): CampaignResul
     const minorCiv = owned(state.minorCivs, id);
     minorCiv.foundedTurn = 1;
     ownedDiplomacy(minorCiv).atWarWith = [];
-    const city = state.cities[minorCiv.cityId]!;
+    const city = owned(state.cities, minorCiv.cityId);
     city.population = getMinorCivPopulationCeiling(state, minorCiv.id) - tuning.populationHeadroom;
     city.buildings = ['barracks', 'marketplace', 'library', 'granary', 'walls', 'temple', 'workshop', 'harbor'].slice(0, tuning.minBuildings);
   }

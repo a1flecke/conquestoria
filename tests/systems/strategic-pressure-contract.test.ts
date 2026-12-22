@@ -11,7 +11,7 @@ import { CONSTRAINT_KIND_ORDER, STRATEGIC_CONSTRAINT_PRESENTATION } from '@/syst
 import { AI_A, HUMAN_A, HUMAN_B } from '../helpers/viewer-knowledge-fixtures';
 import { twoCityWorld } from '../helpers/assessment-fixtures';
 import { blockadeByMajorCiv } from '../helpers/blockade-fixture';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 // #1357: the strategic-constraint contract. A new kind must be written down in every consumer or fail loudly, and the
 // three recent pressure mechanics keep exactly one strategic surface each.
@@ -76,7 +76,7 @@ describe('one strategic surface per pressure mechanic (#1357)', () => {
     // Blockade of the second city.
     blockadeByMajorCiv(state, 'city-b-second');
     // The first city is restless after a conquest, with a light Imperial Levy.
-    const city = fixtureValue(state.cities['city-a-first']);
+    const city = owned(state.cities, 'city-a-first');
     city.unrestLevel = 1;
     city.unrestTurns = 3;
     city.conquestTurn = state.turn - 2;
@@ -145,7 +145,7 @@ describe('since your last turn, from the current assessment (#1357)', () => {
     const world = (levy: boolean) => {
       const state = twoCityWorld(false);
       state.turn = 20;
-      const city = fixtureValue(state.cities['city-a-first']);
+      const city = owned(state.cities, 'city-a-first');
       city.unrestLevel = 1;
       city.unrestTurns = 3;
       city.conquestTurn = state.turn - 2;

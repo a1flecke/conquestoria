@@ -1026,45 +1026,45 @@ export interface OccupiedCityState {
 }
 
 export interface City {
-  id: string;
-  name: string;
-  owner: string;
-  position: HexCoord;
-  population: number;
-  food: number;              // accumulated food toward next population
-  foodNeeded: number;        // food required for next pop
-  buildings: string[];       // building IDs
-  productionQueue: string[]; // what's being built (building or unit ID)
-  productionProgress: number;
+  readonly id: string;
+  readonly name: string;
+  readonly owner: string;
+  readonly position: HexCoord;
+  readonly population: number;
+  readonly food: number;              // accumulated food toward next population
+  readonly foodNeeded: number;        // food required for next pop
+  readonly buildings: readonly string[];       // building IDs
+  readonly productionQueue: readonly string[]; // what's being built (building or unit ID)
+  readonly productionProgress: number;
   /** One-time save-migration exemption for pre-resource-gate queued items. */
-  legacyResourceGrace?: string[];
+  readonly legacyResourceGrace?: readonly string[];
   /** One-time save-migration exemption for queued items retimed behind new technologies. */
-  legacyTechGrace?: string[];
+  readonly legacyTechGrace?: readonly string[];
   /** #1506 MR09: occurrence identity and the active item's held material commitment. Absent = neutral. */
-  productionMaterials?: CityProductionMaterials;
-  ownedTiles: HexCoord[];    // city territory/control, not active citizen assignment
-  workedTiles: HexCoord[];
-  focus: CityFocus;
-  maturity: CityMaturity;
-  lastFocusReminderTurn?: number;
-  cyberMarketDisruption?: { turnsRemaining: number };
-  unrestLevel: 0 | 1 | 2;     // 0=stable, 1=unrest, 2=revolt
-  unrestTurns: number;         // turns spent at current unrest level (>= 1 when unrestLevel > 0)
-  conquestTurn?: number;       // turn this city was captured; cleared after 15 turns
+  readonly productionMaterials?: CityProductionMaterials;
+  readonly ownedTiles: readonly HexCoord[];    // city territory/control, not active citizen assignment
+  readonly workedTiles: readonly HexCoord[];
+  readonly focus: CityFocus;
+  readonly maturity: CityMaturity;
+  readonly lastFocusReminderTurn?: number;
+  readonly cyberMarketDisruption?: { readonly turnsRemaining: number };
+  readonly unrestLevel: 0 | 1 | 2;     // 0=stable, 1=unrest, 2=revolt
+  readonly unrestTurns: number;         // turns spent at current unrest level (>= 1 when unrestLevel > 0)
+  readonly conquestTurn?: number;       // turn this city was captured; cleared after 15 turns
   /**
    * #1338: the light-only Imperial Levy a conqueror may place on a city held by
    * recent conquest. Absent means no levy. Cleared when the city stops satisfying
    * the recent-conquest state, and never inherited by a new captor.
    */
-  levy?: 'light';
+  readonly levy?: 'light';
   /** Turn this city's levy was last set or cleared; enforces the anti-thrash lock. */
-  levyChangedTurn?: number;
-  occupation?: OccupiedCityState;
-  spyUnrestBonus: number;      // bonus pressure injected by enemy espionage; decays 5/turn
-  productionDisabledTurns?: number; // late-game sabotage/cyber effect timer
-  appeasedOnTurn?: number;     // turn appeaseFaction last succeeded on this city; blocks a second appease the same turn
-  idleProduction?: 'gold' | 'science' | null; // conversion mode when queue is empty
-  hp?: number;               // city hit points for pirate siege (default 100)
+  readonly levyChangedTurn?: number;
+  readonly occupation?: OccupiedCityState;
+  readonly spyUnrestBonus: number;      // bonus pressure injected by enemy espionage; decays 5/turn
+  readonly productionDisabledTurns?: number; // late-game sabotage/cyber effect timer
+  readonly appeasedOnTurn?: number;     // turn appeaseFaction last succeeded on this city; blocks a second appease the same turn
+  readonly idleProduction?: 'gold' | 'science' | null; // conversion mode when queue is empty
+  readonly hp?: number;               // city hit points for pirate siege (default 100)
   /**
    * #974: per-turn bombardment bookkeeping. Drives two things at once -- the per-city
    * per-turn damage cap (`hpLostThisTurn`, reset when `turn` is stale) and HP-regen
@@ -1072,15 +1072,15 @@ export interface City {
    * "never bombarded"; every reader treats it that way, so no save migration is required
    * for correctness -- one is added purely to keep the field explicit in older saves.
    */
-  bombardment?: { turn: number; hpLostThisTurn: number };
+  readonly bombardment?: { readonly turn: number; readonly hpLostThisTurn: number };
   /** #939: walls opened by a Siegemaster General's Breach. See `CityBreachState`. */
-  breach?: CityBreachState;
-  concessionImmunityUntilTurn?: number; // uprising concession: no new unrest until this turn
-  resilienceBonusUntilTurn?: number;    // catastrophe recovery: +1 food +1 production until this turn
+  readonly breach?: CityBreachState;
+  readonly concessionImmunityUntilTurn?: number; // uprising concession: no new unrest until this turn
+  readonly resilienceBonusUntilTurn?: number;    // catastrophe recovery: +1 food +1 production until this turn
   /** Global turn when this city's Coastal Battery last returned naval siege damage. */
-  coastalBatteryCounterfireTurn?: number;
+  readonly coastalBatteryCounterfireTurn?: number;
   /** #1512 MR15: buildings that fell back this round because fuel was unavailable. */
-  fuelFallbackBuildingIds?: readonly string[];
+  readonly fuelFallbackBuildingIds?: readonly string[];
 }
 
 // --- Economy ---

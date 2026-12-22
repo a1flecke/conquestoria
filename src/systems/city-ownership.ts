@@ -1,4 +1,5 @@
 import type { City, GameState } from '@/core/types';
+import { requireIndex } from '@/systems/record-entry';
 
 /**
  * Canonical owned-city resolution (#1019).
@@ -13,6 +14,14 @@ import type { City, GameState } from '@/core/types';
  */
 export function getOwnedCities(state: { readonly cities: GameState['cities'] }, ownerId: string): readonly City[] {
   return Object.values(state.cities ?? {}).filter(city => city.owner === ownerId);
+}
+
+/**
+ * Puts a changed record for one city on `state`, the caller's own working copy. The record it replaces is never written,
+ * so a reference taken earlier keeps the old values: read the city from `state` again afterwards.
+ */
+export function replaceCity(state: Pick<GameState, 'cities'>, cityId: string, changes: Partial<City>): void {
+  state.cities[cityId] = { ...requireIndex(state.cities, cityId), ...changes };
 }
 
 /**

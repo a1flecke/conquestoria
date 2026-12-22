@@ -41,9 +41,9 @@ describe('world race save/reload continuity (#992)', () => {
     const cityId = ensureCity(state, civId);
     const rivalCityId = ensureCity(state, rivalId);
 
-    state.cities[cityId]!.buildings = [...state.cities[cityId]!.buildings, LAUNCH];
-    state.cities[rivalCityId]!.productionQueue = [LAUNCH];
-    state.cities[rivalCityId]!.productionProgress = 42;
+    owned(state.cities, cityId).buildings = [...state.cities[cityId]!.buildings, LAUNCH];
+    owned(state.cities, rivalCityId).productionQueue = [LAUNCH];
+    owned(state.cities, rivalCityId).productionProgress = 42;
 
     state.builtNationalProjects = {
       [`${civId}:${LAUNCH}`]: { civId, cityId, eraBuilt: 11 },

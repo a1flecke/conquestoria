@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -46,7 +47,7 @@ function laggardWorldState(seed: string): GameState {
   return state;
 }
 
-function laggardCity(state: GameState): City {
+function laggardCity(state: GameState): Draft<City> {
   const civ = fixtureValue(state.civilizations[LAGGARD]);
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
@@ -84,7 +85,7 @@ describe('#984 — World Age must never price production', () => {
 });
 
 describe('#984 — national-project discounts reach every production consumer', () => {
-  function musterGroundState(seed: string, ownsCopper: boolean): { state: GameState; city: City } {
+  function musterGroundState(seed: string, ownsCopper: boolean): { state: GameState; city: Draft<City> } {
     const state = laggardWorldState(seed);
     const city = laggardCity(state);
     city.productionQueue = ['axeman'];

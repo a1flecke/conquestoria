@@ -323,7 +323,7 @@ describe('trade-system', () => {
       state.cities[city.id] = city;
       fixtureValue(state.civilizations.player).cities.push(city.id);
       const cityId = city.id;
-      fixtureValue(state.cities[cityId]).buildings = ['automated_port'];
+      owned(state.cities, cityId).buildings = ['automated_port'];
       ownedAutonomy(state, 'player').plans['network-plan-1'] = {
         id: 'network-plan-1', ownerCivId: 'player', definitionId: 'logistics-routing',
         source: { kind: 'city', cityId }, target: { kind: 'city', cityId },
@@ -373,16 +373,16 @@ describe('trade-system', () => {
       const state = makeMinimalState();
       expect(getRouteCapacity(state, 'city1')).toBe(1); // has marketplace implicit
       // Add caravanserai building
-      fixtureValue(state.cities['city1']).buildings = ['caravanserai'];
+      owned(state.cities, 'city1').buildings = ['caravanserai'];
       expect(getRouteCapacity(state, 'city1')).toBe(2);
     });
 
     it("getRouteThroughputBonus: +2 from caravanserai at FROM; +2 from caravanserai at TO; Silk Road always 0", () => {
       const state = makeMinimalState();
       expect(getRouteThroughputBonus(state, 'city1', 'city2', 'player')).toBe(0); // no buildings
-      fixtureValue(state.cities['city1']).buildings = ['caravanserai'];
+      owned(state.cities, 'city1').buildings = ['caravanserai'];
       expect(getRouteThroughputBonus(state, 'city1', 'city2', 'player')).toBe(2);
-      fixtureValue(state.cities['city2']).buildings = ['caravanserai'];
+      owned(state.cities, 'city2').buildings = ['caravanserai'];
       expect(getRouteThroughputBonus(state, 'city1', 'city2', 'player')).toBe(4);
     });
 
@@ -489,7 +489,7 @@ describe('trade-system', () => {
 
     it('establishRoute advances the exact issuer route quest', () => {
       const state = makeMinimalState();
-      fixtureValue(state.cities.city3).owner = 'mc-carthage';
+      owned(state.cities, 'city3').owner = 'mc-carthage';
       state.minorCivs['mc-carthage'] = {
         id: 'mc-carthage', definitionId: 'carthage', cityId: 'city3', units: [],
         diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, relationships: { player: 0 } },
@@ -513,7 +513,7 @@ describe('trade-system', () => {
 
     it('uses canonical city-state diplomacy when validating a route', () => {
       const state = makeMinimalState();
-      fixtureValue(state.cities.city3).owner = 'mc-carthage';
+      owned(state.cities, 'city3').owner = 'mc-carthage';
       state.minorCivs['mc-carthage'] = {
         id: 'mc-carthage', definitionId: 'carthage', cityId: 'city3', units: [],
         diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, relationships: { player: -1 } },
@@ -641,14 +641,14 @@ describe('trade-system', () => {
     it('getRouteThroughputBonus: caravan (no tier bonus) matches pre-rename getCaravanTripBonus values', () => {
       const state = makeMinimalState();
       expect(getRouteThroughputBonus(state, 'city1', 'city2', 'player', 'caravan')).toBe(0);
-      fixtureValue(state.cities['city1']).buildings = ['caravanserai'];
+      owned(state.cities, 'city1').buildings = ['caravanserai'];
       expect(getRouteThroughputBonus(state, 'city1', 'city2', 'player', 'caravan')).toBe(2);
     });
 
     it('getRouteThroughputBonus: tier bonus stacks with caravanserai/Silk Road but total still respects the +3 tier cap', () => {
       const state = makeMinimalState();
-      fixtureValue(state.cities['city1']).buildings = ['caravanserai'];
-      fixtureValue(state.cities['city2']).buildings = ['caravanserai'];
+      owned(state.cities, 'city1').buildings = ['caravanserai'];
+      owned(state.cities, 'city2').buildings = ['caravanserai'];
       // +2 (from) + +2 (to) + +3 (container_ship tier, already capped at 3) = 7
       expect(getRouteThroughputBonus(state, 'city1', 'city2', 'player', 'container_ship')).toBe(7);
     });
@@ -708,8 +708,8 @@ describe('trade-system', () => {
 
     it('getRouteThroughputBonus: land tier bonus stacks with caravanserai but total still respects the +3 tier cap', () => {
       const state = makeMinimalState();
-      fixtureValue(state.cities['city1']).buildings = ['caravanserai'];
-      fixtureValue(state.cities['city2']).buildings = ['caravanserai'];
+      owned(state.cities, 'city1').buildings = ['caravanserai'];
+      owned(state.cities, 'city2').buildings = ['caravanserai'];
       // +2 (from) + +2 (to) + +2 (freight_convoy tier) = 6
       expect(getRouteThroughputBonus(state, 'city1', 'city2', 'player', 'freight_convoy')).toBe(6);
     });
