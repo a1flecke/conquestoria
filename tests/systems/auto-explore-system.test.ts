@@ -1,4 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
+import { ownedDiplomacy } from '../helpers/owned-state';
 import { chooseAutoExploreMove, applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { makeAutoExploreFixture } from './helpers/auto-explore-fixture';
 import { foundCity } from '@/systems/city-system';
@@ -266,6 +267,26 @@ describe('auto-explore-system', () => {
       fixtureValue(state.civilizations.player).visibility.tiles['10,13'] = 'unexplored';
       const stops = exploreUntilSeen(state, unitId, '10,13', 8);
       expect(stops.length, stops.join(' ')).toBeLessThan(8);
+    });
+
+    it('ends the turn on the tile it chose when a zone of control lies on the way', () => {
+      // The deep fuzzer's corpus-rome campaign: a pikeman set out for a tile two steps off and was held after one. The
+      // range it chose from knew nothing of zones of control, which stop the walk itself.
+      const { state, unitId } = chartedPlain();
+      const scout = fixtureValue(state.units[unitId]);
+      state.units[unitId] = { ...scout, type: 'warrior', movementPointsLeft: 2 };
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+      // Two foes hold every first step south of the unit; fogged, so nothing else keeps it from going that way.
+      for (const [id, position] of [['foe-west', { q: 8, r: 6 }], ['foe-east', { q: 11, r: 5 }]] as const) {
+        state.units[id] = { ...createUnit('warrior', 'ai-1', position, state.idCounters), id };
+        fixtureValue(state.civilizations['ai-1']).units.push(id);
+      }
+      fixtureValue(state.civilizations.player).visibility.tiles['10,9'] = 'unexplored';
+      const order = chooseAutoExploreMove(state, unitId);
+      const result = applyAutoExploreOrder(state, unitId);
+      expect(result?.ok).toBe(true);
+      expect(hexKey(fixtureValue(result?.state.units[unitId]).position)).toBe(order && hexKey(order.to));
     });
 
     it('does not aim for land it could only reach through a border closed to it', () => {
