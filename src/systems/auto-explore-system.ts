@@ -8,7 +8,7 @@ import { getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
 import { getBlockingMapEntityKeys } from '@/systems/unit-movement-legality';
 import { getMovementRange } from '@/systems/unit-movement-queries';
 import { executeUnitMove, type ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
-import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
+import { getDeniedTerritoryOwners, isTileDeniedBy } from '@/systems/territorial-access';
 import { getObservedUnitForViewer } from '@/systems/viewer-intel';
 
 export interface AutoExploreOrder {
@@ -69,19 +69,51 @@ function countUnexploredNeighbors(state: GameState, viewerId: string, coord: Hex
  */
 export const EXPLORE_TARGET_SEARCH_RADIUS = 16;
 
-function findNearestUnexploredTile(state: GameState, unitId: string, leash?: AutoExploreLeash): HexCoord | null {
+/** What closes explored ground to the scout: tiles it may never enter, and owners whose border is closed to it. */
+interface ClosedGround {
+  blockingKeys: ReadonlySet<string>;
+  deniedOwners: ReadonlySet<string>;
+}
+
+interface ExploreTarget {
+  coord: HexCoord;
+  /** Steps on foot (or by sea) from a tile to `coord` over explored ground. A tile absent here is further than the search went. */
+  stepsFrom: ReadonlyMap<string, number>;
+  /** More steps than any tile in `stepsFrom`. */
+  beyond: number;
+}
+
+function findNearestUnexploredTile(
+  state: GameState,
+  unitId: string,
+  closed: ClosedGround,
+  leash?: AutoExploreLeash,
+): ExploreTarget | null {
   const unit = state.units[unitId];
   const viewer = state.civilizations[unit?.owner ?? ''];
   if (!unit || !viewer) return null;
 
   const completedTechs = state.civilizations[unit.owner]?.techState.completed ?? [];
-  const isPassable = (coord: HexCoord): boolean => {
+  const hasPassableTerrain = (coord: HexCoord): boolean => {
     const tile = state.map.tiles[hexKey(coord)];
     return tile !== undefined
       && Number.isFinite(getMovementCostForUnitInContext(unit, tile.terrain, { completedTechs }));
   };
+  // Asked of explored ground only: what closes an unexplored tile is not yet known to this civ.
+  const isPassable = (coord: HexCoord): boolean => {
+    const key = hexKey(coord);
+    return hasPassableTerrain(coord) && !closed.blockingKeys.has(key) && !isTileDeniedBy(closed.deniedOwners, state.map.tiles[key]);
+  };
+  const targetAt = (coord: HexCoord, steps: number): ExploreTarget => {
+    // Every tile the unit could reach this turn is at most its movement further away than the unit itself.
+    const beyond = steps + Math.ceil(unit.movementPointsLeft) + 1;
+    return { coord, stepsFrom: stepsOverExploredGround(state, viewer.visibility, coord, beyond, isPassable), beyond };
+  };
   const neighborsOf = (coord: HexCoord): HexCoord[] => mapNeighbors(state.map, coord);
 
+  // #2210: the nearest charted tile beside fog the unit could not enter (sea, for a walker). With no unexplored ground in
+  // reach it is still somewhere to look from; with no target at all the unit drifted to the north edge and circled.
+  let lookout: { coord: HexCoord; steps: number } | null = null;
   const visited = new Set([hexKey(unit.position)]);
   let frontier: HexCoord[] = [unit.position];
   for (let step = 0; step < EXPLORE_TARGET_SEARCH_RADIUS && frontier.length > 0; step++) {
@@ -95,10 +127,11 @@ function findNearestUnexploredTile(state: GameState, unitId: string, leash?: Aut
           if (leash?.frontierOnly) {
             // A charted tile is a place the scout can move to and look past.
             // An unknown neighbor of the scout's current tile offers no move.
-            if (step > 0 && mapDistance(state.map, current, leash.anchor) <= leash.maxDistance) return current;
+            if (step > 0 && mapDistance(state.map, current, leash.anchor) <= leash.maxDistance) return targetAt(current, step);
           } else {
             visited.add(key);
-            if (isPassable(neighbor)) return neighbor;
+            if (hasPassableTerrain(neighbor)) return targetAt(neighbor, step + 1);
+            if (step > 0) lookout ??= { coord: current, steps: step };
           }
           continue;
         }
@@ -108,14 +141,49 @@ function findNearestUnexploredTile(state: GameState, unitId: string, leash?: Aut
     }
     frontier = next;
   }
-  return null;
+  return lookout ? targetAt(lookout.coord, lookout.steps) : null;
+}
+
+/**
+ * #2210: how far each explored tile lies from `target`, counted along ground the unit can cross. The chooser used to
+ * step to whichever tile was nearest as the crow flies, so a scout on a cape with unexplored land across the bay paced
+ * the shore for good: ai-3's in lh-standard-large did for 65 rounds, and its civ never met the human.
+ */
+function stepsOverExploredGround(
+  state: GameState,
+  visibility: Parameters<typeof getVisibility>[0],
+  target: HexCoord,
+  limit: number,
+  isPassable: (coord: HexCoord) => boolean,
+): Map<string, number> {
+  const steps = new Map([[hexKey(target), 0]]);
+  let frontier: HexCoord[] = [target];
+  for (let step = 1; step < limit && frontier.length > 0; step++) {
+    const next: HexCoord[] = [];
+    for (const current of frontier) {
+      for (const neighbor of mapNeighbors(state.map, current)) {
+        const key = hexKey(neighbor);
+        if (steps.has(key)) continue;
+        // Unexplored ground is somewhere to go, never a way through.
+        if (getVisibility(visibility, neighbor) === 'unexplored') {
+          steps.set(key, step);
+          continue;
+        }
+        if (!isPassable(neighbor)) continue;
+        steps.set(key, step);
+        next.push(neighbor);
+      }
+    }
+    frontier = next;
+  }
+  return steps;
 }
 
 function rankCandidate(
   state: GameState,
   unitId: string,
   coord: HexCoord,
-  exploreTarget: HexCoord | null,
+  exploreTarget: ExploreTarget | null,
   occupancy: UnitOccupancyIndex,
 ): { score: number; reason: string } | null {
   const unit = state.units[unitId];
@@ -145,7 +213,7 @@ function rankCandidate(
   // Dominates recencyPenalty/tieBreaker whenever a real target is known, so the chooser
   // commits toward it instead of oscillating among locally-tied, already-seen tiles;
   // contributes nothing when no target was found within the bounded search.
-  const targetScore = exploreTarget ? -mapDistance(state.map, coord, exploreTarget) * 1000 : 0;
+  const targetScore = exploreTarget ? -(exploreTarget.stepsFrom.get(hexKey(coord)) ?? exploreTarget.beyond) * 1000 : 0;
 
   return {
     score: visibilityScore + frontierScore + targetScore - recencyPenalty - tieBreaker,
@@ -159,7 +227,9 @@ export function chooseAutoExploreMove(state: GameState, unitId: string, leash?: 
 
   const viewer = state.civilizations[unit.owner];
   if (!viewer) return null;
-  const exploreTarget = findNearestUnexploredTile(state, unitId, leash);
+  const blockingKeys = getBlockingMapEntityKeys(state, unit);
+  const deniedOwners = getDeniedTerritoryOwners(state, unit);
+  const exploreTarget = findNearestUnexploredTile(state, unitId, { blockingKeys, deniedOwners }, leash);
   if (leash?.frontierOnly && !exploreTarget) return null;
 
   const scoutingState = leash?.frontierOnly ? {
@@ -179,8 +249,7 @@ export function chooseAutoExploreMove(state: GameState, unitId: string, leash?: 
   } : state.map;
   const occupancy = buildUnitOccupancy(scoutingState.units);
   const completedTechs = viewer.techState.completed;
-  const blockingKeys = getBlockingMapEntityKeys(state, unit);
-  const best = getMovementRange(unit, movementMap, occupancy.unitIdsByHex, occupancy.ownersByUnitId, undefined, { completedTechs }, blockingKeys, getDeniedTerritoryOwners(state, unit), state.turn)
+  const best = getMovementRange(unit, movementMap, occupancy.unitIdsByHex, occupancy.ownersByUnitId, undefined, { completedTechs }, blockingKeys, deniedOwners, state.turn)
     // A blocking entity's own tile (e.g. an undefended foreign city) stays in the reachable
     // set for consistency with the rest of the movement system (see getBlockingMapEntityAt),
     // but auto-explore must never nominate it as an ordinary move destination -- entering it
@@ -188,8 +257,8 @@ export function chooseAutoExploreMove(state: GameState, unitId: string, leash?: 
     .filter(coord => !blockingKeys.has(hexKey(coord)))
     .filter(coord => !leash?.frontierOnly || (
       mapDistance(state.map, coord, leash.anchor) <= leash.maxDistance
-      && (!exploreTarget || mapDistance(state.map, coord, exploreTarget)
-        < mapDistance(state.map, unit.position, exploreTarget))
+      && (!exploreTarget || mapDistance(state.map, coord, exploreTarget.coord)
+        < mapDistance(state.map, unit.position, exploreTarget.coord))
     ))
     .map(coord => ({ coord, rank: rankCandidate(scoutingState, unitId, coord, exploreTarget, occupancy) }))
     .filter((entry): entry is { coord: HexCoord; rank: { score: number; reason: string } } => entry.rank !== null)

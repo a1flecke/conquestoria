@@ -1,7 +1,7 @@
 {
   "e1": {
     "state": {
-      "__whole": "2e254fe3489d",
+      "__whole": "110f8458a749",
       "autonomyByCiv": "95313c912b48",
       "barbarianCampPressure": "44136fa355b3",
       "barbarianCamps": "34850e7edaca",
@@ -9,7 +9,7 @@
       "borderConfrontations": "4f53cda18c2b",
       "cities": "67a37514d2d3",
       "cityFaith": "44136fa355b3",
-      "civilizations": "1f545632c448",
+      "civilizations": "374b2a94105a",
       "commerceMarket": "0c60e1c5df37",
       "commercePermissions": "b053f8ba4051",
       "crisisForces": "44136fa355b3",
@@ -42,7 +42,7 @@
       "nationalProjectChoices": "44136fa355b3",
       "networkCivicPressureByCity": "44136fa355b3",
       "notificationLog": "44136fa355b3",
-      "opponentAI": "9c395443e4a4",
+      "opponentAI": "4c69a38b065d",
       "opponentChallenge": "cb2842d6687d",
       "pendingDiplomacyRequests": "3d6149682e7e",
       "pendingEvents": "44136fa355b3",
@@ -59,7 +59,7 @@
       "tribalVillages": "993de2aedf43",
       "turn": "6b86b273ff34",
       "tutorial": "8036676ee8e5",
-      "units": "ae1231b3c858",
+      "units": "f30e43b45faf",
       "wars": "77b5821c1dcf",
       "winner": "74234e98afe7",
       "wonderDiscoverers": "48fe6cc7ddb1"
@@ -68,7 +68,7 @@
   },
   "e2": {
     "state": {
-      "__whole": "d582918e2556",
+      "__whole": "823dbdc1d2fe",
       "autonomyByCiv": "95313c912b48",
       "barbarianCampPressure": "44136fa355b3",
       "barbarianCamps": "2ba8cbcb88c7",
@@ -76,7 +76,7 @@
       "borderConfrontations": "4f53cda18c2b",
       "cities": "0d7ab028d719",
       "cityFaith": "44136fa355b3",
-      "civilizations": "2794a7ebeb29",
+      "civilizations": "4034cb6fb8b8",
       "commerceMarket": "92123fa91fbb",
       "commercePermissions": "b053f8ba4051",
       "crisisForces": "44136fa355b3",
@@ -126,7 +126,7 @@
       "tribalVillages": "658fe2774a8e",
       "turn": "6b86b273ff34",
       "tutorial": "8036676ee8e5",
-      "units": "bce7aa03003f",
+      "units": "c592e9fe525c",
       "wars": "77b5821c1dcf",
       "winner": "74234e98afe7",
       "wonderDiscoverers": "28c561f24664"
