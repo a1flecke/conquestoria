@@ -53,8 +53,9 @@ expect_decision() {
 # --- 5. pre-subagent.sh ----------------------------------------------------------
 expect_decision pre-subagent.sh '{"toolCall":{"name":"invoke_subagent","args":{"TypeName":"browser"}}}' allow "allow browser subagent"
 expect_decision pre-subagent.sh '{"toolCall":{"name":"invoke_subagent","args":{"TypeName":"image-generator"}}}' allow "allow image-generator subagent"
-expect_decision pre-subagent.sh '{"toolCall":{"name":"invoke_subagent","args":{"TypeName":"self"}}}' deny "deny self subagent"
-expect_decision pre-subagent.sh '{"toolCall":{"name":"invoke_subagent","args":{"TypeName":"research"}}}' deny "deny research subagent"
+expect_decision pre-subagent.sh '{"toolCall":{"name":"invoke_subagent","args":{"TypeName":"self"}}}' force_ask "force_ask self subagent opt-in"
+expect_decision pre-subagent.sh '{"toolCall":{"name":"invoke_subagent","args":{"TypeName":"research"}}}' force_ask "force_ask research subagent opt-in"
+expect_decision pre-subagent.sh '{"toolCall":{"name":"invoke_subagent","args":{"TypeName":"teamwork"}}}' deny "deny unapproved subagent type"
 expect_decision pre-subagent.sh '{"toolCall":{"name":"define_subagent","args":{"Name":"helper"}}}' deny "deny define_subagent"
 expect_decision pre-subagent.sh '{"toolCall":{"name":"swarm","args":{"action":"add"}}}' deny "deny swarm"
 expect_decision pre-subagent.sh '{"toolCall":{"name":"run_workflow","args":{"Description":"fanout"}}}' deny "deny run_workflow"

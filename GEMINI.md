@@ -10,9 +10,10 @@ Canonical project policy lives in **`CLAUDE.md`** and **`.claude/rules/*.md`**. 
 
 ## Agent & Subagent Policy
 
-- **Execute coding, research, and implementation tasks inline in the current session**, matching `CLAUDE.md`.
-- Do **not** spawn coding/research subagents (`self`, `research`, custom `define_subagent`), swarms (`swarm`), or multi-agent workflows (`run_workflow`).
-- Only Antigravity's specialized `browser` (interactive UI preview/testing) and `image-generator` (visual asset generation) subagents are permitted when the task specifically needs them. `.agents/hooks.json` enforces this policy automatically.
+- **Execute coding, research, and implementation tasks inline by default**, matching `CLAUDE.md`.
+- Antigravity's specialized `browser` (interactive UI preview/testing) and `image-generator` (visual asset generation) subagents are auto-allowed when the task needs them.
+- `research` (read-only parallel audits) and `self` (strictly disjoint-file edits with **no** concurrent Vitest/build runs inside subagents) via `invoke_subagent` are gated behind an explicit user approval prompt (`force_ask` in `.agents/hooks/pre-subagent.sh`, #2250).
+- Do **not** use custom `define_subagent`, swarms (`swarm`), or multi-agent workflows (`run_workflow`); `.agents/hooks.json` denies them automatically.
 
 ## Worktree Policy
 
