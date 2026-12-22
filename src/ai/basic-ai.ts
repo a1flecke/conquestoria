@@ -8,8 +8,8 @@ import type {
 } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
 import { hexKey, mapDistance } from '@/systems/hex-utils';
-import { cityFollowsOwnFaith } from '@/systems/city-system';
-import { preach, isPreachTargetEligible } from '@/systems/religion-system';
+import { chooseMissionaryStep } from './ai-missionaries';
+import { preach } from '@/systems/religion-system';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { canFoundCityAt } from '@/systems/city-territory-system';
 import { isFoundingSiteExposed, visibleWarStrikers } from './ai-founding-safety';
@@ -30,7 +30,7 @@ import {
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { seeTilesWithOtherEyes, updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
 import { resolveCivDefinition } from '@/systems/civ-registry';
-import { hasDiscoveredMinorCiv, hasMetCivilization, syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import { hasMetCivilization, syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { hasManhattanProject } from '@/systems/strategic-arsenal-system';
 import { getEligibleStrategicLaunchPlatforms } from '@/systems/strategic-launch-system';
@@ -778,21 +778,14 @@ function processAITurnInternal(
       const current = newState.units[missionary.id];
       if (!current || current.hasActed) continue;
 
-      const targetCityId = chooseMissionaryDispatchTarget(newState, civId, current);
-      if (!targetCityId) continue;
-      const targetCity = newState.cities[targetCityId];
-      if (!targetCity) continue;
-
-      if (mapDistance(newState.map, current.position, targetCity.position) <= 1) {
-        const result = preach(newState, current.id, targetCityId, bus);
+      const step = chooseMissionaryStep(newState, civId, current);
+      if (step?.kind === 'preach') {
+        const result = preach(newState, current.id, step.cityId, bus);
         if (result.ok) newState = result.state;
-      } else if (current.movementPointsLeft > 0) {
-        const path = getOperationalRoute(newState, current, targetCity.position, createOperationalRouting());
-        if (path && path.length > 1) {
-          // #1934: as for the crisis workers above, `newState` is this turn's own clone.
-          const movement = executeUnitMove(newState, current.id, requireIndex(path, 1), { actor: 'ai', civId, bus });
-          if (movement.ok) newState = movement.state;
-        }
+      } else if (step) {
+        // #1934: as for the crisis workers above, `newState` is this turn's own clone.
+        const movement = executeUnitMove(newState, current.id, step.to, { actor: 'ai', civId, bus });
+        if (movement.ok) newState = movement.state;
       }
     }
     civ = requireIndex(newState.civilizations, civId);
@@ -1861,43 +1854,6 @@ function processAITurnInternal(
   }
 
   return newState;
-}
-
-// #592 MR5: own unconverted cities first, then friendly minor-civ cities — deterministic
-// (id-sorted) so repeated runs from the same state produce the same dispatch order.
-// "Friendly" mirrors this file's existing hostile-owner convention: not in atWarWith.
-function chooseMissionaryDispatchTarget(state: GameState, civId: string, unit: Unit): string | null {
-  const civ = state.civilizations[civId];
-  if (!civ) return null;
-
-  const ownUnconverted = civ.cities
-    .map(id => state.cities[id])
-    .filter((city): city is City => !!city && !cityFollowsOwnFaith(state, city))
-    .filter(city => isPreachTargetEligible(state, unit, city.id))
-    .map(city => city.id)
-    .sort();
-  if (ownUnconverted.length > 0) return requireIndex(ownUnconverted, 0);
-
-  // A minor-civ city is foreign-owned by definition, so cityFollowsOwnFaith (which
-  // compares against city.owner) can never match here -- the correct check is whether
-  // the city's cityFaith.religionId already equals civId's OWN religion id directly.
-  const ownReligionId = Object.values(state.religions ?? {}).find(r => r.ownerCivId === civId)?.id;
-  const friendlyMinorCityIds = Object.values(state.minorCivs ?? {})
-    .filter(mc =>
-      !mc.isDestroyed
-      && hasDiscoveredMinorCiv(state, civId, mc.id)
-      && !(civ.diplomacy.atWarWith ?? []).includes(mc.id))
-    .map(mc => mc.cityId)
-    .filter(cityId => {
-      // Don't waste a charge re-preaching a friendly minor city that already follows
-      // this civ's own faith -- there's no conversion progress left to make.
-      if (ownReligionId && state.cityFaith?.[cityId]?.religionId === ownReligionId) return false;
-      return isPreachTargetEligible(state, unit, cityId);
-    })
-    .sort();
-  if (friendlyMinorCityIds.length > 0) return requireIndex(friendlyMinorCityIds, 0);
-
-  return null;
 }
 
 export function processAITurn(

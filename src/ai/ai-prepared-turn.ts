@@ -36,7 +36,7 @@ export { buildKnownPathMap } from './ai-path-knowledge';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getTributeDemandStanding, getTributeStrengthDenial, TRIBUTE_MIN_ERA } from '@/systems/diplomacy-tribute';
 import { prepareReconnaissance } from './ai-reconnaissance';
-import { restrictLandDemandsToStagingLandmass } from './ai-demand-reach';
+import { hasServiceableShortage, restrictLandDemandsToReach, warStartingOwners } from './ai-demand-reach';
 import { worldAgeFromNumber } from '@/systems/era-types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
@@ -1077,20 +1077,7 @@ export function prepareMajorCivStrategicPlan(
         && targetStableKey(candidate.target) === targetStableKey(plan.target))?.crossing;
       if (crossing) amphibiousCrossingByPlanId.set(plan.id, crossing);
     }
-    // #1693: a capture plan against a major civ this civ is at peace with exists to START that war, and the war is
-    // declared once the plan advances (`canDeclareWarForPreparedPlan`), which needs assigned units. Costing its units
-    // through the target's still-closed border made every route infinite, so none was ever assigned, the plan never
-    // advanced, and its unfilled demand trained soldiers without end (111 units at 4 cities). The target's own border
-    // counts as open for this estimate only; movement still refuses the crossing until the war exists.
-    const warStartingOwnerByPlanId = new Map<string, string>();
-    for (const plan of plans) {
-      if (plan.objective !== 'capture' || plan.target.kind !== 'city') continue;
-      const targetId = plan.target.id;
-      const owner = perception.knownCities.find(city => city.id === targetId)?.owner;
-      if (owner && classifyOwner(owner) === 'major' && !civ.diplomacy.atWarWith.includes(owner)) {
-        warStartingOwnerByPlanId.set(plan.id, owner);
-      }
-    }
+    const warStartingOwnerByPlanId = warStartingOwners(plans, perception.knownCities, civ.diplomacy.atWarWith);
     const travelDeniedOwners = (unit: Parameters<typeof getDeniedTerritoryOwners>[1], plan: AIStrategicPlan): ReadonlySet<string> => {
       const denied = getDeniedTerritoryOwners(state, unit);
       const warTarget = warStartingOwnerByPlanId.get(plan.id);
@@ -1200,12 +1187,16 @@ export function prepareMajorCivStrategicPlan(
         return { ...demand, eligibleUnitTypesByCity: eligible };
       }),
     };
-    // #1934: and a land unit only from a city on the landmass of the plan it would staff (`ai-demand-reach`).
-    const planList = [...Object.values(portfolioResult.portfolio.defensePlansByCityId), portfolioResult.portfolio.primaryPlan];
-    const staging = new Map(planList.flatMap(plan => plan ? [[plan.id, [plan.rallyPoint ?? planTargetPosition(plan),
-      ...(crossings.has(plan.id) ? [crossings.get(plan.id)!.embarkTile] : [])]] as const] : []));
-    assignments = { ...assignments, forceDemands: restrictLandDemandsToStagingLandmass(
-      assignments.forceDemands, staging, perception.ownCities, knownMap) };
+    // #1934: and a land unit only from a city it can march to the plan it would staff from (`ai-demand-reach`).
+    const planList = [...Object.values(portfolioResult.portfolio.defensePlansByCityId), portfolioResult.portfolio.primaryPlan]
+      .filter(plan => plan !== null);
+    const warStarts = warStartingOwners(planList, perception.knownCities, civ.diplomacy.atWarWith);
+    const closed = getTerritoryClosedToArmies(state, civId);
+    const staging = new Map(planList.map(plan => [plan.id, [plan.rallyPoint ?? planTargetPosition(plan),
+      ...(crossings.has(plan.id) ? [crossings.get(plan.id)!.embarkTile] : [])]] as const));
+    assignments = { ...assignments, forceDemands: restrictLandDemandsToReach(
+      assignments.forceDemands, staging, perception.ownCities, knownMap,
+      planId => new Set([...closed].filter(owner => owner !== warStarts.get(planId)))) };
   }
   const primaryCaptureRequiredRoles = portfolioResult.portfolio.primaryPlan?.objective === 'capture'
     ? portfolioResult.portfolio.primaryPlan.requiredRoles
@@ -1312,7 +1303,7 @@ export function prepareMajorCivStrategicPlan(
   // #1704: a standing home guard, one unit at a time, so a civ at peace is not undefended. It is a
   // floor, not an addition: while a plan or a threat is already short a frontline unit, that request
   // stands alone, so one shortage never orders two units.
-  const demandsWithHomeGuard = plannedDemands.some(demand => demand.role === 'frontline' && demand.missing > 0)
+  const demandsWithHomeGuard = plannedDemands.some(demand => demand.role === 'frontline' && hasServiceableShortage(demand))
     ? plannedDemands
     : mergePreparedForceDemands(assignments.forceDemands, [
       ...demandSeeds,

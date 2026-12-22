@@ -50,9 +50,17 @@ export function mergePreparedForceDemands(
       sourcePlanIds: [],
     };
     // #1934: a plan demand's city restriction covers only the plans' shortfall; any city may serve a seed.
-    delete existing.landUnitExcludedCityIds;
-    existing.desired += Math.max(0, Math.floor(addition.desired ?? 1));
-    existing.assigned += Math.max(0, Math.floor(addition.assigned ?? 0));
+    // A seed that asks for nothing lifts nothing, and one that does ask brings only its own shortage when no city can
+    // serve the plans': a home guard joined to an unreachable capture reopened the capture's order to every city.
+    const desired = Math.max(0, Math.floor(addition.desired ?? 1));
+    const assigned = Math.max(0, Math.floor(addition.assigned ?? 0));
+    if (desired > assigned) {
+      if (existing.landUnreachable) existing.desired = existing.assigned;
+      delete existing.landUnitExcludedCityIds;
+      delete existing.landUnreachable;
+    }
+    existing.desired += desired;
+    existing.assigned += assigned;
     existing.missing = Math.max(0, existing.desired - existing.assigned);
     existing.priority = Math.max(existing.priority, addition.priority);
     existing.sourcePlanIds = [...new Set([

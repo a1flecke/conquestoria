@@ -142,14 +142,21 @@ export function findRegionCrossings(
 /**
  * #1866: every charted tile from which a land unit can walk to `destination`, by the same step-cost model
  * `findPath` uses (so a tile is in the set exactly when the inland leg from it has a route). Built
- * backwards from the destination: a neighbour joins when the step from it onto the set is finite.
+ * backwards from the destination: a neighbour joins when the step from it onto the set is finite. A tile owned by one of
+ * `deniedOwnerIds` is only ever a start (a unit may always leave it), never crossed or entered, as in `findPath`.
  */
-export function tilesReachingByLand(map: GameMap, destination: HexCoord): ReadonlySet<string> {
+export function tilesReachingByLand(
+  map: GameMap,
+  destination: HexCoord,
+  deniedOwnerIds?: ReadonlySet<string>,
+): ReadonlySet<string> {
   const params = movementStepCostParamsForType(undefined, 'land');
   const reached = new Set([hexKey(destination)]);
   const queue = [destination];
   for (let i = 0; i < queue.length; i++) {
     const current = requireIndex(queue, i);
+    const owner = deniedOwnerIds?.size ? map.tiles[hexKey(current)]?.owner : undefined;
+    if (owner && deniedOwnerIds?.has(owner)) continue;
     for (const neighbor of neighborsOf(map, current)) {
       const key = hexKey(neighbor);
       if (reached.has(key) || !map.tiles[key]) continue;
