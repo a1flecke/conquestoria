@@ -56,7 +56,7 @@ describe('late-era naval sprite output', () => {
 });
 
 const PIRATE_UNIT_TYPES = [
-  'pirate_fast_attack_craft', 'pirate_mothership',
+  'pirate_mothership',
 ];
 
 describe('neutral pirate v2 sprites', () => {

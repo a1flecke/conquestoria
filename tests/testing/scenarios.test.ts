@@ -785,6 +785,12 @@ describe('strip-units-showcase scenario (#1627)', () => {
     expect(state.units['showcase-pirate-ironclad-hurt']).toMatchObject({ type: 'pirate_ironclad', owner: 'player', health: 30 });
   });
 
+  it('places a player pirate fast attack craft at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-pirate-fast-attack-craft']).toMatchObject({ type: 'pirate_fast_attack_craft', owner: 'player', health: 100 });
+    expect(state.units['showcase-pirate-fast-attack-craft-hurt']).toMatchObject({ type: 'pirate_fast_attack_craft', owner: 'player', health: 30 });
+  });
+
   it('places a player observation balloon so the strip e2e can find its root', () => {
     const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));
     expect(state.units['showcase-observation-balloon']).toMatchObject({ type: 'observation_balloon', owner: 'player', health: 100 });
