@@ -703,6 +703,30 @@ describe('prepared major-civilization planning', () => {
         expect(journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout')).toBeUndefined();
       });
 
+      it('sends the scout with the shorter walk, not the one that stands nearer across water (#2210)', () => {
+        // lh-hotseat-medium: ai-2's three scouts traded the errand for 60 rounds. Each step along the way round took the
+        // walker further off as the crow flies, so another was "nearest", and the walker turned back.
+        const { state, civ, targetCity, scout } = unseenArmyState('war-scout-sent');
+        const cityKey = hexKey(targetCity.position);
+        const at = (distance: number) => Object.values(state.map.tiles).map(tile => tile.coord)
+          .filter(coord => mapDistance(state.map, coord, targetCity.position) === distance)
+          .sort((left, right) => mapDistance(state.map, left, scout.position) - mapDistance(state.map, right, scout.position)
+            || hexKey(left).localeCompare(hexKey(right)));
+        // An islet of three tiles near the city, cut off by sea, holds the nearer scout.
+        const islet = at(4).at(-1)!;
+        for (const coord of mapHexesInRange(state.map, islet, 1)) {
+          if (hexKey(coord) !== cityKey) state.map.tiles[hexKey(coord)]!.terrain = hexKey(coord) === hexKey(islet) ? 'grassland' : 'ocean';
+        }
+        const near = { ...createUnit('scout', fixtureValue(civ).id, islet, state.idCounters), id: 'a-near-scout' };
+        state.units[near.id] = near;
+        fixtureValue(civ).units.push(near.id);
+        expect(mapDistance(state.map, near.position, targetCity.position)).toBeLessThan(mapDistance(state.map, scout.position, targetCity.position));
+
+        const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
+        expect(journeyTo(prepared, 'a-near-scout')).toBeUndefined();
+        expect(hexDistance(journeyTo(prepared, 'war-scout')!, targetCity.position)).toBeLessThanOrEqual(2);
+      });
+
       it('heads for the nearest land it knows when it knows none beside the city', () => {
         // lh-standard-large ai-2 had located the player's city without ever exploring the land around it.
         const { state, civ, targetCity } = unseenArmyState('war-scout-unexplored');
