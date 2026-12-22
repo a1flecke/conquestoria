@@ -134,6 +134,26 @@ export function startPathfinderJourneys(
   return { state: next, journeyingUnitIds };
 }
 
+/** The leg in sight of the way to the civ's nearest city `unitId` knows a way to; null when there is none. */
+function legHome(state: GameState, civId: string, unitId: string, knownMap: () => GameMap): HexCoord | null {
+  const unit = entryOf(state.units, unitId);
+  if (!unit) return null;
+  const nearestFirst = Object.values(state.cities).filter(city => city.owner === civId)
+    .map(city => ({ city, distance: mapDistance(state.map, unit.position, city.position) }))
+    .sort((left, right) => left.distance - right.distance || left.city.id.localeCompare(right.city.id));
+  for (const { city } of nearestFirst) {
+    const route = knownRoute(state, civId, unitId, city.position, knownMap());
+    if (route) return legInSight(state, civId, route, visibleForeignUnitKeys(state, civId));
+  }
+  return null;
+}
+
+/** #1934: sends one land unit home (`ai-cornered-unit.ts`); it stays where it is when it knows no way. */
+export function startJourneyHome(state: GameState, civId: string, unitId: string): GameState {
+  const leg = legHome(state, civId, unitId, () => buildKnownPathMap(state, civId));
+  return leg ? withJourney(state, unitId, leg) : state;
+}
+
 /**
  * #1934: a recovering unit (below the retreat line, so no plan takes it) that cannot heal where it stands walks home.
  * Healing needs full supply (`getRestAvailability`), and only the tactical planner withdrew a unit, for the units a plan
@@ -146,8 +166,6 @@ export function startRecoveryJourneys(
   civId: string,
   recoveryUnitIds: ReadonlySet<string>,
 ): { state: GameState; journeyingUnitIds: Set<string> } {
-  const cities = Object.values(state.cities).filter(city => city.owner === civId);
-  const heldHexKeys = visibleForeignUnitKeys(state, civId);
   let knownMap: GameMap | undefined;
   let next = state;
   const journeyingUnitIds = new Set<string>();
@@ -156,15 +174,7 @@ export function startRecoveryJourneys(
     if (!unit || unit.owner !== civId || unit.hasActed || unit.transportId || unit.airBase
       || unit.automation?.mode === 'journey' || getRestAvailability(unit.landSupply).canRest
       || (UNIT_DEFINITIONS[unit.type].domain ?? 'land') !== 'land' || UNIT_DEFINITIONS[unit.type].strength <= 0) continue;
-    const nearestFirst = cities
-      .map(city => ({ city, distance: mapDistance(state.map, unit.position, city.position) }))
-      .sort((left, right) => left.distance - right.distance || left.city.id.localeCompare(right.city.id));
-    let home: HexCoord[] | null = null;
-    for (const { city } of nearestFirst) {
-      home = knownRoute(state, civId, unitId, city.position, knownMap ??= buildKnownPathMap(state, civId));
-      if (home) break;
-    }
-    const leg = legInSight(state, civId, home, heldHexKeys);
+    const leg = legHome(state, civId, unitId, () => knownMap ??= buildKnownPathMap(state, civId));
     if (!leg) continue;
     next = withJourney(next, unitId, leg);
     journeyingUnitIds.add(unitId);

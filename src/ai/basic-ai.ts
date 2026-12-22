@@ -119,6 +119,7 @@ import { processMajorCivStrategicTurn } from './ai-major-turn';
 import { chooseIdleDepletedShipReturn } from './ai-tactics';
 import { restWoundedIdleUnits } from './ai-idle-rest';
 import { retirePeacetimeSurplusUnits } from './ai-force-lifecycle';
+import { actWhenCornered } from './ai-cornered-unit';
 import { processAIResettlement } from './ai-resettlement';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import {
@@ -934,6 +935,7 @@ function processAITurnInternal(
     };
     const explored = applyAutoExploreOrder(newState, unitId, { bus, leash: computeAdministrativeExploreLeash(newState, unitId) ?? undefined });
     if (explored) newState = explored.state;
+    if (explored?.ok === false && explored.reason === 'no-target') newState = actWhenCornered(newState, civId, unitId, bus);
   }
   civ = requireIndex(newState.civilizations, civId);
 
