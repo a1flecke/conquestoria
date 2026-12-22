@@ -4,8 +4,7 @@ import { runCompletedRound } from '@/core/completed-round-orchestrator';
 import { processTurn } from '@/core/turn-manager';
 import type { GameState } from '@/core/types';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
-import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { saveAndReload } from '../helpers/save-and-reload';
 import { getGraduateCivId } from '@/systems/minor-civ-graduation-conversion';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
@@ -52,12 +51,6 @@ function advance(state: GameState, rounds: number): GameState {
   let current = state;
   for (let index = 0; index < rounds; index += 1) current = advanceRound(current);
   return current;
-}
-
-function saveAndReload(state: GameState): GameState {
-  const parsed = parseSaveFile(serializeSaveFile(state));
-  if (parsed.status !== 'success') throw new Error(`save file did not round-trip: ${parsed.message}`);
-  return normalizeLoadedState(parsed.state);
 }
 
 function graduateIds(state: GameState): string[] {
