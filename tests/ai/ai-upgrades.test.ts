@@ -204,6 +204,22 @@ describe('AI modernization', () => {
     expect(fixtureValue(result.state.units.traveler).position).toEqual({ q: 0, r: 0 });
   });
 
+  it.each([['a new trip', false], ['a trip already under way', true]])('stops exploring for %s: the order walked it back every round (#1934)', (_name, underWay) => {
+    const state = setup();
+    addCity(state, 'city-a', { q: 0, r: 3 });
+    addObsolete(state, 'traveler', { q: 0, r: 0 }, {
+      automation: { mode: 'auto-explore', startedTurn: 10, lastTargets: [] },
+    });
+    if (underWay) {
+      fixtureValue(ownedOpponentAI(state).majorCivs[AI]).upgradeRoutesByUnitId.traveler = { cityId: 'city-a', createdTurn: 18 };
+    }
+
+    const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
+
+    expect(fixtureValue(result.state.opponentAI?.majorCivs[AI]).upgradeRoutesByUnitId.traveler).toBeDefined();
+    expect(fixtureValue(result.state.units.traveler).automation).toBeUndefined();
+  });
+
   it('sends no unit aboard a transport on an upgrade trip: it cannot walk until it lands (#1934)', () => {
     // lh-standard-medium: a cannon aboard a transport was given a trip, its first step refused, the trip dropped.
     const state = setup();
