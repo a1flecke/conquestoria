@@ -67,7 +67,9 @@ if (desktopChanged !== 'true' && desktopChanged !== 'false') {
 
 const macosResult = resultOf(needs, 'tauri-macos-build', failures);
 const macosRequired = desktopChanged === 'true';
-const macosUnavailable = macosResult === 'cancelled' && macosMachineWasUnavailable();
+// GitHub reports a job no machine picked up as `abandoned` here (run 51089052135), though its documented results are
+// only success, failure, cancelled and skipped. The job's own record decides, whichever of the two arrives.
+const macosUnavailable = ['abandoned', 'cancelled'].includes(macosResult) && macosMachineWasUnavailable();
 if (macosUnavailable) {
   console.log(
     '::warning title=macOS build not run::GitHub had no macOS machine, so the desktop app was not built here. '

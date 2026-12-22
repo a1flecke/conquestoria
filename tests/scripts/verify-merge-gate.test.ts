@@ -139,15 +139,17 @@ describe('#1075 merge gate', () => {
   });
 
   describe('when GitHub has no macOS machine', () => {
-    // The record GitHub kept for run 51045060998, whose macOS job waited 15 minutes and was never picked up.
+    // What GitHub sent for run 51089052135, whose macOS job waited 15 minutes and was never picked up: `needs` said
+    // `abandoned`, a result its documentation does not list, while the job's own record said `cancelled`.
+    const NEVER_PICKED_UP = ['abandoned', 'cancelled'];
     const NO_MACHINE = JSON.stringify({ conclusion: 'cancelled', runner_id: 0, steps: 0 });
     const withMacos = (result: string): Needs => ({ ...successfulNeeds('true'), 'tauri-macos-build': { result } });
 
-    it.each([
-      ['pull_request', 'refs/pull/1075/merge'],
-      ['push', 'refs/heads/main'],
-    ])('accepts a %s without the macOS build, and says how to check it on a Mac', (eventName, ref) => {
-      const result = runGate(withMacos('cancelled'), { eventName, ref, macosJob: NO_MACHINE });
+    it.each(NEVER_PICKED_UP.flatMap(needsResult => [
+      ['pull_request', needsResult, 'refs/pull/1075/merge'],
+      ['push', needsResult, 'refs/heads/main'],
+    ]))('accepts a %s whose macOS build is %s, and says how to check it on a Mac', (eventName, needsResult, ref) => {
+      const result = runGate(withMacos(needsResult), { eventName, ref, macosJob: NO_MACHINE });
       expect(result.status, result.stderr).toBe(0);
       expect(result.stdout).toContain('::warning title=macOS build not run::');
       expect(result.stdout).toContain('yarn tauri:build:mac-app');
@@ -159,15 +161,19 @@ describe('#1075 merge gate', () => {
       ['a newer push cancelled the run', { conclusion: 'cancelled', runner_id: null, steps: 0 }],
       ['the record disagrees that it was cancelled', { conclusion: 'failure', runner_id: 0, steps: 0 }],
     ])('still rejects a cancelled build when %s', (_reason, job) => {
-      const result = runGate(withMacos('cancelled'), { macosJob: JSON.stringify(job) });
-      expect(result.status).toBe(1);
-      expect(result.stderr).toContain('tauri-macos-build: expected success, received cancelled');
+      for (const needsResult of NEVER_PICKED_UP) {
+        const result = runGate(withMacos(needsResult), { macosJob: JSON.stringify(job) });
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain(`tauri-macos-build: expected success, received ${needsResult}`);
+      }
     });
 
     it.each(['', 'not json', 'null', '[]'])('rejects a cancelled build when the job record is unreadable: %j', macosJob => {
-      const result = runGate(withMacos('cancelled'), { macosJob });
-      expect(result.status).toBe(1);
-      expect(result.stderr).toContain('tauri-macos-build');
+      for (const needsResult of NEVER_PICKED_UP) {
+        const result = runGate(withMacos(needsResult), { macosJob });
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain('tauri-macos-build');
+      }
     });
 
     it.each(['failure', 'timed_out', 'skipped'])('never excuses a %s macOS build', status => {
@@ -177,7 +183,7 @@ describe('#1075 merge gate', () => {
     });
 
     it('excuses only the macOS build', () => {
-      const result = runGate({ ...withMacos('cancelled'), hooks: { result: 'cancelled' } }, { macosJob: NO_MACHINE });
+      const result = runGate({ ...withMacos('cancelled'), hooks: { result: 'abandoned' } }, { macosJob: NO_MACHINE });
       expect(result.status).toBe(1);
       expect(result.stderr).toContain('hooks');
       expect(result.stderr).not.toContain('tauri-macos-build');
