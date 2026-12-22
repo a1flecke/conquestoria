@@ -9,8 +9,20 @@ unset VERIFY_PR_MAX_SECONDS VERIFY_PR_HARD_MAX_SECONDS || true
 unset CI HOST_VERIFICATION_LEASE_DISABLE
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-VERIFY="$ROOT/scripts/verify-pr.sh"
-STATUS="$ROOT/scripts/read-pr-verification-result.sh"
+# verify-pr.sh records the git status of the repository it stands in and the reader compares it again, so both run in a
+# repository of this test's own: in the live worktree, a hook test running beside this one adds and removes files.
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+repo="$tmp/repo"
+mkdir -p "$repo/scripts" "$tmp/bin"
+cp "$ROOT/scripts/verify-pr.sh" "$ROOT/scripts/read-pr-verification-result.sh" \
+  "$ROOT/scripts/read-verification-proof.sh" "$ROOT/scripts/host-verification-lease.sh" "$repo/scripts/"
+printf '.verification/\n' > "$repo/.gitignore"
+git -C "$repo" init -q
+git -C "$repo" add -A
+git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm initial
+VERIFY="$repo/scripts/verify-pr.sh"
+STATUS="$repo/scripts/read-pr-verification-result.sh"
 [ -x "$VERIFY" ] || {
   echo "verify-pr.sh is missing or not executable"
   exit 1
@@ -19,10 +31,6 @@ STATUS="$ROOT/scripts/read-pr-verification-result.sh"
   echo "read-pr-verification-result.sh is missing or not executable"
   exit 1
 }
-
-tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp/bin"
 
 cat > "$tmp/bin/yarn" <<'EOF'
 #!/bin/sh

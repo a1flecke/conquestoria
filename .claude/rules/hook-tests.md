@@ -34,6 +34,14 @@ Why: `docs/rules-rationale/hooks-and-tooling.md` → "Hook test cost: budgets, s
   `no-wall-clock-durations.test.sh` fails `SECONDS` and any `$(( ))` subtracting two real-clock readings; a deliberate
   measurement says so on the line (`# wall-clock-ok: <reason>`).
 
+## A hook test never reads the live worktree's `git status`
+- Hook tests run in parallel shards, and one may be adding a file to this worktree. A test that compares two readings of
+  its `git status` then fails for nothing it did, on any branch. Copy the scripts into a repository of the test's own
+  (`verify-pr.test.sh`); to prove a test left this checkout alone, compare its `HEAD` and index
+  (`block-commit-on-main.test.sh`).
+- `run.sh` puts an auditing git (`lib/live-tree-bin/git`) first on `PATH` and fails the reader on every run, not only
+  when two tests overlap (`hook-test-live-tree.test.sh`).
+
 ## A hook test stops every process it starts (#2085)
 - `run.sh` holds a marker open on a descriptor each test's processes inherit (`lib/leftover-processes.sh`). One still
   running 5 s after the test fails it, and `run.sh` stops exactly those pids (`hook-test-leftover-processes.test.sh`).
