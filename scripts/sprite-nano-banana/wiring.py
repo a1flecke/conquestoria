@@ -246,7 +246,7 @@ def wire_scenarios_test(unit_id: str, repo_root: Path = REPO) -> bool:
 
     snippet = (
         f"  it('places a player {label} at full health and a wounded one so the strip e2e can find their roots', () => {{\n"
-        f"    const state = buildScenario(SCENARIOS['strip-units-showcase']);\n"
+        f"    const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));\n"
         f"    expect(state.units['showcase-{slug}']).toMatchObject({{ type: '{unit_id}', owner: 'player', health: 100 }});\n"
         f"    expect(state.units['showcase-{slug}-hurt']).toMatchObject({{ type: '{unit_id}', owner: 'player', health: 30 }});\n"
         f"  }});\n\n"

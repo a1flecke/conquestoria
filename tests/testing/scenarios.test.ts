@@ -762,37 +762,37 @@ describe('strip-units-showcase scenario (#1627)', () => {
   });
 
   it('places a player missile submarine at full health and a wounded one so the strip e2e can find their roots', () => {
-    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));
     expect(state.units['showcase-missile-submarine']).toMatchObject({ type: 'missile_submarine', owner: 'player', health: 100 });
     expect(state.units['showcase-missile-submarine-hurt']).toMatchObject({ type: 'missile_submarine', owner: 'player', health: 30 });
   });
 
   it('places a player missile cruiser at full health and a wounded one so the strip e2e can find their roots', () => {
-    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));
     expect(state.units['showcase-missile-cruiser']).toMatchObject({ type: 'missile_cruiser', owner: 'player', health: 100 });
     expect(state.units['showcase-missile-cruiser-hurt']).toMatchObject({ type: 'missile_cruiser', owner: 'player', health: 30 });
   });
 
   it('places a player pirate corsair at full health and a wounded one so the strip e2e can find their roots', () => {
-    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));
     expect(state.units['showcase-pirate-corsair']).toMatchObject({ type: 'pirate_corsair', owner: 'player', health: 100 });
     expect(state.units['showcase-pirate-corsair-hurt']).toMatchObject({ type: 'pirate_corsair', owner: 'player', health: 30 });
   });
 
   it('places a player pirate ironclad at full health and a wounded one so the strip e2e can find their roots', () => {
-    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));
     expect(state.units['showcase-pirate-ironclad']).toMatchObject({ type: 'pirate_ironclad', owner: 'player', health: 100 });
     expect(state.units['showcase-pirate-ironclad-hurt']).toMatchObject({ type: 'pirate_ironclad', owner: 'player', health: 30 });
   });
 
   it('places a player pirate fast attack craft at full health and a wounded one so the strip e2e can find their roots', () => {
-    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));
     expect(state.units['showcase-pirate-fast-attack-craft']).toMatchObject({ type: 'pirate_fast_attack_craft', owner: 'player', health: 100 });
     expect(state.units['showcase-pirate-fast-attack-craft-hurt']).toMatchObject({ type: 'pirate_fast_attack_craft', owner: 'player', health: 30 });
   });
 
   it('places a player pirate mothership at full health and a wounded one so the strip e2e can find their roots', () => {
-    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));
     expect(state.units['showcase-pirate-mothership']).toMatchObject({ type: 'pirate_mothership', owner: 'player', health: 100 });
     expect(state.units['showcase-pirate-mothership-hurt']).toMatchObject({ type: 'pirate_mothership', owner: 'player', health: 30 });
   });
