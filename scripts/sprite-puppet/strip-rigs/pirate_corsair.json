@@ -1,0 +1,116 @@
+{
+  "id": "pirate_corsair",
+  "family": "naval",
+  "prompt": {
+    "name": "Pirate Corsair",
+    "look": "A small fast pirate corsair: a low, narrow, sharp weathered dark-brown hull with a row of small black gun ports along the side, a pointed bow on the right with a long bowsprit, a low open stern on the left, and two upright masts carrying large tattered triangular lateen sails in dirty cream-grey canvas, set and full. The main mast carries ONE large black pirate flag with a white skull, hung from a very thick, sturdy flag staff as wide as the top of the mast itself, the cloth attached along the whole staff with no gap. The fore mast ends in a plain bare round cap with no flag. Draw no other flag, pennant or streamer. A broad horizontal band of crimson paint runs along the middle of the hull side, just under the gun ports. No people, no thin rope or rigging lines: sails are solid shapes attached to thick masts.",
+    "team_area": "the broad band along the hull side",
+    "identity": "the same small narrow weathered dark-brown corsair hull with sharp bow and long bowsprit, two masts with large tattered triangular lateen sails, one large skull flag on a thick staff on the main mast, a row of small gun ports and a crimson hull band",
+    "damage_gear": "splintered planking, a torn lateen sail and scorch marks. Draw NO thin rope lines",
+    "damage_gear_critical": "torn sails still hanging from the masts, a hole in the hull and a little grey smoke. The ship stays level and upright with both masts standing and every sail still attached to its mast: NO leaning or falling masts, NO sail drifting away from the ship, NO floating or separate pieces",
+    "theme": "18th century pirate corsair: clean hand-painted historical 2D strategy art matching the existing strip units. IMPORTANT for every sinking or damaged drawing: the whole ship is ONE connected shape. The two masts always stand on the hull and the sails always overlap the masts and hull, so no sail, mast, flag or smoke ever floats apart from the hull. In the last sinking frame the hull is only a little lower in the water (cut by the straight waterline) with both masts still standing on it, sails hanging torn but attached. Fire and smoke are each ONE solid opaque mass that touches the ship: NO separate small puffs, sparks, embers or wisps floating apart, and no soft translucent smoke. Any flag pole is as thick as a mast top, so flag and mast are one solid connected shape.",
+    "running_gear": "The hull sits above one perfectly straight horizontal waterline that is the bottom edge of the drawing, with bow pointing right.",
+    "running_gear_check": "masts/superstructure upright above a straight waterline"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 70
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "despillMagenta": true
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "despillMagenta": true
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "naval",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ]
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "fire",
+        "source": "a",
+        "muzzle": [
+          0.62,
+          0.84
+        ],
+        "fx_scale": 2.2
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "hit",
+        "source": "a"
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "sinking",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "despillMagenta": true
+    }
+  ]
+}
