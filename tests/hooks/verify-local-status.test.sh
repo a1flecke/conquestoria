@@ -186,7 +186,7 @@ sh "$mutex_waiter_script" &
 mutex_waiter_pid=$!
 sleep 1
 
-out5="$(sh "$STATUS_SCRIPT")"
+out5="$(cd "$repo" && sh scripts/verify-local-status.sh)"
 printf '%s\n' "$out5" | grep -Eq '^ACTIVE +status-view-holder .*worktree=' || {
   echo "a live mutex holder was not reported ACTIVE:" >&2
   printf '%s\n' "$out5" >&2
@@ -242,7 +242,7 @@ HVL_CAPACITY_LANE=foreground sh "$budget_holder_script" "$fg_marker" &
 fg_holder_pid=$!
 wait_for "$fg_marker"
 
-out6="$(HOST_VERIFICATION_LEASE_BUDGET=1 sh "$STATUS_SCRIPT")"
+out6="$(cd "$repo" && HOST_VERIFICATION_LEASE_BUDGET=1 sh scripts/verify-local-status.sh)"
 printf '%s\n' "$out6" | grep -Eq '^ACTIVE +status-view-budget-holder +lane=background .*slot=0' || {
   echo "a live background holder was not reported ACTIVE with its lane and slot:" >&2
   printf '%s\n' "$out6" >&2

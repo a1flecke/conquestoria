@@ -5,7 +5,9 @@
 # tests/hooks/run.sh puts an auditing git (lib/live-tree-bin/git) first on PATH and fails the reader on every run:
 #   1. a test that reads the live worktree's status fails and is named, also from a subdirectory and with -c options;
 #   2. a test that reads the status of its own repository passes, and so do other git commands on the live worktree;
-#   3. a runner started inside a hook test keeps the real git: naming the outer shim as the real one re-ran it forever.
+#   3. a runner started inside a hook test keeps the real git: naming the outer shim as the real one re-ran it forever;
+#   4. no hook test runs a status script from the live worktree. Those read its `git status` only once it has a finished
+#      durable result, so the audit above sees it only after somebody ran the full suite there, and then on every push.
 
 set -eu
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -66,3 +68,25 @@ echo "ok 2: a repository of the test's own, and other git commands on the live o
 real="$(HOOKS_DIR="$iso/tests/hooks" HOOK_TEST_REAL_GIT=/real/git sh -c '. "$HOOKS_DIR/lib/hermetic-env.sh"; hook_test_live_tree_audit "$1"; printf %s "$HOOK_TEST_REAL_GIT"' _ "$tmp/x")"
 [ "$real" = /real/git ] || fail "3: a nested runner replaced the real git with '$real'"
 echo "ok 3: a nested runner keeps the real git"
+
+# 4. Names every hook test in a directory that runs a status script from the live worktree, directly or by a variable.
+live_status_readers() {
+  for file in "$1"/*.test.sh; do
+    [ "$(basename "$file")" != hook-test-live-tree.test.sh ] || continue # its fixtures spell the pattern out
+    readers='scripts/(verify-local-status|read-durable-test-result)\.sh'
+    names="$(sed -nE "s#^([A-Z_]+)=\"\\\$ROOT/$readers\".*#\\1#p" "$file" | tr '\n' '|')"
+    pattern="cd \"\\\$ROOT\" && [^|;]*$readers|sh \"\\\$ROOT/$readers\""
+    [ -z "$names" ] || pattern="$pattern|sh \"\\\$(${names%|})\""
+    if grep -Eq "$pattern" "$file"; then basename "$file"; fi
+  done
+}
+mkdir -p "$tmp/readers"
+printf 'out="$(cd "$ROOT" && sh scripts/verify-local-status.sh --json)"\n' > "$tmp/readers/by-cd.test.sh"
+printf 'S="$ROOT/scripts/verify-local-status.sh"\nout="$(FOO=1 sh "$S")"\n' > "$tmp/readers/by-name.test.sh"
+printf 'sh "$ROOT/scripts/read-durable-test-result.sh" full\n' > "$tmp/readers/by-path.test.sh"
+printf 'R="$ROOT/scripts/read-durable-test-result.sh"\ncp "$R" "$repo/scripts/"\n( cd "$repo" && sh scripts/read-durable-test-result.sh full )\n' > "$tmp/readers/own-copy.test.sh"
+[ "$(live_status_readers "$tmp/readers" | tr '\n' ' ')" = 'by-cd.test.sh by-name.test.sh by-path.test.sh ' ] ||
+  fail "4: the scan named the wrong fixtures: $(live_status_readers "$tmp/readers")"
+found="$(live_status_readers "$ROOT/tests/hooks")"
+[ -z "$found" ] || fail "4: these run a status script from the live worktree; use lib/scripts-copy.sh: $found"
+echo "ok 4: every hook test runs the status scripts from a repository of its own"
