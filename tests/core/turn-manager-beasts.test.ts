@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { processTurn } from '@/core/turn-manager';
@@ -52,7 +53,7 @@ describe('turn-manager beast wiring', () => {
 
   it('does not process beasts when mode is off', () => {
     const state = createNewGame('rome', 'beast-turn-seed', 'small', 'Beast Off Test');
-    if (state.beasts) state.beasts.mode = 'off';
+    if (state.beasts) owned(state, 'beasts').mode = 'off';
     const bus = new EventBus();
     let s = state;
     for (let i = 0; i < 30; i++) s = processTurn(s, bus);
@@ -188,15 +189,15 @@ describe('turn-manager hoard handling', () => {
       pendingHoardChoices: [validChoice],
     };
     if (invalidLair === 'claimed') {
-      state.beasts.lairs[staleLairId] = {
-        ...fixtureValue(state.beasts.lairs[validLairId]), id: staleLairId, position: { q: 11, r: 10 },
+      owned(state, 'beasts').lairs[staleLairId] = {
+        ...draftOf(fixtureValue(state.beasts.lairs[validLairId])), id: staleLairId, position: { q: 11, r: 10 },
         status: 'claimed', claimedBy: humanId,
       };
     }
     expect(state.civilizations[staleCivId]?.isHuman).toBe(actor === 'human');
     expect(state.beasts.lairs[staleLairId]?.status).toBe(invalidLair === 'claimed' ? 'claimed' : undefined);
     const baseline = structuredClone(state);
-    state.beasts.pendingHoardChoices = [staleChoice, validChoice];
+    owned(state, 'beasts').pendingHoardChoices = [staleChoice, validChoice];
     expect(() => assertBeastLairIntegrity(state)).toThrow(/beast-lair-integrity/);
 
     const next = processTurn(state, new EventBus());

@@ -15,7 +15,7 @@ import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presenta
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { assertCargoReciprocity } from '../helpers/save-state-invariants';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('ai-hostility', () => {
   it('treats crisis forces as hostile when beast contests are disabled', () => {
@@ -60,7 +60,7 @@ describe('the foe of a civ\'s own hunt crisis', () => {
 
   it('is not hostile to a civ the hunt does not target', () => {
     const state = huntState();
-    fixtureValue(state.activeCrises!.hunt).targetCivId = 'someone-else';
+    owned(state.activeCrises, 'hunt').targetCivId = 'someone-else';
     expect(isAIHostileUnit(state, 'player', fixtureValue(state.units['beast-hunt']))).toBe(false);
   });
 

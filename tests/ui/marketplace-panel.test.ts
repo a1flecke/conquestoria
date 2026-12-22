@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -373,8 +374,8 @@ describe('createMarketplacePanel', () => {
 
   it('never advertises a global fashion cycle, even when the viewer knows the fashionable resource', () => {
     const state = buildState({ currentPlayer: 'p1', civTechs: ['irrigation'] }); // irrigation → silk known
-    (state.marketplace as NonNullable<typeof state.marketplace>).fashionable = 'silk';
-    (state.marketplace as NonNullable<typeof state.marketplace>).fashionTurnsLeft = 5;
+    owned(state, 'marketplace').fashionable = 'silk';
+    owned(state, 'marketplace').fashionTurnsLeft = 5;
 
     createMarketplacePanel(container, state, { onClose: vi.fn() });
     const text = document.getElementById('marketplace-panel')?.textContent ?? '';
@@ -615,7 +616,7 @@ describe('createMarketplacePanel', () => {
           city2: { id: 'city2', name: 'Ostia', owner: 'p1', position: { q: 2, r: 0 }, ownedTiles: [], workedTiles: [], buildings: [] },
         },
       });
-      state.marketplace!.tradeRoutes = [
+      owned(state, 'marketplace').tradeRoutes = [
         { id: 'route-1', fromCityId: 'city1', toCityId: 'city2', goldPerTrip: 10, turnsPerTrip: 1 },
       ];
       (state as unknown as { units: Record<string, unknown> }).units = {

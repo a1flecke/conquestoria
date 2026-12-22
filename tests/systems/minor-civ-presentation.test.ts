@@ -12,7 +12,7 @@ import {
   collectMinorCivLeagueNotices,
   getMinorCivLeaguePresentationForPlayer,
 } from '@/systems/minor-civ-league-presentation';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('minor-civ-presentation', () => {
   it('uses a generic name for an undiscovered city-state', () => {
@@ -55,7 +55,7 @@ describe('minor-civ-presentation', () => {
   it('shows a compact only through a discovered member and masks undiscovered peers', () => {
     const state = createNewGame(undefined, 'mc-compact-presentation', 'small');
     const [first, second] = Object.keys(state.minorCivs);
-    state.minorCivLeagues!.leagues = {
+    owned(state, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
         memberIds: [fixtureValue(first), fixtureValue(second)].sort(), formedTurn: 20, readiness: { kind: 'quiet' },
@@ -71,7 +71,7 @@ describe('minor-civ-presentation', () => {
     });
     expect(presentation!.knownMembers).toHaveLength(1);
     expect(presentation!.knownMembers[0]!.minorCivId).toBe(first);
-    state.minorCivLeagues!.leagues['minor-compact-1']!.readiness = { kind: 'cooling', sinceTurn: state.turn };
+    owned(state, 'minorCivLeagues').leagues['minor-compact-1']!.readiness = { kind: 'cooling', sinceTurn: state.turn };
     expect(getMinorCivLeaguePresentationForPlayer(state, 'player', fixtureValue(first))!.readinessLabel)
       .toBe('Tensions easing');
   });
@@ -83,7 +83,7 @@ describe('minor-civ-presentation', () => {
     state.cities[playerCity.id] = playerCity;
     fixtureValue(state.civilizations.player).cities.push(playerCity.id);
     const memberCity = state.cities[fixtureValue(state.minorCivs[fixtureValue(first)]).cityId];
-    state.minorCivLeagues!.leagues = {
+    owned(state, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
         memberIds: [fixtureValue(first), fixtureValue(second)].sort(), formedTurn: 20, readiness: { kind: 'quiet' },
@@ -91,7 +91,7 @@ describe('minor-civ-presentation', () => {
     };
     fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(memberCity).position)] = 'fog';
     fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(second)]).cityId]).position)] = 'fog';
-    state.marketplace!.tradeRoutes.push({
+    owned(state, 'marketplace').tradeRoutes.push({
       id: 'route-compact', fromCityId: playerCity.id, toCityId: fixtureValue(memberCity).id,
       foreignCivId: first, goldPerTrip: 3, turnsPerTrip: 2,
     });
@@ -110,7 +110,7 @@ describe('minor-civ-presentation', () => {
   it('emits one safe concern notice when public compact readiness changes', () => {
     const before = createNewGame(undefined, 'mc-compact-notice', 'small');
     const [first, second] = Object.keys(before.minorCivs);
-    before.minorCivLeagues!.leagues = {
+    owned(before, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
         memberIds: [fixtureValue(first), fixtureValue(second)].sort(), formedTurn: 20, readiness: { kind: 'quiet' },
@@ -118,7 +118,7 @@ describe('minor-civ-presentation', () => {
     };
     fixtureValue(before.civilizations.player).visibility.tiles[hexKey(fixtureValue(before.cities[fixtureValue(before.minorCivs[fixtureValue(first)]).cityId]).position)] = 'fog';
     const after = structuredClone(before);
-    after.minorCivLeagues!.leagues['minor-compact-1']!.readiness = { kind: 'concern', sinceTurn: after.turn };
+    owned(after, 'minorCivLeagues').leagues['minor-compact-1']!.readiness = { kind: 'concern', sinceTurn: after.turn };
 
     expect(collectMinorCivLeagueNotices(before, after)).toEqual([{
       recipientCivId: 'player',
@@ -137,7 +137,7 @@ describe('minor-civ-presentation', () => {
       ],
     }, 'mc-compact-hot-seat-notice');
     const [first, second] = Object.keys(before.minorCivs);
-    before.minorCivLeagues!.leagues = {
+    owned(before, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
         memberIds: [fixtureValue(first), fixtureValue(second)].sort(), formedTurn: 20, readiness: { kind: 'quiet' },
@@ -148,7 +148,7 @@ describe('minor-civ-presentation', () => {
     expect(getMinorCivLeaguePresentationForPlayer(before, 'alice', fixtureValue(first))).not.toBeNull();
     expect(getMinorCivLeaguePresentationForPlayer(before, 'bob', fixtureValue(first))).toBeNull();
     const after = structuredClone(before);
-    after.minorCivLeagues!.leagues['minor-compact-1']!.readiness = { kind: 'concern', sinceTurn: after.turn };
+    owned(after, 'minorCivLeagues').leagues['minor-compact-1']!.readiness = { kind: 'concern', sinceTurn: after.turn };
     expect(getMinorCivLeaguePresentationForPlayer(after, 'alice', fixtureValue(first))?.readinessLabel).toBe('Concern reported');
 
     expect(collectMinorCivLeagueNotices(before, after)).toEqual([{

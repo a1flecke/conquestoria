@@ -40,7 +40,7 @@ export function getRouteTechGoldBonus(state: GameState, route: TradeRoute): numb
   return getTradeRouteTechGold(route, completedTechs, { bothEndpointsCoastal });
 }
 
-export function processTradeRouteIncome(routes: TradeRoute[], state?: GameState): number {
+export function processTradeRouteIncome(routes: readonly TradeRoute[], state?: GameState): number {
   if (!state) {
     // Legacy display path with no state: keep the historical per-turn estimate.
     return routes.reduce((total, route) => total + getEffectiveGoldPerTurn(route), 0);

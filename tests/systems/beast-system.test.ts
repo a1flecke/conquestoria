@@ -1,3 +1,5 @@
+import { draftOf } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { placeBeastLairs, BEAST_OWNER, LAIR_COUNTS, processBeasts, recordBeastSlain, getBeastHoardGold, isBeastConcealedFrom, applyHoardChoice, getHoardChoicePreview, getClaimedTrophyGoldPerTurn, chooseAiHoardChoice, isTerrainPassableForBeast, canUnitAttackBeast, isCivUnitInBeastTerritory } from '@/systems/beast-system';
@@ -264,7 +266,7 @@ describe('recordBeastSlain', () => {
 
   it('only marks the lair slain when its last unit dies', () => {
     const { state, beast, victor } = stateWithSlainBoar();
-    fixtureValue(state.beasts!.lairs['lair-giant_boar']).unitIds = ['beast-1', 'beast-2'];
+    fixtureValue(owned(state, 'beasts').lairs['lair-giant_boar']).unitIds = ['beast-1', 'beast-2'];
     const { state: next, slain } = recordBeastSlain(state, beast, victor);
     expect(slain).toBeUndefined();
     expect(fixtureValue(next.beasts!.lairs['lair-giant_boar']).status).toBe('awake');
@@ -335,7 +337,7 @@ describe('hoard choices', () => {
 
   it('tier 1 slay still auto-pays gold and queues nothing', () => {
     const { state, victor } = stateWithSlainBasilisk();
-    state.beasts!.lairs['lair-giant_boar'] = makeLair({ status: 'awake', unitIds: ['boar-1'] });
+    owned(state, 'beasts').lairs['lair-giant_boar'] = draftOf(makeLair({ status: 'awake', unitIds: ['boar-1'] }));
     const boar = makeUnit({ id: 'boar-1', type: 'beast_boar', owner: 'beasts' });
     state.units[boar.id] = boar;
     const { state: next, slain } = recordBeastSlain(state, boar, victor);
@@ -346,7 +348,7 @@ describe('hoard choices', () => {
   it('uses zero for a tier 1 trophy in both the preview and claimed income', () => {
     const { state, victor } = stateWithSlainBasilisk();
     const lair = makeLair({ beastId: 'giant_boar', status: 'claimed', claimedBy: victor.owner });
-    state.beasts!.lairs[lair.id] = lair;
+    owned(state, 'beasts').lairs[lair.id] = draftOf(lair);
     expect(getHoardChoicePreview(state, lair.id).trophyGoldPerTurn).toBe(0);
     expect(getClaimedTrophyGoldPerTurn(state, victor.owner)).toBe(0);
   });
@@ -658,7 +660,7 @@ describe('isCivUnitInBeastTerritory', () => {
     expect(isCivUnitInBeastTerritory(state, me)).toBe(false);
 
     state.units['scout-1'].position = { q: 12, r: 10 };
-    fixtureValue(state.beasts.lairs['lair-giant_boar']).status = 'dormant';
+    fixtureValue(owned(state, 'beasts').lairs['lair-giant_boar']).status = 'dormant';
     expect(isCivUnitInBeastTerritory(state, me)).toBe(false);
   });
 });

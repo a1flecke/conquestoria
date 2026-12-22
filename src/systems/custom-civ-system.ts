@@ -91,7 +91,7 @@ function slugify(value: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-export function buildCustomCivId(name: string, existingDefinitions: CustomCivDefinition[]): string {
+export function buildCustomCivId(name: string, existingDefinitions: readonly CustomCivDefinition[]): string {
   const baseSlug = slugify(name) || 'civilization';
   const baseId = `custom-${baseSlug}`;
   const existingIds = new Set(existingDefinitions.map(def => def.id));
@@ -105,7 +105,7 @@ export function buildCustomCivId(name: string, existingDefinitions: CustomCivDef
   return `${baseId}-${suffix}`;
 }
 
-export function mergeCustomCivDefinitions(...definitionSets: CustomCivDefinition[][]): CustomCivDefinition[] {
+export function mergeCustomCivDefinitions(...definitionSets: ReadonlyArray<readonly CustomCivDefinition[]>): CustomCivDefinition[] {
   const merged = new Map<string, CustomCivDefinition>();
   for (const definitions of definitionSets) {
     for (const definition of definitions) {
@@ -182,7 +182,7 @@ export function normalizeCustomCivDefinition(definition: CustomCivDefinition): C
   };
 }
 
-export function normalizeCustomCivDefinitions(definitions: CustomCivDefinition[]): CivDefinition[] {
+export function normalizeCustomCivDefinitions(definitions: readonly CustomCivDefinition[]): CivDefinition[] {
   const seen = new Set<string>();
   return definitions.map(definition => {
     if (seen.has(definition.id)) {

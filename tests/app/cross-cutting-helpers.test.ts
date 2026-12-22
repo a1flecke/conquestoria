@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
@@ -156,7 +157,7 @@ describe('scanBeastSightings', () => {
   it('does not re-emit for a beast already recorded as sighted (steady-state scan)', () => {
     const state = stateWithLair();
     fixtureValue(state.civilizations.player).visibility = { tiles: { [hexKey({ q: 10, r: 10 })]: 'visible' } };
-    state.beasts!.sightingsByCiv.player = ['giant_boar'];
+    owned(state, 'beasts').sightingsByCiv.player = ['giant_boar'];
     const session = createGameSession(state);
     const bus = new EventBus();
     const emit = vi.spyOn(bus, 'emit');

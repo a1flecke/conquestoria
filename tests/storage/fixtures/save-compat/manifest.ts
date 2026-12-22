@@ -395,7 +395,7 @@ const MATERIAL_RESERVES_V35_CASE: SaveCompatCase = {
     stripResource('ai-1', 'iron');
     fixtureValue(aiCity).productionQueue = ['swordsman'];
     fixtureValue(aiCity).productionProgress = 0;
-    state.marketplace!.purchasedResources = [
+    owned(state, 'marketplace').purchasedResources = [
       { civId: 'ai-1', resource: 'iron', expiresOnTurn: state.turn + 5 },
     ];
 

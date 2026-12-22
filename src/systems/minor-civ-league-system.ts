@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type {
   GameState,
@@ -267,7 +268,7 @@ function formOrJoinCompacts(state: GameState): GameState {
   const memberIds = getMemberIds(leagues);
 
   for (const league of orderedLeagues(leagues)) {
-    const grownLeague: MinorCivLeague = { ...league, memberIds: [...league.memberIds] };
+    const grownLeague: Draft<MinorCivLeague> = { ...league, memberIds: [...league.memberIds] };
     leagues[grownLeague.id] = grownLeague;
     while (grownLeague.memberIds.length < MINOR_CIV_LEAGUE_RULES.maxMembers) {
       const availableIds = getLivingIndependentMinorIds(state)

@@ -8,8 +8,8 @@ type ScanableState = {
   units?:          Record<string, { id: string }>;
   cities?:         Record<string, { id: string }>;
   barbarianCamps?: Record<string, { id: string }>;
-  minorCivs?:      Record<string, { activeQuests: Record<string, { id: string }> }>;
-  marketplace?:    { tradeRoutes?: Array<{ id?: string }> };
+  minorCivs?:      Record<string, { activeQuests: Readonly<Record<string, { readonly id: string }>> }>;
+  marketplace?:    { tradeRoutes?: ReadonlyArray<{ readonly id?: string }> };
   pirates?: {
     factions?: Readonly<Record<string, { readonly id?: string }>>;
     history?: ReadonlyArray<{ readonly factionId?: string }>;

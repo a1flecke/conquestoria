@@ -13,7 +13,7 @@ export interface CustomCivPanelCallbacks {
 }
 
 export interface CustomCivPanelOptions {
-  existingDefinitions?: CustomCivDefinition[];
+  existingDefinitions?: readonly CustomCivDefinition[];
 }
 
 const TEMPERAMENT_TRAITS = [

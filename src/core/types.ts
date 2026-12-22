@@ -898,67 +898,67 @@ export interface Unit {
 }
 
 export interface CrisisForce {
-  id: string;
-  targetCivId: string;
-  unitIds: string[];
-  createdTurn: number;
-  severity: OpponentChallenge;
-  herdRoutes?: Record<string, HerdRoute>;
+  readonly id: string;
+  readonly targetCivId: string;
+  readonly unitIds: readonly string[];
+  readonly createdTurn: number;
+  readonly severity: OpponentChallenge;
+  readonly herdRoutes?: Readonly<Record<string, HerdRoute>>;
 }
 
 export interface HerdRoute {
-  unitId: string;
-  committedTurn: number;
-  steps: HexCoord[];
+  readonly unitId: string;
+  readonly committedTurn: number;
+  readonly steps: readonly HexCoord[];
 }
 
 export type StampedePhase = 'warning' | 'active' | 'resolved';
 
 /** Target-scoped, serializable lifecycle and recurrence facts for Beast Stampedes. */
 export interface StampedeState {
-  targetCivId: string;
-  forceId?: string;
-  phase?: StampedePhase;
-  createdTurn?: number;
-  resolvedTurn?: number;
-  eligibleTurns: number;
-  activeTurns: number;
-  cityDamage: number;
-  civilianDeaths: number;
-  pillagedTileKeys: string[];
+  readonly targetCivId: string;
+  readonly forceId?: string;
+  readonly phase?: StampedePhase;
+  readonly createdTurn?: number;
+  readonly resolvedTurn?: number;
+  readonly eligibleTurns: number;
+  readonly activeTurns: number;
+  readonly cityDamage: number;
+  readonly civilianDeaths: number;
+  readonly pillagedTileKeys: readonly string[];
   /** Reset at the start of each active pass; total history stays in pillagedTileKeys. */
-  pillagesThisTurn?: number;
-  outcome?: StampedeOutcome;
-  rewardGranted?: boolean;
-  herdingInsight?: { expiresTurn: number; consumed?: boolean };
+  readonly pillagesThisTurn?: number;
+  readonly outcome?: StampedeOutcome;
+  readonly rewardGranted?: boolean;
+  readonly herdingInsight?: { readonly expiresTurn: number; readonly consumed?: boolean };
   /** Persisted so an expired charge only converts when its unit never became trainable. */
-  herdingInsightEligibleUnitSeen?: boolean;
-  lastResolvedTurn?: number;
+  readonly herdingInsightEligibleUnitSeen?: boolean;
+  readonly lastResolvedTurn?: number;
 }
 
 export type RogueElephantHostPhase = 'warning' | 'active' | 'dispersing' | 'resolved';
 export type RogueHostTarget =
-  | { kind: 'valuable-improvement'; tileKey: string }
-  | { kind: 'fort'; tileKey: string }
-  | { kind: 'city-approach'; cityId: string; tileKey: string };
+  | { readonly kind: 'valuable-improvement'; readonly tileKey: string }
+  | { readonly kind: 'fort'; readonly tileKey: string }
+  | { readonly kind: 'city-approach'; readonly cityId: string; readonly tileKey: string };
 
 /** Target-scoped lifecycle facts for the coordinated Rogue Elephant Host. */
 export interface RogueElephantHostState {
-  targetCivId: string;
-  forceId?: string;
-  phase?: RogueElephantHostPhase;
-  createdTurn?: number;
+  readonly targetCivId: string;
+  readonly forceId?: string;
+  readonly phase?: RogueElephantHostPhase;
+  readonly createdTurn?: number;
   /** Retained after #706 resolution so the Host can occur at most once per game. */
-  completed?: boolean;
-  target?: RogueHostTarget;
+  readonly completed?: boolean;
+  readonly target?: RogueHostTarget;
   /** A broken command keeps its own short lifecycle; it is not an ordinary Stampede. */
-  dispersalTurnsRemaining?: number;
-  outcome?: RogueElephantHostOutcome;
-  resolvedTurn?: number;
-  rewardGranted?: boolean;
-  recoveredHarnesses?: { expiresTurn: number; consumed?: boolean };
+  readonly dispersalTurnsRemaining?: number;
+  readonly outcome?: RogueElephantHostOutcome;
+  readonly resolvedTurn?: number;
+  readonly rewardGranted?: boolean;
+  readonly recoveredHarnesses?: { readonly expiresTurn: number; readonly consumed?: boolean };
   /** Persisted so expiry converts only if War Elephant never became trainable. */
-  recoveredHarnessesEligibleUnitSeen?: boolean;
+  readonly recoveredHarnessesEligibleUnitSeen?: boolean;
 }
 
 // --- Cities ---
@@ -1620,18 +1620,18 @@ export interface BarbarianCamp {
 }
 
 export interface BarbarianCampPressure {
-  armorLastObservedTurn?: number;
-  airLastObservedTurn?: number;
+  readonly armorLastObservedTurn?: number;
+  readonly airLastObservedTurn?: number;
 }
 
 export interface PirateFleet {
-  id: string;
-  unitId: string;            // Unit in state.units with owner === 'pirate'
-  targetCivId: string;       // player civ the fleet is pressuring
-  targetCityId: string;      // nearest coastal city at spawn time
-  landmassId: string;
-  era: number;               // era at spawn time, governs siege damage
-  plunderCooldown: number;   // turns remaining before next plunder attempt
+  readonly id: string;
+  readonly unitId: string;            // Unit in state.units with owner === 'pirate'
+  readonly targetCivId: string;       // player civ the fleet is pressuring
+  readonly targetCityId: string;      // nearest coastal city at spawn time
+  readonly landmassId: string;
+  readonly era: number;               // era at spawn time, governs siege damage
+  readonly plunderCooldown: number;   // turns remaining before next plunder attempt
 }
 
 // --- Legendary Beasts ---
@@ -1641,29 +1641,29 @@ export type BeastsMode = 'off' | 'calm' | 'wild';
 export type BeastLairStatus = 'dormant' | 'awake' | 'slain' | 'claimed';
 
 export interface PendingHoardChoice {
-  lairId: string;
-  civId: string;     // slayer civ; only this civ may resolve it
+  readonly lairId: string;
+  readonly civId: string;     // slayer civ; only this civ may resolve it
 }
 
 export interface BeastLair {
-  id: string;                 // `lair-${beastId}`
-  beastId: BeastId;
-  position: HexCoord;
-  status: BeastLairStatus;
-  strength: number;           // bonus experience fed to beast units while the lair is ignored
-  awakenedTurn?: number;
-  slainBy?: string;           // civ id that landed the killing blow
-  slainTurn?: number;
-  claimedBy?: string;         // civ that chose the Trophy option (MR4)
-  unitIds: string[];          // live beast unit ids leashed to this lair
+  readonly id: string;                 // `lair-${beastId}`
+  readonly beastId: BeastId;
+  readonly position: HexCoord;
+  readonly status: BeastLairStatus;
+  readonly strength: number;           // bonus experience fed to beast units while the lair is ignored
+  readonly awakenedTurn?: number;
+  readonly slainBy?: string;           // civ id that landed the killing blow
+  readonly slainTurn?: number;
+  readonly claimedBy?: string;         // civ that chose the Trophy option (MR4)
+  readonly unitIds: readonly string[];          // live beast unit ids leashed to this lair
 }
 
 export interface BeastsState {
-  mode: BeastsMode;
-  lairs: Record<string, BeastLair>;
-  sightingsByCiv: Record<string, BeastId[]>;   // per-civ bestiary sightings (MR2 populates)
-  pendingHoardChoices?: PendingHoardChoice[];   // queued for human players (MR4)
-  migrationPending?: boolean;                  // true on legacy saves; processTurn places lairs on first tick
+  readonly mode: BeastsMode;
+  readonly lairs: Readonly<Record<string, BeastLair>>;
+  readonly sightingsByCiv: Readonly<Record<string, readonly BeastId[]>>;   // per-civ bestiary sightings (MR2 populates)
+  readonly pendingHoardChoices?: readonly PendingHoardChoice[];   // queued for human players (MR4)
+  readonly migrationPending?: boolean;                  // true on legacy saves; processTurn places lairs on first tick
 }
 
 // --- Minor Civilizations ---
@@ -1690,47 +1690,47 @@ export const QUEST_TYPES = ['destroy_camp', 'gift_gold', 'defeat_units', 'trade_
 export type QuestType = typeof QUEST_TYPES[number];
 
 export type QuestTarget =
-  | { type: 'destroy_camp'; campId: string; position: HexCoord }
-  | { type: 'gift_gold'; amount: number }
-  | { type: 'defeat_units'; count: number; nearPosition: HexCoord; radius: number; cityId?: string }
-  | { type: 'trade_route'; minorCivId: string }
-  | { type: 'sponsor_festival'; amount: number; requiresLuxury: true };
+  | { readonly type: 'destroy_camp'; readonly campId: string; readonly position: HexCoord }
+  | { readonly type: 'gift_gold'; readonly amount: number }
+  | { readonly type: 'defeat_units'; readonly count: number; readonly nearPosition: HexCoord; readonly radius: number; readonly cityId?: string }
+  | { readonly type: 'trade_route'; readonly minorCivId: string }
+  | { readonly type: 'sponsor_festival'; readonly amount: number; readonly requiresLuxury: true };
 
 export interface QuestReward {
-  relationshipBonus: number;
-  gold?: number;
-  science?: number;
-  freeUnit?: UnitType;
+  readonly relationshipBonus: number;
+  readonly gold?: number;
+  readonly science?: number;
+  readonly freeUnit?: UnitType;
 }
 
 interface QuestBase {
-  id: string;
-  type: QuestType;
-  description: string;
-  target: QuestTarget;
-  cityId?: string;
-  reward: QuestReward;
-  progress: number;
-  status: 'active' | 'completed' | 'expired';
-  turnIssued: number;
-  expiresOnTurn: number | null;
+  readonly id: string;
+  readonly type: QuestType;
+  readonly description: string;
+  readonly target: QuestTarget;
+  readonly cityId?: string;
+  readonly reward: QuestReward;
+  readonly progress: number;
+  readonly status: 'active' | 'completed' | 'expired';
+  readonly turnIssued: number;
+  readonly expiresOnTurn: number | null;
 }
 
 export type Quest = QuestBase & (
-  | { chainId?: never; stepIndex?: never }
-  | { chainId: string; stepIndex: 0 | 1 | 2 }
+  | { readonly chainId?: never; readonly stepIndex?: never }
+  | { readonly chainId: string; readonly stepIndex: 0 | 1 | 2 }
 );
 
 export type MinorCivChainStatus =
   | {
-      chainId: string;
-      status: 'pending';
-      statusTurn: number;
-      pendingStepIndex: 0 | 1 | 2;
-      pendingExpiresOnTurn: number;
+      readonly chainId: string;
+      readonly status: 'pending';
+      readonly statusTurn: number;
+      readonly pendingStepIndex: 0 | 1 | 2;
+      readonly pendingExpiresOnTurn: number;
     }
-  | { chainId: string; status: 'allied'; statusTurn: number; earnedTurn: number }
-  | { chainId: string; status: 'broken'; statusTurn: number; earnedTurn: number };
+  | { readonly chainId: string; readonly status: 'allied'; readonly statusTurn: number; readonly earnedTurn: number }
+  | { readonly chainId: string; readonly status: 'broken'; readonly statusTurn: number; readonly earnedTurn: number };
 
 export type MinorCivRelationshipStatus = 'at-war' | 'hostile' | 'neutral' | 'friendly' | 'allied';
 
@@ -1738,45 +1738,45 @@ export type MinorCivRegionalGrievanceStatus = 'wary' | 'mobilizing' | 'coalition
 
 export type MinorCivRegionalGrievanceCause =
   | {
-      type: 'minor-civ-conquest';
-      turn: number;
-      minorCivId: string;
-      distance: number;
-      pressure: number;
+      readonly type: 'minor-civ-conquest';
+      readonly turn: number;
+      readonly minorCivId: string;
+      readonly distance: number;
+      readonly pressure: number;
     }
   | {
-      type: 'reparations';
-      turn: number;
-      actorCivId: string;
-      pressure: number;
+      readonly type: 'reparations';
+      readonly turn: number;
+      readonly actorCivId: string;
+      readonly pressure: number;
     };
 
 export interface MinorCivRegionalGrievance {
-  targetCivId: string;
-  pressure: number;
-  status: MinorCivRegionalGrievanceStatus;
-  lastUpdatedTurn: number;
-  lastConquestTurn?: number;
-  decayBlockedUntilTurn?: number;
-  causes: MinorCivRegionalGrievanceCause[];
+  readonly targetCivId: string;
+  readonly pressure: number;
+  readonly status: MinorCivRegionalGrievanceStatus;
+  readonly lastUpdatedTurn: number;
+  readonly lastConquestTurn?: number;
+  readonly decayBlockedUntilTurn?: number;
+  readonly causes: readonly MinorCivRegionalGrievanceCause[];
 }
 
 export type MinorCivCoalitionStatus = 'forming' | 'active' | 'cooling';
 
 export interface MinorCivCoalitionRecord {
-  id: string;
-  targetCivId: string;
-  memberIds: string[];
-  status: MinorCivCoalitionStatus;
-  createdTurn: number;
-  updatedTurn: number;
-  cooldownUntilTurn: number;
+  readonly id: string;
+  readonly targetCivId: string;
+  readonly memberIds: readonly string[];
+  readonly status: MinorCivCoalitionStatus;
+  readonly createdTurn: number;
+  readonly updatedTurn: number;
+  readonly cooldownUntilTurn: number;
 }
 
 export interface MinorCivRegionalCooldown {
-  targetCivId: string;
-  memberIds: string[];
-  cooldownUntil: number;
+  readonly targetCivId: string;
+  readonly memberIds: readonly string[];
+  readonly cooldownUntil: number;
 }
 
 export type MinorCivPosture = 'settled' | 'fortifying' | 'mobilizing' | 'recovering';
@@ -1784,51 +1784,51 @@ export type MinorCivPosture = 'settled' | 'fortifying' | 'mobilizing' | 'recover
 export type MinorCivPolicy = 'balanced' | 'defense' | 'economy' | 'knowledge' | 'recovery';
 
 export interface MinorCivEconomyState {
-  policy: MinorCivPolicy;
-  posture: MinorCivPosture;
-  lastProcessedTurn: number;
-  lastPostureChangeTurn?: number;
-  localRecoveryUntilTurn?: number;
+  readonly policy: MinorCivPolicy;
+  readonly posture: MinorCivPosture;
+  readonly lastProcessedTurn: number;
+  readonly lastPostureChangeTurn?: number;
+  readonly localRecoveryUntilTurn?: number;
   /** Turn on/after which the next emergency levy may fire (#951). Hard gate, independent of posture. */
-  levyCooldownUntilTurn?: number;
+  readonly levyCooldownUntilTurn?: number;
   /** Last turn a hostile unit stood within the city's alarm radius; holds `mobilizing` briefly (#1692). */
-  lastImmediateThreatTurn?: number;
-  lastQueueDecisionTurn?: number;
-  pendingUnitSpawn?: {
-    unitType: UnitType;
-    completedTurn: number;
-    attempts: number;
+  readonly lastImmediateThreatTurn?: number;
+  readonly lastQueueDecisionTurn?: number;
+  readonly pendingUnitSpawn?: {
+    readonly unitType: UnitType;
+    readonly completedTurn: number;
+    readonly attempts: number;
   };
-  recentProductionSummary?: {
-    itemId: string;
-    itemClass: 'building' | 'unit' | 'idle';
-    completedTurn: number;
+  readonly recentProductionSummary?: {
+    readonly itemId: string;
+    readonly itemClass: 'building' | 'unit' | 'idle';
+    readonly completedTurn: number;
   };
 }
 
 export type MinorCivLeagueCharter = 'commerce' | 'learning' | 'security' | 'cooperation';
 
 export type MinorCivLeagueReadiness =
-  | { kind: 'quiet' }
-  | { kind: 'concern'; sinceTurn: number }
-  | { kind: 'cooling'; sinceTurn: number };
+  | { readonly kind: 'quiet' }
+  | { readonly kind: 'concern'; readonly sinceTurn: number }
+  | { readonly kind: 'cooling'; readonly sinceTurn: number };
 
 export interface MinorCivLeague {
-  id: string;
-  nameKey: string;
-  charter: MinorCivLeagueCharter;
+  readonly id: string;
+  readonly nameKey: string;
+  readonly charter: MinorCivLeagueCharter;
   /** Sorted and authoritative: minor civs do not carry a mirrored league ID. */
-  memberIds: string[];
-  formedTurn: number;
-  readiness: MinorCivLeagueReadiness;
+  readonly memberIds: readonly string[];
+  readonly formedTurn: number;
+  readonly readiness: MinorCivLeagueReadiness;
 }
 
 export interface MinorCivLeagueState {
-  leagues: Record<string, MinorCivLeague>;
-  nextId: number;
-  nextCheckTurn: number;
-  lastProcessedTurn: number;
-  eligibleAfterTurnByMinorCiv: Record<string, number>;
+  readonly leagues: Readonly<Record<string, MinorCivLeague>>;
+  readonly nextId: number;
+  readonly nextCheckTurn: number;
+  readonly lastProcessedTurn: number;
+  readonly eligibleAfterTurnByMinorCiv: Readonly<Record<string, number>>;
 }
 
 export type QuestAction =
@@ -1917,25 +1917,25 @@ export type GameOverReason =
 export type GameMode = 'solo' | 'hotseat';
 
 export interface HotSeatPlayer {
-  name: string;
-  slotId: string;     // e.g. 'player-1', 'player-2', 'ai-1'
-  civType: string;    // e.g. 'egypt', 'rome' — maps to CivDefinition.id
-  isHuman: boolean;
-  challenge?: OpponentChallenge; // human players only; per-player crisis/unrest difficulty
+  readonly name: string;
+  readonly slotId: string;     // e.g. 'player-1', 'player-2', 'ai-1'
+  readonly civType: string;    // e.g. 'egypt', 'rome' — maps to CivDefinition.id
+  readonly isHuman: boolean;
+  readonly challenge?: OpponentChallenge; // human players only; per-player crisis/unrest difficulty
 }
 
 export interface HotSeatConfig {
-  playerCount: number;
-  mapSize: 'small' | 'medium' | 'large';
+  readonly playerCount: number;
+  readonly mapSize: 'small' | 'medium' | 'large';
   /** Keep map generation fields in sync with SoloSetupConfig. */
-  mapScript?: MapScript;
-  startPlacementMode?: StartPlacementMode;
-  players: HotSeatPlayer[];
-  customCivilizations?: CustomCivDefinition[];
+  readonly mapScript?: MapScript;
+  readonly startPlacementMode?: StartPlacementMode;
+  readonly players: readonly HotSeatPlayer[];
+  readonly customCivilizations?: readonly CustomCivDefinition[];
   // #545 MR7: mirrors SoloSetupConfig.settingsOverrides -- lets hot-seat
   // setup (e.g. the superweapons card) pass an explicit settings override
   // through to createHotSeatGame's createDefaultSettings call.
-  settingsOverrides?: Partial<GameSettings>;
+  readonly settingsOverrides?: Partial<GameSettings>;
 }
 
 export interface SoloSetupConfig {
@@ -1946,16 +1946,16 @@ export interface SoloSetupConfig {
   opponentChallenge?: OpponentChallenge;
   settingsOverrides?: Partial<GameSettings>;
   seed?: string;
-  customCivilizations?: CustomCivDefinition[];
+  customCivilizations?: readonly CustomCivDefinition[];
   mapScript?: MapScript;
   startPlacementMode?: StartPlacementMode;
 }
 
 export interface GameEvent {
-  type: string;
-  message: string;
-  turn: number;
-  target?: { kind: 'map'; coord: HexCoord; label: string };
+  readonly type: string;
+  readonly message: string;
+  readonly turn: number;
+  readonly target?: { readonly kind: 'map'; readonly coord: HexCoord; readonly label: string };
 }
 
 // --- Trade & Resources ---
@@ -2008,9 +2008,9 @@ export interface TradeRoute {
  * `retired-market-access` migration consumes these entries once, then the field is never written.
  */
 export interface PurchasedResourceEntry {
-  civId: string;          // hot-seat: which civ made the purchase
-  resource: ResourceType;
-  expiresOnTurn: number;  // = state.turn + 10 at time of purchase
+  readonly civId: string;          // hot-seat: which civ made the purchase
+  readonly resource: ResourceType;
+  readonly expiresOnTurn: number;  // = state.turn + 10 at time of purchase
 }
 
 export interface MarketplaceState {
@@ -2018,16 +2018,16 @@ export interface MarketplaceState {
    * @deprecated #1516 MR19 — legacy save shape only. Global world prices are retired; posted seller
    * offers are the only price source and nothing in the current runtime reads this field.
    */
-  prices?: Record<string, number>;
+  readonly prices?: Readonly<Record<string, number>>;
   /** @deprecated #1516 MR19 — legacy save shape only; see {@link prices}. */
-  priceHistory?: Record<string, number[]>;
+  readonly priceHistory?: Readonly<Record<string, readonly number[]>>;
   /** @deprecated #1516 MR19 — legacy save shape only; the fashion cycle is retired. */
-  fashionable?: ResourceType | null;
+  readonly fashionable?: ResourceType | null;
   /** @deprecated #1516 MR19 — legacy save shape only; the fashion cycle is retired. */
-  fashionTurnsLeft?: number;
-  tradeRoutes: TradeRoute[];
+  readonly fashionTurnsLeft?: number;
+  readonly tradeRoutes: readonly TradeRoute[];
   /** @deprecated #1516 MR19 — legacy save shape only; consumed by `retired-market-access`. */
-  purchasedResources?: PurchasedResourceEntry[];
+  readonly purchasedResources?: readonly PurchasedResourceEntry[];
 }
 
 // --- Save Slots ---
@@ -2319,7 +2319,7 @@ export interface GameSettings {
   startStyle?: StartStyle;
   advisorsEnabled: Record<AdvisorType, boolean>;
   councilTalkLevel: CouncilTalkLevel;
-  customCivilizations?: CustomCivDefinition[];
+  customCivilizations?: readonly CustomCivDefinition[];
   /**
    * End-turn supply-warning delivery filter (#544 MR2, contract §12).
    * Presentation-only: never gates `deriveSupplyWarningTransitions`'s own
@@ -2493,12 +2493,12 @@ export interface GameEvents extends DiplomacyEvents, CivilizationEvents, WorldEv
   'espionage:spy-expired': { civId: string; spyId: string; spyName: string; unitType: UnitType };
   'unit:journey-blocked': { unitId: string; position: HexCoord };
   // #990 event chains. Transition-owned, same discipline as the crisis:* events above.
-  'eventchain:started':     { chainId: string; kind: EventChainKind; civId: string; cityIds: string[] };
+  'eventchain:started':     { chainId: string; kind: EventChainKind; civId: string; cityIds: readonly string[] };
   'eventchain:choice-made': { chainId: string; stageId: string; optionId: string; actorCivId: string; wasDefaulted: boolean };
   // A typed canonical completion event other systems (council memory, future
   // #993 big-moment presentation) can derive from — #990 does not itself wire
   // this into any history ledger; see event-chain-lifecycle.ts's header comment.
-  'eventchain:resolved':    { chainId: string; kind: EventChainKind; civId: string; outcome: 'resolved' | EventChainCancellationReason; priorChoices: EventChainChoiceRecord[] };
+  'eventchain:resolved':    { chainId: string; kind: EventChainKind; civId: string; outcome: 'resolved' | EventChainCancellationReason; priorChoices: readonly EventChainChoiceRecord[] };
   // #526 MR7 sabotage_relief: fired only when the covert sabotage is discovered (the
   // detection roll at mission-success time) -- an undiscovered sabotage fires nothing,
   // per spec §Interactions "Undiscovered: no penalty."
@@ -2530,29 +2530,29 @@ export interface GameEvents extends DiplomacyEvents, CivilizationEvents, WorldEv
 export type CrisisArchetype = 'outbreak' | 'catastrophe' | 'hunt' | 'famine';
 
 export interface ActiveCrisis {
-  id: string;
-  flavorId: string;
-  archetype: CrisisArchetype;
-  targetCivId: string;
-  cityIds: string[];
-  tileKeys: string[];
-  startedTurn: number;
-  stage: CrisisStage;
-  turnsInStage: number;
-  quarantinedCityIds?: string[];
-  remedyCompletionByCity?: Record<string, number>; // cityId -> turn remedy completes
-  huntEntityId?: string;
-  foeName?: string;
-  lastHuntKillerCivId?: string;
-  aidedByCivIds?: string[]; // #526 MR6 send_aid: enforces once-per-crisis-per-actor
+  readonly id: string;
+  readonly flavorId: string;
+  readonly archetype: CrisisArchetype;
+  readonly targetCivId: string;
+  readonly cityIds: readonly string[];
+  readonly tileKeys: readonly string[];
+  readonly startedTurn: number;
+  readonly stage: CrisisStage;
+  readonly turnsInStage: number;
+  readonly quarantinedCityIds?: readonly string[];
+  readonly remedyCompletionByCity?: Readonly<Record<string, number>>; // cityId -> turn remedy completes
+  readonly huntEntityId?: string;
+  readonly foeName?: string;
+  readonly lastHuntKillerCivId?: string;
+  readonly aidedByCivIds?: readonly string[]; // #526 MR6 send_aid: enforces once-per-crisis-per-actor
   // #526 MR7 sabotage_relief: one active sabotage per crisis, across all actors.
-  sabotage?: { byCivId: string; untilTurn: number; discovered: boolean };
+  readonly sabotage?: { readonly byCivId: string; readonly untilTurn: number; readonly discovered: boolean };
   // #590 MR3: consecutive turns of positive food surplus per city, toward the famine
   // archetype's passive auto-contain path (independent of remedy/quarantine).
-  famineSurplusStreakByCity?: Record<string, number>;
+  readonly famineSurplusStreakByCity?: Readonly<Record<string, number>>;
   // #919 MR1: cityId -> turn through which a just-cured city is immune to re-infection
   // by THIS crisis. Optional; absent on older saves. Pruned once entries expire.
-  curedUntilTurn?: Record<string, number>;
+  readonly curedUntilTurn?: Readonly<Record<string, number>>;
 }
 
 // --- Event Chains (#990) ---
@@ -2570,10 +2570,10 @@ export interface ActiveCrisis {
 export type EventChainKind = 'financial-panic';
 
 export interface EventChainChoiceRecord {
-  stageId: string;
-  optionId: string;
-  turn: number;
-  actorCivId: string;
+  readonly stageId: string;
+  readonly optionId: string;
+  readonly turn: number;
+  readonly actorCivId: string;
 }
 
 export type EventChainCancellationReason =
@@ -2582,30 +2582,30 @@ export type EventChainCancellationReason =
   | 'invalid';        // a stage's own eligibility predicate refused (definition-specific)
 
 export interface ActiveEventChain {
-  id: string;
-  kind: EventChainKind;
-  targetCivId: string;
+  readonly id: string;
+  readonly kind: EventChainKind;
+  readonly targetCivId: string;
   /** Participating cities, same convention as `ActiveCrisis.cityIds` — empty for
    * an empire-scoped chain with no single-city dependency. */
-  cityIds: string[];
+  readonly cityIds: readonly string[];
   /** Current stage id within `getEventChainDefinition(kind).stages`. */
-  stageId: string;
-  startedTurn: number;
-  turnsInStage: number;
+  readonly stageId: string;
+  readonly startedTurn: number;
+  readonly turnsInStage: number;
   /** The turn this stage next auto-evaluates (a timer-driven stage) — ignored
    * while `pendingChoice` is set, since that stage instead waits on a decision. */
-  nextEvaluationTurn: number;
+  readonly nextEvaluationTurn: number;
   /** Ordered, append-only — never rewritten. A later stage reads this to know
    * what was decided earlier; never re-derived from other state. */
-  priorChoices: EventChainChoiceRecord[];
+  readonly priorChoices: readonly EventChainChoiceRecord[];
   /** Present exactly while this instance is waiting on a decision (human input
    * or AI policy) for its current stage. Absent otherwise — never a separate
    * boolean flag duplicating this presence check. */
-  pendingChoice?: { stageId: string; optionIds: string[] };
+  readonly pendingChoice?: { readonly stageId: string; readonly optionIds: readonly string[] };
   /** A human decision-maker that hasn't chosen by this turn gets the stage's
    * `defaultOptionId` applied automatically — a chain must never wait forever
    * on player input. Ignored for AI-controlled civs, which resolve same-turn. */
-  pendingChoiceExpiresTurn?: number;
+  readonly pendingChoiceExpiresTurn?: number;
 }
 
 // #992: one shared framework for a competitive global objective every living

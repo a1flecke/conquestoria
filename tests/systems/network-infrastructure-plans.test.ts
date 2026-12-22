@@ -7,7 +7,7 @@ import {
   getNetworkRouteGoldBonus,
   getNetworkUnitVisionBonus,
 } from '@/systems/network-infrastructure-plans';
-import { ownedAutonomy } from '../helpers/owned-state';
+import { owned, ownedAutonomy } from '../helpers/owned-state';
 
 function addPlayerCity(state: ReturnType<typeof createNewGame>): string {
   const unit = state.units[fixtureValue(fixtureValue(state.civilizations.player).units[0])];
@@ -41,7 +41,7 @@ describe('network infrastructure plans', () => {
       status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null,
     };
     const route = (id: string) => ({ id, fromCityId: cityId, toCityId: cityId, goldPerTrip: 3, turnsPerTrip: 1 });
-    state.marketplace!.tradeRoutes = [route('route-c'), route('route-a'), route('route-b')];
+    owned(state, 'marketplace').tradeRoutes = [route('route-c'), route('route-a'), route('route-b')];
 
     expect(getNetworkRouteGoldBonus(state, fixtureValue(state.marketplace!.tradeRoutes[0]))).toBe(0);
     expect(getNetworkRouteGoldBonus(state, fixtureValue(state.marketplace!.tradeRoutes[1]))).toBe(1);

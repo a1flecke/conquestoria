@@ -153,7 +153,7 @@ interface StartStyleInputs {
 function resolveStartStyleInputs(
   style: StartStyle | undefined,
   civTypeIds: string[],
-  customCivilizations: CustomCivDefinition[] | undefined,
+  customCivilizations: readonly CustomCivDefinition[] | undefined,
 ): StartStyleInputs {
   return {
     rules: resolveStartStyleRules(style),

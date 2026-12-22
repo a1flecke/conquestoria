@@ -1487,7 +1487,7 @@ describe('legendary-wonder-system', () => {
     };
     fixtureValue(state.civilizations.player).cities.push('city-inland');
     fixtureValue(state.civilizations.rival).cities.push('city-rival-inland');
-    state.marketplace.tradeRoutes = [
+    owned(state, 'marketplace').tradeRoutes = [
       {
           id: 'route-t',
         fromCityId: 'city-inland',
@@ -1524,7 +1524,7 @@ describe('legendary-wonder-system', () => {
       owner: 'player',
     };
     fixtureValue(state.civilizations.player).cities.push('city-harbor');
-    state.marketplace.tradeRoutes = [
+    owned(state, 'marketplace').tradeRoutes = [
       {
           id: 'route-t',
         fromCityId: 'city-harbor',
@@ -1573,7 +1573,7 @@ describe('legendary-wonder-system', () => {
     );
     expect(drydock?.questSteps.find(step => step.id === 'prove-open-sea-command')?.completed).toBe(false);
 
-    state.marketplace!.tradeRoutes = [
+    owned(state, 'marketplace').tradeRoutes = [
       {
         id: 'route-t',
         fromCityId: 'city-river',

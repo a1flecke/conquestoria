@@ -255,7 +255,7 @@ describe('evaluateMinorCivGraduationEligibility (#497)', () => {
       const route = (id: string, fromCityId: string, toCityId: string) => ({
         id, fromCityId, toCityId, goldPerTrip: 1, turnsPerTrip: 1,
       });
-      state.marketplace!.tradeRoutes = [
+      owned(state, 'marketplace').tradeRoutes = [
         route('r1', playerCityId, minorCiv.cityId),
         route('r2', minorCiv.cityId, playerCityId), // same partner again: counted once
         route('r3', minorCiv.cityId, aiCityId),
@@ -305,7 +305,7 @@ describe('evaluateMinorCivGraduationEligibility (#497)', () => {
       const { state, minorCivId } = eligibleFixture();
       delete state.minorCivLeagues;
       delete state.minorCivCoalitions;
-      state.marketplace!.tradeRoutes = [];
+      owned(state, 'marketplace').tradeRoutes = [];
 
       expect(() => evaluateMinorCivGraduationEligibility(state, minorCivId)).not.toThrow();
       expect(reasonOf(state, minorCivId)).toBeNull();

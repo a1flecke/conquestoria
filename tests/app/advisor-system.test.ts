@@ -39,7 +39,7 @@ describe('AdvisorSystem', () => {
     const [first, second] = Object.keys(state.minorCivs);
     owned(state, 'tutorial').active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
-    state.minorCivLeagues!.leagues = {
+    owned(state, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
         memberIds: [fixtureValue(first), fixtureValue(second)].sort(), formedTurn: 20, readiness: { kind: 'quiet' },

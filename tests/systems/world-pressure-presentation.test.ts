@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getWorldPressurePresentationForViewer } from '@/systems/world-pressure-presentation';
@@ -110,7 +111,7 @@ describe('getWorldPressurePresentationForViewer', () => {
 
   it('excludes the viewer\'s own crises (existing human UI covers them)', () => {
     const state = baseCrisisState();
-    fixtureValue(state.activeCrises!['crisis-1']).targetCivId = 'viewer';
+    owned(state.activeCrises, 'crisis-1').targetCivId = 'viewer';
     fixtureValue(state.civilizations.viewer).knownCivilizations = ['viewer', 'ai-1'];
     const result = getWorldPressurePresentationForViewer(state, 'viewer');
     expect(result.statusLinesByCivId['viewer']).toBeUndefined();
@@ -164,8 +165,8 @@ describe('#1002 world pressure through the shared viewer-safety harness', () => 
       world: withUnmetCrisis(),
       viewerId: 'viewer',
       hidden: [
-        { label: 'the unmet civ\'s crisis worsens', apply: s => { s.activeCrises!['crisis-2']!.turnsInStage = 9; } },
-        { label: 'the unmet civ\'s crisis changes archetype', apply: s => { s.activeCrises!['crisis-2']!.archetype = 'famine'; } },
+        { label: 'the unmet civ\'s crisis worsens', apply: s => { owned(s.activeCrises, 'crisis-2').turnsInStage = 9; } },
+        { label: 'the unmet civ\'s crisis changes archetype', apply: s => { owned(s.activeCrises, 'crisis-2').archetype = 'famine'; } },
         { label: 'the unmet civ\'s crisis ends', apply: s => { delete s.activeCrises!['crisis-2']; } },
       ],
       earned: [{ label: 'the viewer meets the stricken civ', apply: s => { s.civilizations.viewer!.knownCivilizations!.push('ai-2'); } }],

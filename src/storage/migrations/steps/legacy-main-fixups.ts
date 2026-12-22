@@ -173,9 +173,9 @@ export function migrateLegacyMainFixups(state: GameState): GameState {
   let legacyRouteN = 1;
   next.marketplace = {
     ...marketplace,
-    tradeRoutes: (Array.isArray(marketplace.tradeRoutes) ? marketplace.tradeRoutes : []).map(route => {
+    tradeRoutes: (Array.isArray(marketplace.tradeRoutes) ? marketplace.tradeRoutes : []).map((route: TradeRoute & LegacyTradeRoute) => {
       if (!isObject(route)) return route;
-      const legacy = route as TradeRoute & LegacyTradeRoute;
+      const legacy = route;
       if (legacy.id && legacy.goldPerTrip && legacy.turnsPerTrip) {
         legacyRouteN += 1;
         return legacy;

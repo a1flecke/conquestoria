@@ -28,7 +28,7 @@ import {
   assertSaveStateInvariants,
   SAVE_STATE_INVARIANTS,
 } from './save-state-invariants';
-import { ownedDiplomacy, ownedPirates } from './owned-state';
+import { owned, ownedDiplomacy, ownedPirates } from './owned-state';
 
 /**
  * #1006 — the shared cross-system validators the save-compatibility matrix
@@ -1420,27 +1420,27 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
 
     it('throws when a slain or claimed lair still lists beasts', () => {
       const slain = beastState('inv-beast-slain-lists');
-      slain.beasts!.lairs['lair-giant_boar'] = { ...fixtureValue(slain.beasts!.lairs['lair-giant_boar']), status: 'slain' };
+      owned(slain, 'beasts').lairs['lair-giant_boar'] = { ...draftOf(fixtureValue(slain.beasts!.lairs['lair-giant_boar'])), status: 'slain' };
       expect(() => assertBeastLairIntegrity(slain)).toThrow(/is slain but still lists 1 beast/s);
       const claimed = beastState('inv-beast-claimed-lists');
-      claimed.beasts!.lairs['lair-giant_boar'] = { ...fixtureValue(claimed.beasts!.lairs['lair-giant_boar']), status: 'claimed' };
+      owned(claimed, 'beasts').lairs['lair-giant_boar'] = { ...draftOf(fixtureValue(claimed.beasts!.lairs['lair-giant_boar'])), status: 'claimed' };
       expect(() => assertBeastLairIntegrity(claimed)).toThrow(/is claimed but still lists 1 beast/s);
     });
 
     it('throws when a pending hoard choice names a missing lair or a lair that is not slain', () => {
       const missing = beastState('inv-beast-choice-missing');
-      missing.beasts!.pendingHoardChoices = [{ lairId: 'lair-nope', civId: 'player' }];
+      owned(missing, 'beasts').pendingHoardChoices = [{ lairId: 'lair-nope', civId: 'player' }];
       expect(() => assertBeastLairIntegrity(missing)).toThrow(/names lair "lair-nope" which does not exist/s);
       const notSlain = beastState('inv-beast-choice-awake');
-      notSlain.beasts!.pendingHoardChoices = [{ lairId: 'lair-giant_boar', civId: 'player' }];
+      owned(notSlain, 'beasts').pendingHoardChoices = [{ lairId: 'lair-giant_boar', civId: 'player' }];
       expect(() => assertBeastLairIntegrity(notSlain)).toThrow(/whose status is awake, not slain/s);
     });
 
     it('passes for a properly slain lair with a pending choice (the state applyCombatOutcomeToState leaves)', () => {
       const state = beastState('inv-beast-slain-ok');
       delete state.units['beast-1'];
-      state.beasts!.lairs['lair-giant_boar'] = { ...fixtureValue(state.beasts!.lairs['lair-giant_boar']), status: 'slain', unitIds: [], slainBy: 'player' };
-      state.beasts!.pendingHoardChoices = [{ lairId: 'lair-giant_boar', civId: 'player' }];
+      owned(state, 'beasts').lairs['lair-giant_boar'] = { ...fixtureValue(state.beasts!.lairs['lair-giant_boar']), status: 'slain', unitIds: [], slainBy: 'player' };
+      owned(state, 'beasts').pendingHoardChoices = [{ lairId: 'lair-giant_boar', civId: 'player' }];
       expect(() => assertBeastLairIntegrity(state)).not.toThrow();
     });
   });

@@ -27,7 +27,7 @@ export function canProposeEmbargo(
 
 export function enforceEmbargoes(
   embargoes: Embargo[],
-  tradeRoutes: TradeRoute[],
+  tradeRoutes: readonly TradeRoute[],
   cityOwners: Record<string, string>,
 ): TradeRoute[] {
   return tradeRoutes.filter(route => {

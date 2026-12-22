@@ -253,8 +253,10 @@ export function eliminateCivilization(
   }
 
   if (next.marketplace) {
-    next.marketplace.tradeRoutes = next.marketplace.tradeRoutes
-      .filter(route => route.foreignCivId !== civId);
+    next.marketplace = {
+      ...next.marketplace,
+      tradeRoutes: next.marketplace.tradeRoutes.filter(route => route.foreignCivId !== civId),
+    };
     // #1516 MR19: legacy purchased-access entries are consumed by the ordered migration, so there is
     // no live per-civ list to scrub here.
   }

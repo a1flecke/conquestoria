@@ -161,7 +161,7 @@ describe('trade-route contract — a legal assignment', () => {
       .toEqual({ ok: true, originCityId: 'alpha-port', destinationCityId: 'beta-city', domestic: false });
 
     const full = makeState();
-    full.marketplace!.tradeRoutes = [
+    owned(full, 'marketplace').tradeRoutes = [
       { id: 'r1', fromCityId: 'alpha-port', toCityId: 'alpha-city', goldPerTrip: 5, turnsPerTrip: 1 },
     ];
     expect(getTradeRouteEligibility(full, request({ originCityId: 'alpha-port' })))
@@ -263,7 +263,7 @@ describe('trade-route contract — the executor re-runs the query before its fir
 
   it('a stale callback after the chosen origin filled up is refused without mutation', () => {
     const state = makeState();
-    state.marketplace!.tradeRoutes = [
+    owned(state, 'marketplace').tradeRoutes = [
       { id: 'r1', fromCityId: 'alpha-city', toCityId: 'alpha-port', goldPerTrip: 5, turnsPerTrip: 1 },
     ];
 

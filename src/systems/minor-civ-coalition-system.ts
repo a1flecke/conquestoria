@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type {
   GameState,
@@ -455,7 +456,7 @@ function normalizeGrievance(value: unknown, state: GameState): MinorCivRegionalG
     .filter((cause): cause is MinorCivRegionalGrievanceCause => cause !== null);
   if (causes.length !== value.causes.length) return null;
 
-  const grievance: MinorCivRegionalGrievance = {
+  const grievance: Draft<MinorCivRegionalGrievance> = {
     targetCivId: value.targetCivId,
     pressure: value.pressure,
     status: value.status as MinorCivRegionalGrievanceStatus,

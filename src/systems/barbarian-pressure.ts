@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import type { BarbarianCampPressure, GameState, Unit } from '@/core/types';
 import { getUnitRoleDefinition } from './combat-role-definitions';
 import { mapDistance } from './hex-utils';
@@ -76,7 +77,7 @@ export function normalizeBarbarianCampPressure(state: GameState): GameState {
   for (const campId of Object.keys(state.barbarianCamps ?? {}).sort()) {
     const pressure = state.barbarianCampPressure?.[campId];
     if (!pressure) continue;
-    const next: BarbarianCampPressure = {};
+    const next: Draft<BarbarianCampPressure> = {};
     if (validTurn(pressure.armorLastObservedTurn, state.turn)) next.armorLastObservedTurn = pressure.armorLastObservedTurn;
     if (validTurn(pressure.airLastObservedTurn, state.turn)) next.airLastObservedTurn = pressure.airLastObservedTurn;
     if (Object.keys(next).length > 0) normalized[campId] = next;

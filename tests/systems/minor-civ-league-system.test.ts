@@ -21,8 +21,8 @@ function makeEligiblePairState(seed: string) {
   state.cities[fixtureValue(second).cityId]!.position = { q: 10, r: 8 };
   for (const minorCiv of others) minorCiv.isDestroyed = true;
   state.turn = 20;
-  state.minorCivLeagues!.nextCheckTurn = 20;
-  state.minorCivLeagues!.eligibleAfterTurnByMinorCiv = Object.fromEntries(
+  owned(state, 'minorCivLeagues').nextCheckTurn = 20;
+  owned(state, 'minorCivLeagues').eligibleAfterTurnByMinorCiv = Object.fromEntries(
     Object.keys(state.minorCivs).map(minorCivId => [minorCivId, 0]),
   );
   return { state, first, second };
@@ -38,7 +38,7 @@ describe('minor-civ league lifecycle', () => {
     state.turn = 40;
     state.opponentChallenge = challenge;
     owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
-    state.minorCivLeagues!.leagues = {
+    owned(state, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
         memberIds: [fixtureValue(first).id, fixtureValue(second).id].sort(), formedTurn: 30, readiness: { kind: 'quiet' },
@@ -56,7 +56,7 @@ describe('minor-civ league lifecycle', () => {
     const { state, first, second } = makeEligiblePairState('minor-civ-league-concern');
     state.turn = 40;
     owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
-    state.minorCivLeagues!.leagues = {
+    owned(state, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
         memberIds: [fixtureValue(first).id, fixtureValue(second).id].sort(), formedTurn: 30, readiness: { kind: 'quiet' },
@@ -78,7 +78,7 @@ describe('minor-civ league lifecycle', () => {
     const { state, first, second } = makeEligiblePairState('minor-civ-league-cooling');
     state.turn = 40;
     owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
-    state.minorCivLeagues!.leagues = {
+    owned(state, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
         memberIds: [fixtureValue(first).id, fixtureValue(second).id].sort(), formedTurn: 30, readiness: { kind: 'quiet' },
@@ -117,7 +117,7 @@ describe('minor-civ league lifecycle', () => {
   it('does not admit a new minor before its grace deadline, but records the due check once', () => {
     const { state } = makeEligiblePairState('minor-civ-league-grace');
     for (const minorCivId of Object.keys(state.minorCivs)) {
-      state.minorCivLeagues!.eligibleAfterTurnByMinorCiv[minorCivId] = state.turn + 1;
+      owned(state, 'minorCivLeagues').eligibleAfterTurnByMinorCiv[minorCivId] = state.turn + 1;
     }
 
     const first = processMinorCivLeagueTurn(state);
@@ -152,7 +152,7 @@ describe('minor-civ league lifecycle', () => {
     fixtureValue(state.minorCivs[fixtureValue(first).id]).definitionId = 'carthage';
     fixtureValue(state.minorCivs[fixtureValue(second).id]).definitionId = 'zanzibar';
     fixtureValue(state.minorCivs[third.id]).definitionId = 'sparta';
-    state.minorCivLeagues!.eligibleAfterTurnByMinorCiv[third.id] = 0;
+    owned(state, 'minorCivLeagues').eligibleAfterTurnByMinorCiv[third.id] = 0;
 
     const result = processMinorCivLeagueTurn(state);
 
@@ -161,7 +161,7 @@ describe('minor-civ league lifecycle', () => {
 
   it('dissolves an incompatible compact and gives each surviving member a fresh rejoin grace period', () => {
     const { state, first, second } = makeEligiblePairState('minor-civ-league-reconcile');
-    state.minorCivLeagues!.leagues = {
+    owned(state, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1',
         nameKey: 'amber',
@@ -185,7 +185,7 @@ describe('minor-civ league lifecycle', () => {
   it('reconciles immediately through both canonical conquest and peaceful absorption paths', () => {
     const makeCompactedState = (seed: string) => {
       const fixture = makeEligiblePairState(seed);
-      fixture.state.minorCivLeagues!.leagues = {
+      owned(fixture.state, 'minorCivLeagues').leagues = {
         'minor-compact-1': {
           id: 'minor-compact-1', nameKey: 'amber', charter: 'cooperation',
           memberIds: [fixtureValue(fixture.first).id, fixtureValue(fixture.second).id].sort(), formedTurn: 19,
@@ -236,7 +236,7 @@ describe('minor-civ league lifecycle', () => {
       id: 'compact-test-extra-unit',
     };
     fixtureValue(state.minorCivs[fixtureValue(first).id]).units.push('compact-test-extra-unit');
-    state.minorCivLeagues!.leagues = {
+    owned(state, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1',
         nameKey: 'amber',
@@ -247,7 +247,7 @@ describe('minor-civ league lifecycle', () => {
       },
     };
     const baseline = structuredClone(state);
-    baseline.minorCivLeagues!.leagues = {};
+    owned(baseline, 'minorCivLeagues').leagues = {};
 
     expect(chooseMinorCivQueueItem(baseline, fixtureValue(first).id)).toBe('workshop');
     expect(chooseMinorCivQueueItem(state, fixtureValue(first).id)).toBe('monument');
@@ -257,7 +257,7 @@ describe('minor-civ league lifecycle', () => {
     const { state, first, second } = makeEligiblePairState('minor-civ-league-defense-production');
     state.turn = 42;
     owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
-    state.minorCivLeagues!.leagues = {
+    owned(state, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
         memberIds: [fixtureValue(first).id, fixtureValue(second).id].sort(), formedTurn: 30, readiness: { kind: 'concern', sinceTurn: 40 },
@@ -275,7 +275,7 @@ describe('minor-civ league lifecycle', () => {
     };
     fixtureValue(state.minorCivs[fixtureValue(second).id]).units = ['compact-peer-unit'];
     const baseline = structuredClone(state);
-    baseline.minorCivLeagues!.leagues['minor-compact-1']!.readiness = { kind: 'quiet' };
+    owned(baseline, 'minorCivLeagues').leagues['minor-compact-1']!.readiness = { kind: 'quiet' };
 
     const preparedChoice = chooseMinorCivQueueItem(state, fixtureValue(second).id);
 

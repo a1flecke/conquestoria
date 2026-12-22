@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/integration/m4b1-diplomacy-integration.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -85,7 +86,7 @@ describe('M4b-1 integration', () => {
 
     state.embargoes = proposeEmbargo([], 'player', fixtureValue(aiIds[0]), state.turn);
     if (state.marketplace) {
-      state.marketplace.tradeRoutes = [
+      owned(state, 'marketplace').tradeRoutes = [
         { id: 'route-t', fromCityId: city.id, toCityId: 'fake', goldPerTrip: 5, turnsPerTrip: 1, foreignCivId: aiIds[0] },
       ];
     }
