@@ -108,11 +108,13 @@ export const LONG_HORIZON_SCENARIOS: readonly LongHorizonScenario[] = [
     personalities: ['aggressive', 'diplomatic', 'expansionist', 'trader', 'aggressive'],
     lateEra: false, stopOnGameOver: true, minRounds: 500, aiPlaysHumanSeats: true,
   },
-  // measured 123s (2026-12-03) — hot seat
+  // measured 123s (2026-12-03) — hot seat. The AI plays both human seats: once attackers surrounded a city instead of
+  // queueing behind one another (#2210), ai-2 conquered both idle seats by round 143; before, neither fell in 300 rounds.
+  // Hot seat with human seats stays covered by the two `humanCount: 2` campaigns in ai-playability.test.ts.
   {
     seed: 'lh-hotseat-medium', challenge: 'standard', mapSize: 'medium',
     humanCount: 2, aiCount: 2, turns: 300,
-    personalities: ['aggressive', 'trader'], lateEra: false, stopOnGameOver: true, minRounds: 300,
+    personalities: ['aggressive', 'trader'], lateEra: false, stopOnGameOver: true, minRounds: 300, aiPlaysHumanSeats: true,
   },
   // measured 469s (2026-12-03) — deterministic Era-9 start (250 turns, heavier per round)
   // #1107 -- mapSeed replaces the original literal seed, which produced a
