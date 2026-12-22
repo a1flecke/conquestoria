@@ -1,17 +1,25 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord, PersonalityTraits, Unit } from './ai-perception';
-import { mapDistance, hexKey } from '@/systems/hex-utils';
-import { createOperationalRouting, knownBlockedHexKeys } from './ai-operational-routing';
+import { mapDistance, mapNeighbors, hexKey } from '@/systems/hex-utils';
+import {
+  createOperationalRouting,
+  getKnownOperationalRange,
+  getKnownPathMap,
+  getOperationalRoute,
+  knownBlockedHexKeys,
+} from './ai-operational-routing';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { executeUnitMove } from '@/systems/unit-movement-system';
+import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
+import { findPathToCity } from '@/systems/unit-pathfinding';
+import { getVisibility } from '@/systems/fog-of-war';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { resolveCombatEra } from '@/systems/era-resolution';
-import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { payPirateTribute, hirePirateFlotilla, getEnclaveAssaultPreview, assaultPirateEnclave } from '@/systems/pirate-actions';
 import { getPirateWatersPresentation, type PirateFactionPresentation } from '@/systems/pirate-presentation';
 import { derivePirateBlockades } from '@/systems/pirate-behavior';
@@ -39,25 +47,41 @@ function isCombatWarship(unit: Unit): boolean {
 }
 
 function moveWarshipToward(state: GameState, civId: string, unit: Unit, target: HexCoord, bus: EventBus): GameState {
-  const range = getMovementRangeDetails(state, unit.id).reachable;
-  // The range also contains adjacent assault targets. A declined fight
-  // must not turn into an attempt to sail through the defending ship.
-  const blocked = knownBlockedHexKeys(state, unit, createOperationalRouting()).keys;
-  const best = range
-    .filter(coord => !blocked.has(hexKey(coord)))
-    .map(coord => ({ coord, distance: mapDistance(state.map, coord, target) }))
-    .filter(candidate => candidate.distance < mapDistance(state.map, unit.position, target))
-    .sort((left, right) => left.distance - right.distance
-      || left.coord.q - right.coord.q || left.coord.r - right.coord.r)[0];
-  if (!best) return state;
-  // #1025: route through the canonical movement resolver rather than mutating
-  // position via the low-level mover — the destination already came from the
-  // canonical reachable set, so this only formalises the contract (and picks up
-  // visibility/discovery side effects the raw mutation skipped). Thread `bus` so
-  // the resulting mutations (fog reveal, first-contact) match their events, the
-  // same as every other executeUnitMove call in this file.
+  const routing = createOperationalRouting();
+  const visibility = state.civilizations[civId]?.visibility;
+  const hasFog = Object.keys(visibility?.tiles ?? {}).length > 0;
+  const blocked = knownBlockedHexKeys(state, unit, routing).keys;
+  const route = hasFog
+    ? getOperationalRoute(state, unit, target, routing)
+    : findPathToCity(unit.position, target, state.map, 'naval', { unit, blockedHexKeys: blocked });
+  const range = (hasFog ? getKnownOperationalRange(state, unit, routing) : getMovementRangeDetails(state, unit.id).reachable)
+    .filter(coord => !blocked.has(hexKey(coord)));
+
+  let bestCoord: HexCoord | undefined;
+  if (route && route.length > 1) {
+    const progressByKey = new Map(route.slice(1).map((coord, index) => [hexKey(coord), index + 1]));
+    bestCoord = range
+      .map(coord => ({ coord, progress: progressByKey.get(hexKey(coord)) ?? 0 }))
+      .filter(candidate => candidate.progress > 0)
+      .sort((left, right) => right.progress - left.progress
+        || left.coord.q - right.coord.q || left.coord.r - right.coord.r)[0]?.coord;
+  } else if (hasFog) {
+    const knownMap = getKnownPathMap(state, civId, routing);
+    const hasUnexploredWaterFrontier = Object.values(knownMap.tiles).some(tile =>
+      (tile.terrain === 'coast' || tile.terrain === 'ocean')
+      && mapNeighbors(state.map, tile.coord).some(neighbor => getVisibility(visibility, neighbor) === 'unexplored'));
+    if (hasUnexploredWaterFrontier) {
+      const startDist = mapDistance(state.map, unit.position, target);
+      bestCoord = range
+        .map(coord => ({ coord, dist: mapDistance(state.map, coord, target) }))
+        .filter(candidate => candidate.dist < startDist)
+        .sort((left, right) => left.dist - right.dist
+          || left.coord.q - right.coord.q || left.coord.r - right.coord.r)[0]?.coord;
+    }
+  }
+  if (!bestCoord) return state;
   const next = structuredClone(state);
-  const result = executeUnitMove(next, unit.id, best.coord, { actor: 'ai', civId, bus });
+  const result = executeUnitMove(next, unit.id, bestCoord, { actor: 'ai', civId, bus });
   return result.ok ? result.state : state;
 }
 

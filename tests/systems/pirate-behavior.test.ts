@@ -759,3 +759,52 @@ describe('flotilla relocation', () => {
     expect(getRelocationDirectionForViewer(state, 'ai-1', 'pirate-1')).toBeNull();
   });
 });
+
+describe('pirate sea-basin reachability (#2251)', () => {
+  it('ignores closer prizes and coastal cities in a disconnected inland lake across a land isthmus', () => {
+    const entries: Array<[number, number, GameMap['tiles'][string]['terrain']]> = [];
+    for (let q = 0; q <= 10; q += 1) {
+      for (let r = 0; r <= 6; r += 1) {
+        // q === 4 is a continuous land isthmus splitting inland lake (q <= 3) from open ocean (q >= 5)
+        const terrain = q === 4 ? 'grassland' : (q <= 3 ? 'coast' : 'ocean');
+        entries.push([q, r, terrain]);
+      }
+    }
+    entries.push([2, 2, 'grassland']); // inland-lake port city tile
+    entries.push([10, 2, 'grassland']); // reachable outer-ocean port city tile
+    const map = mapWith(entries, 12);
+    // Overwrite the two city tiles with grassland
+    fixtureValue(map.tiles['2,2']).terrain = 'grassland';
+    fixtureValue(map.tiles['10,2']).terrain = 'grassland';
+
+    const state = stateWithMap(map);
+    addUnit(state, unit('flagship', 'pirate_frigate', 'pirate-1', { q: 5, r: 2 }));
+    // Closer unescorted prize & richer city sit inside the disconnected inland lake (distance 2-3 across q=4 isthmus)
+    addUnit(state, unit('lake-prize', 'transport', 'player', { q: 3, r: 2 }));
+    city(state, 'lake-port', 'player', { q: 2, r: 2 });
+    // Farther reachable prize & port sit in the pirate's own connected sea basin
+    addUnit(state, unit('sea-prize', 'transport', 'ai-1', { q: 9, r: 2 }));
+    city(state, 'sea-port', 'ai-1', { q: 10, r: 2 });
+
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
+      kind: 'deep-sea-flotilla',
+      flagshipUnitId: 'flagship',
+      relocation: { planned: null, lastRelocatedRound: null },
+    }, ['flagship']);
+
+    const raidIntent = choosePirateIntent(state, 'pirate-1');
+    expect(raidIntent).toMatchObject({ kind: 'raid', targetUnitId: 'sea-prize' });
+
+    delete state.units['sea-prize'];
+    fixtureValue(state.civilizations['ai-1']).units = [];
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'blockading', {
+      kind: 'deep-sea-flotilla',
+      flagshipUnitId: 'flagship',
+      relocation: { planned: null, lastRelocatedRound: null },
+    }, ['flagship']);
+
+    const blockadeIntent = choosePirateIntent(state, 'pirate-1');
+    expect(blockadeIntent).toMatchObject({ kind: 'blockade', targetCityId: 'sea-port' });
+  });
+});
+

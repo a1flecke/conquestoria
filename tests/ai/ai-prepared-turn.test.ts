@@ -4084,3 +4084,129 @@ describe('land reconnaissance demand (#1866)', () => {
     expect(demand(state)).toMatchObject({ role: 'recon', missing: 1 });
   });
 });
+
+describe('demand saturation invariants (#2251)', () => {
+  it('counts live and embarked units toward recon, naval-recon, worker, and crisis-readiness caps without re-requesting saturated roles', () => {
+    const state = createNewGame({
+      civType: 'rome',
+      mapSize: 'small',
+      opponentCount: 1,
+      gameTitle: 'Demand saturation',
+      seed: 'wave1-demand-saturation',
+    });
+    const civ = fixtureValue(state.civilizations['ai-1']);
+    owned(civ, 'techState').completed = ['sailing', 'shipbuilding'];
+
+    // Clear existing units and place a coastal city with unimproved land + unexplored land & sea
+    for (const unitId of [...civ.units]) delete state.units[unitId];
+    civ.units = [];
+    for (const cityId of [...civ.cities]) delete state.cities[cityId];
+    civ.cities = [];
+
+    const coastalCityTile = Object.values(state.map.tiles).find(
+      tile =>
+        isCityCenterTerrain(tile.terrain)
+        && getWrappedHexNeighbors(tile.coord, state.map.width).some(
+          neighbor => state.map.tiles[hexKey(neighbor)]?.terrain === 'coast',
+        ),
+    )!;
+    const city = foundCity(civ.id, coastalCityTile.coord, state.map, state.idCounters);
+    state.cities[city.id] = city;
+    civ.cities = [city.id];
+
+    const coastTile = getWrappedHexNeighbors(
+      city.position,
+      state.map.width,
+    ).find(coord => state.map.tiles[hexKey(coord)]?.terrain === 'coast')!;
+
+    for (const coord of mapHexesInRange(state.map, city.position, 2)) {
+      civ.visibility.tiles[hexKey(coord)] = 'visible';
+    }
+
+    // Embark a worker + scout + frontline warrior onto a transport on the coast tile, plus an active naval-recon/combat galley
+    const transport = createUnit('transport', civ.id, coastTile, state.idCounters);
+    const embarkedWorker = {
+      ...createUnit('worker', civ.id, coastTile, state.idCounters),
+      transportId: transport.id,
+    };
+    const embarkedScout = {
+      ...createUnit('scout', civ.id, coastTile, state.idCounters),
+      transportId: transport.id,
+    };
+    const embarkedGuard = {
+      ...createUnit('warrior', civ.id, coastTile, state.idCounters),
+      transportId: transport.id,
+    };
+    const garrison = createUnit('warrior', civ.id, city.position, state.idCounters);
+    const galley = createUnit('galley', civ.id, coastTile, state.idCounters);
+    transport.cargoUnitIds = [embarkedWorker.id, embarkedScout.id, embarkedGuard.id];
+
+    for (const unit of [transport, embarkedWorker, embarkedScout, embarkedGuard, garrison, galley]) {
+      state.units[unit.id] = unit;
+      civ.units.push(unit.id);
+    }
+
+    // Add both a land hunt crisis and a naval hunt crisis targeting ai-1
+    state.activeCrises = {
+      'crisis-land': {
+        id: 'crisis-land',
+        flavorId: 'bandit-uprising',
+        archetype: 'hunt',
+        targetCivId: civ.id,
+        cityIds: [city.id],
+        tileKeys: [hexKey(city.position)],
+        startedTurn: state.turn,
+        stage: 'menacing',
+        turnsInStage: 1,
+      },
+      'crisis-sea': {
+        id: 'crisis-sea',
+        flavorId: 'pirate-armada',
+        archetype: 'hunt',
+        targetCivId: civ.id,
+        cityIds: [city.id],
+        tileKeys: [hexKey(coastTile)],
+        startedTurn: state.turn,
+        stage: 'menacing',
+        turnsInStage: 1,
+      },
+    };
+
+    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    const byRole = new Map(prepared.forceDemands.map(entry => [entry.role, entry]));
+
+    expect(byRole.get('worker')?.missing ?? 0).toBe(0);
+    expect(byRole.get('recon')?.missing ?? 0).toBe(0);
+    expect(byRole.get('naval-combat')?.missing ?? 0).toBe(0);
+    expect(
+      prepared.forceDemands
+        .filter(
+          entry =>
+            entry.sourcePlanIds.includes('crisis-response-readiness')
+            || entry.sourcePlanIds.includes('naval-crisis-readiness')
+            || entry.sourcePlanIds.includes('naval-reconnaissance'),
+        )
+        .every(entry => entry.missing === 0),
+    ).toBe(true);
+
+    // Queue saturation: without an owned scout (and no active crisis suppressing recon), recon demand is 1;
+    // once a city already has a scout queued, both prepareMajorCivStrategicPlan and applyAIProduction emit 0 extra copies
+    for (const unitId of [embarkedScout.id]) {
+      delete state.units[unitId];
+      civ.units = civ.units.filter(id => id !== unitId);
+    }
+    transport.cargoUnitIds = [embarkedWorker.id, embarkedGuard.id];
+    state.activeCrises = {};
+    const unsuppliedReconPlan = prepareMajorCivStrategicPlan(state, civ.id);
+    expect(unsuppliedReconPlan.forceDemands.find(entry => entry.role === 'recon')?.missing).toBe(1);
+
+    city.productionQueue = ['scout'];
+    expect(prepareMajorCivStrategicPlan(state, civ.id).forceDemands.find(entry => entry.role === 'recon')?.missing ?? 0).toBe(0);
+
+    const personality = resolveCivDefinition(state, civ.civType)!.personality;
+    const afterProduction = applyAIProduction(structuredClone(state), civ.id, unsuppliedReconPlan.forceDemands, personality);
+    const queuedScouts = fixtureValue(afterProduction.cities[city.id]).productionQueue.filter(item => item === 'scout');
+    expect(queuedScouts).toHaveLength(1);
+  });
+});
+

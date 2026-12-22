@@ -58,15 +58,16 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
   // the sea it could sail from its ports is not all seen (lh-standard-medium: no AI met the island player in 300
   // rounds). The older reason, a rival known but not located, still asks too.
   const navalScoutHull = input.trainableTypes.find(isNavalReconnaissanceHull);
+  const ownedNavalRecon = perception.ownUnits.filter(unit => isNavalReconnaissanceHull(unit.type)).length;
   const navalDemand = navalScoutHull
     && !input.crisisProduction
     && !input.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)
-    && !perception.ownUnits.some(unit => isNavalReconnaissanceHull(unit.type))
+    && ownedNavalRecon === 0
     && civHasCoastalCity(state, civId)
     && !queues(isNavalReconnaissanceHull)
     && (input.seekNavalReconnaissance
       || findSeaFrontier(knownMap, cityPositions, isUnexploredByCiv, navalScoutHull) !== null)
-    ? incrementalDemandSeed('naval-combat', NAVAL_RECONNAISSANCE_SOURCE_ID, 45, 0, 1)
+    ? incrementalDemandSeed('naval-combat', NAVAL_RECONNAISSANCE_SOURCE_ID, 45, ownedNavalRecon, 1)
     : [];
 
   // #1866: one scout at a time, for every personality and difficulty, while the civ's own known map still shows land it
@@ -77,12 +78,13 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
   // observed army), so a scout goes to look at its city first. That need asks for a scout too.
   const warScout = chooseWarScoutTarget(state, civId, perception, knownMap, input.warTargetIds,
     perception.ownUnits.filter(unit => isLandPathfinderHull(unit.type) && !unit.transportId).map(unit => unit.position));
+  const ownedLandRecon = perception.ownUnits.filter(unit => isLandPathfinderHull(unit.type)).length;
   const landDemand = !input.crisisProduction
     && input.trainableTypes.some(isLandPathfinderHull)
-    && !perception.ownUnits.some(unit => isLandPathfinderHull(unit.type))
+    && ownedLandRecon === 0
     && !queues(isLandPathfinderHull)
     && (warScout !== null || findLandFrontier(knownMap, cityPositions, isUnexploredByCiv) !== null)
-    ? incrementalDemandSeed('recon', LAND_RECONNAISSANCE_SOURCE_ID, 45, 0, 1)
+    ? incrementalDemandSeed('recon', LAND_RECONNAISSANCE_SOURCE_ID, 45, ownedLandRecon, 1)
     : [];
 
   // #1934: a scout with no land left to explore went nowhere: it stood wherever its last frontier had been, often

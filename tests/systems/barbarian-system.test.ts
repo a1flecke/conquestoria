@@ -1,5 +1,6 @@
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
+import { vi } from 'vitest';
 import { spawnBarbarianCamp } from '@/systems/barbarian-camp-placement';
 import {
   processBarbarians,
@@ -1529,3 +1530,74 @@ describe('processBarbarians — city targeting', () => {
     expect(result.moveOrders.some(o => o.unitId === barb.id)).toBe(true);
   });
 });
+
+describe('barbarian raid pillage and withdrawal action contracts (#2251)', () => {
+  it('skips pillageOrders on unpillageable resource tiles and avoids foreseeable executeUnitMove refusals during barbariansPhase', async () => {
+    const { barbariansPhase } = await import('@/core/round-phases/barbarians');
+    const movementModule = await import('@/systems/unit-movement-system');
+    const state = createNewGame(undefined, 'barb-pillage-zero-refusal', 'small');
+    for (const tile of Object.values(state.map.tiles)) {
+      tile.terrain = 'plains';
+      tile.elevation = 'lowland';
+      tile.resource = null;
+      tile.improvement = 'none';
+      tile.improvementTurnsLeft = 0;
+    }
+    state.barbarianCamps = {
+      'camp-a-alt-4': { id: 'camp-a-alt-4', position: { q: 5, r: 5 }, strength: 6, spawnCooldown: 4 },
+    };
+    state.units = {};
+    state.cities = {};
+    fixtureValue(state.civilizations.player).cities = [];
+    fixtureValue(state.civilizations.player).units = [];
+
+    const ironTile = fixtureValue(state.map.tiles['7,5']);
+    ironTile.resource = 'iron';
+    ironTile.improvement = 'mine';
+    ironTile.improvementTurnsLeft = 0;
+    ironTile.owner = 'player';
+
+    const raider = createUnit('warrior', 'barbarian', { q: 7, r: 5 }, state.idCounters);
+    raider.id = 'raider-1';
+    const secondRaider = createUnit('warrior', 'barbarian', { q: 6, r: 5 }, state.idCounters);
+    secondRaider.id = 'raider-2';
+    state.units = { [raider.id]: raider, [secondRaider.id]: secondRaider };
+    state.opponentAI = {
+      barbarianCamps: {
+        'camp-a-alt-4': {
+          objective: 'raid',
+          target: { kind: 'resource', resource: 'iron', position: { q: 7, r: 5 } },
+          phase: 'raiding',
+          commitment: 1,
+          createdTurn: state.turn - 2,
+          lastProgressTurn: state.turn - 1,
+          expiresAfterTurn: state.turn + 10,
+          assignedUnitIds: ['raider-1', 'raider-2'],
+        },
+      },
+      barbarianHomeCampByUnitId: { 'raider-1': 'camp-a-alt-4', 'raider-2': 'camp-a-alt-4' },
+      pressureByCiv: {},
+    } as never;
+
+    const planned = processPurposefulBarbarians(state);
+    expect(planned.pillageOrders).toEqual([{ unitId: 'raider-1', tileKey: '7,5' }]);
+
+    // Execute the full barbariansPhase while spying on executeUnitMove: zero calls may return ok:false
+    const moveSpy = vi.spyOn(movementModule, 'executeUnitMove');
+    try {
+      const bus = new EventBus();
+      const nextState = barbariansPhase.run(structuredClone(state), createRoundPhaseContext(state, bus));
+      expect(fixtureValue(nextState.map.tiles['7,5']).improvement).toBe('none');
+      const refusedMoves = moveSpy.mock.results.filter(entry => entry.type === 'return' && !entry.value.ok);
+      expect(refusedMoves).toHaveLength(0);
+
+      // An arrived raider on an already-pillaged (unpillageable) resource tile emits zero futile pillageOrders
+      const unpillageableState = structuredClone(state);
+      fixtureValue(unpillageableState.map.tiles['7,5']).improvement = 'none';
+      expect(processPurposefulBarbarians(unpillageableState).pillageOrders).toEqual([]);
+    } finally {
+      moveSpy.mockRestore();
+    }
+  });
+});
+

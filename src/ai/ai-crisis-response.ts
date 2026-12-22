@@ -2,6 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { ActiveCrisis, City, GameState, Unit } from '@/core/types';
 import { getChallengeProfileForCiv, resolveChallengeForCiv } from '@/systems/opponent-challenge';
 import { getPirateFleetLeader } from '@/systems/pirate-behavior';
+import { isUnitConcealedFrom } from '@/systems/concealment';
 import { isVisible } from '@/systems/fog-of-war';
 import type { EventBus } from '@/core/event-bus';
 import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/crisis-system';
@@ -46,7 +47,7 @@ export function getCrisisDispatchCandidates(state: GameState, civId: string): Cr
     // (ai-playability-fixture.ts's targetWasPerceived invariant) -- the civ
     // must actually currently see the fleet leader's tile, not just know its
     // faction is targeting them.
-    if (!civ?.visibility || !isVisible(civ.visibility, leader.position)) continue;
+    if (!civ?.visibility || !isVisible(civ.visibility, leader.position) || isUnitConcealedFrom(state, leader, civId)) continue;
     candidates.push({
       kind: 'pirate-fleet',
       sourceId: factionId,
@@ -67,7 +68,8 @@ export function getCrisisDispatchCandidates(state: GameState, civId: string): Cr
     );
     const visibleUnitsByPosition = new Map(
       Object.values(state.units)
-        .filter(unit => civ?.visibility && isVisible(civ.visibility, unit.position))
+        .filter(unit => civ?.visibility && isVisible(civ.visibility, unit.position)
+          && (unit.owner === civId || !isUnitConcealedFrom(state, unit, civId)))
         .map(unit => [hexKey(unit.position), unit]),
     );
     for (const unitId of [...force.unitIds].sort()) {
@@ -75,7 +77,8 @@ export function getCrisisDispatchCandidates(state: GameState, civId: string): Cr
       // A crisis target is still an exact tactical target: AI may use only a herd
       // it currently sees, never a hidden force record or future route coordinate.
       const route = visibleRoutes.get(unitId);
-      if (!herd || !route || !civ?.visibility || !isVisible(civ.visibility, herd.position)) continue;
+      if (!herd || !route || !civ?.visibility || !isVisible(civ.visibility, herd.position)
+        || isUnitConcealedFrom(state, herd, civId)) continue;
       const routeEnd = route.steps[route.steps.length - 1] ?? herd.position;
       const nearestCityDistance = Math.min(
         ...Object.values(state.cities)
@@ -112,7 +115,7 @@ export function getCrisisDispatchCandidates(state: GameState, civId: string): Cr
   if (hostForce?.targetCivId === civId && civ?.visibility) {
     for (const unitId of [...hostForce.unitIds].sort()) {
       const unit = state.units[unitId];
-      if (!unit || !isVisible(civ.visibility, unit.position)) continue;
+      if (!unit || !isVisible(civ.visibility, unit.position) || isUnitConcealedFrom(state, unit, civId)) continue;
       candidates.push({ kind: 'rogue-elephant-host', sourceId: hostForce.id, targetUnitId: unitId,
         score: PIRATE_FLEET_DISPATCH_BASE_SCORE * profile.crisisDispatchWeight });
     }
@@ -146,7 +149,7 @@ function getHuntDispatchCandidates(state: GameState, civId: string, weight: numb
     }
     const unitId = spawnKind === 'pirate' ? state.pirateFleets?.[entityId]?.unitId : spawnKind === 'beast' ? entityId : undefined;
     const unit = unitId ? state.units[unitId] : undefined;
-    if (unit && isVisible(visibility, unit.position)) {
+    if (unit && isVisible(visibility, unit.position) && !isUnitConcealedFrom(state, unit, civId)) {
       candidates.push({ kind: 'hunt-foe', sourceId: crisis.id, targetUnitId: unit.id, score });
     }
   }

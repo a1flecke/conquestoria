@@ -1275,12 +1275,11 @@ export function prepareMajorCivStrategicPlan(
         'worker',
         'worker-infrastructure',
         40,
-        perception.ownUnits.filter(unit =>
-          !unit.transportId && getAIStrategicRoles(unit.type).includes('worker')).length,
+        perception.ownUnits.filter(unit => getAIStrategicRoles(unit.type).includes('worker')).length,
         Math.min(perception.ownCities.length, WORKER_SOFT_CAP),
       ),
       ...(crisisDispatch.needsFrontline
-        ? incrementalDemandSeed('frontline', 'crisis-response-readiness', 90, 0, 1)
+        ? incrementalDemandSeed('frontline', 'crisis-response-readiness', 90, availableRoles.frontline ?? 0, 1)
         : []),
       ...droppedRepelDemandSeeds(droppedRepelRoles, {
         crisisNeedsFrontline: crisisDispatch.needsFrontline, forceDemands: assignments.forceDemands, freeUnits,
@@ -1320,11 +1319,19 @@ export function prepareMajorCivStrategicPlan(
     ]);
   // A response requests one hull from a reachable port. An active naval shortage
   // already owns the production slot for this role.
+  const reachableNavalCrisisHulls = crisisProduction
+    ? perception.ownUnits.filter(unit =>
+      !unit.transportId
+      && UNIT_DEFINITIONS[unit.type].domain === 'naval'
+      && canUnitFulfillAIStrategicRole(unit.type, 'naval-combat')
+      && crisisDispatch.navalTargets.some(target => Number.isFinite(pathTurns(unit, target.position)))).length
+    : 0;
   const forceDemands = crisisProduction
     && !demandsWithHomeGuard.some(demand => demand.role === 'naval-combat' && demand.missing > 0)
-    ? mergePreparedForceDemands(demandsWithHomeGuard, [{
-      role: 'naval-combat', sourceId: NAVAL_CRISIS_READINESS_SOURCE_ID, priority: 90,
-    }]).map(demand => demand.role === 'naval-combat'
+    ? mergePreparedForceDemands(
+      demandsWithHomeGuard,
+      incrementalDemandSeed('naval-combat', NAVAL_CRISIS_READINESS_SOURCE_ID, 90, reachableNavalCrisisHulls, 1),
+    ).map(demand => demand.role === 'naval-combat'
       ? { ...demand, eligibleUnitTypesByCity: crisisProduction }
       : demand)
     : demandsWithHomeGuard;

@@ -198,7 +198,7 @@ src/systems/naval-operations.ts	9ktyHSuyDc7t6EAoaVlp6g
 src/systems/own-force-readiness.ts	wguKzyaMyVVYHwzewED_VY
 src/systems/owner-hostility.ts	IP7uDMCVL8Mz241fpBfDpZ
 src/systems/pirate-actions.ts	8RPk1C0epVm45CYcNUNAs4 Vu7wknGbK2h0twawa6EH-t
-src/systems/pirate-behavior.ts	0nD029VvEqjgeubdVMCQkF n7h0SmURrPtWtFZUKcbr6P
+src/systems/pirate-behavior.ts	n7h0SmURrPtWtFZUKcbr6P
 src/systems/pirate-ecology.ts	8eAl5YVk4c40DltUg5Jhcq MGltKgKToOLg0HSL5QYI5P
 src/systems/pirate-notifications.ts	0nLjcdYq5oZrsqRbycQXb_
 src/systems/pirate-system.ts	4hb7HZWhZnc0NqxVLvYS3_ VVkQaI9sf18sdMJAd35hFt Vu7wknGbK2h0twawa6EH-t Yu1ICB92QB008Ab0u-dPoW q4JvMN0pubySDTdsAhzfzQ qZ0-_2Yc_rqPqNHABRSWfJ

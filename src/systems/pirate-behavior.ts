@@ -190,6 +190,43 @@ export function isTransportEscorted(state: GameState, transport: Unit): boolean 
   return isTransportEscortedBy(state, transport, Object.values(state.units));
 }
 
+function reachablePirateWaterKeys(
+  state: GameState,
+  from: HexCoord,
+  canEnterOcean: boolean,
+): Set<string> {
+  const isNavigableWater = (coord: HexCoord): boolean => {
+    const tile = state.map.tiles[hexKey(coord)];
+    if (!tile) return false;
+    return tile.terrain === 'coast'
+      || (tile.terrain === 'ocean' && canEnterOcean)
+      || Boolean(tile.freightPassage);
+  };
+  const maxRadius = PIRATE_BEHAVIOR_SEARCH_LIMITS.radius + 4;
+  const reachable = new Set<string>();
+  const queue: HexCoord[] = [];
+  for (const seed of [from, ...mapNeighbors(state.map, from)]) {
+    const key = hexKey(seed);
+    if (!reachable.has(key) && isNavigableWater(seed)) {
+      reachable.add(key);
+      queue.push(seed);
+    }
+  }
+  let head = 0;
+  while (head < queue.length) {
+    const current = requireIndex(queue, head++);
+    for (const neighbor of mapNeighbors(state.map, current)) {
+      const key = hexKey(neighbor);
+      if (reachable.has(key)) continue;
+      if (mapDistance(state.map, from, neighbor) > maxRadius) continue;
+      if (!isNavigableWater(neighbor)) continue;
+      reachable.add(key);
+      queue.push(neighbor);
+    }
+  }
+  return reachable;
+}
+
 export function choosePirateIntent(state: GameState, factionId: string): PirateIntent | null {
   const faction = state.pirates?.factions[factionId];
   const from = factionReferencePosition(state, factionId);
@@ -200,12 +237,18 @@ export function choosePirateIntent(state: GameState, factionId: string): PirateI
   const merchantHulls: Unit[] = [];
   const combatNaval: Unit[] = [];
   const navalUnits: Unit[] = [];
+  let factionHasShips = false;
+  let fleetCanEnterOcean = false;
   for (const unit of allUnits) {
     // Read the candidate's type once: a suspiciously cheap getter (or an expensively resolved unit)
     // must not be read twice per faction, and the end-to-end budget test pins that.
     const type = unit.type;
     const definition = UNIT_DEFINITIONS[type];
-    if (definition?.domain !== 'naval') continue;
+    if (unit.owner === factionId && definition.domain === 'naval') {
+      factionHasShips = true;
+      if (definition.waterAccess !== 'coastal') fleetCanEnterOcean = true;
+    }
+    if (definition.domain !== 'naval') continue;
     navalUnits.push(unit);
     // #1503 MR06: prizes are troop transports (cargo capacity) *and* merchant trade hulls. The
     // old set was derived from `cargoCapacity` alone, so the whole naval trader line was invisible
@@ -215,6 +258,12 @@ export function choosePirateIntent(state: GameState, factionId: string): PirateI
     else if (isTradeUnitTypeInDomain(type, 'naval')) merchantHulls.push(unit);
     if (definition.strength > 0) combatNaval.push(unit);
   }
+  const reachableWater = reachablePirateWaterKeys(
+    state,
+    from,
+    !factionHasShips || fleetCanEnterOcean,
+  );
+  if (reachableWater.size === 0) return null;
   /** Everything a pirate may take as a prize: an unescorted transport or merchant hull. */
   const prizes = [...transports, ...merchantHulls];
   const escortedPrizeIds = new Set(prizes.filter(prize => combatNaval.some(escort =>
@@ -228,9 +277,12 @@ export function choosePirateIntent(state: GameState, factionId: string): PirateI
   // #1922: only a ship can be a pirate's target, and each pick below takes the nearest of one kind. The list used to be
   // every unit in range cut to the nearest 24, so a coast's land army, or a screen of warships, filled the cut and hid
   // every prize behind it.
+  // #2251: restrict targets to the connected water basin reachable by this pirate fleet so pirates never lock onto
+  // inland-lake ships or cities across an isthmus.
   const victimUnits = navalUnits.filter(unit =>
     !unit.transportId
     && mapDistance(state.map, from, unit.position) <= PIRATE_BEHAVIOR_SEARCH_LIMITS.radius
+    && reachableWater.has(hexKey(unit.position))
     && isEligibleVictim(state, factionId, unit.owner)
     && isAlwaysHostilePair(factionId, unit.owner),
   );
@@ -243,7 +295,9 @@ export function choosePirateIntent(state: GameState, factionId: string): PirateI
   const eligibleCities = Object.values(state.cities).filter(city =>
     mapDistance(state.map, from, city.position) <= PIRATE_BEHAVIOR_SEARCH_LIMITS.radius
     && isEligibleVictim(state, factionId, city.owner)
-    && isCoastalCity(state, city.id),
+    && isCoastalCity(state, city.id)
+    && (reachableWater.has(hexKey(city.position))
+      || mapNeighbors(state.map, city.position).some(neighbor => reachableWater.has(hexKey(neighbor)))),
   ).sort((a, b) => mapDistance(state.map, from, a.position) - mapDistance(state.map, from, b.position)
     || a.id.localeCompare(b.id))
     .slice(0, PIRATE_BEHAVIOR_SEARCH_LIMITS.cities);

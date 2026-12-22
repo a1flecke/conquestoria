@@ -14,6 +14,8 @@ import {
   type AITacticalContext,
 } from '@/ai/ai-tactics';
 import { createNewGame } from '@/core/game-state';
+import { EventBus } from '@/core/event-bus';
+import { applyPirateAiResponse } from '@/ai/ai-pirate-response';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import type {
   AIStrategicPlan,
@@ -2791,3 +2793,79 @@ describe('a planned action meets the live state (#1934)', () => {
     expect(live.unitId).toBe('attacker');
   });
 });
+
+describe('tactical obstacle routing around peninsulas and water inlets (#2251)', () => {
+  it('routes a reactive melee pursuer around an impassable water inlet instead of stalling in a greedy mapDistance local minimum', () => {
+    const state = makeState('veteran');
+    // U-shaped water inlet blocking every strictly closer neighbor from (2,2) toward target at (4,2):
+    // Neighbors of (2,2) are (3,2), (3,1), (2,1), (1,2), (1,3), (2,3).
+    // Block (3,2), (3,1), (2,3), (3,3) with ocean so the only open land route exits via (2,1) -> (3,0) -> (4,1) -> (4,2)!
+    for (const blockedKey of ['3,2', '3,1', '2,3', '3,3']) {
+      fixtureValue(state.map.tiles[blockedKey]).terrain = 'ocean';
+    }
+    addUnit(state, 'pursuer', 'swordsman', AI, { q: 2, r: 2 }, { movementPointsLeft: 1 });
+    addUnit(state, 'prey', 'archer', HUMAN, { q: 4, r: 2 });
+    const plan = makePlan({ kind: 'region', id: 'front', anchor: { q: 2, r: 2 } }, ['pursuer'], {
+      objective: 'repel',
+    });
+
+    const chosen = chooseUnitTacticalAction(context(state, plan), 'pursuer');
+
+    expect(chosen.kind).toBe('move');
+    if (chosen.kind === 'move') {
+      // Must route out of the pocket via (2,1) even though mapDistance((2,1), (4,2)) >= mapDistance((2,2), (4,2))
+      expect(chosen.destination).toEqual({ q: 2, r: 1 });
+    }
+  });
+
+  it('routes a counter-pirate warship around a land peninsula toward a blockading pirate fleet instead of stalling', () => {
+    const state = makeState('veteran');
+    fixtureValue(state.civilizations[AI]).gold = 0;
+    for (const tile of Object.values(state.map.tiles)) {
+      tile.terrain = 'ocean';
+    }
+    // Land peninsula blocking every strictly closer neighbor from warship at (2,2) toward pirate at (5,2)
+    for (const landKey of ['3,2', '3,1', '2,3', '3,3']) {
+      fixtureValue(state.map.tiles[landKey]).terrain = 'grassland';
+    }
+    const warship = addUnit(state, 'hunter', 'frigate', AI, { q: 2, r: 2 }, { movementPointsLeft: 2 });
+    const pirate = addUnit(state, 'corsair-1', 'pirate_galley', 'pirate-1', { q: 5, r: 2 });
+    state.pirates = createEmptyPirateState();
+    ownedPirates(state).factions['pirate-1'] = {
+      id: 'pirate-1',
+      name: 'Black Sails',
+      spawnedRound: 1,
+      behavior: 'blockading',
+      maritimeStage: 2,
+      notoriety: 10,
+      shipIds: [pirate.id],
+      headquarters: {
+        kind: 'deep-sea-flotilla',
+        flagshipUnitId: pirate.id,
+        relocation: { planned: null, lastRelocatedRound: null },
+      },
+      tributeByCiv: {},
+      demandByCiv: {},
+      contract: null,
+      intent: null,
+      transitionGuards: { emittedEventKeys: [] },
+      blockadeStreakByCity: {},
+    };
+    ownedPirates(state).intelByCiv[AI] = {
+      'pirate-1': {
+        factionId: 'pirate-1',
+        level: 'tracked',
+        discoveredRound: 1,
+        lastUpdatedRound: state.turn,
+        knownBehavior: 'blockading',
+        knownMaritimeStage: 2,
+        observedUnitIds: [pirate.id],
+      },
+    };
+
+    const after = applyPirateAiResponse(state, AI, new EventBus());
+
+    expect(fixtureValue(after.units[warship.id]).position).not.toEqual({ q: 2, r: 2 });
+  });
+});
+

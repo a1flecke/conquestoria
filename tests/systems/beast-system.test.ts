@@ -682,3 +682,35 @@ describe('chooseAiHoardChoice', () => {
     expect(chooseAiHoardChoice(preview(60, 0))).toBe('gold');
   });
 });
+
+describe('beast obstacle detour BFS (#2251)', () => {
+  it('routes an awakened beast around a 1-hex mountain barrier inside its leash radius instead of stalling', () => {
+    const map = tinyMap({
+      '10,10': 'forest',
+      '11,10': 'mountain',
+      '10,11': 'plains',
+      '11,11': 'plains',
+      '12,10': 'plains',
+      '11,9': 'plains',
+      '12,9': 'plains',
+    });
+    const lair = makeLair({ position: { q: 10, r: 10 }, status: 'awake', unitIds: ['beast-1'] });
+    const beast = makeUnit({
+      id: 'beast-1',
+      type: 'beast_boar',
+      owner: 'beasts',
+      position: { q: 10, r: 10 },
+      movementPointsLeft: 1,
+    });
+    const intruder = makeUnit({ id: 'intruder-1', owner: 'player', position: { q: 12, r: 10 } });
+
+    const result = processBeasts([lair], map, [intruder], [beast], 1, 'wild', 7);
+
+    expect(result.moveOrders).toHaveLength(1);
+    const step = fixtureValue(result.moveOrders[0]).toCoord;
+    expect(hexKey(step)).not.toBe('11,10');
+    expect(['10,11', '11,9']).toContain(hexKey(step));
+    expect(hexDistance(step, lair.position)).toBeLessThanOrEqual(BEAST_DEFINITIONS[lair.beastId].leashRadius);
+  });
+});
+

@@ -2,6 +2,7 @@ import { fixtureValue } from './fixture-value';
 import type { DiplomaticAction, GameState, HexCoord } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
 import { processTurn } from '@/core/turn-manager';
+import { runCampaignRound } from '@/app/controllers/turn-round-replay';
 import { createSimulationRng } from '@/systems/simulation-rng';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { applyPillageToState } from '@/systems/pillage-system';
@@ -217,8 +218,15 @@ export function applyFuzzAction(state: GameState, action: FuzzAction, bus: Event
       return res.ok ? res.state : state;
     }
 
-    case 'end_turn':
+    case 'end_turn': {
+      const hasNonHumanMajor = Object.values(state.civilizations).some(c => !c.isHuman && !c.isEliminated);
+      if (hasNonHumanMajor) {
+        const round = runCampaignRound(state, bus);
+        if (!round.ok) throw round.error;
+        return round.state;
+      }
       return processTurn(state, bus);
+    }
 
     case 'save_load_roundtrip': {
       const serialized = JSON.parse(JSON.stringify(state)) as GameState;
