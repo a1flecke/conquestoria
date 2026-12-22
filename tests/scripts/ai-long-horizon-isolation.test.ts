@@ -80,7 +80,7 @@ describe('#1005 long-horizon suite isolation', () => {
   });
 
   it('no default test script, verification script, hook or CI workflow reaches the suite by name', () => {
-    const forbidden = [/test:ai-long\b/, /run-ai-long-horizon/, /vitest\.long-horizon\.config/];
+    const forbidden = [/test:ai-long\b/, /run-ai-long-horizon/, /run-campaign-games/, /vitest\.long-horizon\.config/];
     const explicitFiles = [
       'package.json',
       'scripts/run-test-suite.sh',
