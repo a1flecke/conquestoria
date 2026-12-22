@@ -7,10 +7,12 @@ unset CI HVL_CAPACITY_LANE HOST_VERIFICATION_FOREGROUND_BUDGET HOST_VERIFICATION
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 LIB="$ROOT/scripts/host-verification-lease.sh"
-STATUS="$ROOT/scripts/verify-local-status.sh"
 LAUNCH="$ROOT/scripts/launch-local-verification.sh"
 
 tmp="$(mktemp -d)"
+. "$ROOT/tests/hooks/lib/scripts-copy.sh"
+hook_test_scripts_copy "$ROOT" "$tmp/status-repo"
+STATUS="$tmp/status-repo/scripts/verify-local-status.sh"
 cleanup_pids=""
 cleanup() {
   for p in $cleanup_pids; do kill "$p" 2>/dev/null || true; done

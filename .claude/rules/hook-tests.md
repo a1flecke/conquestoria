@@ -41,6 +41,8 @@ Why: `docs/rules-rationale/hooks-and-tooling.md` → "Hook test cost: budgets, s
   (`block-commit-on-main.test.sh`).
 - `run.sh` puts an auditing git (`lib/live-tree-bin/git`) first on `PATH` and fails the reader on every run, not only
   when two tests overlap (`hook-test-live-tree.test.sh`).
+- `verify-local-status.sh` and `read-durable-test-result.sh` read it only once the worktree has a finished durable
+  result. Run them from a copy (`lib/scripts-copy.sh`); the same test names a hook test that runs them from `$ROOT`.
 
 ## A hook test stops every process it starts (#2085)
 - `run.sh` holds a marker open on a descriptor each test's processes inherit (`lib/leftover-processes.sh`). One still
