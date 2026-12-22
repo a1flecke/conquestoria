@@ -628,6 +628,27 @@ describe('prepared major-civilization planning', () => {
       expect(prepared.traces[0]?.candidates.some(entry => entry.id === `capture:city:${targetCity.id}`)).toBe(false);
     });
 
+    it('keeps the war it started on an overmatched rival within reach once its army is out of sight (#2210)', () => {
+      const { state, civ, targetCity } = distantEarlyRival('war-intent-early-overmatch');
+      const captureOf = (from: GameState) => prepareMajorCivStrategicPlan(from, civ.id).traces[0]?.candidates
+        .find(entry => entry.id === `capture:city:${targetCity.id}`);
+      const begun = prepareMajorCivStrategicPlan(state, civ.id).portfolio;
+      expect(begun.primaryPlan?.reasonCodes).toContain('overmatched-rival');
+      const atWar = declareMajorWar({ ...state, opponentAI: { ...fixtureValue(state.opponentAI), majorCivs: { [civ.id]: begun } } }, civ.id, 'player');
+      const player = fixtureValue(atWar.civilizations.player);
+      const unseen: GameState = {
+        ...atWar,
+        units: Object.fromEntries(Object.entries(atWar.units).filter(([, unit]) => unit.owner !== 'player')),
+        civilizations: { ...atWar.civilizations, player: { ...player, units: [] } },
+      };
+      expect(captureOf(unseen)).toMatchObject({ eligible: true, reasonCodes: ['overmatched-rival'] });
+      expect(captureOf(unseen)?.score ?? 0).toBeGreaterThan(0);
+      // The same war with no such plan behind it is too far to be worth the march.
+      const forgotten = captureOf({ ...unseen, opponentAI: state.opponentAI });
+      expect(forgotten?.reasonCodes ?? []).not.toContain('overmatched-rival');
+      expect(forgotten?.score ?? -1).toBeLessThan(0);
+    });
+
     it('does not plan war on a rival that pays its tribute, or is still deciding whether to (#1934)', () => {
       const { state, civ } = warIntentState('war-intent-tribute', { civType: 'mongolia', relationship: -50, minDistance: 4, nearest: true });
       const targets = (next: GameState) => getPersonalityWarTargets(next, fixtureValue(civ).id, buildMajorCivPerception(next, fixtureValue(civ).id),
@@ -644,8 +665,8 @@ describe('prepared major-civilization planning', () => {
     describe('scouting a war target whose army it has never seen (#1934)', () => {
       // The ladder's first rung is a tribute demand, and a demand needs an observed army: in lh-standard-large the
       // AIs that wanted war on the player had seen its city but never a unit of it, so they could never ask.
-      function unseenArmyState(seed: string, relationship = -50, civType = 'mongolia') {
-        const setup = warIntentState(seed, { civType, relationship, minDistance: 10, nearest: true });
+      function unseenArmyState(seed: string, relationship = -50, civType = 'mongolia', maxTechEra?: number) {
+        const setup = warIntentState(seed, { civType, relationship, minDistance: 10, nearest: true, ...(maxTechEra ? { maxTechEra } : {}) });
         const { state, civ } = setup;
         for (const unitId of fixtureValue(state.civilizations.player).units) delete state.units[unitId];
         fixtureValue(state.civilizations.player).units = [];
@@ -665,6 +686,21 @@ describe('prepared major-civilization planning', () => {
         expect(destination).toBeDefined();
         expect(hexDistance(destination!, targetCity.position)).toBeLessThanOrEqual(2);
         expect(hexKey(destination!)).not.toBe(hexKey(targetCity.position));
+      });
+
+      it('sends it before the era a demand needs, when an early war hangs on seeing that army (#2210)', () => {
+        // lh-standard-large: `too-early` hid that the army was unknown, so no scout went for 170 rounds, and the early
+        // war on an overmatched rival needs that army seen as much as a demand does.
+        const { state, civ, targetCity } = unseenArmyState('war-scout-sent', -50, 'mongolia', 2);
+        expect(getTributeDemandEligibility(state, fixtureValue(civ).id, 'player')).toMatchObject({ ok: false, reason: 'too-early' });
+        const destination = journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout');
+        expect(destination).toBeDefined();
+        expect(hexDistance(destination!, targetCity.position)).toBeLessThanOrEqual(2);
+
+        const guard = { ...createUnit('warrior', 'player', targetCity.position, state.idCounters), id: 'seen-guard' };
+        state.units[guard.id] = guard;
+        fixtureValue(state.civilizations.player).units.push(guard.id);
+        expect(journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout')).toBeUndefined();
       });
 
       it('heads for the nearest land it knows when it knows none beside the city', () => {
