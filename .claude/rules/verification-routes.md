@@ -63,8 +63,8 @@ pressure is judged on, with its thresholds; the 1-minute load is shown separatel
 Waiters rank by (effective priority, ticket). Aging lifts a P2/P3 waiter one tier per 600 s, to P1 at most.
 A waiter that has waited `DEFAULT_STARVATION_SECONDS` (1800 s) ranks as P0 and is exempt from the rule that
 keeps the last heavy slot for a waiting push: from then on no job queued after it starts ahead of it (#2181).
-Without the bound, a steady stream of pushes held a long run back for hours. Long runs still run one at a
-time. `tests/hooks/lib/verification-supervisor.py` simulates the normal load (10 agents, 4 on long runs) against
+Without the bound, a steady stream of pushes held a long run back for hours. Long runs still run one at
+a time, except the games of one campaign run (#1934). `tests/hooks/lib/verification-supervisor.py` simulates the normal load (10 agents, 4 on long runs) against
 `verification_policy.admits` and fails if any job overtakes a starving waiter.
 
 The client and independent owner share a private snapshot of observed descendants. Recheck PID start identity

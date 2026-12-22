@@ -66,7 +66,7 @@
 1 pre-push-review-reminder.test.sh
 1 push-branch.test.sh
 1 require-green-before-push.test.sh
-6 run-ai-long-horizon-stall-retry.test.sh
+9 run-ai-long-horizon-stall-retry.test.sh
 3 run-durable-test-suite-abandoned.test.sh
 6 run-durable-test-suite-no-lease.test.sh
 13 run-durable-test-suite.test.sh

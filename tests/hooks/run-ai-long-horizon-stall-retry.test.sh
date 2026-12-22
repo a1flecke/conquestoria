@@ -24,6 +24,16 @@ mkdir -p "$fake_bin" "$tmpdir/scripts"
 cp "$RUNNER" "$tmpdir/scripts/run-ai-long-horizon.sh"
 cp "$ROOT/scripts/run-under-host-lease.sh" "$tmpdir/scripts/run-under-host-lease.sh"
 cp "$ROOT/scripts/host-verification-lease.sh" "$tmpdir/scripts/host-verification-lease.sh"
+cp "$ROOT/scripts/run-campaign-games.mjs" "$tmpdir/scripts/run-campaign-games.mjs"
+# One campaign and the short checks, played one after the other unless a scenario asks for lanes, so the exit-code
+# sequences below stay in order.
+suite_dir="$tmpdir/tests/simulation/long-horizon"
+mkdir -p "$suite_dir/matrix"
+: > "$suite_dir/matrix/lh-one.test.ts"
+: > "$suite_dir/short.test.ts"
+export AI_LONG_HORIZON_WORKERS=1
+real_node="$("$ROOT/scripts/run-with-mise.sh" node -p process.execPath)"
+export REAL_NODE="$real_node"
 printf 'export default {};\n' > "$tmpdir/scripts/run-with-timeout.mjs"
 # Bypass the real mise/PnP adapter entirely -- a plain passthrough, same role
 # verify-before-push.sh's own --no-mise flag plays for its equivalent test.
@@ -36,6 +46,7 @@ export HOST_VERIFICATION_LEASE_ROOT="$tmpdir/host-lease-root"
 
 cat > "$fake_bin/node" <<'EOF'
 #!/bin/sh
+case "$1" in *run-campaign-games.mjs) exec "$REAL_NODE" "$@" ;; esac
 shift
 shift
 shift
@@ -85,19 +96,25 @@ run_matrix() {
 call_count() { cat "$tmpdir/call-count" 2>/dev/null || echo 0; }
 
 # Scenario 1: stalls once, then the retry succeeds.
-run_matrix "125 0"
+run_matrix "125 0 0 0"
 [ "$matrix_status" -eq 0 ] || {
   echo "scenario 1: expected overall success after one retried stall, got $matrix_status"
   cat "$tmpdir/stderr.log"
   exit 1
 }
-[ "$(call_count)" -eq 3 ] || {
-  echo "scenario 1: expected exactly 3 invocations (1 stall + 1 retry + the ratchet), got $(call_count)"
+[ "$(call_count)" -eq 4 ] || {
+  echo "scenario 1: expected exactly 4 invocations (stalled campaign, short checks, its replay, the ratchet), got $(call_count)"
   exit 1
 }
 grep -q "stalled (attempt 1/3)" "$tmpdir/stderr.log" || {
   echo "scenario 1: missing the retry/backoff message naming the attempt count"
   cat "$tmpdir/stderr.log"
+  exit 1
+}
+# Only the campaign that stalled is played again (#1934).
+[ "$(grep -c 'lh-one.test.ts' "$command_log")" -eq 2 ] && [ "$(grep -c 'short.test.ts' "$command_log")" -eq 1 ] || {
+  echo "scenario 1: the retry did not replay exactly the stalled campaign"
+  cat "$command_log"
   exit 1
 }
 
@@ -108,8 +125,8 @@ run_matrix "125 125 125"
   echo "scenario 2: expected exit 125 preserved after exhausting retries, got $matrix_status"
   exit 1
 }
-[ "$(call_count)" -eq 3 ] || {
-  echo "scenario 2: expected exactly 3 invocations (1 + 2 retries), got $(call_count)"
+[ "$(call_count)" -eq 6 ] || {
+  echo "scenario 2: expected exactly 6 invocations (both jobs, 1 + 2 retries), got $(call_count)"
   exit 1
 }
 
@@ -119,8 +136,15 @@ run_matrix "124"
   echo "scenario 3: expected exit 124 (plain timeout) to propagate unretried, got $matrix_status"
   exit 1
 }
-[ "$(call_count)" -eq 1 ] || {
+[ "$(call_count)" -eq 2 ] || {
   echo "scenario 3: a plain timeout (124) was retried -- it must fail immediately, got $(call_count) calls"
+  exit 1
+}
+
+# A stall beside a real failure is a failure: nothing is replayed.
+run_matrix "125 9"
+[ "$matrix_status" -eq 9 ] && [ "$(call_count)" -eq 2 ] || {
+  echo "scenario 3b: expected the real failure (9) after 2 invocations, got $matrix_status after $(call_count)"
   exit 1
 }
 
@@ -130,7 +154,7 @@ run_matrix "9"
   echo "scenario 4: expected exit 9 (real failure) to propagate unretried, got $matrix_status"
   exit 1
 }
-[ "$(call_count)" -eq 1 ] || {
+[ "$(call_count)" -eq 2 ] || {
   echo "scenario 4: a real failure was retried -- it must fail immediately, got $(call_count) calls"
   exit 1
 }
@@ -177,18 +201,19 @@ fi
 
 # Scenario 5b (#1934): the campaigns run in separate files, so no single one can judge the known-gap ratchet. A full run
 # evaluates it from the saved artifacts afterwards, and a ratchet failure fails the run.
-run_matrix "0 1"
+run_matrix "0 0 1"
 [ "$matrix_status" -eq 1 ] || {
   echo "scenario 5b: a failing ratchet did not fail the run (exit $matrix_status)"
   exit 1
 }
-sed -n 2p "$command_log" | grep -q 'campaign-artifact-ratchet.test.ts' || {
-  echo "scenario 5b: the second invocation is not the ratchet"
+sed -n 3p "$command_log" | grep -q 'campaign-artifact-ratchet.test.ts' || {
+  echo "scenario 5b: the last invocation is not the ratchet"
   cat "$command_log"
   exit 1
 }
-sed -n 1p "$command_log" | grep -q -- '--maxWorkers=' || {
-  echo "scenario 5b: the campaigns do not run side by side"
+sed -n 1p "$command_log" | grep -q 'matrix/lh-one.test.ts' && sed -n 2p "$command_log" | grep -q 'long-horizon/short.test.ts' || {
+  echo "scenario 5b: the campaign and the short checks are not jobs of their own"
+  cat "$command_log"
   exit 1
 }
 
@@ -256,14 +281,14 @@ run_probe() {
 }
 
 # Scenario 5: capacity is held (background lane only) while each attempt
-# runs, and released for the retry backoff sleep in between. The third is the ratchet, inside the second's slot.
+# runs, and released for the retry backoff sleep in between. The last is the ratchet, inside the second attempt's slot.
 rm -f "$slot_probe_log" "$tmpdir/call-count"
 set +e
-run_probe "125 0" >"$tmpdir/stderr.log" 2>&1
+run_probe "125 0 0 0" >"$tmpdir/stderr.log" 2>&1
 probe_status=$?
 set -e
 [ "$probe_status" -eq 0 ] || { echo "scenario 5: expected success after one stall, got $probe_status"; cat "$tmpdir/stderr.log"; exit 1; }
-expected_probe="$(printf 'attempt 1:background \nbackoff:\nattempt 2:background \nattempt 3:background ')"
+expected_probe="$(printf 'attempt 1:background \nattempt 2:background \nbackoff:\nattempt 3:background \nattempt 4:background ')"
 [ "$(cat "$slot_probe_log")" = "$expected_probe" ] || {
   echo "scenario 5: ai-long must hold exactly one BACKGROUND slot per running attempt and none while backing off; probes were:"
   cat "$slot_probe_log"
@@ -297,8 +322,46 @@ done
 touch "$tmpdir/release-first"
 wait "$first_pid" || { echo "scenario 6: first ai-long failed"; cat "$tmpdir/first.log"; exit 1; }
 wait "$second_pid" || { echo "scenario 6: second ai-long failed"; cat "$tmpdir/second.log"; exit 1; }
-# Each run plays the campaigns, then evaluates the ratchet.
-[ "$(cat "$tmpdir/call-count")" -eq 4 ] || { echo "scenario 6: second ai-long never ran after the first released"; exit 1; }
+# Each run plays the campaign and the short checks, then evaluates the ratchet.
+[ "$(cat "$tmpdir/call-count")" -eq 6 ] || { echo "scenario 6: second ai-long never ran after the first released"; exit 1; }
 [ -z "$(held_slots)" ] || { echo "scenario 6: a capacity slot leaked"; exit 1; }
+
+# Scenario 7 (#1934): games overlap, each marked as a campaign game for the scheduler, and a cancelled run stops them.
+: > "$suite_dir/matrix/lh-two.test.ts"
+cat > "$fake_bin/yarn" <<'EOF'
+#!/bin/sh
+printf '%s\n' "${VERIFICATION_CALLER:-none}" >> "$STARTED_LOG"
+# Ends on its own when the fixture is gone, so a failed scenario strands nothing.
+while [ ! -f "$HOLD_UNTIL_FILE" ] && [ -d "$BUDGET_DIR" ]; do /bin/sleep 0.1; done
+EOF
+started_log="$tmpdir/started.log"
+export STARTED_LOG="$started_log" HOLD_UNTIL_FILE="$tmpdir/release-games"
+export AI_LONG_HORIZON_WORKERS=3
+games_started() {
+  attempts=0
+  until [ "$(grep -c . "$started_log" 2>/dev/null)" = 3 ]; do
+    attempts=$((attempts + 1)); [ "$attempts" -lt 100 ] || { echo "scenario 7: three games never overlapped"; cat "$tmpdir/games.log"; exit 1; }
+    "$real_sleep" 0.1
+  done
+}
+run_probe 0 >"$tmpdir/games.log" 2>&1 &
+games_pid=$!
+games_started
+[ "$(sort -u "$started_log")" = 'ai-long-game' ] || { echo "scenario 7: a game is not marked for the scheduler"; cat "$started_log"; exit 1; }
+touch "$HOLD_UNTIL_FILE"
+wait "$games_pid" || { echo "scenario 7: overlapping games failed"; cat "$tmpdir/games.log"; exit 1; }
+
+rm -f "$HOLD_UNTIL_FILE" "$started_log"
+(
+  cd "$tmpdir"
+  PATH="$fake_bin:$PATH" BUDGET_DIR="$budget_dir" exec bash scripts/run-ai-long-horizon.sh
+) >"$tmpdir/games.log" 2>&1 &
+games_pid=$!
+games_started
+kill -TERM "$games_pid"
+cancelled_status=0
+wait "$games_pid" || cancelled_status=$?
+[ "$cancelled_status" -eq 143 ] || { echo "scenario 7: a cancelled run exited $cancelled_status, not 143"; exit 1; }
+[ -z "$(held_slots)" ] || { echo "scenario 7: a cancelled run leaked a capacity slot"; exit 1; }
 
 echo "all run-ai-long-horizon stall-retry scenarios passed"

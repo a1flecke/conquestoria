@@ -1,25 +1,5 @@
 import { defineConfig, type ViteUserConfig } from 'vitest/config';
-import { BaseSequencer } from 'vitest/node';
 import baseConfigFactory from './vite.config';
-
-/**
- * #1934: the slowest campaigns start first, so none is left to run alone at the end. The order is by measured time (see
- * `campaign-scenarios.ts`); a file not named here is short and goes last.
- */
-const SLOWEST_FIRST = [
-  'lh-veteran-large', 'lh-standard-medium', 'lh-veteran-medium', 'lh-late-era-medium', 'lh-standard-large',
-  'lh-explorer-small', 'lh-hotseat-medium', 'lh-veteran-small', 'lh-standard-small',
-];
-
-class SlowestFirstSequencer extends BaseSequencer {
-  override async sort(files: Parameters<BaseSequencer['sort']>[0]) {
-    const rank = (moduleId: string) => {
-      const index = SLOWEST_FIRST.findIndex(seed => moduleId.endsWith(`/matrix/${seed}.test.ts`));
-      return index < 0 ? SLOWEST_FIRST.length : index;
-    };
-    return [...files].sort((left, right) => rank(left.moduleId) - rank(right.moduleId));
-  }
-}
 
 /**
  * #1005 — the ONLY config that can see `tests/simulation/long-horizon/**`.
@@ -39,7 +19,6 @@ export default defineConfig(configEnv => {
       ...base.test,
       include: ['simulation/long-horizon/**/*.test.ts'],
       exclude: ['e2e/**'],
-      sequence: { ...base.test?.sequence, sequencer: SlowestFirstSequencer },
     },
   };
 });

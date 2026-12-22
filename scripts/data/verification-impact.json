@@ -174,7 +174,7 @@
     },
     {
       "id": "ai-long-horizon",
-      "match": ["tests/simulation/long-horizon/**", "scripts/run-ai-long-horizon.sh"],
+      "match": ["tests/simulation/long-horizon/**", "scripts/run-ai-long-horizon.sh", "scripts/run-campaign-games.mjs"],
       "require": ["ai-long"],
       "why": ".claude/rules/ai-simulation.md: the long-horizon campaign suite is explicit-run only; run it after changing the suite or its wrapper."
     },

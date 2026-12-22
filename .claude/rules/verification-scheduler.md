@@ -7,6 +7,7 @@ paths:
   - "scripts/verify-before-push.sh"
   - "scripts/verify-pr.sh"
   - "scripts/run-test-suite.sh"
+  - "scripts/run-campaign-games.mjs"
   - "scripts/run-with-timeout.mjs"
   - "scripts/read-verification-proof.sh"
   - "scripts/launch-local-verification.sh"
@@ -74,6 +75,9 @@ Split out of `hooks-and-tooling.md` (#2005). Why, and the long forms: `docs/rule
   one; a live pid with an empty start marker is inconclusive (`host-verification-lease-reclaim-aba.test.sh`).
 
 ## AI-long-horizon participates in the shared budget too (#1133 MR7)
+- Each campaign is a `long` job of its own (#1934, caller `GAME_CALLER`): one always plays, up to `MAX_GAMES` of the
+  same run only while no `heavy`/`hooks` job runs or waits (`game-yields`). Any other `long` job stays exclusive. Never
+  add a job kind for this: older worktrees share the queue and fail on a kind they do not know.
 - `run-ai-long-horizon.sh` takes its singleton mutex, then one background slot per attempt, released in retry
   backoff (#1166), resolved against the shared root.
 

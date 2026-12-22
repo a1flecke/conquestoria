@@ -147,6 +147,7 @@ const percentile = (arr, p) => {
 
 const SCRIPTS_TO_COPY = [
   'verify-before-push.sh', 'verify-pr.sh', 'run-test-suite.sh', 'run-ai-long-horizon.sh',
+  'run-campaign-games.mjs',
   'run-under-host-lease.sh', 'host-verification-lease.sh', 'verify-local-status.sh',
   'read-verification-proof.sh', 'read-pr-verification-result.sh', 'read-durable-test-result.sh',
 ];
@@ -159,6 +160,9 @@ function buildSandbox(root) {
   const repo = join(root, 'repo'); const bin = join(root, 'bin');
   mkdirSync(join(repo, 'scripts'), { recursive: true });
   mkdirSync(join(repo, 'tests', 'hooks'), { recursive: true });
+  // One campaign file, so an AI-long job is one burn (run-campaign-games.mjs plays each file as its own job).
+  mkdirSync(join(repo, 'tests', 'simulation', 'long-horizon', 'matrix'), { recursive: true });
+  writeFileSync(join(repo, 'tests', 'simulation', 'long-horizon', 'matrix', 'lh-one.test.ts'), '');
   mkdirSync(bin, { recursive: true });
   for (const f of SCRIPTS_TO_COPY) copyFileSync(join(REPO, 'scripts', f), join(repo, 'scripts', f));
   writeFileSync(join(repo, 'scripts', 'run-with-timeout.mjs'), 'export default {};\n');

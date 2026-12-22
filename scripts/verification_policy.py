@@ -17,6 +17,11 @@ COST = {
 }
 INTERACTIVE = frozenset({'edit', 'focused', 'types'})
 HEAVY_KINDS = frozenset({'heavy', 'hooks'})
+# #1934: each game of one campaign run (`scripts/run-campaign-games.mjs`) is a `long` job of its own, named by this
+# caller. The kind stays `long` because older worktrees share the queue and know no other. One game always runs, as a
+# long run does; more join it, up to this many, only while no full suite or hook suite runs or waits.
+GAME_CALLER = 'ai-long-game'
+MAX_GAMES = 3
 DEFAULT_CPU = 6
 DEFAULT_RAM = 12288
 DEFAULT_AGING_SECONDS = 600
@@ -116,30 +121,34 @@ def admission_refusal(mine, waiting, active, state, now, *, cpu_budget=DEFAULT_C
         return _base(row) > 0 and effective_priority(_base(row), row.get('queued'), now, window, starvation) == 0
 
     interactive_waiting = any(row['kind'] in INTERACTIVE for row in waiting)
-    # A starving waiter holds the last heavy slot against later work the way a push does.
-    p0_waiting = any(_base(row) == 0 or starving(row) for row in waiting)
+    # A starving waiter holds the last heavy slot against later work the way a push does. A long run needs no heavy slot.
+    p0_waiting = any(_base(row) == 0 or (starving(row) and row['kind'] != 'long') for row in waiting)
+    # What a second or third campaign game leaves the host to (#1934): a suite, or a long run that must run alone.
+    game_yields = any(row['kind'] in HEAVY_KINDS or (row['kind'] == 'long' and row.get('caller') != GAME_CALLER)
+                      for row in waiting)
     budget = dict(
         interactive_waiting=interactive_waiting, cpu_budget=cpu_budget, ram_budget=ram_budget,
         heavy_slots=heavy_slots, interactive_reserve=interactive_reserve, p0_waiting=p0_waiting,
+        game_yields=game_yields,
     )
     own = refusal(mine['kind'], mine['tree'], active, state, priority=_base(mine),
-                  starving=starving(mine), **budget)
+                  starving=starving(mine), caller=mine.get('caller'), **budget)
     if own is not None:
         return {'reason': own}
-    projected = [*active, (mine['kind'], mine['tree'], _base(mine))]
+    projected = [*active, (mine['kind'], mine['tree'], _base(mine), mine.get('caller'))]
     for row in ranked:
         if row['ticket'] == mine['ticket']:
             break
         if row['ticket'] in skip_tickets:
             continue
         if not fits_with_budget(row['kind'], row['tree'], active, state, priority=_base(row),
-                                starving=starving(row), **budget):
+                                starving=starving(row), caller=row.get('caller'), **budget):
             continue
         ahead = {'reason': 'queued-behind', 'ticket': row['ticket'], 'kind': row['kind']}
         if row['kind'] == mine['kind']:
             return ahead
         if not fits_with_budget(row['kind'], row['tree'], projected, state, priority=_base(row),
-                                starving=starving(row), **budget):
+                                starving=starving(row), caller=row.get('caller'), **budget):
             return ahead
     return None
 
@@ -177,11 +186,13 @@ def refusal(
     priority=2,
     p0_waiting=False,
     starving=False,
+    caller=None,
+    game_yields=False,
 ):
     """The rule that keeps `kind` from starting alongside `active` under the given host budget, as one of
     `REFUSALS` (`class-busy:<resource>` for an exclusive resource), or None when it fits.
 
-    `active` is a sequence of `(other_kind, other_tree)` or `(other_kind, other_tree, other_priority)`.
+    `active` is a sequence of `(other_kind, other_tree)`, optionally followed by its priority and its caller.
     """
     cpu, ram, lock, _ = _kind_cost(kind, heavy_slots)
     if state == 'critical':
@@ -191,18 +202,25 @@ def refusal(
 
     active_heavy = 0
     active_p3_heavy = 0
+    active_games = 0
+    suite_running = False
     background = 0 if kind in INTERACTIVE else cpu
 
     for entry in active:
         other, path = entry[0], entry[1]
         other_prio = entry[2] if len(entry) >= 3 and entry[2] is not None else 2
         units, memory, resource, _ = _kind_cost(other, heavy_slots)
+        suite_running = suite_running or resource == 'heavy'
+        same_run = (kind == other == 'long' and path == tree and caller == GAME_CALLER
+                    and len(entry) >= 4 and entry[3] == GAME_CALLER)
         if kind == other == 'edit' and path == tree:
             return 'same-tree-edit'
         if lock == 'heavy' and resource == 'heavy':
             active_heavy += 1
             if other_prio >= 3:
                 active_p3_heavy += 1
+        elif same_run and active_games < MAX_GAMES - 1:
+            active_games += 1
         elif lock and resource == lock:
             return f'class-busy:{lock}'
         cpu += units
@@ -210,6 +228,8 @@ def refusal(
         if other not in INTERACTIVE:
             background += units
 
+    if active_games and (suite_running or game_yields):
+        return 'game-yields'
     if lock == 'heavy':
         if active_heavy >= heavy_slots:
             return 'heavy-slots-full'
@@ -242,7 +262,7 @@ def refusal(
 # Every code `refusal` returns (`class-busy` carries its resource), plus `admission_refusal`'s own.
 REFUSALS = (
     'critical-pressure', 'busy-pressure', 'same-tree-edit', 'class-busy', 'heavy-slots-full',
-    'long-run-running', 'slot-kept-for-push', 'cpu-budget', 'ram-budget', 'interactive-reserve',
+    'long-run-running', 'game-yields', 'slot-kept-for-push', 'cpu-budget', 'ram-budget', 'interactive-reserve',
     'queued-behind',
 )
 
@@ -274,6 +294,7 @@ def explain_refusal(found, *, mem_level, load5, cores):
         'same-tree-edit': 'an edit check of this worktree is already running',
         'heavy-slots-full': 'every heavy slot is in use',
         'long-run-running': 'another long run holds a heavy slot; long runs run one at a time',
+        'game-yields': 'another game of this campaign run is playing; more join it only while no suite runs or waits',
         'slot-kept-for-push': 'the last heavy slot is kept for a waiting push',
         'cpu-budget': 'not enough CPU units are free',
         'ram-budget': 'not enough memory is free',

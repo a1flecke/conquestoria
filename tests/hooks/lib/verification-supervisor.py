@@ -622,6 +622,49 @@ for _ in range(10_000):
 # CPU, a class slot or the heavy slots on every real hardware budget, so its guard is reached by a direct case.
 assert policy.refusal('focused', '/wt/a', [], 'normal', ram_budget=1024) == 'ram-budget'
 refusals_seen.add('ram-budget')
+# #1934: the games of one campaign run are each a job of their own. One always runs, as a long run does; up to two
+# more join it, but only while no full suite or hook suite runs or waits, and never beside another long run.
+def game(ticket, tree='/wt/a', queued=0.0):
+    return {'ticket': ticket, 'kind': 'long', 'tree': tree, 'priority': 3, 'queued': queued, 'caller': policy.GAME_CALLER}
+
+
+HOST = dict(cpu_budget=12, ram_budget=24576, heavy_slots=3)
+playing = ('long', '/wt/a', 3, policy.GAME_CALLER)
+suite = ('heavy', '/wt/b', 0, None)
+waiting_push = {'ticket': 1, 'kind': 'heavy', 'tree': '/wt/b', 'priority': 0, 'queued': 0.0}
+waiting_perf = {'ticket': 2, 'kind': 'long', 'tree': '/wt/a', 'priority': 3, 'queued': 0.0, 'caller': 'perf-report'}
+
+
+def may_play(active, waiting=(), mine=None, state='normal', now=60.0):
+    mine = mine or game(9)
+    found = policy.admission_refusal(mine, [*waiting, mine], active, state, now, **HOST)
+    if found:
+        refusals_seen.add(found['reason'].split(':', 1)[0])
+    return found
+
+
+assert may_play([]) is None
+assert may_play([suite, suite, suite]) is None, 'the first game runs beside suites, as a long run always has'
+assert may_play([playing]) is None and may_play([playing, playing]) is None
+assert may_play([playing] * 3) == {'reason': 'class-busy:long'}
+assert may_play([playing, suite]) == {'reason': 'game-yields'}
+assert may_play([playing, ('hooks', '/wt/b', 2, None)]) == {'reason': 'game-yields'}
+assert may_play([playing], [waiting_push]) == {'reason': 'game-yields'}
+assert may_play([playing], state='busy') == {'reason': 'busy-pressure'}
+# A game waiting longer than the starvation bound still yields: it must not turn into a claim on the host.
+assert may_play([playing], [waiting_push], game(0), now=9000.0) == {'reason': 'game-yields'}
+# Another long run (a timing measurement, an older worktree's campaign, another tree's game) stays exclusive.
+for other in [('long', '/wt/a', 3, 'perf-report'), ('long', '/wt/a', 3, 'ai-long'), ('long', '/wt/a', 3),
+              ('long', '/wt/z', 3, policy.GAME_CALLER)]:
+    assert may_play([other]) == {'reason': 'class-busy:long'}, other
+assert may_play([playing], mine=waiting_perf) == {'reason': 'class-busy:long'}
+# One that waits gets the host once the games under way end, instead of waiting out the whole campaign.
+assert may_play([playing], [waiting_perf]) == {'reason': 'game-yields'}
+# Waiting games never hold a push, or the last heavy slot, back.
+later_suite = {'ticket': 20, 'kind': 'heavy', 'tree': '/wt/c', 'priority': 2, 'queued': 8000.0}
+old_games = [game(3), game(4)]
+assert policy.admission_refusal(later_suite, [*old_games, later_suite], [playing, suite, suite], 'normal', 9000.0, **HOST) is None
+
 assert refusals_seen == set(policy.REFUSALS) - {'queued-behind'}, sorted(set(policy.REFUSALS) - refusals_seen)
 
 # #2196, the incident: every slot free, 5-minute load 26.0 on 10 cores. The waiter must say the host is busy and

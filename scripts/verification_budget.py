@@ -339,7 +339,7 @@ def admission(db, ticket, state, *, skip_tickets=()):
             if _row_field(row, 'held', 0):
                 held[row['suite']] = row
             if row['started']:
-                active.append((row['kind'], row['tree'], _row_field(row, 'priority', 2)))
+                active.append((row['kind'], row['tree'], _row_field(row, 'priority', 2), _row_field(row, 'caller')))
             else:
                 waiting.append(row)
         mine = next((row for row in waiting if row['ticket'] == ticket), None)
@@ -369,14 +369,14 @@ def admission(db, ticket, state, *, skip_tickets=()):
 
 def _record(row):
     return {'ticket': row['ticket'], 'kind': row['kind'], 'tree': row['tree'],
-            'priority': _row_field(row, 'priority', 2), 'queued': row['queued']}
+            'priority': _row_field(row, 'priority', 2), 'queued': row['queued'], 'caller': _row_field(row, 'caller')}
 
 
 def waiting_reasons(rows, state, now):
     """Each waiting ticket's refusal, by the same rule `admission` applies (read-only; #2196). A phase whose
     suite holds a slot of its kind takes it ahead of the queue, so it has none."""
     cpu_budget, ram_budget, heavy_slots, reserve = current_budget()
-    active = [(row['kind'], row['tree'], _row_field(row, 'priority', 2)) for row in rows if row['started']]
+    active = [(row['kind'], row['tree'], _row_field(row, 'priority', 2), _row_field(row, 'caller')) for row in rows if row['started']]
     waiting = [row for row in rows if not row['started']]
     held = {row['suite']: row['kind'] for row in rows if _row_field(row, 'held', 0) and row['suite']}
     records = [_record(row) for row in waiting]
