@@ -134,28 +134,28 @@ describe('espionage types', () => {
         },
       },
     };
-    expect(partial.espionage).toBeDefined();
+    expect(partial.espionage?.['player']?.maxSpies).toBe(1);
   });
 });
 
 describe('espionage tech definitions', () => {
   it('has espionage-scouting tech in espionage track', () => {
     const tech = TECH_TREE.find(t => t.id === 'espionage-scouting');
-    expect(tech).toBeDefined();
+    expect(tech?.id).toBe('espionage-scouting');
     expect(tech!.track).toBe('espionage');
     expect(tech!.era).toBeLessThanOrEqual(2);
   });
 
   it('has espionage-informants tech requiring scouting', () => {
     const tech = TECH_TREE.find(t => t.id === 'espionage-informants');
-    expect(tech).toBeDefined();
+    expect(tech?.id).toBe('espionage-informants');
     expect(tech!.prerequisites).toContain('espionage-scouting');
     expect(tech!.track).toBe('espionage');
   });
 
   it('espionage-scouting unlocks spy recruitment and stage 1 missions', () => {
     const tech = TECH_TREE.find(t => t.id === 'espionage-scouting');
-    expect(tech).toBeDefined();
+    expect(tech?.id).toBe('espionage-scouting');
     expect(tech!.unlocks.some(u => u.match(/recruit|spy/i))).toBe(true);
     expect(tech!.unlocks.some(u => u.match(/scout/i))).toBe(true);
     expect(tech!.unlocks.some(u => u.match(/monitor.*troops/i))).toBe(true);
@@ -163,7 +163,7 @@ describe('espionage tech definitions', () => {
 
   it('espionage-informants unlocks stage 2 missions', () => {
     const tech = TECH_TREE.find(t => t.id === 'espionage-informants');
-    expect(tech).toBeDefined();
+    expect(tech?.id).toBe('espionage-informants');
     expect(tech!.unlocks.some(u => u.match(/intel|gather/i))).toBe(true);
     expect(tech!.unlocks.some(u => u.match(/resource/i))).toBe(true);
     expect(tech!.unlocks.some(u => u.match(/diplomacy/i))).toBe(true);
@@ -462,7 +462,7 @@ describe('espionage-system', () => {
     it('type level: actor/target roles cannot be passed as positional strings (#1022)', () => {
       // @ts-expect-error three same-typed ids are transposable; roles must be named (#1022)
       const positional: EspionageModifierQuery = ['player', 'ai-1', 'city-1'];
-      expect(positional).toBeDefined();
+      expect(positional).toEqual(['player', 'ai-1', 'city-1']);
     });
   });
 });
@@ -610,7 +610,7 @@ describe('missions', () => {
       const s3 = startMissionState(s2, spy.id, 'gather_intel');
       const missionSpy = s3.spies[spy.id];
       expect(fixtureValue(missionSpy).status).toBe('on_mission');
-      expect(fixtureValue(missionSpy).currentMission).not.toBeNull();
+      expect(fixtureValue(missionSpy).currentMission).toMatchObject({ type: 'gather_intel' });
       expect(fixtureValue(missionSpy).currentMission!.type).toBe('gather_intel');
       expect(fixtureValue(missionSpy).currentMission!.turnsRemaining).toBe(3);
       expect(fixtureValue(missionSpy).currentMission!.turnsTotal).toBe(3);
@@ -774,7 +774,7 @@ describe('resolveMissionResult', () => {
   it('gather_intel reveals tech, gold, and treaties', () => {
     const gameState = makeTestGameState();
     const result = resolveMissionResult('gather_intel', 'ai-egypt', 'city-egypt-1', gameState, 'player', 'spy-1');
-    expect(result.techProgress).toBeDefined();
+    expect(result.techProgress).toMatchObject({ currentResearch: 'military-bronze-working' });
     expect(result.techProgress!.completed).toContain('agriculture-farming');
     expect(result.techProgress!.currentResearch).toBe('military-bronze-working');
     expect(result.treasury).toBe(150);
@@ -789,17 +789,15 @@ describe('resolveMissionResult', () => {
       improvementTurnsLeft: 0, hasRiver: false, wonder: null,
     };
     const result = resolveMissionResult('identify_resources', 'ai-egypt', 'city-egypt-1', gameState, 'player', 'spy-1');
-    expect(result.resources).toBeDefined();
-    expect(result.resources).toContain('iron');
+    expect(result.resources).toEqual(['iron']);
   });
 
   it('monitor_diplomacy reveals relationships and trade partners', () => {
     const gameState = makeTestGameState();
     const result = resolveMissionResult('monitor_diplomacy', 'ai-egypt', 'city-egypt-1', gameState, 'player', 'spy-1');
-    expect(result.relationships).toBeDefined();
+    expect(result.relationships).toMatchObject({ player: -10 });
     expect(result.relationships!['player']).toBe(-10);
-    expect(result.tradePartners).toBeDefined();
-    expect(result.tradePartners).toContain('ai-rome');
+    expect(result.tradePartners).toEqual(['ai-rome']);
   });
 
   it('scout_area returns list of tiles to reveal', () => {
@@ -808,8 +806,7 @@ describe('resolveMissionResult', () => {
     owned(gameState, 'map').tiles['5,3'] = { coord: { q: 5, r: 3 }, terrain: 'plains', elevation: 'lowland', resource: null, improvement: 'none', owner: 'ai-egypt', improvementTurnsLeft: 0, hasRiver: false, wonder: null };
     owned(gameState, 'map').tiles['5,4'] = { coord: { q: 5, r: 4 }, terrain: 'plains', elevation: 'lowland', resource: null, improvement: 'none', owner: 'ai-egypt', improvementTurnsLeft: 0, hasRiver: false, wonder: null };
     const result = resolveMissionResult('scout_area', 'ai-egypt', 'city-egypt-1', gameState, 'player', 'spy-1');
-    expect(result.tilesToReveal).toBeDefined();
-    expect(result.tilesToReveal!.length).toBeGreaterThan(0);
+    expect(result.tilesToReveal).toHaveLength(2);
   });
 
   it('monitor_troops returns units near the city', () => {
@@ -820,8 +817,7 @@ describe('resolveMissionResult', () => {
       health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     };
     const result = resolveMissionResult('monitor_troops', 'ai-egypt', 'city-egypt-1', gameState, 'player', 'spy-1');
-    expect(result.nearbyUnits).toBeDefined();
-    expect(result.nearbyUnits!.length).toBeGreaterThan(0);
+    expect(result.nearbyUnits).toHaveLength(1);
     expect(fixtureValue(result.nearbyUnits![0]).type).toBe('warrior');
   });
 
@@ -1692,10 +1688,9 @@ describe('informational mission report persistence (post-#442 audit fix)', () =>
   it('monitor_troops persists a troop report on the attacker only and notifies the attacker', () => {
     const { state: baseState, targetCivId, cityId } = makeInformationalMissionFixture();
     const outcome = runUntil(baseState, 'monitor_troops', acquired => acquired.length > 0);
-    expect(outcome).not.toBeNull();
+    expect(outcome?.acquired).toHaveLength(1);
     const report = fixtureValue(outcome!.state.espionage!.player).troopObservations?.[cityId];
-    expect(report).toBeDefined();
-    expect(report!.targetCivId).toBe(targetCivId);
+    expect(report?.targetCivId).toBe(targetCivId);
     expect(report!.units.length).toBeGreaterThan(0);
     expect(outcome!.acquired).toEqual([
       { civId: 'player', spyId: 'spy-1', missionType: 'monitor_troops', targetCivId },
@@ -1708,10 +1703,9 @@ describe('informational mission report persistence (post-#442 audit fix)', () =>
   it('gather_intel persists a civ intelligence report on the attacker only', () => {
     const { state: baseState, targetCivId } = makeInformationalMissionFixture();
     const outcome = runUntil(baseState, 'gather_intel', acquired => acquired.length > 0);
-    expect(outcome).not.toBeNull();
+    expect(outcome?.acquired).toHaveLength(1);
     const report = fixtureValue(outcome!.state.espionage!.player).intelReports?.[targetCivId];
-    expect(report).toBeDefined();
-    expect(report!.treasury).toBe(250);
+    expect(report?.treasury).toBe(250);
     expect(report!.treaties).toHaveLength(1);
     expect(report!.completedTechCount).toBe(
       fixtureValue(outcome!.state.civilizations[targetCivId]).techState.completed.length,
@@ -1725,7 +1719,7 @@ describe('informational mission report persistence (post-#442 audit fix)', () =>
     fixtureValue(baseState.civilizations[targetCivId]).knownCivilizations = ['player'];
     const outcome = runUntil(baseState, 'gather_intel', acquired => acquired.length > 0);
 
-    expect(outcome).not.toBeNull();
+    expect(outcome?.acquired).toHaveLength(1);
     expect(outcome!.state.dominationIntel?.player?.reportsByContenderId[targetCivId]).toMatchObject({
       contenderId: targetCivId,
       observedTurn: outcome!.state.turn,
@@ -1736,10 +1730,9 @@ describe('informational mission report persistence (post-#442 audit fix)', () =>
   it('identify_resources persists a resource report on the attacker only', () => {
     const { state: baseState, targetCivId, cityId } = makeInformationalMissionFixture();
     const outcome = runUntil(baseState, 'identify_resources', acquired => acquired.length > 0);
-    expect(outcome).not.toBeNull();
+    expect(outcome?.acquired).toHaveLength(1);
     const report = fixtureValue(outcome!.state.espionage!.player).resourceReports?.[cityId];
-    expect(report).toBeDefined();
-    expect(report!.targetCivId).toBe(targetCivId);
+    expect(report?.targetCivId).toBe(targetCivId);
     expect(report!.resources).toContain('iron');
     expect(fixtureValue(outcome!.state.espionage![targetCivId]).resourceReports ?? {}).toEqual({});
   });
@@ -1747,17 +1740,16 @@ describe('informational mission report persistence (post-#442 audit fix)', () =>
   it('monitor_diplomacy persists a diplomacy report on the attacker only', () => {
     const { state: baseState, targetCivId } = makeInformationalMissionFixture();
     const outcome = runUntil(baseState, 'monitor_diplomacy', acquired => acquired.length > 0);
-    expect(outcome).not.toBeNull();
+    expect(outcome?.acquired).toHaveLength(1);
     const report = fixtureValue(outcome!.state.espionage!.player).diplomacyReports?.[targetCivId];
-    expect(report).toBeDefined();
-    expect(report!.tradePartners).toContain('third-civ');
+    expect(report?.tradePartners).toContain('third-civ');
     expect(fixtureValue(outcome!.state.espionage![targetCivId]).diplomacyReports ?? {}).toEqual({});
   });
 
   it('a failed mission never creates a report or fires the intel-acquired notification', () => {
     const { state: baseState, cityId } = makeInformationalMissionFixture();
     const outcome = runUntil(baseState, 'monitor_troops', (acquired, failed) => failed && acquired.length === 0);
-    expect(outcome).not.toBeNull();
+    expect(outcome?.failed).toBe(true);
     expect(fixtureValue(outcome!.state.espionage!.player).troopObservations?.[cityId]).toBeUndefined();
     expect(outcome!.acquired).toHaveLength(0);
   });
@@ -1801,7 +1793,7 @@ describe('informational mission report persistence (post-#442 audit fix)', () =>
         const report = fixtureValue(result.espionage!.player)[reportField as keyof EspionageCivState] as Record<string, unknown> | undefined;
         if (report && Object.keys(report).length > 0) found = report;
       }
-      expect(found).toBeDefined();
+      expect(Object.keys(found ?? {}).length).toBeGreaterThan(0);
     },
   );
 
@@ -1959,8 +1951,8 @@ describe('espionage diplomatic consequences', () => {
       const positional: TurnCapturedSpyCommand = ['ai-egypt', 'player', 'spy-1'];
       // @ts-expect-error captorId is required (#1022)
       const missingCaptor: TurnCapturedSpyCommand = { spyOwner: 'player', spyId: 'spy-1' };
-      expect(positional).toBeDefined();
-      expect(missingCaptor).toBeDefined();
+      expect(positional).toEqual(['ai-egypt', 'player', 'spy-1']);
+      expect(missingCaptor).toEqual({ spyOwner: 'player', spyId: 'spy-1' });
     });
   });
 
@@ -2065,8 +2057,8 @@ describe('espionage diplomatic consequences', () => {
       }
     }
 
-    expect(baselineResult).toBeTruthy();
-    expect(wakandaResult).toBeTruthy();
+    expect(fixtureValue(fixtureValue(baselineResult?.espionage?.player).spies['spy-1']).status).toBe('stationed');
+    expect(fixtureValue(fixtureValue(wakandaResult?.espionage?.player).spies['spy-1']).status).toBe('stationed');
 
     const baselineGain = fixtureValue(fixtureValue(baselineResult!.espionage!.player).spies['spy-1']).experience - 50;
     const wakandaGain = fixtureValue(fixtureValue(wakandaResult!.espionage!.player).spies['spy-1']).experience - 50;
@@ -2099,11 +2091,11 @@ describe('spy unit definitions', () => {
   for (const t of SPY_TYPES) {
     it(`UNIT_DEFINITIONS has entry for ${t}`, async () => {
       const { UNIT_DEFINITIONS } = await import('@/systems/unit-definitions');
-      expect(UNIT_DEFINITIONS[t]).toBeDefined();
+      expect(UNIT_DEFINITIONS[t].type).toBe(t);
     });
     it(`UNIT_DESCRIPTIONS has entry for ${t}`, async () => {
       const { UNIT_DESCRIPTIONS } = await import('@/systems/unit-descriptions');
-      expect(UNIT_DESCRIPTIONS[t]).toBeTruthy();
+      expect(UNIT_DESCRIPTIONS[t]).toMatch(/\S/);
     });
   }
 
@@ -2207,8 +2199,7 @@ describe('hostile operation notices (#419)', () => {
     const fixture = makeFixture('incident-no-war');
     expect(fixtureValue(fixture.base.civilizations[fixture.attackerId]).diplomacy.atWarWith).toEqual([]);
     const outcome = runUntilLanded(fixture, 'cyber_attack');
-    expect(outcome).not.toBeNull();
-    expect(fixtureValue(outcome!.state.cities[fixture.cityId]).productionDisabledTurns).toBe(3);
+    expect(outcome?.state.cities[fixture.cityId]?.productionDisabledTurns).toBe(3);
   });
 
   it('cyber_attack announces the real lockout exactly once and only after it is applied', () => {
@@ -2637,8 +2628,8 @@ describe('Caught in the Act: reveal and Go public (#419 PR 2)', () => {
     const incident = Object.values(fixtureValue(after.espionage![w.targetId]).attributedIncidents!)
       .find(i => i.missionType === 'misinformation_campaign');
 
-    expect(incident?.tracedTurn).toBeDefined();
-    expect(incident?.usedTurn).toBeDefined();
+    expect(incident?.tracedTurn).toBe(seeded.turn);
+    expect(incident?.usedTurn).toBe(after.turn);
     expect(events.map(e => e.missionType).sort()).toEqual(['cyber_attack', 'misinformation_campaign']);
   });
 
