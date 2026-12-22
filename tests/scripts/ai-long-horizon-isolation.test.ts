@@ -68,6 +68,17 @@ describe('#1005 long-horizon suite isolation', () => {
     expect(campaignTests.length).toBeGreaterThan(0);
   });
 
+  it('plays every scenario in a file of its own, so they run side by side (#1934)', () => {
+    const declared = [...readFileSync(resolve(LONG_HORIZON_DIR, 'campaign-scenarios.ts'), 'utf8')
+      .matchAll(/^ {4}seed: '([^']+)'/gm)].map(match => match[1]!);
+    expect(declared.length).toBeGreaterThan(0);
+    const files = readdirSync(resolve(LONG_HORIZON_DIR, 'matrix')).map(name => name.replace(/\.test\.ts$/, ''));
+    expect(files.sort()).toEqual([...declared].sort());
+    for (const seed of files) {
+      expect(readFileSync(resolve(LONG_HORIZON_DIR, 'matrix', `${seed}.test.ts`), 'utf8')).toContain(`testCampaign('${seed}')`);
+    }
+  });
+
   it('no default test script, verification script, hook or CI workflow reaches the suite by name', () => {
     const forbidden = [/test:ai-long\b/, /run-ai-long-horizon/, /vitest\.long-horizon\.config/];
     const explicitFiles = [

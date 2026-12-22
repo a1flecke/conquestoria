@@ -91,8 +91,8 @@ run_matrix "125 0"
   cat "$tmpdir/stderr.log"
   exit 1
 }
-[ "$(call_count)" -eq 2 ] || {
-  echo "scenario 1: expected exactly 2 invocations (1 stall + 1 retry), got $(call_count)"
+[ "$(call_count)" -eq 3 ] || {
+  echo "scenario 1: expected exactly 3 invocations (1 stall + 1 retry + the ratchet), got $(call_count)"
   exit 1
 }
 grep -q "stalled (attempt 1/3)" "$tmpdir/stderr.log" || {
@@ -170,6 +170,28 @@ if grep -q -- ' -- -t ' "$command_log"; then
   exit 1
 fi
 
+[ "$(call_count)" -eq 1 ] || {
+  echo "scenario 5: a targeted run evaluated the ratchet over campaigns it did not play, got $(call_count) calls"
+  exit 1
+}
+
+# Scenario 5b (#1934): the campaigns run in separate files, so no single one can judge the known-gap ratchet. A full run
+# evaluates it from the saved artifacts afterwards, and a ratchet failure fails the run.
+run_matrix "0 1"
+[ "$matrix_status" -eq 1 ] || {
+  echo "scenario 5b: a failing ratchet did not fail the run (exit $matrix_status)"
+  exit 1
+}
+sed -n 2p "$command_log" | grep -q 'campaign-artifact-ratchet.test.ts' || {
+  echo "scenario 5b: the second invocation is not the ratchet"
+  cat "$command_log"
+  exit 1
+}
+sed -n 1p "$command_log" | grep -q -- '--maxWorkers=' || {
+  echo "scenario 5b: the campaigns do not run side by side"
+  exit 1
+}
+
 # --- #1166 lock order / capacity-holding scenarios -------------------------
 #
 # The budget for this fixture resolves to dirname(HOST_VERIFICATION_LEASE_
@@ -234,14 +256,14 @@ run_probe() {
 }
 
 # Scenario 5: capacity is held (background lane only) while each attempt
-# runs, and released for the retry backoff sleep in between.
+# runs, and released for the retry backoff sleep in between. The third is the ratchet, inside the second's slot.
 rm -f "$slot_probe_log" "$tmpdir/call-count"
 set +e
 run_probe "125 0" >"$tmpdir/stderr.log" 2>&1
 probe_status=$?
 set -e
 [ "$probe_status" -eq 0 ] || { echo "scenario 5: expected success after one stall, got $probe_status"; cat "$tmpdir/stderr.log"; exit 1; }
-expected_probe="$(printf 'attempt 1:background \nbackoff:\nattempt 2:background ')"
+expected_probe="$(printf 'attempt 1:background \nbackoff:\nattempt 2:background \nattempt 3:background ')"
 [ "$(cat "$slot_probe_log")" = "$expected_probe" ] || {
   echo "scenario 5: ai-long must hold exactly one BACKGROUND slot per running attempt and none while backing off; probes were:"
   cat "$slot_probe_log"
@@ -275,7 +297,8 @@ done
 touch "$tmpdir/release-first"
 wait "$first_pid" || { echo "scenario 6: first ai-long failed"; cat "$tmpdir/first.log"; exit 1; }
 wait "$second_pid" || { echo "scenario 6: second ai-long failed"; cat "$tmpdir/second.log"; exit 1; }
-[ "$(cat "$tmpdir/call-count")" -eq 2 ] || { echo "scenario 6: second ai-long never ran after the first released"; exit 1; }
+# Each run plays the campaigns, then evaluates the ratchet.
+[ "$(cat "$tmpdir/call-count")" -eq 4 ] || { echo "scenario 6: second ai-long never ran after the first released"; exit 1; }
 [ -z "$(held_slots)" ] || { echo "scenario 6: a capacity slot leaked"; exit 1; }
 
 echo "all run-ai-long-horizon stall-retry scenarios passed"
