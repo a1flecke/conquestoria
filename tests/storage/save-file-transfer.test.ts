@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SaveFileAdapter } from '@/platform/save-file-adapter';
+import type { SaveFileAdapter } from '@/app/ports';
 import {
   createSaveRepository,
   exportMostRecentAutoSave,

@@ -1,12 +1,12 @@
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
-import type { SaveFileAdapter, SaveFileReadResult, SaveFileWriteResult } from './save-file-adapter';
+import type { SaveFileAdapter, SaveFileExportOutcome, SaveFileReadResult } from '@/app/ports';
 
 const SAVE_FILTER = [{ name: 'Conquestoria Save', extensions: ['json'] }];
 
 export function createTauriSaveFileAdapter(): SaveFileAdapter {
   return {
-    async exportText(filename: string, text: string): Promise<SaveFileWriteResult> {
+    async exportText(filename: string, text: string): Promise<SaveFileExportOutcome> {
       try {
         const selectedPath = await save({
           defaultPath: filename,

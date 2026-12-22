@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { sanitizeHexColor } from '@/core/html-safety';
-import type { SaveRepository } from '@/app/ports';
+import type { SaveFileAdapter, SaveFileExportOutcome, SaveFileReadResult, SaveRepository } from '@/app/ports';
 import {
   autoSave,
   clearDiagnosticsJournal,
@@ -21,7 +21,6 @@ import {
   saveSettings,
   writeDiagnosticsJournal,
 } from '@/storage/save-manager';
-import type { SaveFileAdapter, SaveFileReadResult, SaveFileWriteResult } from '@/platform/save-file-adapter';
 
 export type SaveFileParseResult =
   | { status: 'success'; state: GameState }
@@ -100,7 +99,7 @@ export function parseSaveFile(raw: string): SaveFileParseResult {
   return { status: 'success', state: parsed };
 }
 
-export async function exportMostRecentAutoSave(adapter: SaveFileAdapter): Promise<SaveFileWriteResult> {
+export async function exportMostRecentAutoSave(adapter: SaveFileAdapter): Promise<SaveFileExportOutcome> {
   let state = await loadAutoSave();
   if (!state && typeof listSaves === 'function' && typeof loadGame === 'function') {
     const manualSaves = await listSaves({ includeAutoSave: false });

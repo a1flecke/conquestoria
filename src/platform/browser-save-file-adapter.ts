@@ -1,8 +1,8 @@
-import type { SaveFileAdapter, SaveFileReadResult, SaveFileWriteResult } from './save-file-adapter';
+import type { SaveFileAdapter, SaveFileExportOutcome, SaveFileReadResult } from '@/app/ports';
 
 export function createBrowserSaveFileAdapter(documentRef: Document = document): SaveFileAdapter {
   return {
-    async exportText(filename: string, text: string): Promise<SaveFileWriteResult> {
+    async exportText(filename: string, text: string): Promise<SaveFileExportOutcome> {
       const blob = new Blob([text], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const anchor = documentRef.createElement('a');
