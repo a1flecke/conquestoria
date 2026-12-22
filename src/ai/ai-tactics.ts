@@ -78,8 +78,7 @@ import {
 import { buildKnownPathMap } from './ai-path-knowledge';
 import { chooseNavalHomeRoute } from './ai-naval-homeward';
 import { getEncirclingRoute } from './ai-encirclement';
-
-
+import { landHomewardStep } from './ai-land-homeward';
 
 export interface RankedAITacticalAction {
   id: string;
@@ -336,8 +335,11 @@ function rankWithdrawals(
   let bestHealDist = Infinity;
   let bestMoveDist = -Infinity;
   let bestKey = '';
-  for (const coord of movementRange(context.state, context.actorId, unit)) {
-    if (isBlockedMoveDestination(context.state, unit, coord)) continue;
+  const open = movementRange(context.state, context.actorId, unit).filter(coord => !isBlockedMoveDestination(context.state, unit, coord));
+  const homeward = isNavalUnit || currentDistance === 0 ? null
+    : landHomewardStep(context.state, unit, ownCities.map(city => city.position), new Set(open.map(hexKey)), context.routing ?? createOperationalRouting());
+  if (homeward) return [ranked({ kind: 'withdraw', unitId: unit.id, destination: homeward }, 1_100, true)];
+  for (const coord of open) {
     const healDist = healingDistance(coord);
     if (healDist >= currentDistance) continue;
     const moveDist = mapDistance(context.state.map, unit.position, coord);
@@ -359,7 +361,6 @@ function rankWithdrawals(
     : [ranked(withdrawalFallbackAction(unit), 1_100, true)];
 }
 
-/** Ports a withdrawing ship weighs; each costs one shared operational route query. */
 /**
  * #1866: a ship goes home by water. The straight-line rule below stops wherever land lies between a ship and its port
  * (no reachable tile is nearer as the crow flies), and a ship resting at sea outside port range never recovers, so it
