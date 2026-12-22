@@ -12,7 +12,7 @@ import type {
   UnitType,
 } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
-import { resolveOpponentChallenge } from '@/core/opponent-challenge';
+import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import {
   createProductionCostContext,
   getAvailableBuildings,

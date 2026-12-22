@@ -3,7 +3,7 @@ import { getVisibility } from './fog-of-war';
 import { getCrisisFlavor, getCrisisDisplayName } from './crisis-flavor-definitions';
 import { resolveCivilizationEra } from './tech-definitions';
 import { resolveWorldPressureFlags } from './world-pressure-flags';
-import { resolvePressureSeverityForCiv } from '@/core/opponent-challenge';
+import { resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
 import { getStampedeStatusForViewer } from './stampede-system';
 import { getRogueElephantHostStatusForViewer } from './rogue-elephant-host-system';
 

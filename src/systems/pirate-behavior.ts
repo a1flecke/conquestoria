@@ -10,10 +10,10 @@ import { PIRATE_RELOCATION_DIRECTIONS } from '@/core/pirate-state';
 import {
   OPPONENT_CHALLENGE_PROFILES,
   resolveOpponentChallenge,
-} from '@/core/opponent-challenge';
+} from '@/systems/opponent-challenge';
 import { isAlwaysHostilePair } from '@/core/owner-kind';
 import { mapDistance, hexKey, mapNeighbors, wrapHexCoord } from './hex-utils';
-import { createRng } from './map-generator';
+import { createRng } from './deterministic-rng';
 import {
   PIRATE_PLUNDER_CAP,
   PIRATE_SIEGE_BLOCKADE_TURNS,

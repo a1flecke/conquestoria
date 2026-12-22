@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { computeThreatScore } from '@/systems/threat-pressure-system';
 import type { GameState, HexTile, Civilization } from '@/core/types';
-import { OPPONENT_CHALLENGE_PROFILES } from '@/core/opponent-challenge';
+import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 import { TECH_TREE } from '@/systems/tech-definitions';
 
 function makeScenario(era: number, idleTurns: number, dominanceRatio: number): GameState {

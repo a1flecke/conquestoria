@@ -18,11 +18,11 @@ import {
   reserveIndependentThreatForHumans,
 } from '@/systems/threat-pressure-system';
 import type { GameMap, GameState, HexTile, Civilization } from '@/core/types';
-import { createEmptyOpponentAIState } from '@/core/opponent-ai-state';
+import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { EventBus } from '@/core/event-bus';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { getChallengeProfileForCiv } from '@/core/opponent-challenge';
+import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
 import { ownedOpponentAI } from '../helpers/owned-state';
 import { ownedDiplomacy } from '../helpers/owned-state';
 

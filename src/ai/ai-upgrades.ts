@@ -3,7 +3,7 @@ import type { EventBus } from '@/core/event-bus';
 import {
   OPPONENT_CHALLENGE_PROFILES,
   resolveOpponentChallenge,
-} from '@/core/opponent-challenge';
+} from '@/systems/opponent-challenge';
 import type { City, GameState, HexCoord, ResourceType, Unit } from '@/core/types';
 import type { MajorCivPlanPortfolio } from '@/core/types/ai';
 import { getCityAppeaseCost } from '@/systems/faction-commands';

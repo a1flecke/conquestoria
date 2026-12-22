@@ -10,7 +10,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey, mapNeighbors } from '@/systems/hex-utils';
 import { commitHerdRouteForTurn } from '@/systems/stampede-route-system';
 import { executeUnitMove } from '@/systems/unit-movement-system';
-import { resolvePressureSeverityForCiv } from '@/core/opponent-challenge';
+import { resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getTrainableUnitsForCiv } from '@/systems/city-system';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';

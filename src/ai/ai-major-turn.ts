@@ -4,7 +4,7 @@ import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import {
   OPPONENT_CHALLENGE_PROFILES,
   resolveOpponentChallenge,
-} from '@/core/opponent-challenge';
+} from '@/systems/opponent-challenge';
 import type { GameState, Unit } from '@/core/types';
 import type { AIStrategicRole, AIStrategicPlan } from '@/core/types/ai';
 import { rebaseAircraft, resolveAirStrike, resolveReconMission, resolvePatrolMission, startIntercept } from '@/systems/air-operations-system';

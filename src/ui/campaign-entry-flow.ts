@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { isOpponentChallenge } from '@/core/opponent-challenge';
+import { isOpponentChallenge } from '@/systems/opponent-challenge';
 import type { CampaignEntryCandidate, CampaignEntryHandlers } from '@/app/campaign-entry-panel-views';
 import { initializeLegacyOpponentChallenge, normalizeLoadedState } from '@/storage/save-state-normalization';
 import {

@@ -1,7 +1,7 @@
 import { CRISIS_FORCE_OWNER, isMajorCivOwner } from '@/core/owner-kind';
 import type { CrisisForce, GameState } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
-import { resolvePressureSeverityForCiv } from '@/core/opponent-challenge';
+import { resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import type { HerdRoute } from '@/core/types';
 import { removeUnits } from '@/systems/unit-removal-system';

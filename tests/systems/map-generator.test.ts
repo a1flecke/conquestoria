@@ -5,12 +5,11 @@ import {
   generateBaseTerrain,
   getLandTerrain,
   placeResources,
-  createRng,
-  getMinimumStartDistance,
-  getStartPositionDistance,
   guaranteeStartResources,
   getWonderRequiredResourceIds,
 } from '@/systems/map-generator';
+import { createRng } from '@/systems/deterministic-rng';
+import { getMinimumStartDistance, getStartPositionDistance } from '@/systems/start-spacing';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import type { GameMap, HexCoord, HexTile, ResourceType, TerrainType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';

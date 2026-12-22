@@ -31,7 +31,7 @@ import { executeAIUnitAttack } from '@/ai/ai-unit-attack-execution';
 import { getAttackTargets } from '@/systems/attack-targeting';
 import { canUnitBombardCity, resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/core/opponent-challenge';
+import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
 
 /**
  * #544 MR5: one candidate action a General could take this turn, already

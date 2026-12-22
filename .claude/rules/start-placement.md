@@ -6,7 +6,7 @@ paths:
   - "src/systems/min-cost-assignment.ts"
   - "src/systems/geo-*.ts"
   - "src/systems/geo-data/**"
-  - "src/systems/*-start-positions.ts"
+  - "src/systems/*-start-anchors.ts"
   - "src/core/game-state.ts"
   - "src/core/types/start-style.ts"
   - "src/core/types/homeland.ts"

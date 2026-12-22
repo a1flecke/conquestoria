@@ -3,7 +3,7 @@ import type { EventBus } from '@/core/event-bus';
 import type { GameState, MinorCivPolicy, MinorCivPosture } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
-import { resolveOpponentChallenge } from '@/core/opponent-challenge';
+import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { hexKey } from '@/systems/hex-utils';
 import { hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';

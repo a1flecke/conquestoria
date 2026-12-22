@@ -1,8 +1,13 @@
 import { rolling31Signed, streamSource } from './deterministic-hash';
-import type { GameState } from '@/core/types';
-import { seededLcg } from './seeded-lcg';
+import { seededLcg } from './deterministic-rng';
 
 export type SimulationRng = () => number;
+
+/** What a stream reads from the game; `GameState` satisfies it. */
+interface SimulationIdentity {
+  readonly gameId?: string;
+  readonly turn: number;
+}
 
 /**
  * The fields a simulation domain key can carry. Not exported directly --
@@ -101,7 +106,7 @@ function hashToSeed(source: string): number {
  *   string, so keying it to `gameId` would be circular, not stronger.
  */
 export function createSimulationRng(
-  state: Pick<GameState, 'gameId' | 'turn'>,
+  state: SimulationIdentity,
   key: SimulationDomainKey,
 ): SimulationRng {
   const source = streamSource([
@@ -130,7 +135,7 @@ export function createSimulationRng(
  * this way.
  */
 export function createStableIdentityRng(
-  state: Pick<GameState, 'gameId'>,
+  state: Pick<SimulationIdentity, 'gameId'>,
   key: SimulationDomainKey,
 ): SimulationRng {
   const source = streamSource([

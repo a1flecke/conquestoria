@@ -1,5 +1,5 @@
 import type { GameState, Unit } from '@/core/types';
-import { resolveChallengeForCiv } from '@/core/opponent-challenge';
+import { resolveChallengeForCiv } from '@/systems/opponent-challenge';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isPirateOwner } from '@/core/owner-kind';

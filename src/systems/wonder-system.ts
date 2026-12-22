@@ -2,7 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, GameState, ResourceYield } from '@/core/types';
 import { WONDER_DEFINITIONS, getWonderDefinition } from './wonder-definitions';
 import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
-import { createRng } from './map-generator';
+import { createRng } from './deterministic-rng';
 import { applyResearchBonus } from './tech-system';
 import { recordLegendaryWonderDiscoverySite } from './legendary-wonder-history';
 import { getOwnedCities } from './city-ownership';

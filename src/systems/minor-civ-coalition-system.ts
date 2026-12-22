@@ -9,7 +9,7 @@ import type {
   MinorCivRegionalGrievanceCause,
   MinorCivRegionalGrievanceStatus,
 } from '@/core/types';
-import { resolveOpponentChallenge } from '@/core/opponent-challenge';
+import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { modifyRelationship } from '@/systems/diplomacy-state';
 import { declareWar } from '@/systems/diplomacy-war';
 import { mapDistance } from '@/systems/hex-utils';

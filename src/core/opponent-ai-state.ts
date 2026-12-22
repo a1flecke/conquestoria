@@ -6,10 +6,10 @@ import type {
   NationalIntent,
   NationalIntentReason,
   NationalIntentState,
-  OpponentAIState,
 } from '@/core/types/ai';
 import type { Draft } from './types/immutability';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 
 const PLAN_PHASES = new Set<AIStrategicPlan['phase']>([
   'scouting',
@@ -284,34 +284,6 @@ function normalizePortfolio(
     lastExecutedTurn: Number.isFinite(portfolio.lastExecutedTurn)
       ? Math.max(-1, Math.floor(portfolio.lastExecutedTurn!))
       : -1,
-  };
-}
-
-export function createEmptyOpponentAIState(): Draft<OpponentAIState> {
-  return {
-    version: 1,
-    migrationGraceRoundsRemaining: 0,
-    majorCivs: {},
-    barbarianCamps: {},
-    barbarianHomeCampByUnitId: {},
-    minorCivs: {},
-    pressureByCiv: {},
-    nationalIntentByCiv: {},
-    lastPlannedRound: null,
-    lastProcessedRound: null,
-    lastFinalizedRound: null,
-  };
-}
-
-export function createEmptyMajorCivPlanPortfolio(): Draft<MajorCivPlanPortfolio> {
-  return {
-    primaryPlan: null,
-    defensePlansByCityId: {},
-    upgradeRoutesByUnitId: {},
-    modernizationDemand: 0,
-    researchTargetTechId: null,
-    lastPlannedTurn: -1,
-    lastExecutedTurn: -1,
   };
 }
 

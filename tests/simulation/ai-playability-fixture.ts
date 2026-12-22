@@ -5,7 +5,7 @@ import { runCompletedRound } from '@/core/completed-round-orchestrator';
 import { EventBus } from '@/core/event-bus';
 import { resolveHotSeatPostSimulation } from '@/core/hotseat-outcome';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
-import { OPPONENT_CHALLENGE_PROFILES } from '@/core/opponent-challenge';
+import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 import type {
   AIStrategicPlan,
   GameEvents,

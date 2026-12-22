@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { ActiveCrisis, City, GameState, Unit } from '@/core/types';
-import { getChallengeProfileForCiv, resolveChallengeForCiv } from '@/core/opponent-challenge';
+import { getChallengeProfileForCiv, resolveChallengeForCiv } from '@/systems/opponent-challenge';
 import { getPirateFleetLeader } from '@/systems/pirate-behavior';
 import { isVisible } from '@/systems/fog-of-war';
 import type { EventBus } from '@/core/event-bus';

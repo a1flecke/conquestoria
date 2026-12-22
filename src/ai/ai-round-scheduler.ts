@@ -1,9 +1,7 @@
 import { processPreparedAITurnInPlace } from '@/ai/basic-ai';
 import type { EventBus } from '@/core/event-bus';
-import {
-  createEmptyMajorCivPlanPortfolio,
-  normalizeOpponentAIState,
-} from '@/core/opponent-ai-state';
+import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
+import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import type { GameState } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { buildMajorCivKnownCities, refreshMajorCivIntel, withMapTileKeyCache } from './ai-perception';

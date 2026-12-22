@@ -3,10 +3,7 @@ import { type Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { withReportTurn } from '../helpers/domination-intel';
-import {
-  createEmptyMajorCivPlanPortfolio,
-  createEmptyOpponentAIState,
-} from '@/core/opponent-ai-state';
+import { createEmptyMajorCivPlanPortfolio, createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import type { AIStrategicPlan, GameState, HexCoord } from '@/core/types';
 import {
   applyStrategicWarningTransitions,

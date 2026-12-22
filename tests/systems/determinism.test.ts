@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createRng } from '@/systems/map-generator';
+import { createRng } from '@/systems/deterministic-rng';
 
 describe('seeded RNG determinism', () => {
   it('createRng produces same sequence for same seed', () => {

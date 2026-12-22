@@ -11,7 +11,7 @@ import type {
   SpyPromotion,
   UnitType,
 } from '@/core/types';
-import { createRng } from './map-generator';
+import { createRng } from './deterministic-rng';
 import {
   HANDLER_MISSIONS,
   INFILTRATOR_MISSIONS,

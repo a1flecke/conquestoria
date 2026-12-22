@@ -16,7 +16,14 @@ import type {
 } from './types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
-import { generateMap, findStartPositions, StartPlacementError, createRng, guaranteeStartResources, normaliseFairStarts } from '@/systems/map-generator';
+import {
+  generateMap,
+  findStartPositions,
+  StartPlacementError,
+  guaranteeStartResources,
+  normaliseFairStarts,
+} from '@/systems/map-generator';
+import { createRng } from '@/systems/deterministic-rng';
 import { resolveStartStyleRules, type StartStyleRules } from '@/systems/start-style';
 import { assignStartsByPreference } from '@/systems/start-preferences';
 import { loadGeoMap } from '@/systems/geo-map-loader';
@@ -47,7 +54,8 @@ import { createMinorCivLeagueState } from '@/systems/minor-civ-league-system';
 import { initializeEspionage } from '@/systems/espionage-system';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { initializeMaterialState } from '@/systems/resource-material-state';
-import { createEmptyOpponentAIState, normalizeOpponentAIState } from './opponent-ai-state';
+import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
+import { normalizeOpponentAIState } from './opponent-ai-state';
 import { placeCivilizationStarts } from '@/systems/start-placement-system';
 import { selectAIRoster } from '@/systems/ai-roster-selection';
 import { placeLateResources } from '@/systems/late-resource-placement';

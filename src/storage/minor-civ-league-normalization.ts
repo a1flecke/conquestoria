@@ -5,7 +5,7 @@ import type {
   MinorCivLeagueReadiness,
   MinorCivLeagueState,
 } from '@/core/types';
-import { resolveOpponentChallenge } from '@/core/opponent-challenge';
+import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import {
   MINOR_CIV_LEAGUE_NAME_KEYS,
   MINOR_CIV_LEAGUE_RULES,

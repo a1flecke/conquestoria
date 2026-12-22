@@ -18,7 +18,7 @@ import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { isGeographicMapScript } from '@/systems/geo-map-data';
 import { getPolarRowBand } from '@/systems/geo-latitude';
 import { createStartQualityIndex } from '@/systems/start-quality';
-import { getStartPositionDistance } from '@/systems/map-generator';
+import { getStartPositionDistance } from '@/systems/start-spacing';
 import { MIN_CITY_CENTER_DISTANCE } from '@/systems/city-territory-system';
 import { hexKey } from '@/systems/hex-utils';
 import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';

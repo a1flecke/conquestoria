@@ -6,7 +6,7 @@ import type {
   MinorCivLeagueState,
   MinorCivPosture,
 } from '@/core/types';
-import { resolveOpponentChallenge } from '@/core/opponent-challenge';
+import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import {
   MINOR_CIV_LEAGUE_NAME_KEYS,
   MINOR_CIV_LEAGUE_RULES,
@@ -14,7 +14,7 @@ import {
 } from './minor-civ-league-definitions';
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
 import { mapDistance } from './hex-utils';
-import { createRng } from './map-generator';
+import { createRng } from './deterministic-rng';
 import { resolveNeutralPressureEra } from './era-resolution';
 import { getCivilizationLiveness } from './civilization-liveness';
 

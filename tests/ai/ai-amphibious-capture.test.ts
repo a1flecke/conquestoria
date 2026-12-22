@@ -14,7 +14,7 @@ import { createOperationalRouting, getPickupShore } from '@/ai/ai-operational-ro
 import { hasReadyAmphibiousCapture } from '@/ai/ai-amphibious-routing';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
-import { createEmptyMajorCivPlanPortfolio } from '@/core/opponent-ai-state';
+import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
 import { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
 import type { AIStrategicPlan, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';

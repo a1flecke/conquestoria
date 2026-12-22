@@ -3,11 +3,8 @@ import { type Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
-import {
-  createEmptyOpponentAIState,
-  createEmptyMajorCivPlanPortfolio,
-  normalizeOpponentAIState,
-} from '@/core/opponent-ai-state';
+import { createEmptyOpponentAIState, createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
+import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import type { AIStrategicPlan, GameState, NationalIntentState } from '@/core/types';
 import { ownedOpponentAI } from '../helpers/owned-state';
 

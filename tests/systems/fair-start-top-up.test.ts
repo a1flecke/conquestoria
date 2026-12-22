@@ -1,12 +1,8 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexCoord, HexTile } from '@/core/types';
-import {
-  FAIR_TOP_UP_MAX_PER_START,
-  FAIR_TOP_UP_RESOURCE_IDS,
-  createRng,
-  normaliseFairStarts,
-} from '@/systems/map-generator';
+import { FAIR_TOP_UP_MAX_PER_START, FAIR_TOP_UP_RESOURCE_IDS, normaliseFairStarts } from '@/systems/map-generator';
+import { createRng } from '@/systems/deterministic-rng';
 import { hexKey } from '@/systems/hex-utils';
 import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { createStartQualityIndex } from '@/systems/start-quality';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAPTURE_FORCE_MAX_FRONTLINE, captureForce, type CaptureForceInput } from '@/ai/ai-capture-force';
 import { createNewGame } from '@/core/game-state';
-import { OPPONENT_CHALLENGE_PROFILES } from '@/core/opponent-challenge';
+import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 import type { GameState, HexCoord } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import type { PerceivedCity, PerceivedUnit } from '@/systems/viewer-military-intel';

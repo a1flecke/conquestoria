@@ -8,7 +8,7 @@ import {
   LOYALTY_BASE_TICK, LOYALTY_THRESHOLD_BY_CHALLENGE, FERVOR_MULTIPLIER,
   AMBIENT_FAITH_DRIFT_PER_TURN, AMBIENT_FAITH_DRIFT_CAP,
 } from '@/systems/religion-definitions';
-import { resolveOpponentChallenge } from '@/core/opponent-challenge';
+import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { modifyRelationship } from '@/systems/diplomacy-state';
 import { peacefullyAbsorbMinorCiv } from '@/systems/minor-civ-system';

@@ -4,7 +4,8 @@ import type {
   BarbarianRoleSlot,
   UnitType,
 } from '@/core/types';
-import { seededLcg, weightedPick } from './seeded-lcg';
+import { seededLcg } from './deterministic-rng';
+import { weightedPick } from './weighted-pick';
 import { BARBARIAN_ELIGIBILITY_BY_UNIT } from './barbarian-roster';
 
 type EligibleBarbarianUnit = Extract<BarbarianEligibility, { status: 'eligible' }>;
