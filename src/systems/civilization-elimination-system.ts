@@ -259,25 +259,28 @@ export function eliminateCivilization(
   // #1499 MR02: a dead civ holds no commercial permission — drop its route allowances and both
   // directions of its resource-export grants, keeping the container itself.
   if (next.commercePermissions) {
-    next.commercePermissions.routeAllowances = next.commercePermissions.routeAllowances
-      .filter(allowance => allowance.civId !== civId);
-    next.commercePermissions.resourceExportGrants = next.commercePermissions.resourceExportGrants
-      .filter(grant => grant.grantorCivId !== civId && grant.granteeCivId !== civId);
-    if (next.commercePermissions.resourcePolicies) {
-      next.commercePermissions.resourcePolicies = next.commercePermissions.resourcePolicies
-        .filter(policy => policy.civId !== civId)
-        .map(policy => {
-          const { tariffPerUnit: _tariff, tariffRecipientCivId: _recipient, ...rest } = policy;
-          return {
-            ...rest,
-            partnerCivIds: policy.partnerCivIds.filter(partner => partner !== civId),
-            ...(policy.tariffRecipientCivId && policy.tariffRecipientCivId !== civId
-              ? { tariffPerUnit: policy.tariffPerUnit, tariffRecipientCivId: policy.tariffRecipientCivId }
-              : {}),
-          };
-        })
-        .filter(policy => policy.partnerCivIds.length > 0);
-    }
+    const { routeAllowances, resourceExportGrants, resourcePolicies } = next.commercePermissions;
+    next.commercePermissions = {
+      ...next.commercePermissions,
+      routeAllowances: routeAllowances.filter(allowance => allowance.civId !== civId),
+      resourceExportGrants: resourceExportGrants
+        .filter(grant => grant.grantorCivId !== civId && grant.granteeCivId !== civId),
+      ...(resourcePolicies ? {
+        resourcePolicies: resourcePolicies
+          .filter(policy => policy.civId !== civId)
+          .map(policy => {
+            const { tariffPerUnit: _tariff, tariffRecipientCivId: _recipient, ...rest } = policy;
+            return {
+              ...rest,
+              partnerCivIds: policy.partnerCivIds.filter(partner => partner !== civId),
+              ...(policy.tariffRecipientCivId && policy.tariffRecipientCivId !== civId
+                ? { tariffPerUnit: policy.tariffPerUnit, tariffRecipientCivId: policy.tariffRecipientCivId }
+                : {}),
+            };
+          })
+          .filter(policy => policy.partnerCivIds.length > 0),
+      } : {}),
+    };
   }
 
   // #1508 MR11: a dead civ has no market identity. Drop its offers, procurement policy and retained

@@ -1,3 +1,5 @@
+import type { CityProductionMaterials } from '@/core/types/commerce';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from './fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
@@ -1465,19 +1467,28 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
       };
       return { state, cityId };
     };
+    const editMaterials = (
+      { state, cityId }: ReturnType<typeof build>,
+      edit: (materials: Draft<CityProductionMaterials>) => void,
+    ) => {
+      const city = fixtureValue(state.cities[cityId]);
+      const materials = draftOf(fixtureValue(city.productionMaterials));
+      edit(materials);
+      city.productionMaterials = materials;
+    };
 
     expect(() => check(build().state)).not.toThrow();
 
     const wrongOwner = build();
-    fixtureValue(wrongOwner.state.cities[wrongOwner.cityId]).productionMaterials!.commitment!.ref.ownerCivId = 'ai-1';
+    editMaterials(wrongOwner, materials => { materials.commitment!.ref.ownerCivId = 'ai-1'; });
     expect(() => check(wrongOwner.state)).toThrow(/commitment names/);
 
     const wrongHead = build();
-    fixtureValue(wrongHead.state.cities[wrongHead.cityId]).productionMaterials!.activeOccurrence = 1;
+    editMaterials(wrongHead, materials => { materials.activeOccurrence = 1; });
     expect(() => check(wrongHead.state)).toThrow(/occurrence/);
 
     const dangling = build();
-    fixtureValue(dangling.state.cities[dangling.cityId]).productionMaterials!.commitment!.reservationIds = ['ghost'];
+    editMaterials(dangling, materials => { materials.commitment!.reservationIds = ['ghost']; });
     expect(() => check(dangling.state)).toThrow(/missing reservation/);
 
     const overCommitted = build();

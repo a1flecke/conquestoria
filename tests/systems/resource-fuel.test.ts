@@ -178,7 +178,10 @@ describe('#1512 MR15 — industrial fuel allocation', () => {
     });
     const empty = world([['factory']], { [COAL]: { native: 0, imported: 0 } });
     expect(getFuelRunway(empty, 'player', COAL)).toMatchObject({ status: 'shortage', runwayRounds: 0 });
-    empty.materialReservesByCiv!.player!.incoming = [{ id: 'incoming', goodId: COAL, ownerCivId: 'player', amount: 2 }];
+    empty.materialReservesByCiv!.player = {
+      ...empty.materialReservesByCiv!.player!,
+      incoming: [{ id: 'incoming', goodId: COAL, ownerCivId: 'player', amount: 2 }],
+    };
     expect(getFuelRunway(empty, 'player', COAL)).toMatchObject({ status: 'delivery-uncertain' });
     expect(getFuelRunway(world([[]]), 'player', OIL).status).toBe('no-demand');
   });

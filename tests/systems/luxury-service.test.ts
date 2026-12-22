@@ -268,10 +268,10 @@ describe('#1511 MR14 — luxury service delivery', () => {
 
   it('stops renewals when the seller revokes the partner grant', () => {
     const state = world();
-    state.commercePermissions!.resourcePolicies = [{
-      ...state.commercePermissions!.resourcePolicies![0]!,
-      partnerCivIds: [],
-    }];
+    const permissions = state.commercePermissions!;
+    state.commercePermissions = {
+      ...permissions, resourcePolicies: [{ ...permissions.resourcePolicies![0]!, partnerCivIds: [] }],
+    };
     const loaded = completeRouteLeg(state, 'route-1', 'caravan-1');
     expect(routeOf(loaded).manifest).toBeUndefined();
   });

@@ -154,7 +154,11 @@ describe('#1125 freight replay', () => {
     expect(before?.passage).toBeDefined();
     expect(before?.coalSupplierName).toBe('Eastport');
     expect(getCapitalComparison(state, 'ai-1')).toBeUndefined();
-    fixtureValue(fixtureValue(state.materialReservesByCiv!['ai-1']).balances[resourceGoodId('coal')]).native = 0;
+    const reserves = fixtureValue(state.materialReservesByCiv!['ai-1']);
+    const coal = resourceGoodId('coal');
+    state.materialReservesByCiv!['ai-1'] = {
+      ...reserves, balances: { ...reserves.balances, [coal]: { ...fixtureValue(reserves.balances[coal]), native: 0 } },
+    };
     expect(getCapitalComparison(state, viewer)).toEqual(before);
     for (const key of ['3,6', '4,6']) {
       delete fixtureValue(state.civilizations[viewer]).visibility.tiles[key];
