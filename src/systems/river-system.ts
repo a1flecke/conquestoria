@@ -128,9 +128,8 @@ export function isRiverBetween(
   from: HexCoord,
   to: HexCoord,
 ): boolean {
-  return (map.rivers ?? []).some(
-    r =>
-      (hexKey(r.from) === hexKey(from) && hexKey(r.to) === hexKey(to)) ||
-      (hexKey(r.from) === hexKey(to) && hexKey(r.to) === hexKey(from)),
-  );
+  // Compared by number: a path search asks this for every step, and a hex key is a new string each time (#1934).
+  return (map.rivers ?? []).some(({ from: a, to: b }) =>
+    (a.q === from.q && a.r === from.r && b.q === to.q && b.r === to.r)
+    || (a.q === to.q && a.r === to.r && b.q === from.q && b.r === from.r));
 }
