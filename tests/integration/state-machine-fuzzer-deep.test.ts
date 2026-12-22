@@ -8,6 +8,7 @@ import { assertGameStateInvariants } from '../helpers/game-state-invariants';
 import { checkCorpusProperties } from '../helpers/corpus-properties';
 import { aircraftVariant, airStrike, airSupport } from '../helpers/corpus-aircraft';
 import { airAssault, airborneVariant, paradrop } from '../helpers/corpus-airborne';
+import { productionCompletion, transport, transportVariants } from '../helpers/corpus-transport';
 import { commands, donations, commandVariants, contestVariant } from '../helpers/corpus-commands';
 import { governors, governorVariant } from '../helpers/corpus-governors';
 import { autoExplore, journeys } from '../helpers/corpus-automation';
@@ -48,6 +49,7 @@ afterAll(() => {
   expect(familyTally.get(movement.family + ': foreign-city')?.withheld, 'ordinary city entry').toBeGreaterThan(0);
   expect(graduatedSeeds.size, 'graduated save round trips').toBeGreaterThan(0);
   for (const key of [
+    productionCompletion.family, transport.family + ': load', transport.family + ': unload',
     'Grand Contest donation', ...['rally', 'last-stand', 'seize', 'breach'].map(a => 'Great General abilities: ' + a),
     'Air strike', ...['recon', 'patrol', 'intercept', 'rebase'].map(a => airSupport.family + ': ' + a),
     ...cityFamilies, ...automationFamilies, 'Pillage', 'Expedition outpost', 'Paradrop', 'Air assault',
@@ -68,6 +70,8 @@ afterAll(() => {
 describe('corpus action-family coverage (#1985)', () => {
   it('classifies every action family of docs/action-contract-inventory.md', () => {
     expect(corpusFamilyCoverageProblems(readInventoryFamilies())).toEqual([]);
+    expect(Object.keys(CORPUS_FAMILY_COVERAGE).filter(key => 'deferred' in fixtureValue(CORPUS_FAMILY_COVERAGE[key])))
+      .toEqual(['Authored freight investment']);
     for (const family of ['Rest order', 'Tribute demand', 'War declaration / peace / settlement',
       ...automationFamilies, 'Air strike', 'Air recon / patrol / intercept stance / rebase',
       'Grand Contest donation', 'Great General abilities', 'Paradrop', 'Air assault',
@@ -103,14 +107,11 @@ describe('corpus action-family coverage (#1985)', () => {
     }
   });
 
-  it('fails a registered family the corpus never offers, and a stale known-vacuous entry', () => {
+  it('rejects a vacuous family even if its commands were tried', () => {
     const tally: CorpusFamilyTally = new Map(CORPUS_ACTION_FAMILIES.map(({ family }) => [family, { offered: 1, withheld: 1 }]));
-    tally.set('Rush-buy', { offered: 0, withheld: 9 });
-    expect(corpusVacuityProblems(tally, {})).toEqual([
-      '"Rush-buy" was never offered across the corpus: its coverage is vacuous',
-    ]);
-    expect(corpusVacuityProblems(tally, { 'Rush-buy': 'x', 'Unit attack': 'y' })).toEqual([
-      '"Unit attack" is in CORPUS_KNOWN_VACUOUS but was offered 1 times: remove it from the table',
+    tally.set(transport.family, { offered: 0, withheld: 9 });
+    expect(corpusVacuityProblems(tally)).toEqual([
+      '"Transport load / unload" was never offered across the corpus: its coverage is vacuous',
     ]);
   });
 });
@@ -174,6 +175,10 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       for (const routed of routeVariants(merchants)) {
         assertGameStateInvariants(routed, context + ' (routes)');
         expect(runCorpusActionFamilies(routed, context + ' (routes)', familyTally, [routeControls])).toEqual([]);
+      }
+      for (const variant of transportVariants(state)) {
+        assertGameStateInvariants(variant, context + ' (transport)');
+        expect(runCorpusActionFamilies(variant, context + ' (transport)', familyTally, [transport])).toEqual([]);
       }
       const advanced = tributeEraVariant(state);
       const tiles = tileActionVariant(state);

@@ -1,4 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
+import { isCityCoastal } from '@/systems/city-lifecycle';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import {
   canUnitAttackTarget,
@@ -93,11 +94,10 @@ export function isLandUnitCompatibleWithShip(unit: Unit, ship: Unit): boolean {
 
 function isCoastalCityShortcut(state: GameState, unit: Unit, transport: Unit): boolean {
   const unitKey = hexKey(unit.position);
-  const city = Object.values(state.cities).find(candidate =>
-    candidate.owner === unit.owner && hexKey(candidate.position) === unitKey
+  if (hexKey(transport.position) !== unitKey) return false;
+  return Object.values(state.cities).some(city =>
+    city.owner === unit.owner && hexKey(city.position) === unitKey && isCityCoastal(city, state.map)
   );
-  if (!city) return false;
-  return mapDistance(state.map, city.position, transport.position) === 1;
 }
 
 function isAdjacentLoad(state: GameState, unit: Unit, transport: Unit): boolean {
