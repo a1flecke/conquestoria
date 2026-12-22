@@ -161,6 +161,7 @@ import {
   dominationCounterplayDemandSeeds,
   droppedRepelDemandSeeds,
   getPreparedAssignmentProfile,
+  homeGuardUnits,
   incrementalDemandSeed,
   mergePreparedForceDemands,
   observedAirDefenseDemand,
@@ -1311,7 +1312,8 @@ export function prepareMajorCivStrategicPlan(
         'frontline',
         HOME_GUARD_SOURCE_ID,
         HOME_GUARD_PRIORITY,
-        countHomeGuardUnits(perception.ownUnits),
+        countHomeGuardUnits(homeGuardUnits(perception.ownUnits, [assignments.portfolio.primaryPlan],
+          assignments.assignmentsByPlanId, majorCivWarOpponentIds(civ.diplomacy.atWarWith).length > 0)),
         // One per city plus the roamer that keeps exploring (`HOME_GUARD_ROAMERS`, ai-home-guard.ts).
         Math.min(perception.ownCities.length + HOME_GUARD_ROAMERS, HOME_GUARD_SOFT_CAP),
       ),

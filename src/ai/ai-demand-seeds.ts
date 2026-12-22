@@ -188,6 +188,22 @@ export function countHomeGuardUnits(units: readonly { type: UnitType; transportI
 }
 
 /**
+ * #1934: the units that count toward the home guard. At war with a major civ, a soldier a plan has sent anywhere but to
+ * defend is not guarding: lh-veteran-small's player seat held 12 soldiers at 5 cities with 5 out on a capture, so the
+ * guard looked complete and nobody was asked for while cities stood empty. At peace every soldier counts, as before.
+ */
+export function homeGuardUnits<T extends { id: string; type: UnitType; transportId?: string }>(
+  units: readonly T[],
+  plans: readonly (Pick<AIStrategicPlan, 'id' | 'objective'> | null)[],
+  assignmentsByPlanId: Readonly<Record<string, readonly string[]>>,
+  atWarWithMajor: boolean,
+): T[] {
+  if (!atWarWithMajor) return [...units];
+  const away = new Set(plans.flatMap(plan => plan && plan.objective !== 'defend' ? assignmentsByPlanId[plan.id] ?? [] : []));
+  return units.filter(unit => !away.has(unit.id));
+}
+
+/**
  * #1480: one trader per this many cities, matching `getAITradeRouteDemand`'s
  * `max(1, ceil(cities / 3))` procurement-route target.
  *

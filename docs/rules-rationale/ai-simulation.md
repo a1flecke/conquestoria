@@ -82,5 +82,10 @@ every unit in campaigns that went over 6 x cities + 6 units:
   a route to, and production stops at the number of cities left to convert.
 - **Captured missionaries** (115 in lh-veteran-large) piled up for the same reason, and go to work the same way.
 
+The surplus had been hiding a second bug. The home guard counted every soldier the civ owned, so at war the ones out on a
+capture passed for guards, and with no surplus left standing in the cities, more city-rounds went undefended
+(8.9 to 10.8 per 100). `homeGuardUnits` (`ai-demand-seeds.ts`) leaves out, at war with a major civ, every soldier the
+primary plan holds for anything but defence. The one-at-a-time request and `HOME_GUARD_SOFT_CAP` are unchanged.
+
 Not addressed: allied city-states give a warrior or scout every few rounds without end, and the AI never moves a Great
 General, so one that is not beside a fight never spends its commands and never retires.
