@@ -37,6 +37,7 @@ import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getTributeDemandStanding, getTributeStrengthDenial, TRIBUTE_MIN_ERA } from '@/systems/diplomacy-tribute';
 import { prepareReconnaissance } from './ai-reconnaissance';
 import { hasServiceableShortage, restrictLandDemandsToReach, warStartingOwners } from './ai-demand-reach';
+import { nearestOnLandmass } from './ai-nearest-on-landmass';
 import { worldAgeFromNumber } from '@/systems/era-types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
@@ -257,14 +258,8 @@ function objectiveCandidates(
     && !exposed(currentExpandTargetRaw.anchor)
     ? currentExpandTargetRaw
     : undefined;
-  const nearestPosition = (positions: readonly HexCoord[], target: { q: number; r: number }) =>
-    [...positions].sort((left, right) =>
-      mapDistance(state.map, left, target) - mapDistance(state.map, right, target)
-      || hexKey(left).localeCompare(hexKey(right))).at(0);
-  const nearestAnchor = (target: { q: number; r: number }) =>
-    requireIndex([...operationalAnchors].sort((left, right) =>
-      mapDistance(state.map, left, target) - mapDistance(state.map, right, target)
-      || hexKey(left).localeCompare(hexKey(right))), 0);
+  const nearestAnchor = (target: HexCoord) =>
+    nearestOnLandmass(knownMap, operationalAnchors, target) ?? requireIndex(operationalAnchors, 0);
 
   const candidates: AIObjectiveCandidate[] = [];
   const startByCandidate = new Map<AIObjectiveCandidate, { q: number; r: number }>();
@@ -466,12 +461,7 @@ function objectiveCandidates(
       // #1934: the way to a site starts where a settler stands, one on the site's own landmass first. Measured from the
       // nearest city, a settler on another landmass was sent to a site it could only walk to from that city, and stood
       // idle for 300 rounds.
-      const siteRegionKey = entryOf(knownMap.tiles, hexKey(site.anchor))?.regionKey;
-      const anchor = nearestPosition(
-        settlerPositions.filter(position =>
-          siteRegionKey !== undefined && entryOf(knownMap.tiles, hexKey(position))?.regionKey === siteRegionKey),
-        site.anchor,
-      ) ?? nearestPosition(settlerPositions, site.anchor) ?? nearestAnchor(site.anchor);
+      const anchor = nearestOnLandmass(knownMap, settlerPositions, site.anchor) ?? nearestAnchor(site.anchor);
       const travelTurns = Math.ceil(mapDistance(state.map, anchor, site.anchor) / 2);
       const candidate: AIObjectiveCandidate = {
         objective: 'expand',

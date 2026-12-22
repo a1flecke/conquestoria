@@ -55,6 +55,7 @@ import type { ResourceType } from '@/core/types';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { assertBilateralWar } from '../helpers/save-state-invariants';
 import { buildKnownPathMap, findLandFrontier } from '@/ai/ai-path-knowledge';
+import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { withReportTurn } from '../helpers/domination-intel';
 import { owned, ownedAll, ownedDiplomacy, ownedFirst, ownedOpponentAI } from '../helpers/owned-state';
 
@@ -534,6 +535,58 @@ describe('purposeful AI administrative intel', () => {
     const result = runAiTurn(state, aiId, new EventBus());
 
     expect(fixtureValue(result.units['exhausted-spy']).position).toEqual(spyStart);
+  });
+
+  /** Two strips of land parted by a strait, a rival city on each; the spy stands on the southern strip. */
+  function straitGame(start: HexCoord) {
+    const state = createNewGame(undefined, 'spy-across-the-strait', 'small');
+    const aiId = 'ai-1';
+    const template = fixtureValue(Object.values(state.map.tiles)[0]);
+    state.map = { width: 12, height: 5, wrapsHorizontally: false, rivers: [], tiles: {} };
+    for (let q = 0; q < 12; q += 1) {
+      for (let r = 0; r < 5; r += 1) {
+        state.map.tiles[hexKey({ q, r })] = {
+          ...template, coord: { q, r }, terrain: r === 2 ? 'ocean' : 'plains', elevation: 'lowland',
+          resource: null, improvement: 'none', owner: null, hasRiver: false, wonder: null,
+        };
+      }
+    }
+    const acrossWater = foundCity('player', { q: 1, r: 1 }, state.map, state.idCounters);
+    const onFoot = foundCity('player', { q: 8, r: 3 }, state.map, state.idCounters);
+    state.cities = { [acrossWater.id]: acrossWater, [onFoot.id]: onFoot };
+    fixtureValue(state.civilizations.player).cities = [acrossWater.id, onFoot.id];
+    fixtureValue(state.civilizations.player).units = [];
+    const civ = fixtureValue(state.civilizations[aiId]);
+    civ.knownCivilizations = ['player'];
+    civ.visibility.tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
+    state.units = { spy: { ...createUnit('spy_scout', aiId, start, state.idCounters), id: 'spy' } };
+    civ.units = ['spy'];
+    state.espionage ??= {};
+    state.espionage[aiId] = createEspionageCivState();
+    return { state: refreshLastSeenPresentationsForCiv(state, aiId), aiId, onFoot };
+  }
+
+  it('sends a spy to the nearest city it can walk to when a nearer one lies across the water (#1934)', () => {
+    const start = { q: 1, r: 3 };
+    const { state, aiId, onFoot } = straitGame(start);
+
+    const result = processAITurn(state, aiId, new EventBus());
+
+    expect(mapDistance(state.map, fixtureValue(result.units.spy).position, onFoot.position))
+      .toBeLessThan(mapDistance(state.map, start, onFoot.position));
+  });
+
+  it('never sends a spy exploring, and calls back one that an older save left exploring (#1934)', () => {
+    const start = { q: 4, r: 3 };
+    const { state, aiId, onFoot } = straitGame(start);
+    expect(fixtureValue(processAITurn(structuredClone(state), aiId, new EventBus()).units.spy).automation).toBeUndefined();
+
+    fixtureValue(state.units.spy).automation = { mode: 'auto-explore', startedTurn: 1, lastTargets: [] };
+    const result = processAITurn(state, aiId, new EventBus());
+
+    expect(fixtureValue(result.units.spy).automation).toBeUndefined();
+    expect(mapDistance(state.map, fixtureValue(result.units.spy).position, onFoot.position))
+      .toBeLessThan(mapDistance(state.map, start, onFoot.position));
   });
 });
 

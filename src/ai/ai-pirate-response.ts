@@ -9,6 +9,7 @@ import {
   getOperationalRoute,
   knownBlockedHexKeys,
 } from './ai-operational-routing';
+import { nearestSeaTarget } from './ai-known-sea';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
@@ -72,6 +73,7 @@ function moveWarshipToward(state: GameState, civId: string, unit: Unit, target: 
       && mapNeighbors(state.map, tile.coord).some(neighbor => getVisibility(visibility, neighbor) === 'unexplored'));
     if (hasUnexploredWaterFrontier) {
       const startDist = mapDistance(state.map, unit.position, target);
+      // straight-line: every tile here is one the ship can reach this turn, sailing toward unexplored water
       bestCoord = range
         .map(coord => ({ coord, dist: mapDistance(state.map, coord, target) }))
         .filter(candidate => candidate.dist < startDist)
@@ -117,33 +119,31 @@ function choosePirateGoal(
   factionPresentations: PirateFactionPresentation[],
   warship: Unit,
 ): HexCoord | null {
-  const headquarters = factionPresentations
+  const headquarters: { position: HexCoord }[] = factionPresentations
     .filter(faction => !shouldAiAvoidPirateFaction(state, civId, faction.factionId))
     .filter(faction => faction.headquarters?.current && faction.headquarters.kind === 'coastal-enclave')
     .filter(faction => !faction.observedUnitIds.some(unitId => {
       return Object.hasOwn(state.units, unitId)
         && mapDistance(state.map, requireIndex(state.units, unitId).position, faction.headquarters!.position) === 1;
     }))
-    .map(faction => faction.headquarters!.position)
-    .sort((left, right) => mapDistance(state.map, warship.position, left) - mapDistance(state.map, warship.position, right))[0];
-  if (headquarters) return headquarters;
+    .map(faction => ({ position: faction.headquarters!.position }));
 
-  const blockadeShip = factionPresentations
+  const blockadeShips = factionPresentations
     .filter(faction => !shouldAiAvoidPirateFaction(state, civId, faction.factionId))
     // besieging (#522) is included here -- without it, an AI civ's counter-pirate
     // warships would never be directed at the single most dangerous pirate threat.
     .filter(faction => faction.behavior === 'blockading' || faction.behavior === 'besieging')
     .flatMap(faction => faction.observedUnitIds)
     .map(unitId => state.units[unitId])
-    .filter((unit): unit is Unit => Boolean(unit))
-    .sort((left, right) => mapDistance(state.map, warship.position, left.position) - mapDistance(state.map, warship.position, right.position))[0];
-  if (blockadeShip) return blockadeShip.position;
+    .filter((unit): unit is Unit => Boolean(unit));
 
-  const loadedTransport = state.civilizations[civId]?.units
+  const loadedTransports = (state.civilizations[civId]?.units ?? [])
     .map(unitId => state.units[unitId])
-    .filter((unit): unit is Unit => Boolean(unit?.cargoUnitIds?.length))
-    .sort((left, right) => mapDistance(state.map, warship.position, left.position) - mapDistance(state.map, warship.position, right.position))[0];
-  return loadedTransport?.position ?? null;
+    .filter((unit): unit is Unit => Boolean(unit?.cargoUnitIds?.length));
+  const tiers = [headquarters, blockadeShips, loadedTransports];
+  if (tiers.every(tier => tier.length === 0)) return null;
+  const map = getKnownPathMap(state, civId, createOperationalRouting());
+  return nearestSeaTarget(map, warship.position, tiers)?.position ?? null;
 }
 
 export function applyPirateAiResponse(state: GameState, civId: string, bus: EventBus): GameState {

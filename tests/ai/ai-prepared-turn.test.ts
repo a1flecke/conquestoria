@@ -63,6 +63,7 @@ import { createEspionageCivState, createSpyFromUnit, isSpyUnitType } from '@/sys
 import { simTimeout } from '../helpers/sim-timeout';
 import { enqueueCityProduction } from '@/systems/planning-system';
 import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
+import { tagLandmassRegions } from '@/systems/landmass-tagger';
 import {
   addSpacedCities, civWithFrontier, islandPort, overflowGame, spyProcurementGame, stageHunt, tradeNeedFixture,
   undefendedPiratePort,
@@ -3680,6 +3681,58 @@ describe('clearing a barbarian camp near an own city', () => {
 
     expect(campCandidateIds({ ...state, opponentChallenge: challenge })).toEqual(standard);
     expect(standard).toEqual(['repel:camp:near-camp']);
+  });
+});
+
+describe('a plan starts from the city that can walk to its target (#1934)', () => {
+  /** Two strips of land parted by a strait. The civ has a city on each; the one across the water is nearer the target. */
+  function straitCiv() {
+    const state = createNewGame(undefined, 'plan-across-the-strait', 'small');
+    const template = fixtureValue(Object.values(state.map.tiles)[0]);
+    state.map = { width: 16, height: 5, wrapsHorizontally: false, rivers: [], tiles: {} };
+    for (let q = 0; q < 16; q += 1) {
+      for (let r = 0; r < 5; r += 1) {
+        state.map.tiles[hexKey({ q, r })] = {
+          ...template, coord: { q, r }, terrain: r === 2 ? 'ocean' : 'plains', elevation: 'lowland',
+          resource: null, improvement: 'none', owner: null, hasRiver: false, wonder: null,
+        };
+      }
+    }
+    state.map.tiles = tagLandmassRegions(state.map);
+    state.barbarianCamps = {};
+    state.units = {};
+    const civ = fixtureValue(state.civilizations['ai-1']);
+    fixtureValue(state.civilizations.player).units = [];
+    const homes = [{ q: 7, r: 1 }, { q: 2, r: 3 }].map(position => foundCity(civ.id, position, state.map, state.idCounters));
+    state.cities = Object.fromEntries(homes.map(city => [city.id, city]));
+    civ.cities = homes.map(city => city.id);
+    const soldiers = [1, 3].map(q => createUnit('warrior', civ.id, { q, r: 3 }, state.idCounters));
+    for (const soldier of soldiers) state.units[soldier.id] = soldier;
+    civ.units = soldiers.map(unit => unit.id);
+    civ.visibility.tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
+    return { state, civ };
+  }
+  const target = { q: 7, r: 3 };
+
+  it('takes a rival city in a war', () => {
+    const { state, civ } = straitCiv();
+    const city = foundCity('player', target, state.map, state.idCounters);
+    state.cities[city.id] = city;
+    fixtureValue(state.civilizations.player).cities = [city.id];
+    civ.knownCivilizations = ['player'];
+    ownedDiplomacy(civ).atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [civ.id];
+
+    expect(prepareMajorCivStrategicPlan(state, civ.id).portfolio.primaryPlan)
+      .toMatchObject({ objective: 'capture', target: { kind: 'city', id: city.id } });
+  });
+
+  it('clears a barbarian camp', () => {
+    const { state, civ } = straitCiv();
+    state.barbarianCamps['camp'] = { id: 'camp', position: target, strength: 3, spawnCooldown: 5 };
+
+    expect(prepareMajorCivStrategicPlan(state, civ.id).portfolio.primaryPlan)
+      .toMatchObject({ objective: 'repel', target: { kind: 'camp', id: 'camp' } });
   });
 });
 

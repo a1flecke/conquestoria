@@ -20,6 +20,7 @@ import {
   isCityCenterTerrain,
   MIN_CITY_CENTER_DISTANCE,
 } from '@/systems/city-territory-system';
+import { tagLandmassRegions } from '@/systems/landmass-tagger';
 import { hexKey } from '@/systems/hex-utils';
 import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
@@ -375,6 +376,23 @@ describe('processMajorCivStrategicTurn', () => {
     expect(hexDistance(result.state.units.outmatched!.position, { q: 0, r: 0 })).toBeLessThan(2);
     expect(result.state.opponentAI!.majorCivs[AI]!.primaryPlan!.phase).toBe('withdrawing');
     expect(result.state.units.outmatched!.health).toBe(100);
+  });
+
+  it('retreats to a city it can walk to, not to one nearer the enemy across the water (#1934)', () => {
+    let state = makeState();
+    for (const tile of Object.values(state.map.tiles)) if (tile.coord.r === 2) tile.terrain = 'ocean';
+    state.map.tiles = tagLandmassRegions(state.map);
+    const home = addCity(state, 'home-on-foot', AI, { q: 0, r: 3 });
+    addCity(state, 'across-water', AI, { q: 11, r: 1 });
+    addUnit(state, 'outmatched', 'swordsman', AI, { q: 7, r: 3 });
+    const city = addCity(state, 'overwhelming-city', HUMAN, { q: 12, r: 3 });
+    addUnit(state, 'overwhelming-defender', 'main_battle_tank', HUMAN, city.position);
+    state = refreshLastSeenPresentationsForCiv(state, AI);
+    const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, ['outmatched'], { phase: 'withdrawing' });
+
+    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+
+    expect(hexDistance(result.state.units.outmatched!.position, home.position)).toBeLessThan(7);
   });
 
   it('uses a legal wrapped approach across the seam', () => {

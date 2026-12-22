@@ -3,7 +3,9 @@ import { relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   EXPECTED_SHORTLIST_CUT_MARKERS,
+  EXPECTED_STRAIGHT_LINE_MARKERS,
   findShortlistCutViolations,
+  findStraightLinePicks,
   type SourceFile,
 } from '../helpers/shortlist-cut-boundaries';
 import { simTimeout } from '../helpers/sim-timeout';
@@ -60,5 +62,40 @@ describe('a front cut is never searched afterwards (#1922)', () => {
       const { markers } = check('// shortlist-cut: membership in the first two\nconst firstTwo = routes.slice(0, 2).some(isThis);');
       expect(markers).toEqual({ 'src/ai/example.ts': 1 });
     });
+  });
+});
+
+describe('the nearest by straight line is not taken for the nearest that can be reached (#1934)', () => {
+  const picks = (source: string) => findStraightLinePicks([{ path: 'src/ai/example.ts', source }]);
+  const byDistance = 'sort((a, b) => mapDistance(map, from, a) - mapDistance(map, from, b))';
+
+  it('finds no unmarked pick in src/ai, and exactly the reviewed markers', () => {
+    const { violations, markers } = findStraightLinePicks(sourceFiles('src/ai'));
+
+    expect(violations.map(violation => `${violation.path}:${violation.line} ${violation.message}`)).toEqual([]);
+    expect(markers).toEqual(EXPECTED_STRAIGHT_LINE_MARKERS);
+  });
+
+  it.each([
+    ['[0] in the same chain', `const target = cities.${byDistance}[0];`],
+    ['.at(0) past a map', `const target = cities.${byDistance}.map(city => city.id).at(0);`],
+    ['requireIndex', `const target = requireIndex([...cities].${byDistance}, 0);`],
+    ['a pick from the variable it initialises', `const ranked = cities.${byDistance};\nconst target = requireIndex(ranked, 0);`],
+    ['a sort on a distance measured earlier', 'const target = near.sort((a, b) => a.distance - b.distance)[0];'],
+  ])('flags %s', (_label, source) => {
+    expect(picks(source).violations).toHaveLength(1);
+  });
+
+  it.each([
+    ['trying them in turn', `const target = cities.${byDistance}.find(canReach);`],
+    ['takeFeasible', `const target = takeFeasible(cities.${byDistance}, { want: 1, maxChecks: 6, isFeasible })[0];`],
+    ['a sort on something else', 'const target = cities.sort((a, b) => b.value - a.value)[0];'],
+  ])('allows %s', (_label, source) => {
+    expect(picks(source).violations).toEqual([]);
+  });
+
+  it('counts a marked pick', () => {
+    expect(picks(`// straight-line: already in sight\nconst target = cities.${byDistance}[0];`))
+      .toEqual({ violations: [], markers: { 'src/ai/example.ts': 1 } });
   });
 });

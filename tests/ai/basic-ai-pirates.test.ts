@@ -154,6 +154,24 @@ describe('AI pirate response', () => {
     expect(moves).toContain(warship.id);
   });
 
+  it('chases the nearest pirate ship it can sail to when a nearer one is on another sea (#1934)', () => {
+    const state = fixture();
+    const faction = addFaction(state);
+    // The land row r === 1 parts the sea at r === 0 from the sea at r === 2.
+    const otherSea = addUnit(state, 'pirate-a', 'pirate_frigate', faction.id, { q: 1, r: 2 });
+    const sameSea = addUnit(state, 'pirate-b', 'pirate_frigate', faction.id, { q: 7, r: 0 });
+    faction.shipIds = [otherSea.id, sameSea.id];
+    const warship = addUnit(state, 'ai-warship', 'trireme', 'ai-1', { q: 1, r: 0 });
+    const { tiles } = fixtureValue(state.civilizations['ai-1']).visibility;
+    for (const key of Object.keys(state.map.tiles)) tiles[key] = 'visible';
+    revealFaction(state, { observedUnitIds: [otherSea.id, sameSea.id] });
+
+    const result = applyPirateAiResponse(state, 'ai-1', new EventBus());
+
+    expect(hexDistance(fixtureValue(result.units[warship.id]).position, sameSea.position))
+      .toBeLessThan(hexDistance(warship.position, sameSea.position));
+  });
+
   it('pays affordable tribute for an active blockade but refuses debt', () => {
     const state = fixture();
     const faction = addFaction(state);

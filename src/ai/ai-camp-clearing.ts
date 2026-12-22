@@ -1,3 +1,4 @@
+import { landmassOf, nearestOnLandmass } from './ai-nearest-on-landmass';
 import { requireIndex } from '@/systems/record-entry';
 import type { HexCoord } from '@/core/types/hex';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -32,7 +33,7 @@ export function campClearingCandidate(
   actor: Readonly<GameState['civilizations'][string]>,
   perception: MajorCivPerception,
   trainableTypes: readonly UnitType[],
-  knownMap: { tiles: Readonly<Record<string, { regionKey?: string } | undefined>> },
+  knownMap: Parameters<typeof nearestOnLandmass>[0],
 ): { candidate: AIObjectiveCandidate; anchor: HexCoord } | null {
   if (perception.ownCities.length === 0) return null;
   const canClear = (type: UnitType) => getAIStrategicRoles(type).includes('frontline')
@@ -40,19 +41,19 @@ export function campClearingCandidate(
   const ownedClearers = perception.ownUnits.filter(unit => !unit.transportId && canClear(unit.type));
   const trainableClearers = trainableTypes.filter(canClear);
   if (ownedClearers.length === 0 && trainableClearers.length === 0) return null;
-  const landmass = (coord: HexCoord) => knownMap.tiles[hexKey(coord)]?.regionKey;
+  const cityPositions = perception.ownCities.map(city => city.position);
   const nearest = Object.values(state.barbarianCamps)
     .filter(camp => getVisibility(actor.visibility, camp.position) !== 'unexplored')
     .map(camp => {
-      const [anchor, campDistance] = requireIndex(perception.ownCities
-        .map(city => [city.position, mapDistance(state.map, city.position, camp.position)] as const)
-        .sort((left, right) => left[1] - right[1] || hexKey(left[0]).localeCompare(hexKey(right[0]))), 0);
-      const campLandmass = landmass(camp.position);
-      const acrossWater = campLandmass !== undefined && landmass(anchor) !== undefined
-        && campLandmass !== landmass(anchor) ? 1 : 0;
+      const anchor = nearestOnLandmass(knownMap, cityPositions, camp.position) ?? requireIndex(cityPositions, 0);
+      const campDistance = mapDistance(state.map, anchor, camp.position);
+      const [campLandmass, anchorLandmass] = [camp.position, anchor].map(coord => landmassOf(knownMap, coord));
+      const acrossWater = campLandmass !== undefined && anchorLandmass !== undefined
+        && campLandmass !== anchorLandmass ? 1 : 0;
       return { camp, anchor, campDistance, acrossWater };
     })
     .filter(entry => entry.campDistance <= EXPANSION_SEARCH_RADIUS)
+    // straight-line: a camp across water ranks last, and the route to the one chosen is checked with the other targets
     .sort((left, right) => left.acrossWater - right.acrossWater
       || left.campDistance - right.campDistance || left.camp.id.localeCompare(right.camp.id)).at(0);
   if (!nearest) return null;

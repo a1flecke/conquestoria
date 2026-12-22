@@ -169,3 +169,89 @@ export function findShortlistCutViolations(files: readonly SourceFile[]): {
   }
   return { violations, markers };
 }
+
+/**
+ * #1934: the same bug with n = 1. The first of a list sorted by straight-line distance is the target, and only then is
+ * it found to lie across water: a spy stood on its shore for good facing a city it could not walk to, and warships
+ * held off a headland for a port on another sea, each with a target it could reach further down the list. This finds
+ * `[0]`, `.at(0)` or `requireIndex(list, 0)` on a list sorted by distance, in the same chain or through the variable
+ * it initialises. Fix one with `takeFeasible` or `nearestSeaTarget`. One where straight line is the right measure (a
+ * tile in sight, a list already filtered to what can be reached, an estimate) carries `// straight-line: <reason>`
+ * within {@link MARKER_WINDOW_LINES} lines above the sort and is counted in {@link EXPECTED_STRAIGHT_LINE_MARKERS}.
+ */
+export const EXPECTED_STRAIGHT_LINE_MARKERS: Readonly<Record<string, number>> = {
+  'src/ai/ai-amphibious-routing.ts': 1,
+  'src/ai/ai-camp-clearing.ts': 1,
+  'src/ai/ai-capture-staging.ts': 1,
+  'src/ai/ai-nearest-on-landmass.ts': 1,
+  'src/ai/ai-pirate-response.ts': 1,
+  'src/ai/ai-reconnaissance.ts': 1,
+  'src/ai/ai-tactics.ts': 2,
+  'src/ai/ai-war-goals.ts': 1,
+  'src/ai/basic-ai.ts': 1,
+};
+
+const STRAIGHT_LINE_MARKER = /\/\/\s*straight-line:\s*(\S.*)$/;
+
+function sortsByDistance(node: ts.Node): node is ts.CallExpression & { expression: ts.PropertyAccessExpression } {
+  if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return false;
+  if (!['sort', 'toSorted'].includes(node.expression.name.text) || !node.arguments[0]) return false;
+  let found = false;
+  const visit = (child: ts.Node): void => {
+    if (ts.isIdentifier(child) && /^distance$|Distance$/.test(child.text)) found = true;
+    if (!found) ts.forEachChild(child, visit);
+  };
+  visit(node.arguments[0]);
+  return found;
+}
+
+const isZero = (node: ts.Expression | undefined) => !!node && ts.isNumericLiteral(node) && node.text === '0';
+
+/** Is the first item of `list` taken right where it is written? */
+function takesFirst(list: ts.Expression): boolean {
+  const { parent } = list;
+  if (ts.isElementAccessExpression(parent)) return parent.expression === list && isZero(parent.argumentExpression);
+  if (ts.isCallExpression(parent) && ts.isIdentifier(parent.expression) && parent.expression.text === 'requireIndex') {
+    return parent.arguments[0] === list && isZero(parent.arguments[1]);
+  }
+  const called = calledOn(list);
+  return called?.name === 'at' && isZero(called.call.arguments[0]);
+}
+
+export function findStraightLinePicks(files: readonly SourceFile[]): {
+  violations: ShortlistCutViolation[];
+  markers: Record<string, number>;
+} {
+  const violations: ShortlistCutViolation[] = [];
+  const markers: Record<string, number> = {};
+  for (const { path, source } of files) {
+    if (!/\.(?:sort|toSorted)\(/.test(source)) continue;
+    const lines = source.split('\n');
+    const sourceFile = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const visit = (node: ts.Node): void => {
+      if (sortsByDistance(node)) {
+        const top = unwrap(chainAbove(node).top) as ts.Expression;
+        let picked = takesFirst(top);
+        const holder = top.parent;
+        if (!picked && ts.isVariableDeclaration(holder) && ts.isIdentifier(holder.name)) {
+          const { name } = holder;
+          const uses = (child: ts.Node): void => {
+            if (ts.isIdentifier(child) && child !== name && child.text === name.text && takesFirst(child)) picked = true;
+            if (!picked) ts.forEachChild(child, uses);
+          };
+          uses(enclosingScope(holder));
+        }
+        if (picked) {
+          const { line } = sourceFile.getLineAndCharacterOfPosition(node.expression.name.getStart(sourceFile));
+          const marked = lines.slice(Math.max(0, line - MARKER_WINDOW_LINES), line + 1)
+            .some(text => STRAIGHT_LINE_MARKER.test(text));
+          if (marked) markers[path] = (markers[path] ?? 0) + 1;
+          else violations.push({ path, line: line + 1, message: 'the nearest by straight line is taken without asking whether it can be reached' });
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sourceFile);
+  }
+  return { violations, markers };
+}

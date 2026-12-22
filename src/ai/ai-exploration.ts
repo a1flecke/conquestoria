@@ -11,6 +11,7 @@ import type { Civilization, GameState, HexCoord, Unit } from '@/core/types';
 import type { PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
 import { EXPANSION_SEARCH_RADIUS } from '@/ai/ai-expansion-sites';
 import { chooseAutoExploreMove, type AutoExploreLeash } from '@/systems/auto-explore-system';
+import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { isLandPathfinderHull, isNavalReconnaissanceHull } from '@/systems/unit-strategic-roles';
 import { mapDistance } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -47,6 +48,8 @@ export function getIdleExplorerUnitIds(
     // #1330: aircraft act through air missions and rebasing, never by walking off their base.
     if (unit.airBase || unit.transportId) return false;
     if (UNIT_DEFINITIONS[unit.type].strength <= 0) return false;
+    // #1934: a spy can fight but has its own dispatch (basic-ai.ts). Exploring walked it off its target every round.
+    if (isSpyUnitType(unit.type)) return false;
     if (unavailable.has(unitId)) return false;
     if (unit.committedToRouteId) return false;
     if (preparedForTurn.portfolio.upgradeRoutesByUnitId[unitId]) return false;
