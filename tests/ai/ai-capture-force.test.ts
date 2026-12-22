@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAPTURE_FORCE_MAX_FRONTLINE, captureForceRoles } from '@/ai/ai-capture-force';
+import { CAPTURE_FORCE_MAX_FRONTLINE, captureForce, type CaptureForceInput } from '@/ai/ai-capture-force';
 import { createNewGame } from '@/core/game-state';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/core/opponent-challenge';
 import type { GameState, HexCoord } from '@/core/types';
@@ -29,7 +29,11 @@ const garrison = (type: PerceivedUnit['type']): PerceivedUnit => ({
   id: 'garrison', owner: HUMAN, type, position: CITY_AT, lastSeenTurn: 1, confidence: 'visible', healthBand: 'healthy',
 });
 
-describe('captureForceRoles (#1934)', () => {
+/** The roles the plan must fill; `ownTypes` defaults to a civ with no army yet. */
+const captureForceRoles = (input: Omit<CaptureForceInput, 'ownTypes'> & Partial<Pick<CaptureForceInput, 'ownTypes'>>) =>
+  captureForce({ ownTypes: [], ...input }).requiredRoles;
+
+describe('captureForce (#1934)', () => {
   it('sends more than two warriors against a warrior holding a city', () => {
     // lh-hotseat-medium: two warriors fought one in its city for 240 rounds. Each attack cost about 32 health for 17.
     const { state, city } = cityState();
@@ -75,5 +79,45 @@ describe('captureForceRoles (#1934)', () => {
       .toEqual({ frontline: 2, capture: 1 });
     expect(captureForceRoles({ state, civId: AI, city, garrison: garrison('warrior'), trainableTypes: [] }))
       .toEqual({ frontline: 2, capture: 1 });
+  });
+
+  describe('counts what the garrison heals and who will really fight (#2210)', () => {
+    const warriorsAndArcher = { trainableTypes: ['warrior', 'archer'] as const, ownTypes: ['warrior', 'warrior', 'warrior'] as const };
+
+    it('brings ranged support when its infantry alone cannot outpace the healing', () => {
+      // lh-hotseat-medium: waves of four warriors wore one warrior in its city to about 50 and it healed 20 a round,
+      // for the whole war. Archers strike from two tiles away and take nothing back.
+      const { state, city } = cityState();
+      const force = captureForce({ state, civId: AI, city, garrison: garrison('warrior'), ...warriorsAndArcher });
+      expect(force).toEqual({ requiredRoles: { frontline: CAPTURE_FORCE_MAX_FRONTLINE, capture: 1 }, supportRoles: { ranged: 2 } });
+    });
+
+    it('asks for none it cannot train, and none when its infantry is enough', () => {
+      const { state, city } = cityState();
+      expect(captureForce({ state, civId: AI, city, garrison: garrison('warrior'), trainableTypes: ['warrior'], ownTypes: ['warrior', 'warrior'] }).supportRoles)
+        .toBeUndefined();
+      expect(captureForce({
+        state, civId: AI, city, garrison: garrison('warrior'), trainableTypes: ['swordsman', 'archer'], ownTypes: ['swordsman', 'swordsman'],
+      }).supportRoles).toBeUndefined();
+    });
+
+    it('prices the units it owns, not the best it could train', () => {
+      const { state, city } = cityState();
+      const price = (ownTypes: CaptureForceInput['ownTypes']) =>
+        captureForceRoles({ state, civId: AI, city, garrison: garrison('warrior'), trainableTypes: ['warrior', 'swordsman'], ownTypes }).frontline;
+      expect(price(['warrior', 'warrior', 'warrior'])).toBeGreaterThan(price([]) ?? 0);
+      // One good unit among poor ones does not carry the assault.
+      expect(price(['swordsman', 'warrior', 'warrior'])).toBe(price(['warrior', 'warrior', 'warrior']));
+      expect(price(['swordsman', 'swordsman', 'warrior'])).toBe(price([]));
+    });
+
+    it('still brings siege to a healthy walled city with a garrison', () => {
+      const { state, city } = cityState();
+      const walled = { ...city, defense: 'fortified' as const };
+      const supportFor = (trainableTypes: CaptureForceInput['trainableTypes']) =>
+        captureForce({ state, civId: AI, city: walled, garrison: garrison('warrior'), trainableTypes, ownTypes: ['swordsman', 'swordsman'] }).supportRoles;
+      expect(supportFor(['swordsman', 'archer', 'catapult'])).toEqual({ siege: 1 });
+      expect(supportFor(['swordsman', 'archer'])).toEqual({ ranged: 1 });
+    });
   });
 });
