@@ -148,5 +148,47 @@ sh -c ". '$ROOT/scripts/host-verification-lease.sh'; run_marker_prune '$runs'"
 [ -d "$runs/.creating.$$-1-1" ] || { echo "FAIL 7: a live creator's staging record was pruned"; fail=1; }
 rm -rf "$runs/.creating.$$-1-1"
 
+# --- 8. a cancel that lands while the run's own shell still holds the marker is handled once -------------------------
+# Between run_marker_begin and run_marker_detach the supervising shell holds the marker it hands to its job. Its cancel
+# handler signalled every holder, itself included, so the handler started again inside itself until dash gave up at its
+# recursion limit: minutes later, exit 2 instead of 143 (seen on CI, about 1 cancel in 500 under load). run_marker_detach
+# is replaced by a signal to this shell, so the cancel lands in that window every time; the third entry stops the loop.
+cat > "$tmp/self-cancel.sh" <<'EOF'
+set -eu
+. "$1/scripts/host-verification-lease.sh"
+entries=0
+on_term() {
+  entries=$((entries + 1))
+  echo "handler-entered $entries"
+  [ "$entries" -lt 3 ] || exit 99
+  hvl_cancel_and_release TERM 143
+}
+trap on_term TERM
+run_marker_detach() { kill -TERM "$$"; :; }
+if [ "$2" = before-job ]; then
+  run_marker_begin self-cancel
+  run_marker_detach
+else
+  hvl_run_registering_job sh -c 'echo $$ > "$1"; exec sleep 30' _ "$3"
+fi
+echo "not cancelled"
+EOF
+for shell in sh dash; do
+  command -v "$shell" >/dev/null 2>&1 || continue
+  for window in before-job job-started; do
+    : > "$tmp/self-cancel-job"
+    (cd "$ROOT" && exec "$shell" "$tmp/self-cancel.sh" "$ROOT" "$window" "$tmp/self-cancel-job") > "$tmp/run8.log" 2>&1
+    rc=$?
+    cat "$tmp/self-cancel-job" >> "$leak_pids"
+    [ "$rc" = 143 ] || { echo "FAIL 8 ($shell, $window): the cancelled run exited $rc, not 143"; cat "$tmp/run8.log"; fail=1; }
+    [ "$(grep -c '^handler-entered' "$tmp/run8.log")" = 1 ] ||
+      { echo "FAIL 8 ($shell, $window): the run signalled itself again"; cat "$tmp/run8.log"; fail=1; }
+    [ -z "$(ls -A "$runs" 2>/dev/null)" ] || { echo "FAIL 8 ($shell, $window): the run left a record"; ls -A "$runs"; fail=1; }
+    for p in $(cat "$tmp/self-cancel-job"); do
+      alive "$p" && { echo "FAIL 8 ($shell, $window): job $p outlived the cancelled run"; fail=1; }
+    done
+  done
+done
+
 [ "$fail" = 0 ] && echo "all run-marker scenarios passed"
 exit "$fail"

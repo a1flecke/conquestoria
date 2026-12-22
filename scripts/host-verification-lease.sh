@@ -2064,9 +2064,13 @@ run_marker_end() {
 }
 
 # run_marker_cancel <signal>: the run was interrupted (hvl_cancel_and_release). Send <signal> to whatever still holds
-# its marker, without a grace, and discard the record.
+# its marker, without a grace, and discard the record. This shell lets go of the marker first: until run_marker_detach
+# it is a holder itself, and signalling itself from its own handler starts the handler again inside itself, which dash
+# only ends at its recursion limit, minutes later, with exit 2. Closed, not restored as run_marker_detach does: the
+# caller is about to exit.
 run_marker_cancel() {
   [ -n "${RUN_MARKER_DIR:-}" ] || return 0
+  eval "exec $RUN_MARKER_FD>&-"
   for rm_p in $(run_marker_holders "$RUN_MARKER_DIR"); do kill -"$1" "$rm_p" 2>/dev/null || true; done
   rm -rf "$RUN_MARKER_DIR" "${RUN_MARKER_STAGING:-}" 2>/dev/null || true
   RUN_MARKER_STAGING=""

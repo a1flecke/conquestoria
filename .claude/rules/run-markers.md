@@ -29,6 +29,9 @@ Why: `docs/rules-rationale/hooks-and-tooling.md` → "Run markers: the same guar
   each pid before signalling it, with the same words. `reason` is required, so no path stops processes silently; which
   of the two wins is a race, so a test checks only that the leftover is stopped and named
   (`tests/hooks/lib/verification-supervisor.py`).
+- A cancel handler never signals its own shell. The supervisor holds the marker from `run_marker_begin` to
+  `run_marker_detach`, so `run_marker_cancel` closes it before listing the holders to signal; otherwise the handler
+  re-enters itself (`run-markers.test.sh`, scenario 8, under `sh` and `dash`).
 - A run whose supervisor was killed outright keeps its record. `yarn verify:local:status` lists its live holders as
   `ORPHAN` rows (`--json`: `orphans`) with their age and CPU time, and stays read-only. Stop one only by its pid.
 - A new entry point that starts Vitest workers, browsers or servers goes through one of the two runners above
