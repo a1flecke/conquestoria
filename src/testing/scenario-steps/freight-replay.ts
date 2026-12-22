@@ -43,7 +43,7 @@ function createMap(shortDetour: boolean): GameMap {
     '.o......', '.o......', '.o......', '.o......', '.o......',
     '.oooxoo.', shortDetour ? '..oooo..' : '..o..o..', '..o..o..', '..o..o..', '..oooo..',
   ];
-  const tiles: GameMap['tiles'] = {};
+  const tiles: Record<string, GameMap['tiles'][string]> = {};
   rows.forEach((row, r) => [...row].forEach((symbol, q) => {
     const coord = { q, r };
     tiles[hexKey(coord)] = {

@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -69,7 +70,7 @@ function removeAllIron(state: GameState, civId = 'player'): void {
 }
 
 function placeIronSource(state: GameState, cityId: string): void {
-  fixtureValue(state.map.tiles[hexKey(fixtureValue(state.cities[cityId]).position)]).resource = 'iron';
+  fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(state.cities[cityId]).position)]).resource = 'iron';
 }
 
 function addPurchasedIronAccess(state: GameState, civId = 'player'): void {
@@ -115,14 +116,14 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     city.ownedTiles = [];
     for (let index = 0; index < 25; index += 1) {
       const coord = { q: 200 + index, r: 200 };
-      many.state.map.tiles[hexKey(coord)] = {
-        ...many.state.map.tiles[hexKey(city.position)],
+      owned(many.state, 'map').tiles[hexKey(coord)] = draftOf({
+        ...draftOf(many.state.map.tiles[hexKey(city.position)]),
         coord,
         resource: 'iron',
         improvement: 'mine',
         improvementTurnsLeft: 0,
         owner: 'player',
-      } as GameState['map']['tiles'][string];
+      } as GameState['map']['tiles'][string]);
       city.ownedTiles.push(coord);
     }
 

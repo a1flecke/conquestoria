@@ -23,7 +23,7 @@ import { routeAccessLost } from '@/ui/notification-routes/diplomacy-routes';
 import {
   addUnit, asPlayer, makeTerritorialWorld, setVassal, setWar, signBoth, type TerritorialWorld,
 } from './helpers/territorial-fixture';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 type Notice = { civId: string; message: string; kind: string };
 
@@ -116,7 +116,7 @@ describe('dynamic diplomacy movement parity', () => {
   it('egress through one foreign owner does not open the next foreign owner on a route', () => {
     const world = readyWorld();
     fixtureValue(world.state.units['unit-army']).position = { q: 4, r: 1 };
-    for (const tile of Object.values(world.state.map.tiles)) if (tile.coord.q === 5) tile.owner = 'third';
+    for (const tile of Object.values(owned(world.state, 'map').tiles)) if (tile.coord.q === 5) tile.owner = 'third';
     const to = { q: 7, r: 1 };
     expect(resolveUnitMoveIntent(world.state, 'unit-army', to, asPlayer).ok).toBe(false);
     world.state = commitTreatyAgreement(world.state, 'player', 'third', 'open_borders', new EventBus());
@@ -283,7 +283,7 @@ describe('#871 tile-owner changes around a unit', () => {
   it('a unit standing on land whose owner changes is judged against the new owner, never frozen', () => {
     const world = partyInside(w => signBoth(w, 'player', 'rival', 'open_borders'));
     // The rival's tile the spearman stands on flips to a third civ with no agreement.
-    world.state.map.tiles[hexKey({ q: 4, r: 1 })]!.owner = 'third';
+    owned(world.state, 'map').tiles[hexKey({ q: 4, r: 1 })]!.owner = 'third';
     const id = 'unit-spear';
     // It is standing in closed land now, so it can move within it and out...
     expect(resolveUnitMoveIntent(world.state, id, { q: 2, r: 1 }, asPlayer).ok).toBe(true);

@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -94,17 +95,17 @@ function biomeReviewSave(): string {
     for (let q = 13 + index * 2; q < 15 + index * 2; q++) {
       for (let r = 3; r <= 6; r++) {
         const key = `${q},${r}`;
-        const tile = state.map.tiles[key]!;
+        const tile = owned(state, 'map').tiles[key]!;
         tile.terrain = terrain;
         tile.hasRoad ||= r === 4;
-        viewer.visibility.tiles[key] = 'visible';
+        owned(viewer, 'visibility').tiles[key] = 'visible';
       }
     }
   }
   // Keep a coast next to the marsh and hills against the volcanic patch.
-  state.map.tiles['19,2']!.terrain = 'coast';
-  viewer.visibility.tiles['19,2'] = 'visible';
-  for (const key of ['20,3', '20,4', '20,5', '20,6']) state.map.tiles[key]!.terrain = 'hills';
+  owned(state, 'map').tiles['19,2']!.terrain = 'coast';
+  owned(viewer, 'visibility').tiles['19,2'] = 'visible';
+  for (const key of ['20,3', '20,4', '20,5', '20,6']) owned(state, 'map').tiles[key]!.terrain = 'hills';
   return JSON.stringify(state);
 }
 

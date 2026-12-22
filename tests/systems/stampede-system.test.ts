@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -65,7 +66,7 @@ describe('Stampede state', () => {
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities = [city.id];
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
 
     const blocked = {
       ...state,
@@ -91,7 +92,7 @@ describe('Stampede state', () => {
     const city = foundCity('player', { q: 3, r: 3 }, state.map, state.idCounters);
     state.cities = { [city.id]: city };
     fixtureValue(state.civilizations.player).cities = [city.id];
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     state.units = {};
     for (const civ of Object.values(state.civilizations)) civ.units = [];
     const [campA, campB, anchor] = mapNeighbors(state.map, city.position).sort((a, b) => hexKey(a).localeCompare(hexKey(b)));
@@ -118,13 +119,13 @@ describe('Stampede state', () => {
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities = { [city.id]: city };
     fixtureValue(state.civilizations.player).cities = [city.id];
-    state.map.wrapsHorizontally = true;
+    owned(state, 'map').wrapsHorizontally = true;
     const wrappedQ = state.map.width - 1;
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'ocean';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'ocean';
     const wrapped = mapNeighbors(state.map, city.position).filter(position => position.q === wrappedQ).slice(0, 2);
     expect(wrapped).toHaveLength(2);
     for (const position of wrapped) {
-      state.map.tiles[hexKey(position)] = { ...state.map.tiles[hexKey(position)]!, terrain: 'plains' };
+      owned(state, 'map').tiles[hexKey(position)] = { ...draftOf(state.map.tiles[hexKey(position)]!), terrain: 'plains' };
     }
     state.units = {};
     for (const civ of Object.values(state.civilizations)) civ.units = [];
@@ -143,7 +144,7 @@ describe('Stampede state', () => {
     state.cities[first.id] = first;
     state.cities[second.id] = second;
     fixtureValue(state.civilizations.player).cities = [first.id, second.id];
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     for (const position of mapNeighbors(state.map, first.position)) {
       const unit = { ...Object.values(state.units)[0]!, id: `block-${position.q}-${position.r}`, owner: 'player', position };
       state.units[unit.id] = unit;
@@ -161,9 +162,9 @@ describe('Stampede state', () => {
     state.cities[first.id] = first;
     state.cities[second.id] = second;
     fixtureValue(state.civilizations.player).cities = [first.id, second.id];
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'ocean';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'ocean';
     for (const position of [first.position, second.position, { q: -1, r: 0 }]) {
-      state.map.tiles[`${position.q},${position.r}`] = { ...state.map.tiles[`${position.q},${position.r}`]!, terrain: 'plains' };
+      owned(state, 'map').tiles[`${position.q},${position.r}`] = { ...draftOf(state.map.tiles[`${position.q},${position.r}`]!), terrain: 'plains' };
     }
 
     expect(startStampedeWarning(state, 'player', 'explorer').stampedes?.player).toBeUndefined();
@@ -174,7 +175,7 @@ describe('Stampede state', () => {
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities = [city.id];
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     const warning = startStampedeWarning(state, 'player', 'explorer');
     const positions = Object.values(warning.units).filter(unit => unit.owner === 'crisis-force').map(unit => unit.position);
 
@@ -189,7 +190,7 @@ describe('Stampede state', () => {
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities = [city.id];
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     let next = processStampedeTurn(startStampedeWarning(state, 'player', 'explorer'), 'player');
     const before = Object.values(next.units).filter(unit => unit.owner === 'crisis-force').map(unit => ({ ...unit.position }));
 
@@ -205,7 +206,7 @@ describe('Stampede state', () => {
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities = [city.id];
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     const warning = startStampedeWarning(state, 'player', 'explorer');
     const active = processStampedeTurn(warning, 'player');
     const defeated = { ...active, units: {} };
@@ -240,7 +241,7 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-pillage', 'small');
     state.stampedes = { player: { targetCivId: 'player', eligibleTurns: 0, activeTurns: 1, cityDamage: 0, civilianDeaths: 0, pillagedTileKeys: [] } };
     const [first, second, third] = Object.values(state.map.tiles).filter(tile => tile.terrain !== 'ocean').slice(0, 3);
-    for (const tile of [first, second, third]) state.map.tiles[`${fixtureValue(tile).coord.q},${fixtureValue(tile).coord.r}`] = { ...fixtureValue(tile), owner: 'player', improvement: 'farm', improvementTurnsLeft: 0 };
+    for (const tile of [first, second, third]) owned(state, 'map').tiles[`${fixtureValue(tile).coord.q},${fixtureValue(tile).coord.r}`] = { ...draftOf(fixtureValue(tile)), owner: 'player', improvement: 'farm', improvementTurnsLeft: 0 };
     state.units.herd = { ...Object.values(state.units)[0]!, id: 'herd', owner: 'crisis-force', position: fixtureValue(first).coord };
     const firstPillage = applyStampedePillage(state, 'player', 'herd');
     const secondPillage = applyStampedePillage({ ...firstPillage, units: { ...firstPillage.units, herd: { ...firstPillage.units.herd!, position: fixtureValue(second).coord } } }, 'player', 'herd');
@@ -278,7 +279,7 @@ describe('Stampede state', () => {
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities = [city.id];
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     const warning = startStampedeWarning(state, 'player', 'explorer');
     const herd = Object.values(warning.units).find(unit => unit.owner === 'crisis-force')!;
     const tile = warning.map.tiles[`${herd.position.q},${herd.position.r}`]!;
@@ -296,14 +297,14 @@ describe('Stampede state', () => {
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities = [city.id];
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     const warning = startStampedeWarning(state, 'player', 'explorer');
     const herd = Object.values(warning.units).find(unit => unit.owner === 'crisis-force')!;
     for (const neighbor of mapNeighbors(warning.map, herd.position)) {
-      warning.map.tiles[`${neighbor.q},${neighbor.r}`] = { ...warning.map.tiles[`${neighbor.q},${neighbor.r}`]!, terrain: 'ocean' };
+      owned(warning, 'map').tiles[`${neighbor.q},${neighbor.r}`] = { ...draftOf(warning.map.tiles[`${neighbor.q},${neighbor.r}`]!), terrain: 'ocean' };
     }
-    warning.map.tiles[`${herd.position.q},${herd.position.r}`] = {
-      ...warning.map.tiles[`${herd.position.q},${herd.position.r}`]!, owner: 'player', improvement: 'farm', improvementTurnsLeft: 0,
+    owned(warning, 'map').tiles[`${herd.position.q},${herd.position.r}`] = {
+      ...draftOf(warning.map.tiles[`${herd.position.q},${herd.position.r}`]!), owner: 'player', improvement: 'farm', improvementTurnsLeft: 0,
     };
     const active = { ...warning, stampedes: { player: { ...warning.stampedes!.player!, phase: 'active' as const } } };
 

@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import type { GameMap, GameState, Treaty, TreatyType, Unit, UnitType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
@@ -24,8 +25,8 @@ export interface TerritorialWorld {
   units: Record<string, string>;
 }
 
-function grassland(width: number, height: number): GameMap {
-  const tiles: GameMap['tiles'] = {};
+function grassland(width: number, height: number): Draft<GameMap> {
+  const tiles: Draft<GameMap['tiles']> = {};
   for (let q = 0; q < width; q++) {
     for (let r = 0; r < height; r++) {
       const owner = q <= 2 ? 'player' : (RIVAL_COLUMNS as readonly number[]).includes(q) ? 'rival' : null;

@@ -53,7 +53,7 @@ function setupState(cityIds = ['city-a']): GameState {
     state.cities[cityId] = city;
     civ.cities.push(cityId);
     for (const coord of [city.position, ...hexNeighbors(city.position)]) {
-      const tile = state.map.tiles[hexKey(coord)];
+      const tile = owned(state, 'map').tiles[hexKey(coord)];
       if (tile && (tile.terrain === 'coast' || tile.terrain === 'ocean')) tile.terrain = 'plains';
       if (tile) tile.resource = null;
     }
@@ -70,7 +70,7 @@ function setupState(cityIds = ['city-a']): GameState {
 /** One revealed, usable city-center iron source and the requested native stock. */
 function withIron(state: GameState, native: number, sourceCityId = 'city-a'): GameState {
   const city = state.cities[sourceCityId];
-  const tile = state.map.tiles[hexKey(fixtureValue(city).position)];
+  const tile = owned(state, 'map').tiles[hexKey(fixtureValue(city).position)];
   if (tile) tile.resource = 'iron';
   if (!fixtureValue(city).ownedTiles.some(coord => coord.q === fixtureValue(city).position.q && coord.r === fixtureValue(city).position.r)) {
     fixtureValue(city).ownedTiles.push({ ...fixtureValue(city).position });

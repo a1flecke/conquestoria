@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -6,7 +7,7 @@ import type { GameState } from '@/core/types';
 import { applyHoldSiegeOrder } from '@/core/turn-manager';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -15,7 +16,7 @@ function siegeState(overrides: { cityBuildings?: string[]; attackerPos?: { q: nu
   state.currentPlayer = 'player';
   state.turn = 20;
   for (const key of ['0,0', '1,0', '2,0', '3,0', '4,0', '5,0']) {
-    state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'plains' };
+    owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), terrain: 'plains' };
   }
   state.units = {
     gun: {
@@ -26,7 +27,7 @@ function siegeState(overrides: { cityBuildings?: string[]; attackerPos?: { q: nu
     },
   };
   fixtureValue(state.civilizations.player).units = ['gun'];
-  fixtureValue(state.civilizations.player).visibility.tiles = {
+  owned(state.civilizations.player, 'visibility').tiles = {
     '0,0': 'visible', '1,0': 'visible', '2,0': 'visible', '3,0': 'visible', '4,0': 'visible', '5,0': 'visible',
   };
   ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];

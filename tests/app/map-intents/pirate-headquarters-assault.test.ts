@@ -8,7 +8,7 @@ import {
   findAvailablePirateHeadquartersAssault,
   preparePirateHeadquartersAssault,
 } from '@/app/map-intents/pirate-headquarters-assault';
-import { ownedPirates } from '../../helpers/owned-state';
+import { owned, ownedPirates } from '../../helpers/owned-state';
 
 function fixture(): GameState {
   const state = createNewGame(undefined, 'pirate-assault-input', 'small');
@@ -40,7 +40,7 @@ function fixture(): GameState {
 describe('pirate headquarters assault input flow', () => {
   it('offers an assault only from current viewer intel and an eligible adjacent unit', () => {
     const state = fixture();
-    fixtureValue(state.civilizations.player).visibility.tiles['5,5'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['5,5'] = 'visible';
     ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 1, lastUpdatedRound: 1,

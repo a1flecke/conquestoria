@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,7 +9,7 @@ import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/systems/he
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { HexCoord, GameState, UnitLandSupplyStatus } from '@/core/types';
 import { createLastSeenTilePresentation } from '@/systems/last-seen-presentation';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('startRecoveryJourneys (#1934)', () => {
   function recoveryState(): { state: GameState; civId: string; city: HexCoord; field: HexCoord } {
@@ -16,8 +17,8 @@ describe('startRecoveryJourneys (#1934)', () => {
     const civ = state.civilizations['ai-1']!;
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     for (const coord of mapHexesInRange(state.map, anchor, 6)) {
-      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(coord)]!, terrain: 'grassland', owner: null, wonder: null };
-      civ.visibility.tiles[hexKey(coord)] = 'visible';
+      owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles[hexKey(coord)]!), terrain: 'grassland', owner: null, wonder: null };
+      owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
     }
     for (const id of Object.keys(state.units)) {
       if (mapDistance(state.map, state.units[id]!.position, anchor) <= 6 || state.units[id]!.owner === civ.id) delete state.units[id];
@@ -103,8 +104,8 @@ describe('stationHomeGuards (#1704, #1934)', () => {
     const civ = state.civilizations['ai-1']!;
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     for (const coord of mapHexesInRange(state.map, anchor, 6)) {
-      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(coord)]!, terrain: 'grassland', owner: null, wonder: null };
-      civ.visibility.tiles[hexKey(coord)] = 'visible';
+      owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles[hexKey(coord)]!), terrain: 'grassland', owner: null, wonder: null };
+      owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
     }
     for (const id of Object.keys(state.units)) {
       if (mapDistance(state.map, state.units[id]!.position, anchor) <= 6 || state.units[id]!.owner === civ.id) {
@@ -118,7 +119,7 @@ describe('stationHomeGuards (#1704, #1934)', () => {
     // Two tiles away, but alone in the sea.
     const island = mapHexesInRange(state.map, anchor, 2).find(coord => mapDistance(state.map, coord, anchor) === 2)!;
     for (const coord of mapNeighbors(state.map, island)) {
-      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(coord)]!, terrain: 'ocean' };
+      owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles[hexKey(coord)]!), terrain: 'ocean' };
     }
     const far = mapHexesInRange(state.map, anchor, 4)
       .filter(coord => mapDistance(state.map, coord, anchor) === 4 && mapDistance(state.map, coord, island) >= 4)
@@ -151,8 +152,8 @@ describe('stationHomeGuards (#1704, #1934)', () => {
     }
     civ.units = [];
     for (const coord of mapHexesInRange(state.map, anchor, 8)) {
-      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(coord)]!, terrain: 'grassland', owner: null, wonder: null };
-      civ.visibility.tiles[hexKey(coord)] = 'visible';
+      owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles[hexKey(coord)]!), terrain: 'grassland', owner: null, wonder: null };
+      owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
     }
     const second = mapHexesInRange(state.map, anchor, 5)
       .filter(coord => mapDistance(state.map, coord, anchor) === 5)
@@ -195,7 +196,7 @@ describe('stationHomeGuards (#1704, #1934)', () => {
     }
     civ.units = [];
     for (const coord of mapHexesInRange(state.map, anchor, 8)) {
-      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(coord)]!, terrain: 'grassland', owner: null, wonder: null };
+      owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles[hexKey(coord)]!), terrain: 'grassland', owner: null, wonder: null };
     }
     const city = foundCity(civ.id, anchor, state.map, state.idCounters);
     state.cities[city.id] = city;
@@ -203,13 +204,13 @@ describe('stationHomeGuards (#1704, #1934)', () => {
     const far = mapHexesInRange(state.map, anchor, 6)
       .filter(coord => mapDistance(state.map, coord, anchor) === 6)
       .sort((left, right) => hexKey(left).localeCompare(hexKey(right)))[0]!;
-    civ.visibility.tiles = {};
-    civ.visibility.lastSeen = {};
+    owned(civ, 'visibility').tiles = {};
+    owned(civ, 'visibility').lastSeen = {};
     for (const coord of mapHexesInRange(state.map, anchor, 8)) {
       const key = hexKey(coord);
       const inSight = mapDistance(state.map, coord, far) <= 2 || mapDistance(state.map, coord, anchor) <= 1;
-      civ.visibility.tiles[key] = inSight ? 'visible' : 'fog';
-      if (!inSight) civ.visibility.lastSeen[key] = createLastSeenTilePresentation(state, civ.id, state.map.tiles[key]!);
+      owned(civ, 'visibility').tiles[key] = inSight ? 'visible' : 'fog';
+      if (!inSight) owned(civ, 'visibility').lastSeen![key] = draftOf(createLastSeenTilePresentation(state, civ.id, state.map.tiles[key]!));
     }
     for (const id of ['walker', 'walker-2']) {
       state.units[id] = { ...createUnit('warrior', civ.id, far, state.idCounters), id };
@@ -238,18 +239,18 @@ describe('stationHomeGuards (#1704, #1934)', () => {
       }
     }
     for (const coord of mapHexesInRange(state.map, anchor, 8)) {
-      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(coord)]!, terrain: 'grassland', owner: null, wonder: null };
+      owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles[hexKey(coord)]!), terrain: 'grassland', owner: null, wonder: null };
     }
     const site = mapHexesInRange(state.map, anchor, 6)
       .filter(coord => mapDistance(state.map, coord, anchor) === 6)
       .sort((left, right) => hexKey(left).localeCompare(hexKey(right)))[0]!;
-    civ.visibility.tiles = {};
-    civ.visibility.lastSeen = {};
+    owned(civ, 'visibility').tiles = {};
+    owned(civ, 'visibility').lastSeen = {};
     for (const coord of mapHexesInRange(state.map, anchor, 8)) {
       const key = hexKey(coord);
       const inSight = mapDistance(state.map, coord, anchor) <= 2;
-      civ.visibility.tiles[key] = inSight ? 'visible' : 'fog';
-      if (!inSight) civ.visibility.lastSeen[key] = createLastSeenTilePresentation(state, civ.id, state.map.tiles[key]!);
+      owned(civ, 'visibility').tiles[key] = inSight ? 'visible' : 'fog';
+      if (!inSight) owned(civ, 'visibility').lastSeen![key] = draftOf(createLastSeenTilePresentation(state, civ.id, state.map.tiles[key]!));
     }
     state.units['settler'] = { ...createUnit('settler', civ.id, anchor, state.idCounters), id: 'settler' };
     civ.units = ['settler'];

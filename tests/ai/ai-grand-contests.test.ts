@@ -15,7 +15,7 @@ import { getGoldToReachShare } from '@/systems/grand-contest-scoring';
 import { getRushBuyQuote } from '@/systems/economy-system';
 import { completesFromOwnProduction } from '@/systems/rush-buy-system';
 import { ERA_8_TECHS, createContestGame, entrant, giveCapital, recordContestEvents, setActiveContest, setGold, setTechs, withEconomicStage } from '../helpers/grand-contest-fixture';
-import { ownedContest } from '../helpers/owned-state';
+import { owned, ownedContest } from '../helpers/owned-state';
 
 /**
  * #1693: an AI civilization in an open Grand Contest gives only what it can spare, aims for the medal its personality
@@ -141,7 +141,7 @@ describe('AI Grand Contest donations (#1693)', () => {
     const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     const cityId = giveCapital(state, AI, settler.position);
     for (const coord of [settler.position, ...hexNeighbors(settler.position)]) {
-      const tile = state.map.tiles[hexKey(coord)];
+      const tile = owned(state, 'map').tiles[hexKey(coord)];
       if (tile && (tile.terrain === 'coast' || tile.terrain === 'ocean')) tile.terrain = 'plains';
     }
     state.civilizations[AI] = { ...state.civilizations[AI]!, units: civ.units.filter(id => id !== settler.id) };

@@ -1,3 +1,4 @@
+import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -15,7 +16,7 @@ function setup(): GameState {
 }
 
 function setTerrain(state: GameState, position: HexCoord, terrain: 'ocean' | 'plains'): void {
-  fixtureValue(state.map.tiles[hexKey(position)]).terrain = terrain;
+  fixtureValue(owned(state, 'map').tiles[hexKey(position)]).terrain = terrain;
 }
 
 function placeUnit(state: GameState, civId: string, type: UnitType, position: HexCoord): Unit {
@@ -44,7 +45,7 @@ describe('visibleUnitEntriesAtKey / visibleHostileUnitEntriesAtKey', () => {
     setTerrain(state, { q: 1, r: 0 }, 'ocean');
     const sub = placeUnit(state, 'ai-1', 'submarine', { q: 0, r: 0 });
     placeUnit(state, 'player', 'galley', { q: 1, r: 0 });
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(sub.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(sub.position)] = 'visible';
 
     const entries = visibleHostileUnitEntriesAtKey(state, hexKey(sub.position));
 
@@ -69,7 +70,7 @@ describe('selectDefenderEntryAtKey', () => {
     state.currentPlayer = 'player';
     const at = { q: 0, r: 0 };
     setTerrain(state, at, 'ocean');
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(at)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(at)] = 'visible';
     const hull = placeUnit(state, 'ai-1', 'transport', at);
     const rider = placeUnit(state, 'ai-1', 'musketeer', at);
     state.units[hull.id] = { ...hull, cargoUnitIds: [rider.id] };

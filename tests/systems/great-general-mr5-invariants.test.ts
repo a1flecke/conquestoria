@@ -3,7 +3,7 @@ import { createNewGame } from '@/core/game-state';
 import { chooseGeneralCommandAction, processAIGeneralCommand } from '@/ai/ai-general-command';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 import type { Unit } from '@/core/types';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function makeGeneral(overrides: Partial<Unit> = {}): Unit {
   return {
@@ -62,7 +62,7 @@ describe('#544 MR5 — contract items 80-82: AI uses Rally, Seize, and Last Stan
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
     state.civilizations.player!.units = [...state.civilizations.player!.units, 'attacker-1'];
-    state.civilizations[aiId]!.visibility.tiles = Object.fromEntries(
+    owned(state.civilizations[aiId], 'visibility').tiles = Object.fromEntries(
       Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
     );
     // No eligible Rally target (no landSupply set), no acted unit for

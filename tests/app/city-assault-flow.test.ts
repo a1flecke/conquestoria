@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -11,7 +12,7 @@ import {
   finalizePlayerCityAssaultChoice,
   shouldPromptForPlayerCityCapture,
 } from '@/app/city-assault-flow';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -167,8 +168,8 @@ describe('city-assault-flow', () => {
   it('preserves territory flip events when finalizing an occupied city', () => {
     const state = makePlayerAssaultState({ population: 1 });
     const farmCoord = { q: 1, r: 0 };
-    state.map.tiles[hexKey(farmCoord)] = {
-      ...fixtureValue(state.map.tiles[hexKey(farmCoord)]),
+    owned(state, 'map').tiles[hexKey(farmCoord)] = {
+      ...draftOf(fixtureValue(state.map.tiles[hexKey(farmCoord)])),
       terrain: 'grassland',
       owner: 'ai-1',
       improvement: 'farm',

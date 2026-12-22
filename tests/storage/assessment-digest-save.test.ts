@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -29,7 +30,7 @@ import { twoCityWorld } from '../helpers/assessment-fixtures';
 
 function starveSecondCity(state: GameState): void {
   fixtureValue(state.cities['city-b-second']).population = 6;
-  for (const coord of fixtureValue(state.cities['city-b-second']).ownedTiles) fixtureValue(state.map.tiles[hexKey(coord)]).terrain = 'desert';
+  for (const coord of fixtureValue(state.cities['city-b-second']).ownedTiles) fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).terrain = 'desert';
 }
 
 describe('assessment digest persistence and timing (#1238)', () => {

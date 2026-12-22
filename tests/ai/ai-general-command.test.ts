@@ -15,7 +15,7 @@ import { issueRally } from '@/systems/great-general-abilities';
 import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
 import type { Unit } from '@/core/types';
 import type { GeneralAbilityMoment } from '@/core/types/general-presentation';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function makeGeneral(overrides: Partial<Unit> = {}): Unit {
   return {
@@ -86,7 +86,7 @@ describe('#544 MR5 — ai-general-command scaffolding', () => {
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
     state.civilizations.player!.units = [...state.civilizations.player!.units, 'enemy-1'];
-    state.civilizations[aiId]!.visibility.tiles = Object.fromEntries(
+    owned(state.civilizations[aiId], 'visibility').tiles = Object.fromEntries(
       Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
     );
 
@@ -107,7 +107,7 @@ describe('#544 MR5 — ai-general-command scaffolding', () => {
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
     state.civilizations.player!.units = [...state.civilizations.player!.units, 'enemy-worker'];
-    state.civilizations[aiId]!.visibility.tiles = Object.fromEntries(
+    owned(state.civilizations[aiId], 'visibility').tiles = Object.fromEntries(
       Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
     );
 
@@ -291,7 +291,7 @@ describe('#544 MR5 — evaluateLastStandOpportunity', () => {
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
     withThreat.civilizations.player!.units = [...withThreat.civilizations.player!.units, 'enemy-1'];
-    withThreat.civilizations[aiId]!.visibility.tiles = Object.fromEntries(
+    owned(withThreat.civilizations[aiId], 'visibility').tiles = Object.fromEntries(
       Object.keys(withThreat.map.tiles).map(key => [key, 'visible' as const]),
     );
     const threatOpportunity = evaluateLastStandOpportunity(withThreat, 'gen-1');
@@ -360,7 +360,7 @@ describe('#544 MR5 — shared spend layer', () => {
     } as Unit;
     state.civilizations.player!.units = [...state.civilizations.player!.units, 'attacker-1'];
     state.civilizations[aiId]!.units = ['gen-1', 'defender-1', 'defender-2'];
-    state.civilizations[aiId]!.visibility.tiles = Object.fromEntries(
+    owned(state.civilizations[aiId], 'visibility').tiles = Object.fromEntries(
       Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
     );
     // 2-unit formation, 1 nearby visible threat -> raw score 4 (2 * (1+1)).
@@ -407,9 +407,9 @@ describe('#544 MR5 — shared spend layer', () => {
     state.civilizations[aiId]!.units = ['gen-1', 'unit-1'];
     state.civilizations.player!.units = [...state.civilizations.player!.units, 'enemy-1'];
 
-    state.civilizations[aiId]!.visibility.tiles['2,0'] = 'unexplored';
+    owned(state.civilizations[aiId], 'visibility').tiles['2,0'] = 'unexplored';
     expect(processAIGeneralCommand(state, aiId, 'post-tactical').units['unit-1']!.seizeGrantedBy).toBeUndefined();
-    state.civilizations[aiId]!.visibility.tiles['2,0'] = 'visible';
+    owned(state.civilizations[aiId], 'visibility').tiles['2,0'] = 'visible';
     const result = processAIGeneralCommand(state, aiId, 'post-tactical');
     // #1807: the grant is a typed marker plus a bounded budget; hasActed stays set.
     expect(result.units['unit-1']!.hasActed).toBe(true);
@@ -435,7 +435,7 @@ describe('#544 MR5 — shared spend layer', () => {
     state.civilizations[aiId]!.units = ['gen-1', 'unit-1'];
     state.civilizations.player!.units = [...state.civilizations.player!.units, 'enemy-1'];
     // The enemy tile must be visible to the AI for the target to be offered.
-    state.civilizations[aiId]!.visibility.tiles['2,0'] = 'visible';
+    owned(state.civilizations[aiId], 'visibility').tiles['2,0'] = 'visible';
 
     const result = processAIGeneralCommand(state, aiId, 'post-tactical');
 
@@ -498,7 +498,7 @@ describe('#544 MR5 — shared spend layer', () => {
     ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
     state.civilizations[aiId]!.units = ['gen-1', 'unit-1', 'ship-1', 'cargo-1'];
     state.civilizations.player!.units = [...state.civilizations.player!.units, 'enemy-1'];
-    state.civilizations[aiId]!.visibility.tiles['2,0'] = 'visible';
+    owned(state.civilizations[aiId], 'visibility').tiles['2,0'] = 'visible';
 
     const opportunity = evaluateSeizeOpportunity(state, 'gen-1');
     expect(opportunity).not.toBeNull();
@@ -570,7 +570,7 @@ describe('#1522 — observed AI General activations', () => {
     ownedDiplomacy(state.civilizations.player).atWarWith = [aiId];
     ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
     state.civilizations.player!.units = [...state.civilizations.player!.units, 'enemy-1'];
-    state.civilizations[aiId]!.visibility.tiles['2,0'] = 'visible';
+    owned(state.civilizations[aiId], 'visibility').tiles['2,0'] = 'visible';
     state.civilizations[aiId]!.units = ['gen-1', 'unit-1'];
     const bus = new EventBus();
     const moments = collectObservedActivations(bus);
@@ -609,7 +609,7 @@ describe('#1522 — observed AI General activations', () => {
     state.civilizations.player!.units = [...state.civilizations.player!.units, 'attacker-1'];
     ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
     ownedDiplomacy(state.civilizations.player).atWarWith = [aiId];
-    state.civilizations[aiId]!.visibility.tiles = Object.fromEntries(
+    owned(state.civilizations[aiId], 'visibility').tiles = Object.fromEntries(
       Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
     );
     const bus = new EventBus();
@@ -708,7 +708,7 @@ describe('#885 chooseBestGeneralCandidate — bounded, non-omniscient, difficult
     hot.units['acted-1'] = { id: 'acted-1', type: 'warrior', owner: 'player', position: { q: 3, r: 4 },
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false } as Unit;
     hot.civilizations.player!.units = [...hot.civilizations.player!.units, 'enemy-1', 'acted-1'];
-    hot.civilizations.player!.visibility.tiles['3,3'] = 'visible';
+    owned(hot.civilizations.player, 'visibility').tiles['3,3'] = 'visible';
     expect(chooseBestGeneralCandidate(hot, 'player', candidates).id).toBe('gen_caesar');
 
     const cold = gameAtWar('cbc-init-cold');
@@ -723,7 +723,7 @@ describe('#885 chooseBestGeneralCandidate — bounded, non-omniscient, difficult
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,
       committedToRouteId: 'route-1' } as Unit;
     cold.civilizations.player!.units = [...cold.civilizations.player!.units, 'enemy-1', 'acted-air', 'acted-trader'];
-    cold.civilizations.player!.visibility.tiles['3,3'] = 'visible';
+    owned(cold.civilizations.player, 'visibility').tiles['3,3'] = 'visible';
     expect(chooseBestGeneralCandidate(cold, 'player', candidates).id).toBe('gen_alexander');
   });
 
@@ -816,10 +816,10 @@ describe('concealment and embarked filtering for General threat scans (#1903)', 
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     ownedDiplomacy(state.civilizations.player).atWarWith = [aiId];
     ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
-    state.map.tiles['0,0']!.terrain = 'grassland';
-    state.map.tiles['1,0']!.terrain = 'coast';
-    state.civilizations[aiId]!.visibility.tiles['0,0'] = 'visible';
-    state.civilizations[aiId]!.visibility.tiles['1,0'] = 'visible';
+    owned(state, 'map').tiles['0,0']!.terrain = 'grassland';
+    owned(state, 'map').tiles['1,0']!.terrain = 'coast';
+    owned(state.civilizations[aiId], 'visibility').tiles['0,0'] = 'visible';
+    owned(state.civilizations[aiId], 'visibility').tiles['1,0'] = 'visible';
 
     const general = makeGeneral({ owner: aiId, position: { q: 0, r: 0 } });
     state.units = {

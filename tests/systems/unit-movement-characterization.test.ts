@@ -8,6 +8,8 @@
  * are invariant to which module the code physically lives in. If any of these
  * changes during the decomposition, a verbatim move became a behaviour change.
  */
+import { draftOf } from '@/core/types/immutability';
+import type { Draft } from '@/core/types/immutability';
 import { describe, it, expect } from 'vitest';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -30,8 +32,8 @@ type TileSpec = { terrain?: TerrainType; hasRoad?: boolean; owner?: string | nul
 function buildMap(
   specs: Record<string, TileSpec>,
   opts: { rivers?: GameMap['rivers']; wraps?: boolean } = {},
-): GameMap {
-  const tiles: GameMap['tiles'] = {};
+): Draft<GameMap> {
+  const tiles: Draft<GameMap['tiles']> = {};
   let maxQ = 0;
   let maxR = 0;
   for (const [key, spec] of Object.entries(specs)) {
@@ -56,7 +58,7 @@ function buildMap(
     height: maxR + 1,
     wrapsHorizontally: opts.wraps ?? false,
     tiles,
-    rivers: opts.rivers ?? [],
+    rivers: draftOf(opts.rivers ?? []),
   };
 }
 

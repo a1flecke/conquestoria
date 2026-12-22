@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { claimIncomingStock, createEmptyReserveLedger, deliverIncomingStock, getStoredQuantity } from '@/systems/resource-reserve-system';
@@ -205,7 +206,7 @@ describe('combat-reward-system', () => {
 
   it('records a Fort repel only when the settled defender survives on its own completed Fort', () => {
     const state = makeRewardState();
-    state.map.tiles['1,0'] = {
+    owned(state, 'map').tiles['1,0'] = {
       coord: { q: 1, r: 0 }, terrain: 'plains', elevation: 'lowland', resource: null,
       improvement: 'fort', improvementTurnsLeft: 0, owner: 'ai-1', hasRiver: false, wonder: null,
     };
@@ -546,8 +547,8 @@ describe('applyCombatOutcomeToState', () => {
 
     it('records the fight for EVERY major civ in it, at the fight\'s landmass (idle-pressure bookkeeping)', () => {
       const state = makeRewardState();
-      state.map.tiles['1,0'] = { coord: { q: 1, r: 0 }, terrain: 'grassland', regionKey: 'land-1' } as unknown as GameState['map']['tiles'][string];
-      const applied = applyCombatOutcomeToState(state, { ...killResult(), defenderSurvived: true, defenderDamage: 10 }, 64);
+      owned(state, 'map').tiles['1,0'] = draftOf({ coord: { q: 1, r: 0 }, terrain: 'grassland', regionKey: 'land-1' } as unknown as GameState['map']['tiles'][string]);
+      const applied = applyCombatOutcomeToState(state, { ...draftOf(killResult()), defenderSurvived: true, defenderDamage: 10 }, 64);
 
       expect(fixtureValue(applied.state.civilizations.player).lastCombatTurnByLandmass).toEqual({ 'land-1': 3 });
       expect(fixtureValue(applied.state.civilizations['ai-1']).lastCombatTurnByLandmass).toEqual({ 'land-1': 3 });
@@ -564,7 +565,7 @@ describe('applyCombatOutcomeToState', () => {
       state.units.attacker = { ...fixtureValue(state.units.attacker), owner: killer };
       fixtureValue(state.civilizations.player).units = killer === 'player' ? ['attacker'] : [];
       fixtureValue(state.civilizations['ai-1']).units = killer === 'ai-1' ? ['attacker'] : [];
-      state.map.tiles['1,0'] = { coord: { q: 1, r: 0 }, terrain: 'grassland', regionKey: 'land-1' } as unknown as GameState['map']['tiles'][string];
+      owned(state, 'map').tiles['1,0'] = draftOf({ coord: { q: 1, r: 0 }, terrain: 'grassland', regionKey: 'land-1' } as unknown as GameState['map']['tiles'][string]);
 
       const applied = applyCombatOutcomeToState(state, killResult(), 64);
 
@@ -577,7 +578,7 @@ describe('applyCombatOutcomeToState', () => {
 
     it('does not invent a record for a rosterless owner', () => {
       const state = barbarianDefender(makeRewardState());
-      state.map.tiles['1,0'] = { coord: { q: 1, r: 0 }, terrain: 'grassland', regionKey: 'land-1' } as unknown as GameState['map']['tiles'][string];
+      owned(state, 'map').tiles['1,0'] = draftOf({ coord: { q: 1, r: 0 }, terrain: 'grassland', regionKey: 'land-1' } as unknown as GameState['map']['tiles'][string]);
       const applied = applyCombatOutcomeToState(state, killResult(), 64);
       expect(Object.keys(applied.state.civilizations).sort()).toEqual(['ai-1', 'player']);
       expect(fixtureValue(applied.state.civilizations['ai-1']).lastCombatTurnByLandmass).toBeUndefined();
@@ -1252,7 +1253,7 @@ describe('applyCombatOutcomeToState', () => {
     // the worker stayed on that foreign city tile (`no-illegal-blocking-occupancy`).
     const state = makeRewardState();
     for (const [q, r] of [[0, 0], [1, 0], [2, 0], [1, 1], [0, 1], [2, -1], [1, -1]] as const) {
-      state.map.tiles[`${q},${r}`] = {
+      owned(state, 'map').tiles[`${q},${r}`] = {
         coord: { q, r }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none',
         owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
       };
@@ -1281,7 +1282,7 @@ describe('applyCombatOutcomeToState', () => {
     // captured stack-mate stayed on the foreign city tile.
     const state = makeRewardState();
     for (const [q, r] of [[0, 0], [1, 0], [2, 0], [1, 1], [0, 1], [2, -1], [1, -1]] as const) {
-      state.map.tiles[`${q},${r}`] = {
+      owned(state, 'map').tiles[`${q},${r}`] = {
         coord: { q, r }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none',
         owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
       };
@@ -1309,7 +1310,7 @@ describe('applyCombatOutcomeToState', () => {
   it('a Great General beside a captured civilian withdraws instead of changing sides', () => {
     const state = makeRewardState();
     for (const [q, r] of [[0, 0], [1, 0], [2, 0], [1, 1], [0, 1], [2, -1], [1, -1]] as const) {
-      state.map.tiles[`${q},${r}`] = {
+      owned(state, 'map').tiles[`${q},${r}`] = {
         coord: { q, r }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none',
         owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
       };
@@ -1456,7 +1457,7 @@ describe('applyCombatOutcomeToState', () => {
       workerTask: { action: 'farm', coord: { q: 1, r: 0 } },
     };
     fixtureValue(state.civilizations['ai-1']).units = ['defender'];
-    state.map.tiles['1,0'] = {
+    owned(state, 'map').tiles['1,0'] = {
       coord: { q: 1, r: 0 }, terrain: 'plains', elevation: 'lowland',
       resource: null, improvement: 'farm', improvementTurnsLeft: 3, improvementOwner: 'ai-1',
       owner: 'ai-1', hasRiver: false, wonder: null,
@@ -1488,11 +1489,11 @@ describe('applyCombatOutcomeToState', () => {
       workerTask: { action: 'build_road', coord: { q: 0, r: 0 } },
     };
     fixtureValue(state.civilizations.player).units = ['attacker'];
-    state.map.tiles['0,0'] = {
+    owned(state, 'map').tiles['0,0'] = draftOf({
       coord: { q: 0, r: 0 }, terrain: 'plains', elevation: 'lowland',
       resource: null, improvement: 'none', improvementTurnsLeft: 0,
       owner: 'player', hasRoad: true, roadTurnsLeft: 2, roadOwner: 'player', hasRiver: false, wonder: null,
-    } as GameState['map']['tiles'][string];
+    } as GameState['map']['tiles'][string]);
     expect(state.map.tiles['0,0']!.roadTurnsLeft).toBeGreaterThan(0);
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 100, defenderDamage: 0,

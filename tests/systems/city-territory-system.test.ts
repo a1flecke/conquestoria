@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, TerrainType } from '@/core/types';
@@ -43,7 +44,7 @@ describe('city founding territory rules', () => {
     const strong = addCity(state, 'player', 14, 10);
     weak.population = 5;
     strong.population = 10;
-    const tile = fixtureValue(state.map.tiles['12,10']);
+    const tile = fixtureValue(owned(state, 'map').tiles['12,10']);
     tile.terrain = 'grassland';
     tile.owner = 'player';
     expect(calculateCityPressureForTile(state, strong, tile.coord))
@@ -106,7 +107,7 @@ describe('city founding territory rules', () => {
       hasActed: false,
       isResting: false,
     };
-    state.map.tiles['12,12'] = { ...fixtureValue(state.map.tiles['12,12']), terrain: 'grassland' };
+    owned(state, 'map').tiles['12,12'] = { ...draftOf(fixtureValue(state.map.tiles['12,12'])), terrain: 'grassland' };
 
     const blockers = getCityFoundingBlockers(state, { q: 12, r: 12 });
 
@@ -126,7 +127,7 @@ describe('city founding territory rules', () => {
       position: { q: 5, r: 5 }, movementPointsLeft: 2,
       health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     };
-    state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'grassland' };
+    owned(state, 'map').tiles['5,5'] = { ...draftOf(fixtureValue(state.map.tiles['5,5'])), terrain: 'grassland' };
 
     const blockers = getCityFoundingBlockers(state, { q: 5, r: 5 });
 
@@ -149,10 +150,10 @@ describe('city founding territory rules', () => {
     city.id = 'city-player';
     state.cities[city.id] = { ...city, ownedTiles: [] };
     fixtureValue(state.civilizations.player).cities = [city.id];
-    state.map.tiles['10,10'] = { ...fixtureValue(state.map.tiles['10,10']), terrain: 'grassland', owner: null };
-    state.map.tiles['10,12'] = { ...fixtureValue(state.map.tiles['10,12']), terrain: 'grassland', owner: null };
-    state.map.tiles['11,10'] = { ...fixtureValue(state.map.tiles['11,10']), terrain: 'mountain', owner: null };
-    state.map.tiles['12,10'] = { ...fixtureValue(state.map.tiles['12,10']), terrain: 'ocean', owner: null };
+    owned(state, 'map').tiles['10,10'] = { ...draftOf(fixtureValue(state.map.tiles['10,10'])), terrain: 'grassland', owner: null };
+    owned(state, 'map').tiles['10,12'] = { ...draftOf(fixtureValue(state.map.tiles['10,12'])), terrain: 'grassland', owner: null };
+    owned(state, 'map').tiles['11,10'] = { ...draftOf(fixtureValue(state.map.tiles['11,10'])), terrain: 'mountain', owner: null };
+    owned(state, 'map').tiles['12,10'] = { ...draftOf(fixtureValue(state.map.tiles['12,10'])), terrain: 'ocean', owner: null };
 
     const result = recalculateTerritory(state, { reason: 'founding', preserveForeignHolders: true });
     const ownedKeys = fixtureValue(result.state.cities[city.id]).ownedTiles.map(hexKey);
@@ -177,9 +178,9 @@ describe('city founding territory rules', () => {
     city.id = 'city-player';
     state.cities[city.id] = { ...city, ownedTiles: [] };
     fixtureValue(state.civilizations.player).cities = [city.id];
-    state.map.tiles['10,10'] = { ...fixtureValue(state.map.tiles['10,10']), terrain: 'grassland', owner: null };
-    state.map.tiles['12,10'] = { ...fixtureValue(state.map.tiles['12,10']), terrain: 'ocean', owner: null, wonder: null };
-    state.map.tiles['11,10'] = { ...fixtureValue(state.map.tiles['11,10']), terrain: 'ocean', owner: null, wonder: 'eternal_storm' };
+    owned(state, 'map').tiles['10,10'] = { ...draftOf(fixtureValue(state.map.tiles['10,10'])), terrain: 'grassland', owner: null };
+    owned(state, 'map').tiles['12,10'] = { ...draftOf(fixtureValue(state.map.tiles['12,10'])), terrain: 'ocean', owner: null, wonder: null };
+    owned(state, 'map').tiles['11,10'] = { ...draftOf(fixtureValue(state.map.tiles['11,10'])), terrain: 'ocean', owner: null, wonder: 'eternal_storm' };
 
     const result = recalculateTerritory(state, { reason: 'founding', preserveForeignHolders: true });
     const ownedKeys = fixtureValue(result.state.cities[city.id]).ownedTiles.map(hexKey);
@@ -218,7 +219,7 @@ describe('city founding territory rules', () => {
     city.id = 'city-player';
     state.cities[city.id] = { ...city, ownedTiles: [] };
     fixtureValue(state.civilizations.player).cities = [city.id];
-    state.map.tiles['11,10'] = { ...fixtureValue(state.map.tiles['11,10']), terrain: 'grassland', owner: 'ai-1' };
+    owned(state, 'map').tiles['11,10'] = { ...draftOf(fixtureValue(state.map.tiles['11,10'])), terrain: 'grassland', owner: 'ai-1' };
 
     const result = recalculateTerritory(state, { reason: 'founding', preserveForeignHolders: true });
 
@@ -250,7 +251,7 @@ describe('city founding territory rules', () => {
     const state = createNewGame(undefined, 'territory-work-normalize');
     const city = addCity(state, 'player', 10, 10);
     const lost = { q: 11, r: 10 };
-    state.map.tiles['11,10'] = { ...fixtureValue(state.map.tiles['11,10']), owner: 'ai-1', terrain: 'grassland' };
+    owned(state, 'map').tiles['11,10'] = { ...draftOf(fixtureValue(state.map.tiles['11,10'])), owner: 'ai-1', terrain: 'grassland' };
     state.cities[city.id] = { ...city, ownedTiles: [city.position, lost], workedTiles: [lost] };
 
     const result = recalculateTerritory(state, { reason: 'load', preserveForeignHolders: true });
@@ -283,7 +284,7 @@ describe('city founding territory rules', () => {
     const holder = addCity(state, 'player', 10, 10);
     const challenger = addCity(state, 'ai-1', 13, 10);
     const overlap = { q: 12, r: 10 };
-    state.map.tiles[hexKey(overlap)] = { ...fixtureValue(state.map.tiles[hexKey(overlap)]), terrain: 'grassland', owner: 'player' };
+    owned(state, 'map').tiles[hexKey(overlap)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(overlap)])), terrain: 'grassland', owner: 'player' };
     state.cities[holder.id] = { ...holder, population: 2, maturity: 'outpost', ownedTiles: [overlap] };
     state.cities[challenger.id] = { ...challenger, population: 3, maturity: 'outpost', ownedTiles: [] };
 
@@ -298,7 +299,7 @@ describe('city founding territory rules', () => {
     const holder = addCity(state, 'player', 10, 10);
     const challenger = addCity(state, 'ai-1', 13, 10);
     const overlap = { q: 12, r: 10 };
-    state.map.tiles[hexKey(overlap)] = { ...fixtureValue(state.map.tiles[hexKey(overlap)]), terrain: 'grassland', owner: 'player' };
+    owned(state, 'map').tiles[hexKey(overlap)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(overlap)])), terrain: 'grassland', owner: 'player' };
     state.cities[holder.id] = { ...holder, population: 2, maturity: 'outpost', ownedTiles: [overlap] };
     state.cities[challenger.id] = { ...challenger, population: 6, maturity: 'town', buildings: ['shrine'], ownedTiles: [] };
 
@@ -317,7 +318,7 @@ describe('city founding territory rules', () => {
       const weak = addCity(state, 'player', 10, 10);
       const strong = addCity(state, 'player', 14, 10);
       const shared = { q: 12, r: 10 };
-      state.map.tiles[hexKey(shared)] = { ...fixtureValue(state.map.tiles[hexKey(shared)]), terrain: 'grassland', owner: 'player' };
+      owned(state, 'map').tiles[hexKey(shared)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(shared)])), terrain: 'grassland', owner: 'player' };
       state.cities[weak.id] = { ...weak, population: 1, maturity: 'outpost', ownedTiles: [] };
       state.cities[strong.id] = { ...strong, population: 8, maturity: 'town', ownedTiles: [shared] };
       return { state, weak, strong, shared };
@@ -365,7 +366,7 @@ describe('city founding territory rules', () => {
       const holder = addCity(state, 'player', 10, 10);
       const challenger = addCity(state, 'ai-1', 13, 10);
       const overlap = { q: 12, r: 10 };
-      state.map.tiles[hexKey(overlap)] = { ...fixtureValue(state.map.tiles[hexKey(overlap)]), terrain: 'grassland', owner: 'player' };
+      owned(state, 'map').tiles[hexKey(overlap)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(overlap)])), terrain: 'grassland', owner: 'player' };
       state.cities[holder.id] = { ...holder, population: 2, maturity: 'outpost', ownedTiles: [overlap] };
       state.cities[challenger.id] = { ...challenger, population: 6, maturity: 'town', buildings: ['shrine'], ownedTiles: [] };
 
@@ -394,7 +395,7 @@ describe('city founding territory rules', () => {
       const challenger = addCity(state, 'ai-1', 13, 10);
       const distant = addCity(state, 'ai-2', 20, 20);
       const overlap = { q: 12, r: 10 };
-      state.map.tiles[hexKey(overlap)] = { ...fixtureValue(state.map.tiles[hexKey(overlap)]), terrain: 'grassland', owner: 'player' };
+      owned(state, 'map').tiles[hexKey(overlap)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(overlap)])), terrain: 'grassland', owner: 'player' };
       state.cities[holder.id] = { ...holder, population: 2, maturity: 'outpost', ownedTiles: [overlap] };
       state.cities[challenger.id] = { ...challenger, population: 6, maturity: 'town', buildings: ['shrine'], ownedTiles: [] };
       // ai-2's own city record contradicts the map: it claims `overlap` as owned/worked
@@ -417,8 +418,8 @@ describe('city founding territory rules', () => {
     const holder = addCity(state, 'player', 10, 10);
     const challenger = addCity(state, 'ai-1', 13, 10);
     const overlap = { q: 12, r: 10 };
-    state.map.tiles[hexKey(overlap)] = {
-      ...fixtureValue(state.map.tiles[hexKey(overlap)]),
+    owned(state, 'map').tiles[hexKey(overlap)] = {
+      ...draftOf(fixtureValue(state.map.tiles[hexKey(overlap)])),
       terrain: 'grassland',
       owner: 'player',
       improvement: 'farm',
@@ -447,8 +448,8 @@ describe('city founding territory rules', () => {
     const holder = addCity(state, 'player', 10, 10);
     const challenger = addCity(state, 'ai-1', 13, 10);
     const overlap = { q: 12, r: 10 };
-    state.map.tiles[hexKey(overlap)] = {
-      ...fixtureValue(state.map.tiles[hexKey(overlap)]),
+    owned(state, 'map').tiles[hexKey(overlap)] = {
+      ...draftOf(fixtureValue(state.map.tiles[hexKey(overlap)])),
       terrain: 'grassland',
       owner: 'player',
       improvement: 'farm',
@@ -481,7 +482,7 @@ describe('city founding territory rules', () => {
     const holder = addCity(state, 'player', 10, 10);
     const challenger = addCity(state, 'ai-1', 13, 10);
     const coord = { q: 12, r: 10 };
-    state.map.tiles[hexKey(coord)] = { ...fixtureValue(state.map.tiles[hexKey(coord)]), terrain: 'grassland', owner: 'player' };
+    owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(coord)])), terrain: 'grassland', owner: 'player' };
     state.cities[holder.id] = { ...holder, population: 2, maturity: 'outpost', ownedTiles: [coord] };
     state.cities[challenger.id] = { ...challenger, population: 3, maturity: 'outpost', ownedTiles: [] };
 
@@ -503,7 +504,7 @@ describe('city founding territory rules', () => {
     const holder = addCity(state, 'player', 10, 10);
     const challenger = addCity(state, 'ai-1', 13, 10);
     const coord = { q: 12, r: 10 };
-    state.map.tiles[hexKey(coord)] = { ...fixtureValue(state.map.tiles[hexKey(coord)]), terrain: 'grassland', owner: 'player' };
+    owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(coord)])), terrain: 'grassland', owner: 'player' };
     state.cities[holder.id] = { ...holder, population: 2, maturity: 'outpost', ownedTiles: [coord] };
     state.cities[challenger.id] = { ...challenger, population: 3, maturity: 'outpost', ownedTiles: [] };
 
@@ -527,7 +528,7 @@ describe('city founding territory rules', () => {
     const holder = addCity(state, 'player', 10, 10);
     const challenger = addCity(state, 'ai-1', 13, 10);
     const coord = { q: 12, r: 10 };
-    state.map.tiles[hexKey(coord)] = { ...fixtureValue(state.map.tiles[hexKey(coord)]), terrain: 'grassland', owner: 'player' };
+    owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(coord)])), terrain: 'grassland', owner: 'player' };
     state.cities[holder.id] = { ...holder, population: 2, maturity: 'outpost', ownedTiles: [coord], workedTiles: [coord] };
     state.cities[challenger.id] = { ...challenger, population: 3, maturity: 'outpost', ownedTiles: [] };
     state.territoryFrontiers = {
@@ -560,7 +561,7 @@ describe('city founding territory rules', () => {
     const holder = addCity(state, 'player', 10, 10);
     const challenger = addCity(state, 'ai-1', 13, 10);
     const coord = { q: 12, r: 10 };
-    state.map.tiles[hexKey(coord)] = { ...fixtureValue(state.map.tiles[hexKey(coord)]), terrain: 'grassland', owner: 'player' };
+    owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(coord)])), terrain: 'grassland', owner: 'player' };
     state.cities[holder.id] = { ...holder, population: 2, maturity: 'outpost', ownedTiles: [coord], workedTiles: [coord] };
     state.cities[challenger.id] = { ...challenger, population: 3, maturity: 'outpost', ownedTiles: [] };
     state.territoryFrontiers = {
@@ -605,7 +606,7 @@ describe('city founding territory rules', () => {
     const holder = addCity(state, 'player', 10, 10);
     const challenger = addCity(state, 'ai-1', 20, 20);
     const coord = { q: 12, r: 10 };
-    state.map.tiles[hexKey(coord)] = { ...fixtureValue(state.map.tiles[hexKey(coord)]), terrain: 'grassland', owner: 'player' };
+    owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(coord)])), terrain: 'grassland', owner: 'player' };
     state.territoryFrontiers = {
       [hexKey(coord)]: {
         coord,
@@ -636,7 +637,7 @@ describe('work claim indexing', () => {
     const first = addCity(state, 'player', 10, 10);
     const second = addCity(state, 'player', 15, 10);
     const shared = { q: 11, r: 10 };
-    fixtureValue(state.map.tiles['11,10']).owner = 'player';
+    fixtureValue(owned(state, 'map').tiles['11,10']).owner = 'player';
     first.workedTiles = [shared];
     second.workedTiles = [shared];
 
@@ -650,7 +651,7 @@ describe('work claim indexing', () => {
     const state = createNewGame(undefined, 'city-claim-foreign-owner');
     const city = addCity(state, 'player', 10, 10);
     const lostTile = { q: 11, r: 10 };
-    fixtureValue(state.map.tiles['11,10']).owner = 'ai-1';
+    fixtureValue(owned(state, 'map').tiles['11,10']).owner = 'ai-1';
     city.workedTiles = [lostTile];
 
     const normalized = normalizeCityWorkClaims(state);
@@ -735,8 +736,8 @@ describe('resource outposts hold their own tile', () => {
 
   function withOutpost(state: GameState, q: number, r: number, owner: string, turnsLeft: number): string {
     const key = hexKey({ q, r });
-    state.map.tiles[key] = {
-      ...state.map.tiles[key]!, terrain: 'grassland', resource: 'iron',
+    owned(state, 'map').tiles[key] = {
+      ...draftOf(state.map.tiles[key]!), terrain: 'grassland', resource: 'iron',
       improvement: 'resource_outpost', improvementTurnsLeft: turnsLeft, owner,
     };
     return key;

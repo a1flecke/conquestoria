@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import {
   generateMap,
@@ -293,7 +294,7 @@ describe('findStartPositions', () => {
 });
 
 describe('S2a resource catalog coverage in placeResources', () => {
-  function makeBlankTile(q: number, terrain: TerrainType): HexTile {
+  function makeBlankTile(q: number, terrain: TerrainType): Draft<HexTile> {
     return {
       coord: { q, r: 0 },
       terrain,
@@ -308,7 +309,7 @@ describe('S2a resource catalog coverage in placeResources', () => {
   }
 
   it('stone is placed on mountain tiles, never on hills', () => {
-    const tiles: Record<string, HexTile> = {};
+    const tiles: Draft<Record<string, HexTile>> = {};
     for (let q = 0; q < 50; q++) {
       const terrain: TerrainType = q < 25 ? 'hills' : 'mountain';
       tiles[`${q},0`] = makeBlankTile(q, terrain);
@@ -332,7 +333,7 @@ describe('S2a resource catalog coverage in placeResources', () => {
   });
 
   it('uses the retuned 20 percent default resource probability', () => {
-    const tiles: Record<string, HexTile> = {
+    const tiles: Draft<Record<string, HexTile>> = {
       '0,0': makeBlankTile(0, 'grassland'),
     };
     const rolls = [0.19, 0];
@@ -345,7 +346,7 @@ describe('S2a resource catalog coverage in placeResources', () => {
   it('every early resource appears on its declared terrain after placeResources', () => {
     // Build a tile set with 30 tiles of each relevant terrain
     const terrainSet: TerrainType[] = ['grassland', 'plains', 'jungle', 'hills', 'forest', 'desert', 'mountain', 'tundra'];
-    const tiles: Record<string, HexTile> = {};
+    const tiles: Draft<Record<string, HexTile>> = {};
     let q = 0;
     for (const terrain of terrainSet) {
       for (let i = 0; i < 30; i++) {
@@ -372,7 +373,7 @@ describe('S2a resource catalog coverage in placeResources', () => {
 });
 
 describe('guaranteeStartResources', () => {
-  function makeSmallMap(): GameMap {
+  function makeSmallMap(): Draft<GameMap> {
     return generateMap(20, 20, 'guarantee-test-seed');
   }
 

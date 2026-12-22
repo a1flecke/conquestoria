@@ -8,17 +8,17 @@ import {
   getPirateWatersPresentation,
   refreshPirateIntel,
 } from '@/systems/pirate-presentation';
-import { ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 function fixture(): GameState {
   const state = createNewGame(undefined, 'pirate-presentation', 'small');
   state.turn = 20;
   state.pirates = createEmptyPirateState();
-  state.map.tiles['4,4'] = {
+  owned(state, 'map').tiles['4,4'] = {
     coord: { q: 4, r: 4 }, terrain: 'plains', elevation: 'lowland', resource: null,
     improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
   };
-  state.map.tiles['4,3'] = {
+  owned(state, 'map').tiles['4,3'] = {
     coord: { q: 4, r: 3 }, terrain: 'coast', elevation: 'lowland', resource: null,
     improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
   };
@@ -115,7 +115,7 @@ describe('pirate waters presentation privacy', () => {
 
   it('does not call an obsolete observed headquarters current when only its old tile is visible', () => {
     const state = fixture();
-    fixtureValue(state.civilizations.player).visibility.tiles['1,1'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['1,1'] = 'visible';
     ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 12,
@@ -133,8 +133,8 @@ describe('pirate waters presentation privacy', () => {
 
   it('refreshes observed headquarters and only currently visible ships for that viewer', () => {
     const state = fixture();
-    fixtureValue(state.civilizations.player).visibility.tiles['4,4'] = 'visible';
-    fixtureValue(state.civilizations.player).visibility.tiles['4,3'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['4,4'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['4,3'] = 'visible';
 
     const refreshed = refreshPirateIntel(state, 'player');
     const entry = getPirateWatersPresentation(refreshed, 'player').factions[0];
@@ -211,7 +211,7 @@ describe('pirate waters presentation privacy', () => {
       ownedTiles: [{ q: 4, r: 4 }], workedTiles: [], focus: 'balanced', maturity: 'town',
       unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
     };
-    fixtureValue(state.civilizations.player).visibility.tiles['4,4'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['4,4'] = 'fog';
     ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 20,

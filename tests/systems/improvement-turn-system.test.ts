@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -11,7 +12,7 @@ describe('processImprovementTurns', () => {
     const state = createNewGame(undefined, 'improvement-round', 'small');
     const worker = Object.values(state.units)[0]!;
     worker.type = 'worker';
-    const tile = state.map.tiles[hexKey(worker.position)]!;
+    const tile = owned(state, 'map').tiles[hexKey(worker.position)]!;
     tile.improvement = 'farm';
     tile.improvementTurnsLeft = 1;
     tile.improvementOwner = 'player';
@@ -36,7 +37,7 @@ describe('processImprovementTurns', () => {
     const state = createNewGame(undefined, 'improvement-round-owned', 'small');
     const worker = Object.values(state.units)[0]!;
     worker.type = 'worker';
-    const tile = state.map.tiles[hexKey(worker.position)]!;
+    const tile = owned(state, 'map').tiles[hexKey(worker.position)]!;
     tile.improvement = 'fort';
     tile.improvementTurnsLeft = 1;
     tile.improvementOwner = worker.owner;
@@ -58,7 +59,7 @@ describe('processImprovementTurns', () => {
   it('delivers Fort completion only to its owner during a hot-seat turn', () => {
     const state = createNewGame(undefined, 'fort-hot-seat-completion', 'small');
     const worker = Object.values(state.units)[0]!;
-    const tile = state.map.tiles[hexKey(worker.position)]!;
+    const tile = owned(state, 'map').tiles[hexKey(worker.position)]!;
     state.currentPlayer = 'player';
     tile.improvement = 'fort';
     tile.improvementTurnsLeft = 1;
@@ -75,7 +76,7 @@ describe('processImprovementTurns', () => {
     const state = createNewGame(undefined, 'fort-history-completion', 'small');
     const city = Object.values(state.cities)[0]!;
     const worker = Object.values(state.units).find(unit => unit.owner === city.owner)!;
-    const tile = state.map.tiles[hexKey(city.ownedTiles[1] ?? city.ownedTiles[0]!)]!;
+    const tile = owned(state, 'map').tiles[hexKey(city.ownedTiles[1] ?? city.ownedTiles[0]!)]!;
     tile.improvement = 'fort';
     tile.improvementTurnsLeft = 1;
     tile.improvementOwner = worker.owner;

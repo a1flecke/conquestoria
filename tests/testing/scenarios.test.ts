@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { SCENARIOS } from '@/testing/scenarios';
@@ -161,11 +162,11 @@ describe('#1125 freight replay', () => {
     };
     expect(getCapitalComparison(state, viewer)).toEqual(before);
     for (const key of ['3,6', '4,6']) {
-      delete fixtureValue(state.civilizations[viewer]).visibility.tiles[key];
-      fixtureValue(state.map.tiles[key]).terrain = 'coast';
+      delete owned(state.civilizations[viewer], 'visibility').tiles[key];
+      fixtureValue(owned(state, 'map').tiles[key]).terrain = 'coast';
     }
     expect(getCapitalComparison(state, viewer)?.currentRounds).toBe(8);
-    delete fixtureValue(state.civilizations[viewer]).visibility.tiles['4,5'];
+    delete owned(state.civilizations[viewer], 'visibility').tiles['4,5'];
     expect(getCapitalComparison(state, viewer)).toMatchObject({
       passage: undefined, openRounds: undefined, passageKnown: false, coalSupplierName: undefined, passageGoldShortfall: 0,
     });

@@ -783,7 +783,7 @@ describe('resolveMissionResult', () => {
 
   it('identify_resources reveals resources in city territory', () => {
     const gameState = makeTestGameState();
-    gameState.map.tiles['5,4'] = {
+    owned(gameState, 'map').tiles['5,4'] = {
       coord: { q: 5, r: 4 }, terrain: 'plains', elevation: 'lowland',
       resource: 'iron', improvement: 'none', owner: 'ai-egypt',
       improvementTurnsLeft: 0, hasRiver: false, wonder: null,
@@ -805,8 +805,8 @@ describe('resolveMissionResult', () => {
   it('scout_area returns list of tiles to reveal', () => {
     const gameState = makeTestGameState();
     // Add some tiles near city
-    gameState.map.tiles['5,3'] = { coord: { q: 5, r: 3 }, terrain: 'plains', elevation: 'lowland', resource: null, improvement: 'none', owner: 'ai-egypt', improvementTurnsLeft: 0, hasRiver: false, wonder: null };
-    gameState.map.tiles['5,4'] = { coord: { q: 5, r: 4 }, terrain: 'plains', elevation: 'lowland', resource: null, improvement: 'none', owner: 'ai-egypt', improvementTurnsLeft: 0, hasRiver: false, wonder: null };
+    owned(gameState, 'map').tiles['5,3'] = { coord: { q: 5, r: 3 }, terrain: 'plains', elevation: 'lowland', resource: null, improvement: 'none', owner: 'ai-egypt', improvementTurnsLeft: 0, hasRiver: false, wonder: null };
+    owned(gameState, 'map').tiles['5,4'] = { coord: { q: 5, r: 4 }, terrain: 'plains', elevation: 'lowland', resource: null, improvement: 'none', owner: 'ai-egypt', improvementTurnsLeft: 0, hasRiver: false, wonder: null };
     const result = resolveMissionResult('scout_area', 'ai-egypt', 'city-egypt-1', gameState, 'player', 'spy-1');
     expect(result.tilesToReveal).toBeDefined();
     expect(result.tilesToReveal!.length).toBeGreaterThan(0);

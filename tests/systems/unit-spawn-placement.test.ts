@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, HexCoord, TerrainType } from '@/core/types';
@@ -42,7 +43,7 @@ describe('unit spawn placement', () => {
   it('preserves a trader already inside a closed freight passage without allowing spawn there', () => {
     const state = makeState({ '0,0': 'coast', '1,0': 'plains', '2,0': 'coast' });
     const position = { q: 1, r: 0 };
-    state.map.tiles['1,0']!.freightPassage = {
+    owned(state, 'map').tiles['1,0']!.freightPassage = {
       id: 'isthmus',
       ownerId: 'p1',
       open: false,
@@ -138,8 +139,8 @@ describe('unit spawn placement', () => {
     expect(findCityUnitSpawnTile(state, warrior, { q: 0, r: 0 })).toEqual({ q: 1, r: 0 });
 
     // No legal centre or neighbour: the caller must report no placement, not force a stack.
-    fixtureValue(state.map.tiles['1,0']).terrain = 'ocean';
-    fixtureValue(state.map.tiles['0,1']).terrain = 'ocean';
+    fixtureValue(owned(state, 'map').tiles['1,0']).terrain = 'ocean';
+    fixtureValue(owned(state, 'map').tiles['0,1']).terrain = 'ocean';
     expect(findCityUnitSpawnTile(state, warrior, { q: 0, r: 0 })).toBeNull();
     expect(findCityUnitSpawnTile(state, { ...warrior, unitType: 'galley' }, { q: 0, r: 0 })).toBeNull();
   });

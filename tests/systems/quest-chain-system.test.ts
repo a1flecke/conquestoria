@@ -29,7 +29,7 @@ function chainState(seed: string, definitionId = 'alexandria') {
   minorCiv.questCooldownUntilByCiv = {};
   minorCiv.lastNotifiedStatusByCiv = {};
   const city = state.cities[minorCiv.cityId];
-  fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'visible';
+  owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'visible';
   fixtureValue(state.civilizations.player).gold = 500;
   return { state, minorCivId, minorCiv };
 }
@@ -178,7 +178,7 @@ describe('minor-civ quest-chain state machine', () => {
   it('does not reveal a camp destruction while the target tile is hidden', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-hidden-camp', 'sparta');
     const position = { ...fixtureValue(state.cities[fixtureValue(minorCiv).cityId]).position };
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(position)] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(position)] = 'fog';
     fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-hidden-camp', type: 'destroy_camp', description: 'Destroy the hidden camp',
       target: { type: 'destroy_camp', campId: 'camp-hidden', position }, reward: { relationshipBonus: 15 },
@@ -234,7 +234,7 @@ function rewardState(seed: string) {
     if (hexDistance(unit.position, center) <= 1) throw new Error('fixture tile is not clear');
   }
   for (const coord of [center, ...hexNeighbors(center)]) {
-    state.map.tiles[hexKey(coord)] = {
+    owned(state, 'map').tiles[hexKey(coord)] = {
       coord, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none',
       owner: 'player', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
     };
@@ -291,7 +291,7 @@ describe('free-unit quest reward placement', () => {
 
   it('joins its own garrison rather than walking onto water beside the city', () => {
     const { state, minorCivId, center } = rewardState('quest-free-unit-water');
-    for (const coord of hexNeighbors(center)) fixtureValue(state.map.tiles[hexKey(coord)]).terrain = 'ocean';
+    for (const coord of hexNeighbors(center)) fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).terrain = 'ocean';
 
     const after = reward(state, fixtureValue(minorCivId));
 
@@ -312,7 +312,7 @@ describe('free-unit quest reward placement', () => {
     const [campTile, ...rest] = hexNeighbors(center);
     state.barbarianCamps = { ...state.barbarianCamps, 'camp-q': { id: 'camp-q', position: fixtureValue(campTile), strength: 1, spawnCooldown: 5 } };
     const open = rest[rest.length - 1];
-    for (const coord of rest.slice(0, -1)) fixtureValue(state.map.tiles[hexKey(coord)]).terrain = 'ocean';
+    for (const coord of rest.slice(0, -1)) fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).terrain = 'ocean';
 
     const after = reward(state, fixtureValue(minorCivId));
 
@@ -325,7 +325,7 @@ describe('free-unit quest reward placement', () => {
     const rival = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const visitor = createUnit('warrior', rival, center, state.idCounters);
     state.units[visitor.id] = visitor;
-    for (const coord of hexNeighbors(center)) fixtureValue(state.map.tiles[hexKey(coord)]).terrain = 'ocean';
+    for (const coord of hexNeighbors(center)) fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).terrain = 'ocean';
 
     const after = reward(state, fixtureValue(minorCivId));
 

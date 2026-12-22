@@ -1123,7 +1123,7 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
     // Ensure the player city is coastal so docking a galley in its own port is legal regardless of map seed.
     const portNeighbor = hexNeighbors(fixtureValue(city).position).find(n => state.map.tiles[hexKey(n)]);
     if (portNeighbor) {
-      state.map.tiles[hexKey(portNeighbor)] = { ...fixtureValue(state.map.tiles[hexKey(portNeighbor)]), terrain: 'coast' };
+      owned(state, 'map').tiles[hexKey(portNeighbor)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(portNeighbor)])), terrain: 'coast' };
     }
     state.units[galley.id] = { ...galley, position: { ...fixtureValue(city).position } };
     expect(() => assertUnitsOnEnterableTerrain(state)).not.toThrow();
@@ -1139,7 +1139,7 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
     const ocean = Object.values(state.map.tiles).find(tile => tile.terrain === 'ocean')!;
     for (const coord of [ocean.coord, ...hexNeighbors(ocean.coord)]) {
       const tile = state.map.tiles[hexKey(coord)];
-      if (tile) state.map.tiles[hexKey(coord)] = { ...tile, terrain: 'ocean' };
+      if (tile) owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(tile), terrain: 'ocean' };
     }
     const warrior = createUnit('warrior', 'player', ocean.coord, state.idCounters);
     state.units[warrior.id] = warrior;
@@ -1158,7 +1158,7 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
     const across = mapNeighbors(state.map, edge.coord).find(coord => !plain(edge.coord).has(hexKey(coord)))!;
     for (const coord of [edge.coord, ...mapNeighbors(state.map, edge.coord)]) {
       const tile = state.map.tiles[hexKey(coord)]!;
-      state.map.tiles[hexKey(coord)] = { ...tile, terrain: hexKey(coord) === hexKey(across) ? 'grassland' : 'ocean' };
+      owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(tile), terrain: hexKey(coord) === hexKey(across) ? 'grassland' : 'ocean' };
     }
     for (const unit of Object.values(state.units)) {
       if (hexKey(unit.position) === hexKey(edge.coord)) delete state.units[unit.id];
@@ -1177,8 +1177,8 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
     for (const coord of [coast.coord, ...neighbours]) {
       const tile = state.map.tiles[hexKey(coord)];
       if (tile) {
-        state.map.tiles[hexKey(coord)] = {
-          ...tile,
+        owned(state, 'map').tiles[hexKey(coord)] = {
+          ...draftOf(tile),
           terrain: hexKey(coord) === hexKey(land) ? 'grassland' : 'ocean',
         };
       }
@@ -1195,7 +1195,7 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
     const city = state.cities[cityId];
     for (const coord of [fixtureValue(city).position, ...hexNeighbors(fixtureValue(city).position)]) {
       const tile = state.map.tiles[hexKey(coord)];
-      if (tile) state.map.tiles[hexKey(coord)] = { ...tile, terrain: 'grassland' };
+      if (tile) owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(tile), terrain: 'grassland' };
     }
     const inlandHull = createUnit('galley', 'player', fixtureValue(city).position, state.idCounters);
     state.units[inlandHull.id] = inlandHull;
@@ -1203,7 +1203,7 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
       .toThrow(new RegExp(`${inlandHull.id}.*galley.*stands on grassland.*cannot enter`, 's'));
 
     const coastCoord = hexNeighbors(fixtureValue(city).position).find(coord => state.map.tiles[hexKey(coord)])!;
-    state.map.tiles[hexKey(coastCoord)] = { ...fixtureValue(state.map.tiles[hexKey(coastCoord)]), terrain: 'coast' };
+    owned(state, 'map').tiles[hexKey(coastCoord)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(coastCoord)])), terrain: 'coast' };
     expect(() => assertUnitsOnEnterableTerrain(state)).not.toThrow();
   });
 
@@ -1315,7 +1315,7 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
     const { state, cityId } = stateWithPlayerCity('inv-valid-special-locations');
     const city = state.cities[cityId];
     const coast = hexNeighbors(fixtureValue(city).position).find(coord => state.map.tiles[hexKey(coord)])!;
-    state.map.tiles[hexKey(coast)] = { ...fixtureValue(state.map.tiles[hexKey(coast)]), terrain: 'coast' };
+    owned(state, 'map').tiles[hexKey(coast)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(coast)])), terrain: 'coast' };
     fixtureValue(city).buildings = [...fixtureValue(city).buildings, 'airfield'];
 
     const addUnit = (unit: Unit) => {

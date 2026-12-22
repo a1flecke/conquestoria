@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -227,13 +228,13 @@ describe('save migrations', () => {
   it('preserves Fort saves, clamps invalid build timers, and clears unknown improvements idempotently', () => {
     const savedGame = createNewGame('rome', 'fort-save-normalization', 'small');
     const [fortKey, invalidKey] = Object.keys(savedGame.map.tiles);
-    savedGame.map.tiles[fixtureValue(fortKey)] = {
-      ...fixtureValue(savedGame.map.tiles[fixtureValue(fortKey)]),
+    owned(savedGame, 'map').tiles[fixtureValue(fortKey)] = {
+      ...draftOf(fixtureValue(savedGame.map.tiles[fixtureValue(fortKey)])),
       improvement: 'fort',
       improvementTurnsLeft: 99,
     };
-    savedGame.map.tiles[fixtureValue(invalidKey)] = {
-      ...fixtureValue(savedGame.map.tiles[fixtureValue(invalidKey)]),
+    owned(savedGame, 'map').tiles[fixtureValue(invalidKey)] = {
+      ...draftOf(fixtureValue(savedGame.map.tiles[fixtureValue(invalidKey)])),
       improvement: 'obsolete-fort' as never,
       improvementTurnsLeft: 4,
     };
@@ -250,8 +251,8 @@ describe('save migrations', () => {
   it('keeps an expedition outpost under construction under construction across a load (#1934)', () => {
     const savedGame = createNewGame('rome', 'outpost-save-normalization', 'small');
     const [outpostKey] = Object.keys(savedGame.map.tiles);
-    savedGame.map.tiles[fixtureValue(outpostKey)] = {
-      ...fixtureValue(savedGame.map.tiles[fixtureValue(outpostKey)]),
+    owned(savedGame, 'map').tiles[fixtureValue(outpostKey)] = {
+      ...draftOf(fixtureValue(savedGame.map.tiles[fixtureValue(outpostKey)])),
       improvement: 'resource_outpost',
       improvementTurnsLeft: RESOURCE_OUTPOST_BUILD_TURNS,
       improvementOwner: 'player',
@@ -586,7 +587,7 @@ describe('save migrations', () => {
   it('migrates schema-v1 maps and marketplace prices deterministically for late resources', () => {
     const legacySave = createNewGame('rome', 'late-resource-migration', 'small');
     legacySave.saveSchemaVersion = 1;
-    for (const tile of Object.values(legacySave.map.tiles)) {
+    for (const tile of Object.values(owned(legacySave, 'map').tiles)) {
       if (['coal', 'oil', 'aluminum', 'uranium', 'rare-earth-elements', 'battery-minerals'].includes(tile.resource ?? '')) {
         tile.resource = null;
       }
@@ -1011,7 +1012,7 @@ describe('#751 — migrateCoastalHullsOffOcean (schema 9)', () => {
     save.saveSchemaVersion = 8;
     const civ = save.civilizations.player;
 
-    const oceanTiles: GameState['map']['tiles'] = {};
+    const oceanTiles: Draft<GameState['map']['tiles']> = {};
     for (let q = 0; q < 3; q += 1) {
       for (let r = 0; r < 3; r += 1) {
         oceanTiles[`${q},${r}`] = {

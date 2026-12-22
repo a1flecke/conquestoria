@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
@@ -35,7 +36,7 @@ function questState(seed: string) {
   const minorCiv = state.minorCivs[fixtureValue(minorCivId)];
   const city = state.cities[fixtureValue(minorCiv).cityId];
   fixtureValue(state.civilizations.player).gold = 500;
-  fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'visible';
+  owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'visible';
   return { state, minorCivId, city };
 }
 
@@ -48,7 +49,7 @@ function taggedTradeRouteState(
   const { state, minorCivId, city: minorCity } = questState(seed);
   const source = { q: 0, r: 0 };
   const destination = { q: 2, r: 0 };
-  const landTile = (coord: { q: number; r: number }, regionKey: string): HexTile => ({
+  const landTile = (coord: { q: number; r: number }, regionKey: string): Draft<HexTile> => ({
     coord, terrain: 'plains', elevation: 'lowland' as const, resource: null,
     improvement: 'none' as const, owner: null, improvementTurnsLeft: 0,
     hasRiver: false, wonder: null, regionKey,
@@ -73,7 +74,7 @@ function taggedTradeRouteState(
   state.cities[playerCity.id] = playerCity;
   fixtureValue(state.civilizations.player).cities = [playerCity.id];
   owned(fixtureValue(state.civilizations.player), 'techState').completed = ['trade-routes'];
-  fixtureValue(state.civilizations.player).visibility.tiles[hexKey(destination)] = 'visible';
+  owned(state.civilizations.player, 'visibility').tiles[hexKey(destination)] = 'visible';
   return { state, minorCivId };
 }
 
@@ -84,7 +85,7 @@ describe('quest system', () => {
       state.barbarianCamps.camp1 = {
         id: 'camp1', position: { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r }, strength: 5, spawnCooldown: 0,
       };
-      fixtureValue(state.civilizations.player).visibility.tiles[hexKey(state.barbarianCamps.camp1.position)] = 'visible';
+      owned(state.civilizations.player, 'visibility').tiles[hexKey(state.barbarianCamps.camp1.position)] = 'visible';
       const quest = generateQuest('militaristic', fixtureValue(minorCivId), 'player', 1, state, () => 0.1, mkC());
       expect(quest).toBeDefined();
       expect(quest!.type).toBe('destroy_camp');
@@ -160,7 +161,7 @@ describe('quest system', () => {
       state.cities[playerCity.id] = playerCity;
       fixtureValue(state.civilizations.player).cities = [playerCity.id];
       owned(fixtureValue(state.civilizations.player), 'techState').completed = ['trade-routes'];
-      fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(minorCity).position)] = 'visible';
+      owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(minorCity).position)] = 'visible';
 
       const { result, counts } = withPerfProbe(() =>
         canPursueMinorCivTradeRoute(state, 'player', fixtureValue(minorCivId), 999));
@@ -190,14 +191,14 @@ describe('quest system', () => {
       state.cities[playerCity.id] = playerCity;
       fixtureValue(state.civilizations.player).cities = [playerCity.id];
       owned(fixtureValue(state.civilizations.player), 'techState').completed = ['trade-routes'];
-      fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(minorCity).position)] = 'visible';
+      owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(minorCity).position)] = 'visible';
       fixtureValue(state.civilizations.player).gold = 0;
       state.barbarianCamps = {};
       state.units = {};
       expect(canPursueMinorCivTradeRoute(state, 'player', fixtureValue(minorCivId), 20)).toBe(true);
 
       const legacyState = structuredClone(state);
-      for (const tile of Object.values(legacyState.map.tiles)) delete tile.regionKey;
+      for (const tile of Object.values(owned(legacyState, 'map').tiles)) delete tile.regionKey;
       const tagged = withPerfProbe(() =>
         generateQuest('mercantile', fixtureValue(minorCivId), 'player', 5, state, () => 0.8, mkC()));
       const legacy = withPerfProbe(() =>
@@ -231,13 +232,13 @@ describe('quest system', () => {
 
     it('falls back to canonical pathfinding when a legacy map has no landmass tags', () => {
       const { state, minorCivId } = taggedTradeRouteState('legacy-landmass-trade-route-quest', false, 'island-0', 'island-1');
-      state.map.tiles['1,0'] = {
-        ...state.map.tiles['1,0']!,
+      owned(state, 'map').tiles['1,0'] = {
+        ...draftOf(state.map.tiles['1,0']!),
         terrain: 'plains',
       };
-      delete state.map.tiles['0,0']!.regionKey;
-      delete state.map.tiles['1,0']!.regionKey;
-      delete state.map.tiles['2,0']!.regionKey;
+      delete owned(state, 'map').tiles['0,0']!.regionKey;
+      delete owned(state, 'map').tiles['1,0']!.regionKey;
+      delete owned(state, 'map').tiles['2,0']!.regionKey;
 
       const { result, counts } = withPerfProbe(() =>
         canPursueMinorCivTradeRoute(state, 'player', fixtureValue(minorCivId), 999));
@@ -259,7 +260,7 @@ describe('quest system', () => {
       const minorCity = state.cities[state.minorCivs[minorCivId]!.cityId]!;
       const source = { q: 0, r: 0 };
       const destination = { q: 2, r: 0 };
-      const landTile = (coord: { q: number; r: number }): HexTile => ({
+      const landTile = (coord: { q: number; r: number }): Draft<HexTile> => ({
         coord, terrain: 'plains', elevation: 'lowland', resource: null,
         improvement: 'none', owner: null, improvementTurnsLeft: 0,
         hasRiver: false, wonder: null, regionKey: 'continent-0',
@@ -282,7 +283,7 @@ describe('quest system', () => {
         state.cities[cityId] = { ...minorCity, id: cityId, owner: civId, position: source };
         state.civilizations[civId]!.cities = [cityId];
         owned(state.civilizations[civId], 'techState').completed = ['trade-routes'];
-        state.civilizations[civId]!.visibility.tiles[hexKey(destination)] = 'visible';
+        owned(state.civilizations[civId], 'visibility').tiles[hexKey(destination)] = 'visible';
       }
 
       const { result, counts } = withPerfProbe(() => {
@@ -327,8 +328,8 @@ describe('quest system', () => {
         far: { id: 'far', position: { q: fixtureValue(city).position.q + 7, r: fixtureValue(city).position.r }, strength: 5, spawnCooldown: 0 },
         near: { id: 'near', position: { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r }, strength: 5, spawnCooldown: 0 },
       };
-      fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(state.barbarianCamps.far).position)] = 'visible';
-      fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(state.barbarianCamps.near).position)] = 'visible';
+      owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(state.barbarianCamps.far).position)] = 'visible';
+      owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(state.barbarianCamps.near).position)] = 'visible';
       const quest = generateQuest('militaristic', fixtureValue(minorCivId), 'player', 1, state, () => 0.1, mkC());
       expect(quest).toBeDefined();
       expect((quest!.target as any).campId).toBe('near');

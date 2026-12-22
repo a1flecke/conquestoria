@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -7,7 +8,7 @@ import { getTradeRouteQuote, getRouteOperatingStatus, settleTradeRouteForCiv } f
 import { getTradeRouteEligibility } from '@/systems/trade-route-contract';
 import { getRouteLegRounds } from '@/systems/trade-route-travel';
 import { applyRouteControl, getRouteControlOptions } from '@/systems/trade-route-lifecycle';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #1502 MR05: ordinary routes run indefinitely and can be changed honestly.
@@ -144,13 +145,13 @@ describe('#1502 MR05 — travel matches the quote, and the trader repeats', () =
   it('takes more rounds over rough ground, exactly as the quote prices it', () => {
     const rough = makeState();
     // Rough ground the detour cannot beat: mountains on the direct row, and no cheaper way round.
-    rough.map.tiles['1,0'] = { ...rough.map.tiles['1,0'], terrain: 'mountain' } as never;
-    rough.map.tiles['2,0'] = { ...rough.map.tiles['2,0'], terrain: 'mountain' } as never;
-    rough.map.tiles['3,0'] = { ...rough.map.tiles['3,0'], terrain: 'mountain' } as never;
-    rough.map.tiles['0,1'] = { ...rough.map.tiles['0,1'], terrain: 'mountain' } as never;
-    rough.map.tiles['1,1'] = { ...rough.map.tiles['1,1'], terrain: 'mountain' } as never;
-    rough.map.tiles['2,1'] = { ...rough.map.tiles['2,1'], terrain: 'mountain' } as never;
-    rough.map.tiles['3,1'] = { ...rough.map.tiles['3,1'], terrain: 'mountain' } as never;
+    owned(rough, 'map').tiles['1,0'] = { ...rough.map.tiles['1,0'], terrain: 'mountain' } as never;
+    owned(rough, 'map').tiles['2,0'] = { ...rough.map.tiles['2,0'], terrain: 'mountain' } as never;
+    owned(rough, 'map').tiles['3,0'] = { ...rough.map.tiles['3,0'], terrain: 'mountain' } as never;
+    owned(rough, 'map').tiles['0,1'] = { ...rough.map.tiles['0,1'], terrain: 'mountain' } as never;
+    owned(rough, 'map').tiles['1,1'] = { ...rough.map.tiles['1,1'], terrain: 'mountain' } as never;
+    owned(rough, 'map').tiles['2,1'] = { ...rough.map.tiles['2,1'], terrain: 'mountain' } as never;
+    owned(rough, 'map').tiles['3,1'] = { ...rough.map.tiles['3,1'], terrain: 'mountain' } as never;
     const flatQuote = getTradeRouteQuote(makeState(), {
       caravanUnitId: 'trader-1',
       originCityId: 'alpha-city',
@@ -510,7 +511,7 @@ describe('a foreign route reaches its destination by real movement', () => {
     fixtureValue(state.civilizations.alpha).cities = ['alpha-city'];
     fixtureValue(state.civilizations.beta).cities = ['alpha-port'];
     for (const key of ['3,0', '4,0', '3,1', '4,1']) {
-      state.map.tiles[key] = { ...state.map.tiles[key]!, owner: 'beta' };
+      owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), owner: 'beta' };
     }
     const agreement = { type: 'trade_agreement', civA: 'alpha', civB: 'beta', turnsRemaining: -1 } as never;
     ownedDiplomacy(fixtureValue(state.civilizations.alpha)).treaties = [agreement];
@@ -551,7 +552,7 @@ describe('a foreign route reaches its destination by real movement', () => {
     let current = makeState();
     // Land cities at each end of a coastal corridor; the trader is a ship in its home port.
     for (const key of ['1,0', '2,0', '3,0', '1,1', '2,1', '3,1', '0,1', '4,1']) {
-      current.map.tiles[key] = { ...current.map.tiles[key]!, terrain: 'coast' };
+      owned(current, 'map').tiles[key] = { ...draftOf(current.map.tiles[key]!), terrain: 'coast' };
     }
     current.units['trader-1'] = { ...current.units['trader-1']!, type: 'naval_trader' };
     let delivered = 0;

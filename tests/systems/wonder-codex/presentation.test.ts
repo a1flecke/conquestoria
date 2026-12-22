@@ -10,8 +10,8 @@ import { owned } from '../../helpers/owned-state';
 
 function makeState(): GameState {
   const state = createNewGame(undefined, 'wonder-codex-presentation-test');
-  for (const tile of Object.values(state.map.tiles)) tile.wonder = null;
-  fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).wonder = 'great_volcano';
+  for (const tile of Object.values(owned(state, 'map').tiles)) tile.wonder = null;
+  fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).wonder = 'great_volcano';
   state.discoveredWonders = {};
   state.wonderDiscoverers = {};
   return state;
@@ -64,7 +64,7 @@ describe('wonder-codex presentation', () => {
 
   it('does not invent video previews for visible unsupported Codex pages', () => {
     const state = makeState();
-    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).wonder = 'crystal_caverns';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 1, r: 0 })]).wonder = 'crystal_caverns';
     state.discoveredWonders.crystal_caverns = 'player';
     state.wonderDiscoverers.crystal_caverns = ['player'];
 
@@ -76,7 +76,7 @@ describe('wonder-codex presentation', () => {
 
   it('shows Stage 3B natural videos on discovered Codex pages', () => {
     const state = makeState();
-    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).wonder = 'coral_reef';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 1, r: 0 })]).wonder = 'coral_reef';
     state.discoveredWonders.coral_reef = 'player';
     state.wonderDiscoverers.coral_reef = ['player'];
 
@@ -94,7 +94,7 @@ describe('wonder-codex presentation', () => {
 
   it('shows Stage 3C natural videos on discovered Codex pages', () => {
     const state = makeState();
-    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).wonder = 'bioluminescent_bay';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 1, r: 0 })]).wonder = 'bioluminescent_bay';
     state.discoveredWonders.bioluminescent_bay = 'player';
     state.wonderDiscoverers.bioluminescent_bay = ['player'];
 
@@ -608,7 +608,7 @@ describe('legendary wonder catalog gating', () => {
     const state = createNewGame(undefined, 'gate-null-test');
     state.legendaryWonderProjects = {};
     state.wonderDiscoverers = {};
-    for (const tile of Object.values(state.map.tiles)) tile.wonder = null;
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.wonder = null;
     const model = getWonderCodexViewModel(state, 'player');
     expect(model.catalogEntries).toHaveLength(0);
     expect(model.selectedPage).toBeNull();

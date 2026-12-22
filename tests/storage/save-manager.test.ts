@@ -7,7 +7,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { deterministicCombatSeed } from '@/systems/combat-system';
 import { migrateLegacyCoastalData } from '@/storage/save-manager';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-migrations';
-import { ownedPirates } from '../helpers/owned-state';
+import { owned, ownedPirates } from '../helpers/owned-state';
 
 const dbState = new Map<string, unknown>();
 
@@ -291,7 +291,7 @@ describe('save-manager autosave listing', () => {
 
   it('preserves correct derived submarine concealment across save/reload (#542)', async () => {
     const state = createNewGame(undefined, 'submarine-concealment-round-trip', 'small');
-    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).terrain = 'ocean';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).terrain = 'ocean';
     const idCounters = state.idCounters;
     const sub = { ...createUnit('submarine', 'ai-1', { q: 0, r: 0 }, idCounters), id: 'sub-1' };
     state.units[sub.id] = sub;

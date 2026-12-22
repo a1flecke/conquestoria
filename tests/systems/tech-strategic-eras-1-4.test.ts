@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexCoord, TerrainType } from '@/core/types';
@@ -16,11 +17,11 @@ import { hexKey } from '@/systems/hex-utils';
 const counters = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 const tech = (id: string) => TECH_TREE.find(t => t.id === id)!;
 
-function forceTile(map: GameMap, coord: HexCoord, terrain: TerrainType, overrides: Partial<GameMap['tiles'][string]> = {}): HexCoord {
-  map.tiles[hexKey(coord)] = {
+function forceTile(map: Draft<GameMap>, coord: HexCoord, terrain: TerrainType, overrides: Partial<GameMap['tiles'][string]> = {}): HexCoord {
+  map.tiles[hexKey(coord)] = draftOf({
     ...fixtureValue(map.tiles[hexKey(coord)]), coord, terrain, owner: 'player', improvement: 'none', improvementTurnsLeft: 0,
     hasRiver: false, wonder: null, resource: null, ...overrides,
-  };
+  });
   return coord;
 }
 

@@ -36,7 +36,7 @@ export function addCity(
   const city = foundCity(owner, at, state.map, counters());
   const placed: City = { ...city, id, name: id.replace('city-', '').toUpperCase(), population: terrain === 'desert' ? 4 : 1 };
   for (const coord of placed.ownedTiles) {
-    const tile = state.map.tiles[hexKey(coord)];
+    const tile = owned(state, 'map').tiles[hexKey(coord)];
     if (!tile) continue;
     tile.terrain = terrain;
     tile.improvement = 'none';

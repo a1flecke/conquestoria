@@ -1,4 +1,4 @@
-import type { GameState, HexCoord, Unit } from '@/core/types';
+import type { GameState, HexCoord, HexTile, Unit } from '@/core/types';
 import { getVisibility } from './fog-of-war';
 import { hexKey, mapDistance } from './hex-utils';
 import { getZoneOfControlAt } from './zone-of-control-system';
@@ -108,13 +108,13 @@ export function projectMovementKnowledgeForViewer(state: GameState, viewerId: st
     pirates = { ...pirates, factions };
   }
 
-  let tiles = state.map.tiles;
+  let tiles: Record<string, HexTile> | undefined;
   for (const [key, tile] of Object.entries(state.map.tiles)) {
     if (!tile.owner || explored(tile.coord)) continue;
-    if (tiles === state.map.tiles) tiles = { ...state.map.tiles };
+    tiles ??= { ...state.map.tiles };
     tiles[key] = { ...tile, owner: null };
   }
-  const map = tiles === state.map.tiles ? state.map : { ...state.map, tiles };
+  const map = tiles ? { ...state.map, tiles } : state.map;
 
   return { ...state, map, units, cities, barbarianCamps, ...(pirates ? { pirates } : {}) };
 }

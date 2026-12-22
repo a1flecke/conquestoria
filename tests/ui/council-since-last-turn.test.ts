@@ -12,7 +12,7 @@ import { owned } from '../helpers/owned-state';
 
 function starveSecondCity(state: GameState): void {
   fixtureValue(state.cities['city-b-second']).population = 6;
-  for (const coord of fixtureValue(state.cities['city-b-second']).ownedTiles) fixtureValue(state.map.tiles[hexKey(coord)]).terrain = 'desert';
+  for (const coord of fixtureValue(state.cities['city-b-second']).ownedTiles) fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).terrain = 'desert';
 }
 
 function open(state: GameState): HTMLElement {

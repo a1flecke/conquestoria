@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, VisibilityMap } from '@/core/types';
 import { resolveTilePresentationForViewer, terrainTransitionEdges } from '@/app/view-models/tile-presentation';
@@ -18,7 +19,7 @@ const map = { width: 4, height: 3, wrapsHorizontally: true, tiles: { '0,0': live
 
 describe('tile-presentation', () => {
   it('returns live tile presentation for visible tiles', () => {
-    const visibility: VisibilityMap = { tiles: { '0,0': 'visible' } };
+    const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible' } };
 
     expect(resolveTilePresentationForViewer(map, visibility, { q: 0, r: 0 })).toMatchObject({
       kind: 'live',
@@ -27,7 +28,7 @@ describe('tile-presentation', () => {
   });
 
   it('returns last-seen presentation for fogged tiles', () => {
-    const visibility: VisibilityMap = {
+    const visibility: Draft<VisibilityMap> = {
       tiles: { '0,0': 'fog' },
       lastSeen: {
         '0,0': {
@@ -51,7 +52,7 @@ describe('tile-presentation', () => {
   });
 
   it('returns unknown fog when an old save has no last-seen snapshot', () => {
-    const visibility: VisibilityMap = { tiles: { '0,0': 'fog' } };
+    const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'fog' } };
 
     expect(resolveTilePresentationForViewer(map, visibility, { q: 0, r: 0 })).toMatchObject({
       kind: 'unknown-fog',
@@ -60,7 +61,7 @@ describe('tile-presentation', () => {
   });
 
   it('canonicalizes wrapped render coordinates before visibility lookup', () => {
-    const visibility: VisibilityMap = {
+    const visibility: Draft<VisibilityMap> = {
       tiles: { '0,0': 'fog' },
       lastSeen: {
         '0,0': {
@@ -88,7 +89,7 @@ it('uses remembered terrain across a wrap edge and ignores the same edge while u
   const coast = { ...liveTile, terrain: 'coast' } as const;
   const neighbor = { ...liveTile, coord: { q: 3, r: 0 } };
   const terrainMap = { ...map, tiles: { '0,0': coast, '3,0': { ...neighbor, terrain: 'ocean' as const } } };
-  const visibility: VisibilityMap = {
+  const visibility: Draft<VisibilityMap> = {
     tiles: { '0,0': 'visible', '3,0': 'fog' },
     lastSeen: { '3,0': neighbor },
   };
@@ -107,7 +108,7 @@ it.each([
   const tile = { ...liveTile, terrain };
   const neighbor = { ...liveTile, coord: { q: 3, r: 0 }, terrain: adjacent };
   const terrainMap = { ...map, tiles: { '0,0': tile, '3,0': neighbor } };
-  const visibility: VisibilityMap = { tiles: { '0,0': 'visible', '3,0': 'visible' } };
+  const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible', '3,0': 'visible' } };
   const edge = { corner: 3, kind };
 
   expect(terrainTransitionEdges(terrainMap, visibility, tile, 'live')).toEqual([edge]);
@@ -135,7 +136,7 @@ describe('tile-presentation hasRail', () => {
   } as unknown as GameMap;
 
   it('live tile resolves hasRail true when the owner has completed railway-expansion', () => {
-    const visibility: VisibilityMap = { tiles: { '0,0': 'visible' } };
+    const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible' } };
     const result = resolveTilePresentationForViewer(railMap, visibility, { q: 0, r: 0 }, {
       'ai-1': ['railway-expansion'],
     });
@@ -143,7 +144,7 @@ describe('tile-presentation hasRail', () => {
   });
 
   it('live tile resolves hasRail false when the owner lacks railway-expansion (negative)', () => {
-    const visibility: VisibilityMap = { tiles: { '0,0': 'visible' } };
+    const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible' } };
     const result = resolveTilePresentationForViewer(railMap, visibility, { q: 0, r: 0 }, {
       'ai-1': ['road-building'],
     });
@@ -151,7 +152,7 @@ describe('tile-presentation hasRail', () => {
   });
 
   it('last-seen tile reads the frozen hasRail snapshot rather than re-deriving from live tech state (negative)', () => {
-    const visibility: VisibilityMap = {
+    const visibility: Draft<VisibilityMap> = {
       tiles: { '0,0': 'fog' },
       lastSeen: {
         '0,0': {

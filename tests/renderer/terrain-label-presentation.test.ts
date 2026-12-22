@@ -1,10 +1,11 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, GameState, HexTile, VisibilityMap } from '@/core/types';
 import { buildTerrainLabelSuppressionSet } from '@/renderer/terrain-label-presentation';
 
-function tile(q: number, overrides: Partial<HexTile> = {}): HexTile {
-  return {
+function tile(q: number, overrides: Partial<HexTile> = {}): Draft<HexTile> {
+  return draftOf({
     coord: { q, r: 0 },
     terrain: 'plains',
     elevation: 'lowland',
@@ -15,7 +16,7 @@ function tile(q: number, overrides: Partial<HexTile> = {}): HexTile {
     hasRiver: false,
     wonder: null,
     ...overrides,
-  };
+  });
 }
 
 function makeState(): GameState {
@@ -25,7 +26,7 @@ function makeState(): GameState {
   fixtureValue(tiles['5,0']).wonder = 'great_volcano';
   fixtureValue(tiles['9,0']).improvement = 'mine';
   fixtureValue(tiles['9,0']).resource = 'stone';
-  const visibility: VisibilityMap = {
+  const visibility: Draft<VisibilityMap> = {
     tiles: Object.fromEntries(Array.from({ length: 10 }, (_, q) => [`${q},0`, q === 1 || q === 9 ? 'fog' : 'visible'])),
     lastSeen: {
       '1,0': {

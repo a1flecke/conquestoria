@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, HexCoord } from '@/core/types';
@@ -23,7 +24,7 @@ function addCity(state: GameState, owner: string, position: HexCoord) {
   state.cities[city.id] = city;
   state.civilizations[owner]?.cities.push(city.id);
   for (const coord of city.ownedTiles) {
-    fixtureValue(state.map.tiles[hexKey(coord)]).owner = owner;
+    fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).owner = owner;
   }
   return city;
 }
@@ -40,7 +41,7 @@ describe('city worked tile eligibility', () => {
     const state = createNewGame(undefined, 'city-work-water');
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const coast = Object.values(state.map.tiles).find(tile => tile.terrain === 'coast')!;
-    fixtureValue(state.map.tiles[hexKey(coast.coord)]).owner = 'player';
+    fixtureValue(owned(state, 'map').tiles[hexKey(coast.coord)]).owner = 'player';
     state.cities[city.id] = { ...city, ownedTiles: [...city.ownedTiles, coast.coord] };
     const workable = getWorkableTilesForCity(state, city.id);
     expect(workable).toContainEqual(expect.objectContaining({ coord: coast.coord, isWater: true }));
@@ -50,7 +51,7 @@ describe('city worked tile eligibility', () => {
     const state = createNewGame(undefined, 'city-work-ocean');
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const ocean = Object.values(state.map.tiles).find(tile => tile.terrain === 'ocean')!;
-    fixtureValue(state.map.tiles[hexKey(ocean.coord)]).owner = 'player';
+    fixtureValue(owned(state, 'map').tiles[hexKey(ocean.coord)]).owner = 'player';
     state.cities[city.id] = { ...city, ownedTiles: [...city.ownedTiles, ocean.coord] };
     const workable = getWorkableTilesForCity(state, city.id);
     expect(workable.map(entry => entry.coord)).not.toContainEqual(ocean.coord);
@@ -63,8 +64,8 @@ describe('city worked tile eligibility', () => {
     const state = createNewGame(undefined, 'city-work-ocean-wonder');
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const ocean = Object.values(state.map.tiles).find(tile => tile.terrain === 'ocean')!;
-    state.map.tiles[hexKey(ocean.coord)] = {
-      ...fixtureValue(state.map.tiles[hexKey(ocean.coord)]),
+    owned(state, 'map').tiles[hexKey(ocean.coord)] = {
+      ...draftOf(fixtureValue(state.map.tiles[hexKey(ocean.coord)])),
       owner: 'player',
       wonder: 'eternal_storm',
     };
@@ -99,7 +100,7 @@ describe('city worked tile eligibility', () => {
     const first = addCity(state, 'player', { q: 10, r: 10 });
     const second = addCity(state, 'player', { q: 15, r: 10 });
     const shared = first.ownedTiles.find(coord => !(coord.q === first.position.q && coord.r === first.position.r))!;
-    fixtureValue(state.map.tiles[hexKey(shared)]).owner = 'player';
+    fixtureValue(owned(state, 'map').tiles[hexKey(shared)]).owner = 'player';
     state.cities[first.id] = { ...first, workedTiles: [shared] };
     state.cities[second.id] = { ...second, ownedTiles: [...second.ownedTiles, shared] };
 
@@ -117,8 +118,8 @@ describe('city focus assignment', () => {
     const state = createNewGame(undefined, 'city-work-projected-yields');
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const hills = { q: 16, r: 15 };
-    state.map.tiles[hexKey(hills)] = {
-      ...state.map.tiles[hexKey(hills)],
+    owned(state, 'map').tiles[hexKey(hills)] = {
+      ...draftOf(state.map.tiles[hexKey(hills)]),
       coord: hills,
       terrain: 'hills',
       elevation: 'highland',
@@ -146,7 +147,7 @@ describe('city focus assignment', () => {
   it('calculates lumber camp worked-tile yield', () => {
     const state = createNewGame(undefined, 'city-work-lumber-camp-yield');
     addCity(state, 'player', { q: 15, r: 15 });
-    state.map.tiles['1,1'] = {
+    owned(state, 'map').tiles['1,1'] = {
       coord: { q: 1, r: 1 },
       terrain: 'forest',
       elevation: 'lowland',
@@ -166,7 +167,7 @@ describe('city focus assignment', () => {
   it('calculates watermill worked-tile yield', () => {
     const state = createNewGame(undefined, 'city-work-watermill-yield');
     addCity(state, 'player', { q: 15, r: 15 });
-    state.map.tiles['1,1'] = {
+    owned(state, 'map').tiles['1,1'] = {
       coord: { q: 1, r: 1 },
       terrain: 'plains',
       elevation: 'lowland',
@@ -188,7 +189,7 @@ describe('city focus assignment', () => {
     const state = createNewGame(undefined, 'city-work-devastated-yield');
     addCity(state, 'player', { q: 15, r: 15 });
     state.turn = 40;
-    state.map.tiles['1,1'] = {
+    owned(state, 'map').tiles['1,1'] = {
       coord: { q: 1, r: 1 },
       terrain: 'forest',
       elevation: 'lowland',
@@ -228,8 +229,8 @@ describe('city focus assignment', () => {
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const plains = { q: 16, r: 15 };
     const wonder = { q: 15, r: 16 };
-    state.map.tiles[hexKey(plains)] = {
-      ...state.map.tiles[hexKey(plains)],
+    owned(state, 'map').tiles[hexKey(plains)] = {
+      ...draftOf(state.map.tiles[hexKey(plains)]),
       coord: plains,
       // Desert, not plains: a plains tile's food would now win on the growth floor (#1693), which is not what this
       // test is about.
@@ -242,8 +243,8 @@ describe('city focus assignment', () => {
       wonder: null,
       resource: null,
     };
-    state.map.tiles[hexKey(wonder)] = {
-      ...state.map.tiles[hexKey(wonder)],
+    owned(state, 'map').tiles[hexKey(wonder)] = {
+      ...draftOf(state.map.tiles[hexKey(wonder)]),
       coord: wonder,
       terrain: 'hills',
       elevation: 'highland',
@@ -273,9 +274,9 @@ describe('city focus assignment', () => {
     // Three coast tiles (2 food, 1 gold) and three hills (2 production): the old flat score took all coast.
     ring.forEach((coord, index) => {
       const tile = state.map.tiles[hexKey(coord)];
-      state.map.tiles[hexKey(coord)] = fixtureValue({
+      owned(state, 'map').tiles[hexKey(coord)] = draftOf(fixtureValue({
         ...tile, owner: 'player', terrain: index < 3 ? 'coast' : 'hills', resource: null, improvement: 'none', wonder: null, river: false,
-      } as typeof tile);
+      } as typeof tile));
     });
     state.cities[city.id] = { ...city, population: 4, ownedTiles: [city.position, ...ring] };
 
@@ -294,9 +295,9 @@ describe('city focus assignment', () => {
       const ring = hexNeighbors(fixtureValue(city).position);
       ring.forEach((coord, index) => {
         const tile = state.map.tiles[hexKey(coord)];
-        state.map.tiles[hexKey(coord)] = fixtureValue({
+        owned(state, 'map').tiles[hexKey(coord)] = draftOf(fixtureValue({
           ...tile, owner: 'player', terrain: terrains[index], resource: null, improvement: 'none', wonder: null, hasRiver: false,
-        } as typeof tile);
+        } as typeof tile));
       });
       state.cities[cityId] = { ...fixtureValue(city), population: 2, ownedTiles: [fixtureValue(city).position, ...ring], buildings: [] };
     };
@@ -348,7 +349,7 @@ describe('manual worked tile assignment', () => {
     const first = addCity(state, 'player', { q: 10, r: 10 });
     const second = addCity(state, 'player', { q: 15, r: 10 });
     const shared = first.ownedTiles.find(coord => !(coord.q === first.position.q && coord.r === first.position.r))!;
-    fixtureValue(state.map.tiles[hexKey(shared)]).owner = 'player';
+    fixtureValue(owned(state, 'map').tiles[hexKey(shared)]).owner = 'player';
     state.cities[first.id] = { ...first, workedTiles: [shared] };
     state.cities[second.id] = { ...second, ownedTiles: [...second.ownedTiles, shared] };
 
@@ -365,8 +366,8 @@ describe('worked tile normalization', () => {
     const foreign = addCity(state, 'ai-1', { q: 10, r: 10 });
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const target = { q: 16, r: 15 };
-    state.map.tiles[hexKey(target)] = {
-      ...state.map.tiles[hexKey(target)],
+    owned(state, 'map').tiles[hexKey(target)] = {
+      ...draftOf(state.map.tiles[hexKey(target)]),
       coord: target,
       terrain: 'hills',
       elevation: 'highland',
@@ -396,7 +397,7 @@ describe('worked tile normalization', () => {
     const state = createNewGame(undefined, 'city-work-normalize');
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const tile = city.ownedTiles.find(coord => !(coord.q === city.position.q && coord.r === city.position.r))!;
-    fixtureValue(state.map.tiles[hexKey(tile)]).owner = 'ai-1';
+    fixtureValue(owned(state, 'map').tiles[hexKey(tile)]).owner = 'ai-1';
     state.cities[city.id] = { ...city, workedTiles: [city.position, tile] };
 
     const result = normalizeWorkedTilesForCity(state, city.id);
@@ -408,8 +409,8 @@ describe('worked tile normalization', () => {
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const lostTile = { q: 16, r: 15 };
     const replacement = { q: 15, r: 16 };
-    state.map.tiles[hexKey(lostTile)] = {
-      ...state.map.tiles[hexKey(lostTile)],
+    owned(state, 'map').tiles[hexKey(lostTile)] = {
+      ...draftOf(state.map.tiles[hexKey(lostTile)]),
       coord: lostTile,
       terrain: 'grassland',
       elevation: 'lowland',
@@ -420,8 +421,8 @@ describe('worked tile normalization', () => {
       wonder: null,
       resource: null,
     };
-    state.map.tiles[hexKey(replacement)] = {
-      ...state.map.tiles[hexKey(replacement)],
+    owned(state, 'map').tiles[hexKey(replacement)] = {
+      ...draftOf(state.map.tiles[hexKey(replacement)]),
       coord: replacement,
       terrain: 'grassland',
       elevation: 'lowland',
@@ -452,8 +453,8 @@ describe('worked tile normalization', () => {
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const lostTile = { q: 16, r: 15 };
     const replacement = { q: 15, r: 16 };
-    state.map.tiles[hexKey(lostTile)] = { ...fixtureValue(state.map.tiles[hexKey(lostTile)]), coord: lostTile, terrain: 'grassland', owner: 'ai-1' };
-    state.map.tiles[hexKey(replacement)] = { ...fixtureValue(state.map.tiles[hexKey(replacement)]), coord: replacement, terrain: 'grassland', owner: 'player' };
+    owned(state, 'map').tiles[hexKey(lostTile)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(lostTile)])), coord: lostTile, terrain: 'grassland', owner: 'ai-1' };
+    owned(state, 'map').tiles[hexKey(replacement)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(replacement)])), coord: replacement, terrain: 'grassland', owner: 'player' };
     state.cities[city.id] = {
       ...city,
       population: 1,
@@ -471,8 +472,8 @@ describe('worked tile normalization', () => {
     const state = createNewGame(undefined, 'city-work-farm-yield');
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const tile = city.ownedTiles.find(coord => !(coord.q === city.position.q && coord.r === city.position.r))!;
-    state.map.tiles[hexKey(tile)] = {
-      ...fixtureValue(state.map.tiles[hexKey(tile)]),
+    owned(state, 'map').tiles[hexKey(tile)] = {
+      ...draftOf(fixtureValue(state.map.tiles[hexKey(tile)])),
       terrain: 'grassland',
       improvement: 'farm',
       improvementTurnsLeft: 0,
@@ -486,8 +487,8 @@ describe('worked tile normalization', () => {
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const tile = { q: 16, r: 15 };
     const adjacentWonder = { q: 17, r: 15 };
-    state.map.tiles[hexKey(tile)] = {
-      ...state.map.tiles[hexKey(tile)],
+    owned(state, 'map').tiles[hexKey(tile)] = {
+      ...draftOf(state.map.tiles[hexKey(tile)]),
       coord: tile,
       terrain: 'hills',
       elevation: 'highland',
@@ -498,8 +499,8 @@ describe('worked tile normalization', () => {
       wonder: 'crystal_caverns',
       resource: null,
     };
-    state.map.tiles[hexKey(adjacentWonder)] = {
-      ...state.map.tiles[hexKey(adjacentWonder)],
+    owned(state, 'map').tiles[hexKey(adjacentWonder)] = {
+      ...draftOf(state.map.tiles[hexKey(adjacentWonder)]),
       coord: adjacentWonder,
       terrain: 'mountain',
       elevation: 'highland',
@@ -587,7 +588,7 @@ describe('mountain tile workability (issue #280)', () => {
     const state = createNewGame(undefined, 'city-work-mountain');
     const city = addCity(state, 'player', { q: 15, r: 15 });
 
-    state.map.tiles['16,15'] = {
+    owned(state, 'map').tiles['16,15'] = {
       coord: { q: 16, r: 15 }, terrain: 'mountain', elevation: 'mountain' as any,
       resource: null, improvement: 'none' as any, owner: 'player',
       improvementTurnsLeft: 0, hasRiver: false, wonder: null,
@@ -604,7 +605,7 @@ describe('river production bonus', () => {
   function riverFarmState(completedTechs: string[]): { state: GameState; coord: HexCoord } {
     const state = createNewGame(undefined, 'river-prod');
     const coord: HexCoord = { q: 5, r: 5 };
-    state.map.tiles[hexKey(coord)] = {
+    owned(state, 'map').tiles[hexKey(coord)] = {
       coord,
       terrain: 'grassland',
       elevation: 'lowland',
@@ -622,7 +623,7 @@ describe('river production bonus', () => {
   it('preserves the base river gold and completed farm food bonuses without tech', () => {
     const { state, coord } = riverFarmState([]);
     const riverYield = calculateWorkedTileYield(state, coord);
-    state.map.tiles[hexKey(coord)]!.hasRiver = false;
+    owned(state, 'map').tiles[hexKey(coord)]!.hasRiver = false;
     const inlandYield = calculateWorkedTileYield(state, coord);
 
     expect(riverYield.gold).toBe(inlandYield.gold + 1);
@@ -642,13 +643,13 @@ describe('river production bonus', () => {
 
   it('gives no river production bonus on a non-farm river tile even with irrigation', () => {
     const { state, coord } = riverFarmState(['irrigation']);
-    state.map.tiles[hexKey(coord)]!.improvement = 'none';
+    owned(state, 'map').tiles[hexKey(coord)]!.improvement = 'none';
     expect(calculateWorkedTileYield(state, coord).production).toBe(0);
   });
 
   it('gives no production bonus when farm is not yet complete (improvementTurnsLeft > 0)', () => {
     const { state, coord } = riverFarmState(['irrigation']);
-    state.map.tiles[hexKey(coord)]!.improvementTurnsLeft = 2;
+    owned(state, 'map').tiles[hexKey(coord)]!.improvementTurnsLeft = 2;
     expect(calculateWorkedTileYield(state, coord).production).toBe(0);
   });
 });

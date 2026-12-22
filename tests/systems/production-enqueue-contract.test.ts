@@ -1,3 +1,5 @@
+import { draftOf } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 /**
@@ -30,12 +32,12 @@ const ALL_TECHS = TECH_TREE.map(tech => tech.id);
 function setTerrain(state: GameState, coord: HexCoord, terrain: TerrainType): void {
   const key = hexKey(coord);
   const existing = state.map.tiles[key];
-  state.map.tiles[key] = existing
+  owned(state, 'map').tiles[key] = draftOf(existing
     ? { ...existing, terrain }
     : {
       coord, terrain, elevation: 'lowland', resource: null, improvement: 'none', owner: null,
       improvementTurnsLeft: 0, hasRiver: false, wonder: null,
-    };
+    });
 }
 
 function surround(state: GameState, terrain: TerrainType): GameState {

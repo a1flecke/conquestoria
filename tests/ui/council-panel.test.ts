@@ -130,8 +130,8 @@ describe('council-panel', () => {
       for (const coord of city.ownedTiles) {
         const key = `${coord.q},${coord.r}`;
         if (state.map.tiles[key]) {
-          state.map.tiles[key].resource = 'stone';
-          state.map.tiles[key].improvement = 'quarry';
+          owned(state, 'map').tiles[key]!.resource = 'stone';
+          owned(state, 'map').tiles[key]!.improvement = 'quarry';
         }
       }
     }
@@ -308,7 +308,7 @@ describe('council-panel pre-existing actionLabel card wiring', () => {
       ownedTiles: [{ q: 8, r: 8 }], workedTiles: [], focus: 'balanced', maturity: 'outpost',
       unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0,
     };
-    fixtureValue(state.civilizations.player).visibility.tiles['8,8'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['8,8'] = 'visible';
 
     const panel = createCouncilPanel(container, state, {
       onClose: () => {},
@@ -340,8 +340,8 @@ describe('council-panel pre-existing actionLabel card wiring', () => {
     for (const coord of fixtureValue(city).ownedTiles) {
       const key = `${coord.q},${coord.r}`;
       if (state.map.tiles[key]) {
-        state.map.tiles[key].resource = 'stone';
-        state.map.tiles[key].improvement = 'quarry';
+        owned(state, 'map').tiles[key]!.resource = 'stone';
+        owned(state, 'map').tiles[key]!.improvement = 'quarry';
       }
     }
 

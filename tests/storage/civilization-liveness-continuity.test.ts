@@ -222,7 +222,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     const army = createUnit('warrior', actor, outside, state.idCounters);
     state.units[army.id] = army;
     fixtureValue(state.civilizations[actor]).units.push(army.id);
-    fixtureValue(state.civilizations[actor]).visibility.tiles[hexKey(inside.coord)] = 'visible';
+    owned(state.civilizations[actor], 'visibility').tiles[hexKey(inside.coord)] = 'visible';
     const bus = new EventBus();
     state = checked(commitTreatyAgreement(state, actor, defender, 'open_borders', bus), 'C treaty');
     const entered = executeUnitMove(state, army.id, inside.coord, { actor: 'player', civId: actor, bus });
@@ -292,7 +292,7 @@ describe('viewer knowledge through the real save pathway', () => {
   it('keeps an unobserved war private to the seat that earned contact, with positive controls', () => {
     let state = makeSovereigntyFixture();
     fixtureValue(state.civilizations['player-1']).knownCivilizations = [];
-    fixtureValue(state.civilizations['player-1']).visibility.tiles = {};
+    owned(state.civilizations['player-1'], 'visibility').tiles = {};
     for (const id of SOVEREIGN_IDS.filter(id => id !== 'player-1')) {
       fixtureValue(state.civilizations[id]).knownCivilizations = fixtureValue(state.civilizations[id]).knownCivilizations!.filter(id => id !== 'player-1');
     }

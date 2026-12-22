@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #871 — territorial access is canonical movement legality.
@@ -202,7 +203,7 @@ describe('#871 resolver / executor', () => {
   it('routes around closed land when a detour exists', () => {
     const world = worldWithWarrior();
     // Open a gap: the middle row of the rival wall becomes unclaimed.
-    for (const q of [3, 4, 5]) world.state.map.tiles[hexKey({ q, r: 1 })]!.owner = null;
+    for (const q of [3, 4, 5]) owned(world.state, 'map').tiles[hexKey({ q, r: 1 })]!.owner = null;
     const result = resolve(world, BEYOND_RIVAL);
     expect(result.ok).toBe(true);
     if (result.ok) {
@@ -215,7 +216,7 @@ describe('#871 resolver / executor', () => {
   it('own, unclaimed and third-party land are unaffected', () => {
     const world = worldWithWarrior();
     expect(resolve(world, { q: 0, r: 1 }).ok).toBe(true);
-    world.state.map.tiles[hexKey({ q: 3, r: 1 })]!.owner = 'third';
+    owned(world.state, 'map').tiles[hexKey({ q: 3, r: 1 })]!.owner = 'third';
     signBoth(world, 'player', 'third', 'open_borders');
     expect(resolve(world).ok).toBe(true);
   });
@@ -234,7 +235,7 @@ describe('#871 resolver / executor', () => {
 
   it('a city-state\'s land is never border-gated', () => {
     const world = worldWithWarrior();
-    world.state.map.tiles[hexKey(INTO_RIVAL)]!.owner = 'mc-tyre';
+    owned(world.state, 'map').tiles[hexKey(INTO_RIVAL)]!.owner = 'mc-tyre';
     expect(resolve(world).ok).toBe(true);
   });
 
@@ -351,7 +352,7 @@ describe('#871 access disappearing while units are inside (stateless egress)', (
 
   it('standing in one closed land does not open a different one', () => {
     const world = armyInsideRivalLand();
-    world.state.map.tiles[hexKey({ q: 6, r: 1 })]!.owner = 'third';
+    owned(world.state, 'map').tiles[hexKey({ q: 6, r: 1 })]!.owner = 'third';
     expect(resolveUnitMoveIntent(world.state, world.units.inside!, { q: 6, r: 1 }, asPlayer).ok).toBe(false);
   });
 });
@@ -389,7 +390,7 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
     expectViewerSafety(surface, {
       world: world.state, viewerId: 'player',
       hidden: [
-        { label: 'unobserved ownership change', apply: s => { fixtureValue(s.map.tiles[key]).owner = 'third'; } },
+        { label: 'unobserved ownership change', apply: s => { fixtureValue(owned(s, 'map').tiles[key]).owner = 'third'; } },
         { label: 'unmet owner identity', apply: s => { fixtureValue(s.civilizations.rival).name = 'Secret Empire'; } },
         { label: 'private enemy route', apply: s => {
           fixtureValue(s.civilizations.rival).units = ['unit-secret'];
@@ -397,7 +398,7 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
             automation: { mode: 'journey', destination: { q: 7, r: 1 } } };
         } },
       ],
-      earned: [{ label: 'observe the blocked coast approach', apply: s => { fixtureValue(s.civilizations.player).visibility.tiles[key] = 'visible'; } }],
+      earned: [{ label: 'observe the blocked coast approach', apply: s => { owned(s.civilizations.player, 'visibility').tiles[key] = 'visible'; } }],
     });
     expect(fixtureValue(world.state.civilizations.player).visibility.tiles[key]).toBe('unexplored');
   });
@@ -417,7 +418,7 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
         viewer === 'player' ? 'unit-walker' : 'unit-rivalWalker', INTO_RIVAL),
     }, {
       world: world.state, viewers: ['player', 'rival'], knownOnlyTo: 'rival',
-      mutation: { label: 'rival observes land change to a third sovereign', apply: s => { fixtureValue(s.map.tiles[key]).owner = 'third'; } },
+      mutation: { label: 'rival observes land change to a third sovereign', apply: s => { fixtureValue(owned(s, 'map').tiles[key]).owner = 'third'; } },
     });
   });
 

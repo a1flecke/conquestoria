@@ -618,7 +618,7 @@ describe('city-state conquest eligibility', () => {
       fixtureValue(civ).units.push(unit.id);
     }
     owned(fixtureValue(civ), 'techState').completed = getEraAdvancementTechs(1).map(tech => tech.id).concat(getEraAdvancementTechs(2).map(tech => tech.id));
-    fixtureValue(civ).visibility.tiles[hexKey(fixtureValue(target).position)] = 'fog';
+    owned(civ, 'visibility').tiles[hexKey(fixtureValue(target).position)] = 'fog';
     ownedDiplomacy(fixtureValue(civ)).atWarWith = [];
     return { state, minorCivId };
   }
@@ -643,7 +643,7 @@ describe('city-state conquest eligibility', () => {
 
   it('never targets a city-state it has not discovered', () => {
     const { state, minorCivId } = conquestFixture('cs-war-undiscovered');
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles = {};
+    owned(state.civilizations['ai-1'], 'visibility').tiles = {};
     expect(canStartAiCityStateConquest(state, 'ai-1', minorCivId, WARLIKE, EXPAND)).toBe(false);
   });
 

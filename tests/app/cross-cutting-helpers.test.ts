@@ -178,8 +178,8 @@ describe('scanSubmarineSightings', () => {
     state.currentPlayer = 'player';
     const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const sub = { ...createUnit('submarine', aiCivId, { q: 0, r: 0 }, state.idCounters), id: 'sub-1' };
-    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).terrain = 'ocean';
-    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).terrain = 'ocean';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).terrain = 'ocean';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 1, r: 0 })]).terrain = 'ocean';
     state.units = { [sub.id]: sub };
     fixtureValue(state.civilizations[aiCivId]).units = [sub.id];
     return state;

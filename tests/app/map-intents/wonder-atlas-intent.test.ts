@@ -1,3 +1,4 @@
+import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -7,10 +8,10 @@ import { resolveWonderAtlasIntent } from '@/app/map-intents/wonder-atlas-intent'
 
 function makeState(): GameState {
   const state = createNewGame(undefined, 'wonder-atlas-intent-test');
-  for (const tile of Object.values(state.map.tiles)) {
+  for (const tile of Object.values(owned(state, 'map').tiles)) {
     tile.wonder = null;
   }
-  fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).wonder = 'great_volcano';
+  fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).wonder = 'great_volcano';
   state.discoveredWonders = { great_volcano: 'player' };
   state.wonderDiscoverers = { great_volcano: ['player'] };
   fixtureValue(state.civilizations.player).visibility = {
@@ -48,7 +49,7 @@ describe('wonder-atlas-intent', () => {
 
   it('opens from last-seen fog when the viewer-safe snapshot contains the discovered wonder', () => {
     const state = makeState();
-    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).wonder = null;
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).wonder = null;
     fixtureValue(state.civilizations.player).visibility = {
       tiles: { '0,0': 'fog' },
       lastSeen: {
@@ -74,8 +75,8 @@ describe('wonder-atlas-intent', () => {
 
   it('normalizes wrapped coordinates before resolving the wonder', () => {
     const state = makeState();
-    state.map.wrapsHorizontally = true;
-    state.map.width = 4;
+    owned(state, 'map').wrapsHorizontally = true;
+    owned(state, 'map').width = 4;
 
     expect(resolveWonderAtlasIntent(state, 'player', { q: 4, r: 0 })).toEqual({
       type: 'open-atlas',

@@ -7,7 +7,7 @@ import { applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { TRIBUTE_DENIAL_MESSAGES } from '@/systems/diplomacy-tribute';
 import { createTributeControls } from '@/ui/tribute-controls';
 import { DEMANDER, TARGET, letTargetSeeDemander, makeTributeState } from '../systems/helpers/tribute-fixture';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 // #1334: the diplomacy panel's tribute section. Everything it shows is the viewer's own.
 const callbacks = () => ({
@@ -47,7 +47,7 @@ describe('tribute controls (#1334)', () => {
   it('explains why a demand is unavailable without a number, and offers no button', () => {
     const state = makeTributeState();
     state.currentPlayer = DEMANDER;
-    fixtureValue(state.civilizations[DEMANDER]).visibility.tiles = {};
+    owned(state.civilizations[DEMANDER], 'visibility').tiles = {};
     const { host, buttons } = mount(state, TARGET);
     expect(host.textContent).toContain(TRIBUTE_DENIAL_MESSAGES['unknown-military']);
     expect(buttons()).toHaveLength(0);

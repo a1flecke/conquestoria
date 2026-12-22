@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { editSessionState } from '../../helpers/edit-session-state';
@@ -578,8 +579,8 @@ describe('SelectionController', () => {
   it('publishes cancellation when an explorer has no legal step', () => {
     const state = makeFixture();
     placePlayerUnit(state, 'u1', { movementPointsLeft: 2 });
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'mountain';
-    fixtureValue(state.map.tiles['0,0']).terrain = 'plains';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'mountain';
+    fixtureValue(owned(state, 'map').tiles['0,0']).terrain = 'plains';
     document.body.innerHTML = '<div id="info-panel"></div>';
     const deps = baseDeps(state);
     const published: GameState[] = [];
@@ -800,7 +801,7 @@ describe('SelectionController', () => {
     const landAroundCity = (deps: SelectionControllerDeps) => editSessionState(deps.session, state => {
       for (const coord of [{ q: 0, r: 0 }, ...hexNeighbors({ q: 0, r: 0 })]) {
         const open = hexKey(coord) === hexKey(SPY_POST) || hexKey(coord) === '0,0';
-        state.map.tiles[hexKey(coord)] = {
+        owned(state, 'map').tiles[hexKey(coord)] = {
           coord, terrain: open ? 'plains' : 'ocean', elevation: 'lowland', resource: null, improvement: 'none',
           owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
         };
@@ -888,9 +889,9 @@ describe('SelectionController', () => {
 
     it('omits distant full transports from the land unit action list while keeping adjacent full transports disabled (#1941)', () => {
       const state = makeFixture();
-      state.map.tiles['0,0'] = { ...fixtureValue(state.map.tiles['0,0']), terrain: 'grassland', owner: 'player' };
-      state.map.tiles['1,0'] = { ...fixtureValue(state.map.tiles['1,0']), terrain: 'coast', owner: null };
-      state.map.tiles['9,9'] = { ...fixtureValue(state.map.tiles['9,9']), terrain: 'ocean', owner: null };
+      owned(state, 'map').tiles['0,0'] = { ...draftOf(fixtureValue(state.map.tiles['0,0'])), terrain: 'grassland', owner: 'player' };
+      owned(state, 'map').tiles['1,0'] = { ...draftOf(fixtureValue(state.map.tiles['1,0'])), terrain: 'coast', owner: null };
+      owned(state, 'map').tiles['9,9'] = { ...draftOf(fixtureValue(state.map.tiles['9,9'])), terrain: 'ocean', owner: null };
       placePlayerUnit(state, 'warrior-1', { type: 'warrior', position: { q: 0, r: 0 }, movementPointsLeft: 2 });
       // Distant full transport across the map — must NOT appear
       placePlayerUnit(state, 'far-cargo', { type: 'cavalry', position: { q: 9, r: 9 }, transportId: 'far-galleon' });

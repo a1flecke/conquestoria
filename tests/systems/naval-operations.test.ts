@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, Unit } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
@@ -16,7 +17,7 @@ import { resetUnitTurn } from '@/systems/unit-lifecycle';
 
 /** Land is q <= 5 (rome-owned), ocean is q >= 6. Rome's port city sits on the shore at (5,5). */
 function makeState(opts: { harbor?: boolean; portOwner?: string } = {}): GameState {
-  const map: GameMap = { width: 40, height: 20, wrapsHorizontally: false, rivers: [], tiles: {} };
+  const map: Draft<GameMap> = { width: 40, height: 20, wrapsHorizontally: false, rivers: [], tiles: {} };
   for (let q = 0; q < 40; q++) {
     for (let r = 0; r < 20; r++) {
       const coord = { q, r };

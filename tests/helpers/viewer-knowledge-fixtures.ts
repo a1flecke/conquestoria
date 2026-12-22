@@ -4,7 +4,7 @@ import type { GameState, HexCoord, NationalIntent, TreatyType, VisibilityState }
 import { recordCivilizationContact } from '@/systems/discovery-system';
 import { hexKey } from '@/systems/hex-utils';
 import { shouldListMajorCivForViewer } from '@/systems/viewer-intel';
-import { ownedDiplomacy, ownedOpponentAI } from './owned-state';
+import { owned, ownedDiplomacy, ownedOpponentAI } from './owned-state';
 
 /**
  * #1002 — composable fixtures with sharp knowledge boundaries.
@@ -56,7 +56,7 @@ export function expectUnmet(state: GameState, viewerId: string, targetId: string
 }
 
 export function setTileVisibility(state: GameState, viewerId: string, coord: HexCoord, value: VisibilityState): void {
-  state.civilizations[viewerId]!.visibility.tiles[hexKey(coord)] = value;
+  owned(state.civilizations[viewerId], 'visibility').tiles[hexKey(coord)] = value;
 }
 
 export function setNationalIntent(state: GameState, civId: string, current: NationalIntent): void {

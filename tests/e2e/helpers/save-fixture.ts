@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -55,7 +56,7 @@ function configureStandingStones(initial: GameState, cityId: string): GameState 
   const city = state.cities[cityId];
   if (!city) throw new Error('Standing Stones fixture requires its host city.');
   const key = `${city.position.q},${city.position.r}`;
-  state.map.tiles[key] = { ...fixtureValue(state.map.tiles[key]), resource: 'stone' };
+  owned(state, 'map').tiles[key] = { ...draftOf(fixtureValue(state.map.tiles[key])), resource: 'stone' };
   const village = Object.values(state.tribalVillages ?? {})[0];
   if (!village) throw new Error('Standing Stones fixture requires an existing village.');
   state.legendaryWonderHistory ??= { destroyedStrongholds: [], discoveredSites: [] };

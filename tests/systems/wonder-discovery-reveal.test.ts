@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -7,11 +8,11 @@ import { hexKey } from '@/systems/hex-utils';
 
 function makeState(): GameState {
   const state = createNewGame(undefined, 'wonder-discovery-reveal-test');
-  for (const tile of Object.values(state.map.tiles)) {
+  for (const tile of Object.values(owned(state, 'map').tiles)) {
     tile.wonder = null;
     tile.owner = null;
   }
-  fixtureValue(state.map.tiles[hexKey({ q: 2, r: 3 })]).wonder = 'great_volcano';
+  fixtureValue(owned(state, 'map').tiles[hexKey({ q: 2, r: 3 })]).wonder = 'great_volcano';
   state.discoveredWonders = { great_volcano: 'ai-1' };
   state.wonderDiscoverers = { great_volcano: ['ai-1', 'player'] };
   return state;
@@ -69,7 +70,7 @@ describe('wonder-discovery-reveal', () => {
 
   it('does not invent video previews for unsupported natural reveal wonders', () => {
     const state = makeState();
-    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).wonder = 'crystal_caverns';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 1, r: 0 })]).wonder = 'crystal_caverns';
     state.wonderDiscoverers.crystal_caverns = ['player'];
 
     const item = buildWonderDiscoveryRevealItem(
@@ -84,7 +85,7 @@ describe('wonder-discovery-reveal', () => {
 
   it('includes a Stage 3B silent natural reveal video preview', () => {
     const state = makeState();
-    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).wonder = 'coral_reef';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 1, r: 0 })]).wonder = 'coral_reef';
     state.wonderDiscoverers.coral_reef = ['player'];
 
     const item = buildWonderDiscoveryRevealItem(
@@ -103,7 +104,7 @@ describe('wonder-discovery-reveal', () => {
 
   it('includes a Stage 3C silent natural reveal video preview', () => {
     const state = makeState();
-    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).wonder = 'singing_sands';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 1, r: 0 })]).wonder = 'singing_sands';
     state.wonderDiscoverers.singing_sands = ['player'];
 
     const item = buildWonderDiscoveryRevealItem(
@@ -133,8 +134,8 @@ describe('wonder-discovery-reveal', () => {
 
   it('does not expose hidden live tile details', () => {
     const state = makeState();
-    fixtureValue(state.map.tiles[hexKey({ q: 2, r: 3 })]).terrain = 'volcanic';
-    fixtureValue(state.map.tiles[hexKey({ q: 2, r: 3 })]).owner = 'ai-1';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 2, r: 3 })]).terrain = 'volcanic';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 2, r: 3 })]).owner = 'ai-1';
 
     const item = buildWonderDiscoveryRevealItem(state, 'player', event());
 

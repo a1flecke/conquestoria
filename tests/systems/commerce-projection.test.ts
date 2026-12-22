@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -145,7 +146,7 @@ describe('getEntitledTradeDestinations — knowledge safety', () => {
 
   it('returns no route quotes for a foreign caravan even when the viewer knows the destination', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.beta).visibility.tiles['2,0'] = 'visible';
+    owned(state.civilizations.beta, 'visibility').tiles['2,0'] = 'visible';
     expect(getEntitledTradeDestinations(state, 'beta', 'trader-1')).toEqual([]);
     expect(getEntitledTradeDestinations(state, 'beta', 'trader-1', { automated: true })).toEqual([]);
     expect(getEntitledTradeDestinations(state, 'alpha', 'trader-1', { originCityId: 'beta-city' })).toEqual([]);

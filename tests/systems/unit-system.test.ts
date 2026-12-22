@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
@@ -18,7 +19,7 @@ import { createEmptyPirateState } from '@/core/pirate-state';
 import { createNewGame } from '@/core/game-state';
 import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
 import { explainerState } from './helpers/movement-explainer-fixture';
-import { ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -208,7 +209,7 @@ function zocRangeState(): GameState {
   fixtureValue(state.civilizations.player).units = ['mover'];
   ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
   for (const key of ['0,0', '1,0', '2,0', '2,-1']) {
-    state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'plains' };
+    owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), terrain: 'plains' };
   }
   return state;
 }
@@ -253,7 +254,7 @@ function undefendedCityRangeState(
   ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
   ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
   for (const key of ['0,0', '1,0', '2,0', '3,0']) {
-    state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'plains' };
+    owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), terrain: 'plains' };
   }
   const city = foundCity('ai-1', { q: 2, r: 0 }, state.map, state.idCounters);
   city.id = 'undefended-city';
@@ -414,7 +415,7 @@ function hotSeatCityBlockState(activePlayer: 'civ-a' | 'civ-b'): GameState {
   };
   state.currentPlayer = activePlayer;
   for (const key of ['0,0', '1,0', '2,0']) {
-    state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'plains' };
+    owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), terrain: 'plains' };
   }
   const mover = { ...createUnit('scout', 'civ-a', { q: 0, r: 0 }, mkC()), id: 'mover', movementPointsLeft: 1 };
   state.units = { mover };
@@ -476,7 +477,7 @@ function hotSeatCampBlockState(activePlayer: 'civ-a' | 'civ-b'): GameState {
   };
   state.currentPlayer = activePlayer;
   for (const key of ['0,0', '1,0', '2,0']) {
-    state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'plains' };
+    owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), terrain: 'plains' };
   }
   const mover = { ...createUnit('scout', 'civ-a', { q: 0, r: 0 }, mkC()), id: 'mover', movementPointsLeft: 1 };
   state.units = { mover };
@@ -540,7 +541,7 @@ function enclaveBlockState(
   fixtureValue(state.civilizations.player).units = ['mover'];
   state.cities = {};
   for (const key of ['0,0', '1,0', '2,0', '3,0']) {
-    state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'plains' };
+    owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), terrain: 'plains' };
   }
   state.pirates = createEmptyPirateState();
   ownedPirates(state).factions['pirate-1'] = {
@@ -589,7 +590,7 @@ describe('#965 pirate coastal-enclave anchor blocks land units', () => {
     // rather than the caller passing it in.
     const state = enclaveBlockState({ q: 1, r: 0 });
     // #1002: the explanation is scoped to the owner's knowledge — the enclave must be explored.
-    for (const key of ['0,0', '1,0', '2,0', '3,0']) fixtureValue(state.civilizations.player).visibility.tiles[key] = 'visible';
+    for (const key of ['0,0', '1,0', '2,0', '3,0']) owned(state.civilizations.player, 'visibility').tiles[key] = 'visible';
     const reason = getMovementBlockerReason(state, 'mover', { q: 2, r: 0 });
     expect(reason?.code).toBe('pirate-enclave');
     expect(reason?.message.toLowerCase()).toMatch(/sea|warship|ship/);
@@ -605,8 +606,8 @@ describe('#965 pirate coastal-enclave anchor blocks land units', () => {
   });
 });
 
-function createWrappedGrasslandMap(width: number, height: number): GameMap {
-  const tiles: GameMap['tiles'] = {};
+function createWrappedGrasslandMap(width: number, height: number): Draft<GameMap> {
+  const tiles: Draft<GameMap['tiles']> = {};
   for (let q = 0; q < width; q++) {
     for (let r = 0; r < height; r++) {
       tiles[hexKey({ q, r })] = {
@@ -632,8 +633,8 @@ function createWrappedGrasslandMap(width: number, height: number): GameMap {
   };
 }
 
-function createStackCorridorMap(): GameMap {
-  const tiles: GameMap['tiles'] = {};
+function createStackCorridorMap(): Draft<GameMap> {
+  const tiles: Draft<GameMap['tiles']> = {};
   for (let q = 0; q < 5; q++) {
     for (let r = 0; r < 3; r++) {
       const isCorridor = r === 1 && q >= 1 && q <= 3;
@@ -660,7 +661,7 @@ function createStackCorridorMap(): GameMap {
   };
 }
 
-function createRiverDetourMap(): GameMap {
+function createRiverDetourMap(): Draft<GameMap> {
   const coords = [
     { q: 0, r: 0 },
     { q: 1, r: 0 },
@@ -1317,7 +1318,7 @@ describe('findPathToCity (#553 MR1/4 — Trade Routes Overhaul)', () => {
   // start-terrain filter) — they sit on land tiles merely adjacent to water. Plain
   // findPath(..., 'naval') can never reach a city's own land tile; findPathToCity must
   // dock at an adjacent ocean/coast neighbor and treat the city as one final step.
-  function makeCoastalMap(): GameMap {
+  function makeCoastalMap(): Draft<GameMap> {
     const map = createWrappedGrasslandMap(5, 5);
     map.wrapsHorizontally = false;
     for (let r = 0; r < 5; r++) {

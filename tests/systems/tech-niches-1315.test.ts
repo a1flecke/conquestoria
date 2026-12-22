@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, HexCoord, TerrainType } from '@/core/types';
@@ -17,7 +18,7 @@ import {
 // condition absent -> no effect, condition present -> exact effect.
 
 const counters = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
-const map: GameMap = generateMap(20, 20, 'niches-1315');
+const map: Draft<GameMap> = generateMap(20, 20, 'niches-1315');
 const start = Object.values(map.tiles).find(t => t.terrain === 'grassland' && !t.hasRiver)!.coord;
 
 function city(overrides: Partial<City> = {}): City {
@@ -26,10 +27,10 @@ function city(overrides: Partial<City> = {}): City {
 const yieldsFor = (c: City, techs: string[], context = {}) => getCityTechYields(c, map, techs, context).total;
 
 function forceTile(coord: HexCoord, terrain: TerrainType, overrides: Partial<GameMap['tiles'][string]> = {}): void {
-  map.tiles[hexKey(coord)] = {
-    ...fixtureValue(map.tiles[hexKey(coord)]), coord, terrain, owner: 'player', improvement: 'none', improvementTurnsLeft: 0,
+  map.tiles[hexKey(coord)] = draftOf({
+    ...draftOf(fixtureValue(map.tiles[hexKey(coord)])), coord, terrain, owner: 'player', improvement: 'none', improvementTurnsLeft: 0,
     hasRiver: false, wonder: null, resource: null, ...overrides,
-  };
+  });
 }
 const text = (id: string) => TECH_TREE.find(t => t.id === id)!.unlocks.join(' ');
 

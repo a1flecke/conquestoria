@@ -138,7 +138,7 @@ describe('unit-movement-system', () => {
       const mover = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'mover', movementPointsLeft: 2 };
       const wonderTile = { ...tile({ q: 3, r: 0 }), wonder: 'great_volcano' };
       const state = movementState(mover, [tile({ q: 0, r: 0 }), tile({ q: 1, r: 0 }), tile({ q: 2, r: 0 }), wonderTile]);
-      fixtureValue(state.civilizations.player).visibility.tiles[hexKey(wonderTile.coord)] = 'unexplored';
+      owned(state.civilizations.player, 'visibility').tiles[hexKey(wonderTile.coord)] = 'unexplored';
       owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'pottery';
       state.tribalVillages[`village-${index}`] = { id: `village-${index}`, position: { q: 1, r: 0 } };
       const before = structuredClone(state);
@@ -643,8 +643,8 @@ describe('unit-movement-system', () => {
       tile({ q: 1, r: 0 }, 'plains'),
       tile({ q: 2, r: 0 }, 'plains'),
     ]);
-    fixtureValue(state.civilizations.player).visibility.tiles['1,0'] = 'unexplored';
-    fixtureValue(state.civilizations.player).visibility.tiles['2,0'] = 'unexplored';
+    owned(state.civilizations.player, 'visibility').tiles['1,0'] = 'unexplored';
+    owned(state.civilizations.player, 'visibility').tiles['2,0'] = 'unexplored';
 
     const result = executeUnitMove(state, 'mover', { q: 2, r: 0 }, { actor: 'player', civId: 'player' });
 
@@ -839,13 +839,16 @@ describe('unit-movement-system', () => {
       type: 'worker',
       workerTask: { action: 'farm', coord: { q: 0, r: 1 } },
     };
-    fixtureValue(state.map.tiles['0,1']).improvement = 'farm';
-    fixtureValue(state.map.tiles['0,1']).improvementTurnsLeft = 3;
+    fixtureValue(owned(state, 'map').tiles['0,1']).improvement = 'farm';
+    fixtureValue(owned(state, 'map').tiles['0,1']).improvementTurnsLeft = 3;
 
-    abandonWorkerTask(state, unitId);
+    const before = structuredClone(state);
+    const abandoned = abandonWorkerTask(state, unitId);
 
-    expect(fixtureValue(state.units[unitId]).workerTask).toBeUndefined();
-    expect(state.map.tiles['0,1']).toMatchObject({ improvement: 'none', improvementTurnsLeft: 0 });
+    expect(fixtureValue(abandoned.units[unitId]).workerTask).toBeUndefined();
+    expect(abandoned.map.tiles['0,1']).toMatchObject({ improvement: 'none', improvementTurnsLeft: 0 });
+    // The move that follows can still be refused, so the published state keeps its job until the result is committed.
+    expect(state).toEqual(before);
   });
 });
 
@@ -858,7 +861,7 @@ describe('river crossing movement cost', () => {
       tile({ q: 0, r: 0 }, 'plains'),
       tile({ q: 1, r: 0 }, 'plains'),
     ]);
-    state.map.rivers = [{ from: { q: 0, r: 0 }, to: { q: 1, r: 0 } }];
+    owned(state, 'map').rivers = [{ from: { q: 0, r: 0 }, to: { q: 1, r: 0 } }];
 
     const result = executeUnitMove(state, 'mover', { q: 1, r: 0 }, { actor: 'player', civId: 'player' });
 
@@ -876,7 +879,7 @@ describe('river crossing movement cost', () => {
       tile({ q: 0, r: 0 }, 'plains'),
       tile({ q: 1, r: 0 }, 'plains'),
     ], { completedTechs: ['bridge-building'] });
-    state.map.rivers = [{ from: { q: 0, r: 0 }, to: { q: 1, r: 0 } }];
+    owned(state, 'map').rivers = [{ from: { q: 0, r: 0 }, to: { q: 1, r: 0 } }];
 
     const result = executeUnitMove(state, 'mover', { q: 1, r: 0 }, { actor: 'player', civId: 'player' });
 
@@ -894,7 +897,7 @@ describe('river crossing movement cost', () => {
       tile({ q: 0, r: 0 }, 'plains'),
       tile({ q: 1, r: 0 }, 'plains'),
     ]);
-    state.map.rivers = [{ from: { q: 0, r: 0 }, to: { q: 1, r: 0 } }];
+    owned(state, 'map').rivers = [{ from: { q: 0, r: 0 }, to: { q: 1, r: 0 } }];
 
     const result = executeUnitMove(state, 'mover', { q: 1, r: 0 }, { actor: 'player', civId: 'player' });
 
@@ -916,7 +919,7 @@ describe('river crossing movement cost', () => {
       { ...tile({ q: 2, r: 1 }, 'plains'), hasRoad: true },
       tile({ q: 1, r: 3 }, 'plains'),
     ], { completedTechs: ['military-logistics'] });
-    state.map.rivers = [{ from: { q: 2, r: 2 }, to: { q: 1, r: 2 } }];
+    owned(state, 'map').rivers = [{ from: { q: 2, r: 2 }, to: { q: 1, r: 2 } }];
     const offered = getMovementRangeDetails(state, 'mover').reachable.some(coord => coord.q === 1 && coord.r === 2);
 
     const result = executeUnitMove(state, 'mover', { q: 1, r: 2 }, { actor: 'ai', civId: 'player' });
@@ -936,7 +939,7 @@ describe('river crossing movement cost', () => {
       tile({ q: 0, r: 0 }, 'coast'),
       tile({ q: 1, r: 0 }, 'coast'),
     ]);
-    state.map.rivers = [{ from: { q: 0, r: 0 }, to: { q: 1, r: 0 } }];
+    owned(state, 'map').rivers = [{ from: { q: 0, r: 0 }, to: { q: 1, r: 0 } }];
 
     const result = executeUnitMove(state, 'galley', { q: 1, r: 0 }, { actor: 'player', civId: 'player' });
 

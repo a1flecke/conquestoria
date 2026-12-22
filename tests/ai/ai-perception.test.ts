@@ -1,3 +1,5 @@
+import type { Draft } from '@/core/types/immutability';
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -31,8 +33,8 @@ const OBSERVED = { q: 8, r: 4 };
 
 function makeSnapshot(
   state: GameState,
-  overrides: Partial<LastSeenTilePresentation> = {},
-): LastSeenTilePresentation {
+  overrides: Partial<Draft<LastSeenTilePresentation>> = {},
+): Draft<LastSeenTilePresentation> {
   const tile = state.map.tiles[hexKey(OBSERVED)];
   return {
     coord: { ...OBSERVED },
@@ -54,8 +56,8 @@ function makePerceptionState(): GameState {
   const state = createNewGame(undefined, 'ai-perception', 'small');
   state.turn = 10;
   fixtureValue(state.civilizations[ACTOR]).knownCivilizations = [RIVAL];
-  fixtureValue(state.civilizations[ACTOR]).visibility.tiles = {};
-  fixtureValue(state.civilizations[ACTOR]).visibility.lastSeen = {};
+  owned(state.civilizations[ACTOR], 'visibility').tiles = {};
+  owned(state.civilizations[ACTOR], 'visibility').lastSeen = {};
   owned(fixtureValue(state.civilizations[RIVAL]), 'techState').completed = [];
   return state;
 }
@@ -99,12 +101,12 @@ describe('major-civilization perception', () => {
     }));
     for (const sighting of reverse ? sightings.reverse() : sightings) {
       const key = hexKey(sighting.coord);
-      fixtureValue(state.civilizations[ACTOR]).visibility.tiles[key] = 'fog';
-      fixtureValue(state.civilizations[ACTOR]).visibility.lastSeen![key] = sighting;
+      owned(state.civilizations[ACTOR], 'visibility').tiles[key] = 'fog';
+      owned(state.civilizations[ACTOR], 'visibility').lastSeen![key] = draftOf(sighting);
     }
     const project = () => buildMajorCivPerception(state, ACTOR).units.filter(u => u.id === tank.id);
     expect(project()).toMatchObject([{ position: positions[1], lastSeenTurn: 8, healthBand: 'damaged' }]);
-    fixtureValue(state.civilizations[ACTOR]).visibility.tiles[hexKey(tank.position)] = 'visible';
+    owned(state.civilizations[ACTOR], 'visibility').tiles[hexKey(tank.position)] = 'visible';
     expect(project()).toMatchObject([{ position: tank.position, confidence: 'visible' }]);
     tank.owner = ACTOR;
     expect(project()).toEqual([]);
@@ -112,8 +114,8 @@ describe('major-civilization perception', () => {
   it('does not expose live hidden coordinates through a remembered target', () => {
     const state = makePerceptionState();
     const tank = addRivalUnit(state, 'tank', { q: 12, r: 4 });
-    fixtureValue(state.civilizations[ACTOR]).visibility.tiles[hexKey(OBSERVED)] = 'fog';
-    fixtureValue(state.civilizations[ACTOR]).visibility.lastSeen![hexKey(OBSERVED)] = makeSnapshot(state, {
+    owned(state.civilizations[ACTOR], 'visibility').tiles[hexKey(OBSERVED)] = 'fog';
+    owned(state.civilizations[ACTOR], 'visibility').lastSeen![hexKey(OBSERVED)] = makeSnapshot(state, {
       units: [{
         id: tank.id,
         type: 'tank',
@@ -153,7 +155,7 @@ describe('major-civilization perception', () => {
     state.units[guard.id] = guard;
     minor.units.push(guard.id);
     const key = hexKey(fixtureValue(city).position);
-    const visibility = fixtureValue(state.civilizations[ACTOR]).visibility;
+    const visibility = owned(state.civilizations[ACTOR], 'visibility');
     const target = () => buildMajorCivPerception(state, ACTOR).cityStateIntel.cities.find(entry => entry.id === fixtureValue(city).id);
 
     expect(target()).toBeUndefined();
@@ -178,7 +180,7 @@ describe('major-civilization perception', () => {
     const barbarian = createUnit('warrior', 'barbarian', OBSERVED, state.idCounters);
     barbarian.id = 'visible-barbarian';
     state.units[barbarian.id] = barbarian;
-    fixtureValue(state.civilizations[ACTOR]).visibility.tiles[hexKey(OBSERVED)] = 'visible';
+    owned(state.civilizations[ACTOR], 'visibility').tiles[hexKey(OBSERVED)] = 'visible';
 
     const facts = buildMajorCivPerception(state, ACTOR);
 
@@ -207,7 +209,7 @@ describe('major-civilization perception', () => {
   it('retains a charted major city after its military details and garrison sighting expire', () => {
     const state = makePerceptionState();
     const guard = addRivalUnit(state, 'tank');
-    const visibility = fixtureValue(state.civilizations[ACTOR]).visibility;
+    const visibility = owned(state.civilizations[ACTOR], 'visibility');
     const key = hexKey(OBSERVED);
     visibility.tiles[key] = 'fog';
     visibility.lastSeen![key] = makeSnapshot(state, {
@@ -231,12 +233,12 @@ describe('major-civilization perception', () => {
   it('expires remembered units after six rounds and ignores untrusted legacy snapshots', () => {
     const state = makePerceptionState();
     const tank = addRivalUnit(state, 'tank', { q: 12, r: 4 });
-    fixtureValue(state.civilizations[ACTOR]).visibility.tiles[hexKey(OBSERVED)] = 'fog';
-    fixtureValue(state.civilizations[ACTOR]).visibility.lastSeen![hexKey(OBSERVED)] = makeSnapshot(state, {
+    owned(state.civilizations[ACTOR], 'visibility').tiles[hexKey(OBSERVED)] = 'fog';
+    owned(state.civilizations[ACTOR], 'visibility').lastSeen![hexKey(OBSERVED)] = makeSnapshot(state, {
       observedTurn: state.turn - 7,
       units: [{ id: tank.id, type: tank.type, owner: RIVAL, healthBand: 'healthy' }],
     });
-    fixtureValue(state.civilizations[ACTOR]).visibility.lastSeen!['7,4'] = makeSnapshot(state, {
+    owned(state.civilizations[ACTOR], 'visibility').lastSeen!['7,4'] = makeSnapshot(state, {
       coord: { q: 7, r: 4 },
       observedTurn: undefined,
       source: 'legacy-reconstructed',
@@ -251,8 +253,8 @@ describe('major-civilization perception', () => {
 
   it('does not treat a snapshot attached to an unexplored tile as earned memory', () => {
     const state = makePerceptionState();
-    fixtureValue(state.civilizations[ACTOR]).visibility.tiles[hexKey(OBSERVED)] = 'unexplored';
-    fixtureValue(state.civilizations[ACTOR]).visibility.lastSeen![hexKey(OBSERVED)] = makeSnapshot(state, {
+    owned(state.civilizations[ACTOR], 'visibility').tiles[hexKey(OBSERVED)] = 'unexplored';
+    owned(state.civilizations[ACTOR], 'visibility').lastSeen![hexKey(OBSERVED)] = makeSnapshot(state, {
       units: [{
         id: 'unearned-tank',
         type: 'tank',
@@ -268,12 +270,12 @@ describe('major-civilization perception', () => {
 
   it('ignores malformed remembered-unit data from an untrusted save', () => {
     const state = makePerceptionState();
-    fixtureValue(state.civilizations[ACTOR]).visibility.tiles[hexKey(OBSERVED)] = 'fog';
+    owned(state.civilizations[ACTOR], 'visibility').tiles[hexKey(OBSERVED)] = 'fog';
     const snapshot = makeSnapshot(state);
     (snapshot as unknown as { units: unknown }).units = {
       id: 'not-an-array',
     };
-    fixtureValue(state.civilizations[ACTOR]).visibility.lastSeen![hexKey(OBSERVED)] = snapshot;
+    owned(state.civilizations[ACTOR], 'visibility').lastSeen![hexKey(OBSERVED)] = draftOf(snapshot);
 
     expect(() => buildMajorCivPerception(state, ACTOR)).not.toThrow();
     expect(buildMajorCivPerception(state, ACTOR).units).toEqual([]);
@@ -281,7 +283,7 @@ describe('major-civilization perception', () => {
 
   it('keeps only structurally valid remembered units from save data', () => {
     const state = makePerceptionState();
-    fixtureValue(state.civilizations[ACTOR]).visibility.tiles[hexKey(OBSERVED)] = 'fog';
+    owned(state.civilizations[ACTOR], 'visibility').tiles[hexKey(OBSERVED)] = 'fog';
     const snapshot = makeSnapshot(state);
     (snapshot as unknown as { units: unknown }).units = [
       null,
@@ -290,7 +292,7 @@ describe('major-civilization perception', () => {
       { id: 'bad-health', owner: RIVAL, type: 'tank', healthBand: 'fine' },
       { id: 'valid', owner: RIVAL, type: 'tank', healthBand: 'damaged' },
     ];
-    fixtureValue(state.civilizations[ACTOR]).visibility.lastSeen![hexKey(OBSERVED)] = snapshot;
+    owned(state.civilizations[ACTOR], 'visibility').lastSeen![hexKey(OBSERVED)] = draftOf(snapshot);
 
     expect(buildMajorCivPerception(state, ACTOR).units).toEqual([
       expect.objectContaining({ id: 'valid', type: 'tank', healthBand: 'damaged' }),
@@ -340,7 +342,7 @@ describe('major-civilization perception', () => {
   it('uses the viewer-facing disguise for a currently visible spy', () => {
     const state = makePerceptionState();
     const spyUnit = addRivalUnit(state, 'spy_scout');
-    fixtureValue(state.civilizations[ACTOR]).visibility.tiles[hexKey(spyUnit.position)] = 'visible';
+    owned(state.civilizations[ACTOR], 'visibility').tiles[hexKey(spyUnit.position)] = 'visible';
     const created = createSpyFromUnit(
       createEspionageCivState(),
       spyUnit.id,
@@ -362,7 +364,7 @@ describe('major-civilization perception', () => {
   it('counts every visible combat role symmetrically instead of filtering rivals to warriors', () => {
     const state = makePerceptionState();
     const tank = addRivalUnit(state, 'tank');
-    fixtureValue(state.civilizations[ACTOR]).visibility.tiles[hexKey(tank.position)] = 'visible';
+    owned(state.civilizations[ACTOR], 'visibility').tiles[hexKey(tank.position)] = 'visible';
     const perception = buildMajorCivPerception(state, ACTOR);
 
     const estimates = buildDiplomaticStrengthEstimates(perception, state.era);
@@ -375,7 +377,7 @@ describe('major-civilization perception', () => {
     const state = makePerceptionState();
     state.era = 8;
     owned(fixtureValue(state.civilizations[RIVAL]), 'techState').completed = ['cyber-warfare', 'jet-aviation'];
-    fixtureValue(state.civilizations[ACTOR]).visibility.lastSeen![hexKey(OBSERVED)] = makeSnapshot(state, {
+    owned(state.civilizations[ACTOR], 'visibility').lastSeen![hexKey(OBSERVED)] = makeSnapshot(state, {
       units: [{
         id: 'observed-rifle',
         type: 'rifleman',
@@ -383,7 +385,7 @@ describe('major-civilization perception', () => {
         healthBand: 'healthy',
       }],
     });
-    fixtureValue(state.civilizations[ACTOR]).visibility.tiles[hexKey(OBSERVED)] = 'fog';
+    owned(state.civilizations[ACTOR], 'visibility').tiles[hexKey(OBSERVED)] = 'fog';
 
     const capabilities = buildMajorCivPerception(state, ACTOR)
       .knownOpponentCapabilities[RIVAL];
@@ -398,7 +400,7 @@ describe('major-civilization perception', () => {
   it('never reports an inferred maximum era below observed capability', () => {
     const state = makePerceptionState();
     state.era = 1;
-    fixtureValue(state.civilizations[ACTOR]).visibility.lastSeen![hexKey(OBSERVED)] = makeSnapshot(state, {
+    owned(state.civilizations[ACTOR], 'visibility').lastSeen![hexKey(OBSERVED)] = makeSnapshot(state, {
       units: [{
         id: 'observed-jet',
         type: 'jet_fighter',
@@ -406,7 +408,7 @@ describe('major-civilization perception', () => {
         healthBand: 'healthy',
       }],
     });
-    fixtureValue(state.civilizations[ACTOR]).visibility.tiles[hexKey(OBSERVED)] = 'fog';
+    owned(state.civilizations[ACTOR], 'visibility').tiles[hexKey(OBSERVED)] = 'fog';
 
     const capabilities = buildMajorCivPerception(state, ACTOR)
       .knownOpponentCapabilities[RIVAL];
@@ -417,13 +419,13 @@ describe('major-civilization perception', () => {
   it('refreshes intel immutably and preserves a last-known position after sight is lost', () => {
     const state = makePerceptionState();
     const tank = addRivalUnit(state, 'tank');
-    fixtureValue(state.civilizations[ACTOR]).visibility.tiles[hexKey(OBSERVED)] = 'visible';
+    owned(state.civilizations[ACTOR], 'visibility').tiles[hexKey(OBSERVED)] = 'visible';
 
     const refreshed = refreshMajorCivIntel(state, ACTOR);
     expect(fixtureValue(state.civilizations[ACTOR]).visibility.lastSeen?.[hexKey(OBSERVED)]).toBeUndefined();
 
     refreshed.turn += 1;
-    fixtureValue(refreshed.civilizations[ACTOR]).visibility.tiles[hexKey(OBSERVED)] = 'fog';
+    owned(refreshed.civilizations[ACTOR], 'visibility').tiles[hexKey(OBSERVED)] = 'fog';
     fixtureValue(refreshed.units[tank.id]).position = { q: 12, r: 4 };
     const remembered = buildMajorCivPerception(refreshed, ACTOR)
       .units.find(unit => unit.id === tank.id);
@@ -442,28 +444,28 @@ describe('major-civilization perception', () => {
    */
   it('builds exactly the full perception units without the rest of the perception', () => {
     const state = makePerceptionState();
-    const visibility = fixtureValue(state.civilizations[ACTOR]).visibility;
+    const visibility = owned(state.civilizations[ACTOR], 'visibility');
     const tank = addRivalUnit(state, 'tank');
     visibility.tiles[hexKey(OBSERVED)] = 'visible';
     const remembered = refreshMajorCivIntel(state, ACTOR);
     remembered.turn += 1;
-    fixtureValue(remembered.civilizations[ACTOR]).visibility.tiles[hexKey(OBSERVED)] = 'fog';
+    owned(remembered.civilizations[ACTOR], 'visibility').tiles[hexKey(OBSERVED)] = 'fog';
     fixtureValue(remembered.units[tank.id]).position = { q: 12, r: 4 };
     const archer = createUnit('archer', RIVAL, { q: 3, r: 3 }, remembered.idCounters);
     archer.id = `${RIVAL}-archer`;
     remembered.units[archer.id] = archer;
     fixtureValue(remembered.civilizations[RIVAL]).units.push(archer.id);
-    fixtureValue(remembered.civilizations[ACTOR]).visibility.tiles[hexKey(archer.position)] = 'visible';
+    owned(remembered.civilizations[ACTOR], 'visibility').tiles[hexKey(archer.position)] = 'visible';
     const barbarian = createUnit('warrior', 'barbarian', { q: 5, r: 6 }, remembered.idCounters);
     barbarian.id = 'visible-barbarian';
     remembered.units[barbarian.id] = barbarian;
-    fixtureValue(remembered.civilizations[ACTOR]).visibility.tiles[hexKey(barbarian.position)] = 'visible';
+    owned(remembered.civilizations[ACTOR], 'visibility').tiles[hexKey(barbarian.position)] = 'visible';
     const minor = owned(remembered.minorCivs, fixtureValue(Object.values(remembered.minorCivs).find(entry => !entry.isDestroyed)).id);
     const city = remembered.cities[minor.cityId];
     const guard = createUnit('warrior', minor.id, fixtureValue(city).position, remembered.idCounters);
     remembered.units[guard.id] = guard;
     minor.units.push(guard.id);
-    fixtureValue(remembered.civilizations[ACTOR]).visibility.tiles[hexKey(fixtureValue(city).position)] = 'visible';
+    owned(remembered.civilizations[ACTOR], 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'visible';
 
     const full = buildMajorCivPerception(remembered, ACTOR);
     expect(full.cityStateIntel.units.map(unit => unit.id)).toContain(guard.id);
@@ -517,7 +519,7 @@ function referenceKnownResources(state: GameState, actorId: string) {
 describe('perception parts built on their own (#1934)', () => {
   it('knows the same resources as the scan it replaced: remembered, visible, and remembered then seen again', () => {
     const state = makePerceptionState();
-    const visibility = fixtureValue(state.civilizations[ACTOR]).visibility;
+    const visibility = owned(state.civilizations[ACTOR], 'visibility');
     const resourceKeys = Object.keys(state.map.tiles).filter(key => state.map.tiles[key]!.resource !== null).slice(0, 8);
     expect(resourceKeys.length).toBe(8);
     resourceKeys.forEach((key, index) => {
@@ -551,7 +553,7 @@ describe('perception parts built on their own (#1934)', () => {
     // Well-formed state never pairs a visible tile with a trusted memory (memories are only trusted on fog), so the
     // scan's replacement only runs for a tile whose map key names another hex than its own coordinate.
     const state = makePerceptionState();
-    const visibility = fixtureValue(state.civilizations[ACTOR]).visibility;
+    const visibility = owned(state.civilizations[ACTOR], 'visibility');
     const [remembered, seen, alsoSeen] = Object.keys(state.map.tiles)
       .filter(key => state.map.tiles[key]!.resource !== null).slice(0, 3);
     const rememberedTile = state.map.tiles[remembered!]!;
@@ -572,7 +574,7 @@ describe('perception parts built on their own (#1934)', () => {
     visibility.tiles[seen!] = 'visible';
     visibility.tiles[alsoSeen!] = 'visible';
     // The remembered hex's map entry now claims the coordinate of a visible hex.
-    state.map.tiles[remembered!] = { ...rememberedTile, coord: { ...state.map.tiles[seen!]!.coord } };
+    owned(state, 'map').tiles[remembered!] = { ...draftOf(rememberedTile), coord: { ...state.map.tiles[seen!]!.coord } };
 
     const known = buildMajorCivPerception(state, ACTOR).knownResources;
 
@@ -582,7 +584,7 @@ describe('perception parts built on their own (#1934)', () => {
 
   it('builds exactly the full perception known cities without the rest of the perception', () => {
     const state = makePerceptionState();
-    const visibility = fixtureValue(state.civilizations[ACTOR]).visibility;
+    const visibility = owned(state.civilizations[ACTOR], 'visibility');
     const rivalCapital = foundCity(RIVAL, { q: 12, r: 4 }, state.map, state.idCounters);
     state.cities[rivalCapital.id] = rivalCapital;
     fixtureValue(state.civilizations[RIVAL]).cities.push(rivalCapital.id);

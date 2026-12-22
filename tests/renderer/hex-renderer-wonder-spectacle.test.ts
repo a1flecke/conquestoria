@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import type { Camera } from '@/app/view-models/camera';
@@ -30,8 +31,8 @@ class MockCanvasContext {
   stroke(): void {}
 }
 
-function makeMap(): GameMap {
-  return {
+function makeMap(): Draft<GameMap> {
+  return draftOf({
     width: 2,
     height: 1,
     wrapsHorizontally: false,
@@ -60,7 +61,7 @@ function makeMap(): GameMap {
         wonder: null,
       },
     },
-  } as unknown as GameMap;
+  } as unknown as GameMap);
 }
 
 function makeCamera(): Camera {
@@ -79,7 +80,7 @@ describe('hex renderer wonder spectacle integration', () => {
     const map = makeMap();
     fixtureValue(map.tiles['0,0']).wonder = 'great_volcano';
     const camera = { ...makeCamera(), zoom: 0.35 };
-    const visibility: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'visible' } };
+    const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible', '1,0': 'visible' } };
 
     drawHexMap(ctx, map, camera as Camera, undefined, undefined, 'player', visibility);
 

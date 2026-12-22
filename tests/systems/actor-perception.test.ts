@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import {
@@ -9,7 +10,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 describe('actor perception', () => {
   it('uses wrapped distance and sorts sensed units by distance then id', () => {
     const state = createNewGame(undefined, 'actor-perception-wrap', 'small');
-    state.map.wrapsHorizontally = true;
+    owned(state, 'map').wrapsHorizontally = true;
     state.units = {};
 
     const edge = createUnit('warrior', 'player', { q: state.map.width - 1, r: 0 }, state.idCounters);

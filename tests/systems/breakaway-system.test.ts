@@ -19,7 +19,7 @@ import {
   tryReabsorbBreakaway,
 } from '@/systems/breakaway-system';
 import { makeBreakawayFixture } from './helpers/breakaway-fixture';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('breakaway-system', () => {
   it('turns an unresolved revolt into a breakaway civ with deterministic metadata', () => {
@@ -142,7 +142,7 @@ describe('breakaway-system', () => {
     const bus = new EventBus();
 
     // Plant a lastSeen snapshot on the player at tile '3,0' (plains in the fixture map)
-    fixtureValue(state.civilizations.player).visibility.lastSeen = {
+    owned(state.civilizations.player, 'visibility').lastSeen = {
       '3,0': {
         coord: { q: 3, r: 0 },
         terrain: 'plains',

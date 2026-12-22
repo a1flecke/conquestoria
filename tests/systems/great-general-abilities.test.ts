@@ -1,3 +1,5 @@
+import { draftOf } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import {
@@ -529,7 +531,7 @@ describe('getSeizeTheMomentEligibleUnits / issueSeizeTheMoment', () => {
         refusal: () => {
           const state = grantedUnitState('abs-pillage', warriorAt({ q: 1, r: 0 }));
           const key = hexKey({ q: 1, r: 0 });
-          state.map.tiles[key] = { ...state.map.tiles[key]!, hasRoad: true, owner: 'ai-1' };
+          owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), hasRoad: true, owner: 'ai-1' };
           return applyPillageToState(state, 'unit-1');
         },
       },
@@ -624,7 +626,7 @@ describe('getLastStandPreview / issueLastStand', () => {
 
   it('rejects a missing center even when a neighbor could hold', () => {
     const state = setup();
-    delete state.map.tiles['1,1'];
+    delete owned(state, 'map').tiles['1,1'];
     expect(getLastStandPreview(state, 'gen-1', { q: 1, r: 1 }).targets).toEqual([]);
     expect(issueLastStand(state, 'gen-1', { q: 1, r: 1 }) === state).toBe(true);
   });

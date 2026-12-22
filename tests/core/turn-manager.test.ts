@@ -1,4 +1,4 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { deriveGeneralCandidateSeed, finalizeOpponentRoundState, processTurn } from '@/core/turn-manager';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
@@ -42,8 +42,8 @@ const customCiv: CustomCivDefinition = {
   temperamentTraits: ['diplomatic', 'trader'],
 };
 
-function createWrappedGrasslandMap(width: number, height: number): GameState['map'] {
-  const tiles: GameState['map']['tiles'] = {};
+function createWrappedGrasslandMap(width: number, height: number): Draft<GameState['map']> {
+  const tiles: Draft<GameState['map']['tiles']> = {};
   for (let q = 0; q < width; q++) {
     for (let r = 0; r < height; r++) {
       tiles[hexKey({ q, r })] = {
@@ -123,7 +123,7 @@ describe('processTurn', () => {
     const city = foundCity('player', state.units[unitId]!.position, state.map, state.idCounters);
     state.cities[city.id] = city;
     civ.cities = [city.id];
-    state.map.tiles[hexKey(city.position)]!.owner = 'player';
+    owned(state, 'map').tiles[hexKey(city.position)]!.owner = 'player';
     city.buildings = [...city.buildings, 'neural_rehabilitation_center'];
     owned(civ, 'techState').completed = ['precision-gene-editing'];
     state.units[unitId] = { ...state.units[unitId]!, position: city.position, health: 50 };
@@ -190,7 +190,7 @@ describe('processTurn', () => {
       city.buildings = ['tank_depot'];
       state.cities[city.id] = city;
       civ.cities = [city.id];
-      state.map.tiles[hexKey(position)]!.owner = civId;
+      owned(state, 'map').tiles[hexKey(position)]!.owner = civId;
       const unitId = civ.units[0]!;
       state.units[unitId] = { ...state.units[unitId]!, type: 'tank', position, health: 50 };
     }
@@ -461,8 +461,8 @@ describe('processTurn', () => {
     state.cities[challenger.id] = { ...challenger, population: 6, maturity: 'town', buildings: ['shrine'], ownedTiles: [] };
     fixtureValue(state.civilizations.player).cities = [holder.id];
     fixtureValue(state.civilizations['ai-1']).cities = [challenger.id];
-    state.map.tiles[hexKey(overlap)] = {
-      ...fixtureValue(state.map.tiles[hexKey(overlap)]),
+    owned(state, 'map').tiles[hexKey(overlap)] = {
+      ...draftOf(fixtureValue(state.map.tiles[hexKey(overlap)])),
       terrain: 'grassland',
       owner: 'player',
       improvement: 'farm',
@@ -502,7 +502,7 @@ describe('processTurn', () => {
     state.cities[challenger.id] = { ...challenger, population: 3, maturity: 'outpost', ownedTiles: [] };
     fixtureValue(state.civilizations.player).cities = [holder.id];
     fixtureValue(state.civilizations['ai-1']).cities = [challenger.id];
-    state.map.tiles[hexKey(overlap)] = { ...fixtureValue(state.map.tiles[hexKey(overlap)]), terrain: 'grassland', owner: 'player' };
+    owned(state, 'map').tiles[hexKey(overlap)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(overlap)])), terrain: 'grassland', owner: 'player' };
 
     const result = processTurn(state, new EventBus());
 
@@ -533,8 +533,8 @@ describe('processTurn', () => {
     state.cities[challenger.id] = { ...challenger, population: 3, maturity: 'outpost', ownedTiles: [] };
     fixtureValue(state.civilizations.player).cities = [holder.id];
     fixtureValue(state.civilizations['ai-1']).cities = [challenger.id];
-    state.map.tiles[hexKey(overlap)] = {
-      ...fixtureValue(state.map.tiles[hexKey(overlap)]),
+    owned(state, 'map').tiles[hexKey(overlap)] = {
+      ...draftOf(fixtureValue(state.map.tiles[hexKey(overlap)])),
       terrain: 'grassland',
       owner: 'player',
       improvement: 'farm',
@@ -631,7 +631,7 @@ describe('processTurn', () => {
     state.units[settler.id] = settler;
     fixtureValue(state.civilizations.player).units = [settler.id];
 
-    fixtureValue(state.civilizations.player).visibility.tiles['4,1'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['4,1'] = 'fog';
 
     const minorCity = foundCity('mc-geneva', { q: 0, r: 1 }, state.map, mkC());
     minorCity.id = 'city-geneva';
@@ -877,9 +877,9 @@ describe('processTurn', () => {
     const city = foundCity('player', startPos, state.map, mkC());
     const hills = { q: startPos.q + 1, r: startPos.r };
 
-    fixtureValue(state.map.tiles[hexKey(city.position)]).owner = 'player';
-    state.map.tiles[hexKey(hills)] = {
-      ...state.map.tiles[hexKey(hills)],
+    fixtureValue(owned(state, 'map').tiles[hexKey(city.position)]).owner = 'player';
+    owned(state, 'map').tiles[hexKey(hills)] = {
+      ...draftOf(state.map.tiles[hexKey(hills)]),
       coord: hills,
       terrain: 'hills',
       elevation: 'highland',
@@ -917,8 +917,8 @@ describe('processTurn', () => {
       ? { q: (city.position.q + 3) % state.map.width, r: city.position.r }
       : { q: city.position.q + 3, r: city.position.r };
     const key = hexKey(radius3);
-    state.map.tiles[key] = {
-      ...state.map.tiles[key],
+    owned(state, 'map').tiles[key] = {
+      ...draftOf(state.map.tiles[key]),
       coord: radius3,
       terrain: 'grassland',
       elevation: 'lowland',
@@ -950,10 +950,10 @@ describe('processTurn', () => {
       { q: startPos.q + 1, r: startPos.r - 1 },
     ];
 
-    fixtureValue(state.map.tiles[hexKey(city.position)]).owner = 'player';
+    fixtureValue(owned(state, 'map').tiles[hexKey(city.position)]).owner = 'player';
     for (const coord of workable) {
-      state.map.tiles[hexKey(coord)] = {
-        ...state.map.tiles[hexKey(coord)],
+      owned(state, 'map').tiles[hexKey(coord)] = {
+        ...draftOf(state.map.tiles[hexKey(coord)]),
         coord,
         terrain: 'grassland',
         elevation: 'lowland',
@@ -1181,7 +1181,7 @@ describe('processTurn', () => {
     // primary signal and finds whichever direction `hexNeighbors` enumerates first
     // (east). Mark `east` already-known so this test still isolates "does auto-explore
     // move onto a real unexplored tile" rather than depending on that tie-break.
-    fixtureValue(state.civilizations.player).visibility.tiles['2,1'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['2,1'] = 'fog';
 
     const result = processTurn(state, bus);
 
@@ -1193,7 +1193,7 @@ describe('processTurn', () => {
     const { state, unitId } = makeAutoExploreFixture({ villageNorth: true, wonderNorth: 'grand_canyon', safeFogNorth: true });
     const bus = new EventBus();
     // #1066: see the comment in the test above -- avoid the incidental north/east tie.
-    fixtureValue(state.civilizations.player).visibility.tiles['2,1'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['2,1'] = 'fog';
 
     const result = processTurn(state, bus);
 
@@ -1464,12 +1464,12 @@ describe('processTurn', () => {
       // Satellite surveillance operates on tile.owner directly (unlike telegraph's
       // city-position check) -- claim the city's own tile immediately rather than
       // relying on this round's own territory recompute to do it first.
-      state.map.tiles['0,0']!.owner = 'ai-1';
+      owned(state, 'map').tiles['0,0']!.owner = 'ai-1';
 
       const playerCity = foundCity('player', { q: 15, r: 15 }, state.map, counters);
       state.cities[playerCity.id] = playerCity;
       fixtureValue(state.civilizations.player).cities = [playerCity.id];
-      state.map.tiles['15,15']!.owner = 'player';
+      owned(state, 'map').tiles['15,15']!.owner = 'player';
 
       fixtureValue(state.civilizations.player).satelliteSurveillanceTargets = { 'ai-1': 5 };
 
@@ -1560,18 +1560,18 @@ describe('processTurn', () => {
     fixtureValue(state.civilizations[civId]).gold = 100;
 
     // 2 completed outposts owned by player
-    state.map.tiles['20,20'] = {
+    owned(state, 'map').tiles['20,20'] = {
       coord: { q: 20, r: 20 }, terrain: 'hills', elevation: 'lowland',
       resource: 'iron', improvement: 'resource_outpost', improvementTurnsLeft: 0,
       owner: civId, hasRiver: false, wonder: null,
     };
-    state.map.tiles['21,21'] = {
+    owned(state, 'map').tiles['21,21'] = {
       coord: { q: 21, r: 21 }, terrain: 'hills', elevation: 'lowland',
       resource: 'iron', improvement: 'resource_outpost', improvementTurnsLeft: 0,
       owner: civId, hasRiver: false, wonder: null,
     };
     // In-progress outpost — must NOT charge upkeep
-    state.map.tiles['22,22'] = {
+    owned(state, 'map').tiles['22,22'] = {
       coord: { q: 22, r: 22 }, terrain: 'hills', elevation: 'lowland',
       resource: 'iron', improvement: 'resource_outpost', improvementTurnsLeft: 1,
       owner: civId, hasRiver: false, wonder: null,
@@ -1674,7 +1674,7 @@ describe('processTurn', () => {
   // 'small' map's random terrain can block distance-sensing/movement) and the raider
   // ADJACENT to, not co-located with, the city.
   function flattenMapToPlains(state: GameState): void {
-    for (const tile of Object.values(state.map.tiles)) {
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'plains';
       tile.elevation = 'lowland';
       tile.resource = null;
@@ -1859,7 +1859,7 @@ describe('espionage post-loop snapshot', () => {
 
     // Ensure the tile exists on the map and set a distinctive terrain
     if (!state.map.tiles[tileKey]) {
-      state.map.tiles[tileKey] = {
+      owned(state, 'map').tiles[tileKey] = {
         coord: enemyPos,
         terrain: 'desert',
         elevation: 'lowland',
@@ -1871,7 +1871,7 @@ describe('espionage post-loop snapshot', () => {
         wonder: null,
       };
     } else {
-      state.map.tiles[tileKey].terrain = 'desert';
+      owned(state, 'map').tiles[tileKey]!.terrain = 'desert';
     }
 
     state.cities[enemyCityId] = {
@@ -1895,8 +1895,8 @@ describe('espionage post-loop snapshot', () => {
     };
 
     // Ensure the tile is outside normal visibility so only the spy makes it visible
-    fixtureValue(state.civilizations.player).visibility.tiles[tileKey] = 'fog';
-    fixtureValue(state.civilizations.player).visibility.lastSeen = {};
+    owned(state.civilizations.player, 'visibility').tiles[tileKey] = 'fog';
+    owned(state.civilizations.player, 'visibility').lastSeen = {};
 
     // Place a spy with active city-vision at that city
     state.espionage!['player'] = {
@@ -2109,9 +2109,9 @@ describe('journey automation', () => {
   it('emits unit:journey-blocked and clears automation when path is unreachable', () => {
     const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 5, r: 1 });
     // Block all paths by making intermediate tiles ocean (impassable for land units)
-    state.map.tiles['1,1'] = { ...state.map.tiles['1,1']!, terrain: 'ocean' };
-    state.map.tiles['1,0'] = { ...state.map.tiles['1,0']!, terrain: 'ocean' };
-    state.map.tiles['1,2'] = { ...state.map.tiles['1,2']!, terrain: 'ocean' };
+    owned(state, 'map').tiles['1,1'] = { ...draftOf(state.map.tiles['1,1']!), terrain: 'ocean' };
+    owned(state, 'map').tiles['1,0'] = { ...draftOf(state.map.tiles['1,0']!), terrain: 'ocean' };
+    owned(state, 'map').tiles['1,2'] = { ...draftOf(state.map.tiles['1,2']!), terrain: 'ocean' };
 
     const bus = new EventBus();
     const blockedEvents: { unitId: string }[] = [];
@@ -2158,7 +2158,7 @@ describe('journey automation', () => {
   it('plans straight through a unit its owner cannot see, so the path gives nothing away (#1934)', () => {
     const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 3, r: 1 });
     state.units.squatter = { ...createUnit('warrior', 'barbarian', { q: 1, r: 1 }, state.idCounters), id: 'squatter' };
-    state.civilizations.player!.visibility.tiles['1,1'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['1,1'] = 'fog';
     const path = planJourneyPath(state, state.units[unitId]!, { q: 3, r: 1 }, new Set())!;
     expect(path.map(hexKey)).toEqual(['0,1', '1,1', '2,1', '3,1']);
   });
@@ -2175,8 +2175,8 @@ describe('journey automation', () => {
     // around it, ended, and was ordered again every round: 26 rounds of a settler standing at the bridge, its order
     // cleared each morning. A unit in the way moves; the way itself does not.
     const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 3, r: 1 });
-    state.map.tiles['1,0'] = { ...state.map.tiles['1,0']!, terrain: 'ocean' };
-    state.map.tiles['1,2'] = { ...state.map.tiles['1,2']!, terrain: 'ocean' };
+    owned(state, 'map').tiles['1,0'] = { ...draftOf(state.map.tiles['1,0']!), terrain: 'ocean' };
+    owned(state, 'map').tiles['1,2'] = { ...draftOf(state.map.tiles['1,2']!), terrain: 'ocean' };
     const squatter = { ...createUnit('warrior', 'barbarian', { q: 1, r: 1 }, state.idCounters), id: 'squatter' };
     state.units[squatter.id] = squatter;
     const bus = new EventBus();
@@ -2196,7 +2196,7 @@ describe('journey automation', () => {
     // A journey planned around the units its owner sees found no way past a held land bridge and stood where it was,
     // however far off the bridge lay. It walks the open way as far as the tile before the one held, ready to cross.
     const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 4, r: 1 });
-    for (const key of ['2,0', '2,2']) state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'ocean' };
+    for (const key of ['2,0', '2,2']) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), terrain: 'ocean' };
     const squatter = { ...createUnit('warrior', 'barbarian', { q: 2, r: 1 }, state.idCounters), id: 'squatter' };
     state.units[squatter.id] = squatter;
     const bus = new EventBus();
@@ -2217,7 +2217,7 @@ describe('journey automation', () => {
     // lh-veteran-medium: ai-4's scout and ai-1's settler met on a land bridge, each journey waiting for the other unit to
     // move. Both waited from round 44 until a war killed the scout at round 68. The unit with the lower id gives way.
     const { state, unitId } = makeJourneyFixture({ q: 1, r: 1 }, { q: 5, r: 1 });
-    for (const key of ['2,0', '2,2', '3,0', '3,2']) state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'ocean' };
+    for (const key of ['2,0', '2,2', '3,0', '3,2']) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), terrain: 'ocean' };
     const other = structuredClone(state.civilizations.player!);
     state.civilizations.other = { ...other, id: 'other', name: 'Other', isHuman: false, units: ['other-scout', 'other-settler'],
       diplomacy: createDiplomacyState(['player', 'other'], 'other') };
@@ -2253,10 +2253,10 @@ describe('journey automation', () => {
     // the "unreachable" case above, not silently accept a domain-only path through ocean.
     for (let q = 1; q <= 5; q += 1) {
       for (const r of [0, 1, 2]) {
-        state.map.tiles[`${q},${r}`] = { ...state.map.tiles[`${q},${r}`]!, terrain: 'ocean' };
+        owned(state, 'map').tiles[`${q},${r}`] = { ...draftOf(state.map.tiles[`${q},${r}`]!), terrain: 'ocean' };
       }
     }
-    state.map.tiles['0,1'] = { ...state.map.tiles['0,1']!, terrain: 'coast' };
+    owned(state, 'map').tiles['0,1'] = { ...draftOf(state.map.tiles['0,1']!), terrain: 'coast' };
 
     const bus = new EventBus();
     const blockedEvents: { unitId: string }[] = [];
@@ -2349,7 +2349,7 @@ describe('journey automation', () => {
     const state = createNewGame(undefined, 'sacred-council-completion', 'small');
     const civId = 'player';
     const pos = { q: 0, r: 0 };
-    state.map.tiles[hexKey(pos)] = {
+    owned(state, 'map').tiles[hexKey(pos)] = {
       coord: pos, terrain: 'grassland', elevation: 'lowland', resource: null,
       improvement: 'none', owner: civId, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
     };
@@ -2374,7 +2374,7 @@ describe('journey automation', () => {
     const state = createNewGame(undefined, 'warhead-completion', 'small');
     const civId = 'player';
     const pos = { q: 0, r: 0 };
-    state.map.tiles[hexKey(pos)] = {
+    owned(state, 'map').tiles[hexKey(pos)] = {
       coord: pos, terrain: 'grassland', elevation: 'lowland', resource: null,
       improvement: 'none', owner: civId, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
     };
@@ -2558,7 +2558,7 @@ describe('resource outposts survive the turn', () => {
         && anchors.every(position => mapDistance(state.map, position, tile.coord) > 6);
     })!;
     const coord = state.map.tiles[key]!.coord;
-    state.map.tiles[key] = { ...state.map.tiles[key]!, resource: 'iron', improvement: 'none', improvementTurnsLeft: 0 };
+    owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), resource: 'iron', improvement: 'none', improvementTurnsLeft: 0 };
     owned(fixtureValue(state.civilizations[civId]), 'techState').completed.push('bronze-working');
     const expedition = createUnit('expedition', civId, coord, state.idCounters);
     state.units[expedition.id] = expedition;

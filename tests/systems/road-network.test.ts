@@ -1,3 +1,5 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, HexTile } from '@/core/types';
@@ -10,8 +12,8 @@ import {
   resolveTileHasRail,
 } from '@/systems/road-network';
 
-function tile(overrides: Partial<HexTile>): HexTile {
-  return {
+function tile(overrides: Partial<HexTile>): Draft<HexTile> {
+  return draftOf({
     coord: { q: 0, r: 0 },
     terrain: 'grassland',
     elevation: 'lowland',
@@ -22,7 +24,7 @@ function tile(overrides: Partial<HexTile>): HexTile {
     hasRiver: false,
     wonder: null,
     ...overrides,
-  };
+  });
 }
 
 function city(overrides: Partial<City>): City {
@@ -49,8 +51,8 @@ function city(overrides: Partial<City>): City {
 }
 
 /** Builds a flat, fully-explored land map so BFS tests don't depend on generateMap RNG. */
-function makeMap(width: number, wraps: boolean, roadKeys: Set<string>): GameState['map'] {
-  const tiles: Record<string, HexTile> = {};
+function makeMap(width: number, wraps: boolean, roadKeys: Set<string>): Draft<GameState['map']> {
+  const tiles: Draft<Record<string, HexTile>> = {};
   for (let q = 0; q < width; q++) {
     for (let r = 0; r < 3; r++) {
       const key = `${q},${r}`;
@@ -180,8 +182,8 @@ describe('getCitiesConnectedToCapital', () => {
       },
       civilizations: { player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'] } },
     });
-    s.map.tiles['1,0'] = { ...s.map.tiles['1,0']!, owner: 'rival' };
-    s.map.tiles['2,0'] = { ...s.map.tiles['2,0']!, owner: null };
+    owned(s, 'map').tiles['1,0'] = { ...draftOf(s.map.tiles['1,0']!), owner: 'rival' };
+    owned(s, 'map').tiles['2,0'] = { ...draftOf(s.map.tiles['2,0']!), owner: null };
     expect(getCitiesConnectedToCapital(s, 'player', 'owned-road').has('outpost')).toBe(false);
     expect(getCitiesConnectedToCapital(s, 'player').has('outpost')).toBe(true);
   });
@@ -195,7 +197,7 @@ describe('getCitiesConnectedToCapital', () => {
       },
       civilizations: { player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'] } },
     });
-    s.map.tiles['1,0'] = { ...s.map.tiles['1,0']!, terrain: 'coast' };
+    owned(s, 'map').tiles['1,0'] = { ...draftOf(s.map.tiles['1,0']!), terrain: 'coast' };
 
     expect(getCitiesConnectedToCapital(s, 'player', 'owned-road').has('outpost')).toBe(false);
   });
@@ -238,12 +240,12 @@ describe('canConnectCityToCapitalByOwnedRoad', () => {
       civilizations: { player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'] } },
     });
     for (let r = 0; r < 3; r++) {
-      s.map.tiles[`1,${r}`] = { ...s.map.tiles[`1,${r}`]!, owner: 'rival' };
+      owned(s, 'map').tiles[`1,${r}`] = { ...draftOf(s.map.tiles[`1,${r}`]!), owner: 'rival' };
     }
     expect(canConnectCityToCapitalByOwnedRoad(s, 'player', 'outpost')).toBe(false);
 
     for (let r = 0; r < 3; r++) {
-      s.map.tiles[`1,${r}`] = { ...s.map.tiles[`1,${r}`]!, owner: 'player', terrain: 'coast' };
+      owned(s, 'map').tiles[`1,${r}`] = { ...draftOf(s.map.tiles[`1,${r}`]!), owner: 'player', terrain: 'coast' };
     }
     expect(canConnectCityToCapitalByOwnedRoad(s, 'player', 'outpost')).toBe(false);
   });
@@ -258,9 +260,9 @@ describe('canConnectCityToCapitalByOwnedRoad', () => {
       civilizations: { player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'] } },
     });
     for (let r = 1; r < 3; r++) {
-      s.map.tiles[`1,${r}`] = { ...s.map.tiles[`1,${r}`]!, owner: 'rival' };
+      owned(s, 'map').tiles[`1,${r}`] = { ...draftOf(s.map.tiles[`1,${r}`]!), owner: 'rival' };
     }
-    s.map.tiles['1,0'] = { ...s.map.tiles['1,0']!, terrain: 'coast', hasRoad: true };
+    owned(s, 'map').tiles['1,0'] = { ...draftOf(s.map.tiles['1,0']!), terrain: 'coast', hasRoad: true };
 
     expect(canConnectCityToCapitalByOwnedRoad(s, 'player', 'outpost')).toBe(false);
   });
@@ -324,7 +326,7 @@ describe('getRoadBuildTarget', () => {
         },
       },
     });
-    s.map.tiles['1,0'] = { ...s.map.tiles['1,0']!, owner: 'rival' };
+    owned(s, 'map').tiles['1,0'] = { ...draftOf(s.map.tiles['1,0']!), owner: 'rival' };
 
     expect(getRoadBuildTarget(s, 'player')).toEqual({ q: 0, r: 1 });
   });
@@ -347,8 +349,8 @@ describe('getRoadBuildTarget', () => {
         },
       },
     });
-    s.map.tiles['1,0'] = { ...s.map.tiles['1,0']!, owner: 'rival' };
-    s.map.tiles['2,0'] = { ...s.map.tiles['2,0']!, owner: 'rival' };
+    owned(s, 'map').tiles['1,0'] = { ...draftOf(s.map.tiles['1,0']!), owner: 'rival' };
+    owned(s, 'map').tiles['2,0'] = { ...draftOf(s.map.tiles['2,0']!), owner: 'rival' };
 
     expect(getRoadBuildTarget(s, 'player')).toEqual({ q: 0, r: 1 });
   });

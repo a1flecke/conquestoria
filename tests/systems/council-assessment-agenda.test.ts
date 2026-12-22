@@ -204,7 +204,7 @@ describe('Council agenda viewer safety and hot seat (#1237)', () => {
           label: 'the viewer\'s own second city starts starving',
           apply: s => {
             fixtureValue(s.cities['city-b-second']).population = 6;
-            for (const coord of fixtureValue(s.cities['city-b-second']).ownedTiles) fixtureValue(s.map.tiles[hexKey(coord)]).terrain = 'desert';
+            for (const coord of fixtureValue(s.cities['city-b-second']).ownedTiles) fixtureValue(owned(s, 'map').tiles[hexKey(coord)]).terrain = 'desert';
           },
         },
       ],
@@ -227,7 +227,7 @@ describe('Council agenda viewer safety and hot seat (#1237)', () => {
         label: 'Alice\'s second city starves',
         apply: s => {
           fixtureValue(s.cities['city-b-second']).population = 6;
-          for (const coord of fixtureValue(s.cities['city-b-second']).ownedTiles) fixtureValue(s.map.tiles[hexKey(coord)]).terrain = 'desert';
+          for (const coord of fixtureValue(s.cities['city-b-second']).ownedTiles) fixtureValue(owned(s, 'map').tiles[hexKey(coord)]).terrain = 'desert';
         },
       },
     });

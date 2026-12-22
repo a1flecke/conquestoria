@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
@@ -15,8 +16,8 @@ function click(element: Element | null | undefined): void {
 
 function makeState(): GameState {
   const state = createNewGame(undefined, 'wonder-codex-panel-test');
-  for (const tile of Object.values(state.map.tiles)) tile.wonder = null;
-  fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).wonder = 'great_volcano';
+  for (const tile of Object.values(owned(state, 'map').tiles)) tile.wonder = null;
+  fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).wonder = 'great_volcano';
   state.discoveredWonders = { great_volcano: 'player' };
   state.wonderDiscoverers = { great_volcano: ['player'] };
   state.currentPlayer = 'player';
@@ -243,7 +244,7 @@ describe('wonder-codex-panel — rival intel catalog badge', () => {
   it('filters catalog entries by kind and live search with 44px controls and Clear filter recovery', () => {
     const state = makeLegendaryWonderFixture();
     state.currentPlayer = 'player';
-    const firstTile = Object.values(state.map.tiles)[0];
+    const firstTile = Object.values(owned(state, 'map').tiles)[0];
     fixtureValue(firstTile).wonder = 'great_volcano';
     state.discoveredWonders = { ...state.discoveredWonders, great_volcano: 'player' };
     state.wonderDiscoverers = { ...state.wonderDiscoverers, great_volcano: ['player'] };

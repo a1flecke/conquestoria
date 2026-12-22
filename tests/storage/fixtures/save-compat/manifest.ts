@@ -382,7 +382,7 @@ const MATERIAL_RESERVES_V35_CASE: SaveCompatCase = {
     // Player: exactly one revealed iron source — the city center.
     reveal('player');
     stripResource('player', 'iron');
-    fixtureValue(state.map.tiles[hexKey(fixtureValue(playerCity).position)]).resource = 'iron';
+    fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(playerCity).position)]).resource = 'iron';
     fixtureValue(playerCity).productionQueue = ['swordsman', 'swordsman'];
     fixtureValue(playerCity).productionProgress = 3;
     fixtureValue(playerCity).buildings = [...fixtureValue(playerCity).buildings, 'iron-foundry'];
@@ -564,7 +564,7 @@ const SPLIT_LANDMASS_V40_CASE: SaveCompatCase = {
         .some(n => n.q === width - 1 && state.map.tiles[hexKey(n)]?.regionKey === tile.regionKey));
     if (!seamTile?.regionKey) throw new Error('baseline map has no landmass crossing the seam');
     const region = seamTile.regionKey;
-    for (const tile of Object.values(state.map.tiles)) {
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
       if (tile.regionKey === region && tile.coord.q >= width / 2) tile.regionKey = 'island-99';
     }
     fixtureValue(state.civilizations.player).lastCombatTurnByLandmass = { [region]: 1, 'island-99': 3 };

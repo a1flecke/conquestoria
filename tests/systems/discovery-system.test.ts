@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { updateVisibility } from '@/systems/fog-of-war';
@@ -9,12 +10,12 @@ import {
   syncCivilizationContactsFromVisibility,
 } from '@/systems/discovery-system';
 import { makeBreakawayFixture } from './helpers/breakaway-fixture';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('discovery-system', () => {
   it('treats a civ as met after one of its city tiles has been explored', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 10, includeThirdCiv: true });
-    fixtureValue(state.civilizations.player).visibility.tiles['4,0'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['4,0'] = 'fog';
 
     expect(hasMetCivilization(state, 'player', breakawayId)).toBe(true);
   });
@@ -53,7 +54,7 @@ describe('discovery-system', () => {
 
     expect(hasDiscoveredMinorCiv(state, 'player', 'mc-sparta')).toBe(false);
 
-    fixtureValue(state.civilizations.player).visibility.tiles['6,0'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
     expect(hasDiscoveredMinorCiv(state, 'player', 'mc-sparta')).toBe(true);
   });
 
@@ -72,23 +73,23 @@ describe('discovery-system', () => {
       isResting: false,
     };
     fixtureValue(state.civilizations.outsider).units = ['unit-outsider'];
-    fixtureValue(state.civilizations.player).visibility.tiles['2,0'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['2,0'] = 'visible';
 
     recordCivilizationContact(state, 'player', 'outsider');
-    delete fixtureValue(state.civilizations.player).visibility.tiles['2,0'];
+    delete owned(state.civilizations.player, 'visibility').tiles['2,0'];
 
     expect(hasMetCivilization(state, 'player', 'outsider')).toBe(true);
   });
 
   it('persists contact immediately after a visibility refresh reveals a foreign unit', () => {
     const { state } = makeBreakawayFixture({ includeThirdCiv: true });
-    state.map.tiles['1,0'] = {
-      ...fixtureValue(state.map.tiles['0,0']),
+    owned(state, 'map').tiles['1,0'] = {
+      ...draftOf(fixtureValue(state.map.tiles['0,0'])),
       coord: { q: 1, r: 0 },
       owner: null,
     };
-    state.map.tiles['2,0'] = {
-      ...fixtureValue(state.map.tiles['0,0']),
+    owned(state, 'map').tiles['2,0'] = {
+      ...draftOf(fixtureValue(state.map.tiles['0,0'])),
       coord: { q: 2, r: 0 },
       owner: 'outsider',
     };
@@ -141,12 +142,12 @@ describe('discovery-system', () => {
       ownedTiles: [{ q: 6, r: 0 }],
     };
     fixtureValue(state.civilizations.outsider).cities = ['outsider-city'];
-    state.map.tiles['6,0'] = {
-      ...fixtureValue(state.map.tiles['4,0']),
+    owned(state, 'map').tiles['6,0'] = {
+      ...draftOf(fixtureValue(state.map.tiles['4,0'])),
       coord: { q: 6, r: 0 },
       owner: 'outsider',
     };
-    fixtureValue(state.civilizations.player).visibility.tiles['6,0'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'visible';
     fixtureValue(state.civilizations.player).knownCivilizations = [];
     fixtureValue(state.civilizations.outsider).knownCivilizations = [];
 
@@ -192,7 +193,7 @@ describe('discovery-system', () => {
     };
     fixtureValue(state.civilizations.outsider).units = ['unit-outsider'];
     fixtureValue(state.civilizations.outsider).knownCivilizations = ['player'];
-    fixtureValue(state.civilizations.player).visibility.tiles['2,0'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['2,0'] = 'visible';
 
     expect(syncCivilizationContactsFromVisibility(state, 'player')).toEqual([]);
     expect(fixtureValue(state.civilizations.player).knownCivilizations).toContain('outsider');
@@ -200,17 +201,17 @@ describe('discovery-system', () => {
 
   it('does not lose first contact when visibility changes again before end turn', () => {
     const { state } = makeBreakawayFixture({ includeThirdCiv: true });
-    state.map.tiles['0,0'] = {
-      ...fixtureValue(state.map.tiles['0,0']),
+    owned(state, 'map').tiles['0,0'] = {
+      ...draftOf(fixtureValue(state.map.tiles['0,0'])),
       owner: null,
     };
-    state.map.tiles['1,0'] = {
-      ...fixtureValue(state.map.tiles['0,0']),
+    owned(state, 'map').tiles['1,0'] = {
+      ...draftOf(fixtureValue(state.map.tiles['0,0'])),
       coord: { q: 1, r: 0 },
       owner: null,
     };
-    state.map.tiles['2,0'] = {
-      ...fixtureValue(state.map.tiles['0,0']),
+    owned(state, 'map').tiles['2,0'] = {
+      ...draftOf(fixtureValue(state.map.tiles['0,0'])),
       coord: { q: 2, r: 0 },
       owner: 'outsider',
     };
@@ -266,13 +267,13 @@ describe('discovery-system', () => {
       ownedTiles: [{ q: 6, r: 0 }, { q: 6, r: 1 }],
     };
     fixtureValue(state.civilizations.outsider).cities = ['outsider-city'];
-    state.map.tiles['6,0'] = {
-      ...fixtureValue(state.map.tiles['4,0']),
+    owned(state, 'map').tiles['6,0'] = {
+      ...draftOf(fixtureValue(state.map.tiles['4,0'])),
       coord: { q: 6, r: 0 },
       owner: 'outsider',
     };
-    state.map.tiles['6,1'] = {
-      ...fixtureValue(state.map.tiles['4,0']),
+    owned(state, 'map').tiles['6,1'] = {
+      ...draftOf(fixtureValue(state.map.tiles['4,0'])),
       coord: { q: 6, r: 1 },
       owner: 'outsider',
     };
@@ -280,7 +281,7 @@ describe('discovery-system', () => {
     fixtureValue(state.civilizations.outsider).knownCivilizations = [];
 
     // Player explored the tile in the past — it is fogged, not currently visible
-    fixtureValue(state.civilizations.player).visibility.tiles['6,0'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
 
     const contacts = syncCivilizationContactsFromVisibility(state, 'player');
 
@@ -301,8 +302,8 @@ describe('discovery-system', () => {
       ownedTiles: [{ q: 6, r: 0 }],
     };
     fixtureValue(state.civilizations.outsider).cities = ['outsider-city'];
-    state.map.tiles['6,0'] = {
-      ...fixtureValue(state.map.tiles['4,0']),
+    owned(state, 'map').tiles['6,0'] = {
+      ...draftOf(fixtureValue(state.map.tiles['4,0'])),
       coord: { q: 6, r: 0 },
       owner: 'outsider',
     };

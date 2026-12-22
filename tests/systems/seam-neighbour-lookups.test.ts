@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexTile } from '@/core/types';
@@ -9,8 +10,8 @@ import { processWonderEffects } from '@/systems/wonder-system';
  * Three rules that look at a tile's neighbours, each checked on a 10-wide map with the relevant tile at q 0 and
  * the other at q 9: adjacent across the seam on a wrapping map, a whole map apart on a flat one.
  */
-function makeMap(wrapsHorizontally: boolean, terrainAt: (q: number, r: number) => string = () => 'grassland'): GameMap {
-  const tiles: Record<string, HexTile> = {};
+function makeMap(wrapsHorizontally: boolean, terrainAt: (q: number, r: number) => string = () => 'grassland'): Draft<GameMap> {
+  const tiles: Draft<Record<string, HexTile>> = {};
   for (let r = 0; r < 6; r++) {
     for (let q = 0; q < 10; q++) {
       tiles[`${q},${r}`] = {

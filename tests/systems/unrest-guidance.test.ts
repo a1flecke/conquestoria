@@ -1,10 +1,11 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, City, HexCoord } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { getUnrestRecommendations, getTopUnrestLever } from '@/systems/unrest-guidance';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function completedTechsForEra(era: number): string[] {
   return Array.from({ length: Math.max(0, era - 1) }, (_, index) => index + 2)
@@ -160,7 +161,7 @@ describe('unrest-guidance', () => {
       completed: ['road-building', 'tactics', 'military-logistics'],
     });
     for (let q = 1; q < 10; q++) {
-      state.map.tiles[`${q},0`] = {
+      owned(state, 'map').tiles[`${q},0`] = {
         coord: { q, r: 0 }, terrain: 'plains', elevation: 'lowland', resource: null,
         improvement: 'none', owner: 'player', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
       };
@@ -170,7 +171,7 @@ describe('unrest-guidance', () => {
       .find(recommendation => recommendation.rowLabel === 'Distance from capital')?.kind)
       .toBe('connect-city-road-network');
 
-    state.map.tiles['5,0'] = { ...state.map.tiles['5,0']!, terrain: 'coast' };
+    owned(state, 'map').tiles['5,0'] = { ...draftOf(state.map.tiles['5,0']!), terrain: 'coast' };
     expect(getUnrestRecommendations('city-1', state)
       .some(recommendation => recommendation.kind === 'connect-city-road-network')).toBe(false);
   });
@@ -404,7 +405,7 @@ describe('#927 Railway Administration guidance', () => {
   function connectedState(completed: string[]): GameState {
     const state = makeState({ cityPosition: { q: 10, r: 0 }, capitalPosition: { q: 0, r: 0 }, era: 7, completed });
     for (let q = 1; q < 10; q++) {
-      state.map.tiles[`${q},0`] = {
+      owned(state, 'map').tiles[`${q},0`] = {
         coord: { q, r: 0 }, terrain: 'plains', elevation: 'lowland', resource: null,
         improvement: 'none', owner: 'player', improvementTurnsLeft: 0, hasRiver: false, wonder: null, hasRoad: true,
       };

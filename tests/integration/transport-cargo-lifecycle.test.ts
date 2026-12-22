@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, HexCoord, Unit } from '@/core/types';
@@ -26,7 +27,7 @@ function carveCoastLane(state: GameState, from: HexCoord, length: number): HexCo
   const lane: HexCoord[] = [];
   for (let i = 1; i <= length; i++) {
     const coord = { q: from.q + i, r: from.r };
-    state.map.tiles[hexKey(coord)] = {
+    owned(state, 'map').tiles[hexKey(coord)] = {
       coord, terrain: 'coast', elevation: 'lowland', resource: null, improvement: 'none',
       owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
     };
@@ -57,14 +58,14 @@ describe('#1000 transport/cargo lifecycle keeps both representations reciprocal'
     const city = foundCity('player', origin, state.map, { nextUnitId: 5000, nextCityId: 5000, nextCampId: 5000, nextQuestId: 5000 });
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
-    state.map.tiles[hexKey(origin)]!.owner = 'player';
+    owned(state, 'map').tiles[hexKey(origin)]!.owner = 'player';
     delete state.units[settler.id];
     fixtureValue(state.civilizations.player).units = fixtureValue(state.civilizations.player).units.filter(id => id !== settler.id);
 
     const lane = carveCoastLane(state, origin, 3);
     // A guaranteed-empty land tile adjacent to lane[0] to disembark onto.
     const unloadPad = { q: origin.q + 1, r: origin.r + 1 };
-    state.map.tiles[hexKey(unloadPad)] = {
+    owned(state, 'map').tiles[hexKey(unloadPad)] = {
       coord: unloadPad, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none',
       owner: 'player', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
     };

@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { rolling31Signed } from '@/systems/deterministic-hash';
 import type {
   GameState,
@@ -136,7 +137,7 @@ function loadLoadedGeoMap(
   size: 'small' | 'medium' | 'large',
   dims: { width: number; height: number },
   wrapsHorizontally: boolean,
-): GameMap {
+): Draft<GameMap> {
   const data = getLoadedGeoMapData(script);
   const map = loadGeoMap(data.tiles[size], data.rivers[size], dims, wrapsHorizontally);
   map.tiles = tagLandmassRegions(map);
@@ -251,10 +252,10 @@ function generateMapWithStarts(
   civTypeIds: string[],
   size: 'small' | 'medium' | 'large',
   style: StartStyleInputs,
-): { map: GameMap; startPositions: HexCoord[] } {
+): { map: Draft<GameMap>; startPositions: HexCoord[] } {
   const { band, pickNoise, preferEven, preferenceWeight } = style.rules;
   // The chosen sites stay as placed; preferences only decide which civilization gets which (design 2026-11-25, B3).
-  const assigned = (map: GameMap, starts: HexCoord[]) => ({
+  const assigned = (map: Draft<GameMap>, starts: HexCoord[]) => ({
     map,
     startPositions: assignStartsByPreference({ map, sites: starts, preferences: style.preferences, weight: preferenceWeight })
       .flatMap(siteIndex => {
@@ -455,7 +456,7 @@ export function createNewGame(
   const startStyle = resolveStartStyleInputs(settings.startStyle, civTypeIds, config.customCivilizations);
 
   // Generate map and start positions based on map script
-  let map: GameMap;
+  let map: Draft<GameMap>;
   let startPositions: HexCoord[];
 
   switch (mapScript) {
@@ -684,7 +685,7 @@ export function createHotSeatGame(
   const civTypeIds = config.players.map(p => p.civType);
   const startStyle = resolveStartStyleInputs(config.settingsOverrides?.startStyle, civTypeIds, config.customCivilizations);
 
-  let map: GameMap;
+  let map: Draft<GameMap>;
   let startPositions: HexCoord[];
 
   switch (mapScript) {

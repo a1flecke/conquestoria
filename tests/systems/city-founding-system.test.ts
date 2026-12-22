@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -194,11 +195,11 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
     const civId = 'player';
     const settlerId = getSettlerId(state, civId);
     const settlerPosition = fixtureValue(state.units[settlerId]).position;
-    fixtureValue(state.map.tiles[hexKey(settlerPosition)]).regionKey = 'continent-new';
+    fixtureValue(owned(state, 'map').tiles[hexKey(settlerPosition)]).regionKey = 'continent-new';
 
     const existingPosition = findDistantLand(state, settlerPosition);
     const existing = foundCity(civId, existingPosition, state.map, state.idCounters);
-    fixtureValue(state.map.tiles[hexKey(existing.position)]).regionKey = 'continent-home';
+    fixtureValue(owned(state, 'map').tiles[hexKey(existing.position)]).regionKey = 'continent-home';
     state.cities[existing.id] = existing;
     fixtureValue(state.civilizations[civId]).cities = [existing.id];
 
@@ -218,7 +219,7 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
     const { state, settlerId } = setUpTwoLandmassCiv('founding-colonial-home');
     owned(fixtureValue(state.civilizations.player), 'techState').completed.push('colonial-charter');
     const settlerPosition = fixtureValue(state.units[settlerId]).position;
-    fixtureValue(state.map.tiles[hexKey(settlerPosition)]).regionKey = 'continent-home';
+    fixtureValue(owned(state, 'map').tiles[hexKey(settlerPosition)]).regionKey = 'continent-home';
 
     const result = foundCityInState(state, settlerId, new EventBus());
 
@@ -247,7 +248,7 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
       health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     };
     fixtureValue(firstResult.state.civilizations[civId]).units.push('second-settler');
-    fixtureValue(firstResult.state.map.tiles[hexKey(secondPosition)]).regionKey = 'continent-new';
+    fixtureValue(owned(firstResult.state, 'map').tiles[hexKey(secondPosition)]).regionKey = 'continent-new';
 
     const secondResult = foundCityInState(firstResult.state, 'second-settler', new EventBus());
     expect(fixtureValue(secondResult.state.cities[secondResult.cityId]).productionProgress).toBe(0);
@@ -260,13 +261,13 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
     const civId = 'player';
     const { width } = state.map;
     const channel = Math.floor(width / 2);
-    for (const tile of Object.values(state.map.tiles)) {
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = Math.abs(tile.coord.q - channel) <= 1 ? 'ocean' : 'grassland';
       tile.wonder = null;
       tile.regionKey = undefined;
     }
-    state.map.wrapsHorizontally = wrapsHorizontally;
-    state.map.tiles = tagLandmassRegions(state.map);
+    owned(state, 'map').wrapsHorizontally = wrapsHorizontally;
+    owned(state, 'map').tiles = draftOf(tagLandmassRegions(state.map));
 
     const settlerId = getSettlerId(state, civId);
     fixtureValue(state.units[settlerId]).position = { q: width - 3, r: 5 };

@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -343,12 +344,12 @@ describe('trade-route contract — domains and wrapping', () => {
     const noPort = makeState({ waterColumn: 2, unitType: 'naval_trader', unitPosition: { q: 2, r: 1 } });
     // Move the foreign destination inland so no water tile is adjacent to it.
     noPort.cities['beta-city']!.position = { q: 4, r: 2 };
-    noPort.map.tiles['4,2'] = {
-      ...noPort.map.tiles['4,0']!,
+    owned(noPort, 'map').tiles['4,2'] = {
+      ...draftOf(noPort.map.tiles['4,0']!),
       coord: { q: 4, r: 2 },
       terrain: 'grassland',
     };
-    noPort.civilizations.alpha!.visibility.tiles['4,2'] = 'fog';
+    owned(noPort.civilizations.alpha, 'visibility').tiles['4,2'] = 'fog';
     expect(getTradeRouteEligibility(noPort, request({ toCityId: 'beta-city' })))
       .toMatchObject({ ok: false });
 
@@ -372,7 +373,7 @@ describe('trade-route contract — domains and wrapping', () => {
 
   it('follows a wrapped corridor when the map wraps', () => {
     const state = makeState({ explored: ['0,0', '1,0', '2,0', '3,0', '4,0', '5,0', '0,1', '1,1', '2,1', '3,1', '4,1', '5,1'] });
-    state.map.wrapsHorizontally = true;
+    owned(state, 'map').wrapsHorizontally = true;
     // Move the origin to q=1 so the wrapped route (1 → 0 → 5 → 4) is the short way round.
     fixtureValue(state.units['trader-1']).position = { q: 1, r: 0 };
 

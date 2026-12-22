@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { applyAIGoldSpending } from '@/ai/ai-treasury';
@@ -80,7 +81,7 @@ function setupState(
     state.cities[cityId] = city;
     civ.cities.push(cityId);
     for (const coord of [city.position, ...hexNeighbors(city.position)]) {
-      const tile = state.map.tiles[hexKey(coord)];
+      const tile = owned(state, 'map').tiles[hexKey(coord)];
       if (tile && (tile.terrain === 'coast' || tile.terrain === 'ocean')) {
         tile.terrain = 'plains';
       }
@@ -352,7 +353,7 @@ describe('applyAIGoldSpending economy-projection reuse (#1125)', () => {
         state.cities[cityId] = city;
         civ.cities.push(cityId);
         for (const coord of [city.position, ...hexNeighbors(city.position)]) {
-          const tile = state.map.tiles[hexKey(coord)];
+          const tile = owned(state, 'map').tiles[hexKey(coord)];
           if (tile && (tile.terrain === 'coast' || tile.terrain === 'ocean')) tile.terrain = 'plains';
         }
       }
@@ -416,7 +417,7 @@ describe('applyAIGoldSpending honours the canonical purchase gates (#1480)', () 
     const state = setupState();
     state.civilizations['ai-1']!.gold = 50_000;
     // `steel_mill` pays an iron recipe; stripping every iron source makes it genuinely unfunded.
-    for (const tile of Object.values(state.map.tiles)) {
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
       if (tile.resource === 'iron') tile.resource = null;
     }
     state.cities['city-a']!.productionQueue = ['steel_mill'];

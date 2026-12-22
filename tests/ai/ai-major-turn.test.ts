@@ -77,8 +77,8 @@ function makeState(): GameState {
   state.units = {};
   state.cities = {};
   state.barbarianCamps = {};
-  state.map.wrapsHorizontally = false;
-  for (const tile of Object.values(state.map.tiles)) {
+  owned(state, 'map').wrapsHorizontally = false;
+  for (const tile of Object.values(owned(state, 'map').tiles)) {
     tile.terrain = 'grassland';
     tile.elevation = 'lowland';
     tile.owner = null;
@@ -100,7 +100,7 @@ function makeState(): GameState {
   }
   ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [HUMAN];
   ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [AI];
-  fixtureValue(state.civilizations[AI]).visibility.tiles = Object.fromEntries(
+  owned(state.civilizations[AI], 'visibility').tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
   );
   return state;
@@ -134,7 +134,7 @@ function addCity(
   city.id = id;
   state.cities[id] = city;
   state.civilizations[owner]?.cities.push(id);
-  fixtureValue(state.map.tiles[hexKey(position)]).owner = owner;
+  fixtureValue(owned(state, 'map').tiles[hexKey(position)]).owner = owner;
   return city;
 }
 
@@ -209,7 +209,7 @@ function detourFixture(): { state: GameState; plan: AIStrategicPlan; unitId: str
     { q: 1, r: 3 }, { q: 2, r: 3 }, { q: 3, r: 3 }, { q: 4, r: 2 }, { q: 5, r: 1 },
   ];
   const corridorKeys = new Set(corridor.map(hexKey));
-  for (const [key, tile] of Object.entries(state.map.tiles)) {
+  for (const [key, tile] of Object.entries(owned(state, 'map').tiles)) {
     tile.terrain = corridorKeys.has(key) ? 'grassland' : 'ocean';
   }
   const unit = addUnit(state, 'detour-captor', 'swordsman', AI, corridor[0]!);
@@ -319,10 +319,10 @@ describe('processMajorCivStrategicTurn', () => {
     const front = addUnit(state, 'front', 'swordsman', AI, { q: 2, r: 3 }, { hasActed: true, movementPointsLeft: 0 });
     if (condition !== 'safe') {
       addUnit(state, 'regroup-threat', 'archer', HUMAN, condition === 'concealed-threat' ? { q: 2, r: 1 } : { q: 1, r: 3 });
-      if (condition === 'hidden-threat') fixtureValue(state.civilizations[AI]).visibility.tiles['1,3'] = 'fog';
+      if (condition === 'hidden-threat') owned(state.civilizations[AI], 'visibility').tiles['1,3'] = 'fog';
       if (condition === 'concealed-threat') {
         fixtureValue(state.civilizations[HUMAN]).civType = 'lothlorien';
-        state.map.tiles['2,1']!.terrain = 'forest';
+        owned(state, 'map').tiles['2,1']!.terrain = 'forest';
       }
     }
     state = refreshLastSeenPresentationsForCiv(state, AI);
@@ -345,7 +345,7 @@ describe('processMajorCivStrategicTurn', () => {
     state.units[fixture.unitId] = { ...createUnit('horseman', AI, { q: 0, r: 2 }, state.idCounters), id: fixture.unitId };
     addUnit(state, 'blocked-support', 'catapult', AI, { q: 0, r: 1 }, condition === 'acted-support' ? { hasActed: true, movementPointsLeft: 0 } : {});
     if (condition === 'threatened-step') {
-      state.map.tiles['1,4']!.terrain = 'grassland';
+      owned(state, 'map').tiles['1,4']!.terrain = 'grassland';
       addUnit(state, 'lane-threat', 'archer', HUMAN, { q: 1, r: 4 });
     }
     const plan = { ...fixture.plan, assignedUnitIds: [fixture.unitId, 'blocked-support'], supportRoles: { siege: 1 } };
@@ -370,7 +370,7 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('uses a legal wrapped approach across the seam', () => {
     let state = makeState();
-    state.map.wrapsHorizontally = true;
+    owned(state, 'map').wrapsHorizontally = true;
     const target = addCity(state, 'seam-city', HUMAN, { q: state.map.width - 3, r: 0 });
     addUnit(state, 'seam-captor', 'swordsman', AI, { q: 0, r: 0 });
     state = refreshLastSeenPresentationsForCiv(state, AI);
@@ -485,9 +485,9 @@ describe('processMajorCivStrategicTurn', () => {
     const city = addCity(state, 'known-target', HUMAN, { q: 6, r: 0 });
     const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, ['known-captor'], { phase: 'advancing' });
     state = refreshLastSeenPresentationsForCiv(state, AI);
-    fixtureValue(state.civilizations[AI]).visibility.tiles['2,0'] = 'fog';
+    owned(state.civilizations[AI], 'visibility').tiles['2,0'] = 'fog';
     const hidden = structuredClone(state);
-    hidden.map.tiles['2,0']!.terrain = 'ocean';
+    owned(hidden, 'map').tiles['2,0']!.terrain = 'ocean';
     addUnit(hidden, 'unobserved', 'tank', HUMAN, { q: 2, r: 0 });
     const execute = vi.spyOn(movementSystem, 'executeUnitMove');
     try {
@@ -549,9 +549,9 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('does not report unrelated worker construction as capture-plan progress', () => {
     const state = makeState();
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'ocean';
-    for (const key of ['1,1', '5,1', '0,4', '0,5']) state.map.tiles[key]!.terrain = 'grassland';
-    state.map.tiles['0,4']!.owner = AI;
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'ocean';
+    for (const key of ['1,1', '5,1', '0,4', '0,5']) owned(state, 'map').tiles[key]!.terrain = 'grassland';
+    owned(state, 'map').tiles['0,4']!.owner = AI;
     owned(fixtureValue(state.civilizations[AI]), 'techState').completed = ['agriculture'];
     addCity(state, 'home', AI, { q: 0, r: 5 });
     addUnit(state, 'stuck-captor', 'swordsman', AI, { q: 1, r: 1 });
@@ -607,7 +607,7 @@ describe('processMajorCivStrategicTurn', () => {
   it('holds a disconnected target over bounded turns without illegal moves or manufactured progress', () => {
     const fixture = detourFixture();
     let { state, plan } = fixture;
-    state.map.tiles['0,3']!.terrain = 'ocean';
+    owned(state, 'map').tiles['0,3']!.terrain = 'ocean';
     state = refreshLastSeenPresentationsForCiv(state, AI);
     for (let round = 0; round < 6; round += 1) {
       const before = structuredClone(state);
@@ -958,7 +958,7 @@ describe('processMajorCivStrategicTurn', () => {
     const state = makeState();
     addUnit(state, 'captor', 'swordsman', AI, { q: 0, r: 0 });
     const target = addCity(state, 'target-city', HUMAN, { q: 1, r: 0 });
-    fixtureValue(state.map.tiles[hexKey(target.position)]).improvement = 'farm';
+    fixtureValue(owned(state, 'map').tiles[hexKey(target.position)]).improvement = 'farm';
     const plan = makePlan(
       { kind: 'city', id: target.id, lastKnownPosition: target.position },
       ['captor'],
@@ -1211,7 +1211,7 @@ describe('processMajorCivStrategicTurn', () => {
     const state = makeState();
     addCity(state, 'home', AI, { q: 1, r: 2 });
     addUnit(state, 'worker', 'worker', AI, { q: 2, r: 2 });
-    fixtureValue(state.map.tiles['2,2']).owner = AI;
+    fixtureValue(owned(state, 'map').tiles['2,2']).owner = AI;
     const plan = makePlan(
       { kind: 'region', id: 'home-region', anchor: { q: 2, r: 2 } },
       ['worker'],
@@ -1238,7 +1238,7 @@ describe('processMajorCivStrategicTurn', () => {
   it('establishes a legal resource outpost and consumes the expedition', () => {
     const state = makeState();
     owned(fixtureValue(state.civilizations[AI]), 'techState').completed.push('bronze-working');
-    fixtureValue(state.map.tiles['2,2']).resource = 'iron';
+    fixtureValue(owned(state, 'map').tiles['2,2']).resource = 'iron';
     addUnit(state, 'expedition', 'expedition', AI, { q: 2, r: 2 });
     const plan = makePlan(
       { kind: 'resource', resource: 'iron', position: { q: 2, r: 2 } },
@@ -1263,7 +1263,7 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('loads a land unit through the canonical transport helper', () => {
     const state = makeState();
-    fixtureValue(state.map.tiles['4,0']).terrain = 'ocean';
+    fixtureValue(owned(state, 'map').tiles['4,0']).terrain = 'ocean';
     addUnit(state, 'passenger', 'swordsman', AI, { q: 0, r: 0 });
     addUnit(state, 'transport', 'transport', AI, { q: 1, r: 0 });
     const plan = makePlan(
@@ -1320,7 +1320,7 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('uses wrapped adjacency when capturing across the horizontal seam', () => {
     const state = makeState();
-    state.map.wrapsHorizontally = true;
+    owned(state, 'map').wrapsHorizontally = true;
     const attackerPosition = { q: state.map.width - 1, r: 0 };
     addUnit(state, 'captor', 'swordsman', AI, attackerPosition);
     const target = addCity(state, 'target-city', HUMAN, { q: 0, r: 0 });
@@ -1950,7 +1950,7 @@ describe('a capture force gathers before it advances (#1934)', () => {
   function gatheringState(): { state: GameState; plan: AIStrategicPlan } {
     let state = makeState();
     state.opponentChallenge = 'standard';
-    for (const tile of Object.values(state.map.tiles)) tile.regionKey = 'continent-0';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.regionKey = 'continent-0';
     addCity(state, 'staging-home', AI, { q: 0, r: 2 });
     const target = addCity(state, 'staging-target', HUMAN, { q: 10, r: 2 });
     state = refreshLastSeenPresentationsForCiv(state, AI);

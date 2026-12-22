@@ -6,9 +6,6 @@
     "src/core/notification-log.ts#NotificationLogState": {
       "writable": 2
     },
-    "src/core/types.ts#AirBaseRef": {
-      "writable": 3
-    },
     "src/core/types.ts#City": {
       "writable": 45
     },
@@ -18,20 +15,11 @@
     "src/core/types.ts#EspionageCivState": {
       "writable": 1
     },
-    "src/core/types.ts#GameMap": {
-      "writable": 9
-    },
     "src/core/types.ts#GameState": {
       "writable": 126
     },
-    "src/core/types.ts#HexTile": {
-      "writable": 17
-    },
     "src/core/types.ts#Unit": {
       "writable": 48
-    },
-    "src/core/types.ts#VisibilityMap": {
-      "writable": 4
     },
     "src/core/types/ai.ts#AiGameState": {
       "writable": 7

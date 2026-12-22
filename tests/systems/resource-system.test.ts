@@ -1,3 +1,5 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { calculateCityYields, TERRAIN_YIELDS } from '@/systems/resource-system';
 import type { GameMap, HexCoord, TerrainType } from '@/core/types';
@@ -12,9 +14,9 @@ import type { GameState } from '@/core/types';
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
 describe('calculateCityYields', () => {
-  let map: GameMap;
+  let map: Draft<GameMap>;
 
-  function forceTerrain(map: GameMap, coord: HexCoord, terrain: TerrainType): HexCoord {
+  function forceTerrain(map: Draft<GameMap>, coord: HexCoord, terrain: TerrainType): HexCoord {
     const key = hexKey(coord);
     map.tiles[key] = {
       ...map.tiles[key],
@@ -186,8 +188,8 @@ describe('calculateCityYields', () => {
     const holder = { ...foundCity('player', { q: 10, r: 10 }, state.map, mkC()), id: 'holder' };
     const challenger = { ...foundCity('ai-1', { q: 13, r: 10 }, state.map, mkC()), id: 'challenger' };
     const overlap = { q: 12, r: 10 };
-    state.map.tiles[hexKey(overlap)] = {
-      ...fixtureValue(state.map.tiles[hexKey(overlap)]),
+    owned(state, 'map').tiles[hexKey(overlap)] = {
+      ...draftOf(fixtureValue(state.map.tiles[hexKey(overlap)])),
       coord: overlap,
       terrain: 'plains',
       owner: 'player',
@@ -237,7 +239,7 @@ describe('building intrinsic yields (no adjacency component)', () => {
 });
 
 describe('city center base yields', () => {
-  let map: GameMap;
+  let map: Draft<GameMap>;
 
   beforeAll(() => {
     map = generateMap(30, 30, 'base-yield-test');
@@ -316,11 +318,11 @@ describe('tile-yield consolidation (single source of truth)', () => {
 
 describe('worked-tile resource effects respect population', () => {
   it('a size-1 city with two worked tiles listed (population fell) earns one tile of resource bonus, not two', () => {
-    const tiles: GameMap['tiles'] = {};
+    const tiles: Draft<GameMap['tiles']> = {};
     for (let q = 0; q < 10; q++) for (let r = 0; r < 4; r++) {
-      tiles[hexKey({ q, r })] = { coord: { q, r }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none', improvementTurnsLeft: 0, owner: null, hasRiver: false, wonder: null } as GameMap['tiles'][string];
+      tiles[hexKey({ q, r })] = draftOf({ coord: { q, r }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none', improvementTurnsLeft: 0, owner: null, hasRiver: false, wonder: null } as GameMap['tiles'][string]);
     }
-    const map: GameMap = { width: 10, height: 4, tiles, wrapsHorizontally: false, rivers: [] };
+    const map: Draft<GameMap> = { width: 10, height: 4, tiles, wrapsHorizontally: false, rivers: [] };
     for (const q of [2, 3]) {
       map.tiles[hexKey({ q, r: 1 })] = { ...fixtureValue(map.tiles[hexKey({ q, r: 1 })]), terrain: 'hills', resource: 'salt', improvement: 'mine', improvementTurnsLeft: 0 };
     }

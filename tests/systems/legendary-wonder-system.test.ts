@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, LegendaryWonderProject } from '@/core/types';
@@ -78,7 +79,7 @@ describe('legendary-wonder-system', () => {
     owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
     fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi', 'granary'];
     fixtureValue(state.cities['city-river']).productionProgress = 9;
-    state.map.tiles['2,3']!.resource = null;
+    owned(state, 'map').tiles['2,3']!.resource = null;
 
     const result = reconcileLegendaryWonderAvailability(state, bus);
 
@@ -127,8 +128,8 @@ describe('legendary-wonder-system', () => {
     };
     // A real city-center source, not the retired purchased-access list (#1516 MR19).
     const center = fixtureValue(state.cities['city-river']).position;
-    state.map.tiles[`${center.q},${center.r}`] = {
-      ...fixtureValue(state.map.tiles[`${center.q},${center.r}`]),
+    owned(state, 'map').tiles[`${center.q},${center.r}`] = {
+      ...draftOf(fixtureValue(state.map.tiles[`${center.q},${center.r}`])),
       resource: 'iron',
     };
 
@@ -138,8 +139,8 @@ describe('legendary-wonder-system', () => {
     expect(inland.blockers).not.toContainEqual(expect.objectContaining({ kind: 'resource', resource: 'iron' }));
 
     fixtureValue(state.cities['city-river']).ownedTiles.push({ q: 2, r: 1 });
-    state.map.tiles['2,1'] = {
-      ...fixtureValue(state.map.tiles['2,2']), coord: { q: 2, r: 1 }, terrain: 'coast',
+    owned(state, 'map').tiles['2,1'] = {
+      ...draftOf(fixtureValue(state.map.tiles['2,2'])), coord: { q: 2, r: 1 }, terrain: 'coast',
     };
     expect(getLegendaryWonderEligibility(state, 'player', 'city-river', definition).buildable).toBe(true);
   });
@@ -451,7 +452,7 @@ describe('legendary-wonder-system', () => {
       resources: [],
     });
     state.era = 2;
-    state.map.tiles['2,3'] = { ...fixtureValue(state.map.tiles['2,3']), terrain: 'coast' };
+    owned(state, 'map').tiles['2,3'] = { ...draftOf(fixtureValue(state.map.tiles['2,3'])), terrain: 'coast' };
 
     const eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
 
@@ -504,8 +505,8 @@ describe('legendary-wonder-system', () => {
     });
     // storm-signal-spire also requires a coastal city.
     fixtureValue(state.cities['city-river']).ownedTiles.push({ q: 2, r: 1 });
-    state.map.tiles['2,1'] = {
-      ...fixtureValue(state.map.tiles['2,2']),
+    owned(state, 'map').tiles['2,1'] = {
+      ...draftOf(fixtureValue(state.map.tiles['2,2'])),
       coord: { q: 2, r: 1 },
       terrain: 'coast',
       owner: 'player',
@@ -765,8 +766,8 @@ describe('legendary-wonder-system', () => {
       position: { q: 3, r: 2 },
       ownedTiles: [{ q: 3, r: 2 }],
     };
-    state.map.tiles['3,2'] = {
-      ...fixtureValue(state.map.tiles['2,2']),
+    owned(state, 'map').tiles['3,2'] = {
+      ...draftOf(fixtureValue(state.map.tiles['2,2'])),
       coord: { q: 3, r: 2 },
       owner: 'player',
     };
@@ -1441,13 +1442,13 @@ describe('legendary-wonder-system', () => {
     const state = makeLegendaryWonderFixture();
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['caravels', 'fortresses'];
     fixtureValue(state.cities['city-river']).ownedTiles.push({ q: 2, r: 1 });
-    state.map.tiles['2,1'] = {
-      ...fixtureValue(state.map.tiles['2,2']),
+    owned(state, 'map').tiles['2,1'] = {
+      ...draftOf(fixtureValue(state.map.tiles['2,2'])),
       coord: { q: 2, r: 1 },
       terrain: 'coast',
       owner: 'player',
     };
-    fixtureValue(state.map.tiles['2,3']).resource = 'stone';
+    fixtureValue(owned(state, 'map').tiles['2,3']).resource = 'stone';
     state.marketplace = {
       prices: {} as any,
       priceHistory: {} as any,
@@ -1473,14 +1474,14 @@ describe('legendary-wonder-system', () => {
       productionQueue: [],
       productionProgress: 0,
     };
-    state.map.tiles['4,1'] = {
-      ...fixtureValue(state.map.tiles['2,2']),
+    owned(state, 'map').tiles['4,1'] = {
+      ...draftOf(fixtureValue(state.map.tiles['2,2'])),
       coord: { q: 4, r: 1 },
       owner: 'player',
       terrain: 'plains',
     };
-    state.map.tiles['6,1'] = {
-      ...fixtureValue(state.map.tiles['5,5']),
+    owned(state, 'map').tiles['6,1'] = {
+      ...draftOf(fixtureValue(state.map.tiles['5,5'])),
       coord: { q: 6, r: 1 },
       owner: 'rival',
       terrain: 'plains',
@@ -1512,13 +1513,13 @@ describe('legendary-wonder-system', () => {
       productionQueue: [],
       productionProgress: 0,
     };
-    state.map.tiles['1,1'] = {
-      ...fixtureValue(state.map.tiles['2,2']),
+    owned(state, 'map').tiles['1,1'] = {
+      ...draftOf(fixtureValue(state.map.tiles['2,2'])),
       coord: { q: 1, r: 1 },
       owner: 'player',
     };
-    state.map.tiles['1,0'] = {
-      ...fixtureValue(state.map.tiles['2,2']),
+    owned(state, 'map').tiles['1,0'] = {
+      ...draftOf(fixtureValue(state.map.tiles['2,2'])),
       coord: { q: 1, r: 0 },
       terrain: 'coast',
       owner: 'player',
@@ -1545,13 +1546,13 @@ describe('legendary-wonder-system', () => {
     const state = makeLegendaryWonderFixture();
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['caravels', 'harbor-building'];
     fixtureValue(state.cities['city-river']).ownedTiles.push({ q: 2, r: 1 });
-    state.map.tiles['2,1'] = {
-      ...fixtureValue(state.map.tiles['2,2']),
+    owned(state, 'map').tiles['2,1'] = {
+      ...draftOf(fixtureValue(state.map.tiles['2,2'])),
       coord: { q: 2, r: 1 },
       terrain: 'coast',
       owner: 'player',
     };
-    fixtureValue(state.map.tiles['2,3']).resource = 'stone';
+    fixtureValue(owned(state, 'map').tiles['2,3']).resource = 'stone';
     state.marketplace = {
       prices: {} as any,
       priceHistory: {} as any,

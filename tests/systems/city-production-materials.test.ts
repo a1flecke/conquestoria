@@ -74,8 +74,8 @@ function prepare(state: GameState, sources: { iron?: number; copper?: number } =
   }
   // Access for eligibility comes from the first city's center.
   const firstCity = state.cities[fixtureValue(civ.cities[0])];
-  if (sources.iron !== undefined) fixtureValue(state.map.tiles[hexKey(fixtureValue(firstCity).position)]).resource = 'iron';
-  if (sources.copper !== undefined) fixtureValue(state.map.tiles[hexKey(fixtureValue(firstCity).position)]).resource = 'copper';
+  if (sources.iron !== undefined) fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(firstCity).position)]).resource = 'iron';
+  if (sources.copper !== undefined) fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(firstCity).position)]).resource = 'copper';
 
   return {
     ...state,

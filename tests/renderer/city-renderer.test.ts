@@ -111,7 +111,7 @@ describe('city renderer', () => {
 
   it('renders a lightning icon for unrest and fire for revolt', () => {
     const state = createNewGame(undefined, 'city-render-test');
-    const vis = fixtureValue(state.civilizations.player).visibility.tiles;
+    const vis = owned(state.civilizations.player, 'visibility').tiles;
     const playerSettler = Object.values(state.units).find(u => u.owner === 'player' && u.type === 'settler')!;
     const playerCity = foundCity('player', playerSettler.position, state.map, state.idCounters);
     playerCity.unrestLevel = 1;
@@ -153,7 +153,7 @@ describe('city renderer', () => {
 
   it('renders a distinct badge for seceded cities', () => {
     const { state } = makeBreakawayFixture({ turn: 45, breakawayStartedTurn: 12 });
-    fixtureValue(state.civilizations.player).visibility.tiles['4,0'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['4,0'] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const camera = {
@@ -177,7 +177,7 @@ describe('city renderer', () => {
     city.occupation = { originalOwnerId: 'ai-1', turnsRemaining: 9 };
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(city.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const camera = {
@@ -249,13 +249,13 @@ describe('city renderer', () => {
 
   it('renders wrapped ghost cities at the horizontal seam when only the mirrored copy is on screen', () => {
     const state = createNewGame(undefined, 'wrapped-city-render');
-    state.map.wrapsHorizontally = true;
-    state.map.width = 5;
+    owned(state, 'map').wrapsHorizontally = true;
+    owned(state, 'map').width = 5;
 
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
-    fixtureValue(state.civilizations.player).visibility.tiles['0,0'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['0,0'] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const camera = {
@@ -273,12 +273,12 @@ describe('city renderer', () => {
 
   it('returns every visible wrapped hex copy through the live viewport transform', () => {
     const state = createNewGame(undefined, 'wrapped-geometry');
-    state.map.wrapsHorizontally = true;
-    state.map.width = 5;
+    owned(state, 'map').wrapsHorizontally = true;
+    owned(state, 'map').width = 5;
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
-    fixtureValue(state.civilizations.player).visibility.tiles['0,0'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['0,0'] = 'visible';
     const camera = {
       zoom: 1,
       hexSize: 48,
@@ -297,12 +297,12 @@ describe('city renderer', () => {
     city.productionQueue = ['granary'];
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(city.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(city.position)] = 'visible';
     const hiddenCity = foundCity('ai-1', { q: city.position.q + 1, r: city.position.r }, state.map, state.idCounters);
     hiddenCity.productionQueue = ['warrior'];
     state.cities[hiddenCity.id] = hiddenCity;
     fixtureValue(state.civilizations['ai-1']).cities.push(hiddenCity.id);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(hiddenCity.position)] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(hiddenCity.position)] = 'fog';
 
     const visible = getVisibleCityBadgeSlots(state, makeCamera(), 'player', city.id, 'production');
     expect(visible).not.toHaveLength(0);
@@ -368,7 +368,7 @@ function addVisiblePlayerCityWithWonder(state = createNewGame(undefined, 'city-p
   city.id = 'city-pass-order-city';
   state.cities[city.id] = city;
   fixtureValue(state.civilizations.player).cities.push(city.id);
-  fixtureValue(state.civilizations.player).visibility.tiles[hexKey(city.position)] = 'visible';
+  owned(state.civilizations.player, 'visibility').tiles[hexKey(city.position)] = 'visible';
   state.completedLegendaryWonders = {
     'oracle-of-delphi': { ownerId: 'player', cityId: city.id, turnCompleted: 20 },
   };
@@ -461,10 +461,10 @@ describe('drawCities — explicit city render pass contract', () => {
       unitType: 'spy_scout',
       infiltrationCityId: city.id,
     };
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(city.position)] = 'fog';
-    fixtureValue(state.civilizations.player).visibility.lastSeen ??= {};
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(city.position)] = 'fog';
+    owned(state.civilizations.player, 'visibility').lastSeen ??= {};
     const tile = state.map.tiles[hexKey(city.position)];
-    fixtureValue(fixtureValue(state.civilizations.player).visibility.lastSeen)[hexKey(city.position)] = {
+    fixtureValue(owned(state.civilizations.player, 'visibility').lastSeen)[hexKey(city.position)] = {
       coord: city.position,
       terrain: fixtureValue(tile).terrain,
       elevation: fixtureValue(tile).elevation,
@@ -490,7 +490,7 @@ describe('drawCities — explicit city render pass contract', () => {
     city.productionQueue = ['granary'];
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(city.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     drawCities(ctx, state, makeCamera(), 'player', { nowMs: 1000 });
@@ -604,11 +604,11 @@ describe('drawCities — explicit city render pass contract', () => {
 
   it('draws the full city pass sequence for horizontally wrapped visible copies', () => {
     const { state, city } = addVisiblePlayerCityWithWonder(createNewGame(undefined, 'city-pass-wrap', 'small'));
-    state.map.wrapsHorizontally = true;
-    state.map.width = 5;
+    owned(state, 'map').wrapsHorizontally = true;
+    owned(state, 'map').width = 5;
     city.position = { q: 0, r: 0 };
     city.productionQueue = ['granary'];
-    fixtureValue(state.civilizations.player).visibility.tiles = { '0,0': 'visible' };
+    owned(state.civilizations.player, 'visibility').tiles = { '0,0': 'visible' };
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const camera = {
@@ -633,7 +633,7 @@ describe('drawCities — explicit city render pass contract', () => {
     rivalCity.id = 'rival-legendary-city';
     state.cities[rivalCity.id] = rivalCity;
     fixtureValue(state.civilizations['ai-1']).cities.push(rivalCity.id);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(rivalCity.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(rivalCity.position)] = 'visible';
     state.completedLegendaryWonders = {
       'oracle-of-delphi': { ownerId: 'ai-1', cityId: rivalCity.id, turnCompleted: 20 },
     };
@@ -658,7 +658,7 @@ describe('drawCities — explicit city render pass contract', () => {
   it('draws known-rival landmark entries from paired intel without live rival labels or badges', () => {
     const state = createNewGame(undefined, 'known-rival-landmark-render', 'small');
     const coord = { q: 4, r: 2 };
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(coord)] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(coord)] = 'fog';
     state.legendaryWonderIntel = {
       player: [
         {
@@ -699,7 +699,7 @@ describe('drawCities — explicit city render pass contract', () => {
   it('does not draw construction ghosts for known-rival location intel', () => {
     const state = createNewGame(undefined, 'known-rival-no-ghost', 'small');
     const coord = { q: 4, r: 2 };
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(coord)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(coord)] = 'visible';
     state.legendaryWonderIntel = {
       player: [
         {
@@ -744,7 +744,7 @@ describe('drawCities — bottom-right build badge', () => {
     city.productionQueue = ['warrior'];
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(city.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     drawCities(ctx, state, makeCamera(), 'player');
@@ -760,7 +760,7 @@ describe('drawCities — bottom-right build badge', () => {
     aiCity.productionQueue = ['warrior'];
     state.cities[aiCity.id] = aiCity;
     fixtureValue(state.civilizations['ai-1']).cities.push(aiCity.id);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(aiCity.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(aiCity.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     drawCities(ctx, state, makeCamera(), 'player');
@@ -779,7 +779,7 @@ describe('drawCities — bottom-right build badge', () => {
     city.productionQueue = [];
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(city.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     drawCities(ctx, state, makeCamera(), 'player');
@@ -797,7 +797,7 @@ describe('drawCities — bottom-right build badge', () => {
     const aiCity = foundCity('ai-1', aiSettler.position, state.map, state.idCounters);
     state.cities[aiCity.id] = aiCity;
     fixtureValue(state.civilizations['ai-1']).cities.push(aiCity.id);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(aiCity.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(aiCity.position)] = 'visible';
     fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
     state.activeCrises = {
       'crisis-1': {
@@ -821,7 +821,7 @@ describe('drawCities — bottom-right build badge', () => {
     const aiCity = foundCity('ai-1', aiSettler.position, state.map, state.idCounters);
     state.cities[aiCity.id] = aiCity;
     fixtureValue(state.civilizations['ai-1']).cities.push(aiCity.id);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(aiCity.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(aiCity.position)] = 'visible';
     fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
     state.activeCrises = {
       'crisis-1': {
@@ -865,7 +865,7 @@ describe('drawCities — top-left idle badge', () => {
     city.idleProduction = 'gold';
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(city.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     drawCities(ctx, state, makeCamera(), 'player');
@@ -882,7 +882,7 @@ describe('drawCities — top-left idle badge', () => {
     city.idleProduction = 'science';
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(city.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     drawCities(ctx, state, makeCamera(), 'player');
@@ -899,7 +899,7 @@ describe('drawCities — top-left idle badge', () => {
     city.idleProduction = 'gold';
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(city.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     drawCities(ctx, state, makeCamera(), 'player');
@@ -916,7 +916,7 @@ describe('drawCities — top-left idle badge', () => {
     aiCity.idleProduction = 'gold';
     state.cities[aiCity.id] = aiCity;
     fixtureValue(state.civilizations['ai-1']).cities.push(aiCity.id);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(aiCity.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(aiCity.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     drawCities(ctx, state, makeCamera(), 'player');
@@ -933,7 +933,7 @@ describe('drawCities — top-left idle badge', () => {
     city.idleProduction = null;
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(city.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     drawCities(ctx, state, makeCamera(), 'player');
@@ -949,7 +949,7 @@ describe('drawCities — top-left idle badge', () => {
     const city = foundCity('player', settler.position, state.map, state.idCounters);
     state.cities[city.id] = city;
     fixtureValue(state.civilizations.player).cities.push(city.id);
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(city.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(city.position)] = 'visible';
     state.completedLegendaryWonders = {
       'oracle-of-delphi': { ownerId: 'player', cityId: city.id, turnCompleted: 20 },
     };

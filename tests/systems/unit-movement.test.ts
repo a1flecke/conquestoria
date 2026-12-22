@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -15,8 +16,8 @@ import { explainerState } from './helpers/movement-explainer-fixture';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
-function plainsMap(radius = 5): GameMap {
-  const tiles: GameMap['tiles'] = {};
+function plainsMap(radius = 5): Draft<GameMap> {
+  const tiles: Draft<GameMap['tiles']> = {};
   for (let q = -radius; q <= radius; q++) {
     for (let r = -radius; r <= radius; r++) {
       tiles[`${q},${r}`] = {
@@ -28,12 +29,12 @@ function plainsMap(radius = 5): GameMap {
       } as any;
     }
   }
-  return { width: 2 * radius + 1, height: 2 * radius + 1, tiles, wrapsHorizontally: false } as GameMap;
+  return draftOf({ width: 2 * radius + 1, height: 2 * radius + 1, tiles, wrapsHorizontally: false } as GameMap);
 }
 
-function mixedMap(): GameMap {
+function mixedMap(): Draft<GameMap> {
   // (0,0)=ocean, ring-1=coast, ring-2=grassland
-  const tiles: GameMap['tiles'] = {};
+  const tiles: Draft<GameMap['tiles']> = {};
   tiles['0,0'] = { coord: { q: 0, r: 0 }, terrain: 'ocean', owner: null, improvement: 'none', improvementTurnsLeft: 0 } as any;
   const ring1 = [{ q: 1, r: 0 }, { q: 0, r: 1 }, { q: -1, r: 1 }, { q: -1, r: 0 }, { q: 0, r: -1 }, { q: 1, r: -1 }];
   for (const c of ring1) {
@@ -46,7 +47,7 @@ function mixedMap(): GameMap {
   for (const c of ring2) {
     tiles[`${c.q},${c.r}`] = { coord: c, terrain: 'grassland', owner: null, improvement: 'none', improvementTurnsLeft: 0 } as any;
   }
-  return { width: 11, height: 11, tiles, wrapsHorizontally: false } as GameMap;
+  return draftOf({ width: 11, height: 11, tiles, wrapsHorizontally: false } as GameMap);
 }
 
 describe('naval domain (#249)', () => {
@@ -267,8 +268,8 @@ describe('trade-winds tech naval movement bonus', () => {
 });
 
 describe('mountain terrain — movement cost and forced march (issue #280)', () => {
-  function mountainMap(): GameMap {
-    const tiles: GameMap['tiles'] = {
+  function mountainMap(): Draft<GameMap> {
+    const tiles: Draft<GameMap['tiles']> = {
       '0,0': { coord: { q: 0, r: 0 }, terrain: 'plains', elevation: 'lowland', resource: null, improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null } as any,
       '1,0': { coord: { q: 1, r: 0 }, terrain: 'mountain', elevation: 'mountain', resource: 'stone', improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null } as any,
       '2,0': { coord: { q: 2, r: 0 }, terrain: 'plains', elevation: 'lowland', resource: null, improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null } as any,
@@ -278,7 +279,7 @@ describe('mountain terrain — movement cost and forced march (issue #280)', () 
       '1,-1': { coord: { q: 1, r: -1 }, terrain: 'plains', elevation: 'lowland', resource: null, improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null } as any,
       '1,1': { coord: { q: 1, r: 1 }, terrain: 'plains', elevation: 'lowland', resource: null, improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null } as any,
     };
-    return { width: 20, height: 20, tiles, wrapsHorizontally: false, rivers: [] } as GameMap;
+    return draftOf({ width: 20, height: 20, tiles, wrapsHorizontally: false, rivers: [] } as GameMap);
   }
 
   it('mountain movement cost is 4 (not Infinity)', () => {

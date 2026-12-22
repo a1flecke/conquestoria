@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameMap, VisibilityMap } from '@/core/types';
 import { drawFogOfWar } from '@/renderer/fog-renderer';
@@ -5,8 +6,8 @@ import { Camera } from '@/app/view-models/camera';
 import { hexKey, hexToPixel, HEX_CORNERS_POINTY } from '@/systems/hex-utils';
 import { getHorizontalWrapRenderCoords } from '@/renderer/wrap-rendering';
 
-function createWrappedMap(width: number, height: number): GameMap {
-  const tiles: GameMap['tiles'] = {};
+function createWrappedMap(width: number, height: number): Draft<GameMap> {
+  const tiles: Draft<GameMap['tiles']> = {};
   for (let q = 0; q < width; q++) {
     for (let r = 0; r < height; r++) {
       tiles[hexKey({ q, r })] = {
@@ -32,8 +33,8 @@ function createWrappedMap(width: number, height: number): GameMap {
   };
 }
 
-function createVisibility(map: GameMap): VisibilityMap {
-  const visibility: VisibilityMap = { tiles: {} };
+function createVisibility(map: GameMap): Draft<VisibilityMap> {
+  const visibility: Draft<VisibilityMap> = { tiles: {} };
   for (const key of Object.keys(map.tiles)) {
     visibility.tiles[key] = 'unexplored';
   }
@@ -79,7 +80,7 @@ describe('drawFogOfWar', () => {
     }
 
     const read = vi.fn(() => 'fog');
-    const visibility: VisibilityMap = { tiles: new Proxy({}, { get: read }) };
+    const visibility: Draft<VisibilityMap> = { tiles: new Proxy({}, { get: read }) };
     const ctx = createContext();
     drawFogOfWar(ctx, visibility, width, height, camera, true);
 

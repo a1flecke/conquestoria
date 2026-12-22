@@ -21,10 +21,10 @@ function world(): GameState {
   const state = createNewGame(undefined, 'battle-forecast', 'small');
   const [a, b] = Object.keys(state.civilizations);
   for (const q of [4, 5, 6, 7, 8]) {
-    const tile = state.map.tiles[hexKey({ q, r: 5 })]!;
+    const tile = owned(state, 'map').tiles[hexKey({ q, r: 5 })]!;
     tile.terrain = 'grassland'; tile.owner = null; tile.hasRiver = false;
   }
-  state.map.rivers = [];
+  owned(state, 'map').rivers = [];
   const attacker = { ...createUnit('warrior', a!, { q: 5, r: 5 }, counters), id: 'atk' };
   const defender = { ...createUnit('swordsman', b!, { q: 6, r: 5 }, counters), id: 'def' };
   state.units = { atk: attacker, def: defender };
@@ -77,7 +77,7 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
       ],
       earned: [
         { label: 'your own tech helps your attack (stone-weapons)', apply: w => { owned(w.civilizations[A], 'techState').completed.push('stone-weapons'); } },
-        { label: 'the defender stands on visible hills', apply: w => { w.map.tiles[hexKey({ q: 6, r: 5 })]!.terrain = 'hills'; } },
+        { label: 'the defender stands on visible hills', apply: w => { owned(w, 'map').tiles[hexKey({ q: 6, r: 5 })]!.terrain = 'hills'; } },
         { label: 'the defender is visibly wounded', apply: w => { w.units.def!.health = 40; } },
       ],
     });
@@ -85,17 +85,17 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
 
   it('a concealed supporter does not leak; a visible one is shown', () => {
     const base = world();
-    fixtureValue(base.civilizations[A]).visibility.tiles['6,4'] = 'visible';
-    fixtureValue(base.civilizations[A]).visibility.tiles['7,5'] = 'visible';
+    owned(base.civilizations[A], 'visibility').tiles['6,4'] = 'visible';
+    owned(base.civilizations[A], 'visibility').tiles['7,5'] = 'visible';
     base.civilizations[B]!.civType = 'lothlorien';
-    base.map.tiles[hexKey({ q: 7, r: 5 })]!.terrain = 'forest';
+    owned(base, 'map').tiles[hexKey({ q: 7, r: 5 })]!.terrain = 'forest';
     const supporter = { ...createUnit('swordsman', B, { q: 7, r: 5 }, counters), id: 'sup' };
     expectViewerSafety(surface, {
       world: base,
       viewerId: A,
       hidden: [{ label: 'a forest-concealed enemy supporter appears behind the defender', apply: w => { w.units.sup = supporter; w.civilizations[B]!.units.push('sup'); } }],
       earned: [{ label: 'a visible supporter stands where your own unit can see it', apply: w => {
-        w.map.tiles[hexKey({ q: 6, r: 4 })]!.terrain = 'grassland';
+        owned(w, 'map').tiles[hexKey({ q: 6, r: 4 })]!.terrain = 'grassland';
         w.units.sup2 = { ...createUnit('swordsman', B, { q: 6, r: 4 }, counters), id: 'sup2' }; w.civilizations[B]!.units.push('sup2');
       } }],
     });
@@ -103,8 +103,8 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
 
   it.each(['fog', 'unexplored'] as const)('a supporter on a %s tile cannot change the damage forecast', visibility => {
     const base = world();
-    fixtureValue(base.civilizations[A]).visibility.tiles['6,5'] = 'visible';
-    fixtureValue(base.civilizations[A]).visibility.tiles['7,5'] = visibility;
+    owned(base.civilizations[A], 'visibility').tiles['6,5'] = 'visible';
+    owned(base.civilizations[A], 'visibility').tiles['7,5'] = visibility;
     const addSupport = (state: GameState) => {
       state.units.sup = { ...fixtureValue(state.units.def), id: 'sup', position: { q: 7, r: 5 } };
       fixtureValue(state.civilizations[B]).units.push('sup');
@@ -114,7 +114,7 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
       hidden: [{ label: 'reinforcement outside sight', apply: addSupport }],
       earned: [{ label: 'reconnaissance reveals the reinforcement', apply: state => {
         addSupport(state);
-        fixtureValue(state.civilizations[A]).visibility.tiles['7,5'] = 'visible';
+        owned(state.civilizations[A], 'visibility').tiles['7,5'] = 'visible';
       } }],
     });
   });
@@ -145,7 +145,7 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
     owned(state.civilizations[A], 'techState').completed.push('steel-plate-armor'); // defending-only: inactive when attacking
     const view = viewOf(state, A);
     expect(view.notActive.join(' ')).toContain('Steel Plate Armor');
-    state.map.rivers = [{ from: { q: 5, r: 5 }, to: { q: 6, r: 5 } }] as never;
+    owned(state, 'map').rivers = [{ from: { q: 5, r: 5 }, to: { q: 6, r: 5 } }] as never;
     const riverView = viewOf(state, A);
     if (riverView.workingAgainstYou.some(f => f.startsWith('River crossing'))) {
       expect(riverView.tips.join(' ')).toMatch(/river/i);
@@ -275,7 +275,7 @@ describe('air-strike forecast (#1213)', () => {
       hidden: [{ label: 'unseen flanker beside the airfield', apply: add }],
       earned: [{ label: 'scouted flanker beside the airfield', apply: s => {
         add(s);
-        fixtureValue(s.civilizations.player).visibility.tiles[hexKey(position)] = 'visible';
+        owned(s.civilizations.player, 'visibility').tiles[hexKey(position)] = 'visible';
       } }],
     });
   });

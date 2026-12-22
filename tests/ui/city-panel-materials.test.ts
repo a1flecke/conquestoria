@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -25,7 +26,7 @@ function materialState(ironStock: number, queue: string[]): GameState {
   city.productionQueue = [...queue];
   city.productionProgress = 0;
   city.productionMaterials = { queueRevision: 0, activeOccurrence: 0, commitment: null };
-  const center = state.map.tiles[hexKey(city.position)];
+  const center = owned(state, 'map').tiles[hexKey(city.position)];
   if (center) center.resource = 'iron';
   state.materialReservesByCiv = {
     player: {

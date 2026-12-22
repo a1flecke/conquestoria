@@ -25,7 +25,7 @@ import {
   routeTributeRefused,
 } from '@/ui/notification-routes/diplomacy-routes';
 import { DEMANDER, TARGET, addUnit, letTargetSeeDemander, makeTributeState } from './helpers/tribute-fixture';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const bus = () => new EventBus();
 const demand = (state: GameState) => applyDiplomaticAction(state, DEMANDER, TARGET, 'demand_tribute', bus());
@@ -33,7 +33,7 @@ const demand = (state: GameState) => applyDiplomaticAction(state, DEMANDER, TARG
 function addTargetArmy(state: GameState, count: number): void {
   for (let i = 0; i < count; i++) {
     const unit = addUnit(state, TARGET, 'swordsman', { q: 8, r: 5 }, `target-army-${i}`);
-    fixtureValue(state.civilizations[DEMANDER]).visibility.tiles[hexKey(unit.position)] = 'visible';
+    owned(state.civilizations[DEMANDER], 'visibility').tiles[hexKey(unit.position)] = 'visible';
   }
 }
 
@@ -44,7 +44,7 @@ describe('the tribute action contract (#1334)', () => {
     expect(resolveDiplomaticAction(ok, DEMANDER, TARGET, 'demand_tribute')).toEqual({ ok: true });
 
     const unknown = makeTributeState();
-    fixtureValue(unknown.civilizations[DEMANDER]).visibility.tiles = {};
+    owned(unknown.civilizations[DEMANDER], 'visibility').tiles = {};
     const denied = resolveDiplomaticAction(unknown, DEMANDER, TARGET, 'demand_tribute');
     expect(denied).toEqual({ ok: false, reason: 'unknown-military' });
     expect(getTributeDemandEligibility(unknown, DEMANDER, TARGET)).toEqual({ ok: false, reason: 'unknown-military' });
@@ -62,7 +62,7 @@ describe('the tribute action contract (#1334)', () => {
     const state = makeTributeState();
     fixtureValue(state.civilizations[DEMANDER]).knownCivilizations = [];
     fixtureValue(state.civilizations[TARGET]).knownCivilizations = [];
-    fixtureValue(state.civilizations[DEMANDER]).visibility.tiles = {};
+    owned(state.civilizations[DEMANDER], 'visibility').tiles = {};
     expect(resolveDiplomaticAction(state, DEMANDER, TARGET, 'demand_tribute')).toEqual({ ok: false, reason: 'not-met' });
     const vassal = makeTributeState();
     ownedDiplomacy(fixtureValue(vassal.civilizations[DEMANDER])).vassalage.overlord = 'ai-9';

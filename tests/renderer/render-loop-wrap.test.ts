@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -124,7 +125,7 @@ describe('render-loop wrap parity', () => {
   it('frames movement using the nearby map copy across the wrap seam', () => {
     const loop = new RenderLoop(createCanvas());
     const state = createNewGame(undefined, 'frame-movement', 'small');
-    state.map.wrapsHorizontally = true;
+    owned(state, 'map').wrapsHorizontally = true;
     loop.setGameState(state);
     const from = { q: state.map.width - 1, r: 1 };
     const frame = vi.spyOn(loop.camera, 'frameHexPair');

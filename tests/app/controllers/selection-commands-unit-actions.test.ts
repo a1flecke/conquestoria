@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +12,7 @@ import type { PlayerActionControllerDeps } from '@/app/controllers/player-action
 import type { SelectionCommonDeps, SelectionCore } from '@/app/controllers/selection-shared';
 import { hexKey } from '@/systems/hex-utils';
 import { PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 function makeMinorCivPillageFixture(seed = 'pillage-minor-ctrl'): {
   state: GameState;
@@ -31,8 +32,8 @@ function makeMinorCivPillageFixture(seed = 'pillage-minor-ctrl'): {
     tile => tile.terrain === 'grassland' || tile.terrain === 'plains',
   )!;
   const tileKey = hexKey(targetTile.coord);
-  state.map.tiles[tileKey] = {
-    ...targetTile,
+  owned(state, 'map').tiles[tileKey] = {
+    ...draftOf(targetTile),
     owner: minor.id,
     improvement: 'farm',
     improvementTurnsLeft: 0,

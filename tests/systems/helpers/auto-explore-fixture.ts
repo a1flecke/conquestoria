@@ -1,8 +1,9 @@
+import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import type { Civilization, GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createTechState } from '@/systems/tech-system';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 interface AutoExploreFixtureOptions {
   visibleHostileNearEast?: boolean;
@@ -103,7 +104,7 @@ export function makeAutoExploreFixture(options: AutoExploreFixtureOptions = {}):
   const southWest = { q: start.q - 1, r: start.r + 1 };
   const south = { q: start.q, r: start.r + 1 };
 
-  const map: GameMap = {
+  const map: Draft<GameMap> = {
     width: 4,
     height: 4,
     wrapsHorizontally: !!options.onWrappedEdge,
@@ -143,15 +144,15 @@ export function makeAutoExploreFixture(options: AutoExploreFixtureOptions = {}):
   const raiders = makeCivilization('raiders', false, []);
   const traders = makeCivilization('traders', false, []);
 
-  player.visibility.tiles = makeVisibilityTiles(
+  owned(player, 'visibility').tiles = makeVisibilityTiles(
     Object.values(map.tiles).map(tile => tile.coord),
     'fog',
   );
 
-  player.visibility.tiles[`${north.q},${north.r}`] = options.safeFogNorth ? 'unexplored' : 'fog';
-  player.visibility.tiles[`${east.q},${east.r}`] = 'unexplored';
+  owned(player, 'visibility').tiles[`${north.q},${north.r}`] = options.safeFogNorth ? 'unexplored' : 'fog';
+  owned(player, 'visibility').tiles[`${east.q},${east.r}`] = 'unexplored';
   if (options.onWrappedEdge) {
-    player.visibility.tiles[`${west.q},${west.r}`] = 'unexplored';
+    owned(player, 'visibility').tiles[`${west.q},${west.r}`] = 'unexplored';
   }
 
   if (options.visibleHostileNearEast || options.trappedByVisibleHostiles) {
@@ -160,7 +161,7 @@ export function makeAutoExploreFixture(options: AutoExploreFixtureOptions = {}):
     const hostile = makeWarrior('raider-east', 'raiders', { q: east.q + 1, r: east.r });
     units[hostile.id] = hostile;
     raiders.units.push(hostile.id);
-    player.visibility.tiles[`${hostile.position.q},${hostile.position.r}`] = 'visible';
+    owned(player, 'visibility').tiles[`${hostile.position.q},${hostile.position.r}`] = 'visible';
   }
 
   if (options.trappedByVisibleHostiles) {
@@ -169,15 +170,15 @@ export function makeAutoExploreFixture(options: AutoExploreFixtureOptions = {}):
     units[hostileNorth.id] = hostileNorth;
     units[hostileWest.id] = hostileWest;
     raiders.units.push(hostileNorth.id, hostileWest.id);
-    player.visibility.tiles[`${hostileNorth.position.q},${hostileNorth.position.r}`] = 'visible';
-    player.visibility.tiles[`${hostileWest.position.q},${hostileWest.position.r}`] = 'visible';
+    owned(player, 'visibility').tiles[`${hostileNorth.position.q},${hostileNorth.position.r}`] = 'visible';
+    owned(player, 'visibility').tiles[`${hostileWest.position.q},${hostileWest.position.r}`] = 'visible';
   }
 
   if (options.neutralScoutNorth) {
     const neutral = makeWarrior('trader-east', 'traders', { q: east.q + 1, r: east.r });
     units[neutral.id] = neutral;
     traders.units.push(neutral.id);
-    player.visibility.tiles[`${neutral.position.q},${neutral.position.r}`] = 'visible';
+    owned(player, 'visibility').tiles[`${neutral.position.q},${neutral.position.r}`] = 'visible';
   }
 
   if (options.majorWarNorth) {
@@ -186,7 +187,7 @@ export function makeAutoExploreFixture(options: AutoExploreFixtureOptions = {}):
     const hostile = makeWarrior('raider-war', 'raiders', { q: east.q + 1, r: east.r });
     units[hostile.id] = hostile;
     raiders.units.push(hostile.id);
-    player.visibility.tiles[`${hostile.position.q},${hostile.position.r}`] = 'visible';
+    owned(player, 'visibility').tiles[`${hostile.position.q},${hostile.position.r}`] = 'visible';
   }
 
   if (options.foreignBorderNorth) {
@@ -228,7 +229,7 @@ export function makeAutoExploreFixture(options: AutoExploreFixtureOptions = {}):
       ownedDiplomacy(minorCivs[minorId]).atWarWith = ['player'];
     }
     units['mc-warrior'] = makeWarrior('mc-warrior', minorId, { q: east.q + 1, r: east.r });
-    player.visibility.tiles[`${east.q + 1},${east.r}`] = 'visible';
+    owned(player, 'visibility').tiles[`${east.q + 1},${east.r}`] = 'visible';
   }
 
   const state: GameState = {

@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import {
   calculateCombatStrengths,
@@ -36,7 +37,7 @@ describe('bounded Rocket Artillery splash (#686)', () => {
     fixtureValue(state.civilizations.player).units = ['attacker', 'ally'];
     fixtureValue(state.civilizations['ai-1']).units = ['defender', 'alpha', 'bravo', 'charlie', 'civilian'];
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-    for (const unit of Object.values(state.units)) fixtureValue(state.civilizations.player).visibility.tiles[hexKey(unit.position)] = 'visible';
+    for (const unit of Object.values(state.units)) owned(state.civilizations.player, 'visibility').tiles[hexKey(unit.position)] = 'visible';
 
     expect(resolveBoundedSplash(state as GameState, attacker, defender, 40)).toEqual([
       { unitId: 'alpha', damage: 10 },
@@ -57,7 +58,7 @@ describe('splash never reaches a unit concealed from the attacker', () => {
     fixtureValue(state.civilizations.player).units = ['attacker'];
     fixtureValue(state.civilizations['ai-1']).units = ['defender', 'sub', 'alpha'];
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-    for (const unit of Object.values(state.units)) fixtureValue(state.civilizations.player).visibility.tiles[hexKey(unit.position)] = 'visible';
+    for (const unit of Object.values(state.units)) owned(state.civilizations.player, 'visibility').tiles[hexKey(unit.position)] = 'visible';
 
     expect(isUnitConcealedFrom(state, sub, 'player')).toBe(true);
     expect(resolveBoundedSplash(state as GameState, attacker, defender, 40)).toEqual([
@@ -219,8 +220,8 @@ describe('resolveCombat', () => {
     const state = createNewGame(undefined, 'cuirassier-shared-combat', 'small');
     const plains = Object.values(state.map.tiles).find(tile => tile.terrain === 'plains')!;
     const defenderPosition = { q: plains.coord.q + 1, r: plains.coord.r };
-    state.map.tiles[`${defenderPosition.q},${defenderPosition.r}`] = {
-      ...plains, coord: defenderPosition, terrain: 'plains', owner: 'ai-1',
+    owned(state, 'map').tiles[`${defenderPosition.q},${defenderPosition.r}`] = {
+      ...draftOf(plains), coord: defenderPosition, terrain: 'plains', owner: 'ai-1',
     };
     const counters = mkC();
     const attacker = createUnit('cuirassier', 'player', plains.coord, counters);
@@ -247,7 +248,7 @@ describe('resolveCombat', () => {
     state.cities[city.id] = city;
     for (const position of mapNeighbors(state.map, city.position)) {
       const key = hexKey(position);
-      if (state.map.tiles[key]) state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'plains' };
+      if (state.map.tiles[key]) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]), terrain: 'plains' };
     }
     state.units = Object.fromEntries(Object.entries(state.units).filter(([, unit]) =>
       !mapNeighbors(state.map, city.position).some(position => hexKey(position) === hexKey(unit.position)),
@@ -374,15 +375,16 @@ describe('resolveCombat', () => {
     const plainsTile = Object.values(map.tiles).find(t => t.terrain === 'plains');
     if (!plainsTile) return;
 
-    plainsTile.owner = 'p2';
+    const ownedMap = draftOf(map);
+    ownedMap.tiles[hexKey(plainsTile.coord)]!.owner = 'p2';
     const attacker = createUnit('warrior', 'p1', { q: 10, r: 10 }, mkC());
     const defender = createUnit('warrior', 'p2', plainsTile.coord, mkC());
 
-    const normal = resolveCombat({ ...attacker, health: 100 }, { ...defender, health: 100 }, map, 42);
+    const normal = resolveCombat({ ...attacker, health: 100 }, { ...defender, health: 100 }, ownedMap, 42);
     const homeland = resolveCombat(
       { ...attacker, health: 100 },
       { ...defender, health: 100 },
-      map,
+      ownedMap,
       42,
       { defenderBonus: { type: 'homeland_defense', defenseBonus: 0.2 } },
     );
@@ -511,8 +513,8 @@ describe('Fortification combat context', () => {
     fixtureValue(state.civilizations.player).units = [attacker.id];
     fixtureValue(state.civilizations['ai-1']).units = [defender.id];
     owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = ['fortification-engineering'];
-    state.map.tiles[hexKey(defender.position)] = {
-      ...state.map.tiles[hexKey(defender.position)]!,
+    owned(state, 'map').tiles[hexKey(defender.position)] = {
+      ...draftOf(state.map.tiles[hexKey(defender.position)]!),
       owner: 'ai-1', improvement: 'fort', improvementTurnsLeft: 0,
     };
 
@@ -720,10 +722,10 @@ describe('amphibious combat context', () => {
 });
 
 describe('counter-attack range across a wrapping seam', () => {
-  function grassMap(width: number, wraps: boolean): GameMap {
-    const tiles: GameMap['tiles'] = {};
+  function grassMap(width: number, wraps: boolean): Draft<GameMap> {
+    const tiles: Draft<GameMap['tiles']> = {};
     for (let q = 0; q < width; q++) for (let r = 0; r < 4; r++) {
-      tiles[hexKey({ q, r })] = { coord: { q, r }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none', improvementTurnsLeft: 0, owner: null, hasRiver: false, wonder: null } as GameMap['tiles'][string];
+      tiles[hexKey({ q, r })] = draftOf({ coord: { q, r }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none', improvementTurnsLeft: 0, owner: null, hasRiver: false, wonder: null } as GameMap['tiles'][string]);
     }
     return { width, height: 4, tiles, wrapsHorizontally: wraps, rivers: [] };
   }

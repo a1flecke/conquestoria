@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #1025 — the movement family's canonical validation/execution contract.
@@ -20,8 +21,8 @@ import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { owned } from '../helpers/owned-state';
 
-function grasslandMap(w: number, h: number): GameMap {
-  const tiles: GameMap['tiles'] = {};
+function grasslandMap(w: number, h: number): Draft<GameMap> {
+  const tiles: Draft<GameMap['tiles']> = {};
   for (let q = 0; q < w; q++) {
     for (let r = 0; r < h; r++) {
       tiles[hexKey({ q, r })] = {
@@ -244,7 +245,7 @@ describe('a Seize the Moment grant is the second named walking exception (#1807)
     const { state, unitId } = makeState({ movementPointsLeft: 1 });
     owned(fixtureValue(state.civilizations.player), 'techState').completed = ['military-logistics'];
     for (const key of ['1,0', '2,0']) {
-      state.map.tiles[key] = { ...state.map.tiles[key]!, hasRoad: true };
+      owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), hasRoad: true };
     }
     state.units[unitId] = {
       ...state.units[unitId]!,

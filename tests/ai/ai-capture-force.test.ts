@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { CAPTURE_FORCE_MAX_FRONTLINE, captureForce, type CaptureForceInput } from '@/ai/ai-capture-force';
 import { createNewGame } from '@/core/game-state';
@@ -15,7 +16,7 @@ function cityState(): { state: GameState; city: PerceivedCity & { position: HexC
   state.opponentChallenge = 'standard';
   state.units = {};
   state.cities = {};
-  for (const tile of Object.values(state.map.tiles)) {
+  for (const tile of Object.values(owned(state, 'map').tiles)) {
     tile.terrain = 'grassland';
     tile.owner = null;
   }

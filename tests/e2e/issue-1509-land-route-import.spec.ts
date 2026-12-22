@@ -45,11 +45,11 @@ function buildFixture() {
     wonder: null,
     owner: seller.id,
   };
-  state.map.tiles[hexKey(sellerPosition)] = sellerTile as never;
+  owned(state, 'map').tiles[hexKey(sellerPosition)] = sellerTile as never;
   // A trader never stands on a non-allied foreign city's tile: it serves the city from an adjacent tile
   // (`canServeFromCityTile`). This one borders both cities, so the trip home is one step, as before (#1995).
   const servicePosition = { q: sellerPosition.q, r: sellerPosition.r - 1 };
-  state.map.tiles[hexKey(servicePosition)] = { ...sellerTile, coord: servicePosition, owner: null } as never;
+  owned(state, 'map').tiles[hexKey(servicePosition)] = { ...sellerTile, coord: servicePosition, owner: null } as never;
 
   owned(player, 'techState').completed = [...new Set([...player.techState.completed, 'bronze-working'])];
   owned(player, 'techState').currentResearch = 'natural-philosophy';

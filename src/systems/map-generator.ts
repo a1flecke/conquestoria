@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import { createRng } from './deterministic-rng';
 import type { GameMap, HexTile, HexCoord, TerrainType, Elevation, MapScript, ResourceType, LegendaryWonderDefinition } from '@/core/types';
@@ -108,14 +109,14 @@ function getTerrain(
   return 'plains';
 }
 
-export function generateBaseTerrain(width: number, height: number, seed: string): Record<string, HexTile> {
+export function generateBaseTerrain(width: number, height: number, seed: string): Record<string, Draft<HexTile>> {
   const rng = createRng(seed);
   const landNoise = createNoise(rng);
   const moistureNoise = createNoise(rng);
   const elevationNoise = createNoise(rng);
   const tempNoise = createNoise(rng);
 
-  const tiles: Record<string, HexTile> = {};
+  const tiles: Record<string, Draft<HexTile>> = {};
 
   for (let r = 0; r < height; r++) {
     for (let q = 0; q < width; q++) {
@@ -174,11 +175,11 @@ export function getLandTerrain(
   return 'plains';
 }
 
-export function generateMap(width: number, height: number, seed: string): GameMap {
+export function generateMap(width: number, height: number, seed: string): Draft<GameMap> {
   const tiles = generateBaseTerrain(width, height, seed);
   const resourceRng = createRng(seed + '-resources');
   placeResources(tiles, resourceRng);
-  const mapResult: GameMap = { width, height, tiles, wrapsHorizontally: true, rivers: [] };
+  const mapResult: Draft<GameMap> = { width, height, tiles, wrapsHorizontally: true, rivers: [] };
   const rivers = generateRivers(mapResult, seed);
   applyRiversToMap(mapResult, rivers);
   return mapResult;
@@ -215,7 +216,7 @@ function buildTerrainResourceMap(): Record<string, ResourceType[]> {
   return map;
 }
 
-export function placeResources(tiles: Record<string, HexTile>, rng: () => number): void {
+export function placeResources(tiles: Record<string, Draft<HexTile>>, rng: () => number): void {
   const terrainResources = buildTerrainResourceMap();
   for (const tile of Object.values(tiles)) {
     if (tile.resource) continue;  // never overwrite existing resource
@@ -233,7 +234,7 @@ export function placeResources(tiles: Record<string, HexTile>, rng: () => number
  * resource within radius 5 without overwriting existing resource placement.
  */
 export function guaranteeStartResources(
-  map: GameMap,
+  map: Draft<GameMap>,
   startPositions: HexCoord[],
   rng: () => number,
 ): void {
@@ -250,7 +251,7 @@ export function guaranteeStartResources(
   for (const start of startPositions) {
     const neighborhoodData = getCandidateNeighborhood(map, start, 5)
       .map(coord => ({ coord, tile: map.tiles[hexKey(coord)] }))
-      .filter((item): item is { coord: HexCoord; tile: HexTile } => item.tile !== undefined);
+      .filter((item): item is { coord: HexCoord; tile: Draft<HexTile> } => item.tile !== undefined);
 
     const hasLuxury = neighborhoodData.some(({ tile }) =>
       isTargetResource(tile.resource, luxuryIds),
@@ -291,7 +292,7 @@ export const FAIR_TOP_UP_MAX_PER_START = 2;
  * options). Its own seeded stream, so it moves no other placement. Returns how many resources were added.
  */
 export function normaliseFairStarts(
-  map: GameMap,
+  map: Draft<GameMap>,
   placedStarts: HexCoord[],
   sites: HexCoord[],
   rng: () => number,
@@ -309,7 +310,7 @@ export function normaliseFairStarts(
     const neighbourhood = getCandidateNeighborhood(map, site, 2)
       .filter(coord => hexKey(coord) !== hexKey(site))
       .map(coord => ({ coord, tile: map.tiles[hexKey(coord)] }))
-      .filter((item): item is { coord: HexCoord; tile: HexTile } => item.tile !== undefined);
+      .filter((item): item is { coord: HexCoord; tile: Draft<HexTile> } => item.tile !== undefined);
     for (let placedHere = 0; placedHere < FAIR_TOP_UP_MAX_PER_START; placedHere++) {
       if (score >= median || resourceCount >= START_SCORE_WEIGHTS.resourceCap) break;
       if (!guaranteePlaceResource(neighbourhood, new Set(FAIR_TOP_UP_RESOURCE_IDS), terrainResourceMap, site, map, rng)) break;
@@ -352,7 +353,7 @@ export function getWonderRequiredResourceIds(
 const SPECIFIC_RESOURCE_GUARANTEE_RADII = [5, 10, 20, 40];
 
 function guaranteeSpecificWonderResources(
-  map: GameMap,
+  map: Draft<GameMap>,
   startPositions: HexCoord[],
   terrainResourceMap: Record<string, ResourceType[]>,
   rng: () => number,
@@ -370,7 +371,7 @@ function guaranteeSpecificWonderResources(
       for (const radius of SPECIFIC_RESOURCE_GUARANTEE_RADII) {
         const neighborhoodData = getCandidateNeighborhood(map, start, radius)
           .map(coord => ({ coord, tile: map.tiles[hexKey(coord)] }))
-          .filter((item): item is { coord: HexCoord; tile: HexTile } => item.tile !== undefined);
+          .filter((item): item is { coord: HexCoord; tile: Draft<HexTile> } => item.tile !== undefined);
         const placed = guaranteePlaceResource(neighborhoodData, targetSet, terrainResourceMap, start, map, rng);
         if (placed) break;
       }
@@ -379,7 +380,7 @@ function guaranteeSpecificWonderResources(
 }
 
 function guaranteePlaceResource(
-  neighborhoodData: Array<{ coord: HexCoord; tile: HexTile }>,
+  neighborhoodData: Array<{ coord: HexCoord; tile: Draft<HexTile> }>,
   targetIds: Set<ResourceType>,
   terrainResourceMap: Record<string, ResourceType[]>,
   start: HexCoord,

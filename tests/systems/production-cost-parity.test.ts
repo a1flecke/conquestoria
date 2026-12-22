@@ -98,7 +98,7 @@ describe('#984 — national-project discounts reach every production consumer', 
       [`${LAGGARD}:tribal_muster_ground`]: { civId: LAGGARD, eraBuilt: 1, turn: 1 } as never,
     };
     // A resource on the city centre is granted by tech alone, no improvement.
-    fixtureValue(state.map.tiles[hexKey(city.position)]).resource = ownsCopper ? 'copper' : null;
+    fixtureValue(owned(state, 'map').tiles[hexKey(city.position)]).resource = ownsCopper ? 'copper' : null;
     return { state, city };
   }
 
@@ -126,7 +126,7 @@ describe('#984 — national-project discounts reach every production consumer', 
     const sellerCity = foundCity(seller.id, sellerSettler.position, state.map, state.idCounters);
     state.cities[sellerCity.id] = sellerCity;
     seller.cities = [sellerCity.id];
-    const sellerTile = fixtureValue(state.map.tiles[hexKey(sellerCity.position)]);
+    const sellerTile = fixtureValue(owned(state, 'map').tiles[hexKey(sellerCity.position)]);
     sellerTile.resource = 'copper';
     sellerTile.improvement = 'none';
     sellerTile.improvementTurnsLeft = 0;

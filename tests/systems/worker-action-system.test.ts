@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, HexTile, Unit } from '@/core/types';
@@ -7,8 +8,8 @@ import { applyWorkerAction, clearCompletedWorkerTasksForImprovement, getWorkerCh
 import { getAvailableWorkerActions } from '@/systems/improvement-system';
 import { owned } from '../helpers/owned-state';
 
-function tile(overrides: Partial<HexTile>): HexTile {
-  return {
+function tile(overrides: Partial<HexTile>): Draft<HexTile> {
+  return draftOf({
     coord: { q: 0, r: 0 },
     terrain: 'grassland',
     elevation: 'lowland',
@@ -19,7 +20,7 @@ function tile(overrides: Partial<HexTile>): HexTile {
     hasRiver: false,
     wonder: null,
     ...overrides,
-  };
+  });
 }
 
 function city(overrides: Partial<City>): City {
@@ -137,7 +138,7 @@ describe('worker action system', () => {
   it('rejects a Worker Fort adjacent to an existing Fort', () => {
     const start = state();
     owned(fixtureValue(start.civilizations.player), 'techState').completed = ['fortresses'];
-    start.map.tiles['1,0'] = tile({ coord: { q: 1, r: 0 }, improvement: 'fort' });
+    owned(start, 'map').tiles['1,0'] = draftOf(tile({ coord: { q: 1, r: 0 }, improvement: 'fort' }));
     const result = applyWorkerAction(start, 'worker-1', 'fort');
     expect(result).toMatchObject({ ok: false, reason: 'invalid-action' });
   });
@@ -145,7 +146,7 @@ describe('worker action system', () => {
   it('replaces a normal improvement with a Fort only through the explicit replacement path', () => {
     const start = state();
     owned(fixtureValue(start.civilizations.player), 'techState').completed = ['fortresses'];
-    fixtureValue(start.map.tiles['0,0']).improvement = 'farm';
+    fixtureValue(owned(start, 'map').tiles['0,0']).improvement = 'farm';
 
     expect(applyWorkerAction(start, 'worker-1', 'fort').ok).toBe(false);
     const result = applyWorkerAction(start, 'worker-1', 'fort', { allowReplacement: true });
@@ -172,7 +173,7 @@ describe('worker action system', () => {
 
   it('builds lumber camp, keeps forest, and consumes one charge', () => {
     const start = state();
-    start.map.tiles['0,0'] = tile({ terrain: 'forest' });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'forest' }));
 
     const result = applyWorkerAction(start, 'worker-1', 'lumber_camp');
 
@@ -192,7 +193,7 @@ describe('worker action system', () => {
 
   it('builds watermill only on river land and consumes one charge', () => {
     const start = state();
-    start.map.tiles['0,0'] = tile({ terrain: 'plains', hasRiver: true });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'plains', hasRiver: true }));
 
     const result = applyWorkerAction(start, 'worker-1', 'watermill');
 
@@ -225,8 +226,8 @@ describe('worker action system', () => {
       position: { q: 0, r: 0 },
       workerTask: { action: 'farm', coord: { q: 0, r: 0 } },
     });
-    fixtureValue(start.map.tiles['0,0']).improvement = 'farm';
-    fixtureValue(start.map.tiles['0,0']).improvementTurnsLeft = 0;
+    fixtureValue(owned(start, 'map').tiles['0,0']).improvement = 'farm';
+    fixtureValue(owned(start, 'map').tiles['0,0']).improvementTurnsLeft = 0;
 
     const result = clearCompletedWorkerTasksForImprovement(start, { q: 0, r: 0 });
 
@@ -239,8 +240,8 @@ describe('worker action system', () => {
       position: { q: 0, r: 0 },
       workerTask: { action: 'farm', coord: { q: 0, r: 0 } },
     });
-    fixtureValue(start.map.tiles['0,0']).improvement = 'farm';
-    fixtureValue(start.map.tiles['0,0']).improvementTurnsLeft = 2;
+    fixtureValue(owned(start, 'map').tiles['0,0']).improvement = 'farm';
+    fixtureValue(owned(start, 'map').tiles['0,0']).improvementTurnsLeft = 2;
 
     const result = clearCompletedWorkerTasksForImprovement(start, { q: 0, r: 0 });
 
@@ -249,7 +250,7 @@ describe('worker action system', () => {
 
   it('cancels in-progress improvement and clears worker task when territory flips', () => {
     const start = state();
-    start.map.tiles['0,0'] = tile({ terrain: 'plains', owner: 'player', improvement: 'farm', improvementTurnsLeft: 3 });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'plains', owner: 'player', improvement: 'farm', improvementTurnsLeft: 3 }));
     start.units['worker-1'] = worker({ workerTask: { action: 'farm', coord: { q: 0, r: 0 } } });
     start.civilizations['ai-1'] = {
       ...fixtureValue(start.civilizations.player),
@@ -271,7 +272,7 @@ describe('worker action system', () => {
 
   it('converts forest farm to plains and grants production to nearest owned city', () => {
     const start = state();
-    start.map.tiles['0,0'] = tile({ terrain: 'forest' });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'forest' }));
     start.cities['city-2'] = city({
       id: 'city-2',
       name: 'Far City',
@@ -296,7 +297,7 @@ describe('worker action system', () => {
 
   it('does not grant forest production burst when farming grassland', () => {
     const start = state();
-    start.map.tiles['0,0'] = tile({ terrain: 'grassland' });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'grassland' }));
 
     const result = applyWorkerAction(start, 'worker-1', 'farm');
 
@@ -308,7 +309,7 @@ describe('worker action system', () => {
 
   it('rejects worker actions on unowned tiles', () => {
     const start = state();
-    start.map.tiles['0,0'] = tile({ terrain: 'forest', owner: null });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'forest', owner: null }));
 
     const result = applyWorkerAction(start, 'worker-1', 'lumber_camp');
 
@@ -320,7 +321,7 @@ describe('worker action system', () => {
 
   it('rejects worker actions on enemy-owned tiles', () => {
     const start = state();
-    start.map.tiles['0,0'] = tile({ terrain: 'forest', owner: 'enemy' });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'forest', owner: 'enemy' }));
 
     const result = applyWorkerAction(start, 'worker-1', 'farm');
 
@@ -332,7 +333,7 @@ describe('worker action system', () => {
 
   it('returns outside-territory for valid terrain outside worker territory', () => {
     const start = state();
-    start.map.tiles['0,0'] = tile({ terrain: 'forest', owner: 'enemy' });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'forest', owner: 'enemy' }));
 
     const result = applyWorkerAction(start, 'worker-1', 'farm');
 
@@ -344,7 +345,7 @@ describe('worker action system', () => {
   it('rejects worker improvements on a city-center tile even when the terrain is otherwise valid', () => {
     const start = state();
     start.cities['city-1'] = city({ position: { q: 0, r: 0 }, ownedTiles: [{ q: 0, r: 0 }] });
-    start.map.tiles['0,0'] = tile({ terrain: 'plains', owner: 'player' });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'plains', owner: 'player' }));
     start.units['worker-1'] = worker({ position: { q: 0, r: 0 } });
 
     const result = applyWorkerAction(start, 'worker-1', 'farm');
@@ -359,7 +360,7 @@ describe('worker action system', () => {
   it('still allows worker improvements on owned non-city tiles', () => {
     const start = state();
     start.cities['city-1'] = city({ position: { q: 0, r: 1 }, ownedTiles: [{ q: 0, r: 0 }, { q: 0, r: 1 }] });
-    start.map.tiles['0,0'] = tile({ terrain: 'plains', owner: 'player' });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'plains', owner: 'player' }));
     start.units['worker-1'] = worker({ position: { q: 0, r: 0 } });
 
     const result = applyWorkerAction(start, 'worker-1', 'farm');
@@ -371,7 +372,7 @@ describe('worker action system', () => {
 
   it('drains swamp to grassland without placing an improvement when the worker survives', () => {
     const start = state();
-    start.map.tiles['0,0'] = tile({ terrain: 'swamp' });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'swamp' }));
 
     const result = applyWorkerAction(start, 'worker-1', 'drain_swamp', { rng: () => 0.95 });
 
@@ -387,7 +388,7 @@ describe('worker action system', () => {
 
   it('drains swamp and removes the worker on a dangerous roll', () => {
     const start = state();
-    start.map.tiles['0,0'] = tile({ terrain: 'swamp' });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'swamp' }));
 
     const result = applyWorkerAction(start, 'worker-1', 'drain_swamp', { rng: () => 0.05 });
 
@@ -401,7 +402,7 @@ describe('worker action system', () => {
 
   it('restore_land clears devastation instantly without touching terrain/improvement, no worker-loss risk', () => {
     const start = state();
-    start.map.tiles['0,0'] = tile({ terrain: 'hills', improvement: 'mine', devastatedUntilTurn: 50 });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'hills', improvement: 'mine', devastatedUntilTurn: 50 }));
 
     const result = applyWorkerAction(start, 'worker-1', 'restore_land');
 
@@ -414,7 +415,7 @@ describe('worker action system', () => {
 
   it('rejects restore_land on a non-devastated tile', () => {
     const start = state();
-    start.map.tiles['0,0'] = tile({ terrain: 'hills' });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'hills' }));
 
     const result = applyWorkerAction(start, 'worker-1', 'restore_land');
 
@@ -432,7 +433,7 @@ describe('worker action system', () => {
   it('removes a worker after spending its final charge', () => {
     const start = state();
     start.units['worker-1'] = worker({ chargesRemaining: 1 });
-    start.map.tiles['0,0'] = tile({ terrain: 'forest' });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'forest' }));
 
     const result = applyWorkerAction(start, 'worker-1', 'lumber_camp');
 
@@ -446,7 +447,7 @@ describe('worker action system', () => {
   it('rejects actions from workers with no charges left', () => {
     const start = state();
     start.units['worker-1'] = worker({ chargesRemaining: 0 });
-    start.map.tiles['0,0'] = tile({ terrain: 'forest' });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'forest' }));
 
     const result = applyWorkerAction(start, 'worker-1', 'lumber_camp');
 

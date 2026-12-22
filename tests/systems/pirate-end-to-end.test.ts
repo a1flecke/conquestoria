@@ -25,7 +25,7 @@ const PROJECT_ROOT = resolve(__dirname, '../..');
 
 function scenarioState(): GameState {
   const state = createNewGame(undefined, 'pirate-e2e', 'small');
-  const tiles: GameState['map']['tiles'] = {};
+  const tiles: Draft<GameState['map']['tiles']> = {};
   for (let q = 0; q < 10; q++) {
     for (let r = 0; r < 10; r++) {
       tiles[`${q},${r}`] = {
@@ -155,7 +155,7 @@ describe('deterministic pirate campaign lifecycle', () => {
       },
     };
     expect(fixtureValue(getPirateWatersPresentation(spawned, 'player').factions[0]).name).toBe('Unknown pirate faction');
-    fixtureValue(spawned.civilizations.player).visibility.tiles[`${headquartersPosition.q},${headquartersPosition.r}`] = 'visible';
+    owned(spawned.civilizations.player, 'visibility').tiles[`${headquartersPosition.q},${headquartersPosition.r}`] = 'visible';
     spawned = refreshPirateIntel(spawned, 'player');
     expect(fixtureValue(fixtureValue(spawned.pirates!.intelByCiv.player)[factionId]).level).toBe('sighted');
     expect(fixtureValue(getPirateWatersPresentation(spawned, 'player').factions[0]).name).toBe(factionAtSpawn.name);
@@ -199,7 +199,7 @@ describe('deterministic pirate campaign lifecycle', () => {
     actionState.cities[targetCity.id] = targetCity;
     fixtureValue(actionState.civilizations['ai-1']).cities = [targetCity.id];
     ownedDiplomacy(fixtureValue(actionState.civilizations.player)).relationships['ai-1'] = 0;
-    fixtureValue(actionState.civilizations.player).visibility.tiles['2,2'] = 'fog';
+    owned(actionState.civilizations.player, 'visibility').tiles['2,2'] = 'fog';
 
     const hired = hirePirateFlotilla(actionState, factionId, 'player', 'ai-1');
     expect(hired.success).toBe(true);
@@ -230,12 +230,13 @@ describe('pirate performance budgets', () => {
     };
     ownedPirates(state).intelByCiv.player = {};
     let tileScans = 0;
-    state.map.tiles = new Proxy(state.map.tiles, {
+    const countedTiles = new Proxy(state.map.tiles, {
       ownKeys(target) {
         tileScans += 1;
         return Reflect.ownKeys(target);
       },
     });
+    state.map = { ...state.map, tiles: countedTiles };
     const notDueState = { ...state, turn: 99 };
     expect(processPirateEcology(notDueState, new EventBus(), 'not-due')).toBe(notDueState);
     expect(tileScans).toBe(0);

@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import type { GameMap, HexTile, TerrainType, Elevation } from '@/core/types';
 import { hexKey } from './hex-utils';
 import { applyRiversToMap } from './river-system';
@@ -22,8 +23,8 @@ export function loadGeoMap(
   rivers: RiverSegment[],
   dims: { width: number; height: number },
   wrapsHorizontally: boolean,
-): GameMap {
-  const hexTiles: Record<string, HexTile> = {};
+): Draft<GameMap> {
+  const hexTiles: Record<string, Draft<HexTile>> = {};
 
   for (const geo of tiles) {
     const key = hexKey({ q: geo.q, r: geo.r });
@@ -40,7 +41,7 @@ export function loadGeoMap(
     };
   }
 
-  const map: GameMap = {
+  const map: Draft<GameMap> = {
     width: dims.width,
     height: dims.height,
     tiles: hexTiles,

@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { CityFocus, GameState, HexCoord } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -33,7 +34,7 @@ function crowdedState(base: GameState, seed: number): GameState {
     state.cities[city.id] = { ...city, population: 1 + next(7), focus: FOCI[next(FOCI.length)]! };
     state.civilizations[owner]?.cities.push(city.id);
     for (const coord of city.ownedTiles) {
-      const tile = state.map.tiles[hexKey(coord)];
+      const tile = owned(state, 'map').tiles[hexKey(coord)];
       if (tile && next(3) > 0) tile.owner = owner;
     }
     cityIds.push(city.id);

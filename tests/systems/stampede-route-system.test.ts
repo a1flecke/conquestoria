@@ -1,3 +1,5 @@
+import { draftOf } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -12,9 +14,9 @@ function routeState() {
   const target = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
   state.cities[target.id] = target;
   fixtureValue(state.civilizations.player).cities = [target.id];
-  for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
+  for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
   for (const coord of [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 0, r: 1 }]) {
-    state.map.tiles[`${coord.q},${coord.r}`] = { ...fixtureValue(state.map.tiles[`${coord.q},${coord.r}`]), coord, terrain: 'plains' };
+    owned(state, 'map').tiles[`${coord.q},${coord.r}`] = { ...draftOf(fixtureValue(state.map.tiles[`${coord.q},${coord.r}`])), coord, terrain: 'plains' };
   }
   state.units['herd-1'] = {
     ...Object.values(state.units)[0]!, id: 'herd-1', owner: CRISIS_FORCE_OWNER,
@@ -38,9 +40,9 @@ describe('stampede route system', () => {
 
   it('can commit an outward step occupied by a hostile defender for canonical trample combat', () => {
     const state = routeState();
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'ocean';
-    state.map.tiles['1,0'] = { ...state.map.tiles['1,0']!, terrain: 'plains' };
-    state.map.tiles['2,0'] = { ...state.map.tiles['2,0']!, terrain: 'plains' };
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'ocean';
+    owned(state, 'map').tiles['1,0'] = { ...draftOf(state.map.tiles['1,0']!), terrain: 'plains' };
+    owned(state, 'map').tiles['2,0'] = { ...draftOf(state.map.tiles['2,0']!), terrain: 'plains' };
     state.units.screen = {
       ...Object.values(state.units).find(unit => unit.type === 'warrior')!,
       id: 'screen', owner: 'player', position: { q: 2, r: 0 },
@@ -51,9 +53,9 @@ describe('stampede route system', () => {
 
   it('does not route into a legacy stack even when one blocker is hostile', () => {
     const state = routeState();
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'ocean';
-    state.map.tiles['1,0'] = { ...state.map.tiles['1,0']!, terrain: 'plains' };
-    state.map.tiles['2,0'] = { ...state.map.tiles['2,0']!, terrain: 'plains' };
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'ocean';
+    owned(state, 'map').tiles['1,0'] = { ...draftOf(state.map.tiles['1,0']!), terrain: 'plains' };
+    owned(state, 'map').tiles['2,0'] = { ...draftOf(state.map.tiles['2,0']!), terrain: 'plains' };
     const template = Object.values(state.units).find(unit => unit.type === 'warrior')!;
     state.units.hostile = { ...template, id: 'hostile', owner: 'player', position: { q: 2, r: 0 } };
     state.units.stacked = { ...template, id: 'stacked', owner: 'player-2', position: { q: 2, r: 0 } };
@@ -63,8 +65,8 @@ describe('stampede route system', () => {
 
   it('never plans a second occupied step after a possible trample', () => {
     const state = routeState();
-    for (const tile of Object.values(state.map.tiles)) tile.terrain = 'ocean';
-    for (const key of ['1,0', '2,0', '3,0']) state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'plains' };
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'ocean';
+    for (const key of ['1,0', '2,0', '3,0']) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), terrain: 'plains' };
     const template = Object.values(state.units).find(unit => unit.type === 'warrior')!;
     state.units.first = { ...template, id: 'first', owner: 'player', position: { q: 2, r: 0 } };
     state.units.second = { ...template, id: 'second', owner: 'player', position: { q: 3, r: 0 } };
@@ -76,7 +78,7 @@ describe('stampede route system', () => {
 
   it('caps Fort, Citadel, and fortified-screen avoidance at six', () => {
     const state = routeState();
-    state.map.tiles['2,0'] = { ...state.map.tiles['2,0']!, improvement: 'fort', improvementTurnsLeft: 0 };
+    owned(state, 'map').tiles['2,0'] = { ...draftOf(state.map.tiles['2,0']!), improvement: 'fort', improvementTurnsLeft: 0 };
     state.units.screen = { ...Object.values(state.units).find(unit => unit.type === 'warrior')!, id: 'screen', owner: 'player', position: { q: 2, r: 1 }, isFortified: true };
     state.units.screen2 = { ...state.units.screen, id: 'screen2', position: { q: 1, r: 1 } };
 
@@ -85,11 +87,11 @@ describe('stampede route system', () => {
 
   it('exposes committed routes only to the visible target viewer', () => {
     const state = routeState();
-    fixtureValue(state.civilizations.player).visibility.tiles['1,0'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['1,0'] = 'visible';
     state.civilizations['player-2'] = { ...fixtureValue(state.civilizations.player), id: 'player-2', visibility: { tiles: {} } };
     const committed = commitHerdRouteForTurn(state, 'stampede-1', 'herd-1');
     for (const step of committed.crisisForces!['stampede-1']!.herdRoutes!['herd-1']!.steps) {
-      fixtureValue(state.civilizations.player).visibility.tiles[`${step.q},${step.r}`] = 'visible';
+      owned(state.civilizations.player, 'visibility').tiles[`${step.q},${step.r}`] = 'visible';
     }
 
     expect(getHerdRoutePresentationForViewer(committed, 'player').routes).toHaveLength(1);
@@ -98,7 +100,7 @@ describe('stampede route system', () => {
 
   it('does not reveal a committed route tile the target has not earned vision of', () => {
     const state = routeState();
-    fixtureValue(state.civilizations.player).visibility.tiles['1,0'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['1,0'] = 'visible';
     const committed = commitHerdRouteForTurn(state, 'stampede-1', 'herd-1');
 
     expect(getHerdRoutePresentationForViewer(committed, 'player').routes).toEqual([]);

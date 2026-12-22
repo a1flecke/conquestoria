@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { fc } from '@fast-check/vitest';
 import { getRegionalCapitalReliefAmount, getUnrestReliefRows } from '@/systems/faction-relief';
@@ -456,7 +457,7 @@ describe('faction-system', () => {
       { q: 6, r: 4 },
       { q: 4, r: 6 },
     ]) {
-      state.map.tiles[hexKey(coord)] = {
+      owned(state, 'map').tiles[hexKey(coord)] = {
         coord,
         terrain: 'plains',
         elevation: 'lowland',
@@ -505,7 +506,7 @@ describe('faction-system', () => {
       [{ q: 4, r: 6 }, 'grassland'], // the only legal tile
     ];
     for (const [coord, kind] of terrain) {
-      state.map.tiles[hexKey(coord)] = {
+      owned(state, 'map').tiles[hexKey(coord)] = {
         coord, terrain: kind as never, elevation: 'lowland', resource: null, improvement: 'none',
         owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
       };
@@ -1617,7 +1618,7 @@ describe('#926 — Military Administration unrest relief row', () => {
 describe('#927 — Road & Post Network unrest relief row', () => {
   function addOwnedRoadChain(state: GameState, endQ: number): void {
     for (let q = 1; q < endQ; q++) {
-      state.map.tiles[`${q},0`] = {
+      owned(state, 'map').tiles[`${q},0`] = {
         coord: { q, r: 0 }, terrain: 'plains', elevation: 'lowland', resource: null,
         improvement: 'none', owner: 'player', improvementTurnsLeft: 0, hasRiver: false,
         wonder: null, hasRoad: true,
@@ -1642,11 +1643,11 @@ describe('#927 — Road & Post Network unrest relief row', () => {
       .find(row => row.label === 'Road & Post Network')).toBeUndefined();
 
     owned(state.civilizations.player, 'techState').completed = ['military-logistics'];
-    state.map.tiles['6,0'] = { ...state.map.tiles['6,0']!, owner: 'ai-1' };
+    owned(state, 'map').tiles['6,0'] = { ...draftOf(state.map.tiles['6,0']!), owner: 'ai-1' };
     expect(getUnrestPressureBreakdown('city-1', state)
       .find(row => row.label === 'Road & Post Network')).toBeUndefined();
 
-    state.map.tiles['6,0'] = { ...state.map.tiles['6,0']!, owner: 'player', terrain: 'coast' };
+    owned(state, 'map').tiles['6,0'] = { ...draftOf(state.map.tiles['6,0']!), owner: 'player', terrain: 'coast' };
     expect(getUnrestPressureBreakdown('city-1', state)
       .find(row => row.label === 'Road & Post Network')).toBeUndefined();
   });
@@ -1659,7 +1660,7 @@ describe('#927 — Road & Post Network unrest relief row', () => {
     expect(source.isPotentiallyUseful?.(state.cities['city-1']!, state, { connectedOwnedRoadCityIdsByCivId: new Map() }))
       .toBe(true);
 
-    state.map.tiles['6,0'] = { ...state.map.tiles['6,0']!, owner: 'ai-1' };
+    owned(state, 'map').tiles['6,0'] = { ...draftOf(state.map.tiles['6,0']!), owner: 'ai-1' };
     expect(source.isPotentiallyUseful?.(state.cities['city-1']!, state, { connectedOwnedRoadCityIdsByCivId: new Map() }))
       .toBe(false);
   });
@@ -1689,7 +1690,7 @@ describe('#927 — Road & Post Network unrest relief row', () => {
     const cities = Object.fromEntries(
       Object.entries(base.cities).map(([id, city]) => [id, { ...city, owner }]),
     );
-    for (const tile of Object.values(base.map.tiles)) tile.owner = owner;
+    for (const tile of Object.values(owned(base, 'map').tiles)) tile.owner = owner;
     const hotSeatState: GameState = {
       ...base,
       currentPlayer: owner,
@@ -1720,7 +1721,7 @@ describe('#927 — Road & Post Network unrest relief row', () => {
 describe('#927 Rung 5 — Railway Administration unrest relief', () => {
   function addOwnedRoadChain(state: GameState, endQ: number): void {
     for (let q = 1; q < endQ; q++) {
-      state.map.tiles[`${q},0`] = {
+      owned(state, 'map').tiles[`${q},0`] = {
         coord: { q, r: 0 }, terrain: 'plains', elevation: 'lowland', resource: null,
         improvement: 'none', owner: 'player', improvementTurnsLeft: 0, hasRiver: false,
         wonder: null, hasRoad: true,
@@ -1805,7 +1806,7 @@ describe('#927 Rung 5 — Railway Administration unrest relief', () => {
     const base = connectedRailState(['military-logistics', 'railway-expansion']);
     const owner = 'ai-1';
     const cities = Object.fromEntries(Object.entries(base.cities).map(([id, city]) => [id, { ...city, owner }]));
-    for (const tile of Object.values(base.map.tiles)) tile.owner = owner;
+    for (const tile of Object.values(owned(base, 'map').tiles)) tile.owner = owner;
     const hotSeatState: GameState = {
       ...base,
       currentPlayer: owner,
@@ -1917,7 +1918,7 @@ describe('#927 Rung 6 (final) — Federal Autonomy', () => {
   describe('full-ladder stacking (Courthouse + Road & Post + Bureaucracy + Railway + Federalism)', () => {
     function addOwnedRoadChain(state: GameState, endQ: number): void {
       for (let q = 1; q < endQ; q++) {
-        state.map.tiles[`${q},0`] = {
+        owned(state, 'map').tiles[`${q},0`] = {
           coord: { q, r: 0 }, terrain: 'plains', elevation: 'lowland', resource: null,
           improvement: 'none', owner: 'player', improvementTurnsLeft: 0, hasRiver: false,
           wonder: null, hasRoad: true,

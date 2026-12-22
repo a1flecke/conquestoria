@@ -11,7 +11,7 @@ import {
   PILLAGE_BLOCKER_MESSAGES,
 } from '@/systems/pillage-system';
 import type { GameEvents, GameState, HexTile } from '@/core/types';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -150,7 +150,7 @@ describe('pillage-system', () => {
 
     it("reports 'missing-tile', not the misleading 'own-tile', when the unit's tile doesn't exist (#541 second-pass review)", () => {
       const state = makePillageState({ improvement: 'farm', owner: 'ai-1' });
-      state.map.tiles = {};
+      owned(state, 'map').tiles = {};
       const result = applyPillageToState(state, 'raider');
       expect(result.ok).toBe(false);
       expect(result.reason).toBe('missing-tile');

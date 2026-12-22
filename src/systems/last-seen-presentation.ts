@@ -259,21 +259,22 @@ function inMapKeyOrder(tiles: GameState['map']['tiles'], keys: readonly string[]
 export function reconstructLastSeenFromMap(state: GameState, civId: string): void {
   const civ = state.civilizations[civId];
   if (!civ?.visibility) return;
-  civ.visibility.lastSeen ??= {};
+  const lastSeen: Record<string, LastSeenTilePresentation> = { ...civ.visibility.lastSeen };
   for (const [key, tile] of Object.entries(state.map.tiles)) {
     const coord = tile.coord ?? parseHexKey(key);
     if (!isFog(civ.visibility, coord)) continue;
-    if (civ.visibility.lastSeen[key]) continue;
+    if (lastSeen[key]) continue;
     const {
       observedTurn: _observedTurn,
       units: _units,
       ...presentation
     } = createTilePresentation(state, { ...tile, coord }, []);
-    civ.visibility.lastSeen[key] = {
+    lastSeen[key] = {
       ...presentation,
       source: 'legacy-reconstructed',
     };
   }
+  civ.visibility = { ...civ.visibility, lastSeen };
 }
 
 /**

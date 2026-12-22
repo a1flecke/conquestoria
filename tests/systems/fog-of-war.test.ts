@@ -1,11 +1,13 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { applyReconReveals, createVisibilityMap, updateVisibility, isVisible, isFog, isUnexplored, getTerrainVisionBonus, revealMinorCivCities, applySharedVision, applySatelliteSurveillance, applyMassSurveillanceReveal, isForestConcealedUnit, getVisibility } from '@/systems/fog-of-war';
 import type { VisibilityMap, GameMap, Unit, GameState, HexCoord } from '@/core/types';
 import { generateMap } from '@/systems/map-generator';
 import { hexKey } from '@/systems/hex-utils';
 
-function createWrappedGrasslandMap(width: number, height: number): GameMap {
-  const tiles: GameMap['tiles'] = {};
+function createWrappedGrasslandMap(width: number, height: number): Draft<GameMap> {
+  const tiles: Draft<GameMap['tiles']> = {};
   for (let q = 0; q < width; q++) {
     for (let r = 0; r < height; r++) {
       tiles[hexKey({ q, r })] = {
@@ -129,7 +131,7 @@ describe('fog-of-war', () => {
 describe('#1199 visibility purity', () => {
   it('updateVisibility returns a new VisibilityMap and does not mutate its input', () => {
     const map = generateMap(30, 30, 'fog-purity');
-    const vis = createVisibilityMap();
+    const vis = draftOf(createVisibilityMap());
     vis.tiles['0,0'] = 'visible';
     const unit: Unit = {
       id: 'u1', type: 'scout', owner: 'p1',
@@ -189,7 +191,7 @@ describe('temporary recon visibility', () => {
 describe('wrapped fog-of-war', () => {
   it('reveals canonical wrapped tiles around a unit on the west map edge', () => {
     const map = createWrappedGrasslandMap(5, 4);
-    const vis = createVisibilityMap();
+    const vis = draftOf(createVisibilityMap());
     const unit = makeWarrior({ q: 0, r: 1 });
 
     const { visibility: revealedVis, newlyRevealed: revealed } = updateVisibility(vis, [unit], map);
@@ -202,7 +204,7 @@ describe('wrapped fog-of-war', () => {
 
   it('reveals canonical wrapped tiles around a unit on the east map edge', () => {
     const map = createWrappedGrasslandMap(5, 4);
-    const vis = createVisibilityMap();
+    const vis = draftOf(createVisibilityMap());
     const unit = makeWarrior({ q: 4, r: 1 });
 
     const { visibility: nextVis } = updateVisibility(vis, [unit], map);
@@ -214,7 +216,7 @@ describe('wrapped fog-of-war', () => {
 
   it('uses wrapped range for city vision', () => {
     const map = createWrappedGrasslandMap(5, 4);
-    const vis = createVisibilityMap();
+    const vis = draftOf(createVisibilityMap());
 
     const { visibility: nextVis } = updateVisibility(vis, [], map, [{ q: 0, r: 1 }]);
 
@@ -224,28 +226,28 @@ describe('wrapped fog-of-war', () => {
 
   it('uses wrapped range for shared vision', () => {
     const map = createWrappedGrasslandMap(5, 4);
-    const vis = createVisibilityMap();
+    const vis = draftOf(createVisibilityMap());
 
-    applySharedVision(vis, [{ q: 0, r: 1 }], map);
+    const shown = applySharedVision(vis, [{ q: 0, r: 1 }], map);
 
-    expect(getVisibility(vis, { q: 4, r: 1 })).toBe('visible');
-    expect(getVisibility(vis, { q: 4, r: 2 })).toBe('visible');
+    expect(getVisibility(shown, { q: 4, r: 1 })).toBe('visible');
+    expect(getVisibility(shown, { q: 4, r: 2 })).toBe('visible');
   });
 
   it('treats explored wrapped neighbors as nearby when revealing minor-civ cities', () => {
     const map = createWrappedGrasslandMap(5, 4);
-    const vis = createVisibilityMap();
+    const vis = draftOf(createVisibilityMap());
     vis.tiles['4,1'] = 'fog';
 
-    revealMinorCivCities(vis, [{ q: 0, r: 1 }], map);
+    const shown = revealMinorCivCities(vis, [{ q: 0, r: 1 }], map);
 
-    expect(getVisibility(vis, { q: 0, r: 1 })).toBe('visible');
+    expect(getVisibility(shown, { q: 0, r: 1 })).toBe('visible');
   });
 
   it('matches movement wrapping: a wrapped reachable tile is also visible', async () => {
     const { getMovementRange } = await import('@/systems/unit-movement-queries');
     const map = createWrappedGrasslandMap(5, 4);
-    const vis = createVisibilityMap();
+    const vis = draftOf(createVisibilityMap());
     const unit = makeWarrior({ q: 0, r: 1 });
     const wrappedNeighbor = { q: 4, r: 1 };
 
@@ -269,23 +271,23 @@ describe('new terrain vision', () => {
 
 describe('minor civ visibility', () => {
   it('reveals minor civ city when nearby tile explored', () => {
-    const vis = createVisibilityMap();
+    const vis = draftOf(createVisibilityMap());
     const mcCityPos = { q: 10, r: 10 };
     // Explore a tile within 2 hexes
     vis.tiles['11,10'] = 'fog';
 
-    revealMinorCivCities(vis, [mcCityPos]);
-    expect(vis.tiles[hexKey(mcCityPos)]).toBe('visible');
+    const shown = revealMinorCivCities(vis, [mcCityPos]);
+    expect(shown.tiles[hexKey(mcCityPos)]).toBe('visible');
   });
 
   it('does not reveal distant minor civ city', () => {
-    const vis = createVisibilityMap();
+    const vis = draftOf(createVisibilityMap());
     const mcCityPos = { q: 10, r: 10 };
     // Explore tile far away
     vis.tiles['20,20'] = 'fog';
 
-    revealMinorCivCities(vis, [mcCityPos]);
-    expect(vis.tiles[hexKey(mcCityPos)]).toBeUndefined();
+    const shown = revealMinorCivCities(vis, [mcCityPos]);
+    expect(shown.tiles[hexKey(mcCityPos)]).toBeUndefined();
   });
 
   // BFS water-block tests (issue #216)
@@ -293,8 +295,8 @@ describe('minor civ visibility', () => {
     width: number,
     height: number,
     waterColumn: number,
-  ): GameMap {
-    const tiles: GameMap['tiles'] = {};
+  ): Draft<GameMap> {
+    const tiles: Draft<GameMap['tiles']> = {};
     for (let q = 0; q < width; q++) {
       for (let r = 0; r < height; r++) {
         tiles[`${q},${r}`] = {
@@ -310,46 +312,46 @@ describe('minor civ visibility', () => {
         };
       }
     }
-    return { tiles, width, height, wrapsHorizontally: false } as GameMap;
+    return draftOf({ tiles, width, height, wrapsHorizontally: false } as GameMap);
   }
 
   it('does not reveal city across a water column (BFS water block)', () => {
     // City at q=4, explored tile at q=6, ocean column at q=5
     // BFS cannot cross q=5, so q=6 fog tile must not trigger reveal
     const map = makeMapWithWaterColumn(10, 5, 5);
-    const vis = createVisibilityMap();
+    const vis = draftOf(createVisibilityMap());
     vis.tiles['6,2'] = 'fog'; // explored tile 2 steps east of city, separated by ocean
 
-    revealMinorCivCities(vis, [{ q: 4, r: 2 }], map);
+    const shown = revealMinorCivCities(vis, [{ q: 4, r: 2 }], map);
 
-    expect(vis.tiles['4,2']).toBeUndefined(); // must NOT be revealed
+    expect(shown.tiles['4,2']).toBeUndefined(); // must NOT be revealed
   });
 
   it('reveals city when explored tile is reachable by land path within radius', () => {
     // City at q=4, explored at q=3 (1 step, no water) — must reveal
     const map = makeMapWithWaterColumn(10, 5, 8); // water far away
-    const vis = createVisibilityMap();
+    const vis = draftOf(createVisibilityMap());
     vis.tiles['3,2'] = 'fog';
 
-    revealMinorCivCities(vis, [{ q: 4, r: 2 }], map);
+    const shown = revealMinorCivCities(vis, [{ q: 4, r: 2 }], map);
 
-    expect(vis.tiles['4,2']).toBe('visible');
+    expect(shown.tiles['4,2']).toBe('visible');
   });
 
   it('does not reveal city when only explored tiles are across water on a wrapping map', () => {
     // Wrapping map: ocean at q=5, city at q=4, explored tile at q=6
     const map = makeMapWithWaterColumn(10, 5, 5);
     (map as any).wrapsHorizontally = true;
-    const vis = createVisibilityMap();
+    const vis = draftOf(createVisibilityMap());
     vis.tiles['6,2'] = 'fog';
 
-    revealMinorCivCities(vis, [{ q: 4, r: 2 }], map);
+    const shown = revealMinorCivCities(vis, [{ q: 4, r: 2 }], map);
 
-    expect(vis.tiles['4,2']).toBeUndefined();
+    expect(shown.tiles['4,2']).toBeUndefined();
   });
 
   it('adds shared vision for friendly minor civ', () => {
-    const vis = createVisibilityMap();
+    const vis = draftOf(createVisibilityMap());
     const friendlyUnitPositions = [{ q: 15, r: 15 }];
     const map = { tiles: {}, width: 30, height: 30 } as any;
     for (let q = 13; q <= 17; q++) {
@@ -358,8 +360,8 @@ describe('minor civ visibility', () => {
       }
     }
 
-    applySharedVision(vis, friendlyUnitPositions, map);
-    expect(vis.tiles['15,15']).toBe('visible');
+    const shown = applySharedVision(vis, friendlyUnitPositions, map);
+    expect(shown.tiles['15,15']).toBe('visible');
   });
 });
 
@@ -619,7 +621,7 @@ describe('forest concealment', () => {
       defensiveLeagues: [],
       idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
     } as GameState;
-    state.map.tiles['4,1'] = { ...fixtureValue(state.map.tiles['4,1']), terrain: 'forest' };
+    owned(state, 'map').tiles['4,1'] = { ...draftOf(fixtureValue(state.map.tiles['4,1'])), terrain: 'forest' };
 
     expect(isForestConcealedUnit(state, 'player', fixtureValue(state.units.hidden))).toBe(false);
   });
@@ -653,7 +655,7 @@ describe('forest concealment', () => {
       defensiveLeagues: [],
       idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
     } as GameState;
-    state.map.tiles['4,1'] = { ...fixtureValue(state.map.tiles['4,1']), terrain: 'forest' };
+    owned(state, 'map').tiles['4,1'] = { ...draftOf(fixtureValue(state.map.tiles['4,1'])), terrain: 'forest' };
 
     expect(isForestConcealedUnit(state, 'player', fixtureValue(state.units.hidden))).toBe(false);
   });

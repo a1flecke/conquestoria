@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { describe, expect, it, beforeAll } from 'vitest';
 import type { City, GameMap, HexCoord, TerrainType } from '@/core/types';
 import {
@@ -41,13 +42,13 @@ function withSyntheticModifiers<T>(rows: typeof TECH_YIELD_MODIFIERS, run: () =>
 }
 
 function forceTile(
-  map: GameMap,
+  map: Draft<GameMap>,
   coord: HexCoord,
   terrain: TerrainType,
   overrides: Partial<GameMap['tiles'][string]> = {},
 ): HexCoord {
   const key = hexKey(coord);
-  map.tiles[key] = {
+  map.tiles[key] = draftOf({
     ...map.tiles[key],
     coord,
     terrain,
@@ -59,7 +60,7 @@ function forceTile(
     wonder: null,
     resource: null,
     ...overrides,
-  };
+  });
   return coord;
 }
 
@@ -108,7 +109,7 @@ describe('TECH_YIELD_MODIFIERS / TECH_COST_DISCOUNTS integrity', () => {
 });
 
 describe('getCityTechYields — per-kind coverage', () => {
-  let map: GameMap;
+  let map: Draft<GameMap>;
 
   beforeAll(() => {
     map = generateMap(20, 20, 'tech-yield-test');
@@ -152,7 +153,7 @@ describe('getCityTechYields — per-kind coverage', () => {
   it('cityFlatConditional (requiresCoastal): applies only for coastal cities', () => {
     // Non-wrapping, hand-built map so the center + every neighbor's terrain
     // is under direct test control (no reliance on generateMap's RNG/wrap).
-    const localMap: GameMap = { width: 20, height: 20, tiles: {}, wrapsHorizontally: false, rivers: [] };
+    const localMap: Draft<GameMap> = { width: 20, height: 20, tiles: {}, wrapsHorizontally: false, rivers: [] };
     const coastCoord = { q: 5, r: 5 };
     forceTile(localMap, coastCoord, 'grassland');
     for (const neighbor of hexNeighbors(coastCoord)) forceTile(localMap, neighbor, 'coast');
@@ -386,7 +387,7 @@ describe('Era-5 scenario: guilds + scientific-method + 2 libraries + 3 routes', 
 });
 
 describe('MR6: requiresAllBuildings (smart-cities)', () => {
-  let map: GameMap;
+  let map: Draft<GameMap>;
   beforeAll(() => {
     map = generateMap(20, 20, 'tech-yield-mr6-test');
   });
@@ -472,7 +473,7 @@ describe('MR6: perRoutePartnerCiv (globalization)', () => {
 });
 
 describe('MR6: perCityRoute (digital-economy)', () => {
-  let map: GameMap;
+  let map: Draft<GameMap>;
   beforeAll(() => {
     map = generateMap(20, 20, 'tech-yield-percityroute-test');
   });
@@ -530,7 +531,7 @@ describe('MR6: lowestCityScience (network-governance)', () => {
 });
 
 describe('MR6: foodFromScience (genomics)', () => {
-  let map: GameMap;
+  let map: Draft<GameMap>;
   beforeAll(() => {
     map = generateMap(20, 20, 'tech-yield-genomics-test');
   });

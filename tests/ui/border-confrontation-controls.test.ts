@@ -1,4 +1,4 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../helpers/owned-state';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -56,7 +56,7 @@ describe('border-confrontation controls (#1766)', () => {
 
   it('never offers a demand from information the player has not earned', () => {
     const state = viewerState(HOST);
-    fixtureValue(state.civilizations[HOST]).visibility.tiles = {};
+    owned(state.civilizations[HOST], 'visibility').tiles = {};
     const { host, buttons } = mount(state, INTRUDER);
     expect(host.textContent).toContain(BORDER_CONFRONTATION_DENIAL_MESSAGES['no-border-tension']);
     expect(buttons()).toHaveLength(0);

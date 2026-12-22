@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { buildScenario } from '@/testing/scenario-builder';
@@ -57,7 +58,7 @@ describe('buildScenario', () => {
     const supplier = Object.values(state.cities).find(city => city.name === comparison?.coalSupplierName)!;
     expect(destinations().find(row => row.cityId === supplier.id)?.eligible).toBe(currentRounds !== undefined);
     const fog = structuredClone(state);
-    delete fixtureValue(fog.civilizations[viewer]).visibility.tiles[gate];
+    delete owned(fog.civilizations[viewer], 'visibility').tiles[gate];
     expect(getCapitalComparison(fog, viewer, site)?.passage).toBeUndefined();
     const offer = comparison!.passage!;
     const bus = new EventBus();

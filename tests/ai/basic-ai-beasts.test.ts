@@ -1,4 +1,4 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
 import { processAITurn } from '@/ai/basic-ai';
 import { EventBus } from '@/core/event-bus';
@@ -103,7 +103,7 @@ describe('AI vs beasts', () => {
       beastType: 'beast_boar',
       beastHealth: 20,
     });
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles = {
+    owned(state.civilizations['ai-1'], 'visibility').tiles = {
       '0,0': 'visible',
       '1,0': 'visible',
     };

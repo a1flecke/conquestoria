@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import { rolling31Signed } from './deterministic-hash';
 import type { GameMap, HexCoord, ResourceYield } from '@/core/types';
@@ -94,7 +95,7 @@ export function generateRivers(
 }
 
 export function applyRiversToMap(
-  map: GameMap,
+  map: Draft<GameMap>,
   rivers: Array<{ from: HexCoord; to: HexCoord }>,
 ): void {
   map.rivers = rivers;

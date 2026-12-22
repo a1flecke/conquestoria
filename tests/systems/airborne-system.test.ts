@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import { getParadropLaunchState, getParadropTargets, canParadrop, executeParadrop, getAirAssaultLaunchState, getAirAssaultTargets, canAirAssault, executeAirAssault, PARADROP_FAILURE_MESSAGES, AIR_ASSAULT_FAILURE_MESSAGES } from '@/systems/airborne-system';
 import { BLOCKING_MAP_ENTITY_MESSAGES } from '@/systems/unit-movement-legality';
@@ -391,7 +392,7 @@ describe('executeParadrop', () => {
     city.buildings = [...city.buildings, 'airfield'];
     state.cities[city.id] = city;
     playerCiv.cities = [city.id];
-    state.map.tiles[hexKey(city.position)]!.owner = 'player';
+    owned(state, 'map').tiles[hexKey(city.position)]!.owner = 'player';
     owned(playerCiv, 'techState').completed = [...playerCiv.techState.completed, 'aviation'];
 
     const paratrooperId = `unit-${state.idCounters.nextUnitId++}`;
@@ -402,8 +403,8 @@ describe('executeParadrop', () => {
     playerCiv.units = [...playerCiv.units, paratrooperId];
 
     const destination = { q: city.position.q + 1, r: city.position.r };
-    state.map.tiles[hexKey(destination)] = { ...state.map.tiles[hexKey(city.position)]!, coord: destination };
-    state.civilizations.player!.visibility.tiles[hexKey(destination)] = 'visible';
+    owned(state, 'map').tiles[hexKey(destination)] = { ...draftOf(state.map.tiles[hexKey(city.position)]!), coord: destination };
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(destination)] = 'visible';
 
     const dropped = executeParadrop(state, paratrooperId, destination);
     if (!dropped.ok) throw new Error(`expected ok, got reason: ${(dropped as { reason?: string }).reason}`);
@@ -477,7 +478,7 @@ describe('executeParadrop — flak', () => {
 
   it('destroys the paratrooper if flak damage alone reduces health to zero or below', () => {
     const { state, unitId } = makeHostileParadropFixture();
-    state.civilizations['civ-b']!.visibility.tiles['1,1'] = 'visible';
+    owned(state.civilizations['civ-b'], 'visibility').tiles['1,1'] = 'visible';
     const withAA = {
       ...state,
       units: {
@@ -684,7 +685,7 @@ describe('executeAirAssault', () => {
     city.buildings = [...city.buildings, 'helicopter_base'];
     state.cities[city.id] = city;
     playerCiv.cities = [city.id];
-    state.map.tiles[hexKey(city.position)]!.owner = 'player';
+    owned(state, 'map').tiles[hexKey(city.position)]!.owner = 'player';
     owned(playerCiv, 'techState').completed = [...playerCiv.techState.completed, 'helicopter-warfare'];
 
     const passengerId = `unit-${state.idCounters.nextUnitId++}`;
@@ -702,8 +703,8 @@ describe('executeAirAssault', () => {
     playerCiv.units = [...playerCiv.units, heliId];
 
     const destination = { q: city.position.q + 1, r: city.position.r };
-    state.map.tiles[hexKey(destination)] = { ...state.map.tiles[hexKey(city.position)]!, coord: destination };
-    state.civilizations.player!.visibility.tiles[hexKey(destination)] = 'visible';
+    owned(state, 'map').tiles[hexKey(destination)] = { ...draftOf(state.map.tiles[hexKey(city.position)]!), coord: destination };
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(destination)] = 'visible';
 
     const dropped = executeAirAssault(state, passengerId, destination);
     if (!dropped.ok) throw new Error(`expected ok, got reason: ${(dropped as { reason?: string }).reason}`);

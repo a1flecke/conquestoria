@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
@@ -166,7 +167,7 @@ describe('PlayerActionController', () => {
       // 'farm' as invalid-action on a city-center tile). This test is purely about worker-
       // action wiring, not real-world city layout, so it was never meant to depend on that.
       state.cities = {};
-      state.map.tiles['0,0'] = {
+      owned(state, 'map').tiles['0,0'] = {
         coord: { q: 0, r: 0 }, terrain: 'grassland', elevation: 'lowland', resource: null,
         improvement: 'none', owner: 'player', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
       };
@@ -305,7 +306,7 @@ describe('PlayerActionController', () => {
       const cityPosition = state.cities[state.minorCivs[minorCivId]!.cityId]!.position;
       const farmCoord = { q: cityPosition.q + 1, r: cityPosition.r };
       const farmKey = hexKey(farmCoord);
-      state.map.tiles[farmKey] = { ...state.map.tiles[farmKey]!, terrain: 'plains', owner: minorCivId, improvement: 'farm', improvementTurnsLeft: 0 };
+      owned(state, 'map').tiles[farmKey] = { ...draftOf(state.map.tiles[farmKey]!), terrain: 'plains', owner: minorCivId, improvement: 'farm', improvementTurnsLeft: 0 };
       placeUnit(state, 'warrior', 'pillager', farmCoord);
       const { deps, controller } = build(state);
 
@@ -509,7 +510,7 @@ describe('PlayerActionController', () => {
       fixtureValue(state.civilizations.player).units = [attacker.id, playerSurvivalSettler.id];
       fixtureValue(state.civilizations[aiCivId]).units = [defender.id, aiSurvivalSettler.id];
       ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiCivId];
-      fixtureValue(state.civilizations.player).visibility.tiles[hexKey(defender.position)] = 'visible';
+      owned(state.civilizations.player, 'visibility').tiles[hexKey(defender.position)] = 'visible';
       return state;
     }
 
@@ -600,8 +601,8 @@ describe('PlayerActionController', () => {
       const counters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
       state.units = {};
       state.cities = {};
-      state.map.tiles['0,0'] = { ...state.map.tiles['0,0']!, terrain: 'coast' };
-      state.map.tiles['1,0'] = { ...state.map.tiles['1,0']!, terrain: 'grassland' };
+      owned(state, 'map').tiles['0,0'] = { ...draftOf(state.map.tiles['0,0']!), terrain: 'coast' };
+      owned(state, 'map').tiles['1,0'] = { ...draftOf(state.map.tiles['1,0']!), terrain: 'grassland' };
       state.units['transport-1'] = {
         ...createUnit('transport', 'player', { q: 0, r: 0 }, counters),
         id: 'transport-1',
@@ -630,7 +631,7 @@ describe('PlayerActionController', () => {
       fixtureValue(state.civilizations[aiCivId]).cities = ['coastal-city'];
       ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiCivId];
       ownedDiplomacy(fixtureValue(state.civilizations[aiCivId])).atWarWith = ['player'];
-      fixtureValue(state.civilizations.player).visibility.tiles['1,0'] = 'visible';
+      owned(state.civilizations.player, 'visibility').tiles['1,0'] = 'visible';
       const { deps, controller } = build(state);
 
       expect(getEmbarkedAssaultTarget(state, 'cargo-1', { q: 1, r: 0 }, { viewerId: 'player' }))

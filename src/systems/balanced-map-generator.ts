@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexTile, HexCoord, ResourceType } from '@/core/types';
 import { tagLandmassRegions } from './landmass-tagger';
@@ -66,9 +67,9 @@ export function generateBalancedMap(
   band?: number,
   pickNoise?: number,
   preferEven?: boolean,
-): { map: GameMap; startPositions: HexCoord[] } {
+): { map: Draft<GameMap>; startPositions: HexCoord[] } {
   const tiles = generateBaseTerrain(width, height, seed);
-  const mapBase: GameMap = { width, height, tiles, wrapsHorizontally: true, rivers: [] };
+  const mapBase: Draft<GameMap> = { width, height, tiles, wrapsHorizontally: true, rivers: [] };
   // Generate rivers before start selection so fresh-water scoring sees real rivers (#1900).
   const rivers = generateRivers(mapBase, seed);
   applyRiversToMap(mapBase, rivers);
@@ -93,7 +94,7 @@ export function generateBalancedMap(
   // Audit zones
   const zoneResourceCounts = new Array(civCount).fill(0);
   const zoneQualityScores  = new Array(civCount).fill(0);
-  const zoneTiles: HexTile[][] = Array.from({ length: civCount }, () => []);
+  const zoneTiles: Array<Array<Draft<HexTile>>> = Array.from({ length: civCount }, () => []);
 
   for (let i = 0; i < tileKeys.length; i++) {
     const tile = requireIndex(tiles, requireIndex(tileKeys, i));
@@ -201,6 +202,6 @@ export function generateBalancedMap(
   }
 
   const taggedTiles = tagLandmassRegions(mapBase);
-  const map: GameMap = { ...mapBase, tiles: taggedTiles };
+  const map: Draft<GameMap> = { ...mapBase, tiles: taggedTiles };
   return { map, startPositions };
 }

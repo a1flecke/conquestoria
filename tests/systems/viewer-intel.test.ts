@@ -1,3 +1,5 @@
+import { draftOf } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
@@ -113,7 +115,7 @@ describe('viewer intel', () => {
     const state = makeState();
     const unit = fixtureValue(state.units['rival-unit']);
     unit.type = 'submarine';
-    fixtureValue(state.civilizations.player).visibility.tiles['3,3'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['3,3'] = 'visible';
     const contact = (s: GameState) => {
       const listed = shouldListMajorCivForViewer(s, 'player', 'rival');
       const events = syncCivilizationContactsFromVisibility(s, 'player');
@@ -130,7 +132,7 @@ describe('viewer intel', () => {
   });
   it('does not list or inspect rivals known only through stale fogged ownership', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).visibility.tiles['2,2'] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles['2,2'] = 'fog';
 
     expect(shouldListMajorCivForViewer(state, 'player', 'rival')).toBe(false);
     expect(canInspectCityForViewer(state, 'player', 'rival-city')).toBe(false);
@@ -149,8 +151,8 @@ describe('viewer intel', () => {
 
   it('allows current visible foreign evidence to list and inspect', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).visibility.tiles['2,2'] = 'visible';
-    fixtureValue(state.civilizations.player).visibility.tiles['3,3'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['2,2'] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles['3,3'] = 'visible';
 
     expect(shouldListMajorCivForViewer(state, 'player', 'rival')).toBe(true);
     expect(canInspectCityForViewer(state, 'player', 'rival-city')).toBe(true);
@@ -172,11 +174,11 @@ describe('viewer intel', () => {
     addCiv('hidden');
     addCiv('landless');
     const addTile = (q: number, r: number, owner: string) => {
-      state.map.tiles[`${q},${r}`] = { ...structuredClone(fixtureValue(state.map.tiles['3,3'])), coord: { q, r }, owner };
+      owned(state, 'map').tiles[`${q},${r}`] = { ...draftOf(structuredClone(fixtureValue(state.map.tiles['3,3']))), coord: { q, r }, owner };
     };
     addTile(5, 5, 'borderland');
     addTile(6, 6, 'hidden');
-    const vis = fixtureValue(state.civilizations.player).visibility.tiles;
+    const vis = owned(state.civilizations.player, 'visibility').tiles;
     vis['5,5'] = 'visible';
     vis['6,6'] = 'fog';
     vis['2,2'] = 'visible';

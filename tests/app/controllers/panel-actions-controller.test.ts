@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
@@ -115,11 +116,11 @@ function placeSpy(state: GameState, spyId: string, overrides: Partial<Spy> = {})
 
 /** A coastal-enclave pirate faction adjacent to a real player unit, with intel already gathered. */
 function addPirateFixture(state: GameState, hqPosition: HexCoord, unitPosition: HexCoord, unitId: string): void {
-  state.map.tiles[`${hqPosition.q},${hqPosition.r}`] = {
+  owned(state, 'map').tiles[`${hqPosition.q},${hqPosition.r}`] = {
     coord: hqPosition, terrain: 'plains', elevation: 'lowland', resource: null,
     improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
   };
-  state.map.tiles[`${unitPosition.q},${unitPosition.r}`] = {
+  owned(state, 'map').tiles[`${unitPosition.q},${unitPosition.r}`] = {
     coord: unitPosition, terrain: 'coast', elevation: 'lowland', resource: null,
     improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
   };
@@ -134,7 +135,7 @@ function addPirateFixture(state: GameState, hqPosition: HexCoord, unitPosition: 
     tributeByCiv: {}, demandByCiv: {}, contract: null, intent: null,
     transitionGuards: { emittedEventKeys: [] },
   } satisfies PirateFactionState;
-  fixtureValue(state.civilizations.player).visibility.tiles[`${hqPosition.q},${hqPosition.r}`] = 'visible';
+  owned(state.civilizations.player, 'visibility').tiles[`${hqPosition.q},${hqPosition.r}`] = 'visible';
   ownedPirates(state).intelByCiv.player = {
     'pirate-1': {
       factionId: 'pirate-1', level: 'sighted', discoveredRound: 1, lastUpdatedRound: 1,
@@ -1489,7 +1490,7 @@ describe('PanelActionsController', () => {
       owned(fixtureValue(state.civilizations.player), 'techState').completed = ['satellite-surveillance', 'cyber-intelligence'];
       for (const civ of Object.values(state.civilizations)) civ.knownCivilizations = [];
       for (const key of Object.keys(fixtureValue(state.civilizations.player).visibility.tiles)) {
-        fixtureValue(state.civilizations.player).visibility.tiles[key] = 'unexplored';
+        owned(state.civilizations.player, 'visibility').tiles[key] = 'unexplored';
       }
       const known = makeCity('known-city', { owner: aiCivId, name: 'Knownville', position: { q: 2, r: 2 } });
       const unfound = makeCity('unfound-city', { owner: aiCivId, name: 'Hiddenburg', position: { q: 5, r: 5 } });
@@ -1498,8 +1499,8 @@ describe('PanelActionsController', () => {
         state.cities[city.id] = city;
         state.civilizations[city.owner]!.cities = [city.id, ...state.civilizations[city.owner]!.cities];
       }
-      fixtureValue(state.civilizations.player).visibility.tiles[hexKey(known.position)] = 'fog';
-      fixtureValue(state.civilizations.player).visibility.tiles[hexKey(stranger.position)] = 'fog';
+      owned(state.civilizations.player, 'visibility').tiles[hexKey(known.position)] = 'fog';
+      owned(state.civilizations.player, 'visibility').tiles[hexKey(stranger.position)] = 'fog';
       recordCivilizationContact(state, 'player', aiCivId);
       placeSpy(state, 'spy-1', { status: 'idle' });
       return { state, aiCivId, otherAiId };
@@ -1639,7 +1640,7 @@ describe('PanelActionsController', () => {
       const { state } = makeFixture('espionage-exfiltrate-coastal');
       const capitalPos = { q: 5, r: 5 };
       const setTerrain = (coord: HexCoord, terrain: 'grassland' | 'ocean') => {
-        state.map.tiles[hexKey(coord)] = {
+        owned(state, 'map').tiles[hexKey(coord)] = {
           coord, terrain, elevation: 'lowland', resource: null, improvement: 'none',
           owner: 'player', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
         };
@@ -1665,7 +1666,7 @@ describe('PanelActionsController', () => {
 
     it('onExfiltrate spawns a fresh unit at the capital, updates espionage state, and publishes', () => {
       const { state } = makeFixture('espionage-exfiltrate-publish');
-      state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'grassland' };
+      owned(state, 'map').tiles['5,5'] = { ...draftOf(fixtureValue(state.map.tiles['5,5'])), terrain: 'grassland' };
       state.cities['capital'] = makeCity('capital', { owner: 'player', position: { q: 5, r: 5 } });
       fixtureValue(state.civilizations.player).cities = ['capital'];
       placeSpy(state, 'spy-1', { status: 'stationed' });

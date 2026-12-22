@@ -106,8 +106,8 @@ function harbor(options: { port?: boolean; pirate?: boolean; pirateVisible?: boo
   state.units = {};
   state.cities = {};
   state.barbarianCamps = {};
-  state.map.wrapsHorizontally = false;
-  for (const tile of Object.values(state.map.tiles)) {
+  owned(state, 'map').wrapsHorizontally = false;
+  for (const tile of Object.values(owned(state, 'map').tiles)) {
     tile.terrain = 'coast';
     tile.elevation = 'lowland';
     tile.owner = null;
@@ -119,20 +119,20 @@ function harbor(options: { port?: boolean; pirate?: boolean; pirateVisible?: boo
   const civ = state.civilizations[AI]!;
   // The AI's home: a port city, or (without one) inland land far up the map, so it stays alive either way.
   const home = options.port === false ? { q: 0, r: 8 } : PORT;
-  state.map.tiles[hexKey(home)]!.terrain = 'grassland';
+  owned(state, 'map').tiles[hexKey(home)]!.terrain = 'grassland';
   if (options.port === false) {
     for (const key of ['0,7', '1,7', '-1,8', '1,8', '0,9', '-1,9']) {
-      if (state.map.tiles[key]) state.map.tiles[key]!.terrain = 'grassland';
+      if (state.map.tiles[key]) owned(state, 'map').tiles[key]!.terrain = 'grassland';
     }
   }
   const city = foundCity(AI, home, state.map, state.idCounters);
   state.cities[city.id] = city;
   civ.cities = [city.id];
-  state.map.tiles[hexKey(home)]!.owner = AI;
+  owned(state, 'map').tiles[hexKey(home)]!.owner = AI;
   addUnit(state, 'ship', 'transport', AI, WAITING);
   if (options.pirate !== false) addUnit(state, 'pirate-ship', 'pirate_frigate', PIRATE, PIRATE_AT);
-  civ.visibility.tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
-  if (options.pirateVisible === false) civ.visibility.tiles[hexKey(PIRATE_AT)] = 'fog';
+  owned(civ, 'visibility').tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
+  if (options.pirateVisible === false) owned(civ, 'visibility').tiles[hexKey(PIRATE_AT)] = 'fog';
   return refreshLastSeenPresentationsForCiv(state, AI);
 }
 

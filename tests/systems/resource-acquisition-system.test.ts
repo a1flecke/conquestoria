@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
@@ -406,13 +407,13 @@ describe('getActiveResourceSourceCount', () => {
     } as never;
     delete state.cities['city-1'];
     fixtureValue(state.civilizations.player).cities = ['city-a', 'city-b'];
-    state.map.tiles['6,3'] = {
+    owned(state, 'map').tiles['6,3'] = {
       ...state.map.tiles['3,3'], coord: cityBPosition,
     } as never;
-    state.map.tiles['7,3'] = {
+    owned(state, 'map').tiles['7,3'] = {
       ...state.map.tiles['4,3'], coord: cityBIronPosition,
     } as never;
-    state.map.tiles['10,3'] = {
+    owned(state, 'map').tiles['10,3'] = {
       ...state.map.tiles['4,3'],
       coord: outpostPosition,
       improvement: 'resource_outpost',

@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
@@ -219,7 +220,7 @@ describe('save persistence (#38)', () => {
     fixtureValue(state.civilizations.player).cities = [city.id];
     const coord = { q: city.position.q + 1, r: city.position.r };
     const key = hexKey(coord);
-    state.map.tiles[key] = { ...fixtureValue(state.map.tiles[key]), terrain: 'grassland', owner: 'ai-1' };
+    owned(state, 'map').tiles[key] = { ...draftOf(fixtureValue(state.map.tiles[key])), terrain: 'grassland', owner: 'ai-1' };
     state.cities[city.id] = { ...city, ownedTiles: [...city.ownedTiles, coord], workedTiles: [coord] };
 
     const normalized = normalizeLoadedStateForTest(state);

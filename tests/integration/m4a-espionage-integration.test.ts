@@ -415,7 +415,7 @@ describe('M4a full integration', () => {
     // Add map tiles around Egypt's city
     for (let q = 3; q <= 7; q++) {
       for (let r = 1; r <= 5; r++) {
-        state.map.tiles[`${q},${r}`] = {
+        owned(state, 'map').tiles[`${q},${r}`] = {
           coord: { q, r }, terrain: 'plains', elevation: 'lowland',
           resource: null, improvement: 'none', owner: null,
           improvementTurnsLeft: 0, hasRiver: false, wonder: null,
@@ -423,7 +423,7 @@ describe('M4a full integration', () => {
       }
     }
     // Player has no visibility
-    fixtureValue(state.civilizations['player']).visibility.tiles = {};
+    owned(state.civilizations['player'], 'visibility').tiles = {};
 
     // Spy stationed at target city
     const spy = makeTestSpy('spy-passive', 'player', {

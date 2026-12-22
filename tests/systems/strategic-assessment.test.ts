@@ -32,7 +32,7 @@ describe('buildStrategicAssessment (#1236)', () => {
 
   it('breaks an exact tie between two equally starving cities by city id', () => {
     const state = twoCityWorld(true);
-    for (const coord of fixtureValue(state.cities['city-a-first']).ownedTiles) fixtureValue(state.map.tiles[hexKey(coord)]).terrain = 'desert';
+    for (const coord of fixtureValue(state.cities['city-a-first']).ownedTiles) fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).terrain = 'desert';
     fixtureValue(state.cities['city-a-first']).focus = fixtureValue(state.cities['city-b-second']).focus;
 
     const forward = buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'food');
@@ -204,7 +204,7 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
           label: 'viewer\'s own city starts starving (control)',
           apply: s => {
             fixtureValue(s.cities['city-a-first']).population = 6;
-            for (const coord of fixtureValue(s.cities['city-a-first']).ownedTiles) fixtureValue(s.map.tiles[hexKey(coord)]).terrain = 'desert';
+            for (const coord of fixtureValue(s.cities['city-a-first']).ownedTiles) fixtureValue(owned(s, 'map').tiles[hexKey(coord)]).terrain = 'desert';
           },
         },
       ],

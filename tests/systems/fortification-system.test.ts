@@ -1,9 +1,11 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
+import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { findFortificationCandidate, getFortificationPlacement, getFortificationTier, resolveFortificationDefense } from '@/systems/fortification-system';
 import type { GameState, HexTile } from '@/core/types';
 import { getAvailableWorkerActions } from '@/systems/improvement-system';
 
-function tile(q: number, r: number, owner: string | null, improvement: HexTile['improvement'] = 'none'): HexTile {
+function tile(q: number, r: number, owner: string | null, improvement: HexTile['improvement'] = 'none'): Draft<HexTile> {
   return { coord: { q, r }, terrain: 'plains', elevation: 'lowland', resource: null, improvement, owner, improvementTurnsLeft: 0, hasRiver: false, wonder: null };
 }
 
@@ -41,13 +43,13 @@ describe('getFortificationPlacement', () => {
 
   it('rejects a Fort adjacent to another Fort', () => {
     const state = placementState();
-    state.map.tiles['0,0'] = tile(0, 0, 'owner', 'fort' as HexTile['improvement']);
+    owned(state, 'map').tiles['0,0'] = draftOf(tile(0, 0, 'owner', 'fort' as HexTile['improvement']));
     expect(getFortificationPlacement(state, 'owner', { q: 0, r: 1 })).toMatchObject({ ok: false, reason: 'adjacent-fort' });
   });
 
   it('allows replacing a normal improvement only when the caller explicitly permits it', () => {
     const state = placementState();
-    state.map.tiles['0,1'] = tile(0, 1, 'owner', 'farm');
+    owned(state, 'map').tiles['0,1'] = draftOf(tile(0, 1, 'owner', 'farm'));
 
     expect(getFortificationPlacement(state, 'owner', { q: 0, r: 1 })).toMatchObject({ ok: false, reason: 'already-improved' });
     expect(getFortificationPlacement(state, 'owner', { q: 0, r: 1 }, { allowReplacement: true })).toMatchObject({ ok: true });
@@ -55,16 +57,16 @@ describe('getFortificationPlacement', () => {
 
   it('does not treat an off-map edge as a frontier', () => {
     const state = placementState();
-    state.map.tiles['2,2'] = tile(2, 2, 'owner', 'fort');
-    state.map.tiles['5,5'] = tile(5, 5, 'owner');
+    owned(state, 'map').tiles['2,2'] = draftOf(tile(2, 2, 'owner', 'fort'));
+    owned(state, 'map').tiles['5,5'] = draftOf(tile(5, 5, 'owner'));
 
     expect(getFortificationPlacement(state, 'owner', { q: 5, r: 5 })).toMatchObject({ ok: false, reason: 'empire-cap' });
   });
 
   it('does not advertise a Fort when the supplied map state rejects its cap', () => {
     const state = placementState();
-    state.map.tiles['2,2'] = tile(2, 2, 'owner', 'fort');
-    state.map.tiles['5,5'] = tile(5, 5, 'owner');
+    owned(state, 'map').tiles['2,2'] = draftOf(tile(2, 2, 'owner', 'fort'));
+    owned(state, 'map').tiles['5,5'] = draftOf(tile(5, 5, 'owner'));
 
     expect(getAvailableWorkerActions(state.map.tiles['5,5'], ['fortresses'], 'owner', { state }))
       .not.toContain('fort');
@@ -74,7 +76,7 @@ describe('getFortificationPlacement', () => {
 describe('resolveFortificationDefense', () => {
   it('gives a friendly land combat unit the Fort multiplier', () => {
     const state = placementState();
-    state.map.tiles['0,1'] = tile(0, 1, 'owner', 'fort');
+    owned(state, 'map').tiles['0,1'] = draftOf(tile(0, 1, 'owner', 'fort'));
     state.civilizations = { owner: { techState: { completed: ['fortresses'] } } } as unknown as GameState['civilizations'];
     const defender = { owner: 'owner', type: 'warrior', position: { q: 0, r: 1 }, transportId: undefined } as GameState['units'][string];
     const attacker = { owner: 'enemy', type: 'warrior', position: { q: 1, r: 1 } } as GameState['units'][string];
@@ -83,7 +85,7 @@ describe('resolveFortificationDefense', () => {
 
   it('uses Citadel and halves only its improvement layer for approved siege', () => {
     const state = placementState();
-    state.map.tiles['0,1'] = tile(0, 1, 'owner', 'fort');
+    owned(state, 'map').tiles['0,1'] = draftOf(tile(0, 1, 'owner', 'fort'));
     state.civilizations = { owner: { techState: { completed: ['fortification-engineering'] } } } as unknown as GameState['civilizations'];
     const defender = { owner: 'owner', type: 'warrior', position: { q: 0, r: 1 } } as GameState['units'][string];
     const attacker = { owner: 'enemy', type: 'trebuchet', position: { q: 1, r: 1 } } as GameState['units'][string];
@@ -92,7 +94,7 @@ describe('resolveFortificationDefense', () => {
 
   it.each(['trebuchet', 'grenadier', 'artillery', 'rocket_artillery'] as const)('keeps exactly half the Citadel layer against %s', type => {
     const state = placementState();
-    state.map.tiles['0,1'] = tile(0, 1, 'owner', 'fort');
+    owned(state, 'map').tiles['0,1'] = draftOf(tile(0, 1, 'owner', 'fort'));
     state.civilizations = { owner: { techState: { completed: ['fortification-engineering'] } } } as unknown as GameState['civilizations'];
     const defender = { owner: 'owner', type: 'warrior', position: { q: 0, r: 1 } } as GameState['units'][string];
     const attacker = { owner: 'enemy', type, position: { q: 1, r: 1 } } as GameState['units'][string];
@@ -106,7 +108,7 @@ describe('resolveFortificationDefense', () => {
     { type: 'frigate' },
   ])('gives no Fort defense to an ineligible occupant: %o', overrides => {
     const state = placementState();
-    state.map.tiles['0,1'] = { ...tile(0, 1, 'owner', 'fort'), improvementTurnsLeft: overrides.improvementTurnsLeft ?? 0 };
+    owned(state, 'map').tiles['0,1'] = { ...draftOf(tile(0, 1, 'owner', 'fort')), improvementTurnsLeft: overrides.improvementTurnsLeft ?? 0 };
     state.civilizations = { owner: { techState: { completed: ['fortresses'] } } } as unknown as GameState['civilizations'];
     const defender = { owner: 'owner', type: 'warrior', position: { q: 0, r: 1 }, ...overrides } as GameState['units'][string];
     const attacker = { owner: 'enemy', type: 'warrior', position: { q: 1, r: 1 } } as GameState['units'][string];
@@ -118,7 +120,7 @@ describe('resolveFortificationDefense', () => {
 describe('findFortificationCandidate', () => {
   it('chooses the first legal frontier tile with a visible hostile approach', () => {
     const state = placementState();
-    state.map.tiles['1,1'] = tile(1, 1, 'enemy');
+    owned(state, 'map').tiles['1,1'] = draftOf(tile(1, 1, 'enemy'));
     state.civilizations = {
       owner: { techState: { completed: ['fortresses'] }, visibility: { tiles: { '1,1': 'visible' } } },
     } as unknown as GameState['civilizations'];

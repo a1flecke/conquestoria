@@ -25,9 +25,9 @@ import {
   getMajorCivBlockadeCityIds,
 } from '@/systems/blockade-system';
 import { simTimeout } from '../helpers/sim-timeout';
-import { ownedDiplomacy, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
 
-function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terrain']]>, width = 20): GameMap {
+function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terrain']]>, width = 20): Draft<GameMap> {
   return {
     width,
     height: 20,
@@ -40,7 +40,7 @@ function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terra
   };
 }
 
-function oceanGrid(min = 0, max = 14): GameMap {
+function oceanGrid(min = 0, max = 14): Draft<GameMap> {
   const entries: Array<[number, number, 'ocean']> = [];
   for (let q = min; q <= max; q++) {
     for (let r = min; r <= max; r++) entries.push([q, r, 'ocean']);
@@ -278,7 +278,7 @@ describe('pirate escort and targeting', () => {
     addUnit(state, unit('enemy-warship', 'galley', 'ai-1', { q: 2, r: 1 }));
     addUnit(state, unit('independent-warship', 'galley', 'player', { q: 3, r: 2 }));
     city(state, 'port', 'ai-1', { q: 5, r: 5 });
-    state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
+    owned(state, 'map').tiles['5,5'] = { ...draftOf(fixtureValue(state.map.tiles['5,5'])), terrain: 'plains' };
     ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
       kind: 'coastal-enclave', position: { q: 0, r: 0 }, integrity: 100, maxIntegrity: 100,
     }, ['pirate']);
@@ -341,7 +341,7 @@ describe('pirate raids and blockades', () => {
     const state = stateWithMap(oceanGrid());
     fixtureValue(state.civilizations.player).gold = 7;
     city(state, 'port', 'player', { q: 5, r: 5 });
-    state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
+    owned(state, 'map').tiles['5,5'] = { ...draftOf(fixtureValue(state.map.tiles['5,5'])), terrain: 'plains' };
     addUnit(state, unit('p1', 'pirate_galley', 'pirate-1', { q: 5, r: 4 }));
     addUnit(state, unit('p2', 'pirate_corsair', 'pirate-2', { q: 6, r: 5 }));
     ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
@@ -364,7 +364,7 @@ describe('pirate raids and blockades', () => {
     const state = stateWithMap(oceanGrid());
     fixtureValue(state.civilizations.player).gold = 0;
     city(state, 'port', 'player', { q: 5, r: 5 });
-    state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
+    owned(state, 'map').tiles['5,5'] = { ...draftOf(fixtureValue(state.map.tiles['5,5'])), terrain: 'plains' };
     addUnit(state, unit('pirate', 'pirate_galley', 'pirate-1', { q: 5, r: 4 }));
     ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
       kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
@@ -380,7 +380,7 @@ describe('pirate raids and blockades', () => {
       const state = stateWithMap(oceanGrid());
       fixtureValue(state.civilizations.player).gold = 100;
       city(state, 'port', 'player', { q: 5, r: 5 });
-      state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
+      owned(state, 'map').tiles['5,5'] = { ...draftOf(fixtureValue(state.map.tiles['5,5'])), terrain: 'plains' };
       addUnit(state, unit('pirate', 'pirate_galley', 'pirate-1', { q: 5, r: 4 }));
       ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
         kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
@@ -394,7 +394,7 @@ describe('pirate raids and blockades', () => {
   it('requires every blockade condition and removes protection or contract-invalid targets immediately', () => {
     const state = stateWithMap(oceanGrid());
     city(state, 'port', 'player', { q: 5, r: 5 });
-    state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
+    owned(state, 'map').tiles['5,5'] = { ...draftOf(fixtureValue(state.map.tiles['5,5'])), terrain: 'plains' };
     addUnit(state, unit('adjacent', 'pirate_corsair', 'pirate-1', { q: 5, r: 4 }));
     addUnit(state, unit('nearby', 'pirate_corsair', 'pirate-1', { q: 7, r: 4 }));
     ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'blockading', {
@@ -422,7 +422,7 @@ describe('pirate raids and blockades', () => {
   it('a besieging faction keeps producing the blockade its siege depends on', () => {
     const state = stateWithMap(oceanGrid());
     city(state, 'port', 'player', { q: 5, r: 5 });
-    state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
+    owned(state, 'map').tiles['5,5'] = { ...draftOf(fixtureValue(state.map.tiles['5,5'])), terrain: 'plains' };
     addUnit(state, unit('adjacent', 'pirate_frigate', 'pirate-1', { q: 5, r: 4 }));
     addUnit(state, unit('nearby', 'pirate_frigate', 'pirate-1', { q: 7, r: 4 }));
     ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'besieging', {
@@ -436,7 +436,7 @@ describe('pirate raids and blockades', () => {
 describe('major-civ naval blockade (#1333)', () => {
   function coastalPort(state: GameState): void {
     city(state, 'port', 'player', { q: 5, r: 5 });
-    state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
+    owned(state, 'map').tiles['5,5'] = { ...draftOf(fixtureValue(state.map.tiles['5,5'])), terrain: 'plains' };
   }
 
   function atWar(state: GameState, a: string, b: string): void {

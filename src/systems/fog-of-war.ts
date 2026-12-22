@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type { VisibilityMap, VisibilityState, HexCoord, Unit, GameMap, GameState } from '@/core/types';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors, wrapHexCoord } from './hex-utils';
@@ -8,7 +9,7 @@ import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getWonderVisionBonus } from './wonder-system';
 import { resolveCivDefinition } from './civ-registry';
 
-export function createVisibilityMap(): VisibilityMap {
+export function createVisibilityMap(): Draft<VisibilityMap> {
   return { tiles: {}, lastSeen: {} };
 }
 
@@ -70,8 +71,7 @@ export interface VisibilityUpdate {
   newlyRevealed: HexCoord[];
   /**
    * #1934: every key `visibility.tiles` holds as `'visible'`, once each, in the order they were revealed. The update
-   * downgrades every earlier `'visible'` to `'fog'`, so these are exactly the tiles this update revealed. True of
-   * `visibility` as returned; a later in-place write to its tiles makes it stale.
+   * downgrades every earlier `'visible'` to `'fog'`, so these are exactly the tiles this update revealed.
    */
   visibleKeys: readonly string[];
 }
@@ -90,7 +90,7 @@ export function updateVisibility(
   getCityVisionBonus?: (cityPosition: HexCoord) => number,
 ): VisibilityUpdate {
   // Downgrade all 'visible' to 'fog' into a fresh tiles object.
-  const tiles: VisibilityMap['tiles'] = {};
+  const tiles: Record<string, VisibilityState> = {};
   for (const key of Object.keys(vis.tiles)) {
     tiles[key] = vis.tiles[key] === 'visible' ? 'fog' : requireIndex(vis.tiles, key);
   }
@@ -104,9 +104,9 @@ export function updateVisibility(
     const key = hexKey(canonical);
     if (!map.tiles[key]) return; // off map
 
-    const prev = nextVis.tiles[key];
+    const prev = tiles[key];
     if (prev === 'visible') return;
-    nextVis.tiles[key] = 'visible';
+    tiles[key] = 'visible';
     visibleKeys.push(key);
     if (!prev || prev === 'unexplored') {
       newlyRevealed.push(canonical);
@@ -181,48 +181,56 @@ function landReachableFromCity(
   return reachable;
 }
 
+/** `vis` with every minor-civ city beside explored land visible; the same object when none is revealed. */
 export function revealMinorCivCities(
   vis: VisibilityMap,
-  mcCityPositions: HexCoord[],
+  mcCityPositions: readonly HexCoord[],
   map?: GameMap,
-): void {
+): VisibilityMap {
+  const revealed: Record<string, VisibilityState> = {};
+  const at = (key: string): VisibilityState | undefined => revealed[key] ?? vis.tiles[key];
   for (const cityPos of mcCityPositions) {
     const cityCoord = map ? canonicalVisibilityCoord(cityPos, map) : cityPos;
     const key = hexKey(cityCoord);
-    if (vis.tiles[key] === 'visible') continue;
+    if (at(key) === 'visible') continue;
 
     let anyExplored: boolean;
     if (map) {
       const reachable = landReachableFromCity(cityCoord, 2, map.tiles, map);
-      anyExplored = [...reachable].some(k => vis.tiles[k] === 'fog' || vis.tiles[k] === 'visible');
+      anyExplored = [...reachable].some(k => at(k) === 'fog' || at(k) === 'visible');
     } else {
       const nearby = getVisibilityRange(cityCoord, 2, map);
       anyExplored = nearby.some(h => {
         const k = hexKey(h);
-        return vis.tiles[k] === 'fog' || vis.tiles[k] === 'visible';
+        return at(k) === 'fog' || at(k) === 'visible';
       });
     }
 
-    if (anyExplored) {
-      vis.tiles[key] = 'visible';
-    }
+    if (anyExplored) revealed[key] = 'visible';
   }
+  return withRevealedTiles(vis, revealed);
 }
 
+/** `vis` with `revealed` laid over its tiles; the same object when there is nothing to reveal. */
+function withRevealedTiles(vis: VisibilityMap, revealed: Readonly<Record<string, VisibilityState>>): VisibilityMap {
+  return Object.keys(revealed).length === 0 ? vis : { ...vis, tiles: { ...vis.tiles, ...revealed } };
+}
+
+/** `vis` with everything within two tiles of `positions` visible; the same object when nothing changes. */
 export function applySharedVision(
   vis: VisibilityMap,
-  positions: HexCoord[],
+  positions: readonly HexCoord[],
   map: GameMap,
-): void {
+): VisibilityMap {
+  const revealed: Record<string, VisibilityState> = {};
   for (const pos of positions) {
     const range = getVisibilityRange(canonicalVisibilityCoord(pos, map), 2, map);
     for (const hex of range) {
       const key = hexKey(hex);
-      if (map.tiles[key]) {
-        vis.tiles[key] = 'visible';
-      }
+      if (map.tiles[key] && vis.tiles[key] !== 'visible') revealed[key] = 'visible';
     }
   }
+  return withRevealedTiles(vis, revealed);
 }
 
 /** Applies owner-scoped, one-turn reconnaissance without recording permanent intel. */
@@ -231,7 +239,7 @@ export function applyReconReveals(state: GameState, viewerCivId: string): GameSt
   const visibility = civ?.visibility;
   if (!visibility) return state;
 
-  let tiles: VisibilityMap['tiles'] | undefined;
+  let tiles: Record<string, VisibilityState> | undefined;
   for (const reveal of state.reconReveals ?? []) {
     if (reveal.ownerCivId !== viewerCivId || reveal.expiresAtTurn !== state.turn) continue;
     for (const coord of getVisibilityRange(reveal.center, reveal.range, state.map)) {

@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -84,8 +85,8 @@ describe('minor-civ economy helpers', () => {
     const city = fixtureValue(state.cities[fixtureValue(minorCiv).cityId]);
     const resourceTile = city.ownedTiles.find(coord => hexKey(coord) !== hexKey(city.position)) ?? city.position;
     const key = hexKey(resourceTile);
-    state.map.tiles[key] = {
-      ...fixtureValue(state.map.tiles[key]),
+    owned(state, 'map').tiles[key] = {
+      ...draftOf(fixtureValue(state.map.tiles[key])),
       owner: fixtureValue(minorCiv).id,
       resource: 'copper',
       improvement: 'mine',
@@ -102,8 +103,8 @@ describe('minor-civ economy helpers', () => {
     const minorCiv = Object.values(state.minorCivs)[0];
     const city = state.cities[fixtureValue(minorCiv).cityId];
     state.era = 1;
-    state.map.tiles[hexKey(fixtureValue(city).position)] = {
-      ...fixtureValue(state.map.tiles[hexKey(fixtureValue(city).position)]),
+    owned(state, 'map').tiles[hexKey(fixtureValue(city).position)] = {
+      ...draftOf(fixtureValue(state.map.tiles[hexKey(fixtureValue(city).position)])),
       owner: fixtureValue(minorCiv).id,
       resource: 'iron',
     };
@@ -390,7 +391,7 @@ describe('#952 — naval/air exclusion from minor-civ production', () => {
 function boostCityToGrassland(state: ReturnType<typeof createNewGame>, cityOwner: string, ownedTiles: { q: number; r: number }[]): void {
   for (const coord of ownedTiles) {
     const key = hexKey(coord);
-    state.map.tiles[key] = { ...fixtureValue(state.map.tiles[key]), terrain: 'grassland', resource: null, owner: cityOwner };
+    owned(state, 'map').tiles[key] = { ...draftOf(fixtureValue(state.map.tiles[key])), terrain: 'grassland', resource: null, owner: cityOwner };
   }
 }
 
@@ -749,7 +750,7 @@ describe('#951 — emergency levy eligibility', () => {
     state.units[occupier.id] = occupier;
     for (const [index, coord] of neighbors.entries()) {
       // Force plains so terrain legality never masks the camp-blocking behavior under test.
-      const tile = state.map.tiles[hexKey(coord)];
+      const tile = owned(state, 'map').tiles[hexKey(coord)];
       if (tile) tile.terrain = 'plains';
       state.barbarianCamps[`levy-camp-spawn-gate-${index}`] = {
         id: `levy-camp-spawn-gate-${index}`,

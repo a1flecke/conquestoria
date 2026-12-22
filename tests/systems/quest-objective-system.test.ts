@@ -22,7 +22,7 @@ function objectiveState(seed: string) {
   const minorCivId = fixtureValue(Object.keys(state.minorCivs)[0]);
   const minorCiv = state.minorCivs[fixtureValue(minorCivId)];
   const city = state.cities[fixtureValue(minorCiv).cityId];
-  fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'visible';
+  owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'visible';
   return { state, minorCivId, city };
 }
 
@@ -34,7 +34,7 @@ describe('quest objective feasibility', () => {
     const { state, minorCivId, city } = objectiveState('quest-visible-hostile');
     const hostile = createUnit('warrior', 'barbarian', { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r }, emptyIdCounters());
     state.units[hostile.id] = hostile;
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(hostile.position)] = 'visible';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(hostile.position)] = 'visible';
 
     const target = createQuestTarget({ state, minorCivId, majorCivId: 'player', currentTurn: state.turn }, {
       type: 'defeat_units',
@@ -49,7 +49,7 @@ describe('quest objective feasibility', () => {
     const { state, minorCivId, city } = objectiveState('quest-fogged-hostile');
     const hostile = createUnit('warrior', 'barbarian', { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r }, emptyIdCounters());
     state.units[hostile.id] = hostile;
-    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(hostile.position)] = 'fog';
+    owned(state.civilizations.player, 'visibility').tiles[hexKey(hostile.position)] = 'fog';
 
     const target = createQuestTarget({ state, minorCivId, majorCivId: 'player', currentTurn: state.turn }, {
       type: 'defeat_units',
@@ -107,7 +107,7 @@ describe('quest objective feasibility', () => {
     state.map = reference.map;
     const city = { ...reference.city, owner: 'player' };
     state.cities = { [city.id]: city };
-    for (const tile of Object.values(state.map.tiles)) tile.owner = 'player';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.owner = 'player';
     fixtureValue(state.civilizations.player).cities = [city.id];
     owned(fixtureValue(state.civilizations.player), 'techState').completed = reference.completedTechs;
     city.buildings.push('workshop', 'factory');

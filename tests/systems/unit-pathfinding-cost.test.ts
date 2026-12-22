@@ -5,6 +5,8 @@
  * SAME movement-cost model the executor (`getMovementStepCost`) and movement
  * range (`getMovementRangeDetails`) use — not a hex-count-first approximation.
  */
+import { draftOf } from '@/core/types/immutability';
+import type { Draft } from '@/core/types/immutability';
 import { describe, it, expect, vi } from 'vitest';
 import { BinaryHeap } from '@/systems/binary-heap';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -27,8 +29,8 @@ type TileSpec = {
 };
 
 /** Build a small non-wrapping map from a `{ "q,r": TileSpec }` sketch. */
-function buildMap(specs: Record<string, TileSpec>, opts: { rivers?: GameMap['rivers'] } = {}): GameMap {
-  const tiles: GameMap['tiles'] = {};
+function buildMap(specs: Record<string, TileSpec>, opts: { rivers?: GameMap['rivers'] } = {}): Draft<GameMap> {
+  const tiles: Draft<GameMap['tiles']> = {};
   let maxQ = 0;
   let maxR = 0;
   for (const [key, spec] of Object.entries(specs)) {
@@ -53,7 +55,7 @@ function buildMap(specs: Record<string, TileSpec>, opts: { rivers?: GameMap['riv
     height: maxR + 1,
     wrapsHorizontally: false,
     tiles,
-    rivers: opts.rivers ?? [],
+    rivers: draftOf(opts.rivers ?? []),
   };
 }
 
@@ -80,7 +82,7 @@ function keysOf(path: HexCoord[]): string[] {
  * A road-BLIND pathfinder scores the detour at 2+2+2+1 = 7 and wrongly takes the
  * shorter direct route; a cost-aware one takes the detour.
  */
-function roadDetourMap(): GameMap {
+function roadDetourMap(): Draft<GameMap> {
   return buildMap({
     '0,0': { terrain: 'grassland' },
     '1,0': { terrain: 'hills' },
@@ -199,7 +201,7 @@ describe('#1042 — findPath optimises true movement cost', () => {
   });
 
   it('9. wraparound: equal-cost wrapped routes resolve to a single deterministic path', () => {
-    const tiles: GameMap['tiles'] = {};
+    const tiles: Draft<GameMap['tiles']> = {};
     for (let q = 0; q < 6; q++) {
       for (let r = 0; r < 3; r++) {
         tiles[hexKey({ q, r })] = {
@@ -208,7 +210,7 @@ describe('#1042 — findPath optimises true movement cost', () => {
         };
       }
     }
-    const map: GameMap = { width: 6, height: 3, wrapsHorizontally: true, tiles, rivers: [] };
+    const map: Draft<GameMap> = { width: 6, height: 3, wrapsHorizontally: true, tiles, rivers: [] };
     const warrior = createUnit('warrior', 'player', { q: 0, r: 1 }, mkCtx());
     const a = findPath({ q: 0, r: 1 }, { q: 3, r: 1 }, map, 'land', { unit: warrior });
     const b = findPath({ q: 0, r: 1 }, { q: 3, r: 1 }, map, 'land', { unit: warrior });
@@ -454,14 +456,14 @@ function referenceFindPath(
 }
 
 /** Deterministic random land map (wrapping ~30% of the time) from a seed. */
-function randomMap(seed: number): GameMap {
+function randomMap(seed: number): Draft<GameMap> {
   const rng = seededLcg(seed);
   const w = 5 + Math.floor(rng() * 5);   // 5..9
   const h = 4 + Math.floor(rng() * 4);   // 4..7
   const wraps = rng() < 0.3;
   const terrains: HexTile['terrain'][] = ['grassland', 'plains', 'forest', 'hills', 'mountain'];
-  const tiles: GameMap['tiles'] = {};
-  const rivers: GameMap['rivers'] = [];
+  const tiles: Draft<GameMap['tiles']> = {};
+  const rivers: Draft<GameMap['rivers']> = [];
   for (let q = 0; q < w; q++) {
     for (let r = 0; r < h; r++) {
       const t = terrains[Math.floor(rng() * terrains.length)]!;
@@ -544,7 +546,7 @@ describe('#1042 MR5 — findPath matches the pre-MR5 linear-scan oracle exactly'
   });
 
   it('maxSteps: a target out of reach stops the search early instead of flooding the map', () => {
-    const tiles: GameMap['tiles'] = {};
+    const tiles: Draft<GameMap['tiles']> = {};
     for (let q = 0; q < 40; q++) for (let r = 0; r < 40; r++) {
       tiles[hexKey({ q, r })] = {
         coord: { q, r }, terrain: 'plains', elevation: 'lowland', resource: null,
@@ -552,7 +554,7 @@ describe('#1042 MR5 — findPath matches the pre-MR5 linear-scan oracle exactly'
         hasRiver: false, hasRoad: false, wonder: null,
       };
     }
-    const map: GameMap = { width: 40, height: 40, wrapsHorizontally: false, tiles, rivers: [] };
+    const map: Draft<GameMap> = { width: 40, height: 40, wrapsHorizontally: false, tiles, rivers: [] };
     const from = { q: 2, r: 2 };
     const to = { q: 36, r: 2 }; // 34 steps away
     const pops = (fn: () => unknown) => {
@@ -623,7 +625,7 @@ describe('#1042 MR5 — findPath matches the pre-MR5 linear-scan oracle exactly'
   });
 
   it('maxCost: an unreachable target stops at the cost bound, far sooner than the same maxSteps (#1864)', () => {
-    const tiles: GameMap['tiles'] = {};
+    const tiles: Draft<GameMap['tiles']> = {};
     for (let q = 0; q < 40; q++) for (let r = 0; r < 40; r++) {
       tiles[hexKey({ q, r })] = {
         coord: { q, r }, terrain: q === 20 ? 'ocean' : 'plains', elevation: 'lowland', resource: null,
@@ -631,7 +633,7 @@ describe('#1042 MR5 — findPath matches the pre-MR5 linear-scan oracle exactly'
         hasRiver: false, hasRoad: false, wonder: null,
       };
     }
-    const map: GameMap = { width: 40, height: 40, wrapsHorizontally: false, tiles, rivers: [] };
+    const map: Draft<GameMap> = { width: 40, height: 40, wrapsHorizontally: false, tiles, rivers: [] };
     const from = { q: 16, r: 20 };
     const to = { q: 24, r: 20 };
     const opts = { unitType: 'warrior' as UnitType, completedTechs: [], owner: 'player' };
@@ -647,7 +649,7 @@ describe('#1042 MR5 — findPath matches the pre-MR5 linear-scan oracle exactly'
   it('naval domain: equal-cost water routes resolve identically to referenceFindPath', () => {
     // Uniform cost 1 -> many equal-f nodes; the tie-break path through the heap must
     // still match the linear scan. trireme is ocean-going so the routes actually resolve.
-    const tiles: GameMap['tiles'] = {};
+    const tiles: Draft<GameMap['tiles']> = {};
     for (let q = 0; q < 7; q++) for (let r = 0; r < 4; r++) {
       tiles[hexKey({ q, r })] = {
         coord: { q, r }, terrain: r === 0 || r === 3 ? 'coast' : 'ocean',
@@ -656,7 +658,7 @@ describe('#1042 MR5 — findPath matches the pre-MR5 linear-scan oracle exactly'
       };
     }
     for (const wraps of [false, true]) {
-      const map: GameMap = { width: 7, height: 4, wrapsHorizontally: wraps, tiles, rivers: [] };
+      const map: Draft<GameMap> = { width: 7, height: 4, wrapsHorizontally: wraps, tiles, rivers: [] };
       for (const [from, to] of [
         [{ q: 0, r: 1 }, { q: 5, r: 2 }], [{ q: 6, r: 0 }, { q: 1, r: 3 }],
         [{ q: 0, r: 0 }, { q: 0, r: 0 }],

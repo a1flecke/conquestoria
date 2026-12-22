@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
@@ -909,8 +910,8 @@ describe('tech-panel', () => {
     player.cities.push(city.id);
     for (const coord of city.ownedTiles) {
       const key = hexKey(coord);
-      state.map.tiles[key] = {
-        ...fixtureValue(state.map.tiles[key]),
+      owned(state, 'map').tiles[key] = {
+        ...draftOf(fixtureValue(state.map.tiles[key])),
         terrain: 'grassland',
         resource: null,
         improvement: 'none',

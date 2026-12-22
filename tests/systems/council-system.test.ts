@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { buildCouncilAgenda, getCouncilInterrupt } from '@/systems/council-system';
@@ -49,8 +50,8 @@ describe('council system', () => {
       for (const coord of city.ownedTiles) {
         const key = `${coord.q},${coord.r}`;
         if (state.map.tiles[key]) {
-          state.map.tiles[key].resource = 'stone';
-          state.map.tiles[key].improvement = 'quarry';
+          owned(state, 'map').tiles[key]!.resource = 'stone';
+          owned(state, 'map').tiles[key]!.improvement = 'quarry';
         }
       }
     }
@@ -79,8 +80,8 @@ describe('council system', () => {
       for (const coord of city.ownedTiles) {
         const key = `${coord.q},${coord.r}`;
         if (state.map.tiles[key]) {
-          state.map.tiles[key].resource = 'stone';
-          state.map.tiles[key].improvement = 'quarry';
+          owned(state, 'map').tiles[key]!.resource = 'stone';
+          owned(state, 'map').tiles[key]!.improvement = 'quarry';
         }
       }
     }
@@ -117,14 +118,14 @@ describe('council system', () => {
       productionQueue: [],
       productionProgress: 0,
     };
-    state.map.tiles['6,6'] = {
-      ...fixtureValue(state.map.tiles['2,2']),
+    owned(state, 'map').tiles['6,6'] = {
+      ...draftOf(fixtureValue(state.map.tiles['2,2'])),
       coord: { q: 6, r: 6 },
       owner: 'player',
       hasRiver: true,
     };
-    state.map.tiles['6,7'] = {
-      ...fixtureValue(state.map.tiles['2,3']),
+    owned(state, 'map').tiles['6,7'] = {
+      ...draftOf(fixtureValue(state.map.tiles['2,3'])),
       coord: { q: 6, r: 7 },
       owner: 'player',
       resource: 'stone',

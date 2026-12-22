@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -72,7 +73,7 @@ function fixtureFor(type: UnitType, seed = 'unit-lifecycle'): Fixture {
     const city = state.cities[cityId];
     const neighbour = mapNeighbors(state.map, fixtureValue(city).position).find(coord => state.map.tiles[hexKey(coord)]);
     if (neighbour) {
-      state.map.tiles[hexKey(neighbour)] = { ...state.map.tiles[hexKey(neighbour)]!, terrain: 'coast' };
+      owned(state, 'map').tiles[hexKey(neighbour)] = { ...draftOf(state.map.tiles[hexKey(neighbour)]!), terrain: 'coast' };
     }
   }
   state.espionage = { ...(state.espionage ?? {}), [civId]: { ...createEspionageCivState(), maxSpies: 50 } };
@@ -122,7 +123,7 @@ describe('completeUnitProduction (#1202) — every trainable unit, through the o
     const exit = mapNeighbors(state.map, fixtureValue(city).position).find(coord =>
       Boolean(state.map.tiles[hexKey(coord)]) && !occupied.has(hexKey(coord)));
     expect(exit, 'fixture needs a free neighbour').toBeDefined();
-    state.map.tiles[hexKey(exit!)] = { ...state.map.tiles[hexKey(exit!)]!, terrain: 'grassland', elevation: 'lowland' };
+    owned(state, 'map').tiles[hexKey(exit!)] = { ...draftOf(state.map.tiles[hexKey(exit!)]!), terrain: 'grassland', elevation: 'lowland' };
 
     const completion = completeUnitProduction(state, { civId, cityId, unitType: 'warrior' });
 
@@ -140,7 +141,7 @@ describe('completeUnitProduction (#1202) — every trainable unit, through the o
     fixtureValue(state.civilizations[foreignCivId]).units.push(foreign.id);
     for (const coord of mapNeighbors(state.map, fixtureValue(city).position)) {
       const key = hexKey(coord);
-      if (state.map.tiles[key]) state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'ocean', elevation: 'lowland' };
+      if (state.map.tiles[key]) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]), terrain: 'ocean', elevation: 'lowland' };
     }
     const idsBefore = { ...state.idCounters };
     const unitsBefore = Object.keys(state.units).length;

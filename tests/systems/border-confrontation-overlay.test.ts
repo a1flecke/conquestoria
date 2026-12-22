@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, HexTile, Unit } from '@/core/types';
@@ -74,7 +75,7 @@ describe('border tension overlay (#1766)', () => {
     crowding.units['u-p'] = { id: 'u-p', owner: 'player', type: 'warrior', position: { q: 15, r: 4 } } as Unit;
     fixtureValue(crowding.civilizations.player).visibility = { tiles: {}, lastSeen: {} } as never;
     expect(getBorderTensionPresentationForViewer(crowding, 'player').tiles).toEqual([]);
-    fixtureValue(crowding.civilizations.player).visibility.tiles['16,4'] = 'fog';
+    owned(crowding.civilizations.player, 'visibility').tiles['16,4'] = 'fog';
     expect(keys(crowding, 'player').has('16,4')).toBe(true);
   });
 

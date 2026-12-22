@@ -87,7 +87,7 @@ describe('#910 live formation', () => {
     if (reason === 'era') owned(fixtureValue(vassal), 'techState').completed = [];
     if (reason === 'peak') ownedDiplomacy(fixtureValue(vassal)).vassalage.peakCities = 1;
     if (reason === 'loss') { ownedDiplomacy(fixtureValue(vassal)).vassalage.peakCities = 2; ownedDiplomacy(fixtureValue(vassal)).vassalage.peakMilitary = 2; }
-    if (reason === 'unmet') { fixtureValue(vassal).knownCivilizations = []; fixtureValue(vassal).visibility.tiles = {}; fixtureValue(state.civilizations.overlord).knownCivilizations = [];  }
+    if (reason === 'unmet') { fixtureValue(vassal).knownCivilizations = []; owned(vassal, 'visibility').tiles = {}; fixtureValue(state.civilizations.overlord).knownCivilizations = [];  }
     if (reason === 'own-vassal') ownedDiplomacy(fixtureValue(vassal)).vassalage.overlord = 'third';
     if (reason === 'own-overlord') ownedDiplomacy(fixtureValue(vassal)).vassalage.vassals = ['third'];
     if (reason === 'recipient-vassal') ownedDiplomacy(fixtureValue(state.civilizations.overlord)).vassalage.overlord = 'third';
@@ -131,7 +131,7 @@ it.each(['explorer', 'standard', 'veteran'] as const)('AI consent is stable acro
   const hidden = structuredClone(state);
   for (const id of fixtureValue(hidden.civilizations.vassal).units) delete hidden.units[id];
   fixtureValue(hidden.civilizations.vassal).units = [];
-  fixtureValue(hidden.civilizations.overlord).visibility.tiles = {};
+  owned(hidden.civilizations.overlord, 'visibility').tiles = {};
   const changed = offer(hidden);
   expect(fixtureValue(changed.civilizations.overlord).diplomacy.vassalage).toEqual(fixtureValue(baseline.civilizations.overlord).diplomacy.vassalage);
   expect(fixtureValue(changed.civilizations.vassal).diplomacy.vassalage.overlord).toBe('overlord');

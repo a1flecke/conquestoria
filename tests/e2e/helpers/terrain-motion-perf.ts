@@ -1,3 +1,4 @@
+import { owned } from '../../helpers/owned-state';
 import { expect, type CDPSession, type Page } from '@playwright/test';
 import { join } from 'node:path';
 import { createNewGame } from '../../../src/core/game-state';
@@ -15,7 +16,7 @@ function largeWrappedCampaign(): string {
     opponentCount: 4, gameTitle: 'Wrapped terrain diagnostic',
   });
   const viewer = state.civilizations[state.currentPlayer]!;
-  for (const key of Object.keys(state.map.tiles)) viewer.visibility.tiles[key] = 'visible';
+  for (const key of Object.keys(state.map.tiles)) owned(viewer, 'visibility').tiles[key] = 'visible';
   delete state.opponentChallenge;
   delete state.saveSchemaVersion;
   return JSON.stringify(state);

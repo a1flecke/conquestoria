@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -7,7 +8,7 @@ import {
 } from '@/systems/attack-targeting';
 import { hexKey, mapHexesInRange } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -20,7 +21,7 @@ function stateWithUnits(units: Record<string, Unit>, visibility: Record<string, 
   state.units = units;
   fixtureValue(state.civilizations.player).units = Object.keys(units).filter(id => fixtureValue(units[id]).owner === 'player');
   fixtureValue(state.civilizations['ai-1']).units = Object.keys(units).filter(id => fixtureValue(units[id]).owner === 'ai-1');
-  fixtureValue(state.civilizations.player).visibility.tiles = visibility;
+  owned(state.civilizations.player, 'visibility').tiles = visibility;
   ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
   ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
   return state;
@@ -319,8 +320,8 @@ describe('attack-targeting', () => {
     const attacker = unit('attacker', 'warrior', 'player', { q: 0, r: 1 });
     const defender = unit('defender', 'warrior', 'ai-1', { q: 9, r: 1 });
     const state = stateWithUnits({ attacker, defender }, { '9,1': 'visible' });
-    state.map.wrapsHorizontally = true;
-    state.map.width = 10;
+    owned(state, 'map').wrapsHorizontally = true;
+    owned(state, 'map').width = 10;
 
     expect(canUnitAttackTarget(state, attacker, { q: 9, r: 1 }, { viewerId: 'player' })).toMatchObject({
       ok: true,
@@ -426,7 +427,7 @@ describe('attack-targeting', () => {
         { name: 'Player Two', slotId: 'ai-1', civType: 'egypt', isHuman: true },
       ],
     };
-    fixtureValue(state.civilizations['ai-1']).visibility.tiles = { '2,0': 'visible' };
+    owned(state.civilizations['ai-1'], 'visibility').tiles = { '2,0': 'visible' };
     state.units.attacker = { ...attacker, movementPointsLeft: 0, hasActed: false };
 
     expect(canUnitAttackTarget(state, state.units.attacker, defender.position, { viewerId: 'ai-1' })).toEqual({
@@ -441,7 +442,7 @@ describe('attack-targeting', () => {
     const basilisk = unit('basilisk', 'beast_basilisk', 'beasts', { q: 2, r: 0 });
     const state = stateWithUnits({ archer, basilisk }, { '2,0': 'visible' });
     const tile = state.map.tiles['2,0'];
-    if (tile) state.map.tiles['2,0'] = { ...tile, terrain: 'jungle' };
+    if (tile) owned(state, 'map').tiles['2,0'] = { ...draftOf(tile), terrain: 'jungle' };
 
     expect(canUnitAttackTarget(state, archer, { q: 2, r: 0 }, { viewerId: 'player' })).toEqual({
       ok: false, reason: 'not-visible',
@@ -454,7 +455,7 @@ describe('attack-targeting', () => {
     const basilisk = unit('basilisk', 'beast_basilisk', 'beasts', { q: 2, r: 0 });
     const state = stateWithUnits({ archer, scout, basilisk }, { '2,0': 'visible' });
     const tile = state.map.tiles['2,0'];
-    if (tile) state.map.tiles['2,0'] = { ...tile, terrain: 'jungle' };
+    if (tile) owned(state, 'map').tiles['2,0'] = { ...draftOf(tile), terrain: 'jungle' };
 
     expect(canUnitAttackTarget(state, archer, { q: 2, r: 0 }, { viewerId: 'player' })).toMatchObject({
       ok: true, targetUnitId: 'basilisk',
@@ -481,7 +482,7 @@ describe('attack-targeting', () => {
     const state = stateWithUnits({ sub, attacker }, { '0,0': 'visible' });
     for (const key of ['0,0', '1,0', '2,0']) {
       const tile = state.map.tiles[key];
-      if (tile) state.map.tiles[key] = { ...tile, terrain: 'ocean' };
+      if (tile) owned(state, 'map').tiles[key] = { ...draftOf(tile), terrain: 'ocean' };
     }
 
     expect(canUnitAttackTarget(state, attacker, sub.position, { viewerId: 'player' })).toEqual({
@@ -495,7 +496,7 @@ describe('attack-targeting', () => {
     const state = stateWithUnits({ sub, galley }, { '0,0': 'visible', '1,0': 'visible' });
     for (const key of ['0,0', '1,0']) {
       const tile = state.map.tiles[key];
-      if (tile) state.map.tiles[key] = { ...tile, terrain: 'ocean' };
+      if (tile) owned(state, 'map').tiles[key] = { ...draftOf(tile), terrain: 'ocean' };
     }
     // galley is not a valid attacker here (range 1, submarine is adjacent) -- add a
     // ranged attacker at range 2 so the legality check exercises a real ranged path.
@@ -503,8 +504,8 @@ describe('attack-targeting', () => {
     state.units.destroyer = destroyer;
     fixtureValue(state.civilizations.player).units.push('destroyer');
     const tile2 = state.map.tiles['2,0'];
-    if (tile2) state.map.tiles['2,0'] = { ...tile2, terrain: 'ocean' };
-    fixtureValue(state.civilizations.player).visibility.tiles['2,0'] = 'visible';
+    if (tile2) owned(state, 'map').tiles['2,0'] = { ...draftOf(tile2), terrain: 'ocean' };
+    owned(state.civilizations.player, 'visibility').tiles['2,0'] = 'visible';
 
     expect(canUnitAttackTarget(state, destroyer, sub.position, { viewerId: 'player' })).toMatchObject({
       ok: true, targetUnitId: 'sub',

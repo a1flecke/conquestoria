@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -14,8 +15,8 @@ import { owned } from '../helpers/owned-state';
 const CITY_POS: HexCoord = { q: 0, r: 0 };
 const LANDMASS = 'landmass-1';
 
-function makeTile(coord: HexCoord, overrides: Partial<HexTile> = {}): HexTile {
-  return {
+function makeTile(coord: HexCoord, overrides: Partial<HexTile> = {}): Draft<HexTile> {
+  return draftOf({
     coord,
     terrain: 'grassland',
     elevation: 'lowland',
@@ -27,7 +28,7 @@ function makeTile(coord: HexCoord, overrides: Partial<HexTile> = {}): HexTile {
     wonder: null,
     regionKey: LANDMASS,
     ...overrides,
-  };
+  });
 }
 
 function makeHuntFixture({
@@ -63,7 +64,7 @@ function makeHuntFixture({
     focus: 'balanced', maturity: 'outpost', unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0,
   };
 
-  const tiles: Record<string, HexTile> = {};
+  const tiles: Draft<Record<string, HexTile>> = {};
   // Territory: owned out to distance 2. Distance 3-5 west (forest, unowned) is the
   // beast-awakening spawn ring. Distance 6+ east is ocean (with a coastal fringe at 5-6)
   // for the corsair-armada spawn ring, far enough from the city to satisfy the pirate
@@ -214,7 +215,7 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
     // Claim every tile in the entire 3-5 spawn ring for a rival civ — with the old
     // "only exclude the target's own territory" rule this would all still be legal
     // (it's not the target's land), but a hunt should never spawn on ANY claimed land.
-    const rivalClaimed: GameState['map']['tiles'] = { ...state.map.tiles };
+    const rivalClaimed: Draft<GameState['map']['tiles']> = { ...owned(state, 'map').tiles };
     for (const coord of hexesInRange(CITY_POS, 5)) {
       const dist = hexDistance(coord, CITY_POS);
       if (dist < 3 || dist > 5) continue;

@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { generateBalancedMap } from '@/systems/balanced-map-generator';
@@ -26,7 +27,7 @@ import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
 import { owned, ownedDiplomacy, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
 
 function makeTestState(overrides: Partial<GameState> = {}): GameState {
-  const tiles: Record<string, HexTile> = {};
+  const tiles: Draft<Record<string, HexTile>> = {};
   // 10 land tiles tagged continent-0
   for (let q = 0; q < 10; q++) {
     tiles[`${q},0`] = {
@@ -94,7 +95,7 @@ describe('landmass tagging', () => {
 });
 
 describe('tagLandmassRegions', () => {
-  function makeTile(q: number, r: number, terrain: string): HexTile {
+  function makeTile(q: number, r: number, terrain: string): Draft<HexTile> {
     return {
       coord: { q, r }, terrain: terrain as any, elevation: 'lowland', resource: null,
       improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
@@ -102,14 +103,14 @@ describe('tagLandmassRegions', () => {
   }
 
   it('assigns continent-0 to the largest connected land component (≥9 tiles)', () => {
-    const tiles: Record<string, HexTile> = {};
+    const tiles: Draft<Record<string, HexTile>> = {};
     // 10-tile connected component (large enough for continent threshold=9)
     [[0,0],[1,0],[2,0],[3,0],[4,0],[0,1],[1,1],[2,1],[3,1],[4,1]].forEach(([q,r]) => {
       tiles[`${q},${r}`] = makeTile(fixtureValue(q), fixtureValue(r), 'grassland');
     });
     // 2-tile isolated component (island)
     [[8,8],[8,9]].forEach(([q,r]) => { tiles[`${q},${r}`] = makeTile(fixtureValue(q), fixtureValue(r), 'plains'); });
-    const map: GameMap = { width: 15, height: 15, tiles, wrapsHorizontally: false, rivers: [] };
+    const map: Draft<GameMap> = { width: 15, height: 15, tiles, wrapsHorizontally: false, rivers: [] };
 
     const tagged = tagLandmassRegions(map);
     expect(fixtureValue(tagged['0,0']).regionKey).toBe('continent-0');
@@ -117,38 +118,38 @@ describe('tagLandmassRegions', () => {
   });
 
   it('labels components under 9 tiles as island-N', () => {
-    const tiles: Record<string, HexTile> = {};
+    const tiles: Draft<Record<string, HexTile>> = {};
     // 10-tile large component
     [[0,0],[1,0],[2,0],[3,0],[4,0],[0,1],[1,1],[2,1],[3,1],[4,1]].forEach(([q,r]) => {
       tiles[`${q},${r}`] = makeTile(fixtureValue(q), fixtureValue(r), 'grassland');
     });
     // 2-tile isolated component
     [[8,8],[8,9]].forEach(([q,r]) => { tiles[`${q},${r}`] = makeTile(fixtureValue(q), fixtureValue(r), 'plains'); });
-    const map: GameMap = { width: 15, height: 15, tiles, wrapsHorizontally: false, rivers: [] };
+    const map: Draft<GameMap> = { width: 15, height: 15, tiles, wrapsHorizontally: false, rivers: [] };
 
     const tagged = tagLandmassRegions(map);
     expect(fixtureValue(tagged['8,8']).regionKey).toMatch(/^island-\d+$/);
   });
 
   it('leaves ocean tiles without regionKey', () => {
-    const tiles: Record<string, HexTile> = {};
+    const tiles: Draft<Record<string, HexTile>> = {};
     tiles['0,0'] = makeTile(0, 0, 'grassland');
     tiles['1,0'] = makeTile(1, 0, 'ocean');
-    const map: GameMap = { width: 5, height: 5, tiles, wrapsHorizontally: false, rivers: [] };
+    const map: Draft<GameMap> = { width: 5, height: 5, tiles, wrapsHorizontally: false, rivers: [] };
 
     const tagged = tagLandmassRegions(map);
     expect(fixtureValue(tagged['1,0']).regionKey).toBeUndefined();
   });
 
   it('tags land joined only by the horizontal seam as one landmass on a wrapping map', () => {
-    const tiles: Record<string, HexTile> = {};
+    const tiles: Draft<Record<string, HexTile>> = {};
     for (let r = 0; r < 3; r++) {
       for (let q = 0; q < 10; q++) {
         tiles[`${q},${r}`] = makeTile(q, r, q >= 4 && q <= 5 ? 'ocean' : 'grassland');
       }
     }
-    const flat: GameMap = { width: 10, height: 3, tiles, wrapsHorizontally: false, rivers: [] };
-    const wrapping: GameMap = { ...flat, wrapsHorizontally: true };
+    const flat: Draft<GameMap> = { width: 10, height: 3, tiles, wrapsHorizontally: false, rivers: [] };
+    const wrapping: Draft<GameMap> = { ...flat, wrapsHorizontally: true };
 
     const wrapped = tagLandmassRegions(wrapping);
     expect(fixtureValue(wrapped['0,1']).regionKey).toBe(fixtureValue(wrapped['9,1']).regionKey);
@@ -158,19 +159,19 @@ describe('tagLandmassRegions', () => {
   });
 
   it('joins separately tagged land only when the horizontal seam connects it', () => {
-    const tiles: Record<string, HexTile> = {
+    const tiles: Draft<Record<string, HexTile>> = {
       '0,0': { ...makeTile(0, 0, 'grassland'), regionKey: 'island-0' },
       '2,0': { ...makeTile(2, 0, 'grassland'), regionKey: 'island-1' },
     };
-    const nonWrappingMap: GameMap = { width: 3, height: 1, tiles, wrapsHorizontally: false, rivers: [] };
-    const wrappingMap: GameMap = { ...nonWrappingMap, wrapsHorizontally: true };
+    const nonWrappingMap: Draft<GameMap> = { width: 3, height: 1, tiles, wrapsHorizontally: false, rivers: [] };
+    const wrappingMap: Draft<GameMap> = { ...nonWrappingMap, wrapsHorizontally: true };
 
     expect(areTaggedLandmassesConnected(nonWrappingMap, { q: 0, r: 0 }, { q: 2, r: 0 })).toBe(false);
     expect(areTaggedLandmassesConnected(wrappingMap, { q: 0, r: 0 }, { q: 2, r: 0 })).toBe(true);
   });
 
   it('examines only seam tiles when connecting wrapped landmass tags', () => {
-    const tiles: Record<string, HexTile> = {
+    const tiles: Draft<Record<string, HexTile>> = {
       '0,0': { ...makeTile(0, 0, 'grassland'), regionKey: 'island-0' },
       '2,0': { ...makeTile(2, 0, 'grassland'), regionKey: 'island-1' },
     };
@@ -181,7 +182,7 @@ describe('tagLandmassRegions', () => {
         return Reflect.ownKeys(target);
       },
     });
-    const map: GameMap = { width: 3, height: 1, tiles: seamOnlyTiles, wrapsHorizontally: true, rivers: [] };
+    const map: Draft<GameMap> = { width: 3, height: 1, tiles: seamOnlyTiles, wrapsHorizontally: true, rivers: [] };
 
     expect(areTaggedLandmassesConnected(map, { q: 0, r: 0 }, { q: 2, r: 0 })).toBe(true);
     expect(enumeratedEveryTile).toBe(false);
@@ -208,7 +209,7 @@ describe('processLandResurgence', () => {
   it('does not spawn when score < 2.5', () => {
     const state = makeTestState({ era: 1, turn: 5 });
     // Low score: era 1, idle 0 turns, low ownership
-    Object.values(state.map.tiles).forEach(t => { if (t.owner === 'p1') t.owner = null; });
+    Object.values(owned(state, 'map').tiles).forEach(t => { if (t.owner === 'p1') t.owner = null; });
     fixtureValue(state.civilizations['p1']).lastCombatTurnByLandmass = { 'continent-0': 5 };
     const bus = { emit: () => {} } as any;
     const updated = processLandResurgence(state, 'p1', 'continent-0', bus);
@@ -285,7 +286,7 @@ describe('computeThreatScore — multiple landmasses', () => {
     const state = makeTestState({ era: 2, turn: 30 });
     // Add continent-1 tiles
     for (let q = 20; q < 30; q++) {
-      state.map.tiles[`${q},0`] = {
+      owned(state, 'map').tiles[`${q},0`] = {
         coord: { q, r: 0 }, terrain: 'grassland', elevation: 'lowland', resource: null,
         improvement: 'none', owner: 'p1', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
         regionKey: 'continent-1',
@@ -601,7 +602,7 @@ describe('independent threat pressure governor', () => {
       fixtureValue(state.cities['city-2']).position = { q: 8, r: 0 };
       fixtureValue(state.civilizations['player-1']).lastCombatTurnByLandmass = { 'continent-0': 0 };
       fixtureValue(state.civilizations['player-2']).lastCombatTurnByLandmass = { 'continent-0': 0 };
-      state.map.tiles = Object.fromEntries(Array.from({ length: 9 }, (_, q) => [
+      owned(state, 'map').tiles = draftOf(Object.fromEntries(Array.from({ length: 9 }, (_, q) => [
         `${q},0`,
         {
           ...fixtureValue(state.map.tiles['0,0']),
@@ -609,7 +610,7 @@ describe('independent threat pressure governor', () => {
           owner: q < 4 ? 'player-1' : q > 4 ? 'player-2' : null,
           regionKey: 'continent-0',
         },
-      ]));
+      ])));
       return state;
     };
 
@@ -761,7 +762,7 @@ describe('independent threat pressure governor', () => {
       'city-1': { ...fixtureValue(state.cities['city-1']), position: { q: 0, r: 0 } },
     };
     fixtureValue(state.civilizations['player-1']).cities = ['city-1'];
-    state.map.tiles = Object.fromEntries(Array.from({ length: 20 }, (_, q) => [
+    owned(state, 'map').tiles = draftOf(Object.fromEntries(Array.from({ length: 20 }, (_, q) => [
       `${q},0`,
       {
         ...fixtureValue(state.map.tiles['0,0']),
@@ -769,7 +770,7 @@ describe('independent threat pressure governor', () => {
         owner: q < 10 ? 'player-1' : null,
         regionKey: 'continent-0',
       },
-    ]));
+    ])));
     ownedOpponentAI(state).pressureByCiv['player-1'] = {
       activeIndependentThreatIds: ['barbarian:destroyed'],
       recoveryUntilTurn: 0,
@@ -840,7 +841,7 @@ describe('empireShare', () => {
 
   it('returns 0 when player owns no tiles', () => {
     const state = makeTestState();
-    Object.values(state.map.tiles).forEach(t => { if (t.owner === 'p1') t.owner = null; });
+    Object.values(owned(state, 'map').tiles).forEach(t => { if (t.owner === 'p1') t.owner = null; });
     expect(empireShare(state, 'p1', 'continent-0')).toBe(0);
   });
 });
@@ -849,7 +850,7 @@ describe('computeThreatScore', () => {
   it('returns ~1 for era-1 player with no empire share and 0 idle turns', () => {
     const state = makeTestState({ era: 1, turn: 5 });
     // Remove all ownership so empireShare = 0
-    Object.values(state.map.tiles).forEach(t => { if (t.owner === 'p1') t.owner = null; });
+    Object.values(owned(state, 'map').tiles).forEach(t => { if (t.owner === 'p1') t.owner = null; });
     fixtureValue(state.civilizations['p1']).lastCombatTurnByLandmass = { 'continent-0': 5 }; // no idle
     const score = computeThreatScore(state, 'p1', 'continent-0');
     expect(score).toBeGreaterThan(0);
@@ -904,7 +905,7 @@ describe('nearestLandmassId', () => {
     const state = makeTestState();
     // Replace all land tiles with ocean
     for (const key of Object.keys(state.map.tiles)) {
-      state.map.tiles[key] = { ...fixtureValue(state.map.tiles[key]), terrain: 'ocean', regionKey: undefined };
+      owned(state, 'map').tiles[key] = { ...draftOf(fixtureValue(state.map.tiles[key])), terrain: 'ocean', regionKey: undefined };
     }
     const id = nearestLandmassId({ q: 0, r: 0 }, state.map);
     expect(id).toBeNull();

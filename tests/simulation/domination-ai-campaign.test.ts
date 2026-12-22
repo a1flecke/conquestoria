@@ -74,7 +74,7 @@ function establishOccupiedCity(state: GameState, civId: string, position: HexCoo
   const city = foundCity(civId, position, state.map, state.idCounters, { civType: fixtureValue(civ).civType });
   state.cities[city.id] = city;
   fixtureValue(civ).cities = [city.id];
-  state.map.tiles[hexKey(position)]!.owner = civId;
+  owned(state, 'map').tiles[hexKey(position)]!.owner = civId;
 }
 
 function addCampaignTank(state: GameState, position: HexCoord): void {
@@ -91,7 +91,7 @@ function addCampaignTank(state: GameState, position: HexCoord): void {
 function campaignStart(): GameState {
   let state = createHotSeatGame(CAMPAIGN_CONFIG, SEED, 'Domination AI campaign', 'standard');
   const [left, center, right] = lane(state);
-  for (const tile of Object.values(state.map.tiles)) {
+  for (const tile of Object.values(owned(state, 'map').tiles)) {
     if (hexDistance(tile.coord, center) <= 6) {
       tile.terrain = 'plains';
       tile.elevation = 'lowland';
