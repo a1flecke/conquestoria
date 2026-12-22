@@ -62,8 +62,22 @@ describe('#1069 -- research scoring baseline equivalence', () => {
 
   it('falls back to a full per-city rescan (not the 1-city patch) for a unique national-project building candidate', () => {
     const { state, civ } = multiCityState();
-    const baseline = computeResearchScoringBaseline(state, CIV);
     const cityId = civ.cities[0]!;
+
+    // When no city converts idle production to science, a civ-wide production national project
+    // cannot change any city's projected science — skip the O(cities) rescan cleanly.
+    const noIdleBaseline = computeResearchScoringBaseline(state, CIV);
+    const noIdleSpy = vi.spyOn(resourceSystem, 'calculateCityYields');
+    const noIdleFast = getMarginalCivResearchGain(state, CIV, cityId, NATIONAL_PROJECT_BUILDING, noIdleBaseline);
+    const noIdleCalls = noIdleSpy.mock.calls.length;
+    noIdleSpy.mockRestore();
+    expect(noIdleFast).toBe(getMarginalCivResearchGain(state, CIV, cityId, NATIONAL_PROJECT_BUILDING));
+    expect(noIdleCalls).toBe(0);
+
+    // When a city IS on idle-science conversion, a production-boosting unique national project
+    // shifts that city's idleScienceBonus and must fall back to the full per-city rescan.
+    state.cities[civ.cities[1]!]!.idleProduction = 'science';
+    const baseline = computeResearchScoringBaseline(state, CIV);
 
     const yieldSpy = vi.spyOn(resourceSystem, 'calculateCityYields');
     const fast = getMarginalCivResearchGain(state, CIV, cityId, NATIONAL_PROJECT_BUILDING, baseline);
@@ -72,10 +86,6 @@ describe('#1069 -- research scoring baseline equivalence', () => {
 
     const full = getMarginalCivResearchGain(state, CIV, cityId, NATIONAL_PROJECT_BUILDING);
     expect(fast).toBe(full);
-    // "before" is free (served by the cached baseline) even here -- only "after" must fall back
-    // to the full per-city rescan, because a unique national project can shift
-    // `nationalProjectBonus`, a civ-level input feeding EVERY city's production/idleScienceBonus,
-    // not just the modified one.
     expect(fastCalls).toBe(civ.cities.length);
   });
 

@@ -334,50 +334,76 @@ export function getMarginalCivResearchGain(
   const projectKey = `${civId}:${buildingId}`;
   const isUniqueNationalProject = Boolean(building?.nationalProject && building.uniquePerEmpire);
 
-  // Exact short-circuit: an ordinary building that cannot alter this city's science, idle-science
-  // production conversion, or focus-driven worked-tile food check produces 0 marginal research gain.
-  if (baseline && !baseline.networkGovernanceBonusActive && !isUniqueNationalProject && !baseline.hasActiveCitySourcedNetworkPlan) {
-    const nonNationalYields = building && !building.nationalProject ? building.yields : undefined;
-    const focusUsesCityFood = city.focus !== 'custom' && city.focus !== 'balanced' && city.focus !== 'food';
-    const idleScienceActive = city.productionQueue.length === 0 && city.idleProduction === 'science' && !isCityProductionLocked(city);
-    const affectsScience = (nonNationalYields?.science ?? 0) !== 0
-      || canBuildingAffectCityTechYields(civ.techState.completed, buildingId, city.buildings.length, { science: true });
-    const affectsProduction = idleScienceActive && (
-      (nonNationalYields?.production ?? 0) !== 0
-      || canBuildingAffectCityTechYields(civ.techState.completed, buildingId, city.buildings.length, { production: true })
-    );
-    const affectsCityFood = focusUsesCityFood && (
-      (nonNationalYields?.food ?? 0) !== 0
-      || (affectsScience && hasFoodFromScienceTech(civ.techState.completed))
-      || canBuildingAffectCityTechYields(civ.techState.completed, buildingId, city.buildings.length, { food: true })
-    );
-    if (!affectsScience && !affectsProduction && !affectsCityFood) return 0;
-
-    const before = calculateCivResearchOutput(state, civId, { authoritativeCityScience: baseline.cityScience }).finalScience;
+  // Exact fast path: when no active network-governance bonus or city-sourced network plan can
+  // cross-couple other cities' raw science, avoid rescanning the whole empire.
+  if (baseline && !baseline.networkGovernanceBonusActive && !baseline.hasActiveCitySourcedNetworkPlan) {
     const projectedState: GameState = {
       ...state,
       cities: {
         ...state.cities,
         [cityId]: { ...city, buildings: [...city.buildings, buildingId] },
       },
+      ...(isUniqueNationalProject
+        ? {
+            builtNationalProjects: {
+              ...(state.builtNationalProjects ?? {}),
+              [projectKey]: { civId, cityId, eraBuilt: resolveCivilizationEra(civ.techState.completed) },
+            },
+          }
+        : {}),
     };
-    const { science: afterCityOwnScience } = projectOneCityScience(
-      projectedState,
-      civId,
-      cityId,
-      baseline.inputs,
-      undefined,
-      0,
-      affectsCityFood ? undefined : baseline.workedTilesByCity[cityId],
-    );
-    const afterCityScience = {
-      ...baseline.cityScience,
-      [cityId]: afterCityOwnScience,
-    };
-    return Math.max(
-      0,
-      calculateCivResearchOutput(projectedState, civId, { authoritativeCityScience: afterCityScience }).finalScience - before,
-    );
+
+    const civWideProdChanged = isUniqueNationalProject
+      && getCivWideCityYieldBonus(projectedState, civId).production !== baseline.inputs.civWideBonus.production;
+    const anyIdleScienceCity = civWideProdChanged && civ.cities.some(id => {
+      const candidate = state.cities[id];
+      return Boolean(candidate && candidate.productionQueue.length === 0 && candidate.idleProduction === 'science' && !isCityProductionLocked(candidate));
+    });
+
+    if (!anyIdleScienceCity) {
+      const nonNationalYields = building && !building.nationalProject ? building.yields : undefined;
+      const focusUsesCityFood = city.focus !== 'custom' && city.focus !== 'balanced' && city.focus !== 'food';
+      const idleScienceActive = city.productionQueue.length === 0 && city.idleProduction === 'science' && !isCityProductionLocked(city);
+      const affectsScience = (nonNationalYields?.science ?? 0) !== 0
+        || canBuildingAffectCityTechYields(civ.techState.completed, buildingId, city.buildings.length, { science: true });
+      const affectsProduction = idleScienceActive && (
+        (nonNationalYields?.production ?? 0) !== 0
+        || canBuildingAffectCityTechYields(civ.techState.completed, buildingId, city.buildings.length, { production: true })
+      );
+      const affectsCityFood = focusUsesCityFood && (
+        (nonNationalYields?.food ?? 0) !== 0
+        || (affectsScience && hasFoodFromScienceTech(civ.techState.completed))
+        || canBuildingAffectCityTechYields(civ.techState.completed, buildingId, city.buildings.length, { food: true })
+      );
+
+      if (!affectsScience && !affectsProduction && !affectsCityFood) {
+        if (!isUniqueNationalProject) return 0;
+        const before = calculateCivResearchOutput(state, civId, { authoritativeCityScience: baseline.cityScience }).finalScience;
+        return Math.max(
+          0,
+          calculateCivResearchOutput(projectedState, civId, { authoritativeCityScience: baseline.cityScience }).finalScience - before,
+        );
+      }
+
+      const before = calculateCivResearchOutput(state, civId, { authoritativeCityScience: baseline.cityScience }).finalScience;
+      const { science: afterCityOwnScience } = projectOneCityScience(
+        projectedState,
+        civId,
+        cityId,
+        baseline.inputs,
+        undefined,
+        0,
+        affectsCityFood ? undefined : baseline.workedTilesByCity[cityId],
+      );
+      const afterCityScience = {
+        ...baseline.cityScience,
+        [cityId]: afterCityOwnScience,
+      };
+      return Math.max(
+        0,
+        calculateCivResearchOutput(projectedState, civId, { authoritativeCityScience: afterCityScience }).finalScience - before,
+      );
+    }
   }
 
   const before = baseline
