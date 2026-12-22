@@ -109,6 +109,7 @@ const shards = {
   'test-suite-shard-b': ['tests/core/direct.test.ts'],
   'test-suite-shard-c': ['tests/core/dear.test.ts', 'tests/systems/b.test.ts'],
   'test-suite-shard-d': ['tests/far/slow.test.ts'],
+  'test-suite-shard-corpus': ['tests/integration/state-machine-fuzzer-deep.test.ts'],
 };
 for (const file of Object.values(shards).flat()) files[file] = 1;
 fs.writeFileSync(path, JSON.stringify({schemaVersion: 1, files, shards}));

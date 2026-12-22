@@ -34,7 +34,7 @@ This is enforced by the user and is not optional. Hooks enforce it too (#2008): 
 - `./scripts/run-with-mise.sh yarn test:durable:status` — Accept durable evidence only when it passed and belongs to the current `HEAD` and working tree; otherwise it exits non-zero and explains why.
 - `./scripts/run-with-mise.sh yarn test:regular` — Run the local push-gate selection, excluding expensive simulation coverage.
 - `./scripts/run-with-mise.sh yarn test:intensive-simulations` — Run the expensive local simulation selection.
-- `./scripts/run-with-mise.sh yarn test:ci:shard-a` / `test:ci:shard-b` / `test:ci:shard-c` / `test:ci:shard-d` — Run one duration-balanced full-suite CI shard; these are not local tiers.
+- `./scripts/run-with-mise.sh yarn test:ci:shard-a` / `test:ci:shard-b` / `test:ci:shard-c` / `test:ci:shard-d` / `test:ci:shard-corpus` — Run one CI shard (A–D balanced, campaign isolated); these are not local tiers.
 - `./scripts/run-with-mise.sh yarn test:watch` — Run tests in watch mode
 - `./scripts/run-with-mise.sh yarn verify:launch <full|ai-long|ai-playability|perf> [--wait] [--force]` — Start a durable verification run detached, after showing who else is running on the host; when the worktree is clean and a durable result for this HEAD already passed, it reuses it (`Reusing durable …`; `--force` re-runs anyway); refuses duplicates, a dirty tree (without `--allow-dirty`) and pile-ons.
 - `./scripts/run-with-mise.sh yarn verify:stop <scope>|--all [--dry-run]` — Stop **only this worktree's own** durable runs, by recorded pid.

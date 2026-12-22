@@ -12,6 +12,7 @@ const SHARD_A = 'test-suite-shard-a';
 const SHARD_B = 'test-suite-shard-b';
 const SHARD_C = 'test-suite-shard-c';
 const SHARD_D = 'test-suite-shard-d';
+const CORPUS = 'test-suite-shard-corpus';
 const temporaryDirectories: string[] = [];
 const PROFILE_MODE = process.env.CI_SHARD_PROFILE === '1';
 
@@ -46,6 +47,11 @@ function listShard(shard: string, manifest = SHARD_MANIFEST) {
     const shardB = manifest.shards[SHARD_B] as string[];
     const shardC = manifest.shards[SHARD_C] as string[];
     const shardD = manifest.shards[SHARD_D] as string[];
+    const corpus = manifest.shards[CORPUS] as string[];
+    expect(corpus).toEqual(['tests/integration/state-machine-fuzzer-deep.test.ts']);
+    const result = listShard(CORPUS);
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout.trim().split('\n')).toEqual(corpus);
     const resultA = listShard(SHARD_A);
     const resultB = listShard(SHARD_B);
     const resultC = listShard(SHARD_C);
@@ -67,10 +73,9 @@ function listShard(shard: string, manifest = SHARD_MANIFEST) {
     expect(shardB.every(path => path.startsWith('tests/'))).toBe(true);
     expect(shardC.every(path => path.startsWith('tests/'))).toBe(true);
     expect(shardD.every(path => path.startsWith('tests/'))).toBe(true);
-    expect(new Set([...shardA, ...shardB, ...shardC, ...shardD]).size).toBe(
-      shardA.length + shardB.length + shardC.length + shardD.length,
-    );
-    expect([...shardA, ...shardB, ...shardC, ...shardD].sort()).toEqual(expectedFiles);
+    const assigned = [...shardA, ...shardB, ...shardC, ...shardD, ...corpus];
+    expect(new Set(assigned).size).toBe(assigned.length);
+    expect(assigned.sort()).toEqual(expectedFiles);
     expect(resultA.stdout.trim().split('\n')).toEqual(shardA);
     expect(resultB.stdout.trim().split('\n')).toEqual(shardB);
     expect(resultC.stdout.trim().split('\n')).toEqual(shardC);
@@ -90,6 +95,7 @@ function listShard(shard: string, manifest = SHARD_MANIFEST) {
         [SHARD_B]: [],
         [SHARD_C]: [],
         [SHARD_D]: [],
+        [CORPUS]: [],
       },
     }, null, 2)}\n`);
 

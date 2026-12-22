@@ -5,6 +5,7 @@ export const SHARDS = [
   'test-suite-shard-b',
   'test-suite-shard-c',
   'test-suite-shard-d',
+  'test-suite-shard-corpus',
 ];
 
 export function assignedTests(manifest) {

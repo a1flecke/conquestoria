@@ -19,6 +19,7 @@ function successfulNeeds(desktopChanged = 'true'): Needs {
     'test-suite-shard-b': { result: 'success' },
     'test-suite-shard-c': { result: 'success' },
     'test-suite-shard-d': { result: 'success' },
+    'test-suite-shard-corpus': { result: 'success' },
     hooks: { result: 'success' },
     'web-smoke': { result: 'success' },
     'security-analysis': { result: 'success' },
@@ -102,6 +103,16 @@ describe('#1075 merge gate', () => {
       expect(result.stderr).toContain(job);
     },
   );
+
+  it.each(['failure', 'cancelled', 'skipped', 'missing'])('rejects a %s campaign shard', status => {
+    const needs = successfulNeeds();
+    const job = 'test-suite-shard-corpus';
+    if (status === 'missing') delete needs[job];
+    else needs[job] = { result: status };
+    const result = runGate(needs);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(job);
+  });
 
   it('rejects a missing mandatory child', () => {
     const needs = successfulNeeds();

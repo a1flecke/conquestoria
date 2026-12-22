@@ -257,6 +257,26 @@ describe('#1075 deterministic duration-balanced allocation', () => {
     expect(allocation.source.commit).toBe('0123456789abcdef0123456789abcdef01234567');
   });
 
+  it('keeps the campaign alone even when another file is slower', () => {
+    const directory = workspace();
+    const manifest = join(directory, 'default.txt');
+    const timings = join(directory, 'timings.json');
+    const output = join(directory, 'shards.json');
+    const corpus = 'tests/integration/state-machine-fuzzer-deep.test.ts';
+    const files = { [corpus]: 5, 'tests/other.test.ts': 20, 'tests/small.test.ts': 1 };
+    writeFileSync(manifest, Object.keys(files).join('\n'));
+    writeJson(timings, { schemaVersion: 1, files });
+    const result = run(ALLOCATE_SHARDS, [
+      '--default-manifest', manifest, '--timings', timings, '--output', output,
+      '--shard-names', 'test-suite-shard-a,test-suite-shard-corpus',
+    ]);
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(readFileSync(output, 'utf8')).shards).toEqual({
+      'test-suite-shard-a': ['tests/other.test.ts', 'tests/small.test.ts'],
+      'test-suite-shard-corpus': [corpus],
+    });
+  });
+
   it('retains A and C byte-for-byte while splitting only measured B into B and D', () => {
     const directory = workspace();
     const manifest = join(directory, 'default.txt');

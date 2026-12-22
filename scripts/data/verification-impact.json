@@ -101,7 +101,7 @@
   "ciOnly": [
     {
       "id": "intensive-simulations",
-      "jobs": ["test-suite-shard-a", "test-suite-shard-b", "test-suite-shard-c", "test-suite-shard-d"],
+      "jobs": ["test-suite-shard-a", "test-suite-shard-b", "test-suite-shard-c", "test-suite-shard-d", "test-suite-shard-corpus"],
       "tests": "SLOW_TEST_FILES",
       "ciMarker": "yarn test:ci:shard-",
       "localMarkers": ["intensive-simulations"],

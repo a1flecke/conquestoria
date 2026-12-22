@@ -16,7 +16,7 @@ function argument(flag) {
 }
 
 function usage() {
-  console.error('usage: allocate-ci-test-shards.mjs --default-manifest <path> --timings <path> --output <path> [--shard-names name,...] [--fixed-shard-manifest <path> --fixed-shards name,...] [--timing-source <label>] [--source-commit <sha>]');
+  console.error('usage: allocate-ci-test-shards.mjs --default-manifest <path> --timings <path> --output <path> [--shard-names name,...] [--fixed-shard-manifest <path> --fixed-shards name,... [--split-timings <path>]] [--timing-source <label>] [--source-commit <sha>]');
   process.exit(2);
 }
 
@@ -83,7 +83,8 @@ function fixedAssignments(path, fixedShardNames, shardNames, manifest) {
 }
 
 const manifestPath = argument('--default-manifest');
-const timingsPath = argument('--timings');
+const splitTimings = argument('--split-timings');
+const timingsPath = splitTimings ?? argument('--timings');
 const output = argument('--output');
 const shardNames = names(argument('--shard-names') ?? DEFAULT_SHARD_NAMES.join(','), '--shard-names');
 const fixedShardNames = argument('--fixed-shards') ? names(argument('--fixed-shards'), '--fixed-shards') : [];
@@ -93,6 +94,7 @@ const sourceCommit = argument('--source-commit');
 if (!manifestPath || !timingsPath || !output) usage();
 
 try {
+  if (splitTimings && !fixedShardNames.length) fail('--split-timings requires --fixed-shards');
   const manifest = readManifest(manifestPath);
   const timings = JSON.parse(readFileSync(timingsPath, 'utf8'));
   if (timings?.schemaVersion !== 1 || !timings.files || Array.isArray(timings.files)) {
@@ -108,11 +110,24 @@ try {
   const timedFiles = manifest.filter(path => !fixedFiles.has(path));
   requireExactFileSet(timedFiles, timings.files);
   const files = fixed.files ? { ...fixed.files, ...timings.files } : timings.files;
-  const allocationTargets = shardNames.filter(name => !fixedShardNames.includes(name));
+  // #1985: the campaign runs alone. Never put other files in its lane on a later full profile.
+  const corpusShard = 'test-suite-shard-corpus';
+  const corpusFile = 'tests/integration/state-machine-fuzzer-deep.test.ts';
+  const dedicated = shardNames.includes(corpusShard);
+  const allocationTargets = shardNames.filter(name => !fixedShardNames.includes(name) && name !== corpusShard);
   if (allocationTargets.length === 0) fail('at least one output shard must remain available for allocation');
   const totals = Object.fromEntries(allocationTargets.map(name => [name, 0]));
   const shards = Object.fromEntries(shardNames.map(name => [name, fixed.assignments[name] ?? []]));
+  if (dedicated) {
+    if (fixedShardNames.includes(corpusShard)) {
+      if (shards[corpusShard].length !== 1 || shards[corpusShard][0] !== corpusFile) fail('invalid fixed corpus shard');
+    } else {
+      if (!timedFiles.includes(corpusFile)) fail('campaign must be available for its dedicated shard');
+      shards[corpusShard].push(corpusFile);
+    }
+  }
   const weightedFiles = timedFiles
+    .filter(path => !dedicated || path !== corpusFile)
     .map(path => ({ path, duration: files[path] }))
     .sort((left, right) => right.duration - left.duration || left.path.localeCompare(right.path));
   for (const file of weightedFiles) {
