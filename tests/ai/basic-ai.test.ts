@@ -3227,11 +3227,12 @@ describe('#592 MR5 — AI missionary dispatch', () => {
     const target = state.cities[unconvertedCityId]!;
     const from: HexCoord = { q: target.position.q - 3, r: target.position.r };
     state.units[missionaryId] = { ...state.units[missionaryId]!, position: from };
-    const visible = fixtureValue(state.civilizations['ai-1']).visibility.tiles;
+    const tiles = owned(state, 'map').tiles;
+    const visible = owned(state.civilizations['ai-1'], 'visibility').tiles;
     const lay = (coord: HexCoord, terrain: 'grassland' | 'ocean') => {
       const key = hexKey(coord);
-      if (!state.map.tiles[key]) return;
-      state.map.tiles[key] = { ...state.map.tiles[key]!, terrain, owner: null, regionKey: 'one-land', hasRiver: false };
+      if (!tiles[key]) return;
+      tiles[key] = { ...tiles[key]!, terrain, owner: null, regionKey: 'one-land', hasRiver: false };
       visible[key] = 'visible';
     };
     for (let q = from.q; q <= target.position.q; q++) lay({ q, r: from.r }, 'grassland');
