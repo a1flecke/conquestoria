@@ -14,6 +14,7 @@ import { normalizeLoadedState } from '@/storage/save-manager';
 import { createHotSeatGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 // #1041 — the player was shown "War weariness: +24 / you're at war with 3 empires
 // (Diplomacy screen)" while the Diplomacy screen listed zero major-civ wars. The
@@ -154,9 +155,9 @@ describe('#1041 war weariness counts major-civ wars only', () => {
 
     // Alice is at war with a city-state; Bob is at war with a major civ.
     const mcId = Object.keys(state.minorCivs)[0];
-    fixtureValue(state.civilizations['player-1']).diplomacy.atWarWith = [fixtureValue(mcId)];
-    fixtureValue(state.civilizations['player-2']).diplomacy.atWarWith = ['player-1'];
-    fixtureValue(state.civilizations['player-1']).diplomacy.atWarWith.push('player-2');
+    ownedDiplomacy(fixtureValue(state.civilizations['player-1'])).atWarWith = [fixtureValue(mcId)];
+    ownedDiplomacy(fixtureValue(state.civilizations['player-2'])).atWarWith = ['player-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations['player-1'])).atWarWith.push('player-2');
 
     expect(generateSummary(state, 'player-1').atWarWith).toEqual(['player-2']);
     expect(generateSummary(state, 'player-2').atWarWith).toEqual(['player-1']);

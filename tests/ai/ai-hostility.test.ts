@@ -15,6 +15,7 @@ import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presenta
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { assertCargoReciprocity } from '../helpers/save-state-invariants';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 describe('ai-hostility', () => {
   it('treats crisis forces as hostile when beast contests are disabled', () => {
@@ -142,8 +143,8 @@ describe('#1877 a transport no plan holds does not wait in reach of a known pira
     const first = chooseSaferAnchorage(state, AI, ship)!;
     expect(first).not.toBeNull();
     addUnit(state, 'other', 'transport', 'player', first);
-    state.civilizations[AI]!.diplomacy.atWarWith = ['player'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [AI];
+    ownedDiplomacy(state.civilizations[AI]).atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [AI];
     expect(chooseSaferAnchorage(state, AI, ship)).not.toEqual(first);
   });
 

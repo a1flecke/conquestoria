@@ -9,6 +9,7 @@ import {
 } from '@/ai/ai-trade-strategy';
 import { refreshMarketOffers, setCommerceResourcePolicy } from '@/systems/resource-market-offers';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const IRON = resourceGoodId('iron');
 const COAL = resourceGoodId('coal');
@@ -56,7 +57,7 @@ function world(options: { war?: boolean; offers?: boolean } = {}): GameState {
     [S2]: civ(S2, 100, ['bronze-working'], [AI]),
     [THREAT]: civ(THREAT, 100, ['bronze-working'], [AI]),
   };
-  if (options.war) civs[S1]!.diplomacy.atWarWith = [AI];
+  if (options.war) ownedDiplomacy(civs[S1]).atWarWith = [AI];
   const tiles: Record<string, unknown> = {};
   for (let q = 0; q < 8; q++) {
     tiles[`${q},0`] = {

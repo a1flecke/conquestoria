@@ -7,6 +7,7 @@ import { getTradeRouteQuote, getRouteOperatingStatus, settleTradeRouteForCiv } f
 import { getTradeRouteEligibility } from '@/systems/trade-route-contract';
 import { getRouteLegRounds } from '@/systems/trade-route-travel';
 import { applyRouteControl, getRouteControlOptions } from '@/systems/trade-route-lifecycle';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #1502 MR05: ordinary routes run indefinitely and can be changed honestly.
@@ -512,8 +513,8 @@ describe('a foreign route reaches its destination by real movement', () => {
       state.map.tiles[key] = { ...state.map.tiles[key]!, owner: 'beta' };
     }
     const agreement = { type: 'trade_agreement', civA: 'alpha', civB: 'beta', turnsRemaining: -1 } as never;
-    fixtureValue(state.civilizations.alpha).diplomacy.treaties = [agreement];
-    fixtureValue(state.civilizations.beta).diplomacy.treaties = [agreement];
+    ownedDiplomacy(fixtureValue(state.civilizations.alpha)).treaties = [agreement];
+    ownedDiplomacy(fixtureValue(state.civilizations.beta)).treaties = [agreement];
     return state;
   }
 

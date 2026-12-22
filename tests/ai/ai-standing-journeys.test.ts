@@ -8,6 +8,7 @@ import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/systems/he
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { HexCoord, GameState, UnitLandSupplyStatus } from '@/core/types';
 import { createLastSeenTilePresentation } from '@/systems/last-seen-presentation';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 describe('startRecoveryJourneys (#1934)', () => {
   function recoveryState(): { state: GameState; civId: string; city: HexCoord; field: HexCoord } {
@@ -90,8 +91,8 @@ describe('stationHomeGuards (#1704, #1934)', () => {
     civ.units.push('guard');
 
     expect(stationHomeGuards(state, civ.id, new Set()).guardUnitIds.has('guard')).toBe(false);
-    civ.diplomacy.atWarWith = ['player'];
-    state.civilizations['player']!.diplomacy.atWarWith = [civ.id];
+    ownedDiplomacy(civ).atWarWith = ['player'];
+    ownedDiplomacy(state.civilizations['player']).atWarWith = [civ.id];
     expect(stationHomeGuards(state, civ.id, new Set()).guardUnitIds.has('guard')).toBe(true);
   });
 

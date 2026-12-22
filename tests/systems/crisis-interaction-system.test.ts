@@ -16,6 +16,7 @@ import {
   canSendAid,
   applySendAid,
 } from '@/systems/crisis-interaction-system';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 // actor=civA, target=civB, witness=civC (met both), non-witness=civD (met only actor).
 function threeCivState(overrides: Partial<GameState> = {}): GameState {
@@ -94,8 +95,8 @@ describe('getWitnessCivIds', () => {
   it('never counts an eliminated civ as a witness, though it once met both parties (#1934)', () => {
     const state = threeCivState();
     fixtureValue(state.civilizations.civC).isEliminated = true;
-    fixtureValue(state.civilizations.civC).diplomacy.relationships = {};
-    for (const id of ['civA', 'civB', 'civD'] as const) delete fixtureValue(state.civilizations[id]).diplomacy.relationships.civC;
+    ownedDiplomacy(fixtureValue(state.civilizations.civC)).relationships = {};
+    for (const id of ['civA', 'civB', 'civD'] as const) delete ownedDiplomacy(fixtureValue(state.civilizations[id])).relationships.civC;
     expect(getWitnessCivIds(state, 'civA', 'civB')).toEqual([]);
     const next = applyInteractionReputation(state, 'civA', 'civB', getCrisisInteractionDefinition('exploit_weakness')!);
     expect(fixtureValue(next.civilizations.civC).diplomacy.relationships).toEqual({});
@@ -130,8 +131,8 @@ describe('applyInteractionReputation', () => {
 
   it('clamps deltas at the +100 ceiling via modifyRelationship', () => {
     const state = threeCivState();
-    fixtureValue(state.civilizations.civA).diplomacy.relationships.civB = 90;
-    fixtureValue(state.civilizations.civB).diplomacy.relationships.civA = 90;
+    ownedDiplomacy(fixtureValue(state.civilizations.civA)).relationships.civB = 90;
+    ownedDiplomacy(fixtureValue(state.civilizations.civB)).relationships.civA = 90;
     const def = getCrisisInteractionDefinition('hunt_their_foe')!;
     const next = applyInteractionReputation(state, 'civA', 'civB', def);
     expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(100);
@@ -143,8 +144,8 @@ describe('applyBilateralRelationshipDelta (#545 MR4: exported for strike-reputat
   it('writes nothing when either civ is eliminated: a dead civ holds no relationship (#1934)', () => {
     const state = threeCivState();
     fixtureValue(state.civilizations.civB).isEliminated = true;
-    fixtureValue(state.civilizations.civB).diplomacy.relationships = {};
-    delete fixtureValue(state.civilizations.civA).diplomacy.relationships.civB;
+    ownedDiplomacy(fixtureValue(state.civilizations.civB)).relationships = {};
+    delete ownedDiplomacy(fixtureValue(state.civilizations.civA)).relationships.civB;
     expect(applyBilateralRelationshipDelta(state, 'civA', 'civB', -10)).toBe(state);
     expect(applyBilateralRelationshipDelta(state, 'civB', 'civA', -10)).toBe(state);
   });

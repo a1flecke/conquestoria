@@ -3,6 +3,7 @@ import type { GameState, HotSeatConfig } from '@/core/types';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import { reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
+import { ownedDiplomacy } from '../../../helpers/owned-state';
 
 /**
  * #1006 — the compact current-schema `GameState` every save-compat-matrix case
@@ -59,10 +60,10 @@ export function buildBaselineSave(seed = 'save-compat-baseline'): BaselineSave {
   const aiCityId = foundFor('ai-1');
 
   // Live bilateral war: player <-> ai-1.
-  fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-  fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
-  fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = -80;
-  fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player = -80;
+  ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+  ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = -80;
+  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = -80;
 
   // A trade route between the two founded cities (ai-1 is foreign to player).
   state.marketplace!.tradeRoutes = [{
@@ -123,8 +124,8 @@ export function buildHotSeatBaselineSave(seed = 'save-compat-hotseat'): Baseline
   const playerCityId = foundFor(fixtureValue(civIds[0]));
   const aiCityId = foundFor(fixtureValue(civIds[1]));
 
-  fixtureValue(state.civilizations[fixtureValue(civIds[0])]).diplomacy.atWarWith = [fixtureValue(civIds[1])];
-  fixtureValue(state.civilizations[fixtureValue(civIds[1])]).diplomacy.atWarWith = [fixtureValue(civIds[0])];
+  ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(civIds[0])])).atWarWith = [fixtureValue(civIds[1])];
+  ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(civIds[1])])).atWarWith = [fixtureValue(civIds[0])];
 
   // A pending event queued for the non-active viewer — hot-seat-only state.
   state.pendingEvents = {

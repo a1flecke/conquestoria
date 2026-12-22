@@ -14,6 +14,7 @@ import { makeAutoExploreFixture } from './helpers/auto-explore-fixture';
 import { makeEdgeMoveState } from './unit-movement-system.test-helpers';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -156,7 +157,7 @@ describe('unit-movement-system', () => {
     const mover = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'mover', movementPointsLeft: 2 };
     const enemy = { ...createUnit('warrior', 'ai-1', { q: 2, r: -1 }, mkC()), id: 'enemy' };
     const state = movementState(mover, [tile({ q: 0, r: 0 }), tile({ q: 1, r: 0 }), tile({ q: 2, r: -1 })], { extraUnits: [enemy] });
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
 
     const result = executeUnitMove(state, mover.id, { q: 1, r: 0 }, { actor: 'player', civId: 'player' });
     expect(result).toMatchObject({
@@ -173,7 +174,7 @@ describe('unit-movement-system', () => {
     const state = movementState(mover, [
       tile({ q: 0, r: 0 }), tile({ q: 1, r: 0 }), tile({ q: 2, r: 0 }), tile({ q: 2, r: -1 }),
     ], { extraUnits: [enemy] });
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
 
     const result = executeUnitMove(state, mover.id, { q: 2, r: 0 }, { actor: 'player', civId: 'player' });
 
@@ -241,8 +242,8 @@ describe('unit-movement-system', () => {
       diplomacy: createDiplomacyState(['player', 'ai-1'], 'ai-1'),
     };
     fixtureValue(state.civilizations.player).diplomacy = createDiplomacyState(['player', 'ai-1'], 'player');
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     state.autonomyByCiv = {
       player: {
         plans: {
@@ -368,8 +369,8 @@ describe('unit-movement-system', () => {
 
     // An alliance opens the city to ordinary units, never to a spy.
     const alliance = { type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 } as never;
-    fixtureValue(state.civilizations.player).diplomacy.treaties = [alliance];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.treaties = [alliance];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [alliance];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).treaties = [alliance];
     expect(executeUnitMove(state, 'spy', city.position, { actor: 'player', civId: 'player' }))
       .toMatchObject({ ok: false, reason: 'foreign-city' });
     const warrior = createUnit('warrior', 'player', { q: 0, r: 0 }, mkC());
@@ -428,7 +429,7 @@ describe('unit-movement-system', () => {
     city.id = 'allied-city';
     state.cities[city.id] = city;
     fixtureValue(state.civilizations['ai-1']).cities = [city.id];
-    fixtureValue(state.civilizations.player).diplomacy.treaties.push({
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties.push({
       type: 'alliance',
       civA: 'player',
       civB: 'ai-1',

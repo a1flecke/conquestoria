@@ -30,6 +30,7 @@ import { hasAITradeRole } from '@/systems/unit-strategic-roles';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import { ownedAutonomy } from '../helpers/owned-state';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 // Shared fixture — used by S5 and S6a describe blocks
 function makeTile(q: number, r: number) {
@@ -513,12 +514,12 @@ describe('trade-system', () => {
         activeQuests: {}, chainStatusByCiv: {}, questCooldownUntilByCiv: {}, lastNotifiedStatusByCiv: {},
         isDestroyed: false, garrisonCooldown: 0, lastEraUpgrade: 1,
       };
-      fixtureValue(state.civilizations.player).diplomacy.relationships['mc-carthage'] = 100;
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['mc-carthage'] = 100;
 
       expect(canEstablishRoute(state, fixtureValue(state.units.caravan1), 'city3').ok).toBe(false);
 
-      state.minorCivs['mc-carthage'].diplomacy.relationships.player = 0;
-      fixtureValue(state.civilizations.player).diplomacy.relationships['mc-carthage'] = -100;
+      ownedDiplomacy(state.minorCivs['mc-carthage']).relationships.player = 0;
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['mc-carthage'] = -100;
       expect(canEstablishRoute(state, fixtureValue(state.units.caravan1), 'city3').ok).toBe(true);
     });
 

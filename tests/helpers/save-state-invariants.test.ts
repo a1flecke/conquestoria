@@ -26,6 +26,7 @@ import {
   assertSaveStateInvariants,
   SAVE_STATE_INVARIANTS,
 } from './save-state-invariants';
+import { ownedDiplomacy } from './owned-state';
 
 /**
  * #1006 — the shared cross-system validators the save-compatibility matrix
@@ -57,39 +58,39 @@ describe('#1006 assertBilateralWar', () => {
 
   it('passes when a war is recorded on both sides', () => {
     const state = freshState('inv-war-bilateral');
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     expect(() => assertBilateralWar(state)).not.toThrow();
   });
 
   it('throws on a one-sided war', () => {
     const state = freshState('inv-war-onesided');
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     expect(() => assertBilateralWar(state)).toThrow(/one-sided war.*player.*ai-1/s);
   });
 
   it('throws on a duplicated atWarWith entry', () => {
     const state = freshState('inv-war-dup');
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1', 'ai-1'];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1', 'ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     expect(() => assertBilateralWar(state)).toThrow(/duplicate.*ai-1/s);
   });
 
   it('throws on a war with a major civ that does not exist', () => {
     const state = freshState('inv-war-ghost');
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-ghost'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-ghost'];
     expect(() => assertBilateralWar(state)).toThrow(/unknown major civ.*ai-ghost/s);
   });
 
   it('#995: does not flag a legitimate minor-civ (city-state) war id', () => {
     const state = freshState('inv-war-minor');
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['mc-sparta'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['mc-sparta'];
     expect(() => assertBilateralWar(state)).not.toThrow();
   });
 
   it('throws on self-war', () => {
     const state = freshState('inv-war-self');
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['player'];
     expect(() => assertBilateralWar(state)).toThrow(/at war with itself.*player/s);
   });
 });
@@ -457,63 +458,63 @@ describe('#1003 assertVassalageReciprocity', () => {
 
   it('passes for a correctly reciprocal vassal pair', () => {
     const state = freshState('inv-vassal-bilateral');
-    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-1';
-    fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.vassals = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage.overlord = 'ai-1';
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).vassalage.vassals = ['player'];
     expect(() => assertVassalageReciprocity(state)).not.toThrow();
   });
 
   it('throws on a one-sided overlord (vassal claims an overlord that does not list it back)', () => {
     const state = freshState('inv-vassal-onesided-overlord');
-    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-1';
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage.overlord = 'ai-1';
     expect(() => assertVassalageReciprocity(state)).toThrow(/does not list "player" as a vassal/s);
   });
 
   it('throws on a one-sided vassal (overlord claims a vassal that does not name it back)', () => {
     const state = freshState('inv-vassal-onesided-vassal');
-    fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.vassals = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).vassalage.vassals = ['player'];
     expect(() => assertVassalageReciprocity(state)).toThrow(/does not have "ai-1" as its overlord/s);
   });
 
   it('throws on self-vassalage', () => {
     const state = freshState('inv-vassal-self');
-    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'player';
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage.overlord = 'player';
     expect(() => assertVassalageReciprocity(state)).toThrow(/is its own overlord/s);
   });
 
   it('throws when an overlord itself has an overlord (vassal-of-a-vassal, not a depth-1 star)', () => {
     const state = freshState('inv-vassal-chain');
-    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-1';
-    fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.vassals = ['player'];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.overlord = 'ai-2';
-    fixtureValue(state.civilizations['ai-2']).diplomacy.vassalage.vassals = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage.overlord = 'ai-1';
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).vassalage.vassals = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).vassalage.overlord = 'ai-2';
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-2'])).vassalage.vassals = ['ai-1'];
     expect(() => assertVassalageReciprocity(state)).toThrow(/"ai-1" is an overlord of "player" but itself has an overlord \("ai-2"\)/s);
   });
 
   it('throws when a vassal has vassals of its own', () => {
     const state = freshState('inv-vassal-hasvassals');
-    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-1';
-    fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.vassals = ['player'];
-    fixtureValue(state.civilizations.player).diplomacy.vassalage.vassals = ['ai-2'];
-    fixtureValue(state.civilizations['ai-2']).diplomacy.vassalage.overlord = 'player';
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage.overlord = 'ai-1';
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).vassalage.vassals = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage.vassals = ['ai-2'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-2'])).vassalage.overlord = 'player';
     expect(() => assertVassalageReciprocity(state)).toThrow(/"player" is a vassal of "ai-1" but itself has vassals: ai-2/s);
   });
 
   it('throws when overlord is an unknown civ id', () => {
     const state = freshState('inv-vassal-ghost-overlord');
-    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-ghost';
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage.overlord = 'ai-ghost';
     expect(() => assertVassalageReciprocity(state)).toThrow(/unknown civ "ai-ghost"/s);
   });
 
   it('throws when the vassals list names an unknown civ id', () => {
     const state = freshState('inv-vassal-ghost-vassal');
-    fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.vassals = ['ai-ghost'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).vassalage.vassals = ['ai-ghost'];
     expect(() => assertVassalageReciprocity(state)).toThrow(/unknown civ "ai-ghost"/s);
   });
 
   it('throws on a duplicated vassal entry', () => {
     const state = freshState('inv-vassal-dup');
-    fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.vassals = ['player', 'player'];
-    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-1';
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).vassalage.vassals = ['player', 'player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage.overlord = 'ai-1';
     expect(() => assertVassalageReciprocity(state)).toThrow(/duplicate vassal entry "player"/s);
   });
 });
@@ -525,59 +526,59 @@ describe('#1003 assertTreatyReciprocity', () => {
 
   it('passes for a correctly reciprocal treaty pair', () => {
     const state = freshState('inv-treaty-bilateral');
-    fixtureValue(state.civilizations.player).diplomacy.treaties = [{ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 }];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.treaties = [{ type: 'alliance', civA: 'ai-1', civB: 'player', turnsRemaining: -1 }];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [{ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 }];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).treaties = [{ type: 'alliance', civA: 'ai-1', civB: 'player', turnsRemaining: -1 }];
     expect(() => assertTreatyReciprocity(state)).not.toThrow();
   });
 
   it('throws on a one-sided treaty', () => {
     const state = freshState('inv-treaty-onesided');
-    fixtureValue(state.civilizations.player).diplomacy.treaties = [{ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 }];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [{ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 }];
     expect(() => assertTreatyReciprocity(state)).toThrow(/"ai-1" has no matching alliance treaty back to "player"/s);
   });
 
   it('throws when the two sides disagree on treaty type', () => {
     const state = freshState('inv-treaty-mismatch');
-    fixtureValue(state.civilizations.player).diplomacy.treaties = [{ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 }];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.treaties = [{ type: 'trade_agreement', civA: 'ai-1', civB: 'player', turnsRemaining: -1, goldPerTurn: 2 }];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [{ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 }];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).treaties = [{ type: 'trade_agreement', civA: 'ai-1', civB: 'player', turnsRemaining: -1, goldPerTurn: 2 }];
     expect(() => assertTreatyReciprocity(state)).toThrow(/"ai-1" has no matching alliance treaty back to "player"/s);
   });
 
   it('throws on a self-treaty', () => {
     const state = freshState('inv-treaty-self');
-    fixtureValue(state.civilizations.player).diplomacy.treaties = [{ type: 'alliance', civA: 'player', civB: 'player', turnsRemaining: -1 }];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [{ type: 'alliance', civA: 'player', civB: 'player', turnsRemaining: -1 }];
     expect(() => assertTreatyReciprocity(state)).toThrow(/treaty with itself/s);
   });
 
   it('throws when a treaty names an unknown civ id', () => {
     const state = freshState('inv-treaty-ghost');
-    fixtureValue(state.civilizations.player).diplomacy.treaties = [{ type: 'alliance', civA: 'player', civB: 'ai-ghost', turnsRemaining: -1 }];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [{ type: 'alliance', civA: 'player', civB: 'ai-ghost', turnsRemaining: -1 }];
     expect(() => assertTreatyReciprocity(state)).toThrow(/unknown civ "ai-ghost"/s);
   });
 
   it('throws when a treaty record does not carry its own owner as civA', () => {
     const state = freshState('inv-treaty-wrongcivA');
-    fixtureValue(state.civilizations.player).diplomacy.treaties = [{ type: 'alliance', civA: 'ai-1', civB: 'player', turnsRemaining: -1 }];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [{ type: 'alliance', civA: 'ai-1', civB: 'player', turnsRemaining: -1 }];
     expect(() => assertTreatyReciprocity(state)).toThrow(/"player" holds a treaty record whose civA is "ai-1", not itself/s);
   });
 
   it('throws on a duplicated same-type treaty with the same partner', () => {
     const state = freshState('inv-treaty-dup');
-    fixtureValue(state.civilizations.player).diplomacy.treaties = [
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [
       { type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 },
       { type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 },
     ];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.treaties = [{ type: 'alliance', civA: 'ai-1', civB: 'player', turnsRemaining: -1 }];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).treaties = [{ type: 'alliance', civA: 'ai-1', civB: 'player', turnsRemaining: -1 }];
     expect(() => assertTreatyReciprocity(state)).toThrow(/duplicate alliance treaty with "ai-1"/s);
   });
 
   it('allows two different-type treaties with the same partner', () => {
     const state = freshState('inv-treaty-multitype');
-    fixtureValue(state.civilizations.player).diplomacy.treaties = [
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [
       { type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 },
       { type: 'trade_agreement', civA: 'player', civB: 'ai-1', turnsRemaining: -1, goldPerTurn: 2 },
     ];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.treaties = [
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).treaties = [
       { type: 'alliance', civA: 'ai-1', civB: 'player', turnsRemaining: -1 },
       { type: 'trade_agreement', civA: 'ai-1', civB: 'player', turnsRemaining: -1, goldPerTurn: 2 },
     ];
@@ -614,8 +615,8 @@ describe('#1006 assertNoEliminatedCivEntities', () => {
     fixtureValue(state.civilizations['ai-1']).units = [];
     fixtureValue(state.civilizations['ai-1']).cities = [];
     fixtureValue(state.civilizations['ai-1']).isEliminated = true;
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     expect(() => assertNoEliminatedCivEntities(state)).toThrow(/still at war with eliminated civ "ai-1"/s);
   });
 });
@@ -1087,8 +1088,8 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
     const { state, cityId } = stateWithPlayerCity('occ-allied-spy');
     const city = state.cities[cityId];
     const treaty = (civA: string, civB: string) => ({ type: 'alliance', civA, civB, turnsRemaining: -1 });
-    fixtureValue(state.civilizations.player).diplomacy.treaties = [treaty('player', 'ai-1')] as never;
-    fixtureValue(state.civilizations['ai-1']).diplomacy.treaties = [treaty('player', 'ai-1')] as never;
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [treaty('player', 'ai-1')] as never;
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).treaties = [treaty('player', 'ai-1')] as never;
     const ally = createUnit('warrior', 'ai-1', fixtureValue(city).position, state.idCounters);
     state.units = { [ally.id]: ally };
     expect(() => assertNoIllegalBlockingOccupancy(state)).not.toThrow();
@@ -1365,7 +1366,7 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
 
   it('runs every registered invariant and names all failures in one throw', () => {
     const state = freshState('inv-agg-multi');
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1']; // one-sided war
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1']; // one-sided war
     fixtureValue(state.civilizations.player).units.push('unit-ghost');        // roster ghost
 
     let message = '';

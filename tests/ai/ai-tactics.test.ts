@@ -45,6 +45,7 @@ import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { createOperationalRouting, getOperationalRoute, MAX_OPERATIONAL_ROUTE_QUERIES } from '@/ai/ai-operational-routing';
 import * as pathfinding from '@/systems/unit-pathfinding';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const AI = 'ai-1';
 const HUMAN = 'player';
@@ -113,8 +114,8 @@ describe('known operational routes', () => {
     fixtureValue(state.civilizations[AI]).visibility.tiles['4,0'] = 'unexplored';
     expect(getOperationalRoute(state, unit, { q: 4, r: 0 }, createOperationalRouting())).toBeNull();
     fixtureValue(state.civilizations[AI]).visibility.tiles['4,0'] = 'visible';
-    fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [];
-    fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [];
     state.map.tiles['4,0']!.owner = HUMAN;
     expect(getOperationalRoute(state, unit, { q: 4, r: 0 }, createOperationalRouting())).toBeNull();
   });
@@ -148,8 +149,8 @@ function makeState(challenge: OpponentChallenge = 'standard'): GameState {
     civ.units = [];
     civ.cities = [];
   }
-  fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [HUMAN];
-  fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [AI];
+  ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [HUMAN];
+  ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [AI];
   fixtureValue(state.civilizations[AI]).visibility.tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
   );
@@ -810,8 +811,8 @@ describe('AI tactical action ranking', () => {
     const state = makeState('standard');
     addCity(state, 'home', AI, { q: 0, r: 0 });
     const foreign = addCity(state, 'foreign', HUMAN, { q: 1, r: 0 });
-    fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [];
-    fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [];
     addUnit(state, 'damaged', 'warrior', AI, { q: 2, r: 0 }, {
       health: 35,
       movementPointsLeft: 1,
@@ -839,8 +840,8 @@ describe('AI tactical action ranking', () => {
 
   it('never attacks during peace or attacks an unseen target', () => {
     const peaceful = makeState('veteran');
-    fixtureValue(peaceful.civilizations[AI]).diplomacy.atWarWith = [];
-    fixtureValue(peaceful.civilizations[HUMAN]).diplomacy.atWarWith = [];
+    ownedDiplomacy(fixtureValue(peaceful.civilizations[AI])).atWarWith = [];
+    ownedDiplomacy(fixtureValue(peaceful.civilizations[HUMAN])).atWarWith = [];
     addUnit(peaceful, 'attacker', 'warrior', AI, { q: 0, r: 0 });
     addUnit(peaceful, 'target', 'warrior', HUMAN, { q: 1, r: 0 });
     const peacefulPlan = makePlan(
@@ -965,8 +966,8 @@ describe('AI tactical action ranking', () => {
 
   it('does not move into a peaceful foreign city outside capture legality', () => {
     const state = makeState('veteran');
-    fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [];
-    fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [];
     addUnit(state, 'mover', 'horseman', AI, { q: 0, r: 0 });
     const city = addCity(state, 'peaceful-city', HUMAN, { q: 3, r: 0 });
     const plan = makePlan(
@@ -2298,7 +2299,7 @@ describe('#1219 lookahead prediction runs the same attack legality as the real e
     const state = makeState();
     addUnit(state, 'att', 'warrior', AI, { q: 3, r: 3 });
     addUnit(state, 'def', 'warrior', HUMAN, { q: 4, r: 3 });
-    fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [];
     const next = applyPredictedAction(state, context(state), { kind: 'attack', unitId: 'att', targetUnitId: 'def' });
     expect(next.units).toEqual(state.units);
   });
@@ -2346,8 +2347,8 @@ describe('#1830 — AI air tactics respect fog of war on intercept and target vi
     const fighter = addUnit(state, 'ai-fighter', 'jet_fighter', AI, base.position);
     fighter.airBase = { kind: 'city', cityId: base.id };
     const enemy = addUnit(state, 'hidden-enemy', 'tank', HUMAN, { q: 4, r: 1 });
-    state.civilizations[AI]!.diplomacy.atWarWith = [HUMAN];
-    state.civilizations[HUMAN]!.diplomacy.atWarWith = [AI];
+    ownedDiplomacy(state.civilizations[AI]).atWarWith = [HUMAN];
+    ownedDiplomacy(state.civilizations[HUMAN]).atWarWith = [AI];
     // Explicitly hide enemy tile in fog.
     state.civilizations[AI]!.visibility.tiles['4,1'] = 'fog';
 
@@ -2375,8 +2376,8 @@ describe('#1830 — AI air tactics respect fog of war on intercept and target vi
     const bomber = addUnit(state, 'enemy-bomber', 'bomber', HUMAN, enemyBase.position);
     bomber.airBase = { kind: 'city', cityId: enemyBase.id };
     addUnit(state, 'enemy-tank', 'tank', HUMAN, { q: 4, r: 1 });
-    state.civilizations[AI]!.diplomacy.atWarWith = [HUMAN];
-    state.civilizations[HUMAN]!.diplomacy.atWarWith = [AI];
+    ownedDiplomacy(state.civilizations[AI]).atWarWith = [HUMAN];
+    ownedDiplomacy(state.civilizations[HUMAN]).atWarWith = [AI];
     for (const key of ['4,1', '9,1']) state.civilizations[AI]!.visibility.tiles[key] = 'visible';
 
     const plan = makePlan({ kind: 'city', id: base.id, lastKnownPosition: base.position }, [fighter.id], { objective: 'defend' });
@@ -2405,8 +2406,8 @@ describe('#1830 — AI air tactics respect fog of war on intercept and target vi
     enemyBase.buildings = ['airfield'];
     const bomber = addUnit(state, 'enemy-bomber', 'bomber', HUMAN, enemyBase.position);
     bomber.airBase = { kind: 'city', cityId: enemyBase.id };
-    state.civilizations[AI]!.diplomacy.atWarWith = [HUMAN];
-    state.civilizations[HUMAN]!.diplomacy.atWarWith = [AI];
+    ownedDiplomacy(state.civilizations[AI]).atWarWith = [HUMAN];
+    ownedDiplomacy(state.civilizations[HUMAN]).atWarWith = [AI];
     state.civilizations[AI]!.visibility.tiles['17,1'] = 'visible';
     const plan = makePlan({ kind: 'city', id: enemyBase.id, lastKnownPosition: enemyBase.position }, [fighter.id]);
 
@@ -2417,8 +2418,8 @@ describe('#1830 — AI air tactics respect fog of war on intercept and target vi
     state.civilizations[AI]!.visibility.tiles['17,1'] = 'fog';
     expect(rankUnitTacticalActions(context(state, plan), fighter.id).some(a => a.action.kind === 'air-rebase')).toBe(false);
     state.civilizations[AI]!.visibility.tiles['17,1'] = 'visible';
-    state.civilizations[AI]!.diplomacy.atWarWith = [];
-    state.civilizations[HUMAN]!.diplomacy.atWarWith = [];
+    ownedDiplomacy(state.civilizations[AI]).atWarWith = [];
+    ownedDiplomacy(state.civilizations[HUMAN]).atWarWith = [];
     expect(rankUnitTacticalActions(context(state, plan), fighter.id).some(a => a.action.kind === 'air-rebase')).toBe(false);
   });
 
@@ -2449,8 +2450,8 @@ describe('#1830 — AI air tactics respect fog of war on intercept and target vi
     const bomber = addUnit(state, 'ai-bomber', 'bomber', AI, base.position);
     bomber.airBase = { kind: 'city', cityId: base.id };
     const enemyCity = addCity(state, 'enemy-city', HUMAN, { q: 4, r: 1 });
-    state.civilizations[AI]!.diplomacy.atWarWith = [HUMAN];
-    state.civilizations[HUMAN]!.diplomacy.atWarWith = [AI];
+    ownedDiplomacy(state.civilizations[AI]).atWarWith = [HUMAN];
+    ownedDiplomacy(state.civilizations[HUMAN]).atWarWith = [AI];
 
     const plan = makePlan({ kind: 'city', id: enemyCity.id, lastKnownPosition: enemyCity.position }, [bomber.id]);
 

@@ -28,6 +28,7 @@ import { selectBarbarianReinforcement } from '@/systems/barbarian-force-composer
 import { getBarbarianArchetypeDefinition, resolveBarbarianArchetype, type BarbarianArchetype } from '@/systems/barbarian-archetype';
 import { assertNoIllegalBlockingOccupancy, assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { ownedOpponentAI } from '../helpers/owned-state';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -1245,7 +1246,7 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
     if (placed.length === 0) throw new Error('fixture: no city-state definition below the last slot was placed');
 
     const target = fixtureValue(placed[0]).minorCiv;
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [target.id];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [target.id];
     const conquest = conquestMinorCiv(state, target.id, 'player');
     if (!conquest.conquered) throw new Error('fixture: canonical conquest failed');
 

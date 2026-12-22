@@ -21,6 +21,7 @@ import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
 import { explainerState } from './helpers/movement-explainer-fixture';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -305,7 +306,7 @@ describe('#1010 golden — blockers', () => {
     }
     expect(lookup.get('3,1')).toEqual({ reason: 'pirate-enclave', entityId: 'pirate-1' });
 
-    state.civilizations['civ-a']!.diplomacy.treaties.push({
+    ownedDiplomacy(state.civilizations['civ-a']).treaties.push({
       type: 'alliance', civA: 'civ-a', civB: 'civ-b', turnsRemaining: 5,
     });
     expect(getBlockingMapEntitiesByHex(state, mover).get('4,0')).toBeUndefined();

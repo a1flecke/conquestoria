@@ -8,6 +8,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { expectViewerSafety } from '../helpers/viewer-safety';
 import { makeWarGoalFixture } from './helpers/war-goal-fixture';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function fixture(): GameState {
   return makeWarGoalFixture(new EventBus());
@@ -219,7 +220,7 @@ describe('war objective opportunities (#1372)', () => {
             {
               label: 'enemy declares its own private war goal against the viewer',
               apply: state => {
-                fixtureValue(state.civilizations['defender']).diplomacy.warGoals = {
+                ownedDiplomacy(fixtureValue(state.civilizations['defender'])).warGoals = {
                   attacker: { kind: 'force_vassalage', opponentCivId: 'attacker', declaredTurn: 1, citiesCapturedFromOpponent: 0, overreachPenaltyApplied: false },
                 };
               },
@@ -228,7 +229,7 @@ describe('war objective opportunities (#1372)', () => {
           earned: [
             {
               label: 'viewer takes the opponent city it declared as its goal',
-              apply: state => { fixtureValue(state.civilizations['defender']).diplomacy.vassalage.overlord = 'attacker'; },
+              apply: state => { ownedDiplomacy(fixtureValue(state.civilizations['defender'])).vassalage.overlord = 'attacker'; },
             },
           ],
         },

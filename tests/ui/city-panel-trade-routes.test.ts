@@ -5,6 +5,7 @@ import { createCityPanel } from '../helpers/city-panel';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import type { GameState, HexCoord } from '@/core/types';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 // Trade Routes Overhaul (#553 MR4/4) — City panel Trade Routes section.
 
@@ -292,10 +293,10 @@ describe('city-panel Trade Routes section', () => {
       coord: coastal, terrain: 'ocean', elevation: 'lowland', resource: null,
       improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
     } as never;
-    fixtureValue(state.civilizations[blockaderId]).diplomacy.atWarWith = [
+    ownedDiplomacy(fixtureValue(state.civilizations[blockaderId])).atWarWith = [
       ...new Set([...fixtureValue(state.civilizations[blockaderId]).diplomacy.atWarWith, target.owner]),
     ];
-    fixtureValue(state.civilizations[target.owner]).diplomacy.atWarWith = [
+    ownedDiplomacy(fixtureValue(state.civilizations[target.owner])).atWarWith = [
       ...new Set([...fixtureValue(state.civilizations[target.owner]).diplomacy.atWarWith, blockaderId]),
     ];
     const ring: HexCoord[] = [{ ...target.position }, coastal];

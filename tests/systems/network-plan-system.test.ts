@@ -13,6 +13,7 @@ import {
   validateNetworkPlanAssignment,
 } from '@/systems/network-plan-system';
 import { ownedAutonomy } from '../helpers/owned-state';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function makeCity(id: string, owner: string, q: number): City {
   return {
@@ -275,8 +276,8 @@ describe('network plan lifecycle', () => {
 
   it('rejects Exploit without bilateral war and leaves state untouched', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
     const request = {
       ownerCivId: 'player',
       sourceUnitId: 'unit-cyber',

@@ -17,6 +17,7 @@ import {
 import { computeLegacyThresholds } from '@/systems/legacy-victory-definitions';
 import { finalizeLegacyVictory } from '@/systems/victory-system';
 import { commitTreatyAgreement } from '@/systems/diplomacy-treaties';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function createBaseTwoMajorState(): GameState {
   const state = createNewGame({
@@ -187,7 +188,7 @@ describe('Legacy Victory System (#1125)', () => {
     expect(evaluateLegacyPath(next, playerId, 'diplomatic').liveStage).toBe(3);
 
     // Negative check: treachery > 0 disqualifies World Accord immediately.
-    next.civilizations[playerId]!.diplomacy.treacheryScore = 15;
+    ownedDiplomacy(next.civilizations[playerId]).treacheryScore = 15;
     expect(evaluateLegacyPath(next, playerId, 'diplomatic').liveStage).toBe(0);
   });
 

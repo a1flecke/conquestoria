@@ -6,6 +6,7 @@ import type { GameState } from '@/core/types';
 import { beginConfirmedForeignCityEntry } from '@/app/map-intents/foreign-city-entry-flow';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -38,8 +39,8 @@ function makeForeignCityEntryState(): GameState {
     ownedTiles: [{ q: 1, r: 0 }],
   };
   fixtureValue(state.civilizations['ai-1']).cities = ['athens'];
-  fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
-  fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = [];
+  ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
+  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
   return state;
 }
 
@@ -66,8 +67,8 @@ describe('foreign-city-entry-flow', () => {
 
   it('does not duplicate war declarations when already at war', () => {
     const state = makeForeignCityEntryState();
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     const bus = new EventBus();
     const warDeclared = vi.fn();
     bus.on('diplomacy:war-declared', warDeclared);
@@ -83,7 +84,7 @@ describe('foreign-city-entry-flow', () => {
 
 it('rejects a vassal independent declaration through the confirmed map-entry flow (#910)', () => {
   const state = makeForeignCityEntryState();
-  fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-1';
+  ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage.overlord = 'ai-1';
   const bus = new EventBus(); const war = vi.fn(); bus.on('diplomacy:war-declared', war);
   const result = beginConfirmedForeignCityEntry(state, 'unit-1', 'athens', bus);
   expect(result.ok).toBe(false);

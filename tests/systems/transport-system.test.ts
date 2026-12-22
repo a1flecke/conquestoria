@@ -19,6 +19,7 @@ import { assertCargoReciprocity } from '../helpers/save-state-invariants';
 import { EventBus } from '@/core/event-bus';
 import { commitTreatyAgreement, breakTreaty } from '@/systems/diplomacy-treaties';
 import { canClaimTile } from '@/systems/city-territory-system';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function tile(coord: HexCoord, terrain: HexTile['terrain'] = 'grassland', owner: string | null = null): HexTile {
   return {
@@ -179,8 +180,8 @@ describe('transport system', () => {
       units: [defender.id],
       diplomacy: createDiplomacyState(['player', 'ai-1'], 'ai-1'),
     };
-    fixtureValue(start.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-    fixtureValue(start.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(start.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(start.civilizations['ai-1'])).atWarWith = ['player'];
     fixtureValue(start.civilizations.player).visibility.tiles = { '1,-1': 'visible' };
 
     expect(getEmbarkedAssaultTarget(start, cargo.id, defender.position, { viewerId: 'player' }))
@@ -321,7 +322,7 @@ describe('transport system', () => {
       units: ['enemy-1'],
       diplomacy: { ...createDiplomacyState(['player', 'ai-1'], 'ai-1'), atWarWith: ['player'] },
     };
-    fixtureValue(base.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(base.civilizations.player)).atWarWith = ['ai-1'];
 
     const loaded = loadUnitOntoTransport(base, 'warrior-1', 'transport-1');
     expect(loaded.ok).toBe(true);
@@ -885,16 +886,16 @@ describe('#871 cargo unload obeys closed borders', () => {
 
   it.each([
     ['open borders', (s: GameState) => {
-      s.civilizations.player!.diplomacy.treaties = [treaty('open_borders', 'player', 'ai-1')];
-      s.civilizations['ai-1']!.diplomacy.treaties = [treaty('open_borders', 'ai-1', 'player')];
+      ownedDiplomacy(s.civilizations.player).treaties = [treaty('open_borders', 'player', 'ai-1')];
+      ownedDiplomacy(s.civilizations['ai-1']).treaties = [treaty('open_borders', 'ai-1', 'player')];
     }],
     ['alliance', (s: GameState) => {
-      s.civilizations.player!.diplomacy.treaties = [treaty('alliance', 'player', 'ai-1')];
-      s.civilizations['ai-1']!.diplomacy.treaties = [treaty('alliance', 'ai-1', 'player')];
+      ownedDiplomacy(s.civilizations.player).treaties = [treaty('alliance', 'player', 'ai-1')];
+      ownedDiplomacy(s.civilizations['ai-1']).treaties = [treaty('alliance', 'ai-1', 'player')];
     }],
     ['war', (s: GameState) => {
-      s.civilizations.player!.diplomacy.atWarWith = ['ai-1'];
-      s.civilizations['ai-1']!.diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(s.civilizations.player).atWarWith = ['ai-1'];
+      ownedDiplomacy(s.civilizations['ai-1']).atWarWith = ['player'];
     }],
   ])('%s makes the same shore legal, preview and executor agreeing', (_name, grant) => {
     const ready = loadedNextToRival(grant);

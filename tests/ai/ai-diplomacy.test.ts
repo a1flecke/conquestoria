@@ -14,6 +14,7 @@ import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { hexKey, mapDistance } from '@/systems/hex-utils';
 import type { GameState } from '@/core/types';
 import type { MilitaryStrengthEstimate } from '@/systems/diplomatic-strength';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const NEUTRAL_POSTURE = NATIONAL_INTENT_POSTURE.develop;
 
@@ -588,7 +589,7 @@ describe('applyAiMinorCivPeace', () => {
 
   it('leaves a vassal at war: its overlord controls war and peace', () => {
     const { state, minorCivId } = atWarWithCityState('ai-minor-vassal');
-    fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.overlord = 'player';
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).vassalage.overlord = 'player';
 
     const next = applyAiMinorCivPeace(state, 'ai-1', new EventBus(), false);
 
@@ -619,7 +620,7 @@ describe('city-state conquest eligibility', () => {
     }
     fixtureValue(civ).techState.completed = getEraAdvancementTechs(1).map(tech => tech.id).concat(getEraAdvancementTechs(2).map(tech => tech.id));
     fixtureValue(civ).visibility.tiles[hexKey(fixtureValue(target).position)] = 'fog';
-    fixtureValue(civ).diplomacy.atWarWith = [];
+    ownedDiplomacy(fixtureValue(civ)).atWarWith = [];
     return { state, minorCivId };
   }
 
@@ -649,7 +650,7 @@ describe('city-state conquest eligibility', () => {
 
   it('does not open a second front while at war with a major civilization', () => {
     const { state, minorCivId } = conquestFixture('cs-war-two-fronts');
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     expect(canStartAiCityStateConquest(state, 'ai-1', minorCivId, WARLIKE, EXPAND)).toBe(false);
   });
 

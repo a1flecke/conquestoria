@@ -9,6 +9,7 @@ import {
 } from '@/ui/espionage-panel';
 import { createEspionageCivState } from '@/systems/espionage-system';
 import type { EspionageCivState, GameState, Spy } from '@/core/types';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 // MR1: legacy fixture helper — spies are now created via city production, not recruitSpy
 function makeTestSpy(id: string, owner: string, overrides: Partial<Spy> = {}): Spy {
@@ -587,7 +588,7 @@ describe('espionage-panel', () => {
       };
       // The relationship changes after the report was captured (e.g. a later mission,
       // treaty, or war). The stored snapshot must not reflect this.
-      fixtureValue(state.civilizations['ai-egypt']).diplomacy.relationships = { player: 40 };
+      ownedDiplomacy(fixtureValue(state.civilizations['ai-egypt'])).relationships = { player: 40 };
       const data = getEspionagePanelData(state);
       expect(data.diplomacyReports).toEqual([
         { targetCivId: 'ai-egypt', targetCivName: 'Egypt', turn: 3, relationships: [{ civId: 'player', civName: 'Player', value: -10 }], tradePartnerNames: [] },
@@ -1061,7 +1062,7 @@ describe('espionage-panel: Caught in the Act (#419 automation)', () => {
     const state = makeEspUiState();
     state.civilizations['ai-third'] = { ...fixtureValue(state.civilizations['ai-egypt']), id: 'ai-third', name: 'Third' };
     if (withPartner) {
-      fixtureValue(state.civilizations['ai-egypt']).diplomacy.treaties = [{ type: 'trade_agreement', civA: 'ai-egypt', civB: 'ai-third', turnsRemaining: -1 }];
+      ownedDiplomacy(fixtureValue(state.civilizations['ai-egypt'])).treaties = [{ type: 'trade_agreement', civA: 'ai-egypt', civB: 'ai-third', turnsRemaining: -1 }];
     }
     fixtureValue(state.espionage!.player).attributedIncidents = {
       'i-1': {

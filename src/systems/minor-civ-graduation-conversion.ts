@@ -137,9 +137,12 @@ export function graduateMinorCiv(state: GameState, minorCivId: string): MinorCiv
     const value = relationshipFor(state, minorCivId, otherId);
     diplomacy.relationships[otherId] = value;
     const other = requireIndex(next.civilizations, otherId);
-    other.diplomacy.relationships[civId] = value;
-    // A war with the city-state ends with its independence; carrying it over is a later PR (#497 PR 4).
-    other.diplomacy.atWarWith = other.diplomacy.atWarWith.filter(id => id !== minorCivId);
+    other.diplomacy = {
+      ...other.diplomacy,
+      relationships: { ...other.diplomacy.relationships, [civId]: value },
+      // A war with the city-state ends with its independence; carrying it over is a later PR (#497 PR 4).
+      atWarWith: other.diplomacy.atWarWith.filter(id => id !== minorCivId),
+    };
   }
 
   // Judged on the state BEFORE conversion (discovery is defined for a living city-state). The same list records

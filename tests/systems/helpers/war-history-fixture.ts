@@ -4,6 +4,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import type { GameState } from '@/core/types';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 /**
  * Four major civs, no war declared yet: 'attacker', 'defender', 'bystander'
@@ -40,7 +41,7 @@ export function makeWarHistoryFixture(): GameState {
     state.units[unit.id] = unit;
     civ.units.push(unit.id);
     delete state.units[fixtureValue(settler).id];
-    for (const other of civ.knownCivilizations) civ.diplomacy.relationships[other] = 0;
+    for (const other of civ.knownCivilizations) ownedDiplomacy(civ).relationships[other] = 0;
   }
 
   // A second city for 'defender', far enough away to be a distinct capture target.
@@ -51,10 +52,10 @@ export function makeWarHistoryFixture(): GameState {
   fixtureValue(state.civilizations['defender']).cities.push(secondCity.id);
 
   // 'vassal' is already attacker's committed vassal.
-  fixtureValue(state.civilizations['vassal']).diplomacy.vassalage.overlord = 'attacker';
-  fixtureValue(state.civilizations['attacker']).diplomacy.vassalage.vassals = ['vassal'];
-  fixtureValue(state.civilizations['vassal']).diplomacy.treaties = [{ type: 'vassalage', civA: 'vassal', civB: 'attacker', turnsRemaining: -1 }];
-  fixtureValue(state.civilizations['attacker']).diplomacy.treaties = [{ type: 'vassalage', civA: 'vassal', civB: 'attacker', turnsRemaining: -1 }];
+  ownedDiplomacy(fixtureValue(state.civilizations['vassal'])).vassalage.overlord = 'attacker';
+  ownedDiplomacy(fixtureValue(state.civilizations['attacker'])).vassalage.vassals = ['vassal'];
+  ownedDiplomacy(fixtureValue(state.civilizations['vassal'])).treaties = [{ type: 'vassalage', civA: 'vassal', civB: 'attacker', turnsRemaining: -1 }];
+  ownedDiplomacy(fixtureValue(state.civilizations['attacker'])).treaties = [{ type: 'vassalage', civA: 'vassal', civB: 'attacker', turnsRemaining: -1 }];
 
   return state;
 }

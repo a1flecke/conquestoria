@@ -27,6 +27,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { advancePlayerCivToEra as setPlayerCivEra, fixtureCoastal } from './helpers/minor-civ-scenario-fixtures';
 import { simTimeout } from '../helpers/sim-timeout';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 describe('minor-civ economy normalization', () => {
   it('does not change city queue, production progress, units, or regional grievance', () => {
@@ -193,8 +194,8 @@ describe('minor-civ economy helpers', () => {
     const state = createNewGame(undefined, 'minor-economy-live-war-choice', 'small');
     const minorCiv = fixtureValue(Object.values(state.minorCivs)[0]);
     minorCiv.economy = { policy: 'balanced', posture: 'settled', lastProcessedTurn: state.turn - 1 };
-    minorCiv.diplomacy.atWarWith = ['player'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [minorCiv.id];
+    ownedDiplomacy(minorCiv).atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [minorCiv.id];
 
     const chosen = chooseMinorCivQueueItem(state, minorCiv.id);
     const candidates = getMinorCivBuildCandidates(state, minorCiv.id);
@@ -554,8 +555,8 @@ describe('#948 — production-backed modernization remains authoritative', () =>
     // some real unit type, and that unit type must exist in the era-appropriate candidate set —
     // i.e. modernization flows through production, exactly like every other minor-civ unit choice,
     // with nothing special-cased for "newer than what this city already has".
-    fixtureValue(minorCiv).diplomacy.atWarWith = ['player'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [fixtureValue(minorCiv).id];
+    ownedDiplomacy(fixtureValue(minorCiv)).atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [fixtureValue(minorCiv).id];
     const chosen = chooseMinorCivQueueItem(state, fixtureValue(minorCiv).id);
     expect(eraThreeCandidates.units.map(unit => unit.type)).toContain(chosen);
   });
@@ -781,8 +782,8 @@ describe('#951 — long-run emergency-levy conflict scenario', () => {
       const city = state.cities[fixtureValue(minorCiv).cityId];
       setPlayerCivEra(state, 4);
       state.era = 4;
-      fixtureValue(minorCiv).diplomacy.atWarWith = ['player'];
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [fixtureValue(minorCiv).id];
+      ownedDiplomacy(fixtureValue(minorCiv)).atWarWith = ['player'];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [fixtureValue(minorCiv).id];
       // A standing hostile unit within hasImmediateCityThreat's radius keeps genuine pressure on
       // every turn without needing to hand-simulate AI movement in this scoped test.
       const raider = createUnit('warrior', 'player', { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r }, state.idCounters);
@@ -900,8 +901,8 @@ describe('#954 — cap-respecting unit completion when posture/cap drops mid-pro
     // Standard-difficulty mobilizing cap is 4. 3 living units + 1 queued = 4, exactly at cap —
     // proves the fix checks the LIVE (current, elevated-by-war) cap, not an overly conservative
     // fixed value.
-    fixtureValue(minorCiv).diplomacy.atWarWith = ['player'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [fixtureValue(minorCiv).id];
+    ownedDiplomacy(fixtureValue(minorCiv)).atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [fixtureValue(minorCiv).id];
     addExtraUnits(state, fixtureValue(minorCiv).id, 2);
     const unitCountBefore = fixtureValue(minorCiv).units.filter(unitId => Boolean(state.units[unitId])).length;
     expect(unitCountBefore).toBe(3);

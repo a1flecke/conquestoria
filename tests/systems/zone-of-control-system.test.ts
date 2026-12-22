@@ -11,6 +11,7 @@ import {
   getZoneOfControlAt,
   isZocEligibleCombatUnit,
 } from '@/systems/zone-of-control-system';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -29,7 +30,7 @@ describe('zone of control', () => {
     const mover = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'mover' };
     const enemy = { ...createUnit('warrior', 'ai-1', { q: 4, r: 0 }, mkC()), id: 'enemy' };
     state.units = { mover, enemy };
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
 
     expect(getZoneOfControlAt(state, mover, { q: 0, r: 0 })).toMatchObject({
       limited: true,
@@ -43,7 +44,7 @@ describe('zone of control', () => {
     const air = { ...createUnit('biplane', 'player', { q: 4, r: 6 }, mkC()), id: 'air', movementPointsLeft: 2 };
     const enemy = { ...createUnit('warrior', 'ai-1', { q: 6, r: 4 }, mkC()), id: 'enemy' };
     state.units = { scout, air, enemy };
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
 
     expect(getZoneOfControlAt(state, scout, { q: 5, r: 5 }).limited).toBe(false);
     expect(getZoneOfControlAt(state, air, { q: 5, r: 5 }).limited).toBe(false);
@@ -68,7 +69,7 @@ describe('zone of control', () => {
       raider: at('raider', 'warrior', 'barbarian', 8, 3),
       neighbour: at('neighbour', 'warrior', 'ai-2', 3, 3),
     };
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
 
     let limited = 0;
     for (const moverId of ['warrior', 'scout', 'galley', 'biplane', 'enemy', 'raider']) {

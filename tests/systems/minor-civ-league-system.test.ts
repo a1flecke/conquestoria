@@ -12,6 +12,7 @@ import { chooseMinorCivQueueItem, evaluateMinorCivEconomyPosture } from '@/syste
 import { MINOR_CIV_LEAGUE_RULES } from '@/systems/minor-civ-league-definitions';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { TECH_TREE } from '@/systems/tech-definitions';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function makeEligiblePairState(seed: string) {
   const state = createNewGame(undefined, seed, 'medium');
@@ -170,7 +171,7 @@ describe('minor-civ league lifecycle', () => {
         readiness: { kind: 'quiet' },
       },
     };
-    fixtureValue(state.minorCivs[fixtureValue(first).id]).diplomacy.atWarWith.push(fixtureValue(second).id);
+    ownedDiplomacy(fixtureValue(state.minorCivs[fixtureValue(first).id])).atWarWith.push(fixtureValue(second).id);
 
     const result = reconcileMinorCivLeagues(state);
 
@@ -195,7 +196,7 @@ describe('minor-civ league lifecycle', () => {
     };
     const conquered = makeCompactedState('minor-civ-league-conquest');
     const absorbed = makeCompactedState('minor-civ-league-absorption');
-    fixtureValue(conquered.state.civilizations.player).diplomacy.atWarWith = [fixtureValue(conquered.first).id];
+    ownedDiplomacy(fixtureValue(conquered.state.civilizations.player)).atWarWith = [fixtureValue(conquered.first).id];
 
     const afterConquest = conquestMinorCiv(conquered.state, fixtureValue(conquered.first).id, 'player').state;
     const afterAbsorption = peacefullyAbsorbMinorCiv(absorbed.state, fixtureValue(absorbed.first).id, 'player').state;
@@ -262,8 +263,8 @@ describe('minor-civ league lifecycle', () => {
         memberIds: [fixtureValue(first).id, fixtureValue(second).id].sort(), formedTurn: 30, readiness: { kind: 'concern', sinceTurn: 40 },
       },
     };
-    fixtureValue(state.minorCivs[fixtureValue(first).id]).diplomacy.atWarWith = ['player'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [fixtureValue(first).id];
+    ownedDiplomacy(fixtureValue(state.minorCivs[fixtureValue(first).id])).atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [fixtureValue(first).id];
     state.cities[fixtureValue(second).cityId]!.buildings = ['dock', 'monument', 'temple', 'library'];
     const firstUnit = state.units[fixtureValue(state.minorCivs[fixtureValue(first).id]).units[0]!];
     state.units['compact-peer-unit'] = {

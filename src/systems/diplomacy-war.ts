@@ -83,20 +83,13 @@ export function declareWar(
   turn: number,
   isVoluntary: boolean = true,
 ): DiplomacyState {
-  let updated = {
+  let updated: DiplomacyState = modifyRelationship({
     ...state,
     atWarWith: state.atWarWith.includes(targetCivId)
       ? [...state.atWarWith]
       : [...state.atWarWith, targetCivId],
-    events: [...state.events],
-  };
-  updated = modifyRelationship(updated, targetCivId, -50);
-  updated.events.push({
-    type: 'war_declared',
-    turn,
-    otherCiv: targetCivId,
-    weight: 1,
-  });
+    events: [...state.events, { type: 'war_declared', turn, otherCiv: targetCivId, weight: 1 }],
+  }, targetCivId, -50);
   // If voluntary, apply treachery for each broken treaty (excluding vassalage)
   if (isVoluntary) {
     const brokenTreaties = state.treaties.filter(t =>
@@ -129,21 +122,13 @@ export function makePeace(
     const { [targetCivId]: _cleared, ...rest } = warGoals;
     warGoals = rest;
   }
-  let newState: DiplomacyState = {
+  return modifyRelationship({
     ...state,
     vassalage: { ...state.vassalage, protectionTimers: state.vassalage.protectionTimers.filter(t => t.attackerCivId !== targetCivId) },
     atWarWith: state.atWarWith.filter(id => id !== targetCivId),
-    events: [...state.events],
+    events: [...state.events, { type: 'peace_made', turn, otherCiv: targetCivId, weight: 1 }],
     warGoals,
-  };
-  newState = modifyRelationship(newState, targetCivId, 10);
-  newState.events.push({
-    type: 'peace_made',
-    turn,
-    otherCiv: targetCivId,
-    weight: 1,
-  });
-  return newState;
+  }, targetCivId, 10);
 }
 
 /** Effect-level bilateral war; forced joins may involve a city-state. */

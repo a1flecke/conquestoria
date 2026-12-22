@@ -2,6 +2,7 @@ import { fixtureValue } from './fixture-value';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { hexKey, mapNeighbors } from '@/systems/hex-utils';
 import { AI_A, HUMAN_A } from './viewer-knowledge-fixtures';
+import { ownedDiplomacy } from './owned-state';
 
 // #1355: shared fixture -- a hostile major civ's fleet around one of the viewer's coastal cities.
 export function ring(state: GameState, center: HexCoord): { adjacent: HexCoord[]; outer: HexCoord[] } {
@@ -21,8 +22,8 @@ export function addShip(state: GameState, owner: string, type: UnitType, positio
 }
 
 export function declareWar(state: GameState, a: string, b: string): void {
-  fixtureValue(state.civilizations[a]).diplomacy.atWarWith = [b];
-  fixtureValue(state.civilizations[b]).diplomacy.atWarWith = [a];
+  ownedDiplomacy(fixtureValue(state.civilizations[a])).atWarWith = [b];
+  ownedDiplomacy(fixtureValue(state.civilizations[b])).atWarWith = [a];
 }
 
 /** A major-civ blockade of `cityId` by AI_A: two frigates, one adjacent. */

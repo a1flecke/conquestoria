@@ -26,6 +26,7 @@ import { createEspionageCivState } from '@/systems/espionage-state';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { simTimeout } from '../helpers/sim-timeout';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function prepared(
   state: ReturnType<typeof createNewGame>,
@@ -129,8 +130,8 @@ describe('AI round scheduler', () => {
     } as Unit;
     state.civilizations[aiId]!.units = ['gen-1', 'attacker-1'];
     fixtureValue(state.civilizations.player).units = [...fixtureValue(state.civilizations.player).units, 'target-1'];
-    state.civilizations[aiId]!.diplomacy.atWarWith = ['player'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiId];
+    ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiId];
     state.civilizations[aiId]!.visibility.tiles['4,2'] = 'visible';
     const plan: Draft<AIStrategicPlan> = {
       id: 'plan-1', actorId: aiId, objective: 'capture',
@@ -1085,8 +1086,8 @@ describe('#544 MR5 — General command runs during the AI round', () => {
     } as Unit;
     state.civilizations[aiId]!.units = ['gen-1', 'attacker-1'];
     fixtureValue(state.civilizations.player).units = [...fixtureValue(state.civilizations.player).units, 'target-1'];
-    state.civilizations[aiId]!.diplomacy.atWarWith = ['player'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiId];
+    ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiId];
     state.civilizations[aiId]!.visibility.tiles['4,2'] = 'visible';
     const mobilizingPlan: Draft<AIStrategicPlan> = {
       id: 'plan-mob', actorId: aiId, objective: 'capture',

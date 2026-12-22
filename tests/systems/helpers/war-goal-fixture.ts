@@ -6,6 +6,7 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 /**
  * Two major civs ('attacker', 'defender') at war, each with a home city, plus
@@ -41,7 +42,7 @@ export function makeWarGoalFixture(bus: EventBus, options?: { attackerHuman?: bo
     state.units[unit.id] = unit;
     civ.units.push(unit.id);
     delete state.units[fixtureValue(settler).id];
-    for (const other of civ.knownCivilizations) civ.diplomacy.relationships[other] = 0;
+    for (const other of civ.knownCivilizations) ownedDiplomacy(civ).relationships[other] = 0;
   }
 
   // A second city for 'defender', far enough away to be a distinct capture target.

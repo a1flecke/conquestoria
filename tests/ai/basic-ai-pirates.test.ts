@@ -9,6 +9,7 @@ import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function fixture(): GameState {
   const state = createNewGame(undefined, 'ai-pirates', 'small');
@@ -191,9 +192,9 @@ describe('AI pirate response', () => {
       maritimeStage: 5, shipIds: [flagship.id],
       headquarters: { kind: 'deep-sea-flotilla', flagshipUnitId: flagship.id, relocation: { planned: null, lastRelocatedRound: null } },
     });
-    fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player = -50;
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = -50;
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     fixtureValue(state.civilizations.player).cities = ['player-port'];
     state.cities['player-port'] = {
       id: 'player-port', name: 'Player Port', owner: 'player', position: { q: 4, r: 1 }, population: 3,

@@ -31,6 +31,7 @@ import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { assertAirBaseIntegrity, assertBilateralWar, assertCargoReciprocity } from '../helpers/save-state-invariants';
 import { ownedOpponentAI } from '../helpers/owned-state';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #1434 -- an AI force that has to cross water must finish the job. Every scenario drives
@@ -457,7 +458,7 @@ describe('#1866 major-war crossing readiness', () => {
     civ.civType = 'mongolia';
     civ.techState.completed = TECH_TREE.filter(tech => tech.era <= 7).map(tech => tech.id);
     civ.knownCivilizations = [HUMAN];
-    civ.diplomacy.relationships[HUMAN] = -50;
+    ownedDiplomacy(civ).relationships[HUMAN] = -50;
     const home = addCity(state, 'ai-home', AI, { q: 0, r: 0 });
     const rival = addCity(state, CITY, HUMAN, { q: 5, r: 0 });
     state.map.tiles['0,0']!.regionKey = 'home';
@@ -503,7 +504,7 @@ describe('#1866 major-war crossing readiness', () => {
   ])('uses a spare ocean warship to scout $situation without declaring war', ({ hasMet }) => {
     const { state, civ, rival, ship } = unchartedCrossing('frigate');
     civ.knownCivilizations = hasMet ? [HUMAN] : [];
-    civ.diplomacy.relationships = hasMet ? { [HUMAN]: 45 } : {};
+    ownedDiplomacy(civ).relationships = hasMet ? { [HUMAN]: 45 } : {};
     const perception = buildMajorCivPerception(state, AI);
     expect(perception.knownCivIds.includes(HUMAN)).toBe(hasMet);
     expect(perception.knownCities.some(city => city.owner === HUMAN && city.position)).toBe(false);

@@ -13,6 +13,7 @@ import { resolveCombatEra } from '@/systems/era-resolution';
 import { getEraAdvancementTechs, resolveCivilizationEra } from '@/systems/tech-definitions';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 const counters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
 
@@ -30,8 +31,8 @@ function world(): GameState {
   state.civilizations[a!]!.units = ['atk'];
   state.civilizations[b!]!.units = ['def'];
   state.currentPlayer = a!;
-  state.civilizations[a!]!.diplomacy.atWarWith = [b!];
-  state.civilizations[b!]!.diplomacy.atWarWith = [a!];
+  ownedDiplomacy(state.civilizations[a!]).atWarWith = [b!];
+  ownedDiplomacy(state.civilizations[b!]).atWarWith = [a!];
   return state;
 }
 
@@ -443,7 +444,7 @@ describe('air-strike forecast (#1213)', () => {
     state.cities['enemy-city']!.owner = 'mc-sparta';
     state.cities['enemy-city']!.name = 'Sparta';
     delete state.civilizations.enemy;
-    state.civilizations.player!.diplomacy.atWarWith = ['mc-sparta'];
+    ownedDiplomacy(state.civilizations.player).atWarWith = ['mc-sparta'];
     state.minorCivs = {
       'mc-sparta': {
         id: 'mc-sparta',

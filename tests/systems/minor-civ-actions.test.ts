@@ -11,6 +11,7 @@ import {
   performMinorCivReparations,
   setMinorCivWarState,
 } from '@/systems/minor-civ-actions';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function actionState(seed: string) {
   const state = createNewGame(undefined, seed, 'small');
@@ -120,8 +121,8 @@ describe('minor-civ actions', () => {
 
   it('repairs one-sided war state without penalizing the side already at war twice', () => {
     const { state, minorCivId, minorCiv } = actionState('minor-action-asymmetric-war');
-    fixtureValue(minorCiv).diplomacy.atWarWith.push('player');
-    fixtureValue(minorCiv).diplomacy.relationships.player = -50;
+    ownedDiplomacy(fixtureValue(minorCiv)).atWarWith.push('player');
+    ownedDiplomacy(fixtureValue(minorCiv)).relationships.player = -50;
 
     const result = setMinorCivWarState(state, 'player', fixtureValue(minorCivId), true);
 
@@ -133,7 +134,7 @@ describe('minor-civ actions', () => {
 
   it('blocks gifts when either diplomacy side records an active war', () => {
     const { state, minorCivId } = actionState('minor-action-asymmetric-war-gift');
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith.push(fixtureValue(minorCivId));
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith.push(fixtureValue(minorCivId));
 
     const result = performMinorCivGift(state, 'player', fixtureValue(minorCivId));
 
@@ -146,7 +147,7 @@ describe('minor-civ actions', () => {
     // World Age may be far ahead, but reparations and grievance escalation are
     // paid by and applied to this civilization's own research tier.
     state.era = 12;
-    fixtureValue(minorCiv).diplomacy.relationships.player = -20;
+    ownedDiplomacy(fixtureValue(minorCiv)).relationships.player = -20;
     fixtureValue(minorCiv).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',
@@ -176,7 +177,7 @@ describe('minor-civ actions', () => {
     fixtureValue(atWar.minorCiv).regionalGrievanceByCiv = {
       player: { targetCivId: 'player', pressure: 50, status: 'mobilizing', lastUpdatedTurn: atWar.state.turn, causes: [] },
     };
-    fixtureValue(atWar.minorCiv).diplomacy.atWarWith.push('player');
+    ownedDiplomacy(fixtureValue(atWar.minorCiv)).atWarWith.push('player');
 
     const warResult = performMinorCivReparations(atWar.state, 'player', fixtureValue(atWar.minorCivId));
     const noGrievance = actionState('minor-action-reparations-none');

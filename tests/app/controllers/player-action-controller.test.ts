@@ -20,6 +20,7 @@ import {
   createPlayerActionController,
   type PlayerActionControllerDeps,
 } from '@/app/controllers/player-action-controller';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 function fakeFailedMove(message: string): ExecuteUnitMoveResult {
   return {
@@ -279,8 +280,8 @@ describe('PlayerActionController', () => {
 
     it('does nothing when the two civs are already at war (no duplicate atWarWith entries)', () => {
       const { state, aiCivId } = makeFixture('war-state-already-at-war');
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiCivId];
-      fixtureValue(state.civilizations[aiCivId]).diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiCivId];
+      ownedDiplomacy(fixtureValue(state.civilizations[aiCivId])).atWarWith = ['player'];
       const { deps, controller } = build(state);
 
       controller.ensurePlayerWarState(aiCivId);
@@ -507,7 +508,7 @@ describe('PlayerActionController', () => {
       };
       fixtureValue(state.civilizations.player).units = [attacker.id, playerSurvivalSettler.id];
       fixtureValue(state.civilizations[aiCivId]).units = [defender.id, aiSurvivalSettler.id];
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiCivId];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiCivId];
       fixtureValue(state.civilizations.player).visibility.tiles[hexKey(defender.position)] = 'visible';
       return state;
     }
@@ -627,8 +628,8 @@ describe('PlayerActionController', () => {
       fixtureValue(state.civilizations.player).cities = ['home-city'];
       fixtureValue(state.civilizations[aiCivId]).units = ['garrison-1'];
       fixtureValue(state.civilizations[aiCivId]).cities = ['coastal-city'];
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiCivId];
-      fixtureValue(state.civilizations[aiCivId]).diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiCivId];
+      ownedDiplomacy(fixtureValue(state.civilizations[aiCivId])).atWarWith = ['player'];
       fixtureValue(state.civilizations.player).visibility.tiles['1,0'] = 'visible';
       const { deps, controller } = build(state);
 
@@ -860,7 +861,7 @@ describe('PlayerActionController', () => {
       // #999: real callers only ever reach executeMinorCivConquest after the tap-intent
       // dispatch's own war check (map-interaction-controller.ts's 'confirm-war-minor-civ' /
       // 'assault-minor-civ' cases) -- conquestMinorCiv itself now enforces this too.
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [mcId];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [mcId];
       const { deps, controller } = build(state);
       const listener = vi.fn();
       deps.session.subscribe(listener);
@@ -1004,7 +1005,7 @@ describe('PlayerActionController', () => {
 describe('#910 vassal war ownership', () => {
   it('cannot independently declare a war through the player combat controller', () => {
     const { state, aiCivId } = makeFixture('vassal-combat-war');
-    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'other-overlord';
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage.overlord = 'other-overlord';
     const { deps, controller } = build(state);
     controller.ensurePlayerWarState(aiCivId);
     expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.atWarWith).toEqual([]);

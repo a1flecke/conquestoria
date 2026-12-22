@@ -19,6 +19,7 @@ import { CITY_LEVY_GOLD_BONUS, setCityLevy } from '@/systems/city-levy-system';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';
 import { collectText, makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import type { City, HexCoord, ResourceType, Unit } from '@/core/types';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function activeCityGrid(container: HTMLElement): HTMLElement {
   const panel = container.querySelector<HTMLElement>('[id="city-panel"]');
@@ -2810,7 +2811,7 @@ describe('unrest pressure breakdown (#552)', () => {
   it('shows a War weariness row for a city in unrest with an active war', () => {
     const { container, city, state } = makeWonderPanelFixture();
     city.unrestLevel = 1;
-    fixtureValue(state.civilizations[state.currentPlayer]).diplomacy.atWarWith = ['enemy'];
+    ownedDiplomacy(fixtureValue(state.civilizations[state.currentPlayer])).atWarWith = ['enemy'];
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {},
@@ -2845,7 +2846,7 @@ describe('city-panel unrest recommendations — #919 MR3', () => {
     const { container, city, state } = makeWonderPanelFixture();
     city.unrestLevel = 1;
     city.spyUnrestBonus = 10; // Enemy espionage row
-    fixtureValue(state.civilizations[state.currentPlayer]).diplomacy.atWarWith = ['rival']; // War weariness row
+    ownedDiplomacy(fixtureValue(state.civilizations[state.currentPlayer])).atWarWith = ['rival']; // War weariness row
 
     const panel = createCityPanel(container, city, state, cb());
 
@@ -2881,7 +2882,7 @@ describe('city-panel unrest recommendations — #919 MR3', () => {
   it('sub-lines are plain text — no child elements from string interpolation', () => {
     const { container, city, state } = makeWonderPanelFixture();
     city.unrestLevel = 1;
-    fixtureValue(state.civilizations[state.currentPlayer]).diplomacy.atWarWith = ['rival'];
+    ownedDiplomacy(fixtureValue(state.civilizations[state.currentPlayer])).atWarWith = ['rival'];
 
     const panel = createCityPanel(container, city, state, cb());
 
@@ -2907,7 +2908,7 @@ describe('city-panel unrest recommendations — #919 MR3', () => {
     rivalCity.unrestLevel = 1;
     state.currentPlayer = 'rival';
     fixtureValue(state.civilizations.rival).isHuman = true;
-    fixtureValue(state.civilizations.rival).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.rival)).atWarWith = ['player'];
 
     const panel = createCityPanel(container, rivalCity, state, cb());
 
@@ -2925,7 +2926,7 @@ describe('city-panel unrest recommendations — #919 MR3', () => {
     city.productionQueue = ['military-administration'];
     city.productionProgress = 0;
     fixtureValue(state.civilizations.player).gold = 113;
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['rival', 'front-2', 'front-3'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['rival', 'front-2', 'front-3'];
 
     const panel = createCityPanel(container, city, state, {
       ...cb(),
@@ -3066,7 +3067,7 @@ describe('city-panel warhead arsenal visibility (#545)', () => {
       [`${civId}:manhattan_project`]: { civId, cityId: city.id, eraBuilt: 10 },
     };
     fixtureValue(state.civilizations[civId]).strategicArsenal = 2;
-    fixtureValue(state.civilizations[civId]).diplomacy.treaties = [
+    ownedDiplomacy(fixtureValue(state.civilizations[civId])).treaties = [
       { type: 'arms_control_pact', civA: civId, civB: 'ai-1', turnsRemaining: -1, arsenalCap: 3 },
     ];
 
@@ -3093,7 +3094,7 @@ describe('city-panel warhead arsenal visibility (#545)', () => {
       [`${civId}:manhattan_project`]: { civId, cityId: city.id, eraBuilt: 10 },
     };
     fixtureValue(state.civilizations[civId]).strategicArsenal = 2;
-    fixtureValue(state.civilizations[civId]).diplomacy.treaties = [
+    ownedDiplomacy(fixtureValue(state.civilizations[civId])).treaties = [
       { type: 'arms_control_pact', civA: civId, civB: 'ai-1', turnsRemaining: -1, arsenalCap: 2 },
     ];
 
@@ -3237,8 +3238,8 @@ describe('city-panel naval blockade (#1333)', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const owner = city.owner;
     state.map.tiles['3,2'] = { ...fixtureValue(state.map.tiles['2,2']), coord: { q: 3, r: 2 }, terrain: 'ocean', owner: null };
-    fixtureValue(state.civilizations[owner]).diplomacy.atWarWith = ['rival'];
-    fixtureValue(state.civilizations.rival).diplomacy.atWarWith = [owner];
+    ownedDiplomacy(fixtureValue(state.civilizations[owner])).atWarWith = ['rival'];
+    ownedDiplomacy(fixtureValue(state.civilizations.rival)).atWarWith = [owner];
     for (const [id, position] of [['e1', { q: 3, r: 2 }], ['e2', { q: 4, r: 2 }]] as const) {
       const ship = createUnit('frigate', 'rival', position, state.idCounters);
       ship.id = id;

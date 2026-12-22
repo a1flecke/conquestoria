@@ -12,6 +12,7 @@ import { handleSelectedUnitMovementBlocker } from '@/app/map-intents/selected-un
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/systems/hex-utils';
 import { explainerState } from '../../systems/helpers/movement-explainer-fixture';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -343,8 +344,8 @@ describe('resolveMapTapIntent', () => {
       const unit = placePlayerUnit(state, 'unit-1', { position: { q: 0, r: 0 } });
       state.cities.enemyCity = { ...foundCity('ai-1', { q: 1, r: 0 }, state.map, mkC()), id: 'enemyCity', owner: 'ai-1', position: { q: 1, r: 0 } };
       fixtureValue(state.civilizations['ai-1']).cities.push('enemyCity');
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-      fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
       const profile = unit.type;
       void profile;
 
@@ -411,8 +412,8 @@ describe('resolveMapTapIntent', () => {
       const cityCoord = { q: 2, r: 0 };
       state.cities.enemyCity = { ...foundCity('ai-1', cityCoord, state.map, mkC()), id: 'enemyCity', owner: 'ai-1', position: cityCoord };
       fixtureValue(state.civilizations['ai-1']).cities.push('enemyCity');
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-      fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
       makeVisible(state, cityCoord);
 
       const intent = resolveMapTapIntent(
@@ -474,8 +475,8 @@ describe('resolveMapTapIntent', () => {
       placePlayerUnit(state, 'unit-1', { position: { q: 0, r: 0 } });
       state.cities.enemyCity = { ...foundCity('ai-1', { q: 1, r: 0 }, state.map, mkC()), id: 'enemyCity', owner: 'ai-1', position: { q: 1, r: 0 } };
       fixtureValue(state.civilizations['ai-1']).cities.push('enemyCity');
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
-      fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = [];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
+      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
 
       const intent = resolveMapTapIntent(
         state,
@@ -491,7 +492,7 @@ describe('resolveMapTapIntent', () => {
       const state = makeFixture();
       placePlayerUnit(state, 'unit-1', { position: { q: 0, r: 0 } });
       state.cities['mc-city'] = { ...foundCity('mc-warriors', { q: 1, r: 0 }, state.map, mkC()), id: 'mc-city', owner: 'mc-warriors', position: { q: 1, r: 0 } };
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
 
       const intent = resolveMapTapIntent(
         state,
@@ -507,7 +508,7 @@ describe('resolveMapTapIntent', () => {
       const state = makeFixture();
       placePlayerUnit(state, 'unit-1', { position: { q: 0, r: 0 } });
       state.cities['mc-city'] = { ...foundCity('mc-warriors', { q: 1, r: 0 }, state.map, mkC()), id: 'mc-city', owner: 'mc-warriors', position: { q: 1, r: 0 } };
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['mc-warriors'];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['mc-warriors'];
 
       const intent = resolveMapTapIntent(
         state,
@@ -598,11 +599,11 @@ describe('#974 city bombardment routing', () => {
     state.cities.enemyCity = { ...foundCity('ai-1', cityCoord, state.map, mkC()), id: 'enemyCity', owner: 'ai-1', position: cityCoord };
     fixtureValue(state.civilizations['ai-1']).cities.push('enemyCity');
     if (options.atWar !== false) {
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-      fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     } else {
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
-      fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = [];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
+      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
     }
     if (options.garrison) placeEnemyUnit(state, 'guard', 'ai-1', { position: cityCoord });
     makeVisible(state, cityCoord);

@@ -1,6 +1,7 @@
 import { fixtureValue } from '../../helpers/fixture-value';
 import type { GameState } from '@/core/types';
 import { makeBreakawayFixture } from '../../systems/helpers/breakaway-fixture';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 class MockElement {
   children: MockElement[] = [];
@@ -108,8 +109,8 @@ export function makeDiplomacyFixture({
   const breakaway = Object.values(state.civilizations).find(civ => civ.breakaway);
   if (breakaway?.breakaway) {
     breakaway.breakaway.originOwnerId = currentPlayer;
-    fixtureValue(state.civilizations[currentPlayer]).diplomacy.relationships[breakaway.id] = relationship;
-    breakaway.diplomacy.relationships[currentPlayer] = relationship;
+    ownedDiplomacy(fixtureValue(state.civilizations[currentPlayer])).relationships[breakaway.id] = relationship;
+    ownedDiplomacy(breakaway).relationships[currentPlayer] = relationship;
   }
 
   return {

@@ -10,6 +10,7 @@ import { createGeneralCommands } from '@/app/controllers/selection-commands-gene
 import type { SelectionCommonDeps, SelectionCore } from '@/app/controllers/selection-shared';
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import { panelViews } from '@/ui/panel-views';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 // #889: a player-issued command is announced on the bus once, after the state is committed, and only when it did something.
 
@@ -152,8 +153,8 @@ describe('general command controller (#889)', () => {
     // u1 is spendable when the picker opens: an acted warrior with an enemy in range.
     world.units['u1'] = unit('u1', { hasActed: true, hasMoved: true, movementPointsLeft: 0, landSupply: undefined });
     world.units['enemy-1'] = unit('enemy-1', { owner: aiId, position: { q: 2, r: 0 } });
-    fixtureValue(world.civilizations.player).diplomacy.atWarWith = [aiId];
-    world.civilizations[aiId]!.diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(world.civilizations.player)).atWarWith = [aiId];
+    ownedDiplomacy(world.civilizations[aiId]).atWarWith = ['player'];
     world.civilizations[aiId]!.units = ['enemy-1'];
     fixtureValue(world.civilizations.player).units.push('u1');
     const { session, commands, moments, showNotification } = setup(world);
@@ -196,8 +197,8 @@ describe('general command controller (#889)', () => {
         type: 'great_general', position: { q: city.position.q + 2, r: city.position.r }, health: 100, generalDefinitionId: 'gen_mehmed',
       });
       fixtureValue(state.civilizations.player).units = ['gen-1'];
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-      state.civilizations['ai-1']!.diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+      ownedDiplomacy(state.civilizations['ai-1']).atWarWith = ['player'];
       fixtureValue(state.civilizations.player).visibility.tiles[`${city.position.q},${city.position.r}`] = 'visible';
       return state;
     }

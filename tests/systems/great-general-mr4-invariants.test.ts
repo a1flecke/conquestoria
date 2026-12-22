@@ -7,6 +7,7 @@ import {
 import { getPassiveStabilizationTargets } from '@/systems/great-general-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import type { Unit } from '@/core/types';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function makeGeneral(overrides: Partial<Unit> = {}): Unit {
   return {
@@ -118,8 +119,8 @@ describe('#544 MR4 — movement bonus stacking policy (balance-movement.md)', ()
       id: 'enemy-1', type: 'warrior', owner: aiId, position: { q: 2, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    state.civilizations[aiId]!.diplomacy.atWarWith = ['player'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiId];
+    ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiId];
     fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
     state.civilizations[aiId]!.units = ['enemy-1'];
 

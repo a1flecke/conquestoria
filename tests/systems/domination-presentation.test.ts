@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 describe('Domination progress presentation', () => {
   it('shows only earned counts and dated known reports', () => {
@@ -99,8 +100,8 @@ describe('Domination progress presentation', () => {
     const state = makeLivenessGame();
     for (const civilization of Object.values(state.civilizations)) {
       civilization.knownCivilizations = [];
-      civilization.diplomacy.atWarWith = [];
-      civilization.diplomacy.treaties = [];
+      ownedDiplomacy(civilization).atWarWith = [];
+      ownedDiplomacy(civilization).treaties = [];
     }
     state.dominationIntel = {};
 

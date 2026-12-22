@@ -5,6 +5,7 @@ import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { City, Civilization, GameState } from '@/core/types';
 import { applyCityHpRegeneration, applyCitySiegeOutcome, calculateCityAssaultStrengths, CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN, CITY_HP_DEFENSE_FLOOR, getRemainingBombardmentCap, recordBombardment, cityHpDefenseScale, getCityCounterFireDamage, getCityIntrinsicStrength, getEffectiveCityAssaultDefense, isCityHpRegenerating, resolveCityAssault, resolveCitySiegeDamage } from '@/systems/city-siege-system';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -791,7 +792,7 @@ describe('#1830 minor-civ city siege HP regeneration', () => {
         lastEraUpgrade: 0,
       },
     };
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['mc-sparta'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['mc-sparta'];
     state.units = {};
 
     // Without adjacent enemies, the wounded city-state regenerates.

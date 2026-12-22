@@ -18,6 +18,7 @@ import {
   isMinorCivAllianceActive,
   reconcileMinorCivQuestTurn,
 } from '@/systems/quest-chain-system';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function chainState(seed: string, definitionId = 'alexandria') {
   const state = createNewGame(undefined, seed, 'small');
@@ -59,7 +60,7 @@ describe('minor-civ quest-chain state machine', () => {
 
   it('applies the normal reward before evaluating Friendly chain eligibility', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-eligibility');
-    fixtureValue(minorCiv).diplomacy.relationships.player = 25;
+    ownedDiplomacy(fixtureValue(minorCiv)).relationships.player = 25;
     fixtureValue(minorCiv).activeQuests.player = normalGiftQuest(state.turn, 10);
 
     const result = applyQuestGameplayAction(state, {
@@ -87,7 +88,7 @@ describe('minor-civ quest-chain state machine', () => {
 
   it('clears pending after ten retry turns without a relationship penalty', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-pending-timeout');
-    fixtureValue(minorCiv).diplomacy.relationships.player = 40;
+    ownedDiplomacy(fixtureValue(minorCiv)).relationships.player = 40;
     fixtureValue(minorCiv).chainStatusByCiv.player = {
       chainId: 'festivals-and-exchange',
       status: 'pending',
@@ -105,7 +106,7 @@ describe('minor-civ quest-chain state machine', () => {
   it('does not extend the pending deadline when each retry remains infeasible', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-pending-fixed-deadline');
     fixtureValue(state.civilizations.player).gold = -10_000;
-    fixtureValue(minorCiv).diplomacy.relationships.player = 40;
+    ownedDiplomacy(fixtureValue(minorCiv)).relationships.player = 40;
     fixtureValue(minorCiv).chainStatusByCiv.player = {
       chainId: 'festivals-and-exchange',
       status: 'pending',
@@ -127,7 +128,7 @@ describe('minor-civ quest-chain state machine', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-final-alliance');
     fixtureValue(state.civilizations.player).techState.completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
-    fixtureValue(minorCiv).diplomacy.relationships.player = 40;
+    ownedDiplomacy(fixtureValue(minorCiv)).relationships.player = 40;
     fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-final',
       type: 'sponsor_festival',
@@ -193,7 +194,7 @@ describe('minor-civ quest-chain state machine', () => {
 
   it('clamps expiry relationship penalties at the diplomacy minimum', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-expiry-clamp');
-    fixtureValue(minorCiv).diplomacy.relationships.player = -100;
+    ownedDiplomacy(fixtureValue(minorCiv)).relationships.player = -100;
     fixtureValue(minorCiv).activeQuests.player = { ...normalGiftQuest(state.turn), expiresOnTurn: state.turn };
 
     const result = reconcileMinorCivQuestTurn(state, fixtureValue(minorCivId), 'player', state.turn + 1);
@@ -205,7 +206,7 @@ describe('minor-civ quest-chain state machine', () => {
     const state = createNewGame(undefined, 'quest-shared-military-credit', 'small');
     const minorCivIds = Object.keys(state.minorCivs).slice(0, 2);
     expect(minorCivIds).toHaveLength(2);
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     for (const minorCivId of minorCivIds) {
       fixtureValue(state.minorCivs[minorCivId]).activeQuests.player = {
         id: `quest-${minorCivId}`, type: 'defeat_units', description: 'Defeat the nearby enemy',
@@ -241,7 +242,7 @@ function rewardState(seed: string) {
   const city = foundCity('player', center, state.map, state.idCounters);
   state.cities[city.id] = city;
   fixtureValue(state.civilizations.player).cities = [city.id];
-  fixtureValue(minorCiv).diplomacy.relationships.player = 0;
+  ownedDiplomacy(fixtureValue(minorCiv)).relationships.player = 0;
   fixtureValue(minorCiv).activeQuests.player = { ...normalGiftQuest(state.turn, 5), reward: { relationshipBonus: 5, freeUnit: 'warrior' } };
   const garrison = createUnit('warrior', 'player', center, state.idCounters);
   state.units[garrison.id] = garrison;
@@ -364,7 +365,7 @@ describe('quest transitions copy only the records they write (#1934)', () => {
   it('a gift that completes a quest, grants a unit and a tech and opens the chain writes only its own records', () => {
     const { state, minorCivId } = rewardState('quest-copy-gift');
     const minorCiv = fixtureValue(state.minorCivs[fixtureValue(minorCivId)]);
-    minorCiv.diplomacy.relationships.player = 25;
+    ownedDiplomacy(minorCiv).relationships.player = 25;
     minorCiv.activeQuests.player = {
       ...normalGiftQuest(state.turn, 10), reward: { relationshipBonus: 10, freeUnit: 'warrior', science: 50 },
     };
@@ -395,7 +396,7 @@ describe('quest transitions copy only the records they write (#1934)', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-copy-alliance');
     fixtureValue(state.civilizations.player).techState.completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
-    fixtureValue(minorCiv).diplomacy.relationships.player = 40;
+    ownedDiplomacy(fixtureValue(minorCiv)).relationships.player = 40;
     fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-final', type: 'sponsor_festival', description: 'Sponsor the Grand Festival',
       target: { type: 'sponsor_festival', amount: 50, requiresLuxury: true }, reward: { relationshipBonus: 25 },
@@ -416,7 +417,7 @@ describe('quest transitions copy only the records they write (#1934)', () => {
   it('progress short of completion writes only the quest', () => {
     const state = createNewGame(undefined, 'quest-copy-progress', 'small');
     const minorCivId = fixtureValue(Object.keys(state.minorCivs)[0]);
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     fixtureValue(state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player = {
       id: 'quest-defeat', type: 'defeat_units', description: 'Defeat two enemies',
       target: { type: 'defeat_units', count: 2, nearPosition: { q: 2, r: 2 }, radius: 4 },
@@ -454,7 +455,7 @@ describe('quest transitions copy only the records they write (#1934)', () => {
     const cancel = chainState('quest-copy-cancel');
     fixtureValue(cancel.minorCiv).chainStatusByCiv.player = { ...pendingStatus };
     const retry = chainState('quest-copy-retry');
-    fixtureValue(retry.minorCiv).diplomacy.relationships.player = 40;
+    ownedDiplomacy(fixtureValue(retry.minorCiv)).relationships.player = 40;
     fixtureValue(retry.minorCiv).chainStatusByCiv.player = { ...pendingStatus };
 
     const cases = [

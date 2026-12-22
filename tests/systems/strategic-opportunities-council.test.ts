@@ -15,6 +15,7 @@ import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { AI_A, AI_B, HUMAN_A, HUMAN_B } from '../helpers/viewer-knowledge-fixtures';
 import { addCity, pickSites, twoCityWorld } from '../helpers/assessment-fixtures';
 import { expectViewerSafety } from '../helpers/viewer-safety';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const ALL_POLICIES = { 'conscription-levy': true, 'free-trade-charter': true, 'local-autonomy-writ': true } as const;
 
@@ -154,8 +155,8 @@ describe('StrategicOpportunity synthesis (#1374)', () => {
           earned: [{
             label: 'viewer ends the war',
             apply: s => {
-              fixtureValue(s.civilizations[HUMAN_A]).diplomacy.atWarWith = [];
-              fixtureValue(s.civilizations[AI_A]).diplomacy.atWarWith = [];
+              ownedDiplomacy(fixtureValue(s.civilizations[HUMAN_A])).atWarWith = [];
+              ownedDiplomacy(fixtureValue(s.civilizations[AI_A])).atWarWith = [];
             },
           }],
         },

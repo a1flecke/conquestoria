@@ -5,6 +5,7 @@ import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import { processAITurn } from '@/ai/basic-ai';
 import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/tech-definitions';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const LAGGARD = 'ai-1';
 const TARGET = 'ai-2';
@@ -48,8 +49,8 @@ function laggardAiWorldState(seed: string): GameState {
   // >0 clears NAP's relationship bar without also clearing alliance's (>50)
   // or trade's (>10) -- `evaluateDiplomacy`'s if/else-if chain would otherwise
   // propose the higher-priority treaty instead of NAP, masking this exact bug.
-  fixtureValue(laggard).diplomacy.relationships[TARGET] = 5;
-  fixtureValue(target).diplomacy.relationships[LAGGARD] = 5;
+  ownedDiplomacy(fixtureValue(laggard)).relationships[TARGET] = 5;
+  ownedDiplomacy(fixtureValue(target)).relationships[LAGGARD] = 5;
   return state;
 }
 

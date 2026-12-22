@@ -1,6 +1,7 @@
 import type { AutonomyCivState } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
 import type { OpponentAIState } from '@/core/types/ai';
+import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { ActiveGrandContest, GrandContestState } from '@/core/types/grand-contests';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from './fixture-value';
@@ -34,5 +35,13 @@ export function ownedContest(state: GameState): Draft<ActiveGrandContest> {
 export function ownedOpponentAI(state: GameState): Draft<OpponentAIState> {
   const owned = draftOf(fixtureValue(state.opponentAI));
   state.opponentAI = owned;
+  return owned;
+}
+
+/** The diplomacy state of a civilization or city-state (`holder`), owned by the caller. A missing holder fails the test. */
+export function ownedDiplomacy(holder: { diplomacy: DiplomacyState } | undefined): Draft<DiplomacyState> {
+  const present = fixtureValue(holder);
+  const owned = draftOf(present.diplomacy);
+  present.diplomacy = owned;
   return owned;
 }

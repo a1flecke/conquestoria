@@ -18,6 +18,7 @@ import {
   type ViewerSurface,
   type WorldMutation,
 } from '../../helpers/viewer-safety';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 /**
  * #1002 differential cover for what the player-action controller tells a seat.
@@ -116,8 +117,8 @@ function placeSpy(state: GameState, owner: string, id: string, overrides: Partia
 }
 
 function bilateralWar(state: GameState, a: string, b: string): void {
-  state.civilizations[a]!.diplomacy.atWarWith = [...new Set([...state.civilizations[a]!.diplomacy.atWarWith, b])];
-  state.civilizations[b]!.diplomacy.atWarWith = [...new Set([...state.civilizations[b]!.diplomacy.atWarWith, a])];
+  ownedDiplomacy(state.civilizations[a]).atWarWith = [...new Set([...state.civilizations[a]!.diplomacy.atWarWith, b])];
+  ownedDiplomacy(state.civilizations[b]).atWarWith = [...new Set([...state.civilizations[b]!.diplomacy.atWarWith, a])];
 }
 
 function buildState(): GameState {
@@ -127,7 +128,7 @@ function buildState(): GameState {
   state.civilizations['ai-third'] = {
     ...structuredClone(state.civilizations[AI]!), id: 'ai-third', name: 'Thirdfolk', cities: [], units: [],
   };
-  for (const civ of Object.values(state.civilizations)) civ.diplomacy.relationships['ai-third'] = 0;
+  for (const civ of Object.values(state.civilizations)) ownedDiplomacy(civ).relationships['ai-third'] = 0;
   const counters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
   const survivalSettlers = ['player', AI, 'ai-third'].map((owner, index) => (
     { ...createUnit('settler', owner, { q: index, r: 3 }, counters), id: `${owner}-settler`, hasActed: true, movementPointsLeft: 0 }
@@ -162,9 +163,9 @@ describe('what the player-action controller tells a seat is viewer-safe (differe
           w.state.espionage![AI] = { ...disguised, spies: { ...disguised.spies, 'spy-1': { ...disguised.spies['spy-1']!, status: 'stationed' as const } } };
         }),
         edit('the spy owner has a private grudge against a third civ', w => {
-          w.state.civilizations[AI]!.diplomacy.relationships.player = w.state.civilizations[AI]!.diplomacy.relationships.player ?? 0;
+          ownedDiplomacy(w.state.civilizations[AI]).relationships.player = w.state.civilizations[AI]!.diplomacy.relationships.player ?? 0;
           for (const civ of Object.values(w.state.civilizations)) {
-            if (civ.id !== 'player' && civ.id !== AI) civ.diplomacy.relationships[AI] = -90;
+            if (civ.id !== 'player' && civ.id !== AI) ownedDiplomacy(civ).relationships[AI] = -90;
           }
         }),
       ],

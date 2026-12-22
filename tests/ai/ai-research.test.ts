@@ -22,6 +22,7 @@ import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { simulateResearchQueueTiming } from '@/systems/tech-progression';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const realCalculateCivResearchOutput = researchOutput.calculateCivResearchOutput;
 
@@ -865,7 +866,7 @@ describe('#919 MR2 — unrest pressure lifts magistracy in AI research planning'
         state.cities[city.id] = city;
         civ.cities.push(city.id);
       }
-      civ.diplomacy.atWarWith = Array.from({ length: atWarCount }, (_, i) => `enemy-${i}`);
+      ownedDiplomacy(civ).atWarWith = Array.from({ length: atWarCount }, (_, i) => `enemy-${i}`);
       civ.techState = earlyGame();
       return state;
     }

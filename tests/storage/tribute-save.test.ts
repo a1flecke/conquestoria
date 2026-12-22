@@ -9,6 +9,7 @@ import { acceptTributeDemand, demandTribute, getLiveTributeBetween, settleTribut
 import { tickTreaties } from '@/systems/diplomacy-treaties';
 import { DEMANDER, TARGET, makeTributeState } from '../systems/helpers/tribute-fixture';
 import { assertTreatyReciprocity } from '../helpers/save-state-invariants';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 // #1334: tribute state is additive (a new treaty type and a new request type), repaired on every load; no schema bump.
 const bus = () => new EventBus();
@@ -78,7 +79,7 @@ describe('tribute persistence (#1334)', () => {
 
   it('drops a contract recorded on only one civ, without fabricating the other side', () => {
     const state = structuredClone(active());
-    fixtureValue(state.civilizations[TARGET]).diplomacy.treaties = [];
+    ownedDiplomacy(fixtureValue(state.civilizations[TARGET])).treaties = [];
     const repaired = normalizeTributeContracts(state);
     expect(fixtureValue(repaired.civilizations[DEMANDER]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
     expect(fixtureValue(repaired.civilizations[TARGET]).diplomacy.treaties).toHaveLength(0);
@@ -103,7 +104,7 @@ describe('tribute persistence (#1334)', () => {
   it('drops a duplicate record of the same contract', () => {
     const state = structuredClone(active());
     const copy = fixtureValue(state.civilizations[DEMANDER]).diplomacy.treaties.find(t => t.type === 'tribute')!;
-    fixtureValue(state.civilizations[DEMANDER]).diplomacy.treaties.push(structuredClone(copy));
+    ownedDiplomacy(fixtureValue(state.civilizations[DEMANDER])).treaties.push(structuredClone(copy));
     const repaired = normalizeTributeContracts(state);
     expect(fixtureValue(repaired.civilizations[DEMANDER]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(1);
   });

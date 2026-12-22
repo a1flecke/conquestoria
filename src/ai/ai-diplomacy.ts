@@ -543,7 +543,7 @@ export function evaluateEmbargoResponse(
 export function evaluateLeagueResponse(
   personality: PersonalityTraits,
   relationships: Record<string, number>,
-  leagueMembers: string[],
+  leagueMembers: readonly string[],
   posture: NationalIntentPosture,
 ): boolean {
   if (leagueMembers.length === 0) return false;

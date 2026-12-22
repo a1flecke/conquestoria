@@ -1,4 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -79,7 +80,7 @@ const VALID: Record<Kind, (state: GameState) => PendingDiplomaticRequest> = {
 };
 
 /** One way to damage each kind's payload. Typed over the union too. */
-const DAMAGE: Record<Kind, Array<[string, (r: PendingDiplomaticRequest) => void]>> = {
+const DAMAGE: Record<Kind, Array<[string, (r: Draft<PendingDiplomaticRequest>) => void]>> = {
   peace: [['self-addressed', r => { r.toCivId = r.fromCivId; }]],
   treaty: [['unknown treaty type', r => { r.treatyType = 'tribute'; }], ['no treaty type', r => { delete r.treatyType; }]],
   independence: [['sender is not a vassal of the recipient', r => { r.fromCivId = 'third'; }]],
@@ -138,7 +139,7 @@ describe('every pending request kind has an explicit load policy (#1354)', () =>
   for (const kind of PENDING_DIPLOMATIC_REQUEST_TYPES) {
     it.each(DAMAGE[kind])(`drops a damaged ${kind} request (%s)`, (_name, damage) => {
       const state = vassalWorld();
-      const request = structuredClone(VALID[kind](state));
+      const request = draftOf(VALID[kind](state));
       damage(request);
       expect(reload(withRequests(state, [request])).pendingDiplomacyRequests).toEqual([]);
     });

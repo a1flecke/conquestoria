@@ -1,5 +1,6 @@
 import type { Civilization, GameState } from '@/core/types';
 import type { VassalageState } from '@/core/types/diplomacy';
+import type { Draft } from '@/core/types/immutability';
 import { normalizePendingDiplomaticRequests } from '@/storage/pending-request-normalization';
 import { VASSALAGE_PROTECTION_TURNS } from '@/systems/diplomacy-vassal-rules';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
@@ -13,7 +14,7 @@ export function normalizeVassalage(state: GameState): GameState {
   const civs = state.civilizations ?? {};
   const living = (id: unknown): id is string => typeof id === 'string'
     && Object.hasOwn(civs, id) && getCivilizationLiveness(state, id).living;
-  const initialRecord = (id: string, civ: Civilization): VassalageState => {
+  const initialRecord = (id: string, civ: Civilization): Draft<VassalageState> => {
     const raw = civ.diplomacy?.vassalage;
     const vassals = Array.isArray(raw?.vassals) ? [...new Set(raw.vassals.filter(v => living(v) && v !== id))] : [];
     return {
@@ -24,7 +25,7 @@ export function normalizeVassalage(state: GameState): GameState {
       protectionTimers: [],
     };
   };
-  const records: Record<string, VassalageState> = Object.create(null);
+  const records: Record<string, Draft<VassalageState>> = Object.create(null);
   for (const [id, civ] of Object.entries(civs)) records[id] = initialRecord(id, civ);
   const pairs = new Map<string, string>();
   for (const [id, record] of Object.entries(records)) {

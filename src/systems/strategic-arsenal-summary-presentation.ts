@@ -9,7 +9,7 @@ export interface StrategicArsenalSummaryPresentation {
   /** Every civ that has struck this civ with a strategic strike (MR4
    * retaliation-tracking field, surfaced directly -- no MR5 AI-doctrine or
    * MR9 visibility gating exists yet to filter this further). */
-  strikesReceivedFromCivIds: string[];
+  strikesReceivedFromCivIds: readonly string[];
   // #545 MR6: the most-restrictive active arms-control pact cap, or null.
   activeArmsControlCap: number | null;
 }

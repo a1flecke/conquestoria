@@ -6,6 +6,7 @@ import { processTurn } from '@/core/turn-manager';
 import { foundCity } from '@/systems/city-system';
 import { FULL_CONTRIBUTION_RESEARCH_POLICY } from '@/systems/research-coordination-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const ISSUE_917_CITY_SCIENCE = [9, 8, 8, 8, 7, 5, 5, 4, 1, 1, 1, 1];
 
@@ -64,7 +65,7 @@ describe('calculateCivResearchOutput', () => {
     const player = fixtureValue(state.civilizations.player);
     player.civType = 'narnia';
     player.techState.completed = []; // #1305: structuralism's +2 empire science became building-conditioned, so the bonus is civ + wonder + ally only
-    player.diplomacy.treaties.push({ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 });
+    ownedDiplomacy(player).treaties.push({ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 });
     player.researchPenaltyTurns = 1;
     player.researchPenaltyMultiplier = 0.25;
     state.completedLegendaryWonders = {

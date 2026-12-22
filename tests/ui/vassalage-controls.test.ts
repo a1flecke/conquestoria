@@ -5,6 +5,7 @@ import { createDiplomacyPanel } from '@/ui/diplomacy-panel';
 import { EventBus } from '@/core/event-bus';
 import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function harness() {
   let state = makeVassalageFixture();
@@ -66,7 +67,7 @@ describe('live vassalage diplomacy controls', () => {
     expect(h.container.textContent).not.toContain('Your vassal');
   });
   it('hides offers outside canonical eligibility and private incoming decisions from other viewers', () => {
-    const h = harness(); fixtureValue(h.state.civilizations.vassal).diplomacy.vassalage.peakCities = 1; h.render();
+    const h = harness(); ownedDiplomacy(fixtureValue(h.state.civilizations.vassal)).vassalage.peakCities = 1; h.render();
     expect(h.container.textContent).not.toContain('Offer Vassalage');
   });
 });

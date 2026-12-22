@@ -18,6 +18,7 @@ import { processRogueElephantHostTurn, startRogueElephantHostWarning } from '@/s
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { foundCity } from '@/systems/city-system';
 import { isUnitConcealedFrom } from '@/systems/concealment';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -34,7 +35,7 @@ describe('bounded Rocket Artillery splash (#686)', () => {
     state.units = { attacker, defender, alpha, bravo, charlie, ally, civilian };
     fixtureValue(state.civilizations.player).units = ['attacker', 'ally'];
     fixtureValue(state.civilizations['ai-1']).units = ['defender', 'alpha', 'bravo', 'charlie', 'civilian'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     for (const unit of Object.values(state.units)) fixtureValue(state.civilizations.player).visibility.tiles[hexKey(unit.position)] = 'visible';
 
     expect(resolveBoundedSplash(state as GameState, attacker, defender, 40)).toEqual([
@@ -55,7 +56,7 @@ describe('splash never reaches a unit concealed from the attacker', () => {
     state.cities = {};
     fixtureValue(state.civilizations.player).units = ['attacker'];
     fixtureValue(state.civilizations['ai-1']).units = ['defender', 'sub', 'alpha'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     for (const unit of Object.values(state.units)) fixtureValue(state.civilizations.player).visibility.tiles[hexKey(unit.position)] = 'visible';
 
     expect(isUnitConcealedFrom(state, sub, 'player')).toBe(true);

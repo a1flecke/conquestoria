@@ -12,6 +12,7 @@ import type { GameState, Unit } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function makeState(overrides?: Partial<GameState>): GameState {
   const state = createNewGame(undefined, 'advisor-test');
@@ -181,7 +182,7 @@ describe('AdvisorSystem', () => {
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     // Set hostile relationship
-    fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = -40;
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = -40;
 
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
@@ -198,8 +199,8 @@ describe('AdvisorSystem', () => {
     const state = makeState();
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
-    fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = 50;
-    fixtureValue(state.civilizations.player).diplomacy.treaties = [];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 50;
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [];
 
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
@@ -239,8 +240,8 @@ describe('AdvisorSystem', () => {
     const state = makeState();
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-    fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = -60;
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = -60;
 
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
@@ -258,7 +259,7 @@ describe('AdvisorSystem', () => {
       state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
       const cityId = fixtureValue(state.civilizations.player).cities[0];
       fixtureValue(state.cities[fixtureValue(cityId)]).unrestLevel = 1;
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = []; // keep the unrest message ahead of the war one
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = []; // keep the unrest message ahead of the war one
       if (withMagistracy) {
         fixtureValue(state.civilizations.player).techState.completed = [...fixtureValue(state.civilizations.player).techState.completed, 'magistracy'];
       }
@@ -1138,8 +1139,8 @@ describe('War Chief border warning names only enemies the viewer can see', () =>
 
   it('warns about a visible unit of a civilization we are at war with', () => {
     expect(borderWarnings(state => {
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-      fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     })).toHaveLength(1);
   });
 
@@ -1149,8 +1150,8 @@ describe('War Chief border warning names only enemies the viewer can see', () =>
 
   it('does not warn about an enemy unit riding aboard a ship', () => {
     expect(borderWarnings(state => {
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-      fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
       fixtureValue(state.units['foreign-unit']).transportId = 'some-ship';
     })).toEqual([]);
   });

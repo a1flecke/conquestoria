@@ -28,6 +28,7 @@ import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { hexKey } from '@/systems/hex-utils';
 
 import { DEMANDER, HIDDEN_SPOT, TARGET, TARGET_SPOT, addUnit, makeTributeState as makeState, techsThroughEra } from './helpers/tribute-fixture';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const bus = () => new EventBus();
 const wire = (state: GameState) => {
@@ -144,11 +145,11 @@ describe('tribute demand eligibility (#1334)', () => {
   });
 
   it.each([
-    ['at war', (s: GameState) => { fixtureValue(s.civilizations[DEMANDER]).diplomacy.atWarWith.push(TARGET); fixtureValue(s.civilizations[TARGET]).diplomacy.atWarWith.push(DEMANDER); }, 'at-war'],
-    ['vassal relationship', (s: GameState) => { fixtureValue(s.civilizations[TARGET]).diplomacy.vassalage.overlord = DEMANDER; fixtureValue(s.civilizations[DEMANDER]).diplomacy.vassalage.vassals.push(TARGET); }, 'vassal-relationship'],
-    ['alliance', (s: GameState) => { for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) fixtureValue(s.civilizations[fixtureValue(a)]).diplomacy.treaties.push({ type: 'alliance', civA: fixtureValue(a), civB: fixtureValue(b), turnsRemaining: -1 }); }, 'allied'],
-    ['non-aggression pact', (s: GameState) => { for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) fixtureValue(s.civilizations[fixtureValue(a)]).diplomacy.treaties.push({ type: 'non_aggression_pact', civA: fixtureValue(a), civB: fixtureValue(b), turnsRemaining: 5 }); }, 'non-aggression-pact'],
-    ['hostile relations', (s: GameState) => { fixtureValue(s.civilizations[DEMANDER]).diplomacy.relationships[TARGET] = TRIBUTE_RELATIONSHIP_FLOOR - 1; }, 'relations-too-hostile'],
+    ['at war', (s: GameState) => { ownedDiplomacy(fixtureValue(s.civilizations[DEMANDER])).atWarWith.push(TARGET); ownedDiplomacy(fixtureValue(s.civilizations[TARGET])).atWarWith.push(DEMANDER); }, 'at-war'],
+    ['vassal relationship', (s: GameState) => { ownedDiplomacy(fixtureValue(s.civilizations[TARGET])).vassalage.overlord = DEMANDER; ownedDiplomacy(fixtureValue(s.civilizations[DEMANDER])).vassalage.vassals.push(TARGET); }, 'vassal-relationship'],
+    ['alliance', (s: GameState) => { for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) ownedDiplomacy(fixtureValue(s.civilizations[fixtureValue(a)])).treaties.push({ type: 'alliance', civA: fixtureValue(a), civB: fixtureValue(b), turnsRemaining: -1 }); }, 'allied'],
+    ['non-aggression pact', (s: GameState) => { for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) ownedDiplomacy(fixtureValue(s.civilizations[fixtureValue(a)])).treaties.push({ type: 'non_aggression_pact', civA: fixtureValue(a), civB: fixtureValue(b), turnsRemaining: 5 }); }, 'non-aggression-pact'],
+    ['hostile relations', (s: GameState) => { ownedDiplomacy(fixtureValue(s.civilizations[DEMANDER])).relationships[TARGET] = TRIBUTE_RELATIONSHIP_FLOOR - 1; }, 'relations-too-hostile'],
   ])('is denied while %s', (_name, mutate, expected) => {
     const state = makeState();
     mutate(state);
@@ -157,14 +158,14 @@ describe('tribute demand eligibility (#1334)', () => {
 
   it('allows the relationship floor itself', () => {
     const state = makeState();
-    fixtureValue(state.civilizations[DEMANDER]).diplomacy.relationships[TARGET] = TRIBUTE_RELATIONSHIP_FLOOR;
+    ownedDiplomacy(fixtureValue(state.civilizations[DEMANDER])).relationships[TARGET] = TRIBUTE_RELATIONSHIP_FLOOR;
     expect(reason(state)).toBe('ok');
   });
 
   it('is not blocked by trade agreements or open borders alone', () => {
     const state = makeState();
     for (const type of ['trade_agreement', 'open_borders'] as const) {
-      for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) fixtureValue(state.civilizations[fixtureValue(a)]).diplomacy.treaties.push({ type, civA: fixtureValue(a), civB: fixtureValue(b), turnsRemaining: -1 });
+      for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(a)])).treaties.push({ type, civA: fixtureValue(a), civB: fixtureValue(b), turnsRemaining: -1 });
     }
     expect(reason(state)).toBe('ok');
   });

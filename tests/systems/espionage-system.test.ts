@@ -42,6 +42,7 @@ import { autoExposeConfirmedIncidents, getGoPublicDenial, getOperationAttributio
 import { getEspionagePanelData } from '@/ui/espionage-panel';
 import { routeIncidentTraced, routeOperationLanded, routeWentPublic } from '@/ui/notification-routes/espionage-routes';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 
 // MR1: legacy fixture helper for tests that need a spy in state without going through city production
@@ -1371,7 +1372,7 @@ describe('era 8-9 missions — expose_scandal and signals_intercept (#442 MR2)',
 
     it('has no effect against a civ with no treaties (other than with the spying civ)', () => {
       const state = makeTreatyState();
-      fixtureValue(state.civilizations.rome).diplomacy.treaties = [
+      ownedDiplomacy(fixtureValue(state.civilizations.rome)).treaties = [
         { type: 'non_aggression_pact', civA: 'rome', civB: 'player', turnsRemaining: -1 },
       ];
       const result = resolveMissionResult('expose_scandal', 'rome', 'city-x', state, 'player', 'spy-1');
@@ -1380,7 +1381,7 @@ describe('era 8-9 missions — expose_scandal and signals_intercept (#442 MR2)',
 
     it('caps the exposed partner list at 4', () => {
       const state = makeTreatyState();
-      fixtureValue(state.civilizations.rome).diplomacy.treaties = ['a', 'b', 'c', 'd', 'e', 'f'].map(id => ({
+      ownedDiplomacy(fixtureValue(state.civilizations.rome)).treaties = ['a', 'b', 'c', 'd', 'e', 'f'].map(id => ({
         type: 'non_aggression_pact' as const, civA: 'rome', civB: id, turnsRemaining: -1,
       }));
       for (const id of ['a', 'b', 'c', 'd', 'e', 'f']) {
@@ -1392,7 +1393,7 @@ describe('era 8-9 missions — expose_scandal and signals_intercept (#442 MR2)',
 
     it('ignores treaty partners that are not real civilizations (e.g. minor civs)', () => {
       const state = makeTreatyState();
-      fixtureValue(state.civilizations.rome).diplomacy.treaties = [
+      ownedDiplomacy(fixtureValue(state.civilizations.rome)).treaties = [
         { type: 'non_aggression_pact', civA: 'rome', civB: 'minor-nabatea', turnsRemaining: -1 },
       ];
       const result = resolveMissionResult('expose_scandal', 'rome', 'city-x', state, 'player', 'spy-1');

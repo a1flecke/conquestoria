@@ -21,6 +21,7 @@ import { createSimulationRng } from '@/systems/simulation-rng';
 import { resolveWorldAge } from '@/systems/tech-definitions';
 import { normalizeLoadedStateForTest } from '@/storage/save-manager';
 import { advancePlayerCivToEra, fixturePeacefulIsolated } from './helpers/minor-civ-scenario-fixtures';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const BUILDING_IDS = ['barracks', 'marketplace', 'library', 'granary', 'walls', 'temple', 'workshop', 'harbor'];
 
@@ -158,7 +159,7 @@ describe('evaluateMinorCivGraduationEligibility (#497)', () => {
   describe('security', () => {
     it('is not a candidate while at war', () => {
       const { state, minorCivId, minorCiv } = eligibleFixture();
-      minorCiv.diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(minorCiv).atWarWith = ['player'];
 
       expect(reasonOf(state, minorCivId)).toBe('at-war');
     });
@@ -491,13 +492,13 @@ describe('planMinorCivGraduations (#497)', () => {
       const { state } = plannerFixture();
       const { player } = state.civilizations;
       const vassal = state.civilizations['ai-2']!;
-      fixtureValue(player).diplomacy.vassalage.vassals = ['ai-2'];
-      vassal.diplomacy.vassalage.overlord = 'player';
+      ownedDiplomacy(fixtureValue(player)).vassalage.vassals = ['ai-2'];
+      ownedDiplomacy(vassal).vassalage.overlord = 'player';
       const treaty = (selfId: string, otherId: string) => ({
         type: 'vassalage' as const, civA: selfId, civB: otherId, turnsRemaining: -1,
       });
-      fixtureValue(player).diplomacy.treaties.push(treaty('player', 'ai-2') as never);
-      vassal.diplomacy.treaties.push(treaty('ai-2', 'player') as never);
+      ownedDiplomacy(fixtureValue(player)).treaties.push(treaty('player', 'ai-2') as never);
+      ownedDiplomacy(vassal).treaties.push(treaty('ai-2', 'player') as never);
 
       expect(planMinorCivGraduations(state)).toEqual({ status: 'skipped', turn: 400, reason: 'domination-imminent' });
     });

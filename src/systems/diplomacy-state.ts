@@ -9,12 +9,13 @@ import { requireIndex } from '@/systems/record-entry';
  */
 import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
+import type { Draft } from '@/core/types/immutability';
 
 export function createDiplomacyState(
   allCivIds: string[],
   selfId: string,
   startBonus: number = 0,
-): DiplomacyState {
+): Draft<DiplomacyState> {
   const relationships: Record<string, number> = {};
   for (const id of allCivIds) {
     if (id !== selfId) {

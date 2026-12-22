@@ -7,6 +7,7 @@ import { foundCityInState } from '@/systems/city-founding-system';
 import { processMinorCivTurn } from '@/systems/minor-civ-system';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { simTimeout } from '../helpers/sim-timeout';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 
 /**
@@ -36,8 +37,8 @@ function foundCapital(state: GameState, civId: string): GameState {
 function overlordAttackedByCoalition(): { state: GameState; memberId: string } {
   let state = createNewGame(undefined, '1934-minor-civ-owns-input', 'small');
   state = foundCapital(foundCapital(state, 'player'), 'ai-1');
-  state.civilizations.player!.diplomacy.vassalage.vassals = ['ai-1'];
-  state.civilizations['ai-1']!.diplomacy.vassalage.overlord = 'player';
+  ownedDiplomacy(state.civilizations.player).vassalage.vassals = ['ai-1'];
+  ownedDiplomacy(state.civilizations['ai-1']).vassalage.overlord = 'player';
   const memberId = Object.keys(state.minorCivs).find(id => !state.minorCivs[id]!.isDestroyed);
   if (!memberId) throw new Error('no city-state');
   state.minorCivCoalitions = {

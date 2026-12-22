@@ -42,6 +42,7 @@ vi.mock('@/ui/establish-route-panel', () => ({
 }));
 import { openEstablishRoutePanel } from '@/ui/establish-route-panel';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 function makeFixture(seed = 'diplomacy-actions-controller'): { state: GameState; aiCivId: string; mcId: string } {
   const state = createNewGame(undefined, seed, 'small');
@@ -94,8 +95,8 @@ describe('DiplomacyActionsController', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-peace');
       fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
       fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiCivId];
-      fixtureValue(state.civilizations[aiCivId]).diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiCivId];
+      ownedDiplomacy(fixtureValue(state.civilizations[aiCivId])).atWarWith = ['player'];
       const { deps, controller } = build(state);
 
       controller.handleDiplomaticAction(aiCivId, 'request_peace');
@@ -126,9 +127,9 @@ describe('DiplomacyActionsController', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-peace-refused');
       fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
       fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiCivId];
-      fixtureValue(state.civilizations[aiCivId]).diplomacy.atWarWith = ['player'];
-      fixtureValue(state.civilizations[aiCivId]).diplomacy.relationships.player = -50;
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiCivId];
+      ownedDiplomacy(fixtureValue(state.civilizations[aiCivId])).atWarWith = ['player'];
+      ownedDiplomacy(fixtureValue(state.civilizations[aiCivId])).relationships.player = -50;
       const { deps, controller } = build(state);
 
       controller.handleDiplomaticAction(aiCivId, 'request_peace');
@@ -144,8 +145,8 @@ describe('DiplomacyActionsController', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-treaty-declined');
       fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
       fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
-      fixtureValue(state.civilizations.player).diplomacy.relationships[aiCivId] = 0;
-      fixtureValue(state.civilizations[aiCivId]).diplomacy.relationships.player = 0;
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships[aiCivId] = 0;
+      ownedDiplomacy(fixtureValue(state.civilizations[aiCivId])).relationships.player = 0;
       grantAllianceUnlock(state);
       const { deps, controller } = build(state);
 
@@ -200,7 +201,7 @@ describe('DiplomacyActionsController', () => {
         diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, relationships: { player: 50 }, atWarWith: [], treaties: [], events: [] },
       };
       fixtureValue(state.civilizations.player).knownCivilizations = ['ai-egypt'];
-      fixtureValue(state.civilizations.player).diplomacy.relationships['ai-egypt'] = 50;
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-egypt'] = 50;
       grantAllianceUnlock(state);
       const { deps, controller } = build(state);
 
@@ -236,8 +237,8 @@ describe('DiplomacyActionsController', () => {
   describe('handleAcceptPeaceRequest / handleRejectPeaceRequest', () => {
     function warFixture(seed: string) {
       const { state, aiCivId } = makeFixture(seed);
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiCivId];
-      fixtureValue(state.civilizations[aiCivId]).diplomacy.atWarWith = ['player'];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiCivId];
+      ownedDiplomacy(fixtureValue(state.civilizations[aiCivId])).atWarWith = ['player'];
       const withRequest = enqueuePeaceRequest(state, aiCivId, 'player');
       const requestId = fixtureValue(withRequest.pendingDiplomacyRequests![0]).id;
       return { state: withRequest, aiCivId, requestId };
@@ -483,7 +484,7 @@ describe('DiplomacyActionsController', () => {
 
     it('makes peace with a city-state when currently at war', () => {
       const { state, mcId } = makeFixture('mc-peace');
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [mcId];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [mcId];
       const { deps, controller } = build(state);
 
       controller.handleMinorCivWarPeace(mcId, true);
@@ -675,8 +676,8 @@ describe('#910 response truth', () => {
   });
   it('does not allow generic Break to bypass bilateral vassalage cleanup', () => {
     const { state, aiCivId } = makeFixture();
-    fixtureValue(state.civilizations.player).diplomacy.treaties = [{type: 'vassalage', civA: 'player', civB: aiCivId, turnsRemaining: -1}];
-    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = aiCivId;
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [{type: 'vassalage', civA: 'player', civB: aiCivId, turnsRemaining: -1}];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage.overlord = aiCivId;
     const { deps, controller } = build(state);
     controller.handleBreakTreaty(aiCivId, 'vassalage');
     expect(deps.session.getState()).toBe(state);

@@ -11,6 +11,7 @@ import { CONSTRAINT_KIND_ORDER, STRATEGIC_CONSTRAINT_PRESENTATION } from '@/syst
 import { AI_A, HUMAN_A, HUMAN_B } from '../helpers/viewer-knowledge-fixtures';
 import { twoCityWorld } from '../helpers/assessment-fixtures';
 import { blockadeByMajorCiv } from '../helpers/blockade-fixture';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 // #1357: the strategic-constraint contract. A new kind must be written down in every consumer or fail loudly, and the
 // three recent pressure mechanics keep exactly one strategic surface each.
@@ -86,7 +87,7 @@ describe('one strategic surface per pressure mechanic (#1357)', () => {
       tribute: { demanderId: AI_A, payerId: HUMAN_A, goldPerRound: 9, rounds: 10 },
     }];
     for (const [holder, other] of [[HUMAN_A, HUMAN_B], [HUMAN_B, HUMAN_A]] as const) {
-      fixtureValue(state.civilizations[holder]).diplomacy.treaties.push({
+      ownedDiplomacy(fixtureValue(state.civilizations[holder])).treaties.push({
         type: 'tribute', civA: holder, civB: other, turnsRemaining: 6,
         tribute: { demanderId: HUMAN_B, payerId: HUMAN_A, goldPerRound: 7 },
       });

@@ -20,6 +20,7 @@ import {
   type AISimulationOptions,
 } from './ai-playability-fixture';
 import type { CampaignRoundSample } from './campaign-sample';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #1693: hand the campaign an AI spy that is already in a mission-ready position.
@@ -324,7 +325,7 @@ describe('purposeful AI playability simulation', () => {
           ...rival.techState.completed,
           ...TECH_TREE.filter(tech => tech.era <= 2).map(tech => tech.id),
         ])];
-        rival.diplomacy.vassalage = { ...rival.diplomacy.vassalage, peakCities: 2, peakMilitary: 4 };
+        Object.assign(ownedDiplomacy(rival).vassalage, { peakCities: 2, peakMilitary: 4 });
         return state;
       },
     }));

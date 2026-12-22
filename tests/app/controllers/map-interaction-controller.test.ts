@@ -32,6 +32,7 @@ import { AIR_MISSION_FAILURE_MESSAGES } from '@/systems/air-operations-system';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 import { panelViews } from '@/ui/panel-views';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
 
@@ -325,7 +326,7 @@ describe('MapInteractionController', () => {
       document.body.innerHTML = '<div id="info-panel"></div>';
       placePlayerUnit(state, 'u1', { position: { q: 0, r: 0 } });
       placeEnemyUnit(state, 'e1', 'ai-1', { position: { q: 1, r: 0 } });
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith.push('ai-1');
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith.push('ai-1');
       makeVisible(state, { q: 0, r: 0 });
       makeVisible(state, { q: 1, r: 0 });
       const { deps, selection } = baseDeps(state);
@@ -357,7 +358,7 @@ describe('MapInteractionController', () => {
       const enemy = placeEnemyUnit(state, 'e1', 'ai-1', { type: 'spy_scout', position: { q: 1, r: 0 } });
       const spy = createSpyFromUnit({ ...createEspionageCivState(), maxSpies: 1 }, enemy.id, enemy.owner, 'spy_scout', 'tap');
       state.espionage = { ...state.espionage, [enemy.owner]: setDisguise(spy.state, enemy.id, 'archer') };
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith.push(enemy.owner);
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith.push(enemy.owner);
       makeVisible(state, enemy.position);
       const { deps } = baseDeps(state);
       const controller = createMapInteractionController(deps);
@@ -379,8 +380,8 @@ describe('MapInteractionController', () => {
         fixtureValue(state.civilizations.player).units.push('b1');
         placeEnemyUnit(state, 'e1', 'ai-1', { position: { q: 2, r: 0 } });
         if (extra.second) placeEnemyUnit(state, 'e2', 'ai-1', { position: { q: 3, r: 0 } });
-        fixtureValue(state.civilizations.player).diplomacy.atWarWith.push('ai-1');
-        state.civilizations['ai-1']!.diplomacy.atWarWith.push('player');
+        ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith.push('ai-1');
+        ownedDiplomacy(state.civilizations['ai-1']).atWarWith.push('player');
         makeVisible(state, { q: 2, r: 0 });
         if (extra.second) makeVisible(state, { q: 3, r: 0 });
         extra.setup?.(state);
@@ -625,7 +626,7 @@ describe('MapInteractionController', () => {
       const cityId = fixtureValue(state.minorCivs[mcId]).cityId;
       state.cities[cityId] = { ...fixtureValue(state.cities[cityId]), position: { q: 1, r: 0 } };
       placePlayerUnit(state, 'u1', { position: { q: 0, r: 0 } });
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = fixtureValue(state.civilizations.player).diplomacy.atWarWith.filter(id => id !== mcId);
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = fixtureValue(state.civilizations.player).diplomacy.atWarWith.filter(id => id !== mcId);
       makeVisible(state, { q: 0, r: 0 });
       makeVisible(state, { q: 1, r: 0 });
       // Simulate the follow-up move failing silently, same as the real

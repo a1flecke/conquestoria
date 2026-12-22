@@ -4,7 +4,7 @@ import type { GameState, HexCoord, NationalIntent, TreatyType, VisibilityState }
 import { recordCivilizationContact } from '@/systems/discovery-system';
 import { hexKey } from '@/systems/hex-utils';
 import { shouldListMajorCivForViewer } from '@/systems/viewer-intel';
-import { ownedOpponentAI } from './owned-state';
+import { ownedDiplomacy, ownedOpponentAI } from './owned-state';
 
 /**
  * #1002 — composable fixtures with sharp knowledge boundaries.
@@ -37,8 +37,8 @@ export function createTwoViewerWorld(seed = 'viewer-safety-two-viewers'): GameSt
   state.opponentAI = createEmptyOpponentAIState();
   for (const civ of Object.values(state.civilizations)) {
     civ.knownCivilizations = [];
-    civ.diplomacy.treaties = [];
-    civ.diplomacy.atWarWith = [];
+    ownedDiplomacy(civ).treaties = [];
+    ownedDiplomacy(civ).atWarWith = [];
   }
   return state;
 }
@@ -79,8 +79,8 @@ export function setNationalIntent(state: GameState, civId: string, current: Nati
  */
 export function signTreatyForTest(state: GameState, civA: string, civB: string, type: TreatyType = 'trade_agreement'): void {
   const treaty = { type, civA, civB, turnsRemaining: -1 };
-  state.civilizations[civA]!.diplomacy.treaties.push({ ...treaty });
-  state.civilizations[civB]!.diplomacy.treaties.push({ ...treaty, civA: civB, civB: civA });
+  ownedDiplomacy(state.civilizations[civA]).treaties.push({ ...treaty });
+  ownedDiplomacy(state.civilizations[civB]).treaties.push({ ...treaty, civA: civB, civB: civA });
 }
 
 /**
@@ -99,7 +99,7 @@ export function driftAllRelationships(
       || (b === sparePairsWith.viewerId && sparePairsWith.known.includes(a)));
   for (const civ of Object.values(state.civilizations)) {
     for (const other of ids) {
-      if (other !== civ.id && !spared(civ.id, other)) civ.diplomacy.relationships[other] = value;
+      if (other !== civ.id && !spared(civ.id, other)) ownedDiplomacy(civ).relationships[other] = value;
     }
   }
 }

@@ -12,6 +12,7 @@ import {
   collectMinorCivLeagueNotices,
   getMinorCivLeaguePresentationForPlayer,
 } from '@/systems/minor-civ-league-presentation';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 describe('minor-civ-presentation', () => {
   it('uses a generic name for an undiscovered city-state', () => {
@@ -101,7 +102,7 @@ describe('minor-civ-presentation', () => {
     expect(presentation.knownMembers.find(member => member.minorCivId === second)?.connectedDetail)
       .toBeNull();
 
-    fixtureValue(state.minorCivs[fixtureValue(first)]).diplomacy.relationships.player = -26;
+    ownedDiplomacy(fixtureValue(state.minorCivs[fixtureValue(first)])).relationships.player = -26;
     expect(getMinorCivLeaguePresentationForPlayer(state, 'player', fixtureValue(first))!.knownMembers[0]?.connectedDetail)
       .toBeNull();
   });

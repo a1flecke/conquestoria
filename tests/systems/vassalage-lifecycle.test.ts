@@ -5,6 +5,7 @@ import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest
 import { processVassalageTribute } from '@/systems/diplomacy-vassal-rules';
 import { makeVassalageFixture } from './helpers/vassalage-fixture';
 import type { GameState } from '@/core/types';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const offer = (state: GameState, bus = new EventBus()) => applyDiplomaticAction(state, 'vassal', 'overlord', 'offer_vassalage', bus).state;
 
@@ -63,11 +64,11 @@ describe('#910 live formation', () => {
     state = structuredClone(state);
     if (invalidation === 'expired') state.turn += 10;
     if (invalidation === 'recovered') {
-      fixtureValue(state.civilizations.vassal).diplomacy.vassalage.peakCities = 2;
-      fixtureValue(state.civilizations.vassal).diplomacy.vassalage.peakMilitary = 2;
+      ownedDiplomacy(fixtureValue(state.civilizations.vassal)).vassalage.peakCities = 2;
+      ownedDiplomacy(fixtureValue(state.civilizations.vassal)).vassalage.peakMilitary = 2;
     }
-    if (invalidation === 'war') fixtureValue(state.civilizations.overlord).diplomacy.atWarWith.push('vassal');
-    if (invalidation === 'recipient-vassal') fixtureValue(state.civilizations.overlord).diplomacy.vassalage.overlord = 'third';
+    if (invalidation === 'war') ownedDiplomacy(fixtureValue(state.civilizations.overlord)).atWarWith.push('vassal');
+    if (invalidation === 'recipient-vassal') ownedDiplomacy(fixtureValue(state.civilizations.overlord)).vassalage.overlord = 'third';
     if (invalidation === 'eliminated') fixtureValue(state.civilizations.overlord).isEliminated = true;
     const outcome = acceptDiplomaticRequest(state, 'overlord', id, new EventBus());
     // #1221: a stale accept is a typed refusal that leaves the state exactly as it was (no partial commitment,
@@ -84,12 +85,12 @@ describe('#910 live formation', () => {
     const state = makeVassalageFixture();
     const vassal = state.civilizations.vassal;
     if (reason === 'era') fixtureValue(vassal).techState.completed = [];
-    if (reason === 'peak') fixtureValue(vassal).diplomacy.vassalage.peakCities = 1;
-    if (reason === 'loss') { fixtureValue(vassal).diplomacy.vassalage.peakCities = 2; fixtureValue(vassal).diplomacy.vassalage.peakMilitary = 2; }
+    if (reason === 'peak') ownedDiplomacy(fixtureValue(vassal)).vassalage.peakCities = 1;
+    if (reason === 'loss') { ownedDiplomacy(fixtureValue(vassal)).vassalage.peakCities = 2; ownedDiplomacy(fixtureValue(vassal)).vassalage.peakMilitary = 2; }
     if (reason === 'unmet') { fixtureValue(vassal).knownCivilizations = []; fixtureValue(vassal).visibility.tiles = {}; fixtureValue(state.civilizations.overlord).knownCivilizations = [];  }
-    if (reason === 'own-vassal') fixtureValue(vassal).diplomacy.vassalage.overlord = 'third';
-    if (reason === 'own-overlord') fixtureValue(vassal).diplomacy.vassalage.vassals = ['third'];
-    if (reason === 'recipient-vassal') fixtureValue(state.civilizations.overlord).diplomacy.vassalage.overlord = 'third';
+    if (reason === 'own-vassal') ownedDiplomacy(fixtureValue(vassal)).vassalage.overlord = 'third';
+    if (reason === 'own-overlord') ownedDiplomacy(fixtureValue(vassal)).vassalage.vassals = ['third'];
+    if (reason === 'recipient-vassal') ownedDiplomacy(fixtureValue(state.civilizations.overlord)).vassalage.overlord = 'third';
     if (reason === 'cityless') {
       fixtureValue(vassal).cities = [];
       for (const [cityId, city] of Object.entries(state.cities)) {
@@ -115,9 +116,9 @@ describe('#910 AI recipient consent', () => {
   });
   it('declines a hostile or overburdened offer without hidden-state evaluation', () => {
     const state = makeVassalageFixture(true, false);
-    fixtureValue(state.civilizations.overlord).diplomacy.relationships.vassal = -1;
+    ownedDiplomacy(fixtureValue(state.civilizations.overlord)).relationships.vassal = -1;
     expect(offer(state)).toBe(state);
-    fixtureValue(state.civilizations.overlord).diplomacy.relationships.vassal = 30;
+    ownedDiplomacy(fixtureValue(state.civilizations.overlord)).relationships.vassal = 30;
     fixtureValue(state.civilizations.overlord).units = [];
     expect(offer(state)).toBe(state);
   });
@@ -139,7 +140,7 @@ it.each(['explorer', 'standard', 'veteran'] as const)('AI consent is stable acro
 it('allows separate independent vassals under one overlord without nesting or duplicate treaties', () => {
   let state = offer(makeVassalageFixture());
   state = acceptDiplomaticRequest(state, 'overlord', fixtureValue(state.pendingDiplomacyRequests![0]).id, new EventBus()).state;
-  fixtureValue(state.civilizations.third).diplomacy.vassalage.peakCities = 3;
+  ownedDiplomacy(fixtureValue(state.civilizations.third)).vassalage.peakCities = 3;
   const pending = applyDiplomaticAction(state, 'third', 'overlord', 'offer_vassalage', new EventBus()).state;
   const after = acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, new EventBus()).state;
   expect(fixtureValue(after.civilizations.overlord).diplomacy.vassalage.vassals).toEqual(['vassal', 'third']);

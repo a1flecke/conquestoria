@@ -32,6 +32,11 @@ import type { GameState } from '@/core/types';
 import { startInterrogation } from '@/systems/espionage-system';
 import { digestMigratedState, describeDigestDrift, type MigrationDigest } from '../storage/fixtures/save-compat/migration-digest';
 import { buildCrowdedGame } from '../perf/fixtures/crowded-state';
+import { driftCivDiplomacy, recordVassalagePeaks } from '@/core/round-phases/per-civ/diplomacy-drift';
+import type { CivTurn } from '@/core/round-phases/per-civ/types';
+import { createNewGame } from '@/core/game-state';
+import { deepFreeze } from '@/systems/published-state-freeze';
+import { resolveCivDefinition } from '@/systems/civ-registry';
 
 import * as legendary from '@/systems/legendary-wonder-system';
 import * as elimination from '@/systems/civilization-elimination-system';
@@ -505,4 +510,27 @@ describe('processTurn phase order and output are pinned before decomposition (#1
     expect(digestTurns(again)).toEqual(digestTurns(run));
     again.forEach((turn, index) => expect(turn.calls).toEqual(run[index]!.calls));
   }, PIPELINE_TIMEOUT_MS);
+});
+
+describe('per-civ diplomacy steps (#1976)', () => {
+  it('drift, computed from the snapshot the visit began with, keeps the vassalage peaks recorded since', () => {
+    const state = createNewGame('rome', 'per-civ-vassalage-peaks', 'small');
+    // Another step replaced the civ's record mid-visit, so the snapshot and the live record are different objects.
+    const snapshot = deepFreeze(structuredClone(fixtureValue(state.civilizations.player)));
+    fixtureValue(state.civilizations.player).cities = ['city-a', 'city-b'];
+    const turn: CivTurn = {
+      civId: 'player',
+      civ: snapshot,
+      currentCivState: fixtureValue(state.civilizations.player),
+      civDef: resolveCivDefinition(state, snapshot.civType),
+      unitIdsAtTurnStart: [...snapshot.units],
+    };
+    expect(snapshot.diplomacy.vassalage.peakCities).toBe(0);
+
+    recordVassalagePeaks(state, turn);
+    driftCivDiplomacy(state, turn, {});
+
+    expect(fixtureValue(state.civilizations.player).diplomacy.vassalage.peakCities).toBe(2);
+    expect(fixtureValue(state.civilizations.player).diplomacy.vassalage.peakMilitary).toBeGreaterThan(0);
+  });
 });

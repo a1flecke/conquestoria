@@ -7,6 +7,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { resolveMapTapIntent } from '@/app/map-intents/map-tap-intent';
+import { ownedDiplomacy } from '../../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -28,7 +29,7 @@ describe('selected-unit-highlights', () => {
       enemy: { ...createUnit('warrior', 'ai-1', { q: 2, r: 1 }, mkC()), id: 'enemy' },
     };
     fixtureValue(state.civilizations.player).units = ['transport', 'cargo'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     fixtureValue(state.civilizations.player).visibility.tiles = { '1,1': 'visible', '2,1': 'visible' };
 
     expect(buildSelectedUnitHighlights(state, 'cargo').highlights).toContainEqual({
@@ -48,8 +49,8 @@ describe('selected-unit-highlights', () => {
       scout: { ...createUnit('scout', 'player', { q: 5, r: 5 }, mkC()), id: 'scout', movementPointsLeft: 2 },
     };
     fixtureValue(state.civilizations.player).units = ['ship', 'catapult', 'scout'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     fixtureValue(state.civilizations.player).visibility.tiles = { '1,1': 'visible', '1,2': 'visible', '2,1': 'visible', '5,5': 'visible' };
     const city = foundCity('ai-1', { q: 2, r: 1 }, state.map, state.idCounters);
     state.cities[city.id] = city;
@@ -77,8 +78,8 @@ describe('selected-unit-highlights', () => {
       scout: { ...createUnit('scout', 'player', { q: 0, r: 0 }, mkC()), id: 'scout', movementPointsLeft: 3 },
     };
     fixtureValue(state.civilizations.player).units = ['scout'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     fixtureValue(state.civilizations.player).visibility.tiles = { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible', '3,0': 'visible' };
     const city = foundCity('ai-1', { q: 2, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
@@ -138,8 +139,8 @@ describe('selected-unit-highlights', () => {
       scout: { ...createUnit('scout', 'player', { q: 0, r: 0 }, mkC()), id: 'scout', movementPointsLeft: 3 },
     };
     fixtureValue(state.civilizations.player).units = ['scout'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     fixtureValue(state.civilizations.player).visibility.tiles = { '0,0': 'visible', '1,0': 'visible' };
     const city = foundCity('ai-1', { q: 1, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
@@ -158,7 +159,7 @@ describe('selected-unit-highlights', () => {
       enemy: { ...createUnit('warrior', 'ai-1', { q: 6, r: 4 }, mkC()), id: 'enemy' },
     };
     fixtureValue(state.civilizations.player).units = ['mover'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     fixtureValue(state.civilizations.player).visibility.tiles = {
       '4,5': 'visible', '5,5': 'visible', '6,4': 'visible',
     };
@@ -186,7 +187,7 @@ describe('selected-unit-highlights', () => {
     };
     fixtureValue(state.civilizations.player).units = ['enemy'];
     fixtureValue(state.civilizations['ai-1']).units = ['mover'];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     fixtureValue(state.civilizations['ai-1']).visibility.tiles = {
       '4,5': 'visible', '5,5': 'visible', '6,4': 'visible',
     };
@@ -287,7 +288,7 @@ describe('selected-unit-highlights', () => {
       },
     };
     fixtureValue(state.civilizations.player).units = ['warrior'];
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
     fixtureValue(state.civilizations.player).visibility.tiles = { '1,1': 'visible', '2,1': 'visible' };
     state.map.tiles['1,1'] = { ...fixtureValue(state.map.tiles['1,1']), terrain: 'coast' };
     state.map.tiles['2,1'] = { ...fixtureValue(state.map.tiles['2,1']), terrain: 'plains' };
@@ -345,7 +346,7 @@ describe('selected-unit-highlights', () => {
     };
     fixtureValue(state.civilizations.player).units = ['warrior'];
     fixtureValue(state.civilizations.player).visibility.tiles = { '2,0': 'visible' };
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
 
     const result = buildSelectedUnitHighlights(state, 'warrior');
 
@@ -362,7 +363,7 @@ describe('selected-unit-highlights', () => {
     };
     fixtureValue(state.civilizations.player).units = ['archer'];
     fixtureValue(state.civilizations.player).visibility.tiles = { '2,0': 'visible' };
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
 
     const result = buildSelectedUnitHighlights(state, 'archer');
 
@@ -380,7 +381,7 @@ describe('selected-unit-highlights', () => {
     };
     fixtureValue(state.civilizations.player).units = ['archer'];
     fixtureValue(state.civilizations.player).visibility.tiles = { '2,0': 'fog' };
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
 
     const result = buildSelectedUnitHighlights(state, 'archer');
 
@@ -400,8 +401,8 @@ describe('selected-unit-highlights', () => {
     };
     fixtureValue(state.civilizations.player).units = ['warrior'];
     fixtureValue(state.civilizations.player).visibility.tiles = { '0,0': 'visible', '1,0': 'visible' };
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
-    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
     state.cities.enemyCity = {
       ...foundCity('ai-1', { q: 1, r: 0 }, state.map, mkC()),
       id: 'enemyCity',
@@ -488,7 +489,7 @@ describe('selected-unit-highlights', () => {
     };
     fixtureValue(state.civilizations.player).units = ['warrior'];
     fixtureValue(state.civilizations.player).visibility.tiles = { '1,0': 'visible' };
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];  // ai-1 is NOT at war — neutral
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];  // ai-1 is NOT at war — neutral
 
     const result = buildSelectedUnitHighlights(state, 'warrior');
 
@@ -505,7 +506,7 @@ describe('selected-unit-highlights', () => {
     };
     fixtureValue(state.civilizations.player).units = ['warrior'];
     fixtureValue(state.civilizations.player).visibility.tiles = { '1,0': 'visible' };
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
 
     const result = buildSelectedUnitHighlights(state, 'warrior');
 

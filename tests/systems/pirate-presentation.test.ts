@@ -7,6 +7,7 @@ import {
   getPirateWatersPresentation,
   refreshPirateIntel,
 } from '@/systems/pirate-presentation';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 function fixture(): GameState {
   const state = createNewGame(undefined, 'pirate-presentation', 'small');
@@ -201,7 +202,7 @@ describe('pirate waters presentation privacy', () => {
     faction.maritimeStage = 5;
     faction.demandByCiv.player = { demandedRound: 20, lastReminderRound: 20, quotedCost: 50 };
     fixtureValue(state.civilizations.player).gold = 500;
-    fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = 0;
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 0;
     fixtureValue(state.civilizations['ai-1']).cities = ['target-port'];
     state.cities['target-port'] = {
       id: 'target-port', name: 'Target Port', owner: 'ai-1', position: { q: 4, r: 4 }, population: 2,

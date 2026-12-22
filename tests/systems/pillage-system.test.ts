@@ -11,6 +11,7 @@ import {
   PILLAGE_BLOCKER_MESSAGES,
 } from '@/systems/pillage-system';
 import type { GameEvents, GameState, HexTile } from '@/core/types';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -266,8 +267,8 @@ describe('pillage-system', () => {
   describe('pillaging needs a war with the owner of the land (#1755)', () => {
     function atPeace(tileOwner: string | null): GameState {
       const state = makePillageState({ owner: tileOwner });
-      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
-      fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = [];
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
+      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
       return state;
     }
 
@@ -289,7 +290,7 @@ describe('pillage-system', () => {
       const peaceful = atPeace('mc-sparta');
       expect(applyPillageToState(peaceful, 'raider').reason).toBe('not-at-war');
       const atWar = atPeace('mc-sparta');
-      fixtureValue(atWar.civilizations.player).diplomacy.atWarWith = ['mc-sparta'];
+      ownedDiplomacy(fixtureValue(atWar.civilizations.player)).atWarWith = ['mc-sparta'];
       expect(applyPillageToState(atWar, 'raider').ok).toBe(true);
     });
 
@@ -308,7 +309,7 @@ describe('pillage-system', () => {
 
     it('a vassal\'s war state is the same read: no war, no pillage', () => {
       const state = atPeace('ai-1');
-      fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-1';
+      ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage.overlord = 'ai-1';
       expect(applyPillageToState(state, 'raider').reason).toBe('not-at-war');
     });
   });

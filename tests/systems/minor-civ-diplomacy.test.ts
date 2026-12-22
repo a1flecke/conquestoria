@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { declareWar, makePeace } from '@/systems/diplomacy-war';
 import { isMinorCivHostileToOwner } from '@/systems/minor-civ-diplomacy';
+import { ownedDiplomacy } from '../helpers/owned-state';
 
 describe('minor civ war/peace bilateral updates', () => {
   it('uses bilateral war and active ally wars for minor-civ combat legality', () => {
@@ -29,7 +30,7 @@ describe('minor civ war/peace bilateral updates', () => {
       statusTurn: state.turn,
       earnedTurn: state.turn,
     };
-    fixtureValue(state.civilizations.player).diplomacy.atWarWith.push(aiId);
+    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith.push(aiId);
     expect(isMinorCivHostileToOwner(state, mcId, aiId)).toBe(true);
   });
 
