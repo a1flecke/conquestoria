@@ -1,4 +1,4 @@
-import { ownedPirates } from '../helpers/owned-state';
+import { owned, ownedPirates } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
@@ -321,11 +321,12 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
       atWarWith: [aiId],
     };
 
-    fixtureValue(base.map.tiles[hexKey(aiPos)]).terrain = 'plains';
-    fixtureValue(base.map.tiles[hexKey(visibleBridgeCoord)]).terrain = 'plains';
-    fixtureValue(base.map.tiles[hexKey(fogBlockerCoord)]).terrain = 'plains';
-    fixtureValue(base.map.tiles[hexKey(visibleWaterCoord)]).terrain = 'ocean';
-    fixtureValue(base.map.tiles[hexKey(visibleForestCoord)]).terrain = 'jungle';
+    const baseMap = owned(base, 'map');
+    fixtureValue(baseMap.tiles[hexKey(aiPos)]).terrain = 'plains';
+    fixtureValue(baseMap.tiles[hexKey(visibleBridgeCoord)]).terrain = 'plains';
+    fixtureValue(baseMap.tiles[hexKey(fogBlockerCoord)]).terrain = 'plains';
+    fixtureValue(baseMap.tiles[hexKey(visibleWaterCoord)]).terrain = 'ocean';
+    fixtureValue(baseMap.tiles[hexKey(visibleForestCoord)]).terrain = 'jungle';
 
     if (aiCiv.cities.length === 0) {
       const city = foundCity(aiId, aiPos, base.map, base.idCounters);
@@ -333,11 +334,12 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
       aiCiv.cities = [city.id];
     }
 
-    aiCiv.visibility.tiles[hexKey(aiPos)] = 'visible';
-    aiCiv.visibility.tiles[hexKey(visibleBridgeCoord)] = 'visible';
-    aiCiv.visibility.tiles[hexKey(visibleWaterCoord)] = 'visible';
-    aiCiv.visibility.tiles[hexKey(visibleForestCoord)] = 'visible';
-    aiCiv.visibility.tiles[hexKey(fogBlockerCoord)] = 'fog';
+    const aiVisibility = owned(aiCiv, 'visibility');
+    aiVisibility.tiles[hexKey(aiPos)] = 'visible';
+    aiVisibility.tiles[hexKey(visibleBridgeCoord)] = 'visible';
+    aiVisibility.tiles[hexKey(visibleWaterCoord)] = 'visible';
+    aiVisibility.tiles[hexKey(visibleForestCoord)] = 'visible';
+    aiVisibility.tiles[hexKey(fogBlockerCoord)] = 'fog';
 
     // Active beast-hunt crisis referencing a beast that will be concealed in jungle habitat in the perturbed world
     base.activeCrises = {

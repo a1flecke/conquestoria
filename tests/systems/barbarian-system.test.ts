@@ -1536,7 +1536,7 @@ describe('barbarian raid pillage and withdrawal action contracts (#2251)', () =>
     const { barbariansPhase } = await import('@/core/round-phases/barbarians');
     const movementModule = await import('@/systems/unit-movement-system');
     const state = createNewGame(undefined, 'barb-pillage-zero-refusal', 'small');
-    for (const tile of Object.values(state.map.tiles)) {
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'plains';
       tile.elevation = 'lowland';
       tile.resource = null;
@@ -1551,7 +1551,7 @@ describe('barbarian raid pillage and withdrawal action contracts (#2251)', () =>
     fixtureValue(state.civilizations.player).cities = [];
     fixtureValue(state.civilizations.player).units = [];
 
-    const ironTile = fixtureValue(state.map.tiles['7,5']);
+    const ironTile = fixtureValue(owned(state, 'map').tiles['7,5']);
     ironTile.resource = 'iron';
     ironTile.improvement = 'mine';
     ironTile.improvementTurnsLeft = 0;
@@ -1593,7 +1593,7 @@ describe('barbarian raid pillage and withdrawal action contracts (#2251)', () =>
 
       // An arrived raider on an already-pillaged (unpillageable) resource tile emits zero futile pillageOrders
       const unpillageableState = structuredClone(state);
-      fixtureValue(unpillageableState.map.tiles['7,5']).improvement = 'none';
+      fixtureValue(owned(unpillageableState, 'map').tiles['7,5']).improvement = 'none';
       expect(processPurposefulBarbarians(unpillageableState).pillageOrders).toEqual([]);
     } finally {
       moveSpy.mockRestore();
