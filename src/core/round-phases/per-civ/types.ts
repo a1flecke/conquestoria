@@ -5,8 +5,9 @@ import { resolveCivDefinition } from '@/systems/civ-registry';
 /**
  * The facts of one civilization's visit in the per-civ phase, captured once by `startCivTurn` and read by every
  * later step. `civ` and `currentCivState` are deliberately two different snapshots: `civ` is the record the visit
- * began with (the round iterates `Object.entries` of the roster once), `currentCivState` is the record after the
- * start-of-turn systems have run. Steps read each where the loop always did, so neither is "refreshed".
+ * began with, `currentCivState` is the record after the start-of-turn systems have run. Neither is ever written or
+ * "refreshed": a step replaces the record in `state.civilizations`. Whatever an earlier step of the visit may have
+ * changed (`techState`, `diplomacy`, `visibility`) is therefore read from there, not from a snapshot.
  */
 export interface CivTurn {
   readonly civId: string;

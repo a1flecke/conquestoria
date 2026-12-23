@@ -18,7 +18,7 @@ const CITY = 'city-a';
 
 function setup(seed: string): GameState {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, gameTitle: seed, seed });
-  const civ = state.civilizations[CIV]!;
+  const civ = owned(state.civilizations, CIV);
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   civ.cities = [];
   const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
@@ -152,7 +152,7 @@ describe('getProductionDecision (production-decision arc)', () => {
 
   it('previews the stored progress the one-turn cap forfeits, and 3D Printing gold, exactly as the turn applies it', () => {
     const state = setup('pd-forfeit');
-    owned(state.civilizations[CIV], 'techState').completed.push('3d-printing');
+    owned(owned(state.civilizations, CIV), 'techState').completed.push('3d-printing');
     city(state).productionQueue = ['warrior', 'workshop'];
     const cost = getProductionDecision(state, CIV, CITY, { productionPerTurn: 20 })!.cost;
     city(state).productionProgress = cost + 30; // already paid for, plus 30 stored

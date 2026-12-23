@@ -37,7 +37,7 @@ function world(options: {
   progress?: number;
 }): { state: GameState; cityId: string } {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed: `material-calibration-${options.itemId}`, gameTitle: options.itemId });
-  const civ = fixtureValue(state.civilizations.player);
+  const civ = owned(state.civilizations, 'player');
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler');
   if (!settler) throw new Error('no settler');
   const city = foundCity(civ.id, settler.position, state.map, state.idCounters);

@@ -146,7 +146,7 @@ describe('network plan lifecycle', () => {
   it('emits the same owner-turn fact for an AI civilization', () => {
     const state = makeState();
     owned(state.cities, 'city-ai').buildings = ['network_operations_center'];
-    owned(state.civilizations['ai-1'], 'techState').completed = ['quantum-computing'];
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['quantum-computing'];
     ownedAutonomy(state, 'ai-1').plans.mesh = {
       id: 'mesh', ownerCivId: 'ai-1', definitionId: 'research-mesh',
       source: { kind: 'city', cityId: 'city-ai' }, target: { kind: 'city', cityId: 'city-ai' },
@@ -163,7 +163,7 @@ describe('network plan lifecycle', () => {
     owned(state.cities, 'city-player').buildings = ['network_operations_center'];
     state.units['unit-one'] = makeCyberUnit('unit-one', 'player', 0);
     state.units['unit-two'] = makeCyberUnit('unit-two', 'player', 0);
-    fixtureValue(state.civilizations.player).units = ['unit-cyber', 'unit-one', 'unit-two'];
+    owned(state.civilizations, 'player').units = ['unit-cyber', 'unit-one', 'unit-two'];
     ownedAutonomy(state, 'player').plans.existing = {
       id: 'existing', ownerCivId: 'player', definitionId: 'exploit', sourceUnitId: 'unit-cyber',
       target: { kind: 'city', cityId: 'city-ai' }, status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null,
@@ -175,7 +175,7 @@ describe('network plan lifecycle', () => {
     };
 
     expect(previewNetworkPlan(state, request)).toMatchObject({ validation: { ok: false }, load: 3 });
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('autonomous-mobility');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('autonomous-mobility');
     expect(previewNetworkPlan(state, request)).toMatchObject({ validation: { ok: true }, load: 2 });
   });
 
@@ -201,7 +201,7 @@ describe('network plan lifecycle', () => {
     const state = makeState();
     expect(isAutonomyActivated(state, 'player')).toBe(true);
 
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['cloud-computing'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['cloud-computing'];
     expect(isAutonomyActivated(state, 'player')).toBe(false);
   });
 
@@ -250,7 +250,7 @@ describe('network plan lifecycle', () => {
     owned(state.cities, 'city-player').buildings = ['smart_grid'];
     secondCity.buildings = ['smart_grid'];
     state.cities[secondCity.id] = secondCity;
-    fixtureValue(state.civilizations.player).cities.push(secondCity.id);
+    owned(state.civilizations, 'player').cities.push(secondCity.id);
     ownedAutonomy(state, 'player').plans.existing = {
       id: 'existing', ownerCivId: 'player', definitionId: 'fabrication-sprint',
       source: { kind: 'city', cityId: 'city-player' }, target: { kind: 'city', cityId: 'city-player' },
@@ -276,8 +276,8 @@ describe('network plan lifecycle', () => {
 
   it('rejects Exploit without bilateral war and leaves state untouched', () => {
     const state = makeState();
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = [];
     const request = {
       ownerCivId: 'player',
       sourceUnitId: 'unit-cyber',
@@ -308,7 +308,7 @@ describe('network plan lifecycle', () => {
     owned(state.cities, 'city-player').buildings = ['space_center'];
     state.units['unit-second'] = makeCyberUnit('unit-second', 'player', 1);
     state.units['unit-third'] = makeCyberUnit('unit-third', 'player', 1);
-    fixtureValue(state.civilizations.player).units.push('unit-second', 'unit-third');
+    owned(state.civilizations, 'player').units.push('unit-second', 'unit-third');
 
     expect(validateNetworkPlanAssignment(state, {
       ownerCivId: 'player', source: { kind: 'city', cityId: 'city-player' }, definitionId: 'survey-grid',
@@ -320,7 +320,7 @@ describe('network plan lifecycle', () => {
     const state = makeState();
     state.units.controller = makeDroneController('controller', 'player', 1);
     state.units.escort = { ...makeCyberUnit('escort', 'player', 2), type: 'exosuit_infantry' };
-    fixtureValue(state.civilizations.player).units.push('controller', 'escort');
+    owned(state.civilizations, 'player').units.push('controller', 'escort');
 
     const controllerRequest = {
       ownerCivId: 'player', sourceUnitId: 'controller', definitionId: 'guardian-screen' as const,
@@ -336,7 +336,7 @@ describe('network plan lifecycle', () => {
     const state = makeState();
     const secondCity = makeCity('city-player-2', 'player', 2);
     state.cities[secondCity.id] = secondCity;
-    fixtureValue(state.civilizations.player).cities.push(secondCity.id);
+    owned(state.civilizations, 'player').cities.push(secondCity.id);
     const assigned = assignNetworkPlan(state, {
       ownerCivId: 'player',
       sourceUnitId: 'unit-cyber',
@@ -359,7 +359,7 @@ describe('network plan lifecycle', () => {
     owned(state.cities, 'city-player').buildings = ['smart_grid'];
     secondCity.buildings = ['smart_grid'];
     state.cities[secondCity.id] = secondCity;
-    fixtureValue(state.civilizations.player).cities.push(secondCity.id);
+    owned(state.civilizations, 'player').cities.push(secondCity.id);
     const assigned = assignNetworkPlan(state, {
       ownerCivId: 'player', source: { kind: 'city', cityId: 'city-player' },
       definitionId: 'fabrication-sprint', target: { kind: 'city', cityId: 'city-player' },
@@ -430,7 +430,7 @@ describe('network plan lifecycle', () => {
     owned(state.cities, 'city-player').buildings = ['network_operations_center'];
     secondCity.buildings = ['smart_grid'];
     state.cities[secondCity.id] = secondCity;
-    fixtureValue(state.civilizations.player).cities.push(secondCity.id);
+    owned(state.civilizations, 'player').cities.push(secondCity.id);
     ownedAutonomy(state, 'player').plans = {
       surged: { id: 'surged', ownerCivId: 'player', definitionId: 'fabrication-sprint', source: { kind: 'city', cityId: 'city-player' }, target: { kind: 'city', cityId: 'city-player' }, surgeResolutionTurn: state.turn, status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null },
       stable: { id: 'stable', ownerCivId: 'player', definitionId: 'fabrication-sprint', source: { kind: 'city', cityId: secondCity.id }, target: { kind: 'city', cityId: secondCity.id }, status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null },

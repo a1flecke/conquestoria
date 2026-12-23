@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
@@ -87,7 +88,7 @@ describe('turn-cycling', () => {
 
     it('skips eliminated humans while preserving configured order', () => {
       const game = state();
-      fixtureValue(game.civilizations['player-2']).isEliminated = true;
+      owned(game.civilizations, 'player-2').isEliminated = true;
 
       expect(getNextActiveHumanPlayerId(game, 'player-1')).toBe('player-3');
       expect(getNextActiveHumanPlayerId(game, 'player-3')).toBe('player-1');
@@ -95,8 +96,8 @@ describe('turn-cycling', () => {
 
     it('completes the round when every later configured human is eliminated', () => {
       const game = state();
-      fixtureValue(game.civilizations['player-2']).isEliminated = true;
-      fixtureValue(game.civilizations['player-3']).isEliminated = true;
+      owned(game.civilizations, 'player-2').isEliminated = true;
+      owned(game.civilizations, 'player-3').isEliminated = true;
 
       expect(isActiveHumanRoundComplete(game, 'player-1')).toBe(true);
     });
@@ -104,7 +105,7 @@ describe('turn-cycling', () => {
     it('returns null when no active humans remain', () => {
       const game = state();
       for (const player of game.hotSeat!.players.filter(player => player.isHuman)) {
-        fixtureValue(game.civilizations[player.slotId]).isEliminated = true;
+        owned(game.civilizations, player.slotId).isEliminated = true;
       }
 
       expect(getNextActiveHumanPlayerId(game, 'player-1')).toBeNull();

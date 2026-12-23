@@ -5,7 +5,7 @@ import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { City, Civilization, GameState } from '@/core/types';
 import { applyCityHpRegeneration, applyCitySiegeOutcome, calculateCityAssaultStrengths, CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN, CITY_HP_DEFENSE_FLOOR, getRemainingBombardmentCap, recordBombardment, cityHpDefenseScale, getCityCounterFireDamage, getCityIntrinsicStrength, getEffectiveCityAssaultDefense, isCityHpRegenerating, resolveCityAssault, resolveCitySiegeDamage } from '@/systems/city-siege-system';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -13,7 +13,7 @@ function makeGameStateWithCity(): { state: GameState; cityId: string } {
   const state = createNewGame(undefined, 'city-siege-test', 'small');
   const city = { ...foundCity('player', { q: 2, r: 2 }, state.map, mkC()), id: 'town', hp: 100 };
   state.cities = { town: city };
-  fixtureValue(state.civilizations.player).cities = ['town'];
+  owned(state.civilizations, 'player').cities = ['town'];
   return { state, cityId: 'town' };
 }
 
@@ -309,7 +309,7 @@ describe('applyCitySiegeOutcome (#522)', () => {
   it('floors HP at 1 and deducts gold on a "sacked" outcome, keeps the city', () => {
     const { state, cityId } = makeGameStateWithCity();
     state.cities[cityId] = { ...state.cities[cityId]!, hp: 5 };
-    fixtureValue(state.civilizations.player).gold = 100;
+    owned(state.civilizations, 'player').gold = 100;
 
     const next = applyCitySiegeOutcome(state, cityId, {
       hpLost: 4, newHp: 1, outcome: 'sacked', goldLost: 15,
@@ -492,7 +492,7 @@ describe('#974 bombardment suppresses city HP regeneration', () => {
       ...(bombardment ? { bombardment } : {}),
     };
     state.cities = { town: city };
-    fixtureValue(state.civilizations['ai-1']).cities = ['town'];
+    owned(state.civilizations, 'ai-1').cities = ['town'];
     state.units = {};
     state.turn = 10;
     return state;
@@ -792,7 +792,7 @@ describe('#1830 minor-civ city siege HP regeneration', () => {
         lastEraUpgrade: 0,
       },
     };
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['mc-sparta'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['mc-sparta'];
     state.units = {};
 
     // Without adjacent enemies, the wounded city-state regenerates.
@@ -801,7 +801,7 @@ describe('#1830 minor-civ city siege HP regeneration', () => {
     // Place a warring player unit adjacent to the city-state city.
     const besieger = createUnit('warrior', 'player', { q: 5, r: 4 }, mkC());
     state.units[besieger.id] = besieger;
-    fixtureValue(state.civilizations.player).units.push(besieger.id);
+    owned(state.civilizations, 'player').units.push(besieger.id);
 
     expect(isCityHpRegenerating(state, mcCity)).toBe(false);
     const afterRegen = applyCityHpRegeneration(state);

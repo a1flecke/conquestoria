@@ -62,7 +62,7 @@ function setupState(
       ? `ai-treasury-${cityIds.join('-')}-${options.challenge}`
       : `ai-treasury-${cityIds.join('-')}`,
   });
-  const civ = state.civilizations['ai-1']!;
+  const civ = owned(state.civilizations, 'ai-1');
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   civ.cities = [];
   for (const [index, cityId] of cityIds.entries()) {
@@ -95,7 +95,7 @@ function setupState(
 describe('applyAIGoldSpending (#1094)', () => {
   it('rush-buys active production when gold comfortably exceeds the maintenance reserve', () => {
     const state = setupState();
-    const civ = state.civilizations['ai-1']!;
+    const civ = owned(state.civilizations, 'ai-1');
     civ.gold = 5000;
     owned(state.cities, 'city-a').productionQueue = ['warrior'];
 
@@ -107,7 +107,7 @@ describe('applyAIGoldSpending (#1094)', () => {
 
   it('does nothing when the city has no active production', () => {
     const state = setupState();
-    state.civilizations['ai-1']!.gold = 5000;
+    owned(state.civilizations, 'ai-1').gold = 5000;
     owned(state.cities, 'city-a').productionQueue = [];
 
     const result = applyAIGoldSpending(state, 'ai-1', new EventBus());
@@ -126,7 +126,7 @@ describe('applyAIGoldSpending (#1094)', () => {
     owned(belowReserve.cities, 'city-a').population = 1;
     owned(belowReserve.cities, 'city-a').buildings.push('walls');
     owned(belowReserve.cities, 'city-a').productionQueue = ['warrior'];
-    belowReserve.civilizations['ai-1']!.gold = 21;
+    owned(belowReserve.civilizations, 'ai-1').gold = 21;
     const belowResult = applyAIGoldSpending(belowReserve, 'ai-1', new EventBus());
     expect(belowResult.civilizations['ai-1']!.gold).toBe(21);
     expect(belowResult.cities['city-a']!.productionQueue).toEqual(['warrior']);
@@ -135,7 +135,7 @@ describe('applyAIGoldSpending (#1094)', () => {
     owned(atReserve.cities, 'city-a').population = 1;
     owned(atReserve.cities, 'city-a').buildings.push('walls');
     owned(atReserve.cities, 'city-a').productionQueue = ['warrior'];
-    atReserve.civilizations['ai-1']!.gold = 22;
+    owned(atReserve.civilizations, 'ai-1').gold = 22;
     const atResult = applyAIGoldSpending(atReserve, 'ai-1', new EventBus());
     expect(atResult.civilizations['ai-1']!.gold).toBe(2);
     expect(atResult.cities['city-a']!.productionQueue).toEqual([]);
@@ -143,7 +143,7 @@ describe('applyAIGoldSpending (#1094)', () => {
 
   it('does not rush-buy when gold is short of the rush cost (delegated to getRushBuyQuote)', () => {
     const state = setupState();
-    state.civilizations['ai-1']!.gold = 1;
+    owned(state.civilizations, 'ai-1').gold = 1;
     owned(state.cities, 'city-a').productionQueue = ['warrior'];
 
     const result = applyAIGoldSpending(state, 'ai-1', new EventBus());
@@ -154,7 +154,7 @@ describe('applyAIGoldSpending (#1094)', () => {
 
   it('rush-buys across multiple cities in one round while gold allows it', () => {
     const state = setupState(['city-a', 'city-b']);
-    const civ = state.civilizations['ai-1']!;
+    const civ = owned(state.civilizations, 'ai-1');
     civ.gold = 5000;
     owned(state.cities, 'city-a').productionQueue = ['warrior'];
     owned(state.cities, 'city-b').productionQueue = ['worker'];
@@ -167,7 +167,7 @@ describe('applyAIGoldSpending (#1094)', () => {
 
   it('never touches an unrelated civ or a human-owned city', () => {
     const state = setupState();
-    state.civilizations['ai-1']!.gold = 5000;
+    owned(state.civilizations, 'ai-1').gold = 5000;
     owned(state.cities, 'city-a').productionQueue = ['warrior'];
     owned(state.cities, 'city-a').owner = 'player';
 
@@ -201,7 +201,7 @@ describe('applyAIGoldSpending saves for a pending crisis cure', () => {
   it('keeps the cure reserve instead of rush-buying through it', () => {
     // city-a population 4 -> cure cost 60; standard multiplier 2.0 -> reserve 120.
     const state = withOutbreak(setupState());
-    state.civilizations['ai-1']!.gold = 130;
+    owned(state.civilizations, 'ai-1').gold = 130;
     owned(state.cities, 'city-a').productionQueue = ['warrior'];
 
     const result = applyAIGoldSpending(state, 'ai-1', new EventBus());
@@ -212,7 +212,7 @@ describe('applyAIGoldSpending saves for a pending crisis cure', () => {
 
   it('still rush-buys with gold above the cure reserve', () => {
     const state = withOutbreak(setupState());
-    state.civilizations['ai-1']!.gold = 5000;
+    owned(state.civilizations, 'ai-1').gold = 5000;
     owned(state.cities, 'city-a').productionQueue = ['warrior'];
 
     const result = applyAIGoldSpending(state, 'ai-1', new EventBus());
@@ -223,7 +223,7 @@ describe('applyAIGoldSpending saves for a pending crisis cure', () => {
 
   it('rush-buys the same purchase when there is no outbreak', () => {
     const state = setupState();
-    state.civilizations['ai-1']!.gold = 130;
+    owned(state.civilizations, 'ai-1').gold = 130;
     owned(state.cities, 'city-a').productionQueue = ['warrior'];
 
     const result = applyAIGoldSpending(state, 'ai-1', new EventBus());
@@ -237,7 +237,7 @@ describe('applyAIGoldSpending economy-projection reuse (#1125)', () => {
 
   it('computes the whole-civ economy projection once per round, not once per producing city', () => {
     const state = setupState(FOUR_CITIES);
-    state.civilizations['ai-1']!.gold = 0; // every quote is unavailable -- zero purchases
+    owned(state.civilizations, 'ai-1').gold = 0; // every quote is unavailable -- zero purchases
     for (const cityId of FOUR_CITIES) owned(state.cities, cityId).productionQueue = ['warrior'];
 
     const { calls } = countConnectivityChecks(() => applyAIGoldSpending(state, 'ai-1', new EventBus()));
@@ -258,7 +258,7 @@ describe('applyAIGoldSpending economy-projection reuse (#1125)', () => {
     // the values below), so exactly city-a succeeds and city-b/c/d are
     // correctly denied by getRushBuyQuote's own gold check.
     const state = setupState(FOUR_CITIES);
-    state.civilizations['ai-1']!.gold = 25;
+    owned(state.civilizations, 'ai-1').gold = 25;
     for (const cityId of FOUR_CITIES) owned(state.cities, cityId).productionQueue = ['warrior'];
 
     const { result, calls } = countConnectivityChecks(() => applyAIGoldSpending(state, 'ai-1', new EventBus()));
@@ -297,7 +297,7 @@ describe('applyAIGoldSpending economy-projection reuse (#1125)', () => {
 
   it('does not recompute the projection for a city with no active production', () => {
     const state = setupState(FOUR_CITIES);
-    state.civilizations['ai-1']!.gold = 0;
+    owned(state.civilizations, 'ai-1').gold = 0;
     owned(state.cities, 'city-a').productionQueue = ['warrior'];
     // city-b/c/d stay empty -- applyAIGoldSpending must `continue` before ever
     // asking for a quote, so they must not contribute to the projection count.
@@ -316,7 +316,7 @@ describe('applyAIGoldSpending economy-projection reuse (#1125)', () => {
       // -- per `.claude/rules/balance-production.md`'s Production Cost Context section,
       // difficulty must change neither a production cost nor its legality.
       const state = setupState(FOUR_CITIES, { challenge });
-      state.civilizations['ai-1']!.gold = 0;
+      owned(state.civilizations, 'ai-1').gold = 0;
       for (const cityId of FOUR_CITIES) owned(state.cities, cityId).productionQueue = ['warrior'];
 
       const { calls } = countConnectivityChecks(() => applyAIGoldSpending(state, 'ai-1', new EventBus()));
@@ -336,7 +336,7 @@ describe('applyAIGoldSpending economy-projection reuse (#1125)', () => {
         civType, mapSize: 'small', opponentCount: 1, gameTitle: 'ai-treasury-personality-test',
         seed: `ai-treasury-personality-${civType}`,
       });
-      const civ = state.civilizations['ai-1']!;
+      const civ = owned(state.civilizations, 'ai-1');
       const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
       civ.cities = [];
       for (const [index, cityId] of FOUR_CITIES.entries()) {
@@ -373,7 +373,7 @@ describe('applyAIGoldSpending economy-projection reuse (#1125)', () => {
     // cycling cannot leak into or out of this function. This regression proves it
     // rather than relying on that code-read claim alone.
     const solo = setupState(FOUR_CITIES);
-    solo.civilizations['ai-1']!.gold = 25;
+    owned(solo.civilizations, 'ai-1').gold = 25;
     for (const cityId of FOUR_CITIES) owned(solo.cities, cityId).productionQueue = ['warrior'];
     const soloResult = applyAIGoldSpending(solo, 'ai-1', new EventBus());
 
@@ -415,7 +415,7 @@ describe('applyAIGoldSpending economy-projection reuse (#1125)', () => {
 describe('applyAIGoldSpending honours the canonical purchase gates (#1480)', () => {
   it('never buys a head whose material recipe is not funded, however much gold it holds', () => {
     const state = setupState();
-    state.civilizations['ai-1']!.gold = 50_000;
+    owned(state.civilizations, 'ai-1').gold = 50_000;
     // `steel_mill` pays an iron recipe; stripping every iron source makes it genuinely unfunded.
     for (const tile of Object.values(owned(state, 'map').tiles)) {
       if (tile.resource === 'iron') tile.resource = null;
@@ -436,7 +436,7 @@ describe('applyAIGoldSpending honours the canonical purchase gates (#1480)', () 
 
   it('retains gold and the queue when no city has any active production to buy', () => {
     const state = setupState(['city-a', 'city-b']);
-    state.civilizations['ai-1']!.gold = 50_000;
+    owned(state.civilizations, 'ai-1').gold = 50_000;
     for (const cityId of ['city-a', 'city-b']) owned(state.cities, cityId).productionQueue = [];
 
     const result = applyAIGoldSpending(state, 'ai-1', new EventBus());
@@ -449,7 +449,7 @@ describe('applyAIGoldSpending never buys what the city completes anyway (#1415)'
   /** warrior costs 8; progress 7 means any positive production finishes it this turn. */
   function nearlyDone(): GameState {
     const state = setupState();
-    state.civilizations['ai-1']!.gold = 5000;
+    owned(state.civilizations, 'ai-1').gold = 5000;
     owned(state.cities, 'city-a').productionQueue = ['warrior'];
     owned(state.cities, 'city-a').productionProgress = 7;
     return state;
@@ -468,7 +468,7 @@ describe('applyAIGoldSpending never buys what the city completes anyway (#1415)'
 
   it('still rush-buys when production alone would NOT finish the item', () => {
     const state = setupState();
-    state.civilizations['ai-1']!.gold = 5000;
+    owned(state.civilizations, 'ai-1').gold = 5000;
     owned(state.cities, 'city-a').productionQueue = ['warrior'];
     owned(state.cities, 'city-a').productionProgress = 0;
     expect(completesFromOwnProduction(state, 'ai-1', 'city-a')).toBe(false);

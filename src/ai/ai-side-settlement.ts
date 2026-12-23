@@ -14,7 +14,7 @@
 import type { HexCoord } from '@/core/types/hex';
 
 export interface SideSettlementWorld {
-  civilizations: Record<string, { units: string[] } | undefined>;
+  civilizations: Record<string, { readonly units: readonly string[] } | undefined>;
   units: Record<string, {
     id: string;
     type: string;

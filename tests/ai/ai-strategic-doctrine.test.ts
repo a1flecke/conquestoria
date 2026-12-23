@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, Civilization, Unit, City, HexCoord } from '@/core/types';
 import { canAuthorizeVeteranFirstUse, evaluateStrategicLaunchDecision } from '@/ai/ai-strategic-doctrine';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const CAPITAL_POS: HexCoord = { q: 0, r: 0 };
 
@@ -274,7 +274,7 @@ describe('evaluateStrategicLaunchDecision (#545 MR5 §10)', () => {
     // is actually being checked per-opponent, not just "first legal
     // target wins."
     const state = makeRetaliationEligibleState(); // ai-1 struck by ai-2 before -> ai-2 is retaliation-eligible
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['ai-3', 'ai-2']; // ai-3 iterated first
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['ai-3', 'ai-2']; // ai-3 iterated first
     state.civilizations['ai-3'] = makeCiv('ai-3', { cities: ['ai-3-capital'] }); // never struck ai-1
     state.cities['ai-3-capital'] = makeCity('ai-3-capital', 'ai-3', { q: 6, r: 6 }, 100);
     (fixtureValue(state.civilizations['ai-1']).visibility as { tiles: Record<string, string> }).tiles['6,6'] = 'visible';

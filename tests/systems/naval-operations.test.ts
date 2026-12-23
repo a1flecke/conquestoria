@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import type { Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, Unit } from '@/core/types';
@@ -257,7 +258,7 @@ describe('naval operations and saves (#883)', () => {
     const owner = game.currentPlayer;
     const hull = { ...ship({ id: 'ship-x', owner, position: { q: 3, r: 3 }, navalOps: { awayTurns: 9 } }) };
     game.units = { ...game.units, [hull.id]: hull };
-    game.civilizations[owner]!.units = [...game.civilizations[owner]!.units, hull.id];
+    owned(game.civilizations, owner).units = [...game.civilizations[owner]!.units, hull.id];
     const loaded = normalizeLoadedStateForTest(JSON.parse(JSON.stringify(game)));
     expect(loaded.units['ship-x']!.navalOps).toEqual({ awayTurns: 9 });
     expect(getNavalEnduranceStatus(loaded.units['ship-x']!)).toBe('extended');

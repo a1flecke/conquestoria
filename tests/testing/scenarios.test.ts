@@ -135,7 +135,7 @@ describe('#1125 freight replay', () => {
     expect(harbor).toMatchObject({ choice: 'Harbor', cost: 45 });
     const purchase = applyCapitalOffer(state, viewer, harbor!, new EventBus());
     if (!purchase.ok) throw new Error(purchase.message);
-    const treasury = fixtureValue(purchase.state.civilizations[viewer]);
+    const treasury = owned(purchase.state.civilizations, viewer);
 
     treasury.gold = 60;
     expect(getCapitalComparison(purchase.state, viewer)).toMatchObject({
@@ -162,11 +162,11 @@ describe('#1125 freight replay', () => {
     };
     expect(getCapitalComparison(state, viewer)).toEqual(before);
     for (const key of ['3,6', '4,6']) {
-      delete owned(state.civilizations[viewer], 'visibility').tiles[key];
+      delete owned(owned(state.civilizations, viewer), 'visibility').tiles[key];
       fixtureValue(owned(state, 'map').tiles[key]).terrain = 'coast';
     }
     expect(getCapitalComparison(state, viewer)?.currentRounds).toBe(8);
-    delete owned(state.civilizations[viewer], 'visibility').tiles['4,5'];
+    delete owned(owned(state.civilizations, viewer), 'visibility').tiles['4,5'];
     expect(getCapitalComparison(state, viewer)).toMatchObject({
       passage: undefined, openRounds: undefined, passageKnown: false, coalSupplierName: undefined, passageGoldShortfall: 0,
     });

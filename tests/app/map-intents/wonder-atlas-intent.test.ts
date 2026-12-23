@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -14,9 +15,9 @@ function makeState(): GameState {
   fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).wonder = 'great_volcano';
   state.discoveredWonders = { great_volcano: 'player' };
   state.wonderDiscoverers = { great_volcano: ['player'] };
-  fixtureValue(state.civilizations.player).visibility = {
+  owned(state.civilizations, 'player').visibility = draftOf({
     tiles: { '0,0': 'visible' },
-  } as VisibilityMap;
+  } as VisibilityMap);
   return state;
 }
 
@@ -40,9 +41,9 @@ describe('wonder-atlas-intent', () => {
 
   it('does not open the Atlas for unexplored wonder tiles', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).visibility = {
+    owned(state.civilizations, 'player').visibility = draftOf({
       tiles: { '0,0': 'unexplored' },
-    } as VisibilityMap;
+    } as VisibilityMap);
 
     expect(resolveWonderAtlasIntent(state, 'player', { q: 0, r: 0 })).toEqual({ type: 'none' });
   });
@@ -50,7 +51,7 @@ describe('wonder-atlas-intent', () => {
   it('opens from last-seen fog when the viewer-safe snapshot contains the discovered wonder', () => {
     const state = makeState();
     fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).wonder = null;
-    fixtureValue(state.civilizations.player).visibility = {
+    owned(state.civilizations, 'player').visibility = draftOf({
       tiles: { '0,0': 'fog' },
       lastSeen: {
         '0,0': {
@@ -65,7 +66,7 @@ describe('wonder-atlas-intent', () => {
           wonder: 'great_volcano',
         },
       },
-    } as VisibilityMap;
+    } as VisibilityMap);
 
     expect(resolveWonderAtlasIntent(state, 'player', { q: 0, r: 0 })).toMatchObject({
       type: 'open-atlas',

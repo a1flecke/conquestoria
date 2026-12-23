@@ -4,7 +4,7 @@ import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/systems/hex-utils';
 import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { HUMAN_A, createTwoViewerWorld } from './viewer-knowledge-fixtures';
-import { owned } from './owned-state';
+import { owned, ownedAll } from './owned-state';
 
 /**
  * #1236/#1237 — a hot-seat world whose first viewer owns exactly two cities, so a test can say
@@ -44,14 +44,14 @@ export function addCity(
     tile.resource = null as never;
   }
   state.cities[placed.id] = placed;
-  fixtureValue(state.civilizations[owner]).cities.push(placed.id);
+  owned(state.civilizations, owner).cities.push(placed.id);
   return placed;
 }
 
 /** The two-viewer world with every civ's city roster cleared and the first viewer's units removed. */
 export function emptyEmpire(owner = HUMAN_A): GameState {
   const state = createTwoViewerWorld();
-  for (const civ of Object.values(state.civilizations)) civ.cities = [];
+  for (const civ of ownedAll(state.civilizations)) civ.cities = [];
   state.cities = {};
   for (const unit of Object.values(state.units)) if (unit.owner === owner) delete state.units[unit.id];
   return state;
@@ -62,7 +62,7 @@ export function twoCityWorld(secondStarves: boolean): GameState {
   const [first, second] = pickSites(state, 2);
   // A healthy baseline is researching: with no research chosen, science is discarded and the
   // assessment (correctly) reports it.
-  owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').currentResearch = 'pottery';
+  owned(owned(state.civilizations, HUMAN_A), 'techState').currentResearch = 'pottery';
   // Ids are chosen so the HEALTHY city is first in every roster.
   addCity(state, HUMAN_A, fixtureValue(first), 'city-a-first', 'grassland');
   addCity(state, HUMAN_A, fixtureValue(second), 'city-b-second', secondStarves ? 'desert' : 'grassland');

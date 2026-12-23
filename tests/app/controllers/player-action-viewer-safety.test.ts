@@ -17,7 +17,7 @@ import {
   type ViewerSurface,
   type WorldMutation,
 } from '../../helpers/viewer-safety';
-import { owned, ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedAll, ownedDiplomacy } from '../../helpers/owned-state';
 
 /**
  * #1002 differential cover for what the player-action controller tells a seat.
@@ -99,7 +99,7 @@ const edit = (label: string, apply: (world: World) => void): WorldMutation<World
 function placeUnit(state: GameState, type: Parameters<typeof createUnit>[0], owner: string, id: string, position: HexCoord): void {
   const counters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
   state.units[id] = { ...createUnit(type, owner, position, counters), id };
-  state.civilizations[owner]!.units.push(id);
+  owned(state.civilizations, owner).units.push(id);
 }
 
 function placeSpy(state: GameState, owner: string, id: string, overrides: Partial<Spy> = {}): void {
@@ -116,8 +116,8 @@ function placeSpy(state: GameState, owner: string, id: string, overrides: Partia
 }
 
 function bilateralWar(state: GameState, a: string, b: string): void {
-  ownedDiplomacy(state.civilizations[a]).atWarWith = [...new Set([...state.civilizations[a]!.diplomacy.atWarWith, b])];
-  ownedDiplomacy(state.civilizations[b]).atWarWith = [...new Set([...state.civilizations[b]!.diplomacy.atWarWith, a])];
+  ownedDiplomacy(owned(state.civilizations, a)).atWarWith = [...new Set([...state.civilizations[a]!.diplomacy.atWarWith, b])];
+  ownedDiplomacy(owned(state.civilizations, b)).atWarWith = [...new Set([...state.civilizations[b]!.diplomacy.atWarWith, a])];
 }
 
 function buildState(): GameState {
@@ -133,8 +133,8 @@ function buildState(): GameState {
     { ...createUnit('settler', owner, { q: index, r: 3 }, counters), id: `${owner}-settler`, hasActed: true, movementPointsLeft: 0 }
   ));
   state.units = Object.fromEntries(survivalSettlers.map(unit => [unit.id, unit]));
-  for (const civ of Object.values(state.civilizations)) civ.units = [];
-  for (const unit of survivalSettlers) state.civilizations[unit.owner]!.units.push(unit.id);
+  for (const civ of ownedAll(state.civilizations)) civ.units = [];
+  for (const unit of survivalSettlers) owned(state.civilizations, unit.owner).units.push(unit.id);
   state.espionage = {};
   return state;
 }
@@ -162,7 +162,7 @@ describe('what the player-action controller tells a seat is viewer-safe (differe
           w.state.espionage![AI] = { ...disguised, spies: { ...disguised.spies, 'spy-1': { ...disguised.spies['spy-1']!, status: 'stationed' as const } } };
         }),
         edit('the spy owner has a private grudge against a third civ', w => {
-          ownedDiplomacy(w.state.civilizations[AI]).relationships.player = w.state.civilizations[AI]!.diplomacy.relationships.player ?? 0;
+          ownedDiplomacy(owned(w.state.civilizations, AI)).relationships.player = w.state.civilizations[AI]!.diplomacy.relationships.player ?? 0;
           for (const civ of Object.values(w.state.civilizations)) {
             if (civ.id !== 'player' && civ.id !== AI) ownedDiplomacy(civ).relationships[AI] = -90;
           }
@@ -181,7 +181,7 @@ describe('what the player-action controller tells a seat is viewer-safe (differe
     placeUnit(state, 'warrior', AI, 'defender-1', { q: 1, r: 0 });
     owned(state.units, 'defender-1').health = 1;
     bilateralWar(state, 'player', AI);
-    owned(state.civilizations.player, 'visibility').tiles[hexKey({ q: 1, r: 0 })] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey({ q: 1, r: 0 })] = 'visible';
     expectViewerSafety(surface, {
       world: { state, script: [{ op: 'attack', attackerId: 'attacker-1', targetKey: hexKey({ q: 1, r: 0 }) }] },
       viewerId: 'player',

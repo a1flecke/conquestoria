@@ -1,3 +1,4 @@
+import { owned } from '../../helpers/owned-state';
 import type { Draft } from '@/core/types/immutability';
 import type { GameMap, GameState, Treaty, TreatyType, Unit, UnitType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
@@ -77,8 +78,8 @@ export function addUnit(
   const id = `unit-${role}`;
   const placed: Unit = { ...unit, id, movementPointsLeft: movementPoints };
   world.state.units[id] = placed;
-  const civ = world.state.civilizations[owner];
-  if (civ) civ.units = [...civ.units, id];
+  // Barbarians and pirates own units but have no civilization record.
+  if (world.state.civilizations[owner]) owned(world.state.civilizations, owner).units.push(id);
   world.units[role] = id;
   return id;
 }
@@ -86,31 +87,31 @@ export function addUnit(
 /** Record `type` between two civs on BOTH sides (as `commitTreatyAgreement` would). */
 export function signBoth(world: TerritorialWorld, a: string, b: string, type: TreatyType): void {
   const treaty = (self: string, other: string): Treaty => ({ type, civA: self, civB: other, turnsRemaining: -1 });
-  const civA = world.state.civilizations[a]!;
-  const civB = world.state.civilizations[b]!;
+  const civA = owned(world.state.civilizations, a);
+  const civB = owned(world.state.civilizations, b);
   civA.diplomacy = { ...civA.diplomacy, treaties: [...civA.diplomacy.treaties, treaty(a, b)] };
   civB.diplomacy = { ...civB.diplomacy, treaties: [...civB.diplomacy.treaties, treaty(b, a)] };
 }
 
 export function removeBoth(world: TerritorialWorld, a: string, b: string, type: TreatyType): void {
   for (const id of [a, b]) {
-    const civ = world.state.civilizations[id]!;
+    const civ = owned(world.state.civilizations, id);
     civ.diplomacy = { ...civ.diplomacy, treaties: civ.diplomacy.treaties.filter(t => t.type !== type) };
   }
 }
 
 /** Bilateral war, written directly (the canonical transition lives in diplomacy-war). */
 export function setWar(world: TerritorialWorld, a: string, b: string): void {
-  const civA = world.state.civilizations[a]!;
-  const civB = world.state.civilizations[b]!;
+  const civA = owned(world.state.civilizations, a);
+  const civB = owned(world.state.civilizations, b);
   civA.diplomacy = { ...civA.diplomacy, atWarWith: [...civA.diplomacy.atWarWith, b] };
   civB.diplomacy = { ...civB.diplomacy, atWarWith: [...civB.diplomacy.atWarWith, a] };
 }
 
 /** `vassal` becomes `overlord`'s vassal, reciprocally. */
 export function setVassal(world: TerritorialWorld, vassal: string, overlord: string): void {
-  const v = world.state.civilizations[vassal]!;
-  const o = world.state.civilizations[overlord]!;
+  const v = owned(world.state.civilizations, vassal);
+  const o = owned(world.state.civilizations, overlord);
   v.diplomacy = { ...v.diplomacy, vassalage: { ...v.diplomacy.vassalage, overlord } };
   o.diplomacy = { ...o.diplomacy, vassalage: { ...o.diplomacy.vassalage, vassals: [...o.diplomacy.vassalage.vassals, vassal] } };
 }

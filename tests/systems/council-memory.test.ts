@@ -32,7 +32,7 @@ function ensurePlayerCity(state: GameState): string {
   }
   const city = foundCity('player', settler.position, state.map, mkC());
   state.cities[city.id] = city;
-  fixtureValue(state.civilizations.player).cities.push(city.id);
+  owned(state.civilizations, 'player').cities.push(city.id);
   return city.id;
 }
 

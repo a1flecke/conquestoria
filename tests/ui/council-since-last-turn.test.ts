@@ -58,7 +58,7 @@ describe('Council "Since your last turn" (#1238)', () => {
     starveSecondCity(state);
     owned(state.cities, 'city-a-first').unrestLevel = 2;
     owned(state.cities, 'city-a-first').unrestTurns = 1;
-    owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').currentResearch = null;
+    owned(owned(state.civilizations, HUMAN_A), 'techState').currentResearch = null;
     state.economyStatusByCiv = {
       ...state.economyStatusByCiv,
       [HUMAN_A]: {

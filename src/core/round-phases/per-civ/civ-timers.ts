@@ -1,4 +1,6 @@
-import type { GameState } from '@/core/types';
+import type { Civilization, GameState } from '@/core/types';
+import { updateMajorCiv } from '@/systems/civilization-liveness';
+import type { Draft } from '@/core/types/immutability';
 import type { AdvisorType } from '@/core/types/council';
 import type { CivTurn } from './types';
 
@@ -7,8 +9,7 @@ import type { CivTurn } from './types';
  */
 export function tickCivTimers(state: GameState, turn: CivTurn): void {
   const { civId, currentCivState } = turn;
-  const live = state.civilizations[civId];
-  if (!live) return;
+  const ticked: Partial<Draft<Civilization>> = {};
 
   // Clear expired advisor disable timers after all start-of-turn effects are processed.
   if (currentCivState.advisorDisabledUntil) {
@@ -18,15 +19,13 @@ export function tickCivTimers(state: GameState, turn: CivTurn): void {
         stillDisabled[advisor as AdvisorType] = untilTurn as number;
       }
     }
-    live.advisorDisabledUntil =
+    ticked.advisorDisabledUntil =
       Object.keys(stillDisabled).length > 0 ? stillDisabled : undefined;
   }
 
   if ((currentCivState.researchPenaltyTurns ?? 0) > 0) {
-    live.researchPenaltyTurns = Math.max(0, (currentCivState.researchPenaltyTurns ?? 0) - 1);
-    if ((live.researchPenaltyTurns ?? 0) === 0) {
-      live.researchPenaltyMultiplier = 0;
-    }
+    ticked.researchPenaltyTurns = Math.max(0, (currentCivState.researchPenaltyTurns ?? 0) - 1);
+    if (ticked.researchPenaltyTurns === 0) ticked.researchPenaltyMultiplier = 0;
   }
 
   const updatedTargets: Record<string, number> = {};
@@ -36,6 +35,7 @@ export function tickCivTimers(state: GameState, turn: CivTurn): void {
       updatedTargets[targetCivId] = nextTurns;
     }
   }
-  live.satelliteSurveillanceTargets =
+  ticked.satelliteSurveillanceTargets =
     Object.keys(updatedTargets).length > 0 ? updatedTargets : undefined;
+  updateMajorCiv(state.civilizations, civId, live => ({ ...live, ...ticked }));
 }

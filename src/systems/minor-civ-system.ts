@@ -1,4 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
+import { updateMajorCiv } from '@/systems/civilization-liveness';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type {
   GameMap,
@@ -236,8 +237,9 @@ function clearDestroyedMinorCivWars(state: GameState, minorCivId: string): void 
   replaceMinorCiv(state, minorCivId, {
     diplomacy: { ...requireIndex(state.minorCivs, minorCivId).diplomacy, atWarWith: [] },
   });
-  for (const civ of Object.values(state.civilizations)) {
-    if (civ.diplomacy.atWarWith.includes(minorCivId)) civ.diplomacy = withoutWar(civ.diplomacy);
+  for (const [civId, civ] of Object.entries(state.civilizations)) {
+    if (!civ.diplomacy.atWarWith.includes(minorCivId)) continue;
+    updateMajorCiv(state.civilizations, civId, current => ({ ...current, diplomacy: withoutWar(current.diplomacy) }));
   }
   for (const [otherId, other] of Object.entries(state.minorCivs)) {
     if (other.diplomacy.atWarWith.includes(minorCivId)) {
@@ -652,7 +654,7 @@ function applyAllyBonuses(state: GameState, mc: MinorCivState, def: { allyBonus:
 
     switch (def.allyBonus.type) {
       case 'gold_per_turn':
-        civ.gold += def.allyBonus.amount;
+        updateMajorCiv(state.civilizations, civId, current => ({ ...current, gold: current.gold + def.allyBonus.amount }));
         break;
       case 'science_per_turn':
         if (civ.techState.currentResearch) {
@@ -684,7 +686,7 @@ function applyAllyBonuses(state: GameState, mc: MinorCivState, def: { allyBonus:
             if (!spawnPosition) continue;
             const freeUnit = createUnitForCiv(state, def.allyBonus.unitType, civId, spawnPosition, state.idCounters);
             state = { ...state, units: { ...state.units, [freeUnit.id]: freeUnit } };
-            civ.units.push(freeUnit.id);
+            updateMajorCiv(state.civilizations, civId, current => ({ ...current, units: [...current.units, freeUnit.id] }));
             break;
           }
         }
@@ -772,10 +774,9 @@ export function conquestMinorCiv(
 
   if (nextState.cities[mc.cityId]) {
     replaceCity(nextState, mc.cityId, { owner: conquerorId });
-    const civ = nextState.civilizations[conquerorId];
-    if (civ && !civ.cities.includes(mc.cityId)) {
-      civ.cities.push(mc.cityId);
-    }
+    updateMajorCiv(nextState.civilizations, conquerorId, civ => (
+      civ.cities.includes(mc.cityId) ? civ : { ...civ, cities: [...civ.cities, mc.cityId] }
+    ));
   }
 
   // The garrison goes with its city-state. `nextState` is our own clone, so the roster reset below (for ids
@@ -821,10 +822,9 @@ export function peacefullyAbsorbMinorCiv(
 
   if (nextState.cities[mc.cityId]) {
     replaceCity(nextState, mc.cityId, { owner: newOwnerId });
-    const civ = nextState.civilizations[newOwnerId];
-    if (civ && !civ.cities.includes(mc.cityId)) {
-      civ.cities.push(mc.cityId);
-    }
+    updateMajorCiv(nextState.civilizations, newOwnerId, civ => (
+      civ.cities.includes(mc.cityId) ? civ : { ...civ, cities: [...civ.cities, mc.cityId] }
+    ));
   }
 
   const transferredUnitIds = mc.units.filter(uid => nextState.units[uid] !== undefined);
@@ -832,10 +832,9 @@ export function peacefullyAbsorbMinorCiv(
     id, withNewOwner(nextState, requireIndex(nextState.units, id), newOwnerId),
   ] as const);
   nextState.units = { ...nextState.units, ...Object.fromEntries(garrison) };
-  const civ = nextState.civilizations[newOwnerId];
-  if (civ) {
-    civ.units = [...civ.units, ...transferredUnitIds.filter(id => !civ.units.includes(id))];
-  }
+  updateMajorCiv(nextState.civilizations, newOwnerId, civ => (
+    { ...civ, units: [...civ.units, ...transferredUnitIds.filter(id => !civ.units.includes(id))] }
+  ));
   replaceMinorCiv(nextState, mcId, { units: [] });
 
   // The garrison changed hands where it stood; one left on a tile its new owner may not hold steps out (#1698).

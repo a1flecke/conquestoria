@@ -1,4 +1,3 @@
-import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { executeAIUnitAttack } from '@/ai/ai-unit-attack-execution';
 import * as cityCapture from '@/systems/city-capture-system';
@@ -7,7 +6,7 @@ import { createNewGame } from '@/core/game-state';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
 
 const AI = 'ai-1';
 const HUMAN = 'player';
@@ -36,13 +35,13 @@ function makeState(): GameState {
     tile.resource = null;
     tile.hasRiver = false;
   }
-  for (const civ of Object.values(state.civilizations)) {
+  for (const civ of ownedAll(state.civilizations)) {
     civ.units = [];
     civ.cities = [];
   }
-  ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [HUMAN];
-  ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [AI];
-  owned(state.civilizations[AI], 'visibility').tiles = Object.fromEntries(
+  ownedDiplomacy(owned(state.civilizations, AI)).atWarWith = [HUMAN];
+  ownedDiplomacy(owned(state.civilizations, HUMAN)).atWarWith = [AI];
+  owned(owned(state.civilizations, AI), 'visibility').tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
   );
   return state;
@@ -50,7 +49,7 @@ function makeState(): GameState {
 
 function addUnit(state: GameState, id: string, type: UnitType, owner: string, position: HexCoord, overrides: Partial<Unit> = {}): void {
   state.units[id] = { ...createUnit(type, owner, position, state.idCounters), id, ...overrides };
-  state.civilizations[owner]?.units.push(id);
+  if (state.civilizations[owner]) owned(state.civilizations, owner).units.push(id);
 }
 
 function deepFreeze<T>(value: T): T {
@@ -72,11 +71,11 @@ describe('executeAIUnitAttack leaves its input as it was (#1934)', () => {
       addUnit(state, 'home', 'settler', HUMAN, { q: 9, r: 9 });
       const capital = foundCity(HUMAN, { q: 9, r: 9 }, state.map, state.idCounters);
       state.cities[capital.id] = capital;
-      fixtureValue(state.civilizations[HUMAN]).cities.push(capital.id);
+      owned(state.civilizations, HUMAN).cities.push(capital.id);
       const city = foundCity(HUMAN, { q: 4, r: 3 }, state.map, state.idCounters);
       city.id = 'target-city';
       state.cities[city.id] = city;
-      fixtureValue(state.civilizations[HUMAN]).cities.push(city.id);
+      owned(state.civilizations, HUMAN).cities.push(city.id);
     }
     return state;
   }

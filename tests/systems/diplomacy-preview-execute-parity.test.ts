@@ -20,11 +20,11 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function metCivsAtRelationship(): GameState {
   const state = createNewGame(undefined, 'diplomacy-preview-parity', 'small');
-  owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(t => t.era <= 4).map(t => t.id);
-  ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 10;
-  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 10;
-  fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
-  fixtureValue(state.civilizations['ai-1']).knownCivilizations = ['player'];
+  owned(owned(state.civilizations, 'player'), 'techState').completed = TECH_TREE.filter(t => t.era <= 4).map(t => t.id);
+  ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 10;
+  ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = 10;
+  owned(state.civilizations, 'player').knownCivilizations = ['ai-1'];
+  owned(state.civilizations, 'ai-1').knownCivilizations = ['player'];
   return state;
 }
 

@@ -95,9 +95,9 @@ function world(options: {
     [SELLER]: civ(SELLER, 100, ['bronze-working', 'steam-power'], [BUYER]),
     [SECOND_SELLER]: civ(SECOND_SELLER, 100, ['bronze-working', 'steam-power'], [BUYER]),
   };
-  civs[BUYER]!.cities = [BUYER_CITY];
-  civs[SELLER]!.cities = [SELLER_CITY];
-  civs[SECOND_SELLER]!.cities = [SECOND_SELLER_CITY];
+  owned(civs, BUYER).cities = [BUYER_CITY];
+  owned(civs, SELLER).cities = [SELLER_CITY];
+  owned(civs, SECOND_SELLER).cities = [SECOND_SELLER_CITY];
 
   const units: GameState['units'] = {
     'caravan-1': {
@@ -106,12 +106,12 @@ function world(options: {
       experience: 0, isResting: false, committedToRouteId: 'route-1', routeDirection: 'outbound',
     },
   };
-  civs[BUYER]!.units = ['caravan-1'];
+  owned(civs, BUYER).units = ['caravan-1'];
   if (options.secondRoute) {
     units['caravan-2'] = {
       ...units['caravan-1']!, id: 'caravan-2', committedToRouteId: 'route-2',
     };
-    civs[BUYER]!.units.push('caravan-2');
+    owned(civs, BUYER).units.push('caravan-2');
   }
   if (options.blockade) {
     units['raider-1'] = {

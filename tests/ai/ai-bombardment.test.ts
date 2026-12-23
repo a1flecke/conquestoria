@@ -37,18 +37,18 @@ function siegeState(options: {
     aiUnits.push('footman');
   }
 
-  fixtureValue(state.civilizations['ai-1']).units = aiUnits;
-  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
-  ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-  fixtureValue(state.civilizations['ai-1']).visibility = { tiles: Object.fromEntries(
+  owned(state.civilizations, 'ai-1').units = aiUnits;
+  ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
+  ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+  owned(state.civilizations, 'ai-1').visibility = { tiles: Object.fromEntries(
     Array.from({ length: 11 }, (_, q) => [`${q},0`, 'visible' as const]),
   ) };
 
   state.cities = {};
   const city = { ...foundCity('player', { q: 4, r: 0 }, state.map, state.idCounters), id: 'target', owner: 'player', hp: 100, population: 6 };
   state.cities = { target: city };
-  fixtureValue(state.civilizations.player).cities = ['target'];
-  fixtureValue(state.civilizations.player).units = [];
+  owned(state.civilizations, 'player').cities = ['target'];
+  owned(state.civilizations, 'player').units = [];
   return state;
 }
 
@@ -134,7 +134,7 @@ describe('#974 AI bombardment parity', () => {
 
   it('never bombards a city it cannot see', () => {
     const state = siegeState();
-    fixtureValue(state.civilizations['ai-1']).visibility = { tiles: {} };
+    owned(state.civilizations, 'ai-1').visibility = { tiles: {} };
     expect(bombardActions(state)).toHaveLength(0);
   });
 });

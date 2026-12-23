@@ -14,7 +14,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 describe('startRecoveryJourneys (#1934)', () => {
   function recoveryState(): { state: GameState; civId: string; city: HexCoord; field: HexCoord } {
     const state = createNewGame(undefined, 'recovery-journey', 'small');
-    const civ = state.civilizations['ai-1']!;
+    const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     for (const coord of mapHexesInRange(state.map, anchor, 6)) {
       owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles[hexKey(coord)]!), terrain: 'grassland', owner: null, wonder: null };
@@ -36,7 +36,7 @@ describe('startRecoveryJourneys (#1934)', () => {
     ({ state, hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 });
   const place = (state: GameState, civId: string, id: string, position: HexCoord, landSupply: UnitLandSupplyStatus) => {
     state.units[id] = { ...createUnit('warrior', civId, position, state.idCounters), id, health: 37, landSupply };
-    state.civilizations[civId]!.units.push(id);
+    owned(state.civilizations, civId).units.push(id);
   };
 
   it('walks a recovering unit that cannot heal where it stands home to its city', () => {
@@ -79,7 +79,7 @@ describe('stationHomeGuards (#1704, #1934)', () => {
   it('keeps a city\'s only soldier in it at war, where at peace it roams (#1934)', () => {
     // lh-veteran-small: the unit kept roaming walked out of the civ's last guarded city in a war.
     const state = createNewGame(undefined, 'home-guard-war', 'small');
-    const civ = state.civilizations['ai-1']!;
+    const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     for (const id of Object.keys(state.units)) {
       if (state.units[id]!.owner !== 'player' || mapDistance(state.map, state.units[id]!.position, anchor) <= 10) delete state.units[id];
@@ -93,7 +93,7 @@ describe('stationHomeGuards (#1704, #1934)', () => {
 
     expect(stationHomeGuards(state, civ.id, new Set()).guardUnitIds.has('guard')).toBe(false);
     ownedDiplomacy(civ).atWarWith = ['player'];
-    ownedDiplomacy(state.civilizations['player']).atWarWith = [civ.id];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [civ.id];
     expect(stationHomeGuards(state, civ.id, new Set()).guardUnitIds.has('guard')).toBe(true);
   });
 
@@ -101,7 +101,7 @@ describe('stationHomeGuards (#1704, #1934)', () => {
     // lh-veteran-small: ai-1's nearest free warriors had no way to their cities but through a neighbour's closed
     // territory. Each was ordered there, refused and ordered again, every round for the rest of the campaign.
     const state = createNewGame(undefined, 'home-guard-reach', 'small');
-    const civ = state.civilizations['ai-1']!;
+    const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     for (const coord of mapHexesInRange(state.map, anchor, 6)) {
       owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles[hexKey(coord)]!), terrain: 'grassland', owner: null, wonder: null };
@@ -143,7 +143,7 @@ describe('stationHomeGuards (#1704, #1934)', () => {
     // lh-veteran-large: another civ's missionary stood in ai-2's empty city. The guard's walk there was refused at the
     // city tile and ordered again every round until the missionary left. The other empty city still gets its guard.
     const state = createNewGame(undefined, 'home-guard-held', 'small');
-    const civ = state.civilizations['ai-1']!;
+    const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     for (const id of Object.keys(state.units)) {
       if (mapDistance(state.map, state.units[id]!.position, anchor) <= 8 || state.units[id]!.owner === civ.id) {
@@ -187,7 +187,7 @@ describe('stationHomeGuards (#1704, #1934)', () => {
     // the way since, so the journey was refused before the hound moved, it never saw why, and it was sent again every
     // round. Like a scout, the guard walks the part of the way its civ can see and plans again from there.
     const state = createNewGame(undefined, 'home-guard-sight', 'small');
-    const civ = state.civilizations['ai-1']!;
+    const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     for (const id of Object.keys(state.units)) {
       if (mapDistance(state.map, state.units[id]!.position, anchor) <= 8 || state.units[id]!.owner === civ.id) {
@@ -231,7 +231,7 @@ describe('stationHomeGuards (#1704, #1934)', () => {
     // lh-standard-small: ai-2's settler was sent from its city to a side site across land ai-2 remembered from fog. The
     // way had closed since, so the journey was refused before the settler moved, and it was sent again every round.
     const state = createNewGame(undefined, 'settler-sight', 'small');
-    const civ = state.civilizations['ai-1']!;
+    const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     for (const id of Object.keys(state.units)) {
       if (mapDistance(state.map, state.units[id]!.position, anchor) <= 8 || state.units[id]!.owner === civ.id) {

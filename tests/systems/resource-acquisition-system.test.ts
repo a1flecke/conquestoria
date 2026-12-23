@@ -406,7 +406,7 @@ describe('getActiveResourceSourceCount', () => {
       ownedTiles: [cityBPosition, cityBIronPosition],
     } as never;
     delete state.cities['city-1'];
-    fixtureValue(state.civilizations.player).cities = ['city-a', 'city-b'];
+    owned(state.civilizations, 'player').cities = ['city-a', 'city-b'];
     owned(state, 'map').tiles['6,3'] = {
       ...state.map.tiles['3,3'], coord: cityBPosition,
     } as never;

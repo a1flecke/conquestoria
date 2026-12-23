@@ -80,7 +80,7 @@ describe('finalizeScienceVictory (#986)', () => {
 });
 
 function ensureCity(state: GameState, civId: string): string {
-  const civ = state.civilizations[civId]!;
+  const civ = owned(state.civilizations, civId);
   const existing = civ.cities[0];
   if (existing) return existing;
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
@@ -95,7 +95,7 @@ describe('end-to-end: completing Interstellar Launch Program through processTurn
     const state = createNewGame('rome', 'science-victory-e2e');
     const winnerId = 'player';
     const cityId = ensureCity(state, winnerId);
-    owned(state.civilizations[winnerId], 'techState').completed = ['mars-mission-architecture'];
+    owned(owned(state.civilizations, winnerId), 'techState').completed = ['mars-mission-architecture'];
     owned(state.cities, cityId).buildings = [...state.cities[cityId]!.buildings, 'interstellar_launch_program'];
     state.builtNationalProjects = {
       [`${winnerId}:interstellar_launch_program`]: { civId: winnerId, cityId, eraBuilt: 13 },
@@ -112,7 +112,7 @@ describe('end-to-end: completing Interstellar Launch Program through processTurn
   it('does not end the game while the launch is merely queued, not completed', () => {
     const state = createNewGame('rome', 'science-victory-e2e-in-progress');
     const cityId = ensureCity(state, 'player');
-    owned(state.civilizations.player, 'techState').completed = ['mars-mission-architecture'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['mars-mission-architecture'];
     owned(state.cities, cityId).productionQueue = ['interstellar_launch_program'];
     owned(state.cities, cityId).productionProgress = 50;
 

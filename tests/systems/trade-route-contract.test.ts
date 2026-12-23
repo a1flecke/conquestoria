@@ -322,7 +322,7 @@ describe('#1504 MR07 — route purpose (mode) selection', () => {
     })).toMatchObject({ ok: false, reason: 'requires-technology' });
 
     const withTech = makeState();
-    owned(fixtureValue(withTech.civilizations.alpha), 'techState').completed.push('scientific-method');
+    owned(owned(withTech.civilizations, 'alpha'), 'techState').completed.push('scientific-method');
     const result = establishTradeRoute(withTech, {
       caravanUnitId: 'trader-1', toCityId: 'beta-city', actingCivId: 'alpha', originCityId: 'alpha-city',
       mode: 'research-exchange',
@@ -349,7 +349,7 @@ describe('trade-route contract — domains and wrapping', () => {
       coord: { q: 4, r: 2 },
       terrain: 'grassland',
     };
-    owned(noPort.civilizations.alpha, 'visibility').tiles['4,2'] = 'fog';
+    owned(owned(noPort.civilizations, 'alpha'), 'visibility').tiles['4,2'] = 'fog';
     expect(getTradeRouteEligibility(noPort, request({ toCityId: 'beta-city' })))
       .toMatchObject({ ok: false });
 

@@ -6,7 +6,7 @@ import type { GameState } from '@/core/types';
 import { beginConfirmedForeignCityEntry } from '@/app/map-intents/foreign-city-entry-flow';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { ownedDiplomacy } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -22,13 +22,13 @@ function makeForeignCityEntryState(): GameState {
     movementPointsLeft: 2,
     hasMoved: false,
   };
-  fixtureValue(state.civilizations.player).units = ['unit-1'];
+  owned(state.civilizations, 'player').units = ['unit-1'];
   const survivalSettler = createUnit('settler', 'player', { q: 0, r: 1 }, state.idCounters);
   survivalSettler.id = 'player-survival-settler';
   survivalSettler.hasActed = true;
   survivalSettler.movementPointsLeft = 0;
   state.units[survivalSettler.id] = survivalSettler;
-  fixtureValue(state.civilizations.player).units.push(survivalSettler.id);
+  owned(state.civilizations, 'player').units.push(survivalSettler.id);
   state.cities.athens = {
     ...foundCity('ai-1', { q: 1, r: 0 }, state.map, mkC()),
     id: 'athens',
@@ -38,9 +38,9 @@ function makeForeignCityEntryState(): GameState {
     population: 1,
     ownedTiles: [{ q: 1, r: 0 }],
   };
-  fixtureValue(state.civilizations['ai-1']).cities = ['athens'];
-  ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
-  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
+  owned(state.civilizations, 'ai-1').cities = ['athens'];
+  ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [];
+  ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = [];
   return state;
 }
 
@@ -67,8 +67,8 @@ describe('foreign-city-entry-flow', () => {
 
   it('does not duplicate war declarations when already at war', () => {
     const state = makeForeignCityEntryState();
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
     const bus = new EventBus();
     const warDeclared = vi.fn();
     bus.on('diplomacy:war-declared', warDeclared);
@@ -84,7 +84,7 @@ describe('foreign-city-entry-flow', () => {
 
 it('rejects a vassal independent declaration through the confirmed map-entry flow (#910)', () => {
   const state = makeForeignCityEntryState();
-  ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage.overlord = 'ai-1';
+  ownedDiplomacy(owned(state.civilizations, 'player')).vassalage.overlord = 'ai-1';
   const bus = new EventBus(); const war = vi.fn(); bus.on('diplomacy:war-declared', war);
   const result = beginConfirmedForeignCityEntry(state, 'unit-1', 'athens', bus);
   expect(result.ok).toBe(false);

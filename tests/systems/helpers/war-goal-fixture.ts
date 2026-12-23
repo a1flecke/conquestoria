@@ -29,7 +29,8 @@ export function makeWarGoalFixture(bus: EventBus, options?: { attackerHuman?: bo
   state.barbarianCamps = {};
   state.minorCivs = {};
 
-  for (const [id, civ] of Object.entries(state.civilizations)) {
+  for (const id of Object.keys(state.civilizations)) {
+    const civ = owned(state.civilizations, id);
     const settler = state.units[fixtureValue(civ.units[0])];
     const city = foundCity(id, fixtureValue(settler).position, state.map, state.idCounters);
     city.buildings = [];
@@ -50,7 +51,7 @@ export function makeWarGoalFixture(bus: EventBus, options?: { attackerHuman?: bo
   const secondCity = foundCity('defender', { q: fixtureValue(defenderCapitalCity).position.q + 6, r: fixtureValue(defenderCapitalCity).position.r + 6 }, state.map, state.idCounters);
   secondCity.buildings = [];
   state.cities[secondCity.id] = secondCity;
-  fixtureValue(state.civilizations['defender']).cities.push(secondCity.id);
+  owned(state.civilizations, 'defender').cities.push(secondCity.id);
 
   state = declareMajorWar(state, 'attacker', 'defender', bus);
   return state;

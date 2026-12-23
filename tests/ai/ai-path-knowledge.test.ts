@@ -50,7 +50,7 @@ function mixedKnowledgeState(): GameState {
   const state = structuredClone(createNewGame({
     civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Known map', seed: 'path-knowledge',
   }));
-  const visibility = owned(state.civilizations[AI], 'visibility');
+  const visibility = owned(owned(state.civilizations, AI), 'visibility');
   visibility.lastSeen = {};
   const keys = Object.keys(state.map.tiles);
   keys.forEach((key, index) => {
@@ -216,7 +216,7 @@ describe('visibleForeignUnitKeys (#1934)', () => {
     const state = createNewGame({ civType: 'rome', opponentCount: 1, mapSize: 'small', seed: 'seen-foreign-units', gameTitle: 'seen-foreign-units' });
     const ocean = Object.values(state.map.tiles).find(tile => tile.terrain === 'ocean')!.coord;
     const land = Object.values(state.map.tiles).find(tile => tile.terrain === 'grassland')!.coord;
-    const ai = state.civilizations[AI]!;
+    const ai = owned(state.civilizations, AI);
     owned(ai, 'visibility').tiles[hexKey(ocean)] = 'visible';
     owned(ai, 'visibility').tiles[hexKey(land)] = 'visible';
     for (const id of ai.units) delete state.units[id];

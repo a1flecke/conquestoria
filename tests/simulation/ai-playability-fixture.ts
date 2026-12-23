@@ -40,7 +40,7 @@ import {
   type CampaignCivCounters,
   type CampaignRoundSample,
 } from './campaign-sample';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedAll } from '../helpers/owned-state';
 
 export type AIPersonality =
   | 'aggressive'
@@ -158,7 +158,7 @@ export function initializeScenario(options: AISimulationOptions): GameState {
     .map(civ => civ.id)
     .sort();
   for (let index = 0; index < aiIds.length; index++) {
-    state.civilizations[aiIds[index]!]!.civType =
+    owned(state.civilizations, aiIds[index]!).civType =
       PERSONALITY_CIV[options.personalitySet[index]!]!;
   }
   state.gameId = `simulation:${options.seed}`;
@@ -568,7 +568,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
   if (lateEra) {
     const eraNineTechs = TECH_TREE.filter(tech => tech.era <= 9).map(tech => tech.id);
     state.era = 9;
-    for (const civ of Object.values(state.civilizations)) {
+    for (const civ of ownedAll(state.civilizations)) {
       owned(civ, 'techState').completed = [...eraNineTechs];
       owned(civ, 'techState').currentResearch = null;
       owned(civ, 'techState').researchQueue = [];

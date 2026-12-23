@@ -321,7 +321,7 @@ describe('trade-system', () => {
       const state = createNewGame('rome', 'logistics-income', 'small');
       const city = foundCity('player', fixtureValue(state.units[fixtureValue(fixtureValue(state.civilizations.player).units[0])]).position, state.map, state.idCounters);
       state.cities[city.id] = city;
-      fixtureValue(state.civilizations.player).cities.push(city.id);
+      owned(state.civilizations, 'player').cities.push(city.id);
       const cityId = city.id;
       owned(state.cities, cityId).buildings = ['automated_port'];
       ownedAutonomy(state, 'player').plans['network-plan-1'] = {
@@ -520,12 +520,12 @@ describe('trade-system', () => {
         activeQuests: {}, chainStatusByCiv: {}, questCooldownUntilByCiv: {}, lastNotifiedStatusByCiv: {},
         isDestroyed: false, garrisonCooldown: 0, lastEraUpgrade: 1,
       };
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['mc-carthage'] = 100;
+      ownedDiplomacy(owned(state.civilizations, 'player')).relationships['mc-carthage'] = 100;
 
       expect(canEstablishRoute(state, fixtureValue(state.units.caravan1), 'city3').ok).toBe(false);
 
       ownedDiplomacy(state.minorCivs['mc-carthage']).relationships.player = 0;
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['mc-carthage'] = -100;
+      ownedDiplomacy(owned(state.civilizations, 'player')).relationships['mc-carthage'] = -100;
       expect(canEstablishRoute(state, fixtureValue(state.units.caravan1), 'city3').ok).toBe(true);
     });
 

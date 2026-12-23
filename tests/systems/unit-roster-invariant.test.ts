@@ -41,8 +41,8 @@ const mkCounters = () => ({ nextUnitId: 9000, nextCityId: 9000, nextCampId: 9000
 
 function baseState(seed: string): GameState {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed, gameTitle: seed });
-  ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 0;
-  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 0;
+  ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 0;
+  ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = 0;
   return state;
 }
 
@@ -66,7 +66,7 @@ function addUnit(
 ): Unit {
   const unit: Unit = { ...createUnit(type, owner, position, { ...state.idCounters }), id, ...extra };
   state.units[id] = unit;
-  if (state.civilizations[owner]) state.civilizations[owner]!.units.push(id);
+  if (state.civilizations[owner]) owned(state.civilizations, owner).units.push(id);
   else if (state.minorCivs[owner]) owned(state.minorCivs, owner).units.push(id);
   return unit;
 }
@@ -138,7 +138,7 @@ describe('#996 creation keeps owner and roster in agreement', () => {
     const settler = Object.values(state.units).find(u => u.owner === 'player' && u.type === 'settler')!;
     const city = foundCity('player', { ...settler.position }, state.map, mkCounters());
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations.player).cities.push(city.id);
+    owned(state.civilizations, 'player').cities.push(city.id);
     owned(state, 'map').tiles[hexKey(city.position)]!.owner = 'player';
 
     const next = spawnGeneralForCiv(state, 'player', fixtureValue(GENERAL_DEFINITIONS[0]).id);
@@ -224,10 +224,10 @@ describe('#996 upgrade leaves ownership and roster identity unchanged', () => {
     const position = { ...settler.position };
     const city = foundCity('player', position, state.map, mkCounters());
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations.player).cities.push(city.id);
+    owned(state.civilizations, 'player').cities.push(city.id);
     owned(state, 'map').tiles[hexKey(position)]!.owner = 'player';
-    fixtureValue(state.civilizations.player).gold = 10000;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = [
+    owned(state.civilizations, 'player').gold = 10000;
+    owned(owned(state.civilizations, 'player'), 'techState').completed = [
       'espionage-scouting',
       'espionage-informants',
       ...fixtureValue(state.civilizations.player).techState.completed,
@@ -292,7 +292,7 @@ describe('#996 removal keeps owner and roster in agreement', () => {
   it('eliminateCivilization empties the dead civ roster and removes its units', () => {
     const state = baseState('996-eliminate');
     for (const unitId of [...fixtureValue(state.civilizations['ai-1']).units]) delete state.units[unitId];
-    fixtureValue(state.civilizations['ai-1']).units = [];
+    owned(state.civilizations, 'ai-1').units = [];
 
     const result = eliminateCivilization(state, 'ai-1', 'player');
 
@@ -387,7 +387,7 @@ describe('#996 semantic query stays truthful when the index is broken', () => {
   it('a unit missing from its owner roster is still owned canonically but fails the structural invariant', () => {
     const state = baseState('996-semantic');
     const unitId = fixtureValue(state.civilizations.player).units[0];
-    fixtureValue(state.civilizations.player).units = fixtureValue(state.civilizations.player).units.filter(id => id !== unitId);
+    owned(state.civilizations, 'player').units = fixtureValue(state.civilizations.player).units.filter(id => id !== unitId);
 
     // The semantic question answers from authoritative ownership...
     expect(getOwnedUnits(state, 'player').some(u => u.id === unitId)).toBe(true);

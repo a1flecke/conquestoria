@@ -35,7 +35,7 @@ function addPlayerAirDefenseCity(state: GameState): void {
     unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
   };
   state.cities[city.id] = city;
-  fixtureValue(state.civilizations.player).cities = [city.id];
+  owned(state.civilizations, 'player').cities = [city.id];
 }
 
 function fakeRenderer(overrides: Partial<HudRenderer> = {}): HudRenderer {
@@ -187,7 +187,7 @@ describe('HudController', () => {
         { name: 'Bob', slotId: 'player-2', civType: 'rome', isHuman: true },
       ],
     };
-    owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
+    owned(owned(state.civilizations, 'player'), 'techState').currentResearch = 'fire';
     state.civilizations['player-2'] = {
       ...structuredClone(fixtureValue(state.civilizations.player)),
       id: 'player-2',
@@ -237,13 +237,13 @@ describe('HudController', () => {
     const hud = createHudController(deps);
 
     editSessionState(deps.session, draft => {
-      fixtureValue(draft.civilizations.player).generalHistory = [];
+      owned(draft.civilizations, 'player').generalHistory = [];
     });
     hud.update();
     expect(button.hidden).toBe(true);
 
     editSessionState(deps.session, draft => {
-      fixtureValue(draft.civilizations.player).generalHistory = [
+      owned(draft.civilizations, 'player').generalHistory = [
         { unitId: 'u1', generalDefinitionId: 'gen_caesar', spawnedTurn: 2, careerEvents: [{ type: 'spawned', turn: 2 }] },
       ];
     });
@@ -254,7 +254,7 @@ describe('HudController', () => {
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     editSessionState(deps.session, draft => {
       draft.currentPlayer = aiId;
-      fixtureValue(draft.civilizations[aiId]).generalHistory = [];
+      owned(draft.civilizations, aiId).generalHistory = [];
     });
     hud.update();
     expect(button.hidden).toBe(true);
@@ -269,7 +269,7 @@ describe('HudController', () => {
     document.body.appendChild(button);
     const hud = createHudController(deps);
     editSessionState(deps.session, draft => {
-      fixtureValue(draft.civilizations.player).generalHistory = [];
+      owned(draft.civilizations, 'player').generalHistory = [];
       draft.grandContests = {
         active: {}, history: {}, nextOpenAfterTurn: 0,
         awards: [{ contestId: 'grand-exhibition', edition: 1, civId: 'player', medal: 'bronze', champion: false, awardedTurn: 1, halfwayTurn: 9 }],
@@ -281,7 +281,7 @@ describe('HudController', () => {
     const otherId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     editSessionState(deps.session, draft => {
       draft.currentPlayer = otherId;
-      fixtureValue(draft.civilizations[otherId]).generalHistory = [];
+      owned(draft.civilizations, otherId).generalHistory = [];
     });
     hud.update();
     expect(button.hidden).toBe(true);
@@ -355,7 +355,7 @@ describe('HudController', () => {
 
   it('the research button names the current research, and closing the breakdown returns focus to it', () => {
     const state = makeFixture();
-    owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
+    owned(owned(state.civilizations, 'player'), 'techState').currentResearch = 'fire';
     const deps = baseDeps(state);
     createHudController(deps).update();
     const science = calculateCivResearchOutput(state, 'player').finalScience;
@@ -433,7 +433,7 @@ describe('HudController', () => {
   describe('Strategic Arsenal button (#545 MR4)', () => {
     function withManhattanProject(state: GameState, arsenal: number): void {
       state.builtNationalProjects = { 'player:manhattan_project': { civId: 'player', cityId: 'city-1', eraBuilt: 10 } as any };
-      fixtureValue(state.civilizations.player).strategicArsenal = arsenal;
+      owned(state.civilizations, 'player').strategicArsenal = arsenal;
     }
 
     it('is absent without Manhattan Project (capacity 0)', () => {
@@ -485,7 +485,7 @@ describe('HudController', () => {
 
     it('shows Off once researched, and toggles to On via a real click, refreshing itself through session.commit', () => {
       const state = makeFixture();
-      owned(fixtureValue(state.civilizations.player), 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed, 'decolonization'];
+      owned(owned(state.civilizations, 'player'), 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed, 'decolonization'];
       const deps = baseDeps(state);
       const hud = createHudController(deps);
       hud.update();
@@ -506,9 +506,9 @@ describe('HudController', () => {
 
     it('is disabled with a title naming the unlock turn while the post-toggle lock is active', () => {
       const state = makeFixture();
-      owned(fixtureValue(state.civilizations.player), 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed, 'decolonization'];
-      fixtureValue(state.civilizations.player).federalismEnabled = true;
-      fixtureValue(state.civilizations.player).federalismChangedTurn = state.turn; // just toggled -> locked
+      owned(owned(state.civilizations, 'player'), 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed, 'decolonization'];
+      owned(state.civilizations, 'player').federalismEnabled = true;
+      owned(state.civilizations, 'player').federalismChangedTurn = state.turn; // just toggled -> locked
       const deps = baseDeps(state);
       const hud = createHudController(deps);
       hud.update();

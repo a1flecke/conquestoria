@@ -15,7 +15,7 @@ import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presenta
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { assertCargoReciprocity } from '../helpers/save-state-invariants';
-import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('ai-hostility', () => {
   it('treats crisis forces as hostile when beast contests are disabled', () => {
@@ -93,7 +93,7 @@ const PIRATE_AT = { q: WAITING.q + nextTurnReach('pirate_frigate'), r: 0 };
 function addUnit(state: GameState, id: string, type: UnitType, owner: string, position: HexCoord, o: Partial<Unit> = {}): Unit {
   const unit = { ...createUnit(type, owner, position, state.idCounters), id, ...o };
   state.units[id] = unit;
-  state.civilizations[owner]?.units.push(id);
+  if (state.civilizations[owner]) owned(state.civilizations, owner).units.push(id);
   return unit;
 }
 
@@ -115,8 +115,8 @@ function harbor(options: { port?: boolean; pirate?: boolean; pirateVisible?: boo
     tile.improvement = 'none';
     tile.improvementTurnsLeft = 0;
   }
-  for (const civ of Object.values(state.civilizations)) { civ.units = []; civ.cities = []; }
-  const civ = state.civilizations[AI]!;
+  for (const civ of ownedAll(state.civilizations)) { civ.units = []; civ.cities = []; }
+  const civ = owned(state.civilizations, AI);
   // The AI's home: a port city, or (without one) inland land far up the map, so it stays alive either way.
   const home = options.port === false ? { q: 0, r: 8 } : PORT;
   owned(state, 'map').tiles[hexKey(home)]!.terrain = 'grassland';
@@ -143,8 +143,8 @@ describe('#1877 a transport no plan holds does not wait in reach of a known pira
     const first = chooseSaferAnchorage(state, AI, ship)!;
     expect(first).not.toBeNull();
     addUnit(state, 'other', 'transport', 'player', first);
-    ownedDiplomacy(state.civilizations[AI]).atWarWith = ['player'];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [AI];
+    ownedDiplomacy(owned(state.civilizations, AI)).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [AI];
     expect(chooseSaferAnchorage(state, AI, ship)).not.toEqual(first);
   });
 

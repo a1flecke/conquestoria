@@ -24,7 +24,7 @@ function makeFixture(): GameState {
 }
 
 function makeVisible(state: GameState, coord: { q: number; r: number }) {
-  owned(state.civilizations.player, 'visibility').tiles[`${coord.q},${coord.r}`] = 'visible';
+  owned(owned(state.civilizations, 'player'), 'visibility').tiles[`${coord.q},${coord.r}`] = 'visible';
 }
 
 function snapshot(overrides: Partial<SelectionSnapshot> = {}): SelectionSnapshot {
@@ -42,7 +42,7 @@ function placePlayerUnit(state: GameState, id: string, overrides: Partial<GameSt
   const template = Object.values(state.units).find(u => u.owner === 'player' && u.type === 'warrior');
   if (!template) throw new Error('missing player warrior template');
   state.units[id] = { ...template, id, owner: 'player', position: { q: 0, r: 0 }, ...overrides };
-  if (!fixtureValue(state.civilizations.player).units.includes(id)) fixtureValue(state.civilizations.player).units.push(id);
+  if (!owned(state.civilizations, 'player').units.includes(id)) owned(state.civilizations, 'player').units.push(id);
   return state.units[id];
 }
 
@@ -50,7 +50,7 @@ function placeEnemyUnit(state: GameState, id: string, owner: string, overrides: 
   const template = Object.values(state.units).find(u => u.type === 'warrior') ?? createUnit('warrior', owner, { q: 5, r: 5 }, mkC());
   state.units[id] = { ...template, id, owner, position: { q: 1, r: 0 }, ...overrides };
   if (state.civilizations[owner] && !state.civilizations[owner].units.includes(id)) {
-    state.civilizations[owner].units.push(id);
+    owned(state.civilizations, owner).units.push(id);
   }
   return state.units[id];
 }
@@ -211,7 +211,7 @@ describe('resolveMapTapIntent', () => {
     it('opens the owning player city panel when tapping an owned city', () => {
       const state = makeFixture();
       state.cities.home = { ...foundCity('player', { q: 3, r: 3 }, state.map, mkC()), id: 'home', owner: 'player', position: { q: 3, r: 3 } };
-      fixtureValue(state.civilizations.player).cities.push('home');
+      owned(state.civilizations, 'player').cities.push('home');
 
       const intent = resolveMapTapIntent(state, snapshot(), { q: 3, r: 3 }, false);
 
@@ -344,9 +344,9 @@ describe('resolveMapTapIntent', () => {
       const state = makeFixture();
       const unit = placePlayerUnit(state, 'unit-1', { position: { q: 0, r: 0 } });
       state.cities.enemyCity = { ...foundCity('ai-1', { q: 1, r: 0 }, state.map, mkC()), id: 'enemyCity', owner: 'ai-1', position: { q: 1, r: 0 } };
-      fixtureValue(state.civilizations['ai-1']).cities.push('enemyCity');
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+      owned(state.civilizations, 'ai-1').cities.push('enemyCity');
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
       const profile = unit.type;
       void profile;
 
@@ -412,9 +412,9 @@ describe('resolveMapTapIntent', () => {
       placePlayerUnit(state, 'unit-1', { position: { q: 0, r: 0 } });
       const cityCoord = { q: 2, r: 0 };
       state.cities.enemyCity = { ...foundCity('ai-1', cityCoord, state.map, mkC()), id: 'enemyCity', owner: 'ai-1', position: cityCoord };
-      fixtureValue(state.civilizations['ai-1']).cities.push('enemyCity');
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+      owned(state.civilizations, 'ai-1').cities.push('enemyCity');
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
       makeVisible(state, cityCoord);
 
       const intent = resolveMapTapIntent(
@@ -475,9 +475,9 @@ describe('resolveMapTapIntent', () => {
       const state = makeFixture();
       placePlayerUnit(state, 'unit-1', { position: { q: 0, r: 0 } });
       state.cities.enemyCity = { ...foundCity('ai-1', { q: 1, r: 0 }, state.map, mkC()), id: 'enemyCity', owner: 'ai-1', position: { q: 1, r: 0 } };
-      fixtureValue(state.civilizations['ai-1']).cities.push('enemyCity');
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
-      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
+      owned(state.civilizations, 'ai-1').cities.push('enemyCity');
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [];
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = [];
 
       const intent = resolveMapTapIntent(
         state,
@@ -493,7 +493,7 @@ describe('resolveMapTapIntent', () => {
       const state = makeFixture();
       placePlayerUnit(state, 'unit-1', { position: { q: 0, r: 0 } });
       state.cities['mc-city'] = { ...foundCity('mc-warriors', { q: 1, r: 0 }, state.map, mkC()), id: 'mc-city', owner: 'mc-warriors', position: { q: 1, r: 0 } };
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [];
 
       const intent = resolveMapTapIntent(
         state,
@@ -509,7 +509,7 @@ describe('resolveMapTapIntent', () => {
       const state = makeFixture();
       placePlayerUnit(state, 'unit-1', { position: { q: 0, r: 0 } });
       state.cities['mc-city'] = { ...foundCity('mc-warriors', { q: 1, r: 0 }, state.map, mkC()), id: 'mc-city', owner: 'mc-warriors', position: { q: 1, r: 0 } };
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['mc-warriors'];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['mc-warriors'];
 
       const intent = resolveMapTapIntent(
         state,
@@ -598,13 +598,13 @@ describe('#974 city bombardment routing', () => {
     const cityCoord = { q: 2, r: 0 };
     placePlayerUnit(state, 'atk', { position: attackerPos, type: attackerType as never, movementPointsLeft: 3 });
     state.cities.enemyCity = { ...foundCity('ai-1', cityCoord, state.map, mkC()), id: 'enemyCity', owner: 'ai-1', position: cityCoord };
-    fixtureValue(state.civilizations['ai-1']).cities.push('enemyCity');
+    owned(state.civilizations, 'ai-1').cities.push('enemyCity');
     if (options.atWar !== false) {
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
     } else {
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
-      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [];
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = [];
     }
     if (options.garrison) placeEnemyUnit(state, 'guard', 'ai-1', { position: cityCoord });
     makeVisible(state, cityCoord);
@@ -670,8 +670,8 @@ describe('#1025 MR4 — tap explainer derives from the resolver', () => {
     const enemy = createUnit('warrior', 'civ-b', { q: 2, r: 1 }, c);
     const state = explainerState(mover, map, { extraUnits: [enemy] });
     // ZoC only applies between HOSTILE owners.
-    state.civilizations['civ-a']!.diplomacy = { ...createDiplomacyState(['civ-a', 'civ-b'], 'civ-a'), atWarWith: ['civ-b'] };
-    state.civilizations['civ-b']!.diplomacy = { ...createDiplomacyState(['civ-a', 'civ-b'], 'civ-b'), atWarWith: ['civ-a'] };
+    owned(state.civilizations, 'civ-a').diplomacy = { ...createDiplomacyState(['civ-a', 'civ-b'], 'civ-a'), atWarWith: ['civ-b'] };
+    owned(state.civilizations, 'civ-b').diplomacy = { ...createDiplomacyState(['civ-a', 'civ-b'], 'civ-b'), atWarWith: ['civ-a'] };
     return { state, moverId: mover.id };
   }
 
@@ -695,7 +695,7 @@ describe('#1025 MR4 — tap explainer derives from the resolver', () => {
 
   it('an unexplored destination is redacted in the tap path', () => {
     const { state, moverId } = zocTapFixture();
-    owned(state.civilizations['civ-a'], 'visibility').tiles = {};
+    owned(owned(state.civilizations, 'civ-a'), 'visibility').tiles = {};
     const intent = resolveMapTapIntent(state, snapshotFor(moverId), { q: 3, r: 0 }, false);
     expect(intent.kind).toBe('blocked-movement');
     if (intent.kind !== 'blocked-movement') return;

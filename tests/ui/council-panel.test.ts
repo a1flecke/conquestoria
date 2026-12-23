@@ -65,7 +65,7 @@ describe('council-panel', () => {
 
   it('keeps wonder recommendations playful but bounded', () => {
     const { state, container } = makeCouncilFixture();
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = [
+    owned(owned(state.civilizations, 'player'), 'techState').completed = [
       'philosophy',
       'sacred-sites',
       'city-planning',
@@ -84,7 +84,7 @@ describe('council-panel', () => {
       if (settler) {
         const city = foundCity('player', settler.position, state.map, mkC());
         state.cities[city.id] = city;
-        fixtureValue(state.civilizations.player).cities.push(city.id);
+        owned(state.civilizations, 'player').cities.push(city.id);
         playerCityId = city.id;
       }
     }
@@ -120,12 +120,12 @@ describe('council-panel', () => {
       if (settler) {
         const city = foundCity('player', settler.position, state.map, mkC());
         state.cities[city.id] = city;
-        fixtureValue(state.civilizations.player).cities.push(city.id);
+        owned(state.civilizations, 'player').cities.push(city.id);
         cityId = city.id;
       }
     }
     const city = cityId ? state.cities[cityId] : undefined;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['gathering', 'philosophy', 'sacred-sites'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['gathering', 'philosophy', 'sacred-sites'];
     if (city) {
       for (const coord of city.ownedTiles) {
         const key = `${coord.q},${coord.r}`;
@@ -308,7 +308,7 @@ describe('council-panel pre-existing actionLabel card wiring', () => {
       ownedTiles: [{ q: 8, r: 8 }], workedTiles: [], focus: 'balanced', maturity: 'outpost',
       unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0,
     };
-    owned(state.civilizations.player, 'visibility').tiles['8,8'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['8,8'] = 'visible';
 
     const panel = createCouncilPanel(container, state, {
       onClose: () => {},
@@ -330,13 +330,13 @@ describe('council-panel pre-existing actionLabel card wiring', () => {
       if (settler) {
         const city = foundCity('player', settler.position, state.map, mkC());
         state.cities[city.id] = city;
-        fixtureValue(state.civilizations.player).cities.push(city.id);
+        owned(state.civilizations, 'player').cities.push(city.id);
         cityId = city.id;
       }
     }
     if (!cityId) throw new Error('expected player city for wonder recommendation test');
     const city = state.cities[cityId];
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['gathering', 'philosophy', 'sacred-sites'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['gathering', 'philosophy', 'sacred-sites'];
     for (const coord of fixtureValue(city).ownedTiles) {
       const key = `${coord.q},${coord.r}`;
       if (state.map.tiles[key]) {

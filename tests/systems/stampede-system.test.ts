@@ -19,7 +19,7 @@ import {
 } from '@/systems/stampede-system';
 import { hasActiveHerdingInsight } from '@/systems/world-actor-queries';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedAll } from '../helpers/owned-state';
 
 describe('Stampede state', () => {
   it('reports a single target-scoped lifecycle transition from the mutation boundary', () => {
@@ -65,7 +65,7 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-warning', 'small');
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
     for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
 
     const blocked = {
@@ -91,10 +91,10 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-camps', 'small');
     const city = foundCity('player', { q: 3, r: 3 }, state.map, state.idCounters);
     state.cities = { [city.id]: city };
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
     for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     state.units = {};
-    for (const civ of Object.values(state.civilizations)) civ.units = [];
+    for (const civ of ownedAll(state.civilizations)) civ.units = [];
     const [campA, campB, anchor] = mapNeighbors(state.map, city.position).sort((a, b) => hexKey(a).localeCompare(hexKey(b)));
     state.barbarianCamps = {
       'camp-a': { id: 'camp-a', position: fixtureValue(campA), strength: 1, spawnCooldown: 5 },
@@ -118,7 +118,7 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-wrap', 'small');
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities = { [city.id]: city };
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
     owned(state, 'map').wrapsHorizontally = true;
     const wrappedQ = state.map.width - 1;
     for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'ocean';
@@ -128,7 +128,7 @@ describe('Stampede state', () => {
       owned(state, 'map').tiles[hexKey(position)] = { ...draftOf(state.map.tiles[hexKey(position)]!), terrain: 'plains' };
     }
     state.units = {};
-    for (const civ of Object.values(state.civilizations)) civ.units = [];
+    for (const civ of ownedAll(state.civilizations)) civ.units = [];
 
     const next = startStampedeWarning(state, 'player', 'explorer');
 
@@ -143,7 +143,7 @@ describe('Stampede state', () => {
     const second = foundCity('player', { q: 5, r: 0 }, state.map, state.idCounters);
     state.cities[first.id] = first;
     state.cities[second.id] = second;
-    fixtureValue(state.civilizations.player).cities = [first.id, second.id];
+    owned(state.civilizations, 'player').cities = [first.id, second.id];
     for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     for (const position of mapNeighbors(state.map, first.position)) {
       const unit = { ...Object.values(state.units)[0]!, id: `block-${position.q}-${position.r}`, owner: 'player', position };
@@ -161,7 +161,7 @@ describe('Stampede state', () => {
     const second = foundCity('player', { q: 1, r: 0 }, state.map, state.idCounters);
     state.cities[first.id] = first;
     state.cities[second.id] = second;
-    fixtureValue(state.civilizations.player).cities = [first.id, second.id];
+    owned(state.civilizations, 'player').cities = [first.id, second.id];
     for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'ocean';
     for (const position of [first.position, second.position, { q: -1, r: 0 }]) {
       owned(state, 'map').tiles[`${position.q},${position.r}`] = { ...draftOf(state.map.tiles[`${position.q},${position.r}`]!), terrain: 'plains' };
@@ -174,7 +174,7 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-activation', 'small');
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
     for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     const warning = startStampedeWarning(state, 'player', 'explorer');
     const positions = Object.values(warning.units).filter(unit => unit.owner === 'crisis-force').map(unit => unit.position);
@@ -189,7 +189,7 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-expiry', 'small');
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
     for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     let next = processStampedeTurn(startStampedeWarning(state, 'player', 'explorer'), 'player');
     const before = Object.values(next.units).filter(unit => unit.owner === 'crisis-force').map(unit => ({ ...unit.position }));
@@ -205,7 +205,7 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-defeated', 'small');
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
     for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     const warning = startStampedeWarning(state, 'player', 'explorer');
     const active = processStampedeTurn(warning, 'player');
@@ -278,7 +278,7 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-pillage-pass-cap', 'small');
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
     for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     const warning = startStampedeWarning(state, 'player', 'explorer');
     const herd = Object.values(warning.units).find(unit => unit.owner === 'crisis-force')!;
@@ -296,7 +296,7 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-no-free-pillage', 'small');
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
     for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     const warning = startStampedeWarning(state, 'player', 'explorer');
     const herd = Object.values(warning.units).find(unit => unit.owner === 'crisis-force')!;
@@ -330,7 +330,7 @@ describe('Stampede recurrence', () => {
     const state = createNewGame('rome', 'stampede-pressure', 'small');
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
     state.era = 3;
 
     const eligible = advanceStampedePressure(state, 'player');
@@ -351,7 +351,7 @@ describe('Stampede recurrence', () => {
       const techs = getEraAdvancementTechs(era);
       return techs.slice(0, Math.ceil(techs.length * 0.6)).map(tech => tech.id);
     });
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = completed;
+    owned(owned(state.civilizations, 'player'), 'techState').completed = completed;
 
     expect(processStampedeScheduling(state).stampedes?.player).toBeUndefined();
   });

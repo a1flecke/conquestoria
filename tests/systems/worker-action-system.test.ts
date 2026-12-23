@@ -128,7 +128,7 @@ function state(overrides: Partial<GameState> = {}): GameState {
 describe('worker action system', () => {
   it('starts a legal five-turn Fort through the canonical Worker mutation', () => {
     const start = state();
-    owned(fixtureValue(start.civilizations.player), 'techState').completed = ['fortresses'];
+    owned(owned(start.civilizations, 'player'), 'techState').completed = ['fortresses'];
     const result = applyWorkerAction(start, 'worker-1', 'fort');
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -137,7 +137,7 @@ describe('worker action system', () => {
 
   it('rejects a Worker Fort adjacent to an existing Fort', () => {
     const start = state();
-    owned(fixtureValue(start.civilizations.player), 'techState').completed = ['fortresses'];
+    owned(owned(start.civilizations, 'player'), 'techState').completed = ['fortresses'];
     owned(start, 'map').tiles['1,0'] = draftOf(tile({ coord: { q: 1, r: 0 }, improvement: 'fort' }));
     const result = applyWorkerAction(start, 'worker-1', 'fort');
     expect(result).toMatchObject({ ok: false, reason: 'invalid-action' });
@@ -145,7 +145,7 @@ describe('worker action system', () => {
 
   it('replaces a normal improvement with a Fort only through the explicit replacement path', () => {
     const start = state();
-    owned(fixtureValue(start.civilizations.player), 'techState').completed = ['fortresses'];
+    owned(owned(start.civilizations, 'player'), 'techState').completed = ['fortresses'];
     fixtureValue(owned(start, 'map').tiles['0,0']).improvement = 'farm';
 
     expect(applyWorkerAction(start, 'worker-1', 'fort').ok).toBe(false);
@@ -262,7 +262,7 @@ describe('worker action system', () => {
       diplomacy: createDiplomacyState(['player', 'ai-1'], 'ai-1'),
     };
     start.cities['enemy-city'] = city({ id: 'enemy-city', owner: 'ai-1', position: { q: 1, r: 0 }, population: 8, maturity: 'town', ownedTiles: [] });
-    fixtureValue(start.civilizations['ai-1']).cities.push('enemy-city');
+    owned(start.civilizations, 'ai-1').cities.push('enemy-city');
 
     const result = recalculateTerritory(start, { reason: 'turn', preserveCurrentHolderOnTie: true });
 
@@ -280,7 +280,7 @@ describe('worker action system', () => {
       ownedTiles: [{ q: 0, r: 0 }],
       productionProgress: 0,
     });
-    fixtureValue(start.civilizations.player).cities = ['city-1', 'city-2'];
+    owned(start.civilizations, 'player').cities = ['city-1', 'city-2'];
 
     const result = applyWorkerAction(start, 'worker-1', 'farm');
 

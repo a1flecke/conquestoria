@@ -1,4 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
+import { updateMajorCiv } from '@/systems/civilization-liveness';
 import type { GameMap, HexCoord, GameState, TechState, Unit, TribalVillage } from '@/core/types';
 import type { VillageOutcomeType } from '@/core/types/world';
 import { replaceCity } from './city-ownership';
@@ -104,7 +105,7 @@ export function visitVillage(
   switch (outcome) {
     case 'gold': {
       const amount = Math.round((25 + Math.floor(rng() * 26)) * rewardMultiplier); // 25-50
-      if (civ) civ.gold += amount;
+      updateMajorCiv(state.civilizations, unit.owner, current => ({ ...current, gold: current.gold + amount }));
       message = `The villagers share their wealth! +${amount} gold.`;
       break;
     }
@@ -129,7 +130,7 @@ export function visitVillage(
       } else {
         // Fallback: gold
         const goldAmount = Math.round((25 + Math.floor(rng() * 26)) * rewardMultiplier);
-        if (civ) civ.gold += goldAmount;
+        updateMajorCiv(state.civilizations, unit.owner, current => ({ ...current, gold: current.gold + goldAmount }));
         message = `The villagers share their wealth! +${goldAmount} gold.`;
       }
       break;
@@ -140,7 +141,7 @@ export function visitVillage(
         const tech = getCurrentResearchTech(civ.techState);
         const cappedAmount = capVillageResearchBonus(civ.techState, amount);
         const bonusResult = applyResearchBonus(civ.techState, cappedAmount);
-        civ.techState = bonusResult.state;
+        updateMajorCiv(state.civilizations, unit.owner, current => ({ ...current, techState: bonusResult.state }));
         if (bonusResult.completedTech && tech) {
           message = `The villagers helped us finish ${tech.name}! +${cappedAmount} research.`;
         } else if (tech) {
@@ -152,7 +153,7 @@ export function visitVillage(
       } else {
         // Fallback: gold
         const fallbackGold = Math.round(25 * rewardMultiplier);
-        if (civ) civ.gold += fallbackGold;
+        updateMajorCiv(state.civilizations, unit.owner, current => ({ ...current, gold: current.gold + fallbackGold }));
         message = `The villagers share their wealth! +${fallbackGold} gold.`;
       }
       break;
@@ -161,7 +162,7 @@ export function visitVillage(
       const unitType: 'scout' | 'warrior' = rng() < 0.5 ? 'scout' : 'warrior';
       const newUnit = createUnitForCiv(state, unitType, unit.owner, village.position, state.idCounters);
       state.units = { ...state.units, [newUnit.id]: newUnit };
-      if (civ) civ.units.push(newUnit.id);
+      updateMajorCiv(state.civilizations, unit.owner, current => ({ ...current, units: [...current.units, newUnit.id] }));
       message = `A ${unitType} joins your cause!`;
       break;
     }
@@ -175,19 +176,21 @@ export function visitVillage(
         const tech = requireIndex(availableTechs, Math.floor(rng() * availableTechs.length));
         if (civ.techState.currentResearch === tech.id) {
           const remainingCost = Math.max(0, getEffectiveTechCost(tech, civ.techState.completed) - civ.techState.researchProgress);
-          civ.techState = applyResearchBonus(civ.techState, remainingCost).state;
+          updateMajorCiv(state.civilizations, unit.owner, current => ({ ...current, techState: applyResearchBonus(current.techState, remainingCost).state }));
         } else {
-          civ.techState = {
-            ...civ.techState,
-            completed: [...civ.techState.completed, tech.id],
-            researchQueue: civ.techState.researchQueue.filter(techId => techId !== tech.id),
-          };
+          updateMajorCiv(state.civilizations, unit.owner, current => ({ ...current,
+            techState: {
+              ...current.techState,
+              completed: [...current.techState.completed, tech.id],
+              researchQueue: current.techState.researchQueue.filter(techId => techId !== tech.id),
+            },
+          }));
         }
         message = `The villagers taught us ${tech.name}!`;
       } else {
         // Fallback: gold
         const fallbackGold = Math.round(50 * rewardMultiplier);
-        civ.gold += fallbackGold;
+        updateMajorCiv(state.civilizations, unit.owner, current => ({ ...current, gold: current.gold + fallbackGold }));
         message = `The villagers share their wealth! +${fallbackGold} gold.`;
       }
       break;

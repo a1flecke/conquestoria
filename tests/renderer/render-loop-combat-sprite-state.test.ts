@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, it, expect, vi } from 'vitest';
-import { ownedPirates } from '../helpers/owned-state';
+import { ownedAll, ownedPirates } from '../helpers/owned-state';
 
 vi.mock('@/renderer/hex-renderer', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/renderer/hex-renderer')>();
@@ -417,7 +417,7 @@ describe('render-loop — pirate death snapshots (#1439 characterization)', () =
         knownBehavior: 'raiding', knownMaritimeStage: 3, observedUnitIds: [],
       },
     };
-    for (const civ of Object.values(state.civilizations)) civ.visibility = { tiles: { '5,5': 'visible' }, lastSeen: {} };
+    for (const civ of ownedAll(state.civilizations)) civ.visibility = { tiles: { '5,5': 'visible' }, lastSeen: {} };
 
     loop.setGameState(state);
     loop.camera.isHexVisible = () => true;

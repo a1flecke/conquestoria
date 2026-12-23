@@ -1,4 +1,5 @@
 import type { GameState, HexCoord } from '@/core/types';
+import { updateMajorCiv } from '@/systems/civilization-liveness';
 import { EventBus } from '@/core/event-bus';
 import { getNetworkUnitVisionBonus } from '@/systems/network-infrastructure-plans';
 import {
@@ -21,7 +22,7 @@ import type { CivTurn, CivRoster } from './types';
  */
 export function refreshCivVision(state: GameState, turn: CivTurn, roster: CivRoster): GameState {
   let newState = state;
-  const { civId, civ, currentCivState } = turn;
+  const { civId, currentCivState } = turn;
   const { civUnits, cityPositions } = roster;
 
   // Update visibility
@@ -38,11 +39,12 @@ export function refreshCivVision(state: GameState, turn: CivTurn, roster: CivRos
       unit => getVisionBonus(unit.type, visionCompletedTechs, visionActiveNPs) + getNetworkUnitVisionBonus(newState, unit.id),
       getCivCityVisionBonus(newState, civId),
     );
-    live.visibility = visionAfterUpdate;
+    updateMajorCiv(newState.civilizations, civId, current => ({ ...current, visibility: visionAfterUpdate }));
     newState = applyReconReveals(newState, civId);
   }
 
-  if (civ.techState.completed.includes('mass-surveillance')) {
+  // Read live: a tech finished earlier in this visit counts.
+  if (newState.civilizations[civId]?.techState.completed.includes('mass-surveillance')) {
     newState = applyMassSurveillanceReveal(newState, civId);
   }
 
@@ -97,7 +99,8 @@ export function shareMinorAndAlliedVision(state: GameState, turn: CivTurn): void
       sharedPositions.push(...allyCityPositions);
     }
   }
-  live.visibility = applySharedVision(beforeSharing, sharedPositions, state.map);
+  const visibility = applySharedVision(beforeSharing, sharedPositions, state.map);
+  updateMajorCiv(state.civilizations, civId, current => ({ ...current, visibility }));
 }
 
 /**

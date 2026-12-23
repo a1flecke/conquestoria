@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -19,7 +20,7 @@ function makeOccupiedCityState(turnsRemaining: number): GameState {
     occupation: { originalOwnerId: 'ai-1', turnsRemaining },
   };
   state.cities[city.id] = city;
-  fixtureValue(state.civilizations.player).cities = [city.id];
+  owned(state.civilizations, 'player').cities = [city.id];
   return state;
 }
 

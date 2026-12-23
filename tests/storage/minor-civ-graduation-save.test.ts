@@ -24,7 +24,7 @@ import { exploreScripts, firstMismatch, formatCounterexample, minimalCounterexam
 import { ripeAndSelectedGraduationState } from '../helpers/graduation-fixture';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { simTimeout } from '../helpers/sim-timeout';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedAll } from '../helpers/owned-state';
 
 /**
  * #497 PR 5 -- a campaign that graduates a city-state survives save and reload on either side of the graduation turn.
@@ -107,7 +107,7 @@ describe('graduation across save and reload (#497)', () => {
     const { state } = ripeAndSelectedGraduationState(false);
     delete owned(state, 'settings').cityStateGraduation;
     for (const id of Object.keys(state.minorCivs)) delete owned(state.minorCivs, id).graduation;
-    for (const civ of Object.values(state.civilizations)) delete civ.graduatedFrom;
+    for (const civ of ownedAll(state.civilizations)) delete civ.graduatedFrom;
 
     const reloaded = saveAndReload(state);
     expect(reloaded.settings.cityStateGraduation).toBeUndefined();

@@ -17,7 +17,7 @@ import {
   payPirateTribute,
 } from '@/systems/pirate-actions';
 import { getPirateBounty, getPirateTributeCost } from '@/systems/pirate-definitions';
-import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
+import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terrain']]>): Draft<GameMap> {
   return {
@@ -49,7 +49,7 @@ function stateFixture(): GameState {
   state.units = {};
   state.cities = {};
   state.pirates = createEmptyPirateState();
-  for (const civ of Object.values(state.civilizations)) {
+  for (const civ of ownedAll(state.civilizations)) {
     civ.units = [];
     civ.cities = [];
     civ.gold = 500;
@@ -66,7 +66,7 @@ function addCity(state: GameState, id: string, owner: string, position: HexCoord
     unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
   };
   state.cities[id] = value;
-  fixtureValue(state.civilizations[owner]).cities.push(id);
+  owned(state.civilizations, owner).cities.push(id);
   return value;
 }
 
@@ -84,7 +84,7 @@ function addUnit(
     ...overrides,
   };
   state.units[id] = value;
-  if (state.civilizations[owner]) state.civilizations[owner].units.push(id);
+  if (state.civilizations[owner]) owned(state.civilizations, owner).units.push(id);
   return value;
 }
 
@@ -109,11 +109,11 @@ function addFaction(state: GameState, value = faction()): Draft<PirateFactionSta
 }
 
 function revealKnownCoastalTarget(state: GameState): void {
-  ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 0;
+  ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 0;
   addCity(state, 'target-port', 'ai-1', { q: 8, r: 8 });
   owned(state, 'map').tiles['8,8'] = { ...draftOf(fixtureValue(state.map.tiles['8,8'])), terrain: 'plains' };
   owned(state, 'map').tiles['8,7'] = { ...draftOf(fixtureValue(state.map.tiles['8,7'])), terrain: 'coast' };
-  owned(state.civilizations.player, 'visibility').tiles['8,8'] = 'fog';
+  owned(owned(state.civilizations, 'player'), 'visibility').tiles['8,8'] = 'fog';
 }
 
 describe('pirate tribute', () => {
@@ -131,7 +131,7 @@ describe('pirate tribute', () => {
     const state = stateFixture();
     const current = addFaction(state);
     current.demandByCiv.player = { demandedRound: state.turn, lastReminderRound: state.turn, quotedCost: 40 };
-    fixtureValue(state.civilizations.player).gold = 39;
+    owned(state.civilizations, 'player').gold = 39;
     const result = payPirateTribute(state, current.id, 'player');
     expect(result.success).toBe(false);
     expect(result.reason).toMatch(/gold/i);
@@ -187,7 +187,7 @@ describe('pirate tribute', () => {
     expect(reminder.reminderDue).toBe(true);
 
     const noIncome = stateFixture();
-    fixtureValue(noIncome.civilizations.player).gold = 0;
+    owned(noIncome.civilizations, 'player').gold = 0;
     const noIncomeFaction = addFaction(noIncome);
     expect(refreshPirateTributeDemand(noIncome, noIncomeFaction.id, 'player').state).toBe(noIncome);
   });
@@ -218,7 +218,7 @@ describe('pirate contracts', () => {
       kind: 'deep-sea-flotilla', flagshipUnitId: 'flagship', relocation: { planned: null, lastRelocatedRound: null },
     }, 5));
     addUnit(state, 'flagship', 'pirate_mothership', current.id, { q: 4, r: 4 });
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 0;
+    ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 0;
     addCity(state, 'target-port', 'ai-1', { q: 8, r: 8 });
     owned(state, 'map').tiles['8,8'] = { ...draftOf(fixtureValue(state.map.tiles['8,8'])), terrain: 'plains' };
     owned(state, 'map').tiles['8,7'] = { ...draftOf(fixtureValue(state.map.tiles['8,7'])), terrain: 'coast' };
@@ -229,7 +229,7 @@ describe('pirate contracts', () => {
     expect(getPirateContractQuote(state, current.id, 'player', 'ai-1').available).toBe(false);
 
     // Seen-then-fogged is earned knowledge and must still count.
-    owned(state.civilizations.player, 'visibility').tiles['8,8'] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['8,8'] = 'fog';
     expect(getPirateContractQuote(state, current.id, 'player', 'ai-1').available).toBe(true);
   });
 
@@ -270,7 +270,7 @@ describe('pirate contracts', () => {
       employerId: 'player', targetId: 'ai-1', startedRound: 12, expiresAfterRound: 28,
       successfulRaidCount: 0, exposed: false, exposureResolvedRaidKeys: [],
     };
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 10;
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = 10;
 
     let exposedResult: ReturnType<typeof recordPirateContractRaid> | undefined;
     for (let index = 0; index < 100 && !exposedResult?.exposed; index++) {

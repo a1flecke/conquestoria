@@ -5,7 +5,7 @@ import { createDiplomacyPanel } from '@/ui/diplomacy-panel';
 import { EventBus } from '@/core/event-bus';
 import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function harness() {
   let state = makeVassalageFixture();
@@ -50,7 +50,7 @@ describe('live vassalage diplomacy controls', () => {
   });
   it.each([true, false])('renders a human petition and its immediate resolution: grant=%s', grant => {
     const h = harness(); h.render(); h.click('Offer Vassalage'); h.viewer('overlord'); h.click('Accept Vassalage');
-    fixtureValue(h.state.civilizations.overlord).units = [];
+    owned(h.state.civilizations, 'overlord').units = [];
     h.viewer('vassal'); h.click('Petition Independence');
     expect(h.container.textContent).toContain('Awaiting');
     h.viewer('third'); expect(h.container.textContent).not.toContain('Grant Independence');
@@ -67,7 +67,7 @@ describe('live vassalage diplomacy controls', () => {
     expect(h.container.textContent).not.toContain('Your vassal');
   });
   it('hides offers outside canonical eligibility and private incoming decisions from other viewers', () => {
-    const h = harness(); ownedDiplomacy(fixtureValue(h.state.civilizations.vassal)).vassalage.peakCities = 1; h.render();
+    const h = harness(); ownedDiplomacy(owned(h.state.civilizations, 'vassal')).vassalage.peakCities = 1; h.render();
     expect(h.container.textContent).not.toContain('Offer Vassalage');
   });
 });

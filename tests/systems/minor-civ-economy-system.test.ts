@@ -63,14 +63,14 @@ describe('minor-civ economy helpers', () => {
     const state = createNewGame(undefined, 'minor-economy-tech-band', 'small');
     const minorCiv = Object.values(state.minorCivs)[0];
     state.era = 2;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = getEraAdvancementTechs(2)
+    owned(owned(state.civilizations, 'player'), 'techState').completed = getEraAdvancementTechs(2)
       .slice(0, Math.ceil(getEraAdvancementTechs(2).length * 0.5))
       .map(tech => tech.id);
     const city = state.cities[fixtureValue(minorCiv).cityId];
     state.cities['pressure-source'] = {
       id: 'pressure-source', owner: 'player', position: { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r },
     } as never;
-    fixtureValue(state.civilizations.player).cities = ['pressure-source'];
+    owned(state.civilizations, 'player').cities = ['pressure-source'];
 
     const techs = getMinorCivCompletedTechBand(state, fixtureValue(minorCiv).id);
 
@@ -196,7 +196,7 @@ describe('minor-civ economy helpers', () => {
     const minorCiv = ownedFirst(state.minorCivs);
     minorCiv.economy = { policy: 'balanced', posture: 'settled', lastProcessedTurn: state.turn - 1 };
     ownedDiplomacy(minorCiv).atWarWith = ['player'];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [minorCiv.id];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [minorCiv.id];
 
     const chosen = chooseMinorCivQueueItem(state, minorCiv.id);
     const candidates = getMinorCivBuildCandidates(state, minorCiv.id);
@@ -410,7 +410,7 @@ describe('#948 — minor-civ population ceiling', () => {
     state.cities['pressure-source'] = {
       id: 'pressure-source', owner: 'player', position: { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r },
     } as never;
-    fixtureValue(state.civilizations.player).cities = ['pressure-source'];
+    owned(state.civilizations, 'player').cities = ['pressure-source'];
     setPlayerCivEra(state, 3);
 
     expect(getMinorCivPopulationCeiling(state, fixtureValue(minorCiv).id)).toBe(10);
@@ -509,7 +509,7 @@ describe('#948 — minor-civ population ceiling', () => {
     nextState.cities['pressure-source'] = {
       id: 'pressure-source', owner: 'player', position: { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r },
     } as never;
-    fixtureValue(nextState.civilizations.player).cities = ['pressure-source'];
+    owned(nextState.civilizations, 'player').cities = ['pressure-source'];
     setPlayerCivEra(nextState, 3);
 
     const resumed = processMinorCivEconomyTurn(nextState, fixtureValue(minorCiv).id);
@@ -544,7 +544,7 @@ describe('#948 — production-backed modernization remains authoritative', () =>
     state.cities['pressure-source'] = {
       id: 'pressure-source', owner: 'player', position: { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r },
     } as never;
-    fixtureValue(state.civilizations.player).cities = ['pressure-source'];
+    owned(state.civilizations, 'player').cities = ['pressure-source'];
     setPlayerCivEra(state, 3);
 
     const eraThreeCandidates = getMinorCivBuildCandidates(state, fixtureValue(minorCiv).id);
@@ -557,7 +557,7 @@ describe('#948 — production-backed modernization remains authoritative', () =>
     // i.e. modernization flows through production, exactly like every other minor-civ unit choice,
     // with nothing special-cased for "newer than what this city already has".
     ownedDiplomacy(fixtureValue(minorCiv)).atWarWith = ['player'];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [fixtureValue(minorCiv).id];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [fixtureValue(minorCiv).id];
     const chosen = chooseMinorCivQueueItem(state, fixtureValue(minorCiv).id);
     expect(eraThreeCandidates.units.map(unit => unit.type)).toContain(chosen);
     // #2254: era-scaled strength differentiation prevents alphabetical tie-breaking from picking Era 1 'archer' forever.
@@ -787,7 +787,7 @@ describe('#951 — long-run emergency-levy conflict scenario', () => {
       setPlayerCivEra(state, 4);
       state.era = 4;
       ownedDiplomacy(fixtureValue(minorCiv)).atWarWith = ['player'];
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [fixtureValue(minorCiv).id];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [fixtureValue(minorCiv).id];
       // A standing hostile unit within hasImmediateCityThreat's radius keeps genuine pressure on
       // every turn without needing to hand-simulate AI movement in this scoped test.
       const raider = createUnit('warrior', 'player', { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r }, state.idCounters);
@@ -906,7 +906,7 @@ describe('#954 — cap-respecting unit completion when posture/cap drops mid-pro
     // proves the fix checks the LIVE (current, elevated-by-war) cap, not an overly conservative
     // fixed value.
     ownedDiplomacy(fixtureValue(minorCiv)).atWarWith = ['player'];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [fixtureValue(minorCiv).id];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [fixtureValue(minorCiv).id];
     addExtraUnits(state, fixtureValue(minorCiv).id, 2);
     const unitCountBefore = fixtureValue(minorCiv).units.filter(unitId => Boolean(state.units[unitId])).length;
     expect(unitCountBefore).toBe(3);

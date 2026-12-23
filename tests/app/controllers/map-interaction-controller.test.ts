@@ -42,7 +42,7 @@ function makeFixture(): GameState {
   state.currentPlayer = 'player';
   state.units = {};
   for (const civId of Object.keys(state.civilizations)) {
-    fixtureValue(state.civilizations[civId]).units = [];
+    owned(state.civilizations, civId).units = [];
   }
   return state;
 }
@@ -50,7 +50,7 @@ function makeFixture(): GameState {
 function placePlayerUnit(state: GameState, id: string, overrides: Partial<Unit> = {}): Unit {
   const template = createUnit('warrior', 'player', { q: 0, r: 0 }, idCounters);
   state.units[id] = { ...template, id, owner: 'player', position: { q: 0, r: 0 }, ...overrides };
-  if (!fixtureValue(state.civilizations.player).units.includes(id)) fixtureValue(state.civilizations.player).units.push(id);
+  if (!owned(state.civilizations, 'player').units.includes(id)) owned(state.civilizations, 'player').units.push(id);
   return state.units[id];
 }
 
@@ -58,19 +58,19 @@ function placeEnemyUnit(state: GameState, id: string, owner: string, overrides: 
   const template = createUnit('warrior', owner, { q: 1, r: 0 }, idCounters);
   state.units[id] = { ...template, id, owner, position: { q: 1, r: 0 }, ...overrides };
   if (state.civilizations[owner] && !state.civilizations[owner].units.includes(id)) {
-    state.civilizations[owner].units.push(id);
+    owned(state.civilizations, owner).units.push(id);
   }
   return state.units[id];
 }
 
 function makeVisible(state: GameState, coord: { q: number; r: number }, kind: 'visible' | 'fog' = 'visible') {
-  owned(state.civilizations.player, 'visibility').tiles[`${coord.q},${coord.r}`] = kind;
+  owned(owned(state.civilizations, 'player'), 'visibility').tiles[`${coord.q},${coord.r}`] = kind;
 }
 
 function placeCity(state: GameState, id: string, owner: string, coord: { q: number; r: number }): Draft<City> {
   const city = foundCity(owner, coord, state.map, idCounters);
   state.cities[id] = { ...city, id };
-  if (!fixtureValue(state.civilizations[owner]).cities.includes(id)) fixtureValue(state.civilizations[owner]).cities.push(id);
+  if (!owned(state.civilizations, owner).cities.includes(id)) owned(state.civilizations, owner).cities.push(id);
   makeVisible(state, coord);
   return owned(state.cities, id);
 }
@@ -327,7 +327,7 @@ describe('MapInteractionController', () => {
       document.body.innerHTML = '<div id="info-panel"></div>';
       placePlayerUnit(state, 'u1', { position: { q: 0, r: 0 } });
       placeEnemyUnit(state, 'e1', 'ai-1', { position: { q: 1, r: 0 } });
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith.push('ai-1');
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith.push('ai-1');
       makeVisible(state, { q: 0, r: 0 });
       makeVisible(state, { q: 1, r: 0 });
       const { deps, selection } = baseDeps(state);
@@ -359,7 +359,7 @@ describe('MapInteractionController', () => {
       const enemy = placeEnemyUnit(state, 'e1', 'ai-1', { type: 'spy_scout', position: { q: 1, r: 0 } });
       const spy = createSpyFromUnit({ ...createEspionageCivState(), maxSpies: 1 }, enemy.id, enemy.owner, 'spy_scout', 'tap');
       state.espionage = { ...state.espionage, [enemy.owner]: setDisguise(spy.state, enemy.id, 'archer') };
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith.push(enemy.owner);
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith.push(enemy.owner);
       makeVisible(state, enemy.position);
       const { deps } = baseDeps(state);
       const controller = createMapInteractionController(deps);
@@ -378,11 +378,11 @@ describe('MapInteractionController', () => {
         placeCity(state, 'home', 'player', { q: 0, r: 0 });
         const bomber = createUnit('bomber', 'player', { q: 0, r: 0 }, idCounters);
         state.units.b1 = { ...bomber, id: 'b1', owner: 'player', position: { q: 0, r: 0 }, airBase: { kind: 'city', cityId: 'home' } };
-        fixtureValue(state.civilizations.player).units.push('b1');
+        owned(state.civilizations, 'player').units.push('b1');
         placeEnemyUnit(state, 'e1', 'ai-1', { position: { q: 2, r: 0 } });
         if (extra.second) placeEnemyUnit(state, 'e2', 'ai-1', { position: { q: 3, r: 0 } });
-        ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith.push('ai-1');
-        ownedDiplomacy(state.civilizations['ai-1']).atWarWith.push('player');
+        ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith.push('ai-1');
+        ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith.push('player');
         makeVisible(state, { q: 2, r: 0 });
         if (extra.second) makeVisible(state, { q: 3, r: 0 });
         extra.setup?.(state);
@@ -627,7 +627,7 @@ describe('MapInteractionController', () => {
       const cityId = fixtureValue(state.minorCivs[mcId]).cityId;
       state.cities[cityId] = { ...fixtureValue(state.cities[cityId]), position: { q: 1, r: 0 } };
       placePlayerUnit(state, 'u1', { position: { q: 0, r: 0 } });
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = fixtureValue(state.civilizations.player).diplomacy.atWarWith.filter(id => id !== mcId);
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = fixtureValue(state.civilizations.player).diplomacy.atWarWith.filter(id => id !== mcId);
       makeVisible(state, { q: 0, r: 0 });
       makeVisible(state, { q: 1, r: 0 });
       // Simulate the follow-up move failing silently, same as the real
@@ -754,7 +754,7 @@ describe('MapInteractionController', () => {
         ...createUnit('great_general', 'player', { q: 0, r: 0 }, idCounters),
         id: 'gen-1', owner: 'player', position: { q: 0, r: 0 }, generalDefinitionId: 'gen_hannibal',
       };
-      fixtureValue(state.civilizations.player).units.push('gen-1');
+      owned(state.civilizations, 'player').units.push('gen-1');
       if (withNeighbour) placePlayerUnit(state, 'u1', { position: { q: 1, r: 0 } });
       makeVisible(state, { q: 0, r: 0 });
       makeVisible(state, { q: 1, r: 0 });

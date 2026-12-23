@@ -1,4 +1,5 @@
-import { fixtureValue } from './fixture-value';
+import { draftOf } from '@/core/types/immutability';
+import { owned } from './owned-state';
 import { expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
@@ -54,7 +55,7 @@ export function tributeEraVariant(snapshot: GameState): GameState {
 export function researchEraVariant(snapshot: GameState, minEra: number): GameState {
   let state = structuredClone(snapshot);
   for (const id of Object.keys(state.civilizations)) {
-    const civ = fixtureValue(state.civilizations[id]);
+    const civ = owned(state.civilizations, id);
     if (civ.isEliminated || resolveCivilizationEra(civ.techState.completed) >= minEra) continue;
     const before = civ.techState.completed;
     // Free grants skip active research. Leaving a prerequisite in progress
@@ -63,7 +64,7 @@ export function researchEraVariant(snapshot: GameState, minEra: number): GameSta
     while (resolveCivilizationEra(civ.techState.completed) < minEra) {
       const grant = grantFreeTech(civ.techState);
       if (!grant.grantedTech) throw new Error(`Cannot advance ${id} to era ${minEra}`);
-      civ.techState = grant.state;
+      civ.techState = draftOf(grant.state);
     }
     state = settleTechsCompletedSince(before, state, id);
   }

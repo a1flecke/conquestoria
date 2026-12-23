@@ -22,7 +22,7 @@ function setTerrain(state: GameState, position: HexCoord, terrain: 'ocean' | 'pl
 function placeUnit(state: GameState, civId: string, type: UnitType, position: HexCoord): Unit {
   const unit = createUnit(type, civId, position, state.idCounters);
   state.units[unit.id] = unit;
-  fixtureValue(state.civilizations[civId]).units.push(unit.id);
+  owned(state.civilizations, civId).units.push(unit.id);
   return unit;
 }
 
@@ -45,7 +45,7 @@ describe('visibleUnitEntriesAtKey / visibleHostileUnitEntriesAtKey', () => {
     setTerrain(state, { q: 1, r: 0 }, 'ocean');
     const sub = placeUnit(state, 'ai-1', 'submarine', { q: 0, r: 0 });
     placeUnit(state, 'player', 'galley', { q: 1, r: 0 });
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(sub.position)] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(sub.position)] = 'visible';
 
     const entries = visibleHostileUnitEntriesAtKey(state, hexKey(sub.position));
 
@@ -70,7 +70,7 @@ describe('selectDefenderEntryAtKey', () => {
     state.currentPlayer = 'player';
     const at = { q: 0, r: 0 };
     setTerrain(state, at, 'ocean');
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(at)] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(at)] = 'visible';
     const hull = placeUnit(state, 'ai-1', 'transport', at);
     const rider = placeUnit(state, 'ai-1', 'musketeer', at);
     state.units[hull.id] = { ...hull, cargoUnitIds: [rider.id] };

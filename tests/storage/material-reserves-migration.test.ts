@@ -39,9 +39,9 @@ function foundedGame(seed: string): { state: GameState; cityId: string } {
     nextUnitId: 9000, nextCityId: 9000, nextCampId: 9000, nextQuestId: 9000,
   }, { civType: fixtureValue(state.civilizations.player).civType });
   state.cities[city.id] = city;
-  fixtureValue(state.civilizations.player).cities.push(city.id);
+  owned(state.civilizations, 'player').cities.push(city.id);
   delete state.units[settler.id];
-  fixtureValue(state.civilizations.player).units = fixtureValue(state.civilizations.player).units.filter(id => id !== settler.id);
+  owned(state.civilizations, 'player').units = fixtureValue(state.civilizations.player).units.filter(id => id !== settler.id);
   return { state, cityId: city.id };
 }
 
@@ -55,7 +55,7 @@ function asPreActivation(state: GameState): GameState {
 }
 
 function revealIron(state: GameState, civId = 'player'): void {
-  owned(fixtureValue(state.civilizations[civId]), 'techState').completed = [
+  owned(owned(state.civilizations, civId), 'techState').completed = [
     ...new Set([...fixtureValue(state.civilizations[civId]).techState.completed, 'bronze-working']),
   ];
 }

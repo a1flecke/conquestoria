@@ -19,7 +19,7 @@ import { choosePirateIntent } from '@/systems/pirate-behavior';
 import { deliverPirateActivationWarnings } from '@/systems/pirate-notifications';
 import { getPirateWatersPresentation, refreshPirateIntel } from '@/systems/pirate-presentation';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
-import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
+import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 const PROJECT_ROOT = resolve(__dirname, '../..');
 
@@ -44,7 +44,7 @@ function scenarioState(): GameState {
   state.units = {};
   state.cities = {};
   state.pirates = createEmptyPirateState();
-  for (const civ of Object.values(state.civilizations)) {
+  for (const civ of ownedAll(state.civilizations)) {
     civ.units = [];
     civ.cities = [];
     civ.gold = 1_000;
@@ -91,7 +91,7 @@ describe('deterministic pirate campaign lifecycle', () => {
       position: { q: 6, r: 4 },
     };
     state.units[target.id] = target;
-    fixtureValue(state.civilizations.player).units = [target.id];
+    owned(state.civilizations, 'player').units = [target.id];
     ownedPirates(state).factions['pirate-1'] = {
       id: 'pirate-1',
       name: 'The Red Wake',
@@ -132,7 +132,7 @@ describe('deterministic pirate campaign lifecycle', () => {
     const state = scenarioState();
     expect(processPirateEcology(state, new EventBus(), 'before-galleys')).toBe(state);
 
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('galleys');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('galleys');
     const activated = processPirateEcology(state, new EventBus(), 'activate');
     expect(activated.pirates!.activatedTurn).toBe(1);
     const warned = deliverPirateActivationWarnings(activated);
@@ -155,7 +155,7 @@ describe('deterministic pirate campaign lifecycle', () => {
       },
     };
     expect(fixtureValue(getPirateWatersPresentation(spawned, 'player').factions[0]).name).toBe('Unknown pirate faction');
-    owned(spawned.civilizations.player, 'visibility').tiles[`${headquartersPosition.q},${headquartersPosition.r}`] = 'visible';
+    owned(owned(spawned.civilizations, 'player'), 'visibility').tiles[`${headquartersPosition.q},${headquartersPosition.r}`] = 'visible';
     spawned = refreshPirateIntel(spawned, 'player');
     expect(fixtureValue(fixtureValue(spawned.pirates!.intelByCiv.player)[factionId]).level).toBe('sighted');
     expect(fixtureValue(getPirateWatersPresentation(spawned, 'player').factions[0]).name).toBe(factionAtSpawn.name);
@@ -197,9 +197,9 @@ describe('deterministic pirate campaign lifecycle', () => {
       unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
     };
     actionState.cities[targetCity.id] = targetCity;
-    fixtureValue(actionState.civilizations['ai-1']).cities = [targetCity.id];
-    ownedDiplomacy(fixtureValue(actionState.civilizations.player)).relationships['ai-1'] = 0;
-    owned(actionState.civilizations.player, 'visibility').tiles['2,2'] = 'fog';
+    owned(actionState.civilizations, 'ai-1').cities = [targetCity.id];
+    ownedDiplomacy(owned(actionState.civilizations, 'player')).relationships['ai-1'] = 0;
+    owned(owned(actionState.civilizations, 'player'), 'visibility').tiles['2,2'] = 'fog';
 
     const hired = hirePirateFlotilla(actionState, factionId, 'player', 'ai-1');
     expect(hired.success).toBe(true);
@@ -224,7 +224,7 @@ describe('pirate performance budgets', () => {
   it('defers habitat scans, bounds five-faction targeting, and projects Pirate Waters without a tile scan', () => {
     const state = scenarioState();
     owned(state, 'settings').mapSize = 'large';
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys'];
     state.pirates = {
       ...createEmptyPirateState(), activatedTurn: 1, nextSpawnCheckTurn: 100,
     };

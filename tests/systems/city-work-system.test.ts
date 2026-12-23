@@ -22,7 +22,7 @@ import { owned } from '../helpers/owned-state';
 function addCity(state: GameState, owner: string, position: HexCoord) {
   const city = foundCity(owner, position, state.map, state.idCounters);
   state.cities[city.id] = city;
-  state.civilizations[owner]?.cities.push(city.id);
+  if (state.civilizations[owner]) owned(state.civilizations, owner).cities.push(city.id);
   for (const coord of city.ownedTiles) {
     fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).owner = owner;
   }
@@ -616,7 +616,7 @@ describe('river production bonus', () => {
       hasRiver: true,
       wonder: null,
     };
-    owned(fixtureValue(state.civilizations['player']), 'techState').completed = completedTechs;
+    owned(owned(state.civilizations, 'player'), 'techState').completed = completedTechs;
     return { state, coord };
   }
 

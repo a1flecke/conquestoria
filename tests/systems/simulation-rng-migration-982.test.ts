@@ -176,10 +176,10 @@ describe('#982 — determinism matrix for converted call sites', () => {
 
     it('resolveMissionResult (steal_tech) diverges across campaigns with identical tech lists', () => {
       const base = makeState('esp-steal-base', 10);
-      owned(fixtureValue(base.civilizations['ai-1']), 'techState').completed = [
+      owned(owned(base.civilizations, 'ai-1'), 'techState').completed = [
         'writing', 'archery', 'currency', 'engineering', 'philosophy', 'astronomy',
       ];
-      owned(fixtureValue(base.civilizations.player), 'techState').completed = [];
+      owned(owned(base.civilizations, 'player'), 'techState').completed = [];
 
       const distinctTechs = new Set<string>();
       for (let i = 0; i < 20; i++) {
@@ -194,10 +194,10 @@ describe('#982 — determinism matrix for converted call sites', () => {
       const base = makeState('spy-name-base', 6);
       const pos = base.units[fixtureValue(base.civilizations.player).units[0]!]!.position;
       base.units = {};
-      fixtureValue(base.civilizations.player).units = [];
+      owned(base.civilizations, 'player').units = [];
       const cap = foundCity('player', pos, base.map, base.idCounters);
       base.cities[cap.id] = cap;
-      fixtureValue(base.civilizations.player).cities = [cap.id];
+      owned(base.civilizations, 'player').cities = [cap.id];
 
       const names = new Set<string>();
       for (let i = 0; i < 20; i++) {

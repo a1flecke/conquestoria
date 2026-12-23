@@ -22,7 +22,7 @@ function withPlagueCrisis(overrides: Partial<ActiveCrisis> = {}) {
     ...overrides,
   };
   const withCrisis = { ...state, activeCrises: { [crisis.id]: crisis } };
-  owned(fixtureValue(withCrisis.civilizations[city.owner]), 'techState').completed = TECH_TREE
+  owned(owned(withCrisis.civilizations, city.owner), 'techState').completed = TECH_TREE
     .filter(tech => tech.era <= withCrisis.era && tech.countsForEraAdvancement !== false)
     .map(tech => tech.id);
   return { container, city, state: withCrisis, crisis };
@@ -51,7 +51,7 @@ describe('city-panel crisis chip', () => {
 
   it('shows the era display name, yield penalty, and advisor line on an afflicted city', () => {
     const { container, city, state } = withPlagueCrisis();
-    fixtureValue(state.civilizations[city.owner]).gold = 1000;
+    owned(state.civilizations, city.owner).gold = 1000;
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {},
@@ -68,7 +68,7 @@ describe('city-panel crisis chip', () => {
 
   it('tapping Quarantine rerenders the chip as quarantined and disables the button', () => {
     const { container, city, state } = withPlagueCrisis();
-    fixtureValue(state.civilizations[city.owner]).gold = 1000;
+    owned(state.civilizations, city.owner).gold = 1000;
     const onQuarantineCrisis = vi.fn((crisisId: string, cityId: string) =>
       applyQuarantine(state, crisisId, cityId).state);
 
@@ -92,7 +92,7 @@ describe('city-panel crisis chip', () => {
 
   it('tapping Quarantine a second time is a no-op (idempotent, button already disabled)', () => {
     const { container, city, state } = withPlagueCrisis({ quarantinedCityIds: ['city-river'] });
-    fixtureValue(state.civilizations[city.owner]).gold = 1000;
+    owned(state.civilizations, city.owner).gold = 1000;
     const onQuarantineCrisis = vi.fn();
 
     const panel = createCityPanel(container, city, state, {
@@ -111,7 +111,7 @@ describe('city-panel crisis chip', () => {
 
   it('disables Remedy with a gold-specific reason when unaffordable', () => {
     const { container, city, state } = withPlagueCrisis();
-    fixtureValue(state.civilizations[city.owner]).gold = 0;
+    owned(state.civilizations, city.owner).gold = 0;
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {},
@@ -128,7 +128,7 @@ describe('city-panel crisis chip', () => {
 
   it('tapping Remedy (affordable) deducts gold and shows "Remedy underway"', () => {
     const { container, city, state } = withPlagueCrisis();
-    fixtureValue(state.civilizations[city.owner]).gold = 1000;
+    owned(state.civilizations, city.owner).gold = 1000;
     const goldBefore = fixtureValue(state.civilizations[city.owner]).gold;
     const onRemedyCrisis = vi.fn((crisisId: string, cityId: string) =>
       applyRemedy(state, crisisId, cityId).state);
@@ -178,7 +178,7 @@ describe('city-panel crisis chip', () => {
       remedyCompletionByCity: { 'city-river': 40 }, // already at/past its natural completion turn
       sabotage: { byCivId: 'saboteur', untilTurn: 44, discovered: false }, // still active (turn 40 < 44)
     });
-    fixtureValue(state.civilizations[city.owner]).gold = 1000;
+    owned(state.civilizations, city.owner).gold = 1000;
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {},
@@ -197,7 +197,7 @@ describe('city-panel crisis chip', () => {
       remedyCompletionByCity: { 'city-river': 40 },
       sabotage: { byCivId: 'saboteur', untilTurn: 100, discovered: true },
     });
-    fixtureValue(state.civilizations[city.owner]).gold = 1000;
+    owned(state.civilizations, city.owner).gold = 1000;
     state.civilizations.saboteur = { ...fixtureValue(state.civilizations[city.owner]), id: 'saboteur', name: 'Carthage' };
 
     const panel = createCityPanel(container, city, state, {
@@ -216,7 +216,7 @@ describe('city-panel crisis chip', () => {
       remedyCompletionByCity: { 'city-river': 42 }, // 2 turns from now
       sabotage: { byCivId: 'saboteur', untilTurn: 39, discovered: false }, // already expired (turn 40 >= 39)
     });
-    fixtureValue(state.civilizations[city.owner]).gold = 1000;
+    owned(state.civilizations, city.owner).gold = 1000;
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {},
@@ -315,7 +315,7 @@ function withFamineCrisis(overrides: Partial<ActiveCrisis> = {}) {
     ...overrides,
   };
   const withCrisis = { ...state, activeCrises: { [crisis.id]: crisis } };
-  owned(fixtureValue(withCrisis.civilizations[city.owner]), 'techState').completed = TECH_TREE
+  owned(owned(withCrisis.civilizations, city.owner), 'techState').completed = TECH_TREE
     .filter(tech => tech.era <= withCrisis.era && tech.countsForEraAdvancement !== false)
     .map(tech => tech.id);
   return { container, city, state: withCrisis, crisis };
@@ -324,7 +324,7 @@ function withFamineCrisis(overrides: Partial<ActiveCrisis> = {}) {
 describe('#590 MR3 — famine crisis chip', () => {
   it('renders a food-specific penalty line (never generic "yields") and an Import Grain button', () => {
     const { container, city, state } = withFamineCrisis();
-    fixtureValue(state.civilizations[city.owner]).gold = 1000;
+    owned(state.civilizations, city.owner).gold = 1000;
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {},
@@ -344,7 +344,7 @@ describe('#590 MR3 — famine crisis chip', () => {
 
   it('tapping quarantine rerenders with food-specific quarantined wording', () => {
     const { container, city, state } = withFamineCrisis();
-    fixtureValue(state.civilizations[city.owner]).gold = 1000;
+    owned(state.civilizations, city.owner).gold = 1000;
     const onQuarantineCrisis = vi.fn((crisisId: string, cityId: string) =>
       applyQuarantine(state, crisisId, cityId).state);
 
@@ -365,7 +365,7 @@ describe('#590 MR3 — famine crisis chip', () => {
   it('shows auto-contain progress once the city has accrued a positive food-surplus streak', () => {
     const { container, city, state } = withFamineCrisis();
     owned(state.activeCrises, 'crisis-1').famineSurplusStreakByCity = { [city.id]: 2 };
-    fixtureValue(state.civilizations[city.owner]).gold = 1000;
+    owned(state.civilizations, city.owner).gold = 1000;
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {},
@@ -382,7 +382,7 @@ describe('#590 MR3 — famine crisis chip', () => {
 
   it('shows a build-farms hint when no surplus streak has accrued yet', () => {
     const { container, city, state } = withFamineCrisis();
-    fixtureValue(state.civilizations[city.owner]).gold = 1000;
+    owned(state.civilizations, city.owner).gold = 1000;
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {},
@@ -397,9 +397,9 @@ describe('#590 MR3 — famine crisis chip', () => {
 
   it('#594 MR7: shows an Epidemic Control line on veteran difficulty when the civ has researched it', () => {
     const { container, city, state } = withFamineCrisis();
-    fixtureValue(state.civilizations[city.owner]).gold = 1000;
+    owned(state.civilizations, city.owner).gold = 1000;
     state.opponentChallenge = 'veteran';
-    owned(fixtureValue(state.civilizations[city.owner]), 'techState').completed.push('epidemic-control');
+    owned(owned(state.civilizations, city.owner), 'techState').completed.push('epidemic-control');
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {},
@@ -414,7 +414,7 @@ describe('#590 MR3 — famine crisis chip', () => {
 
   it('#594 MR7: does not show an Epidemic Control line without the tech, even on veteran difficulty', () => {
     const { container, city, state } = withFamineCrisis();
-    fixtureValue(state.civilizations[city.owner]).gold = 1000;
+    owned(state.civilizations, city.owner).gold = 1000;
     state.opponentChallenge = 'veteran';
 
     const panel = createCityPanel(container, city, state, {
@@ -431,7 +431,7 @@ describe('#590 MR3 — famine crisis chip', () => {
   it('grain shipment underway wording once remedy is funded', () => {
     const { container, city, state } = withFamineCrisis();
     owned(state.activeCrises, 'crisis-1').remedyCompletionByCity = { [city.id]: state.turn + 2 };
-    fixtureValue(state.civilizations[city.owner]).gold = 1000;
+    owned(state.civilizations, city.owner).gold = 1000;
 
     const panel = createCityPanel(container, city, state, {
       onBuild: () => {},
@@ -453,8 +453,8 @@ describe('city-panel crisis chip — Nationwide Remedy (#919 MR1)', () => {
     const owner = city.owner;
     const second = { ...structuredClone(city), id: 'city-river-2', name: 'Second City' };
     state.cities['city-river-2'] = second;
-    fixtureValue(state.civilizations[owner]).cities = [...fixtureValue(state.civilizations[owner]).cities, 'city-river-2'];
-    fixtureValue(state.civilizations[owner]).gold = 100_000;
+    owned(state.civilizations, owner).cities = [...fixtureValue(state.civilizations[owner]).cities, 'city-river-2'];
+    owned(state.civilizations, owner).gold = 100_000;
     return { container, city, state };
   }
 
@@ -470,7 +470,7 @@ describe('city-panel crisis chip — Nationwide Remedy (#919 MR1)', () => {
 
   it('hides the button without the Medicine tech', () => {
     const { container, city, state } = withWideOutbreak();
-    owned(fixtureValue(state.civilizations[city.owner]), 'techState').completed =
+    owned(owned(state.civilizations, city.owner), 'techState').completed =
       fixtureValue(state.civilizations[city.owner]).techState.completed.filter((t: string) => t !== 'medicine');
     const panel = createCityPanel(container, city, state, { ...noopCbs, onEmpireContainment: vi.fn(() => state) });
     expect(panel.querySelector('[data-empire-contain-crisis]')).toBeNull();
@@ -478,7 +478,7 @@ describe('city-panel crisis chip — Nationwide Remedy (#919 MR1)', () => {
 
   it('hides the button for a single-city outbreak', () => {
     const { container, city, state } = withPlagueCrisis({ cityIds: ['city-river'] });
-    fixtureValue(state.civilizations[city.owner]).gold = 100_000;
+    owned(state.civilizations, city.owner).gold = 100_000;
     const panel = createCityPanel(container, city, state, { ...noopCbs, onEmpireContainment: vi.fn(() => state) });
     expect(panel.querySelector('[data-empire-contain-crisis]')).toBeNull();
   });

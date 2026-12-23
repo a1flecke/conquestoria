@@ -16,7 +16,7 @@ import {
   canSendAid,
   applySendAid,
 } from '@/systems/crisis-interaction-system';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 // actor=civA, target=civB, witness=civC (met both), non-witness=civD (met only actor).
 function threeCivState(overrides: Partial<GameState> = {}): GameState {
@@ -87,16 +87,16 @@ describe('getWitnessCivIds', () => {
     const state = threeCivState();
     // hasMetCivilization is bidirectional -- clear the link from BOTH sides so civC
     // and civB genuinely have no mutual-contact evidence.
-    fixtureValue(state.civilizations.civC).knownCivilizations = ['civA'];
-    fixtureValue(state.civilizations.civB).knownCivilizations = ['civA'];
+    owned(state.civilizations, 'civC').knownCivilizations = ['civA'];
+    owned(state.civilizations, 'civB').knownCivilizations = ['civA'];
     expect(getWitnessCivIds(state, 'civA', 'civB')).toEqual([]);
   });
 
   it('never counts an eliminated civ as a witness, though it once met both parties (#1934)', () => {
     const state = threeCivState();
-    fixtureValue(state.civilizations.civC).isEliminated = true;
-    ownedDiplomacy(fixtureValue(state.civilizations.civC)).relationships = {};
-    for (const id of ['civA', 'civB', 'civD'] as const) delete ownedDiplomacy(fixtureValue(state.civilizations[id])).relationships.civC;
+    owned(state.civilizations, 'civC').isEliminated = true;
+    ownedDiplomacy(owned(state.civilizations, 'civC')).relationships = {};
+    for (const id of ['civA', 'civB', 'civD'] as const) delete ownedDiplomacy(owned(state.civilizations, id)).relationships.civC;
     expect(getWitnessCivIds(state, 'civA', 'civB')).toEqual([]);
     const next = applyInteractionReputation(state, 'civA', 'civB', getCrisisInteractionDefinition('exploit_weakness')!);
     expect(fixtureValue(next.civilizations.civC).diplomacy.relationships).toEqual({});
@@ -131,8 +131,8 @@ describe('applyInteractionReputation', () => {
 
   it('clamps deltas at the +100 ceiling via modifyRelationship', () => {
     const state = threeCivState();
-    ownedDiplomacy(fixtureValue(state.civilizations.civA)).relationships.civB = 90;
-    ownedDiplomacy(fixtureValue(state.civilizations.civB)).relationships.civA = 90;
+    ownedDiplomacy(owned(state.civilizations, 'civA')).relationships.civB = 90;
+    ownedDiplomacy(owned(state.civilizations, 'civB')).relationships.civA = 90;
     const def = getCrisisInteractionDefinition('hunt_their_foe')!;
     const next = applyInteractionReputation(state, 'civA', 'civB', def);
     expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(100);
@@ -143,9 +143,9 @@ describe('applyInteractionReputation', () => {
 describe('applyBilateralRelationshipDelta (#545 MR4: exported for strike-reputation reuse)', () => {
   it('writes nothing when either civ is eliminated: a dead civ holds no relationship (#1934)', () => {
     const state = threeCivState();
-    fixtureValue(state.civilizations.civB).isEliminated = true;
-    ownedDiplomacy(fixtureValue(state.civilizations.civB)).relationships = {};
-    delete ownedDiplomacy(fixtureValue(state.civilizations.civA)).relationships.civB;
+    owned(state.civilizations, 'civB').isEliminated = true;
+    ownedDiplomacy(owned(state.civilizations, 'civB')).relationships = {};
+    delete ownedDiplomacy(owned(state.civilizations, 'civA')).relationships.civB;
     expect(applyBilateralRelationshipDelta(state, 'civA', 'civB', -10)).toBe(state);
     expect(applyBilateralRelationshipDelta(state, 'civB', 'civA', -10)).toBe(state);
   });
@@ -333,7 +333,7 @@ describe('applySendAid', () => {
 
   it('human-target: human A aids human B\'s crisis -- both relationships move (hot-seat requirement)', () => {
     const { state, crisisId } = sendAidState();
-    fixtureValue(state.civilizations.civB).isHuman = true;
+    owned(state.civilizations, 'civB').isHuman = true;
     const next = applySendAid(state, 'civA', crisisId, new EventBus());
     expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(15);
     expect(fixtureValue(next.civilizations.civB).diplomacy.relationships.civA).toBe(15);
@@ -414,7 +414,7 @@ describe('applyOpportunisticWarPenaltyIfCrisisStruck', () => {
 
   it('AI-declarer parity: an AI actor (isHuman: false) eats the same penalty a human would -- no humanity special-casing', () => {
     const { state } = opportunisticWarState();
-    fixtureValue(state.civilizations.civA).isHuman = false;
+    owned(state.civilizations, 'civA').isHuman = false;
     const next = applyOpportunisticWarPenaltyIfCrisisStruck(state, 'civA', 'civB', new EventBus());
     expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(-15);
     expect(fixtureValue(next.civilizations.civB).diplomacy.relationships.civA).toBe(-15);

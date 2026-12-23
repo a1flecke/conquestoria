@@ -59,7 +59,7 @@ src/core/round-phases/era-progression.ts	mmOG0ggHvbMB-tI5HLCap8
 src/core/round-phases/leagues.ts	9sCDUyDV9i1HRyeo_BmSqm MrzfRCdlcrOoMX6T7kopS_ sA9YDZneCfc9zwuohMxI2k
 src/core/round-phases/minor-civs.ts	HR4XBP8lO7AonY6Vc3dL36 HbcYS-03SxEd7kwRGb9tQw
 src/core/round-phases/per-civ/city-production.ts	9k0r7U9NOK_Q7onoUzTG9F ZXTcT_XpFsw-LFAAFCGnRu jGJfwKUDDK0VirHkXsjAHT tYgI3AmX8PuacRPGIkkCwC
-src/core/round-phases/per-civ/diplomacy-drift.ts	PXdt5_1A6vBAp0Cv8o-FED hPfPu-Yy_AKYLmlWgoMs9u
+src/core/round-phases/per-civ/diplomacy-drift.ts	PXdt5_1A6vBAp0Cv8o-FED
 src/core/round-phases/per-civ/start-civ-turn.ts	1oxKZQYSYwLlhtayUno3-Y
 src/core/round-phases/per-civ/unit-recovery.ts	SLoUqG5AHic_7Tk5u1FYjI o8WKQkqT_sh18efpl1LvdD p3dlbZZnZbWTliePQOgr_O
 src/core/round-phases/per-civ/upkeep-and-remittances.ts	njymILM3b8Wgg9rLSWgYcy
@@ -110,8 +110,8 @@ src/storage/migrations/steps/tribute-contracts.ts	2tuafaV1D73m-kBTJen7va 4ITI3Mu
 src/storage/minor-civ-league-normalization.ts	W-Y5HfWAy-uuUzSJCnH34s hEVZyRMyt_NEfLCO_LLh2z vPIHzwe9Io3gcQ9ZeSoFAX vxWR4stBO35EX5C6OFSAVc wElydeyQjMFZf7iQFIM7RR
 src/storage/pending-request-normalization.ts	4izGjqw_rsYHBhAucB1cTQ tNiS9X64Mqgly9UdpDTpNo
 src/storage/pirate-state-normalization.ts	RD4jgsgR6888QLB1YVA-Oh h36oonF56xx6P1rkU-Xaen p3Ka9DjexM67MLCmwSnQCy tMJepPyK7ku5JuEHbpthiG
-src/storage/save-file-transfer.ts	2updIdYM_WpHGhCb31QQZ9 KL_3aBPdCpZLsv4SaySsqq
-src/storage/save-state-normalization.ts	-6b2O1uqrcqG-ReFPFzuOv -AYD38bXShZ4rJNZjqKv1C -SKkRsBsJ3mk2jl5t4NhNM -YM4OO95HVGdydBQ8DFfCO 0HOx9h4beGJtNaMBYKlEMj 3Sok2JzaCQmRpQmAxRdFEp*2 3s_ad-KaF4wZrKSxj53z_N 5Y5SRvMGRnbuZvch7_sDk0 6Lli8Tzq2iRwJ0Kcqe7hrH AEKH6q8ZN9ldi_ynDxQc0U AWXg25901njiSRR1SnShBv AZlqZ1Dksf1Wj8K0HjA4xl Gsxe1geig_n5G7PRPYItYY IkHMPUGDqRNHUbhoRiuR9_ KAdJArj4jjT6jtgJaAByp2 MhibycIkZ8tpbHgMOGz-tw UF2hpmAuftLMxomINa2A44 Yg32KByn5JEe-DGl7HAB07*2 _5Wk5fSLp5lUVq1vs25At7 fjCAuQgRP7VerRMP29dICj fnjFVHBdxn6Vee4DozHYp7 iEbwpwsniuOZRXDh1uQOS4 mU8RNWbZGFgsYqUFv6s_tY tORljTuHXYHFeKVbR9gc-T uCsGjHLriaErtOlYLOubtY xsG-LycU6ddhyICAIUni-K zHRBC0mle93sxkraDm2SFo zu18cOsql8ORfRLaTEItW1
+src/storage/save-file-transfer.ts	KL_3aBPdCpZLsv4SaySsqq
+src/storage/save-state-normalization.ts	-6b2O1uqrcqG-ReFPFzuOv -AYD38bXShZ4rJNZjqKv1C -SKkRsBsJ3mk2jl5t4NhNM -YM4OO95HVGdydBQ8DFfCO 0HOx9h4beGJtNaMBYKlEMj 3Sok2JzaCQmRpQmAxRdFEp*2 5Y5SRvMGRnbuZvch7_sDk0 6Lli8Tzq2iRwJ0Kcqe7hrH AEKH6q8ZN9ldi_ynDxQc0U AWXg25901njiSRR1SnShBv AZlqZ1Dksf1Wj8K0HjA4xl Gsxe1geig_n5G7PRPYItYY IkHMPUGDqRNHUbhoRiuR9_ KAdJArj4jjT6jtgJaAByp2 MhibycIkZ8tpbHgMOGz-tw UF2hpmAuftLMxomINa2A44 Yg32KByn5JEe-DGl7HAB07*2 _5Wk5fSLp5lUVq1vs25At7 fjCAuQgRP7VerRMP29dICj iEbwpwsniuOZRXDh1uQOS4 mU8RNWbZGFgsYqUFv6s_tY tORljTuHXYHFeKVbR9gc-T uCsGjHLriaErtOlYLOubtY xsG-LycU6ddhyICAIUni-K zHRBC0mle93sxkraDm2SFo zu18cOsql8ORfRLaTEItW1
 src/storage/vassalage-normalization.ts	2tuafaV1D73m-kBTJen7va AVmQB_VKdWPd8Hqu2BfTNa CT3xzK-kxFYy7t-1uv-RuH I3yUl0uQMo7QkJMwL9RIoT Kv_ty_s_DuJLU1qoDBjWtJ P4XmY7Nf-EMtrqqqyn02aO PnA88c5ECQUk3AdjjXdWcx UmukHFzomU9lVfK9sfmqO1 bhdCsSN202brBUHs0hlH6H*3 nGJJWGnEdzs_PG7bcfbqq4 rHl2Dq9f3D_WkSgVJIjxBL rzvDm-5wb5wmgTbrWhP87Z x_XSQ2qd9VnUrbUR72Lb6C*2
 src/systems/air-defense-system.ts	UbaM8ku_xwXieOm94x6PGV dhiYEAC1bnPC2RGBYcCTfl
 src/systems/air-readiness.ts	HESNrbeHLocFWP50bJjbwq Pq1Ws23ty1Q8YzVUSuWRbk khHc2DHHlwofkBPa9ALpde u4GIfQ6sUN46bs1v9JAe8v

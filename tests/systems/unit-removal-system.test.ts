@@ -22,7 +22,7 @@ function fixture(seed: string): { state: GameState; civId: string; at: Unit['pos
 
 function add(state: GameState, unit: Unit): Unit {
   state.units[unit.id] = unit;
-  if (state.civilizations[unit.owner]) state.civilizations[unit.owner]!.units.push(unit.id);
+  if (state.civilizations[unit.owner]) owned(state.civilizations, unit.owner).units.push(unit.id);
   else if (state.minorCivs[unit.owner]) owned(state.minorCivs, unit.owner).units.push(unit.id);
   return unit;
 }

@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
@@ -33,7 +34,7 @@ function placeCity(state: GameState, id: string, owner: string, position: HexCoo
     ...overrides,
   };
   state.cities[id] = city;
-  if (!fixtureValue(state.civilizations[owner]).cities.includes(id)) fixtureValue(state.civilizations[owner]).cities.push(id);
+  if (!owned(state.civilizations, owner).cities.includes(id)) owned(state.civilizations, owner).cities.push(id);
   return city;
 }
 
@@ -55,7 +56,7 @@ function makeFixture(seed = 'diplomacy-actions-controller'): { state: GameState;
 
 /** #1221: the executor enforces the same unlock gate the panel does, so an alliance test must have earned it. */
 function grantAllianceUnlock(state: GameState): void {
-  owned(fixtureValue(state.civilizations.player), 'techState').completed.push(...ALLIANCE_TECHS);
+  owned(owned(state.civilizations, 'player'), 'techState').completed.push(...ALLIANCE_TECHS);
 }
 
 function makeDeps(state: GameState, overrides: Partial<DiplomacyActionsControllerDeps> = {}) {
@@ -93,10 +94,10 @@ describe('DiplomacyActionsController', () => {
   describe('handleDiplomaticAction', () => {
     it('request_peace to an AI that consents ends the war and tells the player peace was made', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-peace');
-      fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
-      fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiCivId];
-      ownedDiplomacy(fixtureValue(state.civilizations[aiCivId])).atWarWith = ['player'];
+      owned(state.civilizations, 'player').knownCivilizations = [aiCivId];
+      owned(state.civilizations, aiCivId).knownCivilizations = ['player'];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiCivId];
+      ownedDiplomacy(owned(state.civilizations, aiCivId)).atWarWith = ['player'];
       const { deps, controller } = build(state);
 
       controller.handleDiplomaticAction(aiCivId, 'request_peace');
@@ -114,7 +115,7 @@ describe('DiplomacyActionsController', () => {
     it('declare_war applies the opportunistic-war-penalty check and shows the generic action message', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-war');
       // #435 guard: declare_war requires the two civs to have already met.
-      fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
+      owned(state.civilizations, 'player').knownCivilizations = [aiCivId];
       const { deps, controller } = build(state);
 
       controller.handleDiplomaticAction(aiCivId, 'declare_war');
@@ -125,11 +126,11 @@ describe('DiplomacyActionsController', () => {
 
     it('request_peace tells the player when the AI target refuses consent', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-peace-refused');
-      fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
-      fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiCivId];
-      ownedDiplomacy(fixtureValue(state.civilizations[aiCivId])).atWarWith = ['player'];
-      ownedDiplomacy(fixtureValue(state.civilizations[aiCivId])).relationships.player = -50;
+      owned(state.civilizations, 'player').knownCivilizations = [aiCivId];
+      owned(state.civilizations, aiCivId).knownCivilizations = ['player'];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiCivId];
+      ownedDiplomacy(owned(state.civilizations, aiCivId)).atWarWith = ['player'];
+      ownedDiplomacy(owned(state.civilizations, aiCivId)).relationships.player = -50;
       const { deps, controller } = build(state);
 
       controller.handleDiplomaticAction(aiCivId, 'request_peace');
@@ -143,10 +144,10 @@ describe('DiplomacyActionsController', () => {
 
     it('surfaces an AI refusal of a bilateral treaty instead of a false affirmative', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-treaty-declined');
-      fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
-      fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships[aiCivId] = 0;
-      ownedDiplomacy(fixtureValue(state.civilizations[aiCivId])).relationships.player = 0;
+      owned(state.civilizations, 'player').knownCivilizations = [aiCivId];
+      owned(state.civilizations, aiCivId).knownCivilizations = ['player'];
+      ownedDiplomacy(owned(state.civilizations, 'player')).relationships[aiCivId] = 0;
+      ownedDiplomacy(owned(state.civilizations, aiCivId)).relationships.player = 0;
       grantAllianceUnlock(state);
       const { deps, controller } = build(state);
 
@@ -161,8 +162,8 @@ describe('DiplomacyActionsController', () => {
 
     it('#1221: a treaty the civilization has not unlocked is refused with its own copy and changes nothing', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-locked-treaty');
-      fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
-      fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
+      owned(state.civilizations, 'player').knownCivilizations = [aiCivId];
+      owned(state.civilizations, aiCivId).knownCivilizations = ['player'];
       const { deps, controller } = build(state);
 
       controller.handleDiplomaticAction(aiCivId, 'alliance');
@@ -174,9 +175,9 @@ describe('DiplomacyActionsController', () => {
 
     it('#901 review: a bilateral treaty to a HUMAN co-player reports it as proposed, not signed', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-treaty-human-target');
-      fixtureValue(state.civilizations[aiCivId]).isHuman = true; // hot-seat co-player
-      fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
-      fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
+      owned(state.civilizations, aiCivId).isHuman = true; // hot-seat co-player
+      owned(state.civilizations, 'player').knownCivilizations = [aiCivId];
+      owned(state.civilizations, aiCivId).knownCivilizations = ['player'];
       grantAllianceUnlock(state);
       const { deps, controller } = build(state);
 
@@ -200,8 +201,8 @@ describe('DiplomacyActionsController', () => {
         knownCivilizations: ['player'],
         diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, relationships: { player: 50 }, atWarWith: [], treaties: [], events: [] },
       };
-      fixtureValue(state.civilizations.player).knownCivilizations = ['ai-egypt'];
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-egypt'] = 50;
+      owned(state.civilizations, 'player').knownCivilizations = ['ai-egypt'];
+      ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-egypt'] = 50;
       grantAllianceUnlock(state);
       const { deps, controller } = build(state);
 
@@ -215,9 +216,9 @@ describe('DiplomacyActionsController', () => {
 
     it('#901 review: proposing a treaty a reciprocal pending proposal already covers points the player at the panel, not a false decline', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-treaty-reciprocal');
-      fixtureValue(state.civilizations[aiCivId]).isHuman = true;
-      fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
-      fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
+      owned(state.civilizations, aiCivId).isHuman = true;
+      owned(state.civilizations, 'player').knownCivilizations = [aiCivId];
+      owned(state.civilizations, aiCivId).knownCivilizations = ['player'];
       // the co-player already proposed an alliance to us
       grantAllianceUnlock(state);
       const seeded = enqueueTreatyProposal(state, aiCivId, 'player', 'alliance', -1);
@@ -237,8 +238,8 @@ describe('DiplomacyActionsController', () => {
   describe('handleAcceptPeaceRequest / handleRejectPeaceRequest', () => {
     function warFixture(seed: string) {
       const { state, aiCivId } = makeFixture(seed);
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiCivId];
-      ownedDiplomacy(fixtureValue(state.civilizations[aiCivId])).atWarWith = ['player'];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiCivId];
+      ownedDiplomacy(owned(state.civilizations, aiCivId)).atWarWith = ['player'];
       const withRequest = enqueuePeaceRequest(state, aiCivId, 'player');
       const requestId = fixtureValue(withRequest.pendingDiplomacyRequests![0]).id;
       return { state: withRequest, aiCivId, requestId };
@@ -272,8 +273,8 @@ describe('DiplomacyActionsController', () => {
   describe('handleAcceptTreatyProposal / handleDeclineTreatyProposal', () => {
     function proposalFixture(seed: string) {
       const { state, aiCivId } = makeFixture(seed);
-      fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
-      fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
+      owned(state.civilizations, 'player').knownCivilizations = [aiCivId];
+      owned(state.civilizations, aiCivId).knownCivilizations = ['player'];
       const withProposal = enqueueTreatyProposal(state, aiCivId, 'player', 'trade_agreement', 10);
       const requestId = fixtureValue(withProposal.pendingDiplomacyRequests![0]).id;
       return { state: withProposal, aiCivId, requestId };
@@ -312,8 +313,8 @@ describe('DiplomacyActionsController', () => {
   describe('handleBreakTreaty', () => {
     it('breaks the treaty on both sides and names it in the notification', () => {
       const { state, aiCivId } = makeFixture('break-treaty');
-      fixtureValue(state.civilizations.player).diplomacy = signTreaty(fixtureValue(state.civilizations.player).diplomacy, 'player', aiCivId, 'trade_agreement', 10, state.turn);
-      fixtureValue(state.civilizations[aiCivId]).diplomacy = signTreaty(fixtureValue(state.civilizations[aiCivId]).diplomacy, aiCivId, 'player', 'trade_agreement', 10, state.turn);
+      owned(state.civilizations, 'player').diplomacy = draftOf(signTreaty(fixtureValue(state.civilizations.player).diplomacy, 'player', aiCivId, 'trade_agreement', 10, state.turn));
+      owned(state.civilizations, aiCivId).diplomacy = draftOf(signTreaty(fixtureValue(state.civilizations[aiCivId]).diplomacy, aiCivId, 'player', 'trade_agreement', 10, state.turn));
       const { deps, controller } = build(state);
 
       controller.handleBreakTreaty(aiCivId, 'trade_agreement');
@@ -339,7 +340,7 @@ describe('DiplomacyActionsController', () => {
   describe('handleGiftGold', () => {
     it('deducts gold, completes the quest transition, refreshes, and confirms', () => {
       const { state, mcId } = makeFixture('gift-gold');
-      fixtureValue(state.civilizations.player).gold = 200;
+      owned(state.civilizations, 'player').gold = 200;
       const { deps, controller } = build(state);
 
       controller.handleGiftGold(mcId);
@@ -353,7 +354,7 @@ describe('DiplomacyActionsController', () => {
 
     it('shows a warning and does not refresh when gold is insufficient', () => {
       const { state, mcId } = makeFixture('gift-gold-poor');
-      fixtureValue(state.civilizations.player).gold = 0;
+      owned(state.civilizations, 'player').gold = 0;
       const { deps, controller } = build(state);
 
       controller.handleGiftGold(mcId);
@@ -367,9 +368,9 @@ describe('DiplomacyActionsController', () => {
   describe('handleSponsorFestival', () => {
     it('deducts gold, completes the quest transition, refreshes, and confirms', () => {
       const { state, mcId } = makeFixture('sponsor-festival-ok');
-      owned(fixtureValue(state.civilizations.player), 'techState').completed.push('pottery');
+      owned(owned(state.civilizations, 'player'), 'techState').completed.push('pottery');
       grantTestResourceAccess(state, 'player', ['wine']);
-      fixtureValue(state.civilizations.player).gold = 99999;
+      owned(state.civilizations, 'player').gold = 99999;
       owned(state.minorCivs, mcId).activeQuests.player = {
         id: 'quest-festival', type: 'sponsor_festival', description: 'Sponsor a festival',
         target: { type: 'sponsor_festival', amount: 50, requiresLuxury: true }, reward: { relationshipBonus: 20 },
@@ -400,7 +401,7 @@ describe('DiplomacyActionsController', () => {
   describe('handleMinorCivReparations', () => {
     it('pays reparations, reduces grievance pressure, refreshes, and confirms', () => {
       const { state, mcId } = makeFixture('reparations-ok');
-      fixtureValue(state.civilizations.player).gold = 99999;
+      owned(state.civilizations, 'player').gold = 99999;
       owned(state.minorCivs, mcId).regionalGrievanceByCiv = {
         player: { targetCivId: 'player', pressure: 40, status: 'wary', lastUpdatedTurn: state.turn, causes: [] },
       };
@@ -429,8 +430,8 @@ describe('DiplomacyActionsController', () => {
       const { state, aiCivId } = makeFixture(seed);
       const targetCityId = 'crisis-city';
       placeCity(state, targetCityId, aiCivId, { q: 3, r: 3 });
-      fixtureValue(state.civilizations.player).gold = overrides.actorGold ?? 99999;
-      owned(fixtureValue(state.civilizations.player), 'techState').completed = overrides.actorTechs ?? ['medicine'];
+      owned(state.civilizations, 'player').gold = overrides.actorGold ?? 99999;
+      owned(owned(state.civilizations, 'player'), 'techState').completed = overrides.actorTechs ?? ['medicine'];
       state.activeCrises = {
         'crisis-1': {
           id: 'crisis-1',
@@ -484,7 +485,7 @@ describe('DiplomacyActionsController', () => {
 
     it('makes peace with a city-state when currently at war', () => {
       const { state, mcId } = makeFixture('mc-peace');
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [mcId];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [mcId];
       const { deps, controller } = build(state);
 
       controller.handleMinorCivWarPeace(mcId, true);
@@ -509,7 +510,7 @@ describe('DiplomacyActionsController', () => {
       const { state } = makeFixture('appease-ok');
       const cityId = 'player-city';
       placeCity(state, cityId, 'player', { q: 1, r: 1 }, { unrestLevel: 1 });
-      fixtureValue(state.civilizations.player).gold = 99999;
+      owned(state.civilizations, 'player').gold = 99999;
       const { deps, controller } = build(state);
 
       const result = controller.handleAppeaseFaction(cityId);
@@ -548,7 +549,7 @@ describe('DiplomacyActionsController', () => {
       const { state } = makeFixture('concede-ok');
       const cityId = 'player-city';
       placeCity(state, cityId, 'player', { q: 1, r: 1 }, { unrestLevel: 1 });
-      fixtureValue(state.civilizations.player).gold = 99999;
+      owned(state.civilizations, 'player').gold = 99999;
       const bus = new EventBus();
       const emitSpy = vi.spyOn(bus, 'emit');
       const { deps, controller } = build(state, { bus });
@@ -587,7 +588,7 @@ describe('DiplomacyActionsController', () => {
       const origin = placeCity(state, 'player-city', 'player', start);
       const trader = createUnit('caravan', 'player', start, state.idCounters);
       state.units[trader.id] = trader;
-      for (const key of Object.keys(state.map.tiles)) owned(state.civilizations.player, 'visibility').tiles[key] = 'visible';
+      for (const key of Object.keys(state.map.tiles)) owned(owned(state.civilizations, 'player'), 'visibility').tiles[key] = 'visible';
       const policy = { maxUnitPrice: 15, treasuryFloor: 27, roundBudget: 48, spentThisTurn: 35 };
       const { deps, controller } = build(setMarketProcurementPolicy(refreshMarketOffers(state), 'player', policy));
 
@@ -632,7 +633,7 @@ describe('DiplomacyActionsController', () => {
 
       // #1500 MR03: an assignment now needs a discovered destination and an explored corridor.
       for (const key of Object.keys(state.map.tiles)) {
-        owned(state.civilizations.player, 'visibility').tiles[key] = 'visible';
+        owned(owned(state.civilizations, 'player'), 'visibility').tiles[key] = 'visible';
       }
 
       const { deps, controller } = build(state);
@@ -676,8 +677,8 @@ describe('#910 response truth', () => {
   });
   it('does not allow generic Break to bypass bilateral vassalage cleanup', () => {
     const { state, aiCivId } = makeFixture();
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [{type: 'vassalage', civA: 'player', civB: aiCivId, turnsRemaining: -1}];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage.overlord = aiCivId;
+    ownedDiplomacy(owned(state.civilizations, 'player')).treaties = [{type: 'vassalage', civA: 'player', civB: aiCivId, turnsRemaining: -1}];
+    ownedDiplomacy(owned(state.civilizations, 'player')).vassalage.overlord = aiCivId;
     const { deps, controller } = build(state);
     controller.handleBreakTreaty(aiCivId, 'vassalage');
     expect(deps.session.getState()).toBe(state);

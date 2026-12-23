@@ -1,3 +1,4 @@
+import { owned } from './owned-state';
 import { expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
@@ -90,7 +91,7 @@ export function* commandVariants(snapshot: GameState): Generator<GameState> {
       ...warrior, health: 60, hasActed: true, movementPointsLeft: 0,
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     };
-    fixtureValue(state.civilizations[actor.id]).units.push(general.id, warrior.id);
+    owned(state.civilizations, actor.id).units.push(general.id, warrior.id);
     yield state;
     yield issueRally(state, general.id);
     return;

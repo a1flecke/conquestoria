@@ -29,7 +29,7 @@ function stateWithActiveCrisis(): { state: GameState; civId: string; cityId: str
   city.id = 'capital';
   city.population = 4;
   state.cities = { capital: city };
-  fixtureValue(state.civilizations[civId]).cities = ['capital'];
+  owned(state.civilizations, civId).cities = ['capital'];
   const crisis: ActiveCrisis = {
     id: 'crisis-1', flavorId: 'plague', archetype: 'outbreak', targetCivId: civId,
     cityIds: ['capital'], tileKeys: [], startedTurn: state.turn - 1, stage: 'active', turnsInStage: 1,
@@ -65,8 +65,8 @@ describe('turn-manager crisis wiring', () => {
         const candidate = createNewGame('rome', `rogue-host-turn-event-${attempt}`, 'small');
         const city = foundCity('player', findLandCoord(candidate), candidate.map, candidate.idCounters);
         candidate.cities[city.id] = city;
-        fixtureValue(candidate.civilizations.player).cities = [city.id];
-        owned(fixtureValue(candidate.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
+        owned(candidate.civilizations, 'player').cities = [city.id];
+        owned(owned(candidate.civilizations, 'player'), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
         for (const tile of Object.values(owned(candidate, 'map').tiles)) tile.terrain = 'plains';
         const probeBus = new EventBus();
         const probeEvents: GameEvents['rogue-elephant-host:lifecycle'][] = [];
@@ -95,7 +95,7 @@ describe('turn-manager crisis wiring', () => {
     const state = createNewGame('rome', 'stampede-turn-event', 'small');
     const city = foundCity('player', findLandCoord(state), state.map, state.idCounters);
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
     for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
     const warning = startStampedeWarning(state, 'player', 'explorer');
     const bus = new EventBus();
@@ -125,8 +125,8 @@ describe('turn-manager crisis wiring', () => {
     city.id = 'capital';
     city.population = 5;
     state.cities = { capital: city };
-    fixtureValue(state.civilizations[civId]).cities = ['capital'];
-    fixtureValue(state.civilizations[civId]).units = [];
+    owned(state.civilizations, civId).cities = ['capital'];
+    owned(state.civilizations, civId).units = [];
     state.units = {};
     owned(state, 'map').tiles = draftOf(tagLandmassRegions(state.map));
     const landmassId = state.map.tiles[hexKey(city.position)]?.regionKey;

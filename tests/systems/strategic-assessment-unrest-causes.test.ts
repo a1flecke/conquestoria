@@ -83,8 +83,8 @@ describe('unrest copy comes from the canonical pressure rows (#1356)', () => {
     const state = restless();
     owned(state.cities, CITY).conquestTurn = state.turn - 2;
     owned(state.cities, CITY).levy = 'light';
-    ownedDiplomacy(fixtureValue(state.civilizations[HUMAN_A])).atWarWith = [AI_A];
-    ownedDiplomacy(fixtureValue(state.civilizations[AI_A])).atWarWith = [HUMAN_A];
+    ownedDiplomacy(owned(state.civilizations, HUMAN_A)).atWarWith = [AI_A];
+    ownedDiplomacy(owned(state.civilizations, AI_A)).atWarWith = [HUMAN_A];
     const rows = getTopUnrestPressureCauses(getUnrestPressureBreakdown(CITY, state));
     expect(rows).toHaveLength(2);
     const why = unrest(state).why;
@@ -96,8 +96,8 @@ describe('unrest copy comes from the canonical pressure rows (#1356)', () => {
 
   it('reflects war weariness', () => {
     const state = restless();
-    ownedDiplomacy(fixtureValue(state.civilizations[HUMAN_A])).atWarWith = [AI_A];
-    ownedDiplomacy(fixtureValue(state.civilizations[AI_A])).atWarWith = [HUMAN_A];
+    ownedDiplomacy(owned(state.civilizations, HUMAN_A)).atWarWith = [AI_A];
+    ownedDiplomacy(owned(state.civilizations, AI_A)).atWarWith = [HUMAN_A];
     const row = getUnrestPressureBreakdown(CITY, state).find(r => r.label === 'War weariness')!;
     expect(unrest(state).why).toContain(`War weariness (+${row.amount})`);
   });
@@ -106,7 +106,7 @@ describe('unrest copy comes from the canonical pressure rows (#1356)', () => {
     const state = restless();
     owned(state.cities, CITY).conquestTurn = state.turn - 2;
     const first = unrest(state).why;
-    owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').completed = [...fixtureValue(state.civilizations[HUMAN_A]).techState.completed, 'constitutional-law'];
+    owned(owned(state.civilizations, HUMAN_A), 'techState').completed = [...fixtureValue(state.civilizations[HUMAN_A]).techState.completed, 'constitutional-law'];
     const halved = getUnrestPressureBreakdown(CITY, state).find(r => r.label === 'Recent conquest')!;
     expect(unrest(state).why).toContain(`Recent conquest (+${halved.amount})`);
     expect(unrest(state).why).not.toBe(first);

@@ -35,7 +35,7 @@ function addUnit(state: GameState, id: string, overrides: Partial<Unit>): Unit {
     position: { ...anchor.position }, ...overrides,
   };
   state.units[id] = u;
-  if (!fixtureValue(state.civilizations.player).units.includes(id)) fixtureValue(state.civilizations.player).units.push(id);
+  if (!owned(state.civilizations, 'player').units.includes(id)) owned(state.civilizations, 'player').units.push(id);
   return u;
 }
 
@@ -179,7 +179,7 @@ describe('#1000 normalizeCargoReciprocity — carrier / city air basing (derived
   it('removes an aircraft whose carrier host is gone, and scrubs its owner roster', () => {
     const { state, carrierId, airIds } = carrierGroup('cr-air-ghost', 1);
     delete state.units[carrierId];
-    fixtureValue(state.civilizations.player).units = fixtureValue(state.civilizations.player).units.filter(id => id !== carrierId);
+    owned(state.civilizations, 'player').units = fixtureValue(state.civilizations.player).units.filter(id => id !== carrierId);
     const out = normalizeCargoReciprocity(state);
     expect(out.units[fixtureValue(airIds[0])]).toBeUndefined();
     expect(fixtureValue(out.civilizations.player).units).not.toContain(airIds[0]);

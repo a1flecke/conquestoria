@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { rankUnitTacticalActions } from '@/ai/ai-tactics';
 import { createNewGame } from '@/core/game-state';
@@ -23,24 +23,24 @@ function acrossTheBay(): GameState {
     const bay = tile.coord.q >= 3 && tile.coord.r >= 4 && tile.coord.r <= 5;
     Object.assign(tile, { terrain: bay ? 'coast' : 'grassland', elevation: 'lowland', owner: null, improvement: 'none', resource: null, hasRiver: false });
   }
-  for (const civ of Object.values(state.civilizations)) {
+  for (const civ of ownedAll(state.civilizations)) {
     civ.units = [];
     civ.cities = [];
   }
-  ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [HUMAN];
-  ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [AI];
-  owned(state.civilizations[AI], 'visibility').tiles = Object.fromEntries(
+  ownedDiplomacy(owned(state.civilizations, AI)).atWarWith = [HUMAN];
+  ownedDiplomacy(owned(state.civilizations, HUMAN)).atWarWith = [AI];
+  owned(owned(state.civilizations, AI), 'visibility').tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
   const home = foundCity(AI, { q: 4, r: 8 }, state.map, state.idCounters);
   home.id = 'home';
   state.cities.home = home;
-  fixtureValue(state.civilizations[AI]).cities.push('home');
+  owned(state.civilizations, AI).cities.push('home');
   return state;
 }
 
 function wounded(state: GameState, position: HexCoord): void {
   state.units.hurt = { ...createUnit('warrior', AI, position, state.idCounters), id: 'hurt', health: 20 };
-  fixtureValue(state.civilizations[AI]).units = ['hurt'];
+  owned(state.civilizations, AI).units = ['hurt'];
 }
 
 const plan: AIStrategicPlan = {

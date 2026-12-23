@@ -1,4 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
+import { getMajorCiv, updateMajorCiv } from '@/systems/civilization-liveness';
 import type {
   City,
   Civilization,
@@ -830,18 +831,8 @@ export function tickLegendaryWonderProjects(state: GameState, _bus: EventBus): G
   const updatedProjects: Record<string, LegendaryWonderProject> = {};
   const updatedCities = { ...seededState.cities };
   const materialTransitionCityIds = new Set<string>();
-  // #1934: the tick writes only a civilization's gold and its (replaced) tech state, so each civilization it pays is
-  // copied once, on its first write, instead of deep-copying them all every round.
+  // #1934: the tick replaces the record of each civilization it pays, instead of deep-copying them all every round.
   const updatedCivilizations: GameState['civilizations'] = { ...seededState.civilizations };
-  const copiedCivIds = new Set<string>();
-  const writableCivilization = (civId: string): Civilization | undefined => {
-    const civilization = updatedCivilizations[civId];
-    if (!civilization || copiedCivIds.has(civId)) return civilization;
-    copiedCivIds.add(civId);
-    const copy = { ...civilization };
-    updatedCivilizations[civId] = copy;
-    return copy;
-  };
   const completedLegendaryWonders = { ...(seededState.completedLegendaryWonders ?? {}) };
   let legendaryWonderIntel = sanitizeLegendaryWonderIntel(seededState);
   const completedResearches: Array<{ civId: string; techId: string }> = [];
@@ -879,7 +870,7 @@ export function tickLegendaryWonderProjects(state: GameState, _bus: EventBus): G
           continue;
         }
 
-        const completedTech = applyLegendaryWonderReward(state, writableCivilization(project.ownerId), definition.reward);
+        const completedTech = applyLegendaryWonderReward(state, updatedCivilizations, project.ownerId, definition.reward);
         if (completedTech) {
           _bus.emit('tech:completed', { civId: project.ownerId, techId: completedTech });
           completedResearches.push({ civId: project.ownerId, techId: completedTech });
@@ -932,7 +923,6 @@ export function tickLegendaryWonderProjects(state: GameState, _bus: EventBus): G
           const rivalInvestment = getEffectiveLegendaryWonderInvestment(seededState, rivalProject);
           const goldRefund = Math.floor(rivalInvestment / 2);
           const rivalCity = updatedCities[rivalProject.cityId];
-          const rivalCivilization = writableCivilization(rivalProject.ownerId);
 
           updatedProjects[rivalProjectId] = {
             ...rivalProject,
@@ -941,9 +931,7 @@ export function tickLegendaryWonderProjects(state: GameState, _bus: EventBus): G
             transferableProduction: 0,
           };
 
-          if (rivalCivilization) {
-            rivalCivilization.gold += goldRefund;
-          }
+          updateMajorCiv(updatedCivilizations, rivalProject.ownerId, rival => ({ ...rival, gold: rival.gold + goldRefund }));
 
           if (rivalCity) {
             const wasActivelyBuilding = rivalCity.productionQueue[0] === `legendary:${rivalProject.wonderId}`;
@@ -1159,11 +1147,14 @@ export function getLegendaryWonderProjectDefinition(state: GameState, wonderId: 
   return getLegendaryWonderDefinition(project.wonderId);
 }
 
+/** Pays a completed wonder's owner in `civilizations`, the tick's working copy; returns the tech it finished, if any. */
 function applyLegendaryWonderReward(
   state: GameState,
-  civilization: Civilization | undefined,
+  civilizations: GameState['civilizations'],
+  ownerId: string,
   reward: NonNullable<ReturnType<typeof getLegendaryWonderDefinition>>['reward'],
 ): string | null {
+  const civilization = getMajorCiv(civilizations, ownerId);
   if (!civilization) {
     return null;
   }
@@ -1177,11 +1168,11 @@ function applyLegendaryWonderReward(
       // Same fallback as a natural-wonder discovery: with no active project the instant
       // research has nothing to speed up, so it pays its weight in gold instead of
       // banking progress no system can ever spend.
-      civilization.gold += amount;
+      updateMajorCiv(civilizations, ownerId, owner => ({ ...owner, gold: owner.gold + amount }));
       return null;
     }
     const result = applyResearchBonus(civilization.techState, amount);
-    civilization.techState = result.state;
+    updateMajorCiv(civilizations, ownerId, owner => ({ ...owner, techState: result.state }));
     return result.completedTech;
   }
 

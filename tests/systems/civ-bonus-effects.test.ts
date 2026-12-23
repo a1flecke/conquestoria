@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -308,7 +309,7 @@ describe('newly wired civilization bonuses (#1692)', () => {
       const next = structuredClone(base);
       next.units[horse.id] = { ...horse };
       next.units[foot.id] = { ...foot };
-      fixtureValue(next.civilizations.player).units.push(horse.id, foot.id);
+      owned(next.civilizations, 'player').units.push(horse.id, foot.id);
       return next;
     };
     const heal = (base: GameState) => {

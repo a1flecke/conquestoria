@@ -53,7 +53,7 @@ function makeMinorCivPillageFixture(seed = 'pillage-minor-ctrl'): {
     isResting: false,
   };
   state.units = { ...state.units, [unit.id]: unit };
-  fixtureValue(state.civilizations.player).units = [...fixtureValue(state.civilizations.player).units, unit.id];
+  owned(state.civilizations, 'player').units = [...fixtureValue(state.civilizations.player).units, unit.id];
 
   return { state, minorCivId: minor.id, tileKey };
 }
@@ -145,7 +145,7 @@ describe('selection-commands-unit-actions onPillage (#1755 P1)', () => {
     const { state, minorCivId, tileKey } = makeMinorCivPillageFixture('pillage-vassal-refused');
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     // A vassal's overlord controls war and peace, so setMinorCivWarState refuses.
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage.overlord = aiId;
+    ownedDiplomacy(owned(state.civilizations, 'player')).vassalage.overlord = aiId;
 
     const { session, commands, showNotification } = setupPillageController(state);
     vi.spyOn(window, 'confirm').mockReturnValue(true);

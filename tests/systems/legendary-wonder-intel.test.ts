@@ -178,7 +178,7 @@ describe('#1002 legendary-wonder rival intel through the shared viewer-safety ha
       hidden: [
         { label: 'the rival renames the host city after the intel was learned', apply: s => { owned(s.cities, 'city-rival').name = 'New Name'; } },
         { label: 'the rival city is lost from view (all tiles unexplored)', apply: s => {
-          owned(s.civilizations.player, 'visibility').tiles = { ...fixtureValue(s.civilizations.player).visibility.tiles, '5,5': 'unexplored' };
+          owned(owned(s.civilizations, 'player'), 'visibility').tiles = { ...fixtureValue(s.civilizations.player).visibility.tiles, '5,5': 'unexplored' };
         } },
         { label: 'the rival\'s live project races ahead unseen', apply: s => {
           s.legendaryWonderProjects = {
@@ -206,8 +206,8 @@ describe('completion intel skips eliminated humans (#1934)', () => {
 
   function knownToRival(eliminated: boolean): GameState {
     const state = makeLegendaryWonderFixture();
-    fixtureValue(state.civilizations.rival).knownCivilizations = ['player'];
-    fixtureValue(state.civilizations.player).isEliminated = eliminated;
+    owned(state.civilizations, 'rival').knownCivilizations = ['player'];
+    owned(state.civilizations, 'player').isEliminated = eliminated;
     return state;
   }
 

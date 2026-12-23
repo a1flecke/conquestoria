@@ -20,7 +20,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { executeAIUnitAttack } from '@/ai/ai-unit-attack-execution';
 import { EventBus } from '@/core/event-bus';
 import type { CombatResult } from '@/core/types';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedAll } from '../helpers/owned-state';
 
 describe('Rogue Elephant Host definitions', () => {
   it('emits one target-scoped warning transition when a Host is first scheduled', () => {
@@ -49,7 +49,7 @@ describe('Rogue Elephant Host definitions', () => {
   it('never raises the Host on a barbarian camp beside the target city', () => {
     const state = createNewGame('rome', 'rogue-host-camps', 'small');
     const targetCivId = state.currentPlayer;
-    owned(state.civilizations[targetCivId], 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
+    owned(owned(state.civilizations, targetCivId), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
     const settler = Object.values(state.units).find(unit => unit.owner === targetCivId && unit.type === 'settler')!;
     const city = foundCity(targetCivId, settler.position, state.map, state.idCounters);
     state.cities = { [city.id]: city };
@@ -59,7 +59,7 @@ describe('Rogue Elephant Host definitions', () => {
       owned(state, 'map').tiles[key] = { ...draftOf(fixtureValue(state.map.tiles[key])), terrain: 'plains' };
     }
     state.units = {};
-    for (const civ of Object.values(state.civilizations)) civ.units = [];
+    for (const civ of ownedAll(state.civilizations)) civ.units = [];
     const camps = [...neighbours].sort((a, b) => hexKey(a).localeCompare(hexKey(b))).slice(0, 2);
     state.barbarianCamps = Object.fromEntries(camps.map((position, index) => [
       `camp-${index}`, { id: `camp-${index}`, position, strength: 1, spawnCooldown: 5 },
@@ -77,7 +77,7 @@ describe('Rogue Elephant Host definitions', () => {
   it('raises the Host on wrapped neighbours across the seam', () => {
     const state = createNewGame('rome', 'rogue-host-wrap', 'small');
     const targetCivId = state.currentPlayer;
-    owned(state.civilizations[targetCivId], 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
+    owned(owned(state.civilizations, targetCivId), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
     const city = foundCity(targetCivId, { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities = { [city.id]: city };
     owned(state, 'map').wrapsHorizontally = true;
@@ -89,7 +89,7 @@ describe('Rogue Elephant Host definitions', () => {
       owned(state, 'map').tiles[hexKey(position)] = { ...draftOf(state.map.tiles[hexKey(position)]!), terrain: 'plains' };
     }
     state.units = {};
-    for (const civ of Object.values(state.civilizations)) civ.units = [];
+    for (const civ of ownedAll(state.civilizations)) civ.units = [];
 
     const warning = startRogueElephantHostWarning(state, targetCivId, 'explorer');
 
@@ -106,7 +106,7 @@ describe('Rogue Elephant Host definitions', () => {
   it('creates a one-turn warning with one Handler and the selected severity’s elephants', () => {
     const state = createNewGame('rome', 'rogue-host-warning', 'small');
     const targetCivId = state.currentPlayer;
-    owned(state.civilizations[targetCivId], 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
+    owned(owned(state.civilizations, targetCivId), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
     const settler = Object.values(state.units).find(unit => unit.owner === targetCivId && unit.type === 'settler')!;
     const city = foundCity(targetCivId, settler.position, state.map, state.idCounters);
     state.cities = { [city.id]: city };
@@ -141,7 +141,7 @@ describe('Rogue Elephant Host definitions', () => {
   it('applies one command fact only while the active Handler is within two hexes', () => {
     const state = createNewGame('rome', 'rogue-host-command', 'small');
     const targetCivId = state.currentPlayer;
-    owned(state.civilizations[targetCivId], 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
+    owned(owned(state.civilizations, targetCivId), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
     const settler = Object.values(state.units).find(unit => unit.owner === targetCivId && unit.type === 'settler')!;
     const city = foundCity(targetCivId, settler.position, state.map, state.idCounters);
     state.cities[city.id] = city;
@@ -181,7 +181,7 @@ describe('Rogue Elephant Host definitions', () => {
   it('converts surviving elephants to a three-turn dispersal force when its Handler dies', () => {
     const state = createNewGame('rome', 'rogue-host-break', 'small');
     const targetCivId = state.currentPlayer;
-    owned(state.civilizations[targetCivId], 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
+    owned(owned(state.civilizations, targetCivId), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
     const settler = Object.values(state.units).find(unit => unit.owner === targetCivId && unit.type === 'settler')!;
     const city = foundCity(targetCivId, settler.position, state.map, state.idCounters);
     state.cities = { [city.id]: city };
@@ -216,7 +216,7 @@ describe('Rogue Elephant Host definitions', () => {
   it('#1830: AI unit attacks pass state to resolveCombat so Handler command and rocket splash hits apply', () => {
     const state = createNewGame('rome', 'rogue-host-ai-combat', 'small');
     const targetCivId = state.currentPlayer;
-    owned(state.civilizations[targetCivId], 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
+    owned(owned(state.civilizations, targetCivId), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
     const settler = Object.values(state.units).find(unit => unit.owner === targetCivId && unit.type === 'settler')!;
     const city = foundCity(targetCivId, settler.position, state.map, state.idCounters);
     state.cities = { [city.id]: city };
@@ -245,9 +245,9 @@ describe('Rogue Elephant Host definitions', () => {
       )!;
     const artillery = createUnit('rocket_artillery', aiCivId, artilleryPos, active.idCounters);
     active.units[artillery.id] = artillery;
-    active.civilizations[aiCivId]!.units.push(artillery.id);
-    owned(active.civilizations[aiCivId], 'visibility').tiles[hexKey(elephant.position)] = 'visible';
-    owned(active.civilizations[aiCivId], 'visibility').tiles[hexKey(handler.position)] = 'visible';
+    owned(active.civilizations, aiCivId).units.push(artillery.id);
+    owned(owned(active.civilizations, aiCivId), 'visibility').tiles[hexKey(elephant.position)] = 'visible';
+    owned(owned(active.civilizations, aiCivId), 'visibility').tiles[hexKey(handler.position)] = 'visible';
     // Ensure handler is adjacent to elephant so bounded splash can hit it.
     const adjToElephant = mapNeighbors(active.map, elephant.position).find(pos =>
       active.map.tiles[hexKey(pos)]
@@ -255,7 +255,7 @@ describe('Rogue Elephant Host definitions', () => {
       && !Object.values(active.units).some(u => u.id !== handler.id && hexKey(u.position) === hexKey(pos)),
     )!;
     active.units[handler.id] = { ...handler, position: adjToElephant };
-    owned(active.civilizations[aiCivId], 'visibility').tiles[hexKey(adjToElephant)] = 'visible';
+    owned(owned(active.civilizations, aiCivId), 'visibility').tiles[hexKey(adjToElephant)] = 'visible';
 
     const bus = new EventBus();
     const resolvedEvents: CombatResult[] = [];

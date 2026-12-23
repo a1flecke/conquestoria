@@ -18,9 +18,9 @@ const HIDDEN = { q: 12, r: 4 };
 function makeState(): GameState {
   const state = createNewGame(undefined, 'diplomatic-strength-privacy', 'small');
   state.turn = 10;
-  fixtureValue(state.civilizations[VIEWER]).knownCivilizations = [TARGET];
-  owned(state.civilizations[VIEWER], 'visibility').tiles = {};
-  owned(state.civilizations[VIEWER], 'visibility').lastSeen = {};
+  owned(state.civilizations, VIEWER).knownCivilizations = [TARGET];
+  owned(owned(state.civilizations, VIEWER), 'visibility').tiles = {};
+  owned(owned(state.civilizations, VIEWER), 'visibility').lastSeen = {};
   return state;
 }
 
@@ -28,7 +28,7 @@ function addUnit(state: GameState, type: UnitType, position: { q: number; r: num
   const unit = createUnit(type, TARGET, position, state.idCounters);
   unit.id = id;
   state.units[id] = unit;
-  fixtureValue(state.civilizations[TARGET]).units.push(id);
+  owned(state.civilizations, TARGET).units.push(id);
   return unit;
 }
 
@@ -67,15 +67,15 @@ describe('shared diplomatic strength is viewer-safe (#1334)', () => {
     const withHidden = makeState();
     addUnit(withHidden, 'tank', HIDDEN, 'hidden-tank');
     addUnit(withHidden, 'tank', HIDDEN, 'hidden-tank-2');
-    owned(withHidden.civilizations[VIEWER], 'visibility').tiles[hexKey(HIDDEN)] = 'fog';
+    owned(owned(withHidden.civilizations, VIEWER), 'visibility').tiles[hexKey(HIDDEN)] = 'fog';
     expect(estimate(withHidden)).toEqual(estimate(base));
   });
 
   it('ignores a hidden production change or a hidden treasury (differential)', () => {
     const base = makeState();
     const changed = makeState();
-    fixtureValue(changed.civilizations[TARGET]).gold = 99999;
-    owned(fixtureValue(changed.civilizations[TARGET]), 'techState').completed = ['cyber-warfare', 'jet-aviation'];
+    owned(changed.civilizations, TARGET).gold = 99999;
+    owned(owned(changed.civilizations, TARGET), 'techState').completed = ['cyber-warfare', 'jet-aviation'];
     expect(estimate(changed)).toEqual(estimate(base));
   });
 
@@ -83,7 +83,7 @@ describe('shared diplomatic strength is viewer-safe (#1334)', () => {
     const base = makeState();
     const seen = makeState();
     const unit = addUnit(seen, 'swordsman', SEEN, 'seen-swordsman');
-    owned(seen.civilizations[VIEWER], 'visibility').tiles[hexKey(unit.position)] = 'visible';
+    owned(owned(seen.civilizations, VIEWER), 'visibility').tiles[hexKey(unit.position)] = 'visible';
     const before = estimate(base);
     const after = estimate(seen);
     expect(after.hasUsableObservation).toBe(true);
@@ -93,16 +93,16 @@ describe('shared diplomatic strength is viewer-safe (#1334)', () => {
 
   it('counts a remembered unit inside the decay window and drops it after', () => {
     const fresh = makeState();
-    owned(fresh.civilizations[VIEWER], 'visibility').tiles[hexKey(SEEN)] = 'fog';
-    owned(fresh.civilizations[VIEWER], 'visibility').lastSeen![hexKey(SEEN)] = snapshot(fresh, fresh.turn - 2, [
+    owned(owned(fresh.civilizations, VIEWER), 'visibility').tiles[hexKey(SEEN)] = 'fog';
+    owned(owned(fresh.civilizations, VIEWER), 'visibility').lastSeen![hexKey(SEEN)] = snapshot(fresh, fresh.turn - 2, [
       { id: 'remembered-tank', type: 'tank', owner: TARGET, healthBand: 'healthy' },
     ]);
     expect(estimate(fresh).hasUsableObservation).toBe(true);
     expect(estimate(fresh).remembered).toBeGreaterThan(0);
 
     const stale = makeState();
-    owned(stale.civilizations[VIEWER], 'visibility').tiles[hexKey(SEEN)] = 'fog';
-    owned(stale.civilizations[VIEWER], 'visibility').lastSeen![hexKey(SEEN)] = snapshot(stale, stale.turn - 6, [
+    owned(owned(stale.civilizations, VIEWER), 'visibility').tiles[hexKey(SEEN)] = 'fog';
+    owned(owned(stale.civilizations, VIEWER), 'visibility').lastSeen![hexKey(SEEN)] = snapshot(stale, stale.turn - 6, [
       { id: 'remembered-tank', type: 'tank', owner: TARGET, healthBand: 'healthy' },
     ]);
     const result = estimate(stale);
@@ -113,7 +113,7 @@ describe('shared diplomatic strength is viewer-safe (#1334)', () => {
   it('does not count a civilian or a spy seen next to the border as military', () => {
     const state = makeState();
     const worker = addUnit(state, 'worker', SEEN, 'seen-worker');
-    owned(state.civilizations[VIEWER], 'visibility').tiles[hexKey(worker.position)] = 'visible';
+    owned(owned(state.civilizations, VIEWER), 'visibility').tiles[hexKey(worker.position)] = 'visible';
     expect(estimate(state).hasUsableObservation).toBe(false);
   });
 

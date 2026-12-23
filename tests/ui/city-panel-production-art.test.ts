@@ -22,7 +22,7 @@ const noopCallbacks = { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose:
 // enough for the unit-row test to stay well inside the 5 s test timeout on a slow runner; only the building chooser test widens it.
 function panelFixture(maxEra = 4) {
   const fixture = makeWonderPanelFixture();
-  owned(fixtureValue(fixture.state.civilizations.player), 'techState').completed = TECH_TREE
+  owned(owned(fixture.state.civilizations, 'player'), 'techState').completed = TECH_TREE
     .filter(tech => tech.era <= maxEra && tech.countsForEraAdvancement !== false)
     .map(tech => tech.id);
   fixture.city.buildings = [];
@@ -136,7 +136,7 @@ describe('hot seat: icons wear the colour of the city owner (#1535)', () => {
       color: '#27ae60',
       cities: [city.id],
     };
-    fixtureValue(state.civilizations.player).cities = [];
+    owned(state.civilizations, 'player').cities = [];
     city.owner = rivalId;
     state.currentPlayer = rivalId;
     city.productionQueue = ['royal_mint', 'warrior'];
@@ -158,7 +158,7 @@ describe('locked-items list (#1535)', () => {
   function lockedPanel() {
     const fixture = panelFixture();
     // Era 5 techs are done but no building is: Apothecary House (art) needs a Herbalist, so it is listed as locked.
-    owned(fixtureValue(fixture.state.civilizations.player), 'techState').completed = TECH_TREE
+    owned(owned(fixture.state.civilizations, 'player'), 'techState').completed = TECH_TREE
       .filter(tech => tech.era <= 5 && tech.countsForEraAdvancement !== false)
       .map(tech => tech.id);
     const panel = createCityPanel(fixture.container, fixture.city, fixture.state, noopCallbacks);

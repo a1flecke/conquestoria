@@ -16,7 +16,7 @@ import {
   processPirateEcology,
   spawnPirateFaction,
 } from '@/systems/pirate-ecology';
-import { owned, ownedPirates } from '../helpers/owned-state';
+import { owned, ownedAll, ownedPirates } from '../helpers/owned-state';
 
 function mapWith(
   entries: Array<[number, number, GameMap['tiles'][string]['terrain'], (string | null)?]>,
@@ -42,7 +42,7 @@ function stateWithMap(map: GameMap, size: 'small' | 'medium' | 'large' = 'small'
   state.cities = {};
   state.units = {};
   state.pirates = createEmptyPirateState();
-  for (const civ of Object.values(state.civilizations)) {
+  for (const civ of ownedAll(state.civilizations)) {
     civ.cities = [];
     civ.units = [];
     civ.visibility = { tiles: {}, lastSeen: {} };
@@ -59,7 +59,7 @@ function addCity(state: GameState, id: string, owner: string, position: HexCoord
     unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
   };
   state.cities[id] = city;
-  fixtureValue(state.civilizations[owner]).cities.push(id);
+  owned(state.civilizations, owner).cities.push(id);
   return city;
 }
 
@@ -69,7 +69,7 @@ function addCombatUnit(state: GameState, id: string, owner: string, position: He
     experience: 0, hasMoved: false, hasActed: false, isResting: false,
   };
   state.units[id] = unit;
-  fixtureValue(state.civilizations[owner]).units.push(id);
+  owned(state.civilizations, owner).units.push(id);
   return unit;
 }
 
@@ -97,7 +97,7 @@ describe('pirate activation and pressure', () => {
   it('activates at Galleys, seeds pressure 4, and leaves viewer warning delivery separate', () => {
     const state = stateWithMap(ENCLAVE_MAP);
     state.turn = 10;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys'];
     const next = processPirateEcology(state, new EventBus(), 'activate');
     expect(next.pirates).toMatchObject({
       activatedTurn: 10,
@@ -109,9 +109,9 @@ describe('pirate activation and pressure', () => {
 
   it('derives maritime stage from the highest completed major capability', () => {
     const state = stateWithMap(ENCLAVE_MAP);
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys', 'navigation', 'triremes'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys', 'navigation', 'triremes'];
     expect(getPirateMaritimeStage(state)).toBe(3);
-    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed.push('caravels');
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed.push('caravels');
     expect(getPirateMaritimeStage(state)).toBe(4);
   });
 
@@ -119,7 +119,7 @@ describe('pirate activation and pressure', () => {
     const state = stateWithMap(mapWith([
       [2, 2, 'plains'], [2, 1, 'coast'], [8, 8, 'plains'], [8, 7, 'coast'],
     ]));
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys', 'navigation', 'triremes'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys', 'navigation', 'triremes'];
     addCity(state, 'wealthy', 'player', { q: 2, r: 2 }, ['stock_exchange', 'marketplace']);
     addCity(state, 'port', 'ai-1', { q: 8, r: 8 });
     owned(state, 'marketplace').tradeRoutes = [{
@@ -131,7 +131,7 @@ describe('pirate activation and pressure', () => {
   it('runs one spawn on a four-round check and spends only the threshold', () => {
     const state = stateWithMap(ENCLAVE_MAP);
     state.turn = 10;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys'];
     const activated = processPirateEcology(state, new EventBus(), 'spawn-once');
     const due = { ...activated, turn: 14 };
     const next = processPirateEcology(due, new EventBus(), 'spawn-once');
@@ -143,7 +143,7 @@ describe('pirate activation and pressure', () => {
   it('keeps capped pressure unspent and retries later when no habitat is legal', () => {
     const state = stateWithMap(mapWith([[1, 1, 'plains']]));
     state.turn = 20;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys'];
     state.pirates = {
       ...createEmptyPirateState(), activatedTurn: 1, nextSpawnCheckTurn: 20,
       pressure: { value: 17, suppression: [] },
@@ -160,7 +160,7 @@ describe('pirate activation and pressure', () => {
       [8, 3, 'plains'],
     ]));
     state.turn = 20;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys'];
     addCity(state, 'nearby-port', 'player', { q: 8, r: 3 });
     state.pirates = {
       ...createEmptyPirateState(),
@@ -220,13 +220,13 @@ describe('pirate habitat candidates', () => {
   it('requires every covert claimed-coast condition independently', () => {
     const makeClaimed = () => {
       const state = stateWithMap(mapWith([[5, 5, 'plains', 'player'], [5, 4, 'coast']]));
-      owned(state.civilizations.player, 'visibility').tiles['5,5'] = 'fog';
+      owned(owned(state.civilizations, 'player'), 'visibility').tiles['5,5'] = 'fog';
       return state;
     };
     expect(getCoastalEnclaveCandidates(makeClaimed())).toHaveLength(1);
 
     const visible = makeClaimed();
-    owned(visible.civilizations.player, 'visibility').tiles['5,5'] = 'visible';
+    owned(owned(visible.civilizations, 'player'), 'visibility').tiles['5,5'] = 'visible';
     expect(getCoastalEnclaveCandidates(visible)).toHaveLength(0);
 
     const nearCity = makeClaimed();
@@ -306,8 +306,8 @@ describe('pirate spawn selection and creation', () => {
     const state = stateWithMap(mapWith([
       [5, 5, 'plains', 'player'], [5, 4, 'coast'], [6, 4, 'coast'],
     ]));
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys'];
-    owned(state.civilizations.player, 'visibility').tiles['5,5'] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys'];
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['5,5'] = 'fog';
     const plan = choosePirateSpawn(state, 'covert-rumor');
     expect(plan).toMatchObject({ habitat: 'coastal-enclave', covertOwnerId: 'player' });
 
@@ -326,12 +326,12 @@ describe('pirate spawn selection and creation', () => {
       [3, 3, 'plains'], [3, 2, 'coast'], [4, 2, 'coast'], [4, 3, 'coast'],
       [8, 8, 'ocean'], [8, 7, 'ocean'], [9, 8, 'ocean'],
     ], 12, 12), 'large');
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys'];
     for (const seed of Array.from({ length: 20 }, (_, index) => `stage-1-${index}`)) {
       expect(choosePirateSpawn(state, seed)?.habitat).toBe('coastal-enclave');
     }
 
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('navigation');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('navigation');
     ownedPirates(state).factions['pirate-1'] = faction('pirate-1', { kind: 'deep-sea-flotilla', flagshipUnitId: 'f1', relocation: { planned: null, lastRelocatedRound: null } });
     ownedPirates(state).factions['pirate-2'] = faction('pirate-2', { kind: 'deep-sea-flotilla', flagshipUnitId: 'f2', relocation: { planned: null, lastRelocatedRound: null } });
     for (const seed of Array.from({ length: 20 }, (_, index) => `flotilla-cap-${index}`)) {
@@ -348,7 +348,7 @@ describe('pirate spawn selection and creation', () => {
       [3, 3, 'plains'], [3, 2, 'coast'], [4, 2, 'coast'], [4, 3, 'coast'],
       [8, 8, 'ocean'], [8, 7, 'ocean'], [9, 8, 'ocean'], [7, 9, 'ocean'],
     ], 12, 12), 'large');
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys', 'navigation'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys', 'navigation'];
     const habitats = Array.from({ length: 60 }, (_, index) => choosePirateSpawn(state, `corsair-era-${index}`)?.habitat);
     expect(new Set(habitats)).toEqual(new Set(['coastal-enclave']));
   });
@@ -358,7 +358,7 @@ describe('pirate spawn selection and creation', () => {
       [3, 3, 'plains'], [3, 2, 'coast'], [4, 2, 'coast'], [4, 3, 'coast'],
       [8, 8, 'ocean'], [8, 7, 'ocean'], [9, 8, 'ocean'], [7, 9, 'ocean'],
     ], 12, 12), 'large');
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys', 'navigation', 'triremes'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys', 'navigation', 'triremes'];
     const first = choosePirateSpawn(state, 'stable-habitat');
     expect(choosePirateSpawn(state, 'stable-habitat')).toEqual(first);
     const habitats = Array.from({ length: 200 }, (_, index) => choosePirateSpawn(state, `habitat-${index}`)?.habitat);
@@ -386,7 +386,7 @@ describe('pirate spawn selection and creation', () => {
       const [q, r] = key.split(',').map(Number);
       return [fixtureValue(q), fixtureValue(r), terrain];
     }), 14, 14), 'large');
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys', 'navigation', 'triremes', 'caravels'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys', 'navigation', 'triremes', 'caravels'];
 
     let flotillas = 0;
     let havens = 0;
@@ -413,7 +413,7 @@ describe('pirate spawn selection and creation', () => {
   it('allocates a distinct faction and units, keeps them out of civ rosters, and emits typed events', () => {
     const state = stateWithMap(ENCLAVE_MAP);
     state.turn = 10;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys'];
     const bus = new EventBus();
     const created: string[] = [];
     let spawned: { factionId: string; headquartersKind: string } | null = null;
@@ -435,7 +435,7 @@ describe('pirate spawn selection and creation', () => {
 
   it('revalidates stale spawn plans and does not consume IDs or emit events on failure', () => {
     const state = stateWithMap(ENCLAVE_MAP);
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys'];
     const plan = choosePirateSpawn(state, 'stale-plan')!;
     addCombatUnit(state, 'late-arrival', 'player', fixtureValue(plan.unitPositions[0]));
     const bus = new EventBus();
@@ -458,7 +458,7 @@ describe('pirate spawn selection and creation', () => {
       [3, 3, 'plains'], [3, 2, 'coast'], [4, 2, 'coast'], [4, 3, 'coast'],
       [12, 12, 'plains'], [12, 11, 'coast'], [13, 11, 'coast'], [13, 12, 'coast'],
     ], 20, 20), 'large');
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['galleys'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys'];
     const firstPlan = choosePirateSpawn(state, 'first-name')!;
     const first = spawnPirateFaction(state, firstPlan, new EventBus());
     const secondPlan = choosePirateSpawn(first, 'second-name')!;

@@ -3,6 +3,7 @@ import {
   type City,
   type CityFocus,
   type CityMaturity,
+  type Civilization,
   type GameState,
   type QuestTarget,
   type SaveSlotMeta,
@@ -66,13 +67,13 @@ function migrateLegacyPlanningState(state: GameState): GameState {
     return [cityId, { ...city, productionQueue: (saved.productionQueue ?? []).slice(0, 4) }];
   }));
 
-  for (const civ of Object.values(state.civilizations ?? {})) {
-    civ.techState ??= createTechState();
-    const saved: Partial<TechState> = civ.techState;
-    if (!saved.researchQueue) civ.techState = { ...civ.techState, researchQueue: [] };
-  }
+  const civilizations = Object.fromEntries(Object.entries(savedGame.civilizations ?? {}).map(([civId, civ]) => {
+    const { techState = createTechState() }: Partial<Civilization> = civ;
+    const saved: Partial<TechState> = techState;
+    return [civId, { ...civ, techState: { ...techState, researchQueue: saved.researchQueue ?? [] } }];
+  }));
 
-  return { ...state, cities };
+  return { ...state, cities, civilizations };
 }
 
 function migrateStripCityGrid(state: GameState): GameState {

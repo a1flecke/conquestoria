@@ -51,7 +51,7 @@ describe('getSupplyOverlayPresentationForViewer', () => {
 
   it('never includes a tile the viewer cannot currently see', () => {
     const state = makeOverlayState();
-    owned(state.civilizations.rome, 'visibility').tiles[hexKey({ q: 5, r: 6 })] = 'fog';
+    owned(owned(state.civilizations, 'rome'), 'visibility').tiles[hexKey({ q: 5, r: 6 })] = 'fog';
     const result = getSupplyOverlayPresentationForViewer(state, 'rome');
     expect(result.tiles.some(t => t.coord.q === 5 && t.coord.r === 6)).toBe(false);
   });
@@ -99,7 +99,7 @@ describe('getSupplyOverlayPresentationForViewer', () => {
 
   it('a tile made full coverage only by the road extension (#544 MR1.1) is presented as full through the real overlay pipeline, not just at the lower-level resolver', () => {
     const state = makeOverlayState();
-    owned(state.civilizations.rome, 'techState').completed = ['military-logistics'];
+    owned(owned(state.civilizations, 'rome'), 'techState').completed = ['military-logistics'];
     // City at (5,5), radius 3 -- (5,9) is distance 4, outside base radius,
     // reachable only via the road-tier (+1) extension.
     owned(state, 'map').tiles[hexKey({ q: 5, r: 9 })]!.hasRoad = true;

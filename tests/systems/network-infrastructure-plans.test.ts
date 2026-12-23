@@ -13,7 +13,7 @@ function addPlayerCity(state: ReturnType<typeof createNewGame>): string {
   const unit = state.units[fixtureValue(fixtureValue(state.civilizations.player).units[0])];
   const city = foundCity('player', fixtureValue(unit).position, state.map, state.idCounters);
   state.cities[city.id] = city;
-  fixtureValue(state.civilizations.player).cities.push(city.id);
+  owned(state.civilizations, 'player').cities.push(city.id);
   return city.id;
 }
 

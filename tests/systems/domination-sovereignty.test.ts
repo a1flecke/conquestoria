@@ -11,12 +11,12 @@ import { makeBreakawayFixture } from './helpers/breakaway-fixture';
 import { makeVassalageFixture } from './helpers/vassalage-fixture';
 import { createBreakawayFromCity } from '@/systems/breakaway-system';
 import { normalizeLoadedState } from '@/storage/save-manager';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('Domination sovereignty facts', () => {
   it('uses canonical liveness rather than civilization rosters', () => {
     const state = withoutOwnedAssets(makeLivenessGame(), 'ai-1');
-    fixtureValue(state.civilizations['ai-1']).cities = ['ghost-city'];
+    owned(state.civilizations, 'ai-1').cities = ['ghost-city'];
 
     expect(getDominationActorFact(state, 'ai-1')).toMatchObject({
       civId: 'ai-1',
@@ -44,7 +44,7 @@ describe('Domination sovereignty facts', () => {
 
   it.each(['vassal', 'overlord'])('fails closed when the %s holds a treaty oriented toward the other endpoint', holder => {
     const state = acceptVassalage();
-    const treaty = ownedDiplomacy(state.civilizations[holder]).treaties.find(t => t.type === 'vassalage')!;
+    const treaty = ownedDiplomacy(owned(state.civilizations, holder)).treaties.find(t => t.type === 'vassalage')!;
     [treaty.civA, treaty.civB] = [treaty.civB, treaty.civA];
     expect(getDominationActorFact(state, 'vassal')).toEqual({ civId: 'vassal', disposition: 'independent', overlordId: null });
   });
@@ -57,7 +57,7 @@ describe('Domination sovereignty facts', () => {
     const accepted = acceptDiplomaticRequest(
       pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus,
     ).state;
-    ownedDiplomacy(fixtureValue(accepted.civilizations.overlord)).treaties = [];
+    ownedDiplomacy(owned(accepted.civilizations, 'overlord')).treaties = [];
 
     expect(getDominationActorFact(accepted, 'vassal')).toEqual({
       civId: 'vassal',
@@ -126,18 +126,18 @@ describe('Domination sovereignty facts', () => {
 
   it.each([
     ['a duplicated overlord link', (state: ReturnType<typeof acceptVassalage>) => {
-      ownedDiplomacy(fixtureValue(state.civilizations.overlord)).vassalage.vassals.push('vassal');
+      ownedDiplomacy(owned(state.civilizations, 'overlord')).vassalage.vassals.push('vassal');
     }],
     ['a duplicated treaty', (state: ReturnType<typeof acceptVassalage>) => {
-      ownedDiplomacy(fixtureValue(state.civilizations.overlord)).treaties.push(
+      ownedDiplomacy(owned(state.civilizations, 'overlord')).treaties.push(
         structuredClone(fixtureValue(state.civilizations.overlord).diplomacy.treaties.find(treaty => treaty.type === 'vassalage')!),
       );
     }],
     ['a nested vassalage edge', (state: ReturnType<typeof acceptVassalage>) => {
-      ownedDiplomacy(fixtureValue(state.civilizations.overlord)).vassalage.overlord = 'third';
+      ownedDiplomacy(owned(state.civilizations, 'overlord')).vassalage.overlord = 'third';
     }],
     ['a cyclic vassalage edge', (state: ReturnType<typeof acceptVassalage>) => {
-      ownedDiplomacy(fixtureValue(state.civilizations.vassal)).vassalage.vassals = ['overlord'];
+      ownedDiplomacy(owned(state.civilizations, 'vassal')).vassalage.vassals = ['overlord'];
     }],
   ])('fails closed for %s', (_description, corrupt) => {
     const state = acceptVassalage();
@@ -158,8 +158,8 @@ describe('Domination sovereignty facts', () => {
       civB: 'vassal',
       turnsRemaining: -1,
     };
-    ownedDiplomacy(fixtureValue(state.civilizations.vassal)).treaties.push(reversed);
-    ownedDiplomacy(fixtureValue(state.civilizations.overlord)).treaties.push(structuredClone(reversed));
+    ownedDiplomacy(owned(state.civilizations, 'vassal')).treaties.push(reversed);
+    ownedDiplomacy(owned(state.civilizations, 'overlord')).treaties.push(structuredClone(reversed));
 
     expect(getDominationActorFact(state, 'vassal')).toEqual({
       civId: 'vassal',
@@ -171,7 +171,7 @@ describe('Domination sovereignty facts', () => {
   it('fails closed when the only vassalage treaty has an invalid negative duration', () => {
     const state = acceptVassalage();
     for (const civId of ['vassal', 'overlord']) {
-      const treaty = ownedDiplomacy(state.civilizations[civId]).treaties.find(
+      const treaty = ownedDiplomacy(owned(state.civilizations, civId)).treaties.find(
         candidate => candidate.type === 'vassalage',
       );
       if (!treaty) throw new Error('fixture requires an active vassalage treaty');
@@ -192,7 +192,7 @@ describe('Domination sovereignty facts', () => {
         candidate => candidate.type === 'vassalage',
       );
       if (!treaty) throw new Error('fixture requires an active vassalage treaty');
-      ownedDiplomacy(fixtureValue(state.civilizations[civId])).treaties.push({
+      ownedDiplomacy(owned(state.civilizations, civId)).treaties.push({
         ...structuredClone(treaty),
         turnsRemaining: -2,
       });

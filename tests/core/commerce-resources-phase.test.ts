@@ -30,7 +30,7 @@ interface Fixture { state: GameState; cityId: string; mine: { q: number; r: numb
 
 function fixture(seed: string, options: { stock?: number; progress?: number; mine?: 'eligible' | 'unfinished' | 'occupied' | 'none' } = {}): Fixture {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed, gameTitle: seed });
-  const civ = fixtureValue(state.civilizations.player);
+  const civ = owned(state.civilizations, 'player');
   owned(civ, 'techState').completed = [...new Set([...civ.techState.completed, 'bronze-working', 'mining-tech'])];
 
   const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
@@ -74,13 +74,13 @@ function fixture(seed: string, options: { stock?: number; progress?: number; min
   };
 
   if (options.mine === 'occupied') {
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
     state.units['unit-raider'] = {
       id: 'unit-raider', type: 'warrior', owner: 'ai-1', position: { ...mine },
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,
     } as GameState['units'][string];
-    fixtureValue(state.civilizations['ai-1']).units.push('unit-raider');
+    owned(state.civilizations, 'ai-1').units.push('unit-raider');
   }
 
   return { state, cityId: city.id, mine };
@@ -173,7 +173,7 @@ describe('#1506 MR09 — commerce-resources round phase', () => {
 
   it('counts one coordinate once even when two cities list it', () => {
     const { state, cityId, mine } = fixture('commerce-dedupe');
-    const civ = state.civilizations.player;
+    const civ = owned(state.civilizations, 'player');
     const freeTile = Object.values(state.map.tiles).find(tile =>
       tile.terrain !== 'ocean' && tile.terrain !== 'mountain' && !tile.owner);
     if (!freeTile) throw new Error('no free tile');
@@ -192,7 +192,7 @@ describe('#1506 MR09 — commerce-resources round phase', () => {
 
   it('does not accrue for an eliminated civ and ignores the current viewer', () => {
     const { state } = fixture('commerce-eliminated');
-    fixtureValue(state.civilizations.player).isEliminated = true;
+    owned(state.civilizations, 'player').isEliminated = true;
     state.currentPlayer = 'ai-1';
     const after = runPhase(state);
     expect(after.materialReservesByCiv?.player?.lastAccruedTurn ?? -1).toBe(-1);

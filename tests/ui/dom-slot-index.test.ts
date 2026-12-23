@@ -1,4 +1,3 @@
-import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createSlotIndex } from '@/ui/dom-slot-index';
@@ -58,7 +57,7 @@ describe('city panel placeholder lookups do not scale with the number of rows', 
 
   function countAttributeQueries(maxEra: number): { queries: number; rows: number } {
     const fixture = makeWonderPanelFixture();
-    owned(fixtureValue(fixture.state.civilizations.player), 'techState').completed = TECH_TREE
+    owned(owned(fixture.state.civilizations, 'player'), 'techState').completed = TECH_TREE
       .filter(tech => tech.era <= maxEra && tech.countsForEraAdvancement !== false)
       .map(tech => tech.id);
     fixture.city.buildings = [];

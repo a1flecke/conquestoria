@@ -48,11 +48,11 @@ describe('idle production — turn-manager wiring', () => {
 
   it('increases research progress when idle city has idleProduction science', () => {
     const scienceState = makeIdleProductionState('science');
-    owned(fixtureValue(scienceState.civilizations['player']), 'techState').currentResearch = 'fire';
+    owned(owned(scienceState.civilizations, 'player'), 'techState').currentResearch = 'fire';
     const withIdle = processTurn(scienceState, new EventBus());
 
     const noneState = makeIdleProductionState(null);
-    owned(fixtureValue(noneState.civilizations['player']), 'techState').currentResearch = 'fire';
+    owned(owned(noneState.civilizations, 'player'), 'techState').currentResearch = 'fire';
     const withoutIdle = processTurn(noneState, new EventBus());
 
     expect(fixtureValue(withIdle.civilizations['player']).techState.researchProgress)

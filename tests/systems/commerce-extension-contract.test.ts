@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, Civilization, GameState, TradeRoute } from '@/core/types';
@@ -55,8 +56,8 @@ function city(id: string, owner: string, q: number): City {
   } as unknown as City;
 }
 
-function civ(id: string, partner: string): Civilization {
-  return {
+function civ(id: string, partner: string): Draft<Civilization> {
+  return draftOf({
     id, name: id, color: '#fff', isHuman: false, civType: 'generic',
     cities: [], units: [],
     techState: { completed: ['stone-weapons'], currentResearch: null, researchQueue: [], researchProgress: 0, trackPriorities: {} },
@@ -67,7 +68,7 @@ function civ(id: string, partner: string): Civilization {
       events: [], atWarWith: [], treacheryScore: 0,
       vassalage: { overlord: null, vassals: [], protectionScore: 0, protectionTimers: [] },
     },
-  } as unknown as Civilization;
+  } as unknown as Civilization);
 }
 
 function world(goodId: TradeGoodDefinition['id'], options: {

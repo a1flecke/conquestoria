@@ -104,12 +104,12 @@ export function makeDiplomacyFixture({
     };
   }
 
-  fixtureValue(state.civilizations[currentPlayer]).gold = gold;
+  owned(state.civilizations, currentPlayer).gold = gold;
 
   const breakaway = Object.values(state.civilizations).find(civ => civ.breakaway);
   if (breakaway?.breakaway) {
     owned(breakaway, 'breakaway').originOwnerId = currentPlayer;
-    ownedDiplomacy(fixtureValue(state.civilizations[currentPlayer])).relationships[breakaway.id] = relationship;
+    ownedDiplomacy(owned(state.civilizations, currentPlayer)).relationships[breakaway.id] = relationship;
     ownedDiplomacy(breakaway).relationships[currentPlayer] = relationship;
   }
 

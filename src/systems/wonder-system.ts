@@ -1,4 +1,5 @@
 import type { Draft } from '@/core/types/immutability';
+import { updateMajorCiv } from '@/systems/civilization-liveness';
 import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, HexTile, GameState, ResourceYield } from '@/core/types';
 import { WONDER_DEFINITIONS, getWonderDefinition } from './wonder-definitions';
@@ -100,15 +101,15 @@ export function processWonderDiscovery(
       const scaledAmount = Math.round(wonder.discoveryBonus.amount * rewardMultiplier);
       switch (wonder.discoveryBonus.type) {
         case 'gold':
-          civ.gold += scaledAmount;
+          updateMajorCiv(state.civilizations, civId, current => ({ ...current, gold: current.gold + scaledAmount }));
           break;
         case 'science':
           if (civ.techState.currentResearch) {
             const bonusResult = applyResearchBonus(civ.techState, scaledAmount);
-            civ.techState = bonusResult.state;
+            updateMajorCiv(state.civilizations, civId, current => ({ ...current, techState: bonusResult.state }));
           } else {
             // Fallback: convert to gold if no active research
-            civ.gold += scaledAmount;
+            updateMajorCiv(state.civilizations, civId, current => ({ ...current, gold: current.gold + scaledAmount }));
           }
           break;
         case 'production': {

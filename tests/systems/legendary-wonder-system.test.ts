@@ -44,7 +44,7 @@ describe('legendary-wonder-system', () => {
       buildings: [],
     };
     state.cities[secondCity.id] = secondCity;
-    fixtureValue(state.civilizations.player).cities.push(secondCity.id);
+    owned(state.civilizations, 'player').cities.push(secondCity.id);
     owned(state.cities, 'city-river').buildings = ['ai_safety_institute'];
     const definition = getLegendaryWonderDefinition('open-intelligence-commons')!;
     state.legendaryWonderProjects!['open-intelligence-commons:player:city-river'] = {
@@ -293,7 +293,7 @@ describe('legendary-wonder-system', () => {
       name: 'Late City',
       owner: 'player',
     };
-    fixtureValue(state.civilizations.player).cities.push('late-city');
+    owned(state.civilizations, 'player').cities.push('late-city');
     state.legendaryWonderProjects!['oracle-of-delphi:player:late-city'] = {
       wonderId: 'oracle-of-delphi',
       ownerId: 'player',
@@ -357,11 +357,11 @@ describe('legendary-wonder-system', () => {
     let eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('manhattan-project');
 
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('nuclear-weapons');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('nuclear-weapons');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('manhattan-project');
 
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('nuclear-physics');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('nuclear-physics');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
 
     expect(eligible).toContain('manhattan-project');
@@ -376,11 +376,11 @@ describe('legendary-wonder-system', () => {
     let eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('internet');
 
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('arpanet');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('arpanet');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('internet');
 
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('satellite-television');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('satellite-television');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
 
     expect(eligible).toContain('internet');
@@ -515,11 +515,11 @@ describe('legendary-wonder-system', () => {
     let eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('storm-signal-spire');
 
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('radio-broadcast');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('radio-broadcast');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('storm-signal-spire');
 
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('wireless-telegraph');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('wireless-telegraph');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
 
     expect(eligible).toContain('storm-signal-spire');
@@ -614,8 +614,8 @@ describe('legendary-wonder-system', () => {
   it('records completed rival wonder intel for human viewers who know the completing rival', () => {
     const state = makeLegendaryWonderFixture();
     state.turn = 58;
-    fixtureValue(state.civilizations.player).knownCivilizations = ['rival'];
-    fixtureValue(state.civilizations.rival).knownCivilizations = ['player'];
+    owned(state.civilizations, 'player').knownCivilizations = ['rival'];
+    owned(state.civilizations, 'rival').knownCivilizations = ['player'];
     state.cities['city-rival'] = {
       ...fixtureValue(state.cities['city-rival']),
       name: 'Rival Harbor',
@@ -650,8 +650,8 @@ describe('legendary-wonder-system', () => {
   it('does not record completed rival wonder intel for human viewers who do not know the completing rival', () => {
     const state = makeLegendaryWonderFixture();
     state.turn = 58;
-    fixtureValue(state.civilizations.player).knownCivilizations = [];
-    fixtureValue(state.civilizations.rival).knownCivilizations = [];
+    owned(state.civilizations, 'player').knownCivilizations = [];
+    owned(state.civilizations, 'rival').knownCivilizations = [];
     state.cities['city-rival'] = {
       ...fixtureValue(state.cities['city-rival']),
       name: 'Rival Harbor',
@@ -678,7 +678,7 @@ describe('legendary-wonder-system', () => {
   it('records separate completed rival wonder intel for each known human hot-seat viewer', () => {
     const state = makeLegendaryWonderFixture();
     state.turn = 58;
-    fixtureValue(state.civilizations.player).knownCivilizations = ['rival'];
+    owned(state.civilizations, 'player').knownCivilizations = ['rival'];
     state.civilizations['player-2'] = {
       ...fixtureValue(state.civilizations.player),
       id: 'player-2',
@@ -688,7 +688,7 @@ describe('legendary-wonder-system', () => {
       units: [],
       knownCivilizations: ['rival'],
     };
-    fixtureValue(state.civilizations.rival).knownCivilizations = ['player', 'player-2'];
+    owned(state.civilizations, 'rival').knownCivilizations = ['player', 'player-2'];
     state.cities['city-rival'] = {
       ...fixtureValue(state.cities['city-rival']),
       name: 'Rival Harbor',
@@ -722,7 +722,7 @@ describe('legendary-wonder-system', () => {
   it('does not record completed wonder intel as rival intel for the completing human civ', () => {
     const state = makeLegendaryWonderFixture();
     state.turn = 58;
-    fixtureValue(state.civilizations.player).knownCivilizations = ['rival'];
+    owned(state.civilizations, 'player').knownCivilizations = ['rival'];
     owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
     owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
     owned(state.cities, 'city-river').productionProgress = 999;
@@ -771,7 +771,7 @@ describe('legendary-wonder-system', () => {
       coord: { q: 3, r: 2 },
       owner: 'player',
     };
-    fixtureValue(state.civilizations.player).cities.push('city-second');
+    owned(state.civilizations, 'player').cities.push('city-second');
 
     const seededState = initializeLegendaryWonderProjectsForCity(state, 'player', 'city-second');
     const riverProject = Object.entries(seededState.legendaryWonderProjects ?? {}).find(([, project]) =>
@@ -983,7 +983,7 @@ describe('legendary-wonder-system', () => {
     // channel a player actually receives (with no research it pays gold instead —
     // covered by its own test). bronze-working costs 85, above the 60-point reward,
     // so the grant accumulates as progress instead of completing the tech.
-    fixtureValue(state.civilizations.player).techState = startResearch(fixtureValue(state.civilizations.player).techState, 'bronze-working');
+    owned(state.civilizations, 'player').techState = draftOf(startResearch(fixtureValue(state.civilizations.player).techState, 'bronze-working'));
     const progressBefore = fixtureValue(state.civilizations.player).techState.researchProgress;
     owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
     owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
@@ -1033,7 +1033,7 @@ describe('legendary-wonder-system', () => {
     owned(state.cities, 'city-river').population = 7;
     owned(state.cities, 'city-rival').owner = 'player';
     owned(state.cities, 'city-rival').buildings = ['granary', 'market', 'library'];
-    fixtureValue(state.civilizations.player).cities = ['city-river', 'city-rival'];
+    owned(state.civilizations, 'player').cities = ['city-river', 'city-rival'];
 
     const result = tickLegendaryWonderProjects(state, new EventBus());
     const grandCanal = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
@@ -1051,7 +1051,7 @@ describe('legendary-wonder-system', () => {
     owned(state.cities, 'city-river').buildings = ['granary', 'shrine', 'market'];
     owned(state.cities, 'city-rival').owner = 'player';
     owned(state.cities, 'city-rival').buildings = ['granary', 'library', 'market'];
-    fixtureValue(state.civilizations.player).cities = ['city-river', 'city-rival'];
+    owned(state.civilizations, 'player').cities = ['city-river', 'city-rival'];
 
     const result = tickLegendaryWonderProjects(state, new EventBus());
     const moonwell = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
@@ -1440,7 +1440,7 @@ describe('legendary-wonder-system', () => {
 
   it('requires a coastal trade route for tidecaller bastion', () => {
     const state = makeLegendaryWonderFixture();
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['caravels', 'fortresses'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['caravels', 'fortresses'];
     owned(state.cities, 'city-river').ownedTiles.push({ q: 2, r: 1 });
     owned(state, 'map').tiles['2,1'] = {
       ...draftOf(fixtureValue(state.map.tiles['2,2'])),
@@ -1486,8 +1486,8 @@ describe('legendary-wonder-system', () => {
       owner: 'rival',
       terrain: 'plains',
     };
-    fixtureValue(state.civilizations.player).cities.push('city-inland');
-    fixtureValue(state.civilizations.rival).cities.push('city-rival-inland');
+    owned(state.civilizations, 'player').cities.push('city-inland');
+    owned(state.civilizations, 'rival').cities.push('city-rival-inland');
     owned(state, 'marketplace').tradeRoutes = [
       {
           id: 'route-t',
@@ -1524,7 +1524,7 @@ describe('legendary-wonder-system', () => {
       terrain: 'coast',
       owner: 'player',
     };
-    fixtureValue(state.civilizations.player).cities.push('city-harbor');
+    owned(state.civilizations, 'player').cities.push('city-harbor');
     owned(state, 'marketplace').tradeRoutes = [
       {
           id: 'route-t',
@@ -1544,7 +1544,7 @@ describe('legendary-wonder-system', () => {
 
   it('requires an overseas trade route for leviathan drydock', () => {
     const state = makeLegendaryWonderFixture();
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['caravels', 'harbor-building'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['caravels', 'harbor-building'];
     owned(state.cities, 'city-river').ownedTiles.push({ q: 2, r: 1 });
     owned(state, 'map').tiles['2,1'] = {
       ...draftOf(fixtureValue(state.map.tiles['2,2'])),
@@ -1595,13 +1595,13 @@ describe('legendary-wonder-system', () => {
     const baselineState = makeLegendaryWonderFixture({ civType: 'rome', oracleStepsCompleted: 2, resources: ['stone'] });
     // bronze-working (cost 85) exceeds even Avalon's amplified 75-point reward, so the
     // grants land as progress on an active project instead of completing anything.
-    fixtureValue(baselineState.civilizations.player).techState = startResearch(fixtureValue(baselineState.civilizations.player).techState, 'bronze-working');
+    owned(baselineState.civilizations, 'player').techState = draftOf(startResearch(fixtureValue(baselineState.civilizations.player).techState, 'bronze-working'));
     owned(baselineState.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
     owned(baselineState.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
     owned(baselineState.cities, 'city-river').productionProgress = 120;
 
     const avalonState = makeLegendaryWonderFixture({ civType: 'avalon', oracleStepsCompleted: 2, resources: ['stone'] });
-    fixtureValue(avalonState.civilizations.player).techState = startResearch(fixtureValue(avalonState.civilizations.player).techState, 'bronze-working');
+    owned(avalonState.civilizations, 'player').techState = draftOf(startResearch(fixtureValue(avalonState.civilizations.player).techState, 'bronze-working'));
     owned(avalonState.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
     owned(avalonState.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
     owned(avalonState.cities, 'city-river').productionProgress = 120;
@@ -1642,7 +1642,7 @@ describe('legendary-wonder-system — research_count baselines', () => {
   it('does not let the 10 pre-existing science techs count toward the step (negative)', () => {
     const { state, key } = seedCodexEternal(PRE_QUESTING_SCIENCE);
     // Only 3 new techs since baseline — short of targetCount 4.
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push(...POST_QUESTING_SCIENCE.slice(0, 3));
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push(...POST_QUESTING_SCIENCE.slice(0, 3));
 
     const result = tickLegendaryWonderProjects(state, new EventBus());
     const project = result.legendaryWonderProjects![key];
@@ -1652,7 +1652,7 @@ describe('legendary-wonder-system — research_count baselines', () => {
 
   it('completes the step once 4 more science techs are researched since questing began', () => {
     const { state, key } = seedCodexEternal(PRE_QUESTING_SCIENCE);
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push(...POST_QUESTING_SCIENCE);
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push(...POST_QUESTING_SCIENCE);
 
     const result = tickLegendaryWonderProjects(state, new EventBus());
     const project = result.legendaryWonderProjects![key];
@@ -1662,7 +1662,7 @@ describe('legendary-wonder-system — research_count baselines', () => {
 
   it('getResearchCountProgress reports current/target consistent with completion', () => {
     const { state, key } = seedCodexEternal(PRE_QUESTING_SCIENCE);
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push(...POST_QUESTING_SCIENCE.slice(0, 3));
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push(...POST_QUESTING_SCIENCE.slice(0, 3));
     const project = state.legendaryWonderProjects![key];
     const definition = getLegendaryWonderProjectDefinition(state, 'codex-eternal');
     const step = definition!.questSteps.find(candidate => candidate.id === 'science-techs')!;

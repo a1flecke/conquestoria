@@ -295,7 +295,7 @@ describe('save-manager autosave listing', () => {
     const idCounters = state.idCounters;
     const sub = { ...createUnit('submarine', 'ai-1', { q: 0, r: 0 }, idCounters), id: 'sub-1' };
     state.units[sub.id] = sub;
-    fixtureValue(state.civilizations['ai-1']).units.push(sub.id);
+    owned(state.civilizations, 'ai-1').units.push(sub.id);
     expect(isUnitConcealedFrom(state, sub, 'player')).toBe(true);
 
     await saveGame('submarine-slot', 'Submarine Save', state);
@@ -311,7 +311,7 @@ describe('save-manager autosave listing', () => {
     const idCounters = state.idCounters;
     const sub = { ...createUnit('submarine', 'ai-1', { q: 0, r: 0 }, idCounters), id: 'sub-1', revealedThisTurn: true };
     state.units[sub.id] = sub;
-    fixtureValue(state.civilizations['ai-1']).units.push(sub.id);
+    owned(state.civilizations, 'ai-1').units.push(sub.id);
 
     await saveGame('reveal-slot', 'Reveal Save', state);
     const loaded = await loadGame('reveal-slot');
@@ -1145,7 +1145,7 @@ describe('#1807 — a Seize the Moment grant survives save/reload', () => {
       movementPointsLeft: 1,
       seizeGrantedBy: { generalDefinitionId: 'gen_hannibal', turn: state.turn },
     };
-    fixtureValue(state.civilizations.player).units = [...fixtureValue(state.civilizations.player).units, 'granted-1'];
+    owned(state.civilizations, 'player').units = [...fixtureValue(state.civilizations.player).units, 'granted-1'];
 
     const loaded = normalizeLoadedStateForTest(structuredClone(state));
 
@@ -1163,7 +1163,7 @@ describe('#1807 — a Seize the Moment grant survives save/reload', () => {
       movementPointsLeft: 1,
       seizeGrantedBy: { generalDefinitionId: 'gen_hannibal', turn: state.turn, spent: true },
     };
-    fixtureValue(state.civilizations.player).units = [...fixtureValue(state.civilizations.player).units, 'granted-1'];
+    owned(state.civilizations, 'player').units = [...fixtureValue(state.civilizations.player).units, 'granted-1'];
 
     const loaded = normalizeLoadedStateForTest(structuredClone(state));
 
@@ -1253,7 +1253,7 @@ describe('autosave invariant journal (#1995)', () => {
     const state = createNewGame(undefined, seed, 'small');
     const template = Object.values(state.units).find(unit => unit.owner === state.currentPlayer)!;
     state.units['planted-unit'] = { ...template, id: 'planted-unit' };
-    state.civilizations[state.currentPlayer]!.name = PLAYER_TYPED;
+    owned(state.civilizations, state.currentPlayer).name = PLAYER_TYPED;
     state.gameTitle = PLAYER_TYPED;
     return state;
   }

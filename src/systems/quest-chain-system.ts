@@ -1,4 +1,5 @@
 import { requireIndex, withoutEntry } from '@/systems/record-entry';
+import { updateMajorCiv } from '@/systems/civilization-liveness';
 import type {
   GameState,
   HexCoord,
@@ -95,7 +96,7 @@ function issueChainStep(
   currentTurn: number,
   pendingWindow?: { statusTurn: number; pendingExpiresOnTurn: number },
 ): ChainTransitionResult {
-  const nextState = withWritableQuestRecords(state, majorCivId);
+  const nextState = withWritableQuestRecords(state);
   const minorCiv = requireIndex(nextState.minorCivs, minorCivId);
   const step = chain.steps[stepIndex];
   const variant = getQuestStepVariant(chain, stepIndex, resolveCivilizationEra(requireIndex(nextState.civilizations, majorCivId).techState.completed));
@@ -168,20 +169,21 @@ function applyReward(
   majorCivId: string,
   reward: QuestReward,
 ): GameState {
-  const nextState = withWritableQuestRecords(state, majorCivId);
+  const nextState = withWritableQuestRecords(state);
   const minorCiv = nextState.minorCivs[minorCivId];
   const civ = nextState.civilizations[majorCivId];
   if (!minorCiv || !civ) return nextState;
   replaceMinorCiv(nextState, minorCivId, {
     diplomacy: modifyRelationship(minorCiv.diplomacy, majorCivId, reward.relationshipBonus),
   });
-  if (reward.gold) civ.gold += reward.gold;
+  const { gold } = reward;
+  if (gold) updateMajorCiv(nextState.civilizations, majorCivId, current => ({ ...current, gold: current.gold + gold }));
   if (reward.freeUnit) {
     const position = findRewardSpawnPosition(nextState, majorCivId, reward.freeUnit);
     if (position) {
       const unit = createUnitForCiv(nextState, reward.freeUnit, majorCivId, position, nextState.idCounters);
       nextState.units = { ...nextState.units, [unit.id]: unit };
-      civ.units = [...civ.units, unit.id];
+      updateMajorCiv(nextState.civilizations, majorCivId, current => ({ ...current, units: [...current.units, unit.id] }));
     }
   }
   // Last, because it replaces the civ record: a tech the science finishes is settled like a researched one (its
@@ -286,7 +288,7 @@ export function reconcileMinorCivQuestTurn(
   if (!minorCiv) return { state, transitions: [] };
   const quest = minorCiv.activeQuests[majorCivId];
   if (quest?.expiresOnTurn !== null && quest?.expiresOnTurn !== undefined && currentTurn > quest.expiresOnTurn) {
-    const nextState = withWritableQuestRecords(state, majorCivId);
+    const nextState = withWritableQuestRecords(state);
     replaceMinorCiv(nextState, minorCivId, {
       activeQuests: withoutEntry(minorCiv.activeQuests, majorCivId),
       chainStatusByCiv: withoutEntry(minorCiv.chainStatusByCiv, majorCivId),
@@ -308,7 +310,7 @@ export function reconcileMinorCivQuestTurn(
           option,
         );
         if (!target) continue;
-        const nextState = withWritableQuestRecords(state, majorCivId);
+        const nextState = withWritableQuestRecords(state);
         const retargeted: Quest = {
           ...quest,
           type: target.type,
@@ -320,7 +322,7 @@ export function reconcileMinorCivQuestTurn(
         replaceMinorCiv(nextState, minorCivId, { activeQuests: { ...minorCiv.activeQuests, [majorCivId]: retargeted } });
         return { state: nextState, transitions: [{ type: 'retargeted', majorCivId, minorCivId, quest: retargeted }] };
       }
-      const pendingState = withWritableQuestRecords(state, majorCivId);
+      const pendingState = withWritableQuestRecords(state);
       replaceMinorCiv(pendingState, minorCivId, {
         activeQuests: withoutEntry(minorCiv.activeQuests, majorCivId),
         chainStatusByCiv: {
@@ -344,7 +346,7 @@ export function reconcileMinorCivQuestTurn(
   const pending = minorCiv.chainStatusByCiv[majorCivId];
   if (pending?.status === 'pending') {
     if (currentTurn > pending.pendingExpiresOnTurn) {
-      const nextState = withWritableQuestRecords(state, majorCivId);
+      const nextState = withWritableQuestRecords(state);
       replaceMinorCiv(nextState, minorCivId, {
         chainStatusByCiv: withoutEntry(minorCiv.chainStatusByCiv, majorCivId),
         questCooldownUntilByCiv: { ...minorCiv.questCooldownUntilByCiv, [majorCivId]: currentTurn + 3 },

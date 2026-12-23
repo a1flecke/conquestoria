@@ -69,7 +69,7 @@ describe('a based aircraft is never walked (#1331)', () => {
     state.units[jetId] = { ...state.units[jetId]!, automation: { mode: 'auto-explore', startedTurn: 1, lastTargets: [] } };
     // Leave frontier tiles unexplored so auto-explore has somewhere it would want to go.
     for (const key of Object.keys(state.map.tiles)) {
-      if (state.map.tiles[key]!.coord.q >= 3) owned(state.civilizations['civ-a'], 'visibility').tiles[key] = 'unexplored';
+      if (state.map.tiles[key]!.coord.q >= 3) owned(owned(state.civilizations, 'civ-a'), 'visibility').tiles[key] = 'unexplored';
     }
     const before = { ...state.units[jetId]!.position };
     applyAutoExploreOrder(state, jetId);

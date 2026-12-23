@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/integration/m4b1-diplomacy-integration.test.ts
@@ -49,15 +50,15 @@ describe('M4b-1 integration', () => {
     const city = foundCity('player', startPos, state.map, mkC());
     city.buildings = ['marketplace']; // adds 3 gold + 1 base = 4/turn -> tribute of 1
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations['player']).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
 
     const playerDip = fixtureValue(state.civilizations['player']).diplomacy;
     const aiDip = fixtureValue(state.civilizations['ai-1']).diplomacy;
     const { vassalState, overlordState } = acceptVassalage(playerDip, aiDip, 'player', 'ai-1', 1);
-    fixtureValue(state.civilizations['player']).diplomacy = vassalState;
-    fixtureValue(state.civilizations['ai-1']).diplomacy = overlordState;
-    fixtureValue(state.civilizations['player']).gold = 0;
-    fixtureValue(state.civilizations['ai-1']).gold = 0;
+    owned(state.civilizations, 'player').diplomacy = draftOf(vassalState);
+    owned(state.civilizations, 'ai-1').diplomacy = draftOf(overlordState);
+    owned(state.civilizations, 'player').gold = 0;
+    owned(state.civilizations, 'ai-1').gold = 0;
 
     const newState = processTurn(state, bus);
     expect(fixtureValue(newState.civilizations['ai-1']).gold).toBeGreaterThan(0);
@@ -82,7 +83,7 @@ describe('M4b-1 integration', () => {
     const startPos = { q: 0, r: 0 };
     const city = foundCity('player', startPos, state.map, mkC());
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations['player']).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
 
     state.embargoes = proposeEmbargo([], 'player', fixtureValue(aiIds[0]), state.turn);
     if (state.marketplace) {
@@ -108,8 +109,8 @@ describe('M4b-1 integration', () => {
       fixtureValue(state.civilizations[overlordId]).diplomacy,
       vassalId, overlordId, 1,
     );
-    fixtureValue(state.civilizations[vassalId]).diplomacy = vassalState;
-    fixtureValue(state.civilizations[overlordId]).diplomacy = overlordState;
+    owned(state.civilizations, vassalId).diplomacy = draftOf(vassalState);
+    owned(state.civilizations, overlordId).diplomacy = draftOf(overlordState);
     delete state.civilizations[overlordId];
 
     const newState = processTurn(state, bus);

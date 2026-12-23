@@ -1,4 +1,3 @@
-import { fixtureValue } from './fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
@@ -49,14 +48,14 @@ describe('assertGameStateInvariants unified oracle (#1957)', () => {
 
   it('catches NaN corruption via assertJsonSerializableAndFinite', () => {
     const state = createNewGame(undefined, 'oracle-nan-seed', 'small');
-    fixtureValue(state.civilizations.player).gold = Number.NaN;
+    owned(state.civilizations, 'player').gold = Number.NaN;
     expect(() => assertJsonSerializableAndFinite(state)).toThrow(GameStateInvariantError);
   });
 
   it('catches research-queue prerequisite violations (#1755)', () => {
     const state = createNewGame(undefined, 'oracle-tech-seed', 'small');
     // Queue an advanced tech whose prerequisites are not satisfied
-    owned(fixtureValue(state.civilizations.player), 'techState').researchQueue = ['iron_working'];
+    owned(owned(state.civilizations, 'player'), 'techState').researchQueue = ['iron_working'];
     expect(() => assertResearchQueueLegality(state)).toThrow(GameStateInvariantError);
   });
 

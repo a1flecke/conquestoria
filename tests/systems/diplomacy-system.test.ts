@@ -33,10 +33,10 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function makeWarState(): GameState {
   const state = createNewGame(undefined, 'peace-request-test', 'small');
-  ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
-  ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = -25;
-  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = -25;
+  ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+  ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
+  ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = -25;
+  ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = -25;
   state.pendingDiplomacyRequests = [];
   return state;
 }
@@ -49,7 +49,7 @@ describe('diplomacy-system', () => {
       const state = createNewGame(undefined, 'treaty-query-test', 'small');
       for (const side of sides) {
         const other = side === 'player' ? 'ai-1' : 'player';
-        ownedDiplomacy(fixtureValue(state.civilizations[side])).treaties = [{ type, civA: side, civB: other, turnsRemaining: -1 }];
+        ownedDiplomacy(owned(state.civilizations, side)).treaties = [{ type, civA: side, civB: other, turnsRemaining: -1 }];
       }
       return state;
     }
@@ -234,7 +234,7 @@ describe('diplomacy-system', () => {
   describe('hasAllianceTreaty', () => {
     it('returns true when civA has an alliance treaty with civB', () => {
       const state = makeWarState();
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties.push({
+      ownedDiplomacy(owned(state.civilizations, 'player')).treaties.push({
         type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: 5,
       });
       expect(hasAllianceTreaty(state, 'player', 'ai-1')).toBe(true);
@@ -242,7 +242,7 @@ describe('diplomacy-system', () => {
 
     it('is symmetric regardless of which civ is passed first', () => {
       const state = makeWarState();
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties.push({
+      ownedDiplomacy(owned(state.civilizations, 'player')).treaties.push({
         type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: 5,
       });
       expect(hasAllianceTreaty(state, 'ai-1', 'player')).toBe(true);
@@ -255,7 +255,7 @@ describe('diplomacy-system', () => {
 
     it('returns false for a non-alliance treaty type', () => {
       const state = makeWarState();
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties.push({
+      ownedDiplomacy(owned(state.civilizations, 'player')).treaties.push({
         type: 'non_aggression_pact', civA: 'player', civB: 'ai-1', turnsRemaining: 5,
       });
       expect(hasAllianceTreaty(state, 'player', 'ai-1')).toBe(false);
@@ -401,13 +401,13 @@ describe('diplomacy-system', () => {
 
     it('#1090: a human treaty proposal an AI target refuses emits diplomacy:treaty-declined with the computed reason', () => {
       const state = createNewGame(undefined, 'treaty-decline-test', 'small');
-      fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
-      fixtureValue(state.civilizations['ai-1']).knownCivilizations = ['player'];
-      owned(fixtureValue(state.civilizations.player), 'techState').completed = [...NAP_TECHS]; // #1221: the executor enforces the unlock gate
+      owned(state.civilizations, 'player').knownCivilizations = ['ai-1'];
+      owned(state.civilizations, 'ai-1').knownCivilizations = ['player'];
+      owned(owned(state.civilizations, 'player'), 'techState').completed = [...NAP_TECHS]; // #1221: the executor enforces the unlock gate
       // Deeply negative relationship forces evaluateTreatyConsent's NAP branch to refuse
       // ('relations-too-strained') regardless of the AI civ's personality diplomacyFocus.
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = -80;
-      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = -80;
+      ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = -80;
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = -80;
       state.pendingDiplomacyRequests = [];
       const bus = new EventBus();
       const declined: unknown[] = [];
@@ -423,23 +423,23 @@ describe('diplomacy-system', () => {
 
     it('#1090: a vassalage offer an AI overlord refuses now carries the computed reason', () => {
       const state = createNewGame(undefined, 'vassalage-decline-test', 'small');
-      fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
-      fixtureValue(state.civilizations['ai-1']).knownCivilizations = ['player'];
-      owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 2).map(tech => tech.id);
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage = {
+      owned(state.civilizations, 'player').knownCivilizations = ['ai-1'];
+      owned(state.civilizations, 'ai-1').knownCivilizations = ['player'];
+      owned(owned(state.civilizations, 'player'), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 2).map(tech => tech.id);
+      ownedDiplomacy(owned(state.civilizations, 'player')).vassalage = {
         overlord: null, vassals: [], protectionScore: 100, protectionTimers: [], peakCities: 4, peakMilitary: 0,
       };
       // getVassalageEligibility requires both civs to currently own a city.
       const playerCity = foundCity('player', { q: 2, r: 2 }, state.map, state.idCounters);
       state.cities[playerCity.id] = playerCity;
-      fixtureValue(state.civilizations.player).cities = [playerCity.id];
+      owned(state.civilizations, 'player').cities = [playerCity.id];
       const aiCity = foundCity('ai-1', { q: 8, r: 8 }, state.map, state.idCounters);
       state.cities[aiCity.id] = aiCity;
-      fixtureValue(state.civilizations['ai-1']).cities = [aiCity.id];
+      owned(state.civilizations, 'ai-1').cities = [aiCity.id];
       // Negative relationship forces evaluateVassalageConsent's unconditional refusal branch
       // ('relations-too-strained') regardless of the overlord's personality/military counts.
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = -10;
-      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = -10;
+      ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = -10;
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = -10;
       const bus = new EventBus();
       const declined: unknown[] = [];
       bus.on('diplomacy:treaty-declined', e => declined.push(e));
@@ -454,8 +454,8 @@ describe('diplomacy-system', () => {
 
     it('#1090: a human peace proposal an AI target accepts emits no diplomacy:peace-declined', () => {
       const state = makeWarState();
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 10;
-      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 10;
+      ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 10;
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = 10;
       const bus = new EventBus();
       const declined: unknown[] = [];
       bus.on('diplomacy:peace-declined', e => declined.push(e));
@@ -468,8 +468,8 @@ describe('diplomacy-system', () => {
 
     it('clears a stale opposite-direction peace request when an AI consents to peace immediately', () => {
       const state = makeWarState();
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = -10;
-      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = -10;
+      ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = -10;
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = -10;
       // ai-1 had already asked the player for peace on an earlier turn.
       const withPending = enqueuePeaceRequest(state, 'ai-1', 'player');
       expect(withPending.pendingDiplomacyRequests).toHaveLength(1);
@@ -553,10 +553,10 @@ describe('diplomacy-system', () => {
         seed: 'unmet-treaty-guard',
       });
       state.era = 3;
-      fixtureValue(state.civilizations['ai-1']).knownCivilizations = [];
-      fixtureValue(state.civilizations.player).knownCivilizations = [];
-      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 30;
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 30;
+      owned(state.civilizations, 'ai-1').knownCivilizations = [];
+      owned(state.civilizations, 'player').knownCivilizations = [];
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = 30;
+      ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 30;
 
       const result = applyDiplomaticAction(state, 'ai-1', 'player', 'trade_agreement', new EventBus()).state;
 
@@ -572,8 +572,8 @@ describe('diplomacy-system', () => {
         gameTitle: 'Unmet War Guard',
         seed: 'unmet-war-guard',
       });
-      fixtureValue(state.civilizations['ai-1']).knownCivilizations = [];
-      fixtureValue(state.civilizations.player).knownCivilizations = [];
+      owned(state.civilizations, 'ai-1').knownCivilizations = [];
+      owned(state.civilizations, 'player').knownCivilizations = [];
 
       const result = applyDiplomaticAction(state, 'ai-1', 'player', 'declare_war', new EventBus()).state;
 
@@ -590,11 +590,11 @@ describe('diplomacy-system', () => {
         seed: 'met-treaty-allowed',
       });
       state.era = 3;
-      fixtureValue(state.civilizations['ai-1']).knownCivilizations = ['player'];
-      fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
-      owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = [...TRADE_TECHS]; // #1221: the executor enforces the unlock gate
-      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 30;
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 30;
+      owned(state.civilizations, 'ai-1').knownCivilizations = ['player'];
+      owned(state.civilizations, 'player').knownCivilizations = ['ai-1'];
+      owned(owned(state.civilizations, 'ai-1'), 'techState').completed = [...TRADE_TECHS]; // #1221: the executor enforces the unlock gate
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = 30;
+      ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 30;
 
       const result = applyDiplomaticAction(state, 'ai-1', 'player', 'trade_agreement', new EventBus()).state;
 
@@ -669,10 +669,10 @@ describe('diplomacy-system', () => {
 
     it('does not bypass AI arms-control consent without known capability (#545 MR6)', () => {
       const state = createNewGame(undefined, 'arms-control-sign-test', 'small');
-      fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
-      fixtureValue(state.civilizations['ai-1']).knownCivilizations = ['player'];
-      fixtureValue(state.civilizations.player).strategicArsenal = 3;
-      fixtureValue(state.civilizations['ai-1']).strategicArsenal = 1;
+      owned(state.civilizations, 'player').knownCivilizations = ['ai-1'];
+      owned(state.civilizations, 'ai-1').knownCivilizations = ['player'];
+      owned(state.civilizations, 'player').strategicArsenal = 3;
+      owned(state.civilizations, 'ai-1').strategicArsenal = 1;
 
       const result = applyDiplomaticAction(state, 'player', 'ai-1', 'arms_control_pact', new EventBus()).state;
 
@@ -692,10 +692,10 @@ describe('diplomacy-system', () => {
   describe('treaty proposals (#554)', () => {
     function makeTreatyState(): GameState {
       const state = createNewGame(undefined, 'treaty-proposal-test', 'small');
-      fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
-      fixtureValue(state.civilizations['ai-1']).knownCivilizations = ['player'];
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 40;
-      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 40;
+      owned(state.civilizations, 'player').knownCivilizations = ['ai-1'];
+      owned(state.civilizations, 'ai-1').knownCivilizations = ['player'];
+      ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 40;
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = 40;
       state.pendingDiplomacyRequests = [];
       return state;
     }
@@ -743,8 +743,8 @@ describe('diplomacy-system', () => {
       const state = makeTreatyState();
       const proposed = enqueueTreatyProposal(state, 'ai-1', 'player', 'trade_agreement', -1);
       const requestId = fixtureValue(proposed.pendingDiplomacyRequests![0]).id;
-      ownedDiplomacy(fixtureValue(proposed.civilizations.player)).atWarWith = ['ai-1'];
-      ownedDiplomacy(fixtureValue(proposed.civilizations['ai-1'])).atWarWith = ['player'];
+      ownedDiplomacy(owned(proposed.civilizations, 'player')).atWarWith = ['ai-1'];
+      ownedDiplomacy(owned(proposed.civilizations, 'ai-1')).atWarWith = ['player'];
 
       const outcome = acceptDiplomaticRequest(proposed, 'player', requestId, new EventBus());
 
@@ -823,8 +823,8 @@ describe('diplomacy-system', () => {
 
     it('accepting a pending arms_control_pact computes the cap at accept time, not propose time (#545 MR6)', () => {
       const state = makeTreatyState();
-      fixtureValue(state.civilizations['ai-1']).strategicArsenal = 2;
-      fixtureValue(state.civilizations.player).strategicArsenal = 1;
+      owned(state.civilizations, 'ai-1').strategicArsenal = 2;
+      owned(state.civilizations, 'player').strategicArsenal = 1;
       const proposed = enqueueTreatyProposal(state, 'ai-1', 'player', 'arms_control_pact', -1);
       const requestId = fixtureValue(proposed.pendingDiplomacyRequests![0]).id;
 

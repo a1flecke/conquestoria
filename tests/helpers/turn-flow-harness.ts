@@ -27,7 +27,7 @@ import { owned } from './owned-state';
  * instead of the behavior under test.
  */
 export function clearRequiredChoices(state: GameState, civId: string): void {
-  const civ = fixtureValue(state.civilizations[civId]);
+  const civ = owned(state.civilizations, civId);
   owned(civ, 'techState').currentResearch = getAvailableTechs(civ.techState)[0]?.id ?? null;
   for (const city of Object.values(state.cities)) {
     if (city.owner === civId && city.productionQueue.length === 0) {
@@ -41,7 +41,7 @@ export function makeFixture(): GameState {
   state.currentPlayer = 'player';
   state.units = {};
   Object.keys(state.civilizations).forEach((civId, index) => {
-    const civilization = fixtureValue(state.civilizations[civId]);
+    const civilization = owned(state.civilizations, civId);
     civilization.units = [];
     const city = foundCity(civId, { q: index, r: 1 }, state.map, idCounters);
     city.id = `${civId}-survival-city`;

@@ -32,7 +32,7 @@ function crowdedState(base: GameState, seed: number): GameState {
     const position = { q: 8 + next(8), r: 8 + next(8) };
     const city = foundCity(owner, position, state.map, state.idCounters);
     state.cities[city.id] = { ...city, population: 1 + next(7), focus: FOCI[next(FOCI.length)]! };
-    state.civilizations[owner]?.cities.push(city.id);
+    if (state.civilizations[owner]) owned(state.civilizations, owner).cities.push(city.id);
     for (const coord of city.ownedTiles) {
       const tile = owned(state, 'map').tiles[hexKey(coord)];
       if (tile && next(3) > 0) tile.owner = owner;

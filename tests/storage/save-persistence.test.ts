@@ -189,7 +189,7 @@ describe('save persistence (#38)', () => {
       position: { q: 1, r: 0 },
       occupation: { originalOwnerId: 'ai-1', turnsRemaining: 6 },
     };
-    fixtureValue(state.civilizations.player).cities = ['athens'];
+    owned(state.civilizations, 'player').cities = ['athens'];
 
     await saveGame('slot-occupied-city', 'Occupied City', state);
     const loaded = await loadGame('slot-occupied-city');
@@ -217,7 +217,7 @@ describe('save persistence (#38)', () => {
       position: { q: 10, r: 10 },
     };
     state.cities = { [city.id]: city };
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
     const coord = { q: city.position.q + 1, r: city.position.r };
     const key = hexKey(coord);
     owned(state, 'map').tiles[key] = { ...draftOf(fixtureValue(state.map.tiles[key])), terrain: 'grassland', owner: 'ai-1' };
@@ -284,7 +284,7 @@ describe('save persistence (#38)', () => {
 
   it('grants the fuel startup allowance once on load and never refreshes it', () => {
     const state = createNewGame(undefined, 'fuel-startup', 'small');
-    const civ = state.civilizations[state.currentPlayer]!;
+    const civ = owned(state.civilizations, state.currentPlayer);
     const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
     city.buildings = [...city.buildings, 'factory'];
@@ -411,7 +411,7 @@ describe('save persistence (#38)', () => {
     const state = createNewGame(undefined, 'minor-civ-history-repair', 'small');
     const minorCiv = ownedFirst(state.minorCivs);
     const eliminatedCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
-    state.civilizations[eliminatedCivId]!.isEliminated = true;
+    owned(state.civilizations, eliminatedCivId).isEliminated = true;
     minorCiv.lastNotifiedStatusByCiv = {
       player: 'friendly',
       [eliminatedCivId]: 'hostile',
@@ -974,7 +974,7 @@ describe('save persistence (#38)', () => {
       unrestTurns: 0,
       spyUnrestBonus: 0,
     };
-    fixtureValue(state.civilizations.player).cities = ['city-1'];
+    owned(state.civilizations, 'player').cities = ['city-1'];
 
     await saveGame('slot-legacy-queue', 'Legacy Queue Save', state);
     const loaded = await loadGame('slot-legacy-queue');
@@ -988,12 +988,12 @@ describe('save persistence (#38)', () => {
     const tile = Object.values(state.map.tiles).find(candidate => candidate.terrain === 'grassland')!;
     const city = foundCity('player', tile.coord, state.map, state.idCounters);
     state.cities = { [city.id]: city };
-    fixtureValue(state.civilizations.player).cities = [city.id];
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['horseback-riding', 'tactics'];
+    owned(state.civilizations, 'player').cities = [city.id];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['horseback-riding', 'tactics'];
     const handler = { ...createUnit('beast_handler', 'player', city.position, state.idCounters), id: 'handler' };
     const elephant = { ...createUnit('war_elephant' as any, 'player', city.position, state.idCounters), id: 'elephant' };
     state.units = { handler, elephant };
-    fixtureValue(state.civilizations.player).units = [handler.id, elephant.id];
+    owned(state.civilizations, 'player').units = [handler.id, elephant.id];
     state.cities[city.id] = { ...city, productionQueue: ['war_elephant', 'beast_handler'] };
 
     await saveGame('slot-war-elephant-round-trip', 'War Elephant Round Trip', state);
@@ -1007,7 +1007,7 @@ describe('save persistence (#38)', () => {
 
   it('adds an empty research queue when loading older saves', async () => {
     const state = createNewGame('rome', 'legacy-research-queue-seed');
-    Reflect.deleteProperty(owned(state.civilizations.player, 'techState'), 'researchQueue');
+    Reflect.deleteProperty(owned(owned(state.civilizations, 'player'), 'techState'), 'researchQueue');
 
     await saveGame('slot-legacy-research-queue', 'Legacy Research Queue Save', state);
     const loaded = await loadGame('slot-legacy-research-queue');
@@ -1050,7 +1050,7 @@ describe('save persistence (#38)', () => {
 
   it('preserves a unique captured city name that belongs to its former owner', () => {
     const state = createNewGame('rome', 'captured-city-name-load');
-    fixtureValue(state.civilizations.player).civType = 'mongolia';
+    owned(state.civilizations, 'player').civType = 'mongolia';
     state.cities['city-1'] = {
       id: 'city-1',
       name: 'Rome',
@@ -1140,7 +1140,7 @@ describe('#544 MR6 item 88 — same-turn save/load exactness', () => {
     }, 'mr6-mid-round-save');
     state.currentPlayer = 'player-1';
 
-    const civ1 = state.civilizations['player-1']!;
+    const civ1 = owned(state.civilizations, 'player-1');
     const capital = { ...foundCity('player-1', { q: 2, r: 2 }, state.map, mkC()), id: 'mr6-capital' };
     state.cities = { ...state.cities, [capital.id]: capital };
     civ1.cities = [capital.id];
@@ -1158,8 +1158,8 @@ describe('#544 MR6 item 88 — same-turn save/load exactness', () => {
       landSupply: { state: 'severe' as const, hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: 0 },
     };
     state.units = { ...state.units, [general.id]: general, [strainedUnit.id]: strainedUnit };
-    state.civilizations['player-1']!.units = [...civ1.units, general.id, strainedUnit.id];
-    state.civilizations['player-1']!.generalHistory = [
+    owned(state.civilizations, 'player-1').units = [...civ1.units, general.id, strainedUnit.id];
+    owned(state.civilizations, 'player-1').generalHistory = [
       { unitId: general.id, generalDefinitionId: 'gen_caesar', spawnedTurn: state.turn },
     ];
     // player-2 hasn't acted yet this round -- exactly the "not a clean turn

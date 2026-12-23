@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
 import { chooseWarGarrisons, planHomeGuardStations } from '@/ai/ai-home-guard';
 import type { HomeGuardWorld } from '@/ai/ai-home-guard';
@@ -57,7 +58,7 @@ describe('planHomeGuardStations (#1704 A2)', () => {
     // lh-veteran-small: ai-1's nearest free warriors could reach their cities only through a peaceful neighbour's
     // closed territory. Each was ordered there, refused, and ordered again, every round for the rest of the campaign.
     const world = makeGuardWorld(false);
-    world.civilizations['civ-1']!.units.push('guard-far');
+    owned(world.civilizations, 'civ-1').units.push('guard-far');
     world.units['guard-far'] = { type: 'warrior', position: { q: 2, r: 15 } };
     const unreachable = new Set(['guard-middle']);
     const result = planHomeGuardStations(world, 'civ-1', new Set(), unitId => !unreachable.has(unitId));

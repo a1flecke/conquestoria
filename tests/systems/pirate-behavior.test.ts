@@ -25,7 +25,7 @@ import {
   getMajorCivBlockadeCityIds,
 } from '@/systems/blockade-system';
 import { simTimeout } from '../helpers/sim-timeout';
-import { owned, ownedDiplomacy, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
+import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
 
 function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terrain']]>, width = 20): Draft<GameMap> {
   return {
@@ -54,7 +54,7 @@ function stateWithMap(map: GameMap): GameState {
   state.units = {};
   state.cities = {};
   state.pirates = createEmptyPirateState();
-  for (const civ of Object.values(state.civilizations)) {
+  for (const civ of ownedAll(state.civilizations)) {
     civ.units = [];
     civ.cities = [];
     civ.gold = 50;
@@ -73,7 +73,7 @@ function unit(id: string, type: UnitType, owner: string, position: HexCoord): Dr
 
 function addUnit(state: GameState, value: Unit): void {
   state.units[value.id] = value;
-  if (state.civilizations[value.owner]) fixtureValue(state.civilizations[value.owner]).units.push(value.id);
+  if (state.civilizations[value.owner]) owned(state.civilizations, value.owner).units.push(value.id);
 }
 
 function city(state: GameState, id: string, owner: string, position: HexCoord): City {
@@ -84,7 +84,7 @@ function city(state: GameState, id: string, owner: string, position: HexCoord): 
     unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
   };
   state.cities[id] = value;
-  fixtureValue(state.civilizations[owner]).cities.push(id);
+  owned(state.civilizations, owner).cities.push(id);
   return value;
 }
 
@@ -339,7 +339,7 @@ describe('pirate escort and targeting', () => {
 describe('pirate raids and blockades', () => {
   it('derives at most one raid per faction and caps total plunder by stage and available treasury', () => {
     const state = stateWithMap(oceanGrid());
-    fixtureValue(state.civilizations.player).gold = 7;
+    owned(state.civilizations, 'player').gold = 7;
     city(state, 'port', 'player', { q: 5, r: 5 });
     owned(state, 'map').tiles['5,5'] = { ...draftOf(fixtureValue(state.map.tiles['5,5'])), terrain: 'plains' };
     addUnit(state, unit('p1', 'pirate_galley', 'pirate-1', { q: 5, r: 4 }));
@@ -362,7 +362,7 @@ describe('pirate raids and blockades', () => {
 
   it('does not report a successful economic raid when no gold can be plundered', () => {
     const state = stateWithMap(oceanGrid());
-    fixtureValue(state.civilizations.player).gold = 0;
+    owned(state.civilizations, 'player').gold = 0;
     city(state, 'port', 'player', { q: 5, r: 5 });
     owned(state, 'map').tiles['5,5'] = { ...draftOf(fixtureValue(state.map.tiles['5,5'])), terrain: 'plains' };
     addUnit(state, unit('pirate', 'pirate_galley', 'pirate-1', { q: 5, r: 4 }));
@@ -378,7 +378,7 @@ describe('pirate raids and blockades', () => {
     const expectedCaps = [5, 8, 12, 16, 20];
     for (const [index, expected] of expectedCaps.entries()) {
       const state = stateWithMap(oceanGrid());
-      fixtureValue(state.civilizations.player).gold = 100;
+      owned(state.civilizations, 'player').gold = 100;
       city(state, 'port', 'player', { q: 5, r: 5 });
       owned(state, 'map').tiles['5,5'] = { ...draftOf(fixtureValue(state.map.tiles['5,5'])), terrain: 'plains' };
       addUnit(state, unit('pirate', 'pirate_galley', 'pirate-1', { q: 5, r: 4 }));
@@ -440,8 +440,8 @@ describe('major-civ naval blockade (#1333)', () => {
   }
 
   function atWar(state: GameState, a: string, b: string): void {
-    ownedDiplomacy(fixtureValue(state.civilizations[a])).atWarWith = [b];
-    ownedDiplomacy(fixtureValue(state.civilizations[b])).atWarWith = [a];
+    ownedDiplomacy(owned(state.civilizations, a)).atWarWith = [b];
+    ownedDiplomacy(owned(state.civilizations, b)).atWarWith = [a];
   }
 
   it('requires >=2 hostile warships within radius 2 and at least one adjacent', () => {

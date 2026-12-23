@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { owned } from './owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { shouldListMajorCivForViewer } from '@/systems/viewer-intel';
@@ -44,7 +45,7 @@ const leakyRivalCount: ViewerSurface<GameState, string> = {
 // An insensitive surface: renders nothing — would pass every hidden-change check vacuously.
 const constantSurface: ViewerSurface<GameState, string> = { name: 'constant', project: () => 'nothing to see' };
 
-const renameUnmetAiB = { label: 'unmet AI_B renames itself', apply: (s: GameState) => { s.civilizations[AI_B]!.name = 'Renamed'; } };
+const renameUnmetAiB = { label: 'unmet AI_B renames itself', apply: (s: GameState) => { owned(s.civilizations, AI_B).name = 'Renamed'; } };
 const meetAiA = { label: `${HUMAN_A} meets ${AI_A}`, apply: (s: GameState) => makeMet(s, HUMAN_A, AI_A) };
 
 describe('#1002 viewer-safety harness', () => {

@@ -23,7 +23,7 @@ function objectiveState(seed: string) {
   const minorCivId = fixtureValue(Object.keys(state.minorCivs)[0]);
   const minorCiv = state.minorCivs[fixtureValue(minorCivId)];
   const city = owned(state.cities, fixtureValue(minorCiv).cityId);
-  owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'visible';
+  owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'visible';
   return { state, minorCivId, city };
 }
 
@@ -35,7 +35,7 @@ describe('quest objective feasibility', () => {
     const { state, minorCivId, city } = objectiveState('quest-visible-hostile');
     const hostile = createUnit('warrior', 'barbarian', { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r }, emptyIdCounters());
     state.units[hostile.id] = hostile;
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(hostile.position)] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(hostile.position)] = 'visible';
 
     const target = createQuestTarget({ state, minorCivId, majorCivId: 'player', currentTurn: state.turn }, {
       type: 'defeat_units',
@@ -50,7 +50,7 @@ describe('quest objective feasibility', () => {
     const { state, minorCivId, city } = objectiveState('quest-fogged-hostile');
     const hostile = createUnit('warrior', 'barbarian', { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r }, emptyIdCounters());
     state.units[hostile.id] = hostile;
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(hostile.position)] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(hostile.position)] = 'fog';
 
     const target = createQuestTarget({ state, minorCivId, majorCivId: 'player', currentTurn: state.turn }, {
       type: 'defeat_units',
@@ -63,7 +63,7 @@ describe('quest objective feasibility', () => {
 
   it('rejects a gold target outside the twenty-turn economy projection', () => {
     const { state } = objectiveState('quest-gold-projection');
-    fixtureValue(state.civilizations.player).gold = 0;
+    owned(state.civilizations, 'player').gold = 0;
     expect(canReachGoldRequirement(state, 'player', 10_000, 20)).toBe(false);
   });
 
@@ -71,7 +71,7 @@ describe('quest objective feasibility', () => {
     const { state } = objectiveState('quest-festival-luxury');
     expect(hasAccessibleLuxury(state, 'player')).toBe(false);
 
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('pottery');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
     expect(hasAccessibleLuxury(state, 'player')).toBe(true);
     // Feasibility reads the real source and never consumes it.
@@ -82,10 +82,10 @@ describe('quest objective feasibility', () => {
     const { state, city } = objectiveState('quest-caravan-eta');
     const cityId = fixtureValue(city).id;
     fixtureValue(city).owner = 'player';
-    fixtureValue(state.civilizations.player).cities = [cityId];
+    owned(state.civilizations, 'player').cities = [cityId];
     fixtureValue(city).productionQueue = ['observatory'];
     fixtureValue(city).productionProgress = 0;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes', 'astronomy');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('trade-routes', 'astronomy');
 
     expect(estimateCaravanReadyTurns(state, 'player', cityId)).toBeGreaterThan(20);
   });
@@ -93,8 +93,8 @@ describe('quest objective feasibility', () => {
   it('counts stored progress toward the first caravan in a converting city', () => {
     const { state, city } = objectiveState('quest-caravan-carry');
     fixtureValue(city).owner = 'player';
-    fixtureValue(state.civilizations.player).cities = [fixtureValue(city).id];
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('trade-routes');
+    owned(state.civilizations, 'player').cities = [fixtureValue(city).id];
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('trade-routes');
     fixtureValue(city).productionQueue = [];
     fixtureValue(city).idleProduction = 'gold';
     fixtureValue(city).productionProgress = 100;
@@ -109,8 +109,8 @@ describe('quest objective feasibility', () => {
     const city = { ...draftOf(reference.city), owner: 'player' };
     state.cities = { [city.id]: city };
     for (const tile of Object.values(owned(state, 'map').tiles)) tile.owner = 'player';
-    fixtureValue(state.civilizations.player).cities = [city.id];
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = reference.completedTechs;
+    owned(state.civilizations, 'player').cities = [city.id];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = reference.completedTechs;
     city.buildings.push('workshop', 'factory');
     city.productionQueue = ['warrior', 'caravan'];
     city.productionProgress = 1000;

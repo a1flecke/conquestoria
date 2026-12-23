@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { projectScienceVictoryOutcome } from '@/systems/science-victory-presentation';
@@ -10,7 +11,7 @@ describe('projectScienceVictoryOutcome (#986)', () => {
     state.gameOver = true;
     state.winner = 'player';
     state.gameOverReason = 'science';
-    fixtureValue(state.civilizations.player).name = 'Rome';
+    owned(state.civilizations, 'player').name = 'Rome';
 
     expect(projectScienceVictoryOutcome(state, 'player')).toMatchObject({
       sharedResult: false,
@@ -24,7 +25,7 @@ describe('projectScienceVictoryOutcome (#986)', () => {
     state.gameOver = true;
     state.winner = 'ai-1';
     state.gameOverReason = 'science';
-    fixtureValue(state.civilizations['ai-1']).name = 'Hidden Rival';
+    owned(state.civilizations, 'ai-1').name = 'Hidden Rival';
 
     expect(projectScienceVictoryOutcome(state, 'player')).toMatchObject({
       sharedResult: false,
@@ -39,7 +40,7 @@ describe('projectScienceVictoryOutcome (#986)', () => {
     state.gameOver = true;
     state.winner = 'ai-1';
     state.gameOverReason = 'science';
-    fixtureValue(state.civilizations['ai-1']).name = 'Carthage';
+    owned(state.civilizations, 'ai-1').name = 'Carthage';
 
     expect(projectScienceVictoryOutcome(state, 'player')).toMatchObject({
       sharedResult: false,
@@ -50,7 +51,7 @@ describe('projectScienceVictoryOutcome (#986)', () => {
 
   it('uses configured human names only in a shared hot-seat result', () => {
     const state = makeLivenessGame();
-    fixtureValue(state.civilizations['ai-1']).isHuman = true;
+    owned(state.civilizations, 'ai-1').isHuman = true;
     state.hotSeat = {
       playerCount: 2,
       mapSize: 'small',

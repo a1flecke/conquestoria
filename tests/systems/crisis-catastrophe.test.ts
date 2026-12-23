@@ -104,7 +104,7 @@ function makeCatastropheFixture({
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
     activeCrises: { [crisisId]: crisis },
   } as GameState;
-  owned(fixtureValue(state.civilizations.p1), 'techState').completed = TECH_TREE
+  owned(owned(state.civilizations, 'p1'), 'techState').completed = TECH_TREE
     .filter(tech => tech.era <= era && tech.countsForEraAdvancement !== false)
     .map(tech => tech.id);
 

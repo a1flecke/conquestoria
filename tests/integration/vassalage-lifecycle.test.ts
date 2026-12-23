@@ -1,4 +1,4 @@
-import { owned } from '../helpers/owned-state';
+import { owned, ownedAll } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -36,7 +36,7 @@ describe('#910 real turns and save boundaries', () => {
   });
   it.each([false, true])('transfers rounded positive tribute exactly once regardless of civ iteration order: reverse=%s', reverse => {
     const state = normalizeLoadedState(makeVassalageFixture()); state.defensiveLeagues = [];
-    for (const civ of Object.values(state.civilizations)) civ.gold = 1000;
+    for (const civ of ownedAll(state.civilizations)) civ.gold = 1000;
     if (reverse) state.civilizations = Object.fromEntries(Object.entries(state.civilizations).reverse());
     const pending = applyDiplomaticAction(state, 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state;
     const declined = rejectDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, new EventBus());
@@ -56,7 +56,7 @@ describe('#910 real turns and save boundaries', () => {
   });
   it('never reverses tribute when outpost costs make income negative', () => {
     const state = normalizeLoadedState(makeVassalageFixture()); state.defensiveLeagues = [];
-    for (const civ of Object.values(state.civilizations)) civ.gold = 1000;
+    for (const civ of ownedAll(state.civilizations)) civ.gold = 1000;
     for (const tile of Object.values(owned(state, 'map').tiles).slice(0, 20)) {
       tile.owner = 'vassal'; tile.improvement = 'resource_outpost'; tile.improvementTurnsLeft = 0;
     }
@@ -70,7 +70,7 @@ describe('#910 real turns and save boundaries', () => {
   it('round-trips protection and an independence petition without making the decision on load', () => {
     let state = accept(applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state);
     state = applyDiplomaticAction(state, 'third', 'vassal', 'declare_war', new EventBus()).state;
-    fixtureValue(state.civilizations.overlord).units = [];
+    owned(state.civilizations, 'overlord').units = [];
     state = applyDiplomaticAction(state, 'vassal', 'overlord', 'petition_independence', new EventBus()).state;
     const restored = reload(state);
     expect(fixtureValue(restored.civilizations.vassal).diplomacy.vassalage).toEqual(fixtureValue(state.civilizations.vassal).diplomacy.vassalage);
@@ -82,7 +82,7 @@ describe('#910 real turns and save boundaries', () => {
 
 it('charges no tribute at exactly zero income after outpost upkeep', () => {
   const state = normalizeLoadedState(makeVassalageFixture()); state.defensiveLeagues = [];
-  for (const civ of Object.values(state.civilizations)) civ.gold = 1000;
+  for (const civ of ownedAll(state.civilizations)) civ.gold = 1000;
   const baseline = processTurn(state, new EventBus());
   const income = getEconomyStatusForCiv(baseline, 'vassal').grossGoldIncome;
   expect(income % 2).toBe(0);

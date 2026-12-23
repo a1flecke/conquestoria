@@ -40,7 +40,7 @@ function landSites(state: GameState, count: number): Array<{ q: number; r: numbe
 function addCity(state: GameState, owner: string, id: string, name: string, at: { q: number; r: number }): City {
   const city: City = { ...foundCity(owner, at, state.map, counters()), id, name };
   state.cities[id] = city;
-  state.civilizations[owner]!.cities.push(id);
+  owned(state.civilizations, owner).cities.push(id);
   return city;
 }
 
@@ -138,7 +138,7 @@ describe('getRemoteMissionTargetsForViewer (#1780)', () => {
     discover(state, HUMAN_A, 'city-alpha');
     expect(getRemoteMissionTargetsForViewer(state, HUMAN_A, 'cyber_attack').map(t => t.civId)).toEqual([AI_A]);
     expect(getRemoteMissionTargetsForViewer(state, HUMAN_A, 'steal_tech')).toEqual([]);
-    state.civilizations[AI_A]!.isEliminated = true;
+    owned(state.civilizations, AI_A).isEliminated = true;
     expect(getRemoteMissionTargetsForViewer(state, HUMAN_A, 'cyber_attack')).toEqual([]);
   });
 

@@ -29,11 +29,11 @@ function world(options: { full?: boolean } = {}): GameState {
   const first = fixtureValue(state.cities['city-a-first']).position;
   state.cities['city-b-second'] = { ...fixtureValue(state.cities['city-b-second']), position: { q: first.q + 1, r: first.r } };
   // Both viewers are researching, so no science constraint muddies the agenda.
-  owned(fixtureValue(state.civilizations[HUMAN_B]), 'techState').currentResearch = 'pottery';
-  if (options.full) fixtureValue(state.civilizations[HUMAN_A]).governancePolicies = { ...ALL_POLICIES };
+  owned(owned(state.civilizations, HUMAN_B), 'techState').currentResearch = 'pottery';
+  if (options.full) owned(state.civilizations, HUMAN_A).governancePolicies = { ...ALL_POLICIES };
   // Governance is only offered from Era 2 (#1692 G2), so both viewers have reached it.
   for (const civId of [HUMAN_A, HUMAN_B]) {
-    const techState = owned(state.civilizations[civId], 'techState');
+    const techState = owned(owned(state.civilizations, civId), 'techState');
     techState.completed = [...new Set([...techState.completed, ...getEraAdvancementTechs(2).map(tech => tech.id)])];
   }
   return state;
@@ -143,7 +143,7 @@ describe('StrategicOpportunity synthesis (#1374)', () => {
           hidden: [{
             label: 'enemy fields extra hidden units',
             apply: s => {
-              const civ = s.civilizations[AI_A];
+              const civ = owned(s.civilizations, AI_A);
               const template = Object.values(s.units)[0];
               for (let i = 0; i < 5; i++) {
                 const id = `hidden-${i}`;
@@ -155,8 +155,8 @@ describe('StrategicOpportunity synthesis (#1374)', () => {
           earned: [{
             label: 'viewer ends the war',
             apply: s => {
-              ownedDiplomacy(fixtureValue(s.civilizations[HUMAN_A])).atWarWith = [];
-              ownedDiplomacy(fixtureValue(s.civilizations[AI_A])).atWarWith = [];
+              ownedDiplomacy(owned(s.civilizations, HUMAN_A)).atWarWith = [];
+              ownedDiplomacy(owned(s.civilizations, AI_A)).atWarWith = [];
             },
           }],
         },

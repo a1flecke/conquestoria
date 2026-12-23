@@ -35,26 +35,26 @@ function scenario(options: {
   state.units = {
     atk: { ...createUnit(options.attackerType, 'player', options.attackerPos, mkC()), id: 'atk', movementPointsLeft: 3 },
   };
-  fixtureValue(state.civilizations.player).units = ['atk'];
-  owned(state.civilizations.player, 'visibility').tiles = {
+  owned(state.civilizations, 'player').units = ['atk'];
+  owned(owned(state.civilizations, 'player'), 'visibility').tiles = {
     '0,0': 'visible', '1,0': 'visible', '2,0': 'visible', '3,0': 'visible', '4,0': 'visible',
   };
 
   const owner = options.cityOwner ?? 'ai-1';
   if (options.atWar !== false) {
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [owner];
-    if (state.civilizations[owner]) ownedDiplomacy(state.civilizations[owner]).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [owner];
+    if (state.civilizations[owner]) ownedDiplomacy(owned(state.civilizations, owner)).atWarWith = ['player'];
   }
 
   state.cities = {};
   const city = { ...foundCity(owner, { q: 3, r: 0 }, state.map, state.idCounters), id: 'target', owner };
   if (options.cityHp !== undefined) city.hp = options.cityHp;
   state.cities = { target: city };
-  if (state.civilizations[owner]) state.civilizations[owner].cities = ['target'];
+  if (state.civilizations[owner]) owned(state.civilizations, owner).cities = ['target'];
 
   if (options.garrison) {
     state.units.def = { ...createUnit(options.garrison, owner, { q: 3, r: 0 }, mkC()), id: 'def' };
-    if (state.civilizations[owner]) state.civilizations[owner].units = ['def'];
+    if (state.civilizations[owner]) owned(state.civilizations, owner).units = ['def'];
   }
   return { state, unit: fixtureValue(state.units.atk) };
 }
@@ -180,7 +180,7 @@ describe('#966 resolveCityInteraction', () => {
   describe('minor-civ (city-state) cities', () => {
     function minorCivScenario(attackerType: UnitType, attackerPos: { q: number; r: number }) {
       const built = scenario({ attackerType, attackerPos, cityOwner: 'mc-warriors' });
-      ownedDiplomacy(fixtureValue(built.state.civilizations.player)).atWarWith = ['mc-warriors'];
+      ownedDiplomacy(owned(built.state.civilizations, 'player')).atWarWith = ['mc-warriors'];
       return built;
     }
 
@@ -270,7 +270,7 @@ describe('#966 resolveCityInteraction', () => {
     it('names fortifications as the cause when they absorb the shot entirely', () => {
       const { state, unit } = scenario({ attackerType: 'archer', attackerPos: { q: 1, r: 0 } });
       state.cities.target = { ...fixtureValue(state.cities.target), buildings: ['walls', 'star_fort'] };
-      owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = ['fortification-engineering'];
+      owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['fortification-engineering'];
 
       expect(kinds(state, unit).available).not.toContain('bombard');
       expect(kinds(state, unit).denied.bombard).toBe("This city's fortifications absorb your bombardment.");
@@ -412,7 +412,7 @@ describe('a city whose only occupants are aircraft based there can still be capt
     state.units.plane = {
       ...createUnit('biplane', 'ai-1', { q: 3, r: 0 }, mkC()), id: 'plane', airBase: { kind: 'city', cityId: 'target' },
     };
-    fixtureValue(state.civilizations['ai-1']).units = ['plane'];
+    owned(state.civilizations, 'ai-1').units = ['plane'];
 
     const executor = beginMajorCityAssault(state, 'atk', 'target', { actor: 'player', civId: 'player' });
     const { available } = kinds(state, unit);

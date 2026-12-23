@@ -1,4 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
+import { updateMajorCiv } from '@/systems/civilization-liveness';
 /**
  * Folds a ScenarioDefinition into a GameState by starting from the canonical
  * createNewGame/createHotSeatGame constructor, then applying each step
@@ -51,7 +52,8 @@ function refreshVisibilityAndContacts(state: GameState): GameState {
     const cityPositions = Object.values(state.cities)
       .filter(city => city.owner === civId)
       .map(city => city.position);
-    civ.visibility = updateVisibility(civ.visibility, civUnits, state.map, cityPositions).visibility;
+    const { visibility } = updateVisibility(civ.visibility, civUnits, state.map, cityPositions);
+    updateMajorCiv(state.civilizations, civId, current => ({ ...current, visibility }));
   }
   for (const civId of Object.keys(state.civilizations)) {
     const refreshed = refreshLastSeenPresentationsForCiv(state, civId);

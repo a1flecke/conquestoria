@@ -30,7 +30,7 @@ const coal = resourceGoodId('coal');
 
 function cityWorld(options: { coalStock?: number; queue: string[] }): { state: GameState; cityId: string } {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed: `soft-${options.queue.join('-')}`, gameTitle: 'soft' });
-  const civ = fixtureValue(state.civilizations.player);
+  const civ = owned(state.civilizations, 'player');
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler');
   if (!settler) throw new Error('no settler');
   const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
@@ -60,7 +60,7 @@ function cityWorld(options: { coalStock?: number; queue: string[] }): { state: G
 
 function aiFactoryWorld(coalStock: number): { state: GameState; cityId: string } {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed: `soft-ai-${coalStock}`, gameTitle: 'soft-ai' });
-  const civ = fixtureValue(state.civilizations['ai-1']);
+  const civ = owned(state.civilizations, 'ai-1');
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler');
   if (!settler) throw new Error('no settler');
   const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
@@ -143,7 +143,7 @@ function state(options: {
         productionQueue: [],
       } as never,
     };
-    (world.civilizations.player as { cities: string[] }).cities = ['soft-access-city'];
+    owned(world.civilizations, 'player').cities = ['soft-access-city'];
     grantTestResourceAccess(world, 'player', ['coal']);
   }
   return world;
@@ -250,7 +250,7 @@ describe('#1507 MR10 — frozen active soft terms', () => {
 
   it('lets only one of two active factories hold the same finite coal allotment', () => {
     const { state, cityId } = cityWorld({ coalStock: 5, queue: ['factory'] });
-    const civ = state.civilizations.player;
+    const civ = owned(state.civilizations, 'player');
     const second = {
       ...fixtureValue(state.cities[cityId]),
       id: 'soft-city-2',
@@ -283,7 +283,7 @@ describe('#1507 MR10 — frozen active soft terms', () => {
   it('rush-buys the active soft-discounted item and spends the allotment once', () => {
     const { state, cityId } = cityWorld({ coalStock: 5, queue: ['factory'] });
     const activated = beginCityMaterialOccurrence(state, cityId);
-    fixtureValue(activated.civilizations.player).gold = 5000;
+    owned(activated.civilizations, 'player').gold = 5000;
     const result = rushBuyActiveProduction(
       activated,
       'player',

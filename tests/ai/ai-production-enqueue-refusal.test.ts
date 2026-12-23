@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -19,7 +20,7 @@ const calm: PersonalityTraits = { traits: [], warLikelihood: 0, diplomacyFocus: 
 describe('AI production: candidate offered but canonical enqueue refuses', () => {
   it('is reported as a refusal and is never masked by an idle-conversion fallback', () => {
     const state = createNewGame(undefined, 'ai-enqueue-refusal', 'small');
-    const civ = fixtureValue(state.civilizations['ai-1']);
+    const civ = owned(state.civilizations, 'ai-1');
     const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
     city.id = 'city-a';

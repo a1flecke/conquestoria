@@ -54,11 +54,11 @@ describe('war history system (#991)', () => {
       const state = declareMajorWar(makeSovereigntyFixture(), 'player-1', 'player-2');
       expect(() => assertActiveWarHistoryIntegrity(state)).not.toThrow();
       const stale = structuredClone(state);
-      ownedDiplomacy(fixtureValue(stale.civilizations['player-1'])).atWarWith = [];
-      ownedDiplomacy(fixtureValue(stale.civilizations['player-2'])).atWarWith = [];
+      ownedDiplomacy(owned(stale.civilizations, 'player-1')).atWarWith = [];
+      ownedDiplomacy(owned(stale.civilizations, 'player-2')).atWarWith = [];
       expect(() => assertActiveWarHistoryIntegrity(stale)).toThrow('without an opposing war');
       const dead = structuredClone(state);
-      fixtureValue(dead.civilizations['player-2']).isEliminated = true;
+      owned(dead.civilizations, 'player-2').isEliminated = true;
       expect(() => assertActiveWarHistoryIntegrity(dead)).toThrow('nonliving active participant');
       const ended = makeMajorPeace(state, 'player-1', 'player-2');
       expect(() => assertActiveWarHistoryIntegrity(ended)).not.toThrow();
@@ -91,8 +91,8 @@ describe('war history system (#991)', () => {
       let state = makeSovereigntyFixture();
       const bus = new EventBus();
       // An earned past peak and era unlock the existing consent contract.
-      owned(fixtureValue(state.civilizations['player-2']), 'techState').completed = TECH_TREE.filter(t => t.era <= 2).map(t => t.id);
-      ownedDiplomacy(fixtureValue(state.civilizations['player-2'])).vassalage.peakCities = 3;
+      owned(owned(state.civilizations, 'player-2'), 'techState').completed = TECH_TREE.filter(t => t.era <= 2).map(t => t.id);
+      ownedDiplomacy(owned(state.civilizations, 'player-2')).vassalage.peakCities = 3;
       state.currentPlayer = 'player-3';
       state = commitVassalageAgreement(state, 'player-2', 'player-1', bus);
       expect(fixtureValue(state.civilizations['player-2']).diplomacy.vassalage.overlord).toBe('player-1');

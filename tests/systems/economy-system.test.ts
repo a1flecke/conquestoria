@@ -49,9 +49,9 @@ function makeState(): GameState {
   city.productionProgress = 0;
 
   state.cities = { capital: city };
-  fixtureValue(state.civilizations.player).cities = ['capital'];
-  fixtureValue(state.civilizations.player).units = [];
-  fixtureValue(state.civilizations.player).gold = 20;
+  owned(state.civilizations, 'player').cities = ['capital'];
+  owned(state.civilizations, 'player').units = [];
+  owned(state.civilizations, 'player').gold = 20;
   state.units = {};
   return state;
 }
@@ -64,7 +64,7 @@ function addUnitOfType(state: GameState, type: UnitType, id?: string): string {
   const unit = createUnit(type, 'player', city(state).position, state.idCounters);
   unit.id = id ?? unit.id;
   state.units[unit.id] = unit;
-  fixtureValue(state.civilizations.player).units.push(unit.id);
+  owned(state.civilizations, 'player').units.push(unit.id);
   return unit.id;
 }
 
@@ -80,8 +80,8 @@ describe('#1508 MR11 — atomic gold settlement', () => {
     const civs = Object.keys(state.civilizations);
     const buyer = civs[0]!;
     const seller = civs[1]!;
-    state.civilizations[buyer]!.gold = 50;
-    state.civilizations[seller]!.gold = 10;
+    owned(state.civilizations, buyer).gold = 50;
+    owned(state.civilizations, seller).gold = 10;
 
     const settled = settleGoldTransfers(state, { [buyer]: 20 }, { [seller]: 15, [buyer]: 2 });
     expect(settled).not.toBeNull();
@@ -129,7 +129,7 @@ describe('economy maintenance', () => {
   it('exempts an obsolete building from upkeep with reason "obsolete" (#443)', () => {
     const state = makeState();
     city(state).buildings = ['cavalry-academy'];
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('tank-warfare');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('tank-warfare');
 
     const breakdown = calculateCityBuildingMaintenance(state, 'capital');
     const row = breakdown.rows.find(r => r.id === 'cavalry-academy');
@@ -295,7 +295,7 @@ describe('economy maintenance', () => {
 
   it('uses low, high, and critical strain thresholds consistently', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).gold = 17;
+    owned(state.civilizations, 'player').gold = 17;
 
     const low = calculateCivEconomy(state, 'player', {
       grossGoldPerTurn: 0,
@@ -317,7 +317,7 @@ describe('economy maintenance', () => {
 
   it('emits strain events once per changed level or amount', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).gold = 0;
+    owned(state.civilizations, 'player').gold = 0;
     addUnits(state, 40);
     const status = calculateCivEconomy(state, 'player', { grossGoldPerTurn: 0 });
     const bus = new EventBus();
@@ -342,7 +342,7 @@ describe('economy maintenance', () => {
 describe('rush buy', () => {
   it('blocks rush buy during high or critical treasury strain with a stable reason', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).gold = 0;
+    owned(state.civilizations, 'player').gold = 0;
     city(state).productionQueue = ['workshop'];
     city(state).productionProgress = 2;
     addUnits(state, 40);
@@ -356,7 +356,7 @@ describe('rush buy', () => {
 
   it('allows low strain rush buy when the player can afford it', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).gold = 30;
+    owned(state.civilizations, 'player').gold = 30;
     city(state).productionQueue = ['workshop'];
     city(state).productionProgress = 2;
     addUnits(state, 40);
@@ -371,7 +371,7 @@ describe('rush buy', () => {
 
   it('#926: quotes the production-derived rush-buy price for Military Administration', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).gold = 113;
+    owned(state.civilizations, 'player').gold = 113;
     city(state).productionQueue = ['military-administration'];
 
     const quote = getRushBuyQuote(state, 'player', 'capital');
@@ -383,7 +383,7 @@ describe('rush buy', () => {
 
   it('#926: reduces the Military Administration quote when the queue has real progress', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).gold = 100;
+    owned(state.civilizations, 'player').gold = 100;
     city(state).productionQueue = ['military-administration'];
     city(state).productionProgress = 5;
 
@@ -395,7 +395,7 @@ describe('rush buy', () => {
 
   it('#926: refuses an unaffordable Military Administration rush buy without changing its quote', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).gold = 112;
+    owned(state.civilizations, 'player').gold = 112;
     city(state).productionQueue = ['military-administration'];
 
     const quote = getRushBuyQuote(state, 'player', 'capital');
@@ -407,7 +407,7 @@ describe('rush buy', () => {
 
   it('blocks legendary wonder production regardless of treasury', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).gold = 999;
+    owned(state.civilizations, 'player').gold = 999;
     city(state).productionQueue = ['legendary:oracle-of-delphi'];
 
     const quote = getRushBuyQuote(state, 'player', 'capital');
@@ -418,7 +418,7 @@ describe('rush buy', () => {
 
   it('blocks rush buying production in cities owned by another civilization', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).gold = 999;
+    owned(state.civilizations, 'player').gold = 999;
     city(state).owner = 'ai-1';
     city(state).productionQueue = ['workshop'];
 
@@ -430,7 +430,7 @@ describe('rush buy', () => {
 
   it('records a bought national project exactly as a built one, so it cannot be queued twice (#1704)', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).gold = 9999;
+    owned(state.civilizations, 'player').gold = 9999;
     city(state).productionQueue = ['tribal_muster_ground'];
     const bus = new EventBus();
     const built = vi.fn();
@@ -449,7 +449,7 @@ describe('rush buy', () => {
 
   it('executes rush buy through the shared economy system and refreshes economy status', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).gold = 100;
+    owned(state.civilizations, 'player').gold = 100;
     city(state).productionQueue = ['workshop'];
     city(state).productionProgress = 2;
     const originalCounter = state.idCounters.nextUnitId;
@@ -472,7 +472,7 @@ describe('rush buy', () => {
 
   it('executes rush-bought unit training through the shared economy system', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).gold = 100;
+    owned(state.civilizations, 'player').gold = 100;
     city(state).productionQueue = ['warrior'];
     const bus = new EventBus();
     const unitListener = vi.fn();
@@ -494,7 +494,7 @@ describe('rush buy', () => {
   // `completeUnitProduction`, so a bought unit is the same unit.
   it('a rush-bought missionary carries its charges, exactly like a trained one (#1202)', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).gold = 500;
+    owned(state.civilizations, 'player').gold = 500;
     city(state).productionQueue = ['missionary'];
     // A missionary trains from a temple; the turn drops one queued without it, so rush-buy refuses it too (#1934).
     city(state).buildings.push('temple');
@@ -510,7 +510,7 @@ describe('rush buy', () => {
 
   it('a rush-bought land unit gets the barracks veteran bonus a trained one gets (#1202)', () => {
     const state = makeState();
-    fixtureValue(state.civilizations.player).gold = 500;
+    owned(state.civilizations, 'player').gold = 500;
     city(state).buildings = [...city(state).buildings, 'barracks'];
     city(state).productionQueue = ['warrior'];
 
@@ -606,7 +606,7 @@ describe('the round credits the civ-wide gold the economy projection promises', 
    * each already counted by `projectCivGrossGold` and each never credited by `addGoldBonuses`.
    */
   function makeTurn(state: GameState, completedTechs: string[] = []): CivTurn {
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = completedTechs;
+    owned(owned(state.civilizations, 'player'), 'techState').completed = completedTechs;
     const civ = fixtureValue(state.civilizations.player);
     return {
       civId: 'player',
@@ -694,7 +694,7 @@ describe('the round credits the civ-wide gold the economy projection promises', 
     const second = foundCity('player', { q: 5, r: 2 }, state.map, state.idCounters);
     second.id = 'second';
     state.cities.second = second;
-    fixtureValue(state.civilizations.player).cities.push('second');
+    owned(state.civilizations, 'player').cities.push('second');
     owned(state, 'map').tiles['3,2']!.hasRoad = true;
     owned(state, 'map').tiles['4,2']!.hasRoad = true;
     const turn = makeTurn(state, ['courier-network']);
@@ -735,7 +735,7 @@ describe('pirate economy modifiers', () => {
     const second = foundCity('player', { q: 7, r: 7 }, state.map, state.idCounters);
     second.id = 'second';
     state.cities.second = second;
-    fixtureValue(state.civilizations.player).cities.push('second');
+    owned(state.civilizations, 'player').cities.push('second');
     owned(state, 'marketplace').tradeRoutes = [{
       id: 'route-1', fromCityId: 'second', toCityId: 'capital', goldPerTrip: 8, turnsPerTrip: 4,
     }];
@@ -774,13 +774,13 @@ describe('major-civ naval blockade economy reuse (#1333)', () => {
       const key = hexKey(coord);
       if (state.map.tiles[key]) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]), terrain: 'ocean' };
     }
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
     for (const [id, position] of [['e1', { q: 3, r: 2 }], ['e2', { q: 4, r: 2 }]] as const) {
       const ship = createUnit('frigate', 'ai-1', position, state.idCounters);
       ship.id = id;
       state.units[id] = ship;
-      fixtureValue(state.civilizations['ai-1']).units.push(id);
+      owned(state.civilizations, 'ai-1').units.push(id);
     }
 
     const derivedIds = getMajorCivBlockadeCityIds(state);

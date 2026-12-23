@@ -118,7 +118,7 @@ describe('completeUnitProduction (#1202) — every trainable unit, through the o
     const foreignCivId = Object.keys(state.civilizations).find(id => id !== civId)!;
     const foreign = { ...createUnit('warrior', foreignCivId, fixtureValue(city).position, state.idCounters), id: 'foreign-blocker' };
     state.units[foreign.id] = foreign;
-    fixtureValue(state.civilizations[foreignCivId]).units.push(foreign.id);
+    owned(state.civilizations, foreignCivId).units.push(foreign.id);
     const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
     const exit = mapNeighbors(state.map, fixtureValue(city).position).find(coord =>
       Boolean(state.map.tiles[hexKey(coord)]) && !occupied.has(hexKey(coord)));
@@ -138,7 +138,7 @@ describe('completeUnitProduction (#1202) — every trainable unit, through the o
     const foreignCivId = Object.keys(state.civilizations).find(id => id !== civId)!;
     const foreign = { ...createUnit('warrior', foreignCivId, fixtureValue(city).position, state.idCounters), id: 'foreign-blocker' };
     state.units[foreign.id] = foreign;
-    fixtureValue(state.civilizations[foreignCivId]).units.push(foreign.id);
+    owned(state.civilizations, foreignCivId).units.push(foreign.id);
     for (const coord of mapNeighbors(state.map, fixtureValue(city).position)) {
       const key = hexKey(coord);
       if (state.map.tiles[key]) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]), terrain: 'ocean', elevation: 'lowland' };
@@ -351,7 +351,7 @@ describe('completeUnitProduction — gene therapy charges only the units it appl
 
   function fixtureWithGeneTherapy(type: UnitType, seed: string): Fixture {
     const fixture = fixtureFor(type, seed);
-    owned(fixtureValue(fixture.state.civilizations[fixture.civId]), 'techState').completed.push('gene-therapy');
+    owned(owned(fixture.state.civilizations, fixture.civId), 'techState').completed.push('gene-therapy');
     owned(fixture.state.cities, fixture.cityId).buildings.push('gene_therapy_clinic');
     return fixture;
   }
@@ -374,7 +374,7 @@ describe('completeUnitProduction — gene therapy charges only the units it appl
   it('a combat unit produced post-tech WITHOUT the clinic starts uncharged but eligible — the idle-city recharge loop re-arms it', () => {
     const type = combatTrainable[0]!;
     const { state, civId, cityId } = fixtureFor(type, 'gene-therapy-no-clinic');
-    owned(fixtureValue(state.civilizations[civId]), 'techState').completed.push('gene-therapy');
+    owned(owned(state.civilizations, civId), 'techState').completed.push('gene-therapy');
 
     const completion = completeUnitProduction(state, { civId, cityId, unitType: type });
     if (!completion.ok) throw new Error(completion.reason);

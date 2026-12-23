@@ -1,4 +1,3 @@
-import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -87,7 +86,7 @@ describe('one strategic surface per pressure mechanic (#1357)', () => {
       tribute: { demanderId: AI_A, payerId: HUMAN_A, goldPerRound: 9, rounds: 10 },
     }];
     for (const [holder, other] of [[HUMAN_A, HUMAN_B], [HUMAN_B, HUMAN_A]] as const) {
-      ownedDiplomacy(fixtureValue(state.civilizations[holder])).treaties.push({
+      ownedDiplomacy(owned(state.civilizations, holder)).treaties.push({
         type: 'tribute', civA: holder, civB: other, turnsRemaining: 6,
         tribute: { demanderId: HUMAN_B, payerId: HUMAN_A, goldPerRound: 7 },
       });

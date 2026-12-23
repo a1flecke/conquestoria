@@ -10,7 +10,7 @@ import { applyDiplomacyStep } from '@/testing/scenario-steps/diplomacy-step';
 import { normalizeBilateralWar } from '@/storage/migrations/steps/bilateral-war';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { assertBilateralWar } from '../helpers/save-state-invariants';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 // #995 — for every pair of MAJOR civs A and B: A.atWarWith ∋ B ⟺ B.atWarWith ∋ A;
 // no duplicates; peace clears both; save normalisation cannot yield a one-sided war.
@@ -43,28 +43,28 @@ describe('#995 assertBilateralWar validator', () => {
   it('catches a one-sided war', () => {
     const state = twoCivStateAtWar();
     const [, b] = majorIds(state, 2);
-    ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(b)])).atWarWith = []; // drop the reciprocal side
+    ownedDiplomacy(owned(state.civilizations, fixtureValue(b))).atWarWith = []; // drop the reciprocal side
     expect(() => assertBilateralWar(state)).toThrow(/one-sided war: .*\b/);
   });
 
   it('catches a duplicate entry', () => {
     const state = twoCivStateAtWar();
     const [a, b] = majorIds(state, 2);
-    ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(a)])).atWarWith = [fixtureValue(b), fixtureValue(b)];
+    ownedDiplomacy(owned(state.civilizations, fixtureValue(a))).atWarWith = [fixtureValue(b), fixtureValue(b)];
     expect(() => assertBilateralWar(state)).toThrow(/duplicate entry/);
   });
 
   it('catches a self-directed war', () => {
     const state = newGame('995-self');
     const [a] = majorIds(state, 1);
-    ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(a)])).atWarWith = [fixtureValue(a)];
+    ownedDiplomacy(owned(state.civilizations, fixtureValue(a))).atWarWith = [fixtureValue(a)];
     expect(() => assertBilateralWar(state)).toThrow(/at war with itself/);
   });
 
   it('catches a war with an unknown major civ id', () => {
     const state = newGame('995-unknown');
     const [a] = majorIds(state, 1);
-    ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(a)])).atWarWith = ['ai-ghost'];
+    ownedDiplomacy(owned(state.civilizations, fixtureValue(a))).atWarWith = ['ai-ghost'];
     expect(() => assertBilateralWar(state)).toThrow(/unknown major civ/);
   });
 });
@@ -157,9 +157,9 @@ describe('#995 save normalisation cannot yield a one-sided major war', () => {
   it('normalizeBilateralWar drops orphan / dupe / self entries and passes the validator', () => {
     const state = newGame('995-repair');
     const [a, b, c] = majorIds(state, 3);
-    ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(a)])).atWarWith = [fixtureValue(b), fixtureValue(b), fixtureValue(a), 'ai-ghost']; // dupe + self + dangling
-    ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(b)])).atWarWith = [];                    // orphaned a→b
-    ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(c)])).atWarWith = [fixtureValue(a)];                   // orphaned c→a
+    ownedDiplomacy(owned(state.civilizations, fixtureValue(a))).atWarWith = [fixtureValue(b), fixtureValue(b), fixtureValue(a), 'ai-ghost']; // dupe + self + dangling
+    ownedDiplomacy(owned(state.civilizations, fixtureValue(b))).atWarWith = [];                    // orphaned a→b
+    ownedDiplomacy(owned(state.civilizations, fixtureValue(c))).atWarWith = [fixtureValue(a)];                   // orphaned c→a
 
     const repaired = normalizeBilateralWar(state);
 
@@ -172,7 +172,7 @@ describe('#995 save normalisation cannot yield a one-sided major war', () => {
     const state = newGame('995-repair-mc');
     const [a] = majorIds(state, 1);
     const mcId = Object.keys(state.minorCivs)[0];
-    ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(a)])).atWarWith = [fixtureValue(mcId), fixtureValue(mcId)]; // dupe of a legit minor-civ war
+    ownedDiplomacy(owned(state.civilizations, fixtureValue(a))).atWarWith = [fixtureValue(mcId), fixtureValue(mcId)]; // dupe of a legit minor-civ war
     const repaired = normalizeBilateralWar(state);
     expect(fixtureValue(repaired.civilizations[fixtureValue(a)]).diplomacy.atWarWith).toEqual([mcId]);
   });
@@ -180,8 +180,8 @@ describe('#995 save normalisation cannot yield a one-sided major war', () => {
   it('a one-sided war in a persisted save is gone after normalizeLoadedState', () => {
     const state = newGame('995-save-load');
     const [a, b] = majorIds(state, 2);
-    ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(a)])).atWarWith = [fixtureValue(b)];
-    ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(b)])).atWarWith = []; // one-sided on disk
+    ownedDiplomacy(owned(state.civilizations, fixtureValue(a))).atWarWith = [fixtureValue(b)];
+    ownedDiplomacy(owned(state.civilizations, fixtureValue(b))).atWarWith = []; // one-sided on disk
     const loaded = normalizeLoadedState(JSON.parse(JSON.stringify(state)) as GameState);
     expect(() => assertBilateralWar(loaded)).not.toThrow();
     expect(fixtureValue(loaded.civilizations[fixtureValue(a)]).diplomacy.atWarWith).toEqual([]);

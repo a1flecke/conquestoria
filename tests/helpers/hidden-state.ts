@@ -92,8 +92,9 @@ export function perturbHiddenStateForViewer(
   if (options.mutateForeignCivInternals) {
     for (const [otherId, otherCiv] of Object.entries(perturbed.civilizations)) {
       if (otherId === viewerId || otherCiv.isEliminated) continue;
-      otherCiv.gold += 4321;
-      owned(otherCiv, 'techState').researchProgress += 25;
+      const hidden = owned(perturbed.civilizations, otherId);
+      hidden.gold += 4321;
+      owned(hidden, 'techState').researchProgress += 25;
       stats.hiddenCivsMutated += 1;
     }
   }

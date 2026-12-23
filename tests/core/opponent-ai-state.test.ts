@@ -118,7 +118,7 @@ describe('opponent AI state normalization', () => {
       missing: 'missing-camp',
       [aiUnitId]: 'missing-camp',
     };
-    fixtureValue(state.civilizations['ai-1']).isEliminated = true;
+    owned(state.civilizations, 'ai-1').isEliminated = true;
 
     const normalized = normalizeOpponentAIState(state);
 
@@ -223,7 +223,7 @@ describe('opponent AI state normalization', () => {
     ownCity.id = 'ai-owned-city';
     ownCity.owner = 'ai-1';
     state.cities[ownCity.id] = ownCity;
-    fixtureValue(state.civilizations['ai-1']).cities.push(ownCity.id);
+    owned(state.civilizations, 'ai-1').cities.push(ownCity.id);
     fixtureValue(ownedOpponentAI(state).majorCivs['ai-1']).primaryPlan = makePlan({
       requiredRoles: { frontline: Number.MAX_SAFE_INTEGER },
       assignedUnitIds: [aiUnitId, 7 as unknown as string],
@@ -284,7 +284,7 @@ describe('opponent AI state normalization', () => {
 
   it('normalizes living-human ledger owners while preserving valid threat IDs for resolution', () => {
     const state = makeState();
-    const player = state.civilizations.player;
+    const player = owned(state.civilizations, 'player');
     state.civilizations['player-2'] = {
       ...structuredClone(fixtureValue(player)),
       id: 'player-2',
@@ -294,7 +294,7 @@ describe('opponent AI state normalization', () => {
     };
     const player2Settler = createUnit('settler', 'player-2', { q: 1, r: 1 }, state.idCounters);
     state.units[player2Settler.id] = player2Settler;
-    fixtureValue(state.civilizations['player-2']).units = [player2Settler.id];
+    owned(state.civilizations, 'player-2').units = [player2Settler.id];
     state.civilizations['dead-human'] = {
       ...structuredClone(fixtureValue(player)),
       id: 'dead-human',

@@ -42,9 +42,9 @@ function gameWithTwoCities(seed: string): { state: GameState; a: string; b: stri
     nextUnitId: 9000, nextCityId: 9000, nextCampId: 9000, nextQuestId: 9000,
   }, { civType: fixtureValue(state.civilizations.player).civType });
   state.cities[a.id] = a;
-  fixtureValue(state.civilizations.player).cities.push(a.id);
+  owned(state.civilizations, 'player').cities.push(a.id);
   delete state.units[settler.id];
-  fixtureValue(state.civilizations.player).units = fixtureValue(state.civilizations.player).units.filter(id => id !== settler.id);
+  owned(state.civilizations, 'player').units = fixtureValue(state.civilizations.player).units.filter(id => id !== settler.id);
 
   const freeTile = Object.values(state.map.tiles).find(tile =>
     tile.terrain !== 'ocean' && tile.terrain !== 'mountain' && !tile.owner);
@@ -53,14 +53,14 @@ function gameWithTwoCities(seed: string): { state: GameState; a: string; b: stri
     nextUnitId: 9100, nextCityId: 9100, nextCampId: 9100, nextQuestId: 9100,
   }, { civType: fixtureValue(state.civilizations.player).civType });
   state.cities[b.id] = b;
-  fixtureValue(state.civilizations.player).cities.push(b.id);
+  owned(state.civilizations, 'player').cities.push(b.id);
 
   return { state, a: a.id, b: b.id };
 }
 
 /** Remove every material deposit, then let the first city center be the one controlled source. */
 function prepare(state: GameState): GameState {
-  const civ = state.civilizations.player;
+  const civ = owned(state.civilizations, 'player');
   owned(fixtureValue(civ), 'techState').completed = ['bronze-working', 'mining-tech', 'stone-weapons', 'animal-husbandry', 'archery', 'tactics'];
   for (const tile of Object.values(state.map.tiles)) {
     if (tile.resource === 'iron' || tile.resource === 'copper' || tile.resource === 'horses' || tile.resource === 'stone') {
@@ -108,7 +108,7 @@ describe('#1506 MR09 task 8 — Supplies reserve rows', () => {
   it('reports exact stored/committed/free/incoming and the eligible extraction rate', () => {
     const base = gameWithTwoCities('reserve-supplies-exact');
     let state = prepare(base.state);
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['bronze-working'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['bronze-working'];
     fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(state.cities[base.a]).position)]).resource = 'iron';
     const consumer = { ownerCivId: 'player', cityId: base.a, occurrence: 1, itemId: 'swordsman' };
     state = withLedger(state, ledger(
@@ -467,7 +467,7 @@ describe('#1506 MR09 task 8 — viewer scoping', () => {
       mutation: {
         label: 'the AI seat reveals and owns copper',
         apply: world => {
-          const ai = fixtureValue(world.civilizations['ai-1']);
+          const ai = owned(world.civilizations, 'ai-1');
           owned(ai, 'techState').completed = [...new Set([...ai.techState.completed, 'stone-weapons'])];
           world.materialReservesByCiv = {
             ...(world.materialReservesByCiv ?? {}),

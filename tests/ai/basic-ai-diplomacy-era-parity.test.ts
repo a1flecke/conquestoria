@@ -34,16 +34,16 @@ function laggardAiWorldState(seed: string): GameState {
     gameTitle: 'basic-ai-diplomacy-era-parity',
   });
   const advanced = techsThroughEra(4);
-  owned(fixtureValue(state.civilizations.player), 'techState').completed = [...advanced];
-  owned(fixtureValue(state.civilizations[TARGET]), 'techState').completed = [...advanced];
-  owned(fixtureValue(state.civilizations['ai-3']), 'techState').completed = [...advanced];
-  owned(fixtureValue(state.civilizations[LAGGARD]), 'techState').completed = [];
-  fixtureValue(state.civilizations[LAGGARD]).civType = 'greece'; // diplomacyFocus 0.9 -- clears the >0.4 NAP bar unambiguously
-  fixtureValue(state.civilizations[TARGET]).civType = 'egypt'; // diplomacyFocus 0.7 -- clears evaluateTreatyConsent's >0.3 NAP bar
+  owned(owned(state.civilizations, 'player'), 'techState').completed = [...advanced];
+  owned(owned(state.civilizations, TARGET), 'techState').completed = [...advanced];
+  owned(owned(state.civilizations, 'ai-3'), 'techState').completed = [...advanced];
+  owned(owned(state.civilizations, LAGGARD), 'techState').completed = [];
+  owned(state.civilizations, LAGGARD).civType = 'greece'; // diplomacyFocus 0.9 -- clears the >0.4 NAP bar unambiguously
+  owned(state.civilizations, TARGET).civType = 'egypt'; // diplomacyFocus 0.7 -- clears evaluateTreatyConsent's >0.3 NAP bar
   state.era = resolveWorldAge(state);
 
-  const laggard = state.civilizations[LAGGARD];
-  const target = state.civilizations[TARGET];
+  const laggard = owned(state.civilizations, LAGGARD);
+  const target = owned(state.civilizations, TARGET);
   fixtureValue(laggard).knownCivilizations = [...(fixtureValue(laggard).knownCivilizations ?? []), TARGET];
   fixtureValue(target).knownCivilizations = [...(fixtureValue(target).knownCivilizations ?? []), LAGGARD];
   // >0 clears NAP's relationship bar without also clearing alliance's (>50)

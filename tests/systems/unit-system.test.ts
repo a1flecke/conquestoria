@@ -206,8 +206,8 @@ function zocRangeState(): GameState {
   const mover = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'mover', movementPointsLeft: 2 };
   const enemy = { ...createUnit('warrior', 'ai-1', { q: 2, r: -1 }, mkC()), id: 'enemy' };
   state.units = { mover, enemy };
-  fixtureValue(state.civilizations.player).units = ['mover'];
-  ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+  owned(state.civilizations, 'player').units = ['mover'];
+  ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
   for (const key of ['0,0', '1,0', '2,0', '2,-1']) {
     owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), terrain: 'plains' };
   }
@@ -250,16 +250,16 @@ function undefendedCityRangeState(
   const state = createNewGame(undefined, 'undefended-city-range', 'small');
   const mover = { ...createUnit('scout', 'player', moverPosition, mkC()), id: 'mover', movementPointsLeft };
   state.units = { mover };
-  fixtureValue(state.civilizations.player).units = ['mover'];
-  ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+  owned(state.civilizations, 'player').units = ['mover'];
+  ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+  ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
   for (const key of ['0,0', '1,0', '2,0', '3,0']) {
     owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), terrain: 'plains' };
   }
   const city = foundCity('ai-1', { q: 2, r: 0 }, state.map, state.idCounters);
   city.id = 'undefended-city';
   state.cities = { [city.id]: city };
-  fixtureValue(state.civilizations['ai-1']).cities = [city.id];
+  owned(state.civilizations, 'ai-1').cities = [city.id];
   return state;
 }
 
@@ -297,7 +297,7 @@ describe('#843 getMovementRangeDetails vs undefended foreign city', () => {
 
   it('leaves an allied foreign city fully passable, matching validateUnitMove', () => {
     const state = undefendedCityRangeState({ q: 0, r: 0 });
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties.push({
+    ownedDiplomacy(owned(state.civilizations, 'player')).treaties.push({
       type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: 5,
     });
     const range = getMovementRangeDetails(state, 'mover');
@@ -367,7 +367,7 @@ describe('#843 getBlockingMapEntityAt', () => {
 
   it('returns null for an allied foreign city', () => {
     const state = undefendedCityRangeState();
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties.push({
+    ownedDiplomacy(owned(state.civilizations, 'player')).treaties.push({
       type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: 5,
     });
     const unit = state.units.mover;
@@ -427,12 +427,12 @@ function hotSeatCityBlockState(activePlayer: 'civ-a' | 'civ-b'): GameState {
   };
   delete state.civilizations.player;
   delete state.civilizations['ai-1'];
-  ownedDiplomacy(fixtureValue(state.civilizations['civ-a'])).atWarWith = ['civ-b'];
-  ownedDiplomacy(fixtureValue(state.civilizations['civ-b'])).atWarWith = ['civ-a'];
+  ownedDiplomacy(owned(state.civilizations, 'civ-a')).atWarWith = ['civ-b'];
+  ownedDiplomacy(owned(state.civilizations, 'civ-b')).atWarWith = ['civ-a'];
   const city = foundCity('civ-b', { q: 1, r: 0 }, state.map, state.idCounters);
   city.id = 'civ-b-city';
   state.cities = { [city.id]: city };
-  fixtureValue(state.civilizations['civ-b']).cities = [city.id];
+  owned(state.civilizations, 'civ-b').cities = [city.id];
   return state;
 }
 
@@ -538,7 +538,7 @@ function enclaveBlockState(
   const state = createNewGame(undefined, 'pirate-enclave-block', 'small');
   const mover = { ...createUnit('scout', 'player', moverPosition, mkC()), id: 'mover', movementPointsLeft };
   state.units = { mover };
-  fixtureValue(state.civilizations.player).units = ['mover'];
+  owned(state.civilizations, 'player').units = ['mover'];
   state.cities = {};
   for (const key of ['0,0', '1,0', '2,0', '3,0']) {
     owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), terrain: 'plains' };
@@ -590,7 +590,7 @@ describe('#965 pirate coastal-enclave anchor blocks land units', () => {
     // rather than the caller passing it in.
     const state = enclaveBlockState({ q: 1, r: 0 });
     // #1002: the explanation is scoped to the owner's knowledge — the enclave must be explored.
-    for (const key of ['0,0', '1,0', '2,0', '3,0']) owned(state.civilizations.player, 'visibility').tiles[key] = 'visible';
+    for (const key of ['0,0', '1,0', '2,0', '3,0']) owned(owned(state.civilizations, 'player'), 'visibility').tiles[key] = 'visible';
     const reason = getMovementBlockerReason(state, 'mover', { q: 2, r: 0 });
     expect(reason?.code).toBe('pirate-enclave');
     expect(reason?.message.toLowerCase()).toMatch(/sea|warship|ship/);
@@ -1005,7 +1005,7 @@ describe('getMovementBlockerReason (#1025 MR4: derives from resolveUnitMoveInten
     const scout = createUnit('scout', 'player', { q: 2, r: 1 }, mkC());
     // #1002: the explainer reads the owner's own visibility map rather than a caller option.
     const state = explainerState(scout, map);
-    state.civilizations[scout.owner]!.visibility = {
+    owned(state.civilizations, scout.owner).visibility = {
       tiles: { ...state.civilizations[scout.owner]!.visibility.tiles, '2,2': 'unexplored' },
     };
     expect(getMovementBlockerReason(state, scout.id, { q: 2, r: 2 }))

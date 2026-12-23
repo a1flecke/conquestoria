@@ -1,4 +1,4 @@
-import type { GameState } from '@/core/types';
+import type { Civilization, GameState } from '@/core/types';
 import { sanitizeHexColor } from '@/core/html-safety';
 import type { SaveFileAdapter, SaveFileExportOutcome, SaveFileReadResult, SaveRepository } from '@/app/ports';
 import {
@@ -68,11 +68,11 @@ export function serializeSaveFile(state: GameState): string {
 }
 
 function sanitizeImportedColors(state: GameState): void {
-  for (const civ of Object.values(state.civilizations)) {
-    if (isRecord(civ) && civ.color !== undefined) {
-      civ.color = sanitizeHexColor(civ.color);
-    }
-  }
+  state.civilizations = Object.fromEntries(Object.entries(state.civilizations).map(([civId, civ]) => {
+    // An imported file is not proof of the type: a record may lack its color, or not be a record at all.
+    const imported: Partial<Civilization> = civ;
+    return [civId, isRecord(imported) && imported.color !== undefined ? { ...civ, color: sanitizeHexColor(imported.color) } : civ];
+  }));
   const customCivs = state.settings?.customCivilizations;
   if (Array.isArray(customCivs)) {
     state.settings = {

@@ -13,7 +13,7 @@ function routeState() {
   const state = createNewGame('rome', 'stampede-route', 'small');
   const target = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
   state.cities[target.id] = target;
-  fixtureValue(state.civilizations.player).cities = [target.id];
+  owned(state.civilizations, 'player').cities = [target.id];
   for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
   for (const coord of [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 0, r: 1 }]) {
     owned(state, 'map').tiles[`${coord.q},${coord.r}`] = { ...draftOf(fixtureValue(state.map.tiles[`${coord.q},${coord.r}`])), coord, terrain: 'plains' };
@@ -87,11 +87,11 @@ describe('stampede route system', () => {
 
   it('exposes committed routes only to the visible target viewer', () => {
     const state = routeState();
-    owned(state.civilizations.player, 'visibility').tiles['1,0'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['1,0'] = 'visible';
     state.civilizations['player-2'] = { ...fixtureValue(state.civilizations.player), id: 'player-2', visibility: { tiles: {} } };
     const committed = commitHerdRouteForTurn(state, 'stampede-1', 'herd-1');
     for (const step of committed.crisisForces!['stampede-1']!.herdRoutes!['herd-1']!.steps) {
-      owned(state.civilizations.player, 'visibility').tiles[`${step.q},${step.r}`] = 'visible';
+      owned(owned(state.civilizations, 'player'), 'visibility').tiles[`${step.q},${step.r}`] = 'visible';
     }
 
     expect(getHerdRoutePresentationForViewer(committed, 'player').routes).toHaveLength(1);
@@ -100,7 +100,7 @@ describe('stampede route system', () => {
 
   it('does not reveal a committed route tile the target has not earned vision of', () => {
     const state = routeState();
-    owned(state.civilizations.player, 'visibility').tiles['1,0'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['1,0'] = 'visible';
     const committed = commitHerdRouteForTurn(state, 'stampede-1', 'herd-1');
 
     expect(getHerdRoutePresentationForViewer(committed, 'player').routes).toEqual([]);

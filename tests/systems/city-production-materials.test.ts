@@ -43,9 +43,9 @@ function gameWithTwoCities(seed: string): { state: GameState; a: string; b: stri
     nextUnitId: 9000, nextCityId: 9000, nextCampId: 9000, nextQuestId: 9000,
   }, { civType: fixtureValue(state.civilizations.player).civType });
   state.cities[a.id] = a;
-  fixtureValue(state.civilizations.player).cities.push(a.id);
+  owned(state.civilizations, 'player').cities.push(a.id);
   delete state.units[settler.id];
-  fixtureValue(state.civilizations.player).units = fixtureValue(state.civilizations.player).units.filter(id => id !== settler.id);
+  owned(state.civilizations, 'player').units = fixtureValue(state.civilizations.player).units.filter(id => id !== settler.id);
 
   // A second city for the same owner, on a free land tile.
   const freeTile = Object.values(state.map.tiles).find(tile =>
@@ -55,13 +55,13 @@ function gameWithTwoCities(seed: string): { state: GameState; a: string; b: stri
     nextUnitId: 9100, nextCityId: 9100, nextCampId: 9100, nextQuestId: 9100,
   }, { civType: fixtureValue(state.civilizations.player).civType });
   state.cities[b.id] = b;
-  fixtureValue(state.civilizations.player).cities.push(b.id);
+  owned(state.civilizations, 'player').cities.push(b.id);
 
   return { state, a: a.id, b: b.id };
 }
 
 function prepare(state: GameState, sources: { iron?: number; copper?: number } = {}): GameState {
-  const civ = fixtureValue(state.civilizations.player);
+  const civ = owned(state.civilizations, 'player');
   owned(civ, 'techState').completed = [
     ...new Set([...civ.techState.completed, 'bronze-working', 'mining-tech', 'stone-weapons', 'archery', 'tactics']),
   ];
@@ -356,7 +356,7 @@ describe('#1506 MR09 — release on capture and removal', () => {
     let state = prepare(base.state, { iron: 10 });
     state = enqueueCityProduction(state, base.a, 'swordsman').state;
     // Here 'player' is the breakaway and 'ai-1' the origin owner taking its city back.
-    fixtureValue(state.civilizations.player).breakaway = {
+    owned(state.civilizations, 'player').breakaway = {
       originOwnerId: 'ai-1', originCityId: base.a, startedTurn: 1, establishesOnTurn: 30, status: 'secession',
     };
     state = {

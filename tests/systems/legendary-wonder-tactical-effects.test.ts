@@ -155,7 +155,7 @@ describe('legendary wonder tactical effects', () => {
     citadelTile.owner = 'player';
     citadelTile.improvement = 'fort';
     citadelTile.improvementTurnsLeft = 0;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('fortification-engineering');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('fortification-engineering');
 
     expect(getTacticalFortOccupantHealingBonus(state, defender)).toBe(5);
     expect(getTacticalAdjacentCitadelDefense(state, defender)).toMatchObject({
@@ -185,7 +185,7 @@ describe('legendary wonder tactical effects', () => {
     sourceTile.owner = 'player';
     sourceTile.improvement = 'fort';
     sourceTile.improvementTurnsLeft = 0;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('fortification-engineering');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('fortification-engineering');
     state.completedLegendaryWonders = {
       'test-wonder': { ownerId: 'player', cityId: Object.keys(state.cities)[0]!, turnCompleted: 1 },
     };
@@ -216,7 +216,7 @@ describe('legendary wonder tactical effects', () => {
     state.units[source.id] = source;
     const sourceTile = owned(state, 'map').tiles[hexKey(sourcePosition)]!;
     sourceTile.owner = 'player'; sourceTile.improvement = 'fort'; sourceTile.improvementTurnsLeft = 0;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('fortification-engineering');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('fortification-engineering');
     state.completedLegendaryWonders = { 'test-wonder': { ownerId: 'player', cityId: Object.keys(state.cities)[0]!, turnCompleted: 1 } };
     const definitionsWithGroups: LegendaryWonderDefinition[] = [{
       ...definitions[0]!, reward: { summary: 'Stacking test', tacticalEffects: [

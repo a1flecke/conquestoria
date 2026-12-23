@@ -1,4 +1,3 @@
-import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import {
@@ -8,7 +7,7 @@ import {
   getTradeRouteMode,
   getTradeRouteModeEligibility,
 } from '@/systems/trade-route-modes';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #1504 MR07: the definition-driven route-mode catalog.
@@ -105,7 +104,7 @@ describe('#1504 MR07 — the route-mode catalog', () => {
 
   it('refuses research exchange with a civilization it is at war with, even with the technology', () => {
     const state = makeState({ tech: [RESEARCH_EXCHANGE_REQUIRED_TECH] });
-    ownedDiplomacy(fixtureValue(state.civilizations.alpha)).atWarWith = ['beta'];
+    ownedDiplomacy(owned(state.civilizations, 'alpha')).atWarWith = ['beta'];
     expect(getTradeRouteModeEligibility(context(state, 'beta-city'), 'research-exchange'))
       .toEqual({ ok: false, reason: 'at-war' });
   });

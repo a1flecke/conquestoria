@@ -1,3 +1,4 @@
+import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeAll, beforeEach } from 'vitest';
@@ -85,8 +86,8 @@ function makeFixture(): GameState {
 function makeHotSeatFixture(): GameState {
   const state = makeFixture();
   const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
-  fixtureValue(state.civilizations['player']).isHuman = true;
-  fixtureValue(state.civilizations[aiCivId]).isHuman = true;
+  owned(state.civilizations, 'player').isHuman = true;
+  owned(state.civilizations, aiCivId).isHuman = true;
   const players: HotSeatPlayer[] = [
     { name: 'Alice', slotId: 'player', civType: fixtureValue(state.civilizations['player']).civType, isHuman: true },
     { name: 'Bob', slotId: aiCivId, civType: fixtureValue(state.civilizations[aiCivId]).civType, isHuman: true },

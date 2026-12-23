@@ -1,3 +1,4 @@
+import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
@@ -25,7 +26,7 @@ describe('BorderConfrontationActionsController (#1766)', () => {
   it('sends the demand through the canonical executor and reports the AI answer', () => {
     const state = makeBorderConfrontationState();
     state.currentPlayer = HOST;
-    fixtureValue(state.civilizations[INTRUDER]).civType = 'greece';
+    owned(state.civilizations, INTRUDER).civType = 'greece';
     const deps = makeDeps(state);
     const controller = createBorderConfrontationActionsController(deps);
 
@@ -42,7 +43,7 @@ describe('BorderConfrontationActionsController (#1766)', () => {
   it('surfaces an aggressive refusal as a warning and records the immediate penalty', () => {
     const state = makeBorderConfrontationState();
     state.currentPlayer = HOST;
-    fixtureValue(state.civilizations[INTRUDER]).civType = 'rome';
+    owned(state.civilizations, INTRUDER).civType = 'rome';
     const deps = makeDeps(state);
     const controller = createBorderConfrontationActionsController(deps);
 

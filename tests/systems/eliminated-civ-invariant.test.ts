@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -52,8 +53,8 @@ function eliminate(state: GameState, civId: string): GameState {
   for (const [unitId, unit] of Object.entries(working.units)) {
     if (unit.owner === civId) delete working.units[unitId];
   }
-  fixtureValue(working.civilizations[civId]).cities = [];
-  fixtureValue(working.civilizations[civId]).units = [];
+  owned(working.civilizations, civId).cities = [];
+  owned(working.civilizations, civId).units = [];
   const bus = new EventBus();
   const result = reconcileCivilizationLiveness(before, working);
   emitCivilizationLivenessTransitions(result, bus);
@@ -98,14 +99,14 @@ describe('#1001 every teardown area is actually asserted', () => {
   // one area is caught.
   function baseEliminatedState(seed: string): GameState {
     const state = newGame(seed);
-    fixtureValue(state.civilizations['ai-1']).isEliminated = true;
-    fixtureValue(state.civilizations['ai-1']).cities = [];
-    fixtureValue(state.civilizations['ai-1']).units = [];
-    fixtureValue(state.civilizations['ai-1']).diplomacy = {
+    owned(state.civilizations, 'ai-1').isEliminated = true;
+    owned(state.civilizations, 'ai-1').cities = [];
+    owned(state.civilizations, 'ai-1').units = [];
+    owned(state.civilizations, 'ai-1').diplomacy = draftOf({
       ...fixtureValue(state.civilizations['ai-1']).diplomacy,
       relationships: {}, atWarWith: [], treaties: [], events: [],
       vassalage: { overlord: null, vassals: [], protectionScore: 100, protectionTimers: [], peakCities: 0, peakMilitary: 0 },
-    };
+    });
     for (const [id, u] of Object.entries(state.units)) if (u.owner === 'ai-1') delete state.units[id];
     for (const [id, c] of Object.entries(state.cities)) if (c.owner === 'ai-1') delete state.cities[id];
     // Scrub the other civs' references so ONLY the planted one remains.
@@ -120,7 +121,7 @@ describe('#1001 every teardown area is actually asserted', () => {
   const planters: Partial<Record<keyof GameState, (s: GameState) => void>> = {
     currentPlayer: s => { s.currentPlayer = 'ai-1'; },
     winner: s => { s.winner = 'ai-1'; },
-    civilizations: s => { ownedDiplomacy(fixtureValue(s.civilizations.player)).atWarWith = ['ai-1']; },
+    civilizations: s => { ownedDiplomacy(owned(s.civilizations, 'player')).atWarWith = ['ai-1']; },
     units: s => { const u = Object.values(s.units)[0]!; s.units['zombie-1'] = { ...u, id: 'zombie-1', owner: 'ai-1' }; },
     cities: s => { const c = Object.values(s.cities)[0]!; s.cities['zombie-city'] = { ...c, id: 'zombie-city', owner: 'ai-1' }; },
     embargoes: s => { s.embargoes = [{ targetCivId: 'ai-1', participants: ['player'], startedTurn: 1 } as never]; },

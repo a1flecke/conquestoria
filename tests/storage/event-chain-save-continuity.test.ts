@@ -23,9 +23,9 @@ function eligibleGame(seed: string): { state: GameState; civId: string } {
   const city = foundCity(civId, findLandCoord(state), state.map, state.idCounters);
   city.id = 'capital';
   state.cities = { capital: city };
-  fixtureValue(state.civilizations[civId]).cities = ['capital'];
-  owned(fixtureValue(state.civilizations[civId]), 'techState').completed = getEraAdvancementTechs(2).map(t => t.id);
-  fixtureValue(state.civilizations[civId]).gold = 1;
+  owned(state.civilizations, civId).cities = ['capital'];
+  owned(owned(state.civilizations, civId), 'techState').completed = getEraAdvancementTechs(2).map(t => t.id);
+  owned(state.civilizations, civId).gold = 1;
   return { state, civId };
 }
 

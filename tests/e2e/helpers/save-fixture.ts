@@ -45,7 +45,7 @@ function setValidatedQueueHead(state: GameState, city: City, itemId: 'granary' |
 
 function configureStandingStones(initial: GameState, cityId: string): GameState {
   let state = structuredClone(initial);
-  const civ = fixtureValue(state.civilizations[state.currentPlayer]);
+  const civ = owned(state.civilizations, state.currentPlayer);
   owned(civ, 'techState').completed = [...new Set([
     ...civ.techState.completed,
     'animism',

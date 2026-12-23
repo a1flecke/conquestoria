@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { projectDominationOutcome } from '@/systems/domination-presentation';
@@ -9,7 +10,7 @@ describe('Domination outcome projection', () => {
     state.gameOver = true;
     state.winner = 'ai-1';
     state.gameOverReason = 'domination';
-    fixtureValue(state.civilizations['ai-1']).name = 'Hidden Rival';
+    owned(state.civilizations, 'ai-1').name = 'Hidden Rival';
 
     expect(projectDominationOutcome(state, 'player')).toMatchObject({
       sharedResult: false,
@@ -21,7 +22,7 @@ describe('Domination outcome projection', () => {
 
   it('uses configured human names only in a shared hot-seat result', () => {
     const state = makeLivenessGame();
-    fixtureValue(state.civilizations['ai-1']).isHuman = true;
+    owned(state.civilizations, 'ai-1').isHuman = true;
     state.hotSeat = {
       playerCount: 2,
       mapSize: 'small',
@@ -33,8 +34,8 @@ describe('Domination outcome projection', () => {
     state.gameOver = true;
     state.winner = 'ai-1';
     state.gameOverReason = 'domination';
-    fixtureValue(state.civilizations.player).name = 'Outgoing Secret';
-    fixtureValue(state.civilizations['ai-1']).name = 'Winning Secret';
+    owned(state.civilizations, 'player').name = 'Outgoing Secret';
+    owned(state.civilizations, 'ai-1').name = 'Winning Secret';
 
     expect(projectDominationOutcome(state, null)).toEqual(expect.objectContaining({
       sharedResult: true,

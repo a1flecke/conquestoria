@@ -30,7 +30,7 @@ function createBaseTwoMajorState(): GameState {
   // Ensure all major civs have met each other for treaty/victory setup tests
   const majorIds = Object.keys(state.civilizations);
   for (const id of majorIds) {
-    state.civilizations[id]!.knownCivilizations = majorIds.filter(other => other !== id);
+    owned(state.civilizations, id).knownCivilizations = majorIds.filter(other => other !== id);
   }
   return state;
 }
@@ -59,7 +59,7 @@ function addOwnedCities(state: GameState, owner: string, count: number, populati
       unrestLevel: 0,
       unrestTurns: 0,
     };
-    state.civilizations[owner]!.cities = [...state.civilizations[owner]!.cities, id];
+    owned(state.civilizations, owner).cities = [...state.civilizations[owner]!.cities, id];
     ids.push(id);
   }
   return ids;
@@ -89,7 +89,7 @@ describe('Legacy Victory System (#1125)', () => {
     const rivalBCities = addOwnedCities(state, rivalB!, 1, 5);
 
     // Near-miss: huge gold and treasury, but zero active trade routes -> Stage 0.
-    state.civilizations[playerId]!.gold = 10000;
+    owned(state.civilizations, playerId).gold = 10000;
     state.economyStatusByCiv = {
       ...(state.economyStatusByCiv ?? {}),
       [playerId]: {
@@ -188,7 +188,7 @@ describe('Legacy Victory System (#1125)', () => {
     expect(evaluateLegacyPath(next, playerId, 'diplomatic').liveStage).toBe(3);
 
     // Negative check: treachery > 0 disqualifies World Accord immediately.
-    ownedDiplomacy(next.civilizations[playerId]).treacheryScore = 15;
+    ownedDiplomacy(owned(next.civilizations, playerId)).treacheryScore = 15;
     expect(evaluateLegacyPath(next, playerId, 'diplomatic').liveStage).toBe(0);
   });
 

@@ -68,7 +68,7 @@ function laggardWorldState(
   }
   state.era = resolveWorldAge(state);
 
-  const laggard = fixtureValue(state.civilizations[LAGGARD]);
+  const laggard = owned(state.civilizations, LAGGARD);
   const settler = laggard.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   const city = foundCity(laggard.id, settler.position, state.map, state.idCounters);
   state.cities[city.id] = city;
@@ -216,7 +216,7 @@ describe('#984 F — the builder discards no existing modifier', () => {
 
   it('carries the reward charges the completion threshold already spends', () => {
     const { state, city } = laggardWorldState('reward-charges');
-    owned(fixtureValue(state.civilizations[LAGGARD]), 'techState').completed = ['stone-weapons', 'horseback-riding'];
+    owned(owned(state.civilizations, LAGGARD), 'techState').completed = ['stone-weapons', 'horseback-riding'];
     state.stampedes = {
       ...(state.stampedes ?? {}),
       [LAGGARD]: {
@@ -235,7 +235,7 @@ describe('#984 F — the builder discards no existing modifier', () => {
 
   it('never lends one civilization another civilization city buildings', () => {
     const { state, city } = laggardWorldState('ownership');
-    const rival = fixtureValue(state.civilizations['ai-1']);
+    const rival = owned(state.civilizations, 'ai-1');
     const rivalSettler = rival.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     const rivalCity = foundCity(rival.id, rivalSettler.position, state.map, state.idCounters);
     state.cities[rivalCity.id] = rivalCity;
@@ -308,7 +308,7 @@ describe('#984 — the canonical path stays canonical', () => {
 describe('#984 — a single-use reward charge is projected once, not per item', () => {
   it('does not discount two queued Beast Handlers with one Herding Insight charge', () => {
     const { state, city } = laggardWorldState('one-shot-charge');
-    owned(fixtureValue(state.civilizations[LAGGARD]), 'techState').completed = ['stone-weapons', 'horseback-riding'];
+    owned(owned(state.civilizations, LAGGARD), 'techState').completed = ['stone-weapons', 'horseback-riding'];
     state.stampedes = {
       ...(state.stampedes ?? {}),
       [LAGGARD]: {

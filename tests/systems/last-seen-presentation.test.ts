@@ -75,7 +75,7 @@ describe('last-seen-presentation', () => {
     const tile = fixtureValue(owned(state, 'map').tiles['0,0']);
     tile.owner = 'player';
     tile.hasRoad = true;
-    owned(fixtureValue(state.civilizations['player']), 'techState').completed.push('railway-expansion');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('railway-expansion');
 
     const snapshot = createLastSeenTilePresentation(state, 'player', tile);
 
@@ -95,7 +95,7 @@ describe('last-seen-presentation', () => {
 
   it('updates only currently visible tiles for the viewer', () => {
     const state = createNewGame(undefined, 'last-seen-refresh', 'small');
-    owned(state.civilizations.player, 'visibility').tiles = { '0,0': 'visible', '1,0': 'fog' };
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles = { '0,0': 'visible', '1,0': 'fog' };
     fixtureValue(owned(state, 'map').tiles['0,0']).terrain = 'forest';
     fixtureValue(owned(state, 'map').tiles['1,0']).terrain = 'desert';
 
@@ -108,8 +108,8 @@ describe('last-seen-presentation', () => {
 
   it('keeps hot-seat viewers separate', () => {
     const state = createNewGame(undefined, 'last-seen-hotseat', 'small');
-    owned(state.civilizations.player, 'visibility').tiles = { '0,0': 'visible' };
-    owned(state.civilizations['ai-1'], 'visibility').tiles = { '0,0': 'fog' };
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles = { '0,0': 'visible' };
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles = { '0,0': 'fog' };
 
     const next = refreshLastSeenPresentationsForCiv(state, 'player');
 
@@ -122,7 +122,7 @@ describe('last-seen-presentation', () => {
     state.turn = 9;
     const coord = { q: 8, r: 4 };
     const key = '8,4';
-    owned(state.civilizations.player, 'visibility').tiles = { [key]: 'visible' };
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles = { [key]: 'visible' };
 
     const visible = createUnit('warrior', 'ai-1', coord, state.idCounters);
     visible.id = 'visible-unit';
@@ -132,7 +132,7 @@ describe('last-seen-presentation', () => {
     cargo.transportId = 'transport-1';
     const concealed = createUnit('warrior', 'ai-1', coord, state.idCounters);
     concealed.id = 'concealed-unit';
-    fixtureValue(state.civilizations['ai-1']).civType = 'lothlorien';
+    owned(state.civilizations, 'ai-1').civType = 'lothlorien';
     fixtureValue(owned(state, 'map').tiles[key]).terrain = 'forest';
     state.units = {
       ...state.units,
@@ -164,11 +164,11 @@ describe('last-seen-presentation', () => {
     const state = createNewGame(undefined, 'last-seen-disguise', 'small');
     const coord = { q: 8, r: 4 };
     const key = hexKey(coord);
-    owned(state.civilizations.player, 'visibility').tiles = { [key]: 'visible' };
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles = { [key]: 'visible' };
     const spyUnit = createUnit('spy_scout', 'ai-1', coord, state.idCounters);
     spyUnit.id = 'disguised-spy';
     state.units[spyUnit.id] = spyUnit;
-    fixtureValue(state.civilizations['ai-1']).units.push(spyUnit.id);
+    owned(state.civilizations, 'ai-1').units.push(spyUnit.id);
     const created = createSpyFromUnit(
       createEspionageCivState(),
       spyUnit.id,
@@ -203,7 +203,7 @@ describe('last-seen-presentation', () => {
     state.cities.first = city('first', 'First', 0);
     state.cities.second = city('second', 'Second', 0);
     state.cities.other = city('other', 'Other', 2);
-    owned(state.civilizations.player, 'visibility').tiles = { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' };
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles = { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' };
 
     const next = refreshLastSeenPresentationsForCiv(state, 'player');
 
@@ -237,10 +237,10 @@ describe('last-seen-presentation', () => {
       unrestTurns: 0,
       spyUnrestBonus: 0,
     };
-    owned(state.civilizations.player, 'visibility').tiles = { '0,0': 'visible' };
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles = { '0,0': 'visible' };
     let next = refreshLastSeenPresentationsForCiv(state, 'player');
 
-    owned(next.civilizations.player, 'visibility').tiles = { '0,0': 'fog' };
+    owned(owned(next.civilizations, 'player'), 'visibility').tiles = { '0,0': 'fog' };
     next.cities.enemyCity = { ...fixtureValue(next.cities.enemyCity), name: 'Live City', owner: 'player', population: 9 };
     next = refreshLastSeenPresentationsForCiv(next, 'player');
 
@@ -260,7 +260,7 @@ describe('updateAndRefreshVisibility', () => {
     const state = createNewGame(undefined, 'atomic-helper-purity', 'small');
     // Plant a stale visible tile that the refresh must downgrade; this makes the
     // mutation observable instead of a net no-op.
-    owned(state.civilizations.player, 'visibility').tiles['99,99'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['99,99'] = 'visible';
     const before = structuredClone(state);
 
     const next = updateAndRefreshVisibility(state, 'player');
@@ -273,7 +273,7 @@ describe('updateAndRefreshVisibility', () => {
   it('populates lastSeen for all visible tiles', () => {
     const state = createNewGame(undefined, 'atomic-helper-visible', 'small');
     // Clear any snapshots from game init so we prove the helper re-populates them
-    owned(state.civilizations.player, 'visibility').lastSeen = {};
+    owned(owned(state.civilizations, 'player'), 'visibility').lastSeen = {};
 
     const next = updateAndRefreshVisibility(state, 'player');
 
@@ -289,7 +289,7 @@ describe('updateAndRefreshVisibility', () => {
   it('preserves existing fog snapshots and does not clear them', () => {
     const state = createNewGame(undefined, 'atomic-helper-fog', 'small');
     // Plant a fog snapshot at a fake key — the helper must not wipe it
-    owned(state.civilizations.player, 'visibility').lastSeen = {
+    owned(owned(state.civilizations, 'player'), 'visibility').lastSeen = {
       '99,99': {
         coord: { q: 99, r: 99 },
         terrain: 'plains',
@@ -315,8 +315,8 @@ describe('reconstructLastSeenFromMap', () => {
 
     // Mark a known tile as fog with no snapshot
     fixtureValue(owned(state, 'map').tiles['0,0']).terrain = 'desert';
-    owned(state.civilizations.player, 'visibility').tiles['0,0'] = 'fog';
-    owned(state.civilizations.player, 'visibility').lastSeen = {};
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['0,0'] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').lastSeen = {};
 
     reconstructLastSeenFromMap(state, 'player');
 
@@ -332,8 +332,8 @@ describe('reconstructLastSeenFromMap', () => {
     const state = createNewGame(undefined, 'reconstruct-preserve', 'small');
 
     // Pre-existing snapshot at '0,0' (fog)
-    owned(state.civilizations.player, 'visibility').tiles['0,0'] = 'fog';
-    owned(state.civilizations.player, 'visibility').lastSeen = {
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['0,0'] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').lastSeen = {
       '0,0': {
         coord: { q: 0, r: 0 },
         terrain: 'forest',
@@ -347,7 +347,7 @@ describe('reconstructLastSeenFromMap', () => {
       },
     };
     // Unexplored tile — must not get a snapshot
-    owned(state.civilizations.player, 'visibility').tiles['1,0'] = 'unexplored';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['1,0'] = 'unexplored';
 
     reconstructLastSeenFromMap(state, 'player');
 
@@ -388,7 +388,7 @@ describe('refreshLastSeenPresentationsForCiv with the visibility update (#1934)'
     const start = state.units[unitId]!.position;
     // Keep only every third remembered tile, so revealed tiles mix remembered and new ones.
     const memory = state.civilizations[civId]!.visibility.lastSeen ?? {};
-    owned(state.civilizations[civId], 'visibility').lastSeen = draftOf(Object.fromEntries(
+    owned(owned(state.civilizations, civId), 'visibility').lastSeen = draftOf(Object.fromEntries(
       Object.entries(memory).filter((_, index) => index % 3 === 0),
     ));
     let newKeysSeen = 0;
@@ -448,7 +448,7 @@ describe('refreshLastSeenPresentationsForCiv with the visibility update (#1934)'
 describe('rememberTilesLearnedSecondHand (#1934)', () => {
   function setup() {
     const state = createNewGame(undefined, 'second-hand-map', 'small');
-    const visibility = owned(state.civilizations.player, 'visibility');
+    const visibility = owned(owned(state.civilizations, 'player'), 'visibility');
     visibility.tiles = { ...visibility.tiles, '0,0': 'unexplored', '1,0': 'visible', '2,0': 'fog' };
     visibility.lastSeen = {};
     fixtureValue(owned(state, 'map').tiles['0,0']).terrain = 'desert';

@@ -81,21 +81,21 @@ describe('tribute demand eligibility (#1334)', () => {
 
   it('is denied before era 3', () => {
     const state = makeState();
-    owned(fixtureValue(state.civilizations[DEMANDER]), 'techState').completed = techsThroughEra(1);
+    owned(owned(state.civilizations, DEMANDER), 'techState').completed = techsThroughEra(1);
     expect(reason(state)).toBe('too-early');
   });
 
   it('is denied without contact', () => {
     const state = makeState();
-    fixtureValue(state.civilizations[DEMANDER]).knownCivilizations = [];
-    fixtureValue(state.civilizations[TARGET]).knownCivilizations = [];
-    owned(state.civilizations[DEMANDER], 'visibility').tiles = {};
+    owned(state.civilizations, DEMANDER).knownCivilizations = [];
+    owned(state.civilizations, TARGET).knownCivilizations = [];
+    owned(owned(state.civilizations, DEMANDER), 'visibility').tiles = {};
     expect(reason(state)).toBe('no-contact');
   });
 
   it('treats a met civilization with no observed military as unknown, not weak', () => {
     const state = makeState();
-    owned(state.civilizations[DEMANDER], 'visibility').tiles = {};
+    owned(owned(state.civilizations, DEMANDER), 'visibility').tiles = {};
     expect(reason(state)).toBe('unknown-military');
   });
 
@@ -111,14 +111,14 @@ describe('tribute demand eligibility (#1334)', () => {
     const state = makeState();
     for (let i = 0; i < 12; i++) {
       const tank = addUnit(state, TARGET, 'tank', TARGET_SPOT, `visible-tank-${i}`);
-      owned(state.civilizations[DEMANDER], 'visibility').tiles[hexKey(tank.position)] = 'visible';
+      owned(owned(state.civilizations, DEMANDER), 'visibility').tiles[hexKey(tank.position)] = 'visible';
     }
     expect(reason(state)).toBe('not-strong-enough');
   });
 
   it('requires 1.5x the target\'s upper uncertainty bound: 1.49x denied, 1.5x allowed', () => {
     const state = makeState();
-    const demander = state.civilizations[DEMANDER];
+    const demander = owned(state.civilizations, DEMANDER);
     // Start from a demander too weak, then add warriors one at a time until the ratio first reaches 1.5.
     for (const id of [...fixtureValue(demander).units].filter(unitId => fixtureValue(state.units[unitId]).type === 'swordsman')) {
       delete state.units[id];
@@ -145,11 +145,11 @@ describe('tribute demand eligibility (#1334)', () => {
   });
 
   it.each([
-    ['at war', (s: GameState) => { ownedDiplomacy(fixtureValue(s.civilizations[DEMANDER])).atWarWith.push(TARGET); ownedDiplomacy(fixtureValue(s.civilizations[TARGET])).atWarWith.push(DEMANDER); }, 'at-war'],
-    ['vassal relationship', (s: GameState) => { ownedDiplomacy(fixtureValue(s.civilizations[TARGET])).vassalage.overlord = DEMANDER; ownedDiplomacy(fixtureValue(s.civilizations[DEMANDER])).vassalage.vassals.push(TARGET); }, 'vassal-relationship'],
-    ['alliance', (s: GameState) => { for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) ownedDiplomacy(fixtureValue(s.civilizations[fixtureValue(a)])).treaties.push({ type: 'alliance', civA: fixtureValue(a), civB: fixtureValue(b), turnsRemaining: -1 }); }, 'allied'],
-    ['non-aggression pact', (s: GameState) => { for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) ownedDiplomacy(fixtureValue(s.civilizations[fixtureValue(a)])).treaties.push({ type: 'non_aggression_pact', civA: fixtureValue(a), civB: fixtureValue(b), turnsRemaining: 5 }); }, 'non-aggression-pact'],
-    ['hostile relations', (s: GameState) => { ownedDiplomacy(fixtureValue(s.civilizations[DEMANDER])).relationships[TARGET] = TRIBUTE_RELATIONSHIP_FLOOR - 1; }, 'relations-too-hostile'],
+    ['at war', (s: GameState) => { ownedDiplomacy(owned(s.civilizations, DEMANDER)).atWarWith.push(TARGET); ownedDiplomacy(owned(s.civilizations, TARGET)).atWarWith.push(DEMANDER); }, 'at-war'],
+    ['vassal relationship', (s: GameState) => { ownedDiplomacy(owned(s.civilizations, TARGET)).vassalage.overlord = DEMANDER; ownedDiplomacy(owned(s.civilizations, DEMANDER)).vassalage.vassals.push(TARGET); }, 'vassal-relationship'],
+    ['alliance', (s: GameState) => { for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) ownedDiplomacy(owned(s.civilizations, fixtureValue(a))).treaties.push({ type: 'alliance', civA: fixtureValue(a), civB: fixtureValue(b), turnsRemaining: -1 }); }, 'allied'],
+    ['non-aggression pact', (s: GameState) => { for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) ownedDiplomacy(owned(s.civilizations, fixtureValue(a))).treaties.push({ type: 'non_aggression_pact', civA: fixtureValue(a), civB: fixtureValue(b), turnsRemaining: 5 }); }, 'non-aggression-pact'],
+    ['hostile relations', (s: GameState) => { ownedDiplomacy(owned(s.civilizations, DEMANDER)).relationships[TARGET] = TRIBUTE_RELATIONSHIP_FLOOR - 1; }, 'relations-too-hostile'],
   ])('is denied while %s', (_name, mutate, expected) => {
     const state = makeState();
     mutate(state);
@@ -158,14 +158,14 @@ describe('tribute demand eligibility (#1334)', () => {
 
   it('allows the relationship floor itself', () => {
     const state = makeState();
-    ownedDiplomacy(fixtureValue(state.civilizations[DEMANDER])).relationships[TARGET] = TRIBUTE_RELATIONSHIP_FLOOR;
+    ownedDiplomacy(owned(state.civilizations, DEMANDER)).relationships[TARGET] = TRIBUTE_RELATIONSHIP_FLOOR;
     expect(reason(state)).toBe('ok');
   });
 
   it('is not blocked by trade agreements or open borders alone', () => {
     const state = makeState();
     for (const type of ['trade_agreement', 'open_borders'] as const) {
-      for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(a)])).treaties.push({ type, civA: fixtureValue(a), civB: fixtureValue(b), turnsRemaining: -1 });
+      for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) ownedDiplomacy(owned(state.civilizations, fixtureValue(a))).treaties.push({ type, civA: fixtureValue(a), civB: fixtureValue(b), turnsRemaining: -1 });
     }
     expect(reason(state)).toBe('ok');
   });
@@ -263,7 +263,7 @@ describe('tribute demand, acceptance and refusal (#1334)', () => {
 
   it('a demand never auto-accepts, whoever the target is', () => {
     const state = makeState();
-    fixtureValue(state.civilizations[TARGET]).isHuman = true;
+    owned(state.civilizations, TARGET).isHuman = true;
     const demand = wire(state);
     expect(getLiveTributeBetween(demand.state, DEMANDER, TARGET)).toBeUndefined();
     expect((demand.state.pendingDiplomacyRequests ?? []).filter(r => r.type === 'tribute')).toHaveLength(1);
@@ -407,7 +407,7 @@ describe('tribute payments and lifecycle (#1334)', () => {
 
   it('ends when a party is eliminated', () => {
     const state = signed(makeState());
-    const target = state.civilizations[TARGET];
+    const target = owned(state.civilizations, TARGET);
     for (const id of [...fixtureValue(target).units]) delete state.units[id];
     for (const id of [...fixtureValue(target).cities]) delete state.cities[id];
     fixtureValue(target).units = [];

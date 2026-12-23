@@ -12,7 +12,7 @@ describe('legendary-wonder-map-presentation', () => {
     state.completedLegendaryWonders = {
       'oracle-of-delphi': { ownerId: 'player', cityId: 'city-river', turnCompleted: 20 },
     };
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
 
     const entries = getLegendaryWonderMapEntries(state, 'player');
 
@@ -40,7 +40,7 @@ describe('legendary-wonder-map-presentation', () => {
     state.currentPlayer = 'player';
     owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
     owned(state.cities, 'city-river').productionProgress = 72;
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
     state.legendaryWonderProjects = {
       'oracle-of-delphi:player:city-river': {
         wonderId: 'oracle-of-delphi',
@@ -67,7 +67,7 @@ describe('legendary-wonder-map-presentation', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
     owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
     owned(state.cities, 'city-river').productionProgress = 71;
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
     state.legendaryWonderProjects = {
       'oracle-of-delphi:player:city-river': {
         wonderId: 'oracle-of-delphi',
@@ -88,7 +88,7 @@ describe('legendary-wonder-map-presentation', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
     owned(state.cities, 'city-river').productionQueue = ['legendary:terracotta-army'];
     owned(state.cities, 'city-river').productionProgress = 100;
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
     state.legendaryWonderProjects = {
       'terracotta-army:player:city-river': {
         wonderId: 'terracotta-army',
@@ -109,7 +109,7 @@ describe('legendary-wonder-map-presentation', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
     owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
     owned(state.cities, 'city-river').productionProgress = 72;
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
     state.legendaryWonderProjects = {
       'oracle-of-delphi:player:city-river': {
         wonderId: 'oracle-of-delphi',
@@ -145,7 +145,7 @@ describe('legendary-wonder-map-presentation', () => {
         learnedTurn: 20,
       }],
     };
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(state.cities['city-rival']).position)] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(fixtureValue(state.cities['city-rival']).position)] = 'visible';
 
     expect(getLegendaryWonderMapEntries(state, 'player')).toEqual([]);
   });
@@ -153,7 +153,7 @@ describe('legendary-wonder-map-presentation', () => {
   it('returns known-rival map entries from paired completed and host-location intel at visible or fog coordinates', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
     const coord = fixtureValue(state.cities['city-rival']).position;
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(coord)] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(coord)] = 'visible';
     state.legendaryWonderIntel = {
       player: [
         {
@@ -189,7 +189,7 @@ describe('legendary-wonder-map-presentation', () => {
       progressRatio: undefined,
     }));
 
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(coord)] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(coord)] = 'fog';
     expect(getLegendaryWonderMapEntries(state, 'player')).toContainEqual(expect.objectContaining({
       wonderId: 'oracle-of-delphi',
       relationship: 'known-rival',
@@ -200,7 +200,7 @@ describe('legendary-wonder-map-presentation', () => {
   it('does not return known-rival map entries for unexplored, host-location-only, or completed-only intel', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
     const coord = fixtureValue(state.cities['city-rival']).position;
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(coord)] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(coord)] = 'visible';
     state.legendaryWonderIntel = {
       player: [
         {
@@ -249,7 +249,7 @@ describe('legendary-wonder-map-presentation', () => {
       completionTurn: 70,
       learnedTurn: 70,
     });
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(coord)] = 'unexplored';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(coord)] = 'unexplored';
     expect(getLegendaryWonderMapEntries(state, 'player').some(entry => entry.relationship === 'known-rival')).toBe(false);
   });
 });

@@ -1,4 +1,3 @@
-import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { City, Unit } from '@/core/types';
@@ -18,10 +17,10 @@ describe('network panel model', () => {
   it('is hidden before activation and exposes every currently actionable city plan after activation', () => {
     const state = createNewGame('rome', 'network-panel', 'small');
     state.cities = { 'city-player': city() };
-    fixtureValue(state.civilizations.player).cities = ['city-player'];
+    owned(state.civilizations, 'player').cities = ['city-player'];
 
     expect(getNetworkPanelModel(state, 'player')).toMatchObject({ active: false, candidates: [] });
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing'];
     const model = getNetworkPanelModel(state, 'player');
 
     expect(model.statusText).toBe('Network: Stable · 0/2');
@@ -32,8 +31,8 @@ describe('network panel model', () => {
   it('shows the shorter Machine Ethics Surge recovery in the player-visible posture summary', () => {
     const state = createNewGame('rome', 'network-panel-machine-ethics', 'small');
     state.cities = { 'city-player': city() };
-    fixtureValue(state.civilizations.player).cities = ['city-player'];
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing', 'machine-ethics'];
+    owned(state.civilizations, 'player').cities = ['city-player'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing', 'machine-ethics'];
 
     expect(getNetworkPanelModel(state, 'player').posture).toBe('Integrated · Surge 1/1');
   });
@@ -41,15 +40,15 @@ describe('network panel model', () => {
   it('surfaces the Drone Controller formation plans only when it has friendly military recipients', () => {
     const state = createNewGame('rome', 'network-panel-controller', 'small');
     state.cities = { 'city-player': city() };
-    fixtureValue(state.civilizations.player).cities = ['city-player'];
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
+    owned(state.civilizations, 'player').cities = ['city-player'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing'];
     const controller: Unit = {
       id: 'controller', type: 'drone_controller', owner: 'player', position: { q: 1, r: 0 },
       movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     };
     const escort: Unit = { ...controller, id: 'escort', type: 'exosuit_infantry', position: { q: 2, r: 0 } };
     state.units = { controller, escort };
-    fixtureValue(state.civilizations.player).units = ['controller', 'escort'];
+    owned(state.civilizations, 'player').units = ['controller', 'escort'];
 
     const model = getNetworkPanelModel(state, 'player');
     expect(model.candidates.map(candidate => candidate.request.definitionId)).toEqual(expect.arrayContaining(['guardian-screen', 'swarm-strike']));
@@ -64,15 +63,15 @@ describe('network panel across the map seam', () => {
     const state = createNewGame('rome', 'network-panel-controller', 'small');
     expect(state.map.wrapsHorizontally).toBe(true);
     state.cities = { 'city-player': city() };
-    fixtureValue(state.civilizations.player).cities = ['city-player'];
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
+    owned(state.civilizations, 'player').cities = ['city-player'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing'];
     const controller: Unit = {
       id: 'controller', type: 'drone_controller', owner: 'player', position: { q: state.map.width - 1, r: 0 },
       movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     };
     const escort: Unit = { ...controller, id: 'escort', type: 'exosuit_infantry', position: { q: 0, r: 0 } };
     state.units = { controller, escort };
-    fixtureValue(state.civilizations.player).units = ['controller', 'escort'];
+    owned(state.civilizations, 'player').units = ['controller', 'escort'];
 
     const model = getNetworkPanelModel(state, 'player');
     expect(model.candidates.find(candidate => candidate.request.definitionId === 'guardian-screen')?.request).toMatchObject({

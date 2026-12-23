@@ -35,7 +35,7 @@ function fixture(
   options: { stock?: number; imported?: number; gold?: number; progress?: number; queue?: string[] } = {},
 ): Fixture {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed, gameTitle: seed });
-  const civ = fixtureValue(state.civilizations.player);
+  const civ = owned(state.civilizations, 'player');
   owned(civ, 'techState').completed = [...new Set([...civ.techState.completed, 'bronze-working', 'mining-tech'])];
 
   const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
@@ -106,7 +106,7 @@ describe('#1506 MR09 — rush-buy pays the hard recipe atomically', () => {
     const foreignCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const blocker = { ...createUnit('warrior', foreignCivId, fixtureValue(city).position, state.idCounters), id: 'rush-blocker' };
     state.units[blocker.id] = blocker;
-    fixtureValue(state.civilizations[foreignCivId]).units.push(blocker.id);
+    owned(state.civilizations, foreignCivId).units.push(blocker.id);
     for (const coord of mapNeighbors(state.map, fixtureValue(city).position)) {
       const key = hexKey(coord);
       if (state.map.tiles[key]) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]), terrain: 'ocean', elevation: 'lowland' };
@@ -203,7 +203,7 @@ describe('rush-buy refuses a national project its owner may not build', () => {
   // already built one elsewhere; it held two. The turn path dropped such an item, the rush-buy quote did not.
   const inEraThree = (queue: string[]) => {
     const built = fixture('rush-national-project', { queue, progress: 10, gold: 5000 });
-    owned(fixtureValue(built.state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 3).map(tech => tech.id);
+    owned(owned(built.state.civilizations, 'player'), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 3).map(tech => tech.id);
     // The Sacred Council requires a temple in the city.
     owned(built.state.cities, built.cityId).buildings.push('temple');
     return built;
@@ -224,7 +224,7 @@ describe('rush-buy refuses a national project its owner may not build', () => {
   it('refuses a national project past its build window', () => {
     const { state, cityId } = inEraThree(['sacred_grove']);
     expect(getRushBuyQuote(state, 'player', cityId)).toMatchObject({ available: false, reason: 'build-window-expired' });
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 1).map(tech => tech.id);
+    owned(owned(state.civilizations, 'player'), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 1).map(tech => tech.id);
     expect(getRushBuyQuote(state, 'player', cityId).available).toBe(true);
   });
 });
@@ -233,7 +233,7 @@ describe('rush-buy refuses an item its owner could not queue itself', () => {
   // A captured city keeps its captor's queue. The turn path drops what the new owner cannot build; rush-buy bought it.
   it('refuses a unit its owner cannot train', () => {
     const { state, cityId } = fixture('rush-unit-tech', { queue: ['archer'], progress: 10 });
-    const civ = fixtureValue(state.civilizations.player);
+    const civ = owned(state.civilizations, 'player');
     owned(civ, 'techState').completed = civ.techState.completed.filter(tech => tech !== 'archery');
     expect(getRushBuyQuote(state, 'player', cityId)).toMatchObject({ available: false, reason: 'no-longer-available' });
     owned(civ, 'techState').completed = [...civ.techState.completed, 'archery'];
@@ -251,7 +251,7 @@ describe('rush-buy buys only what the turn would let complete (#1934)', () => {
 
   it.each([3, 8])('agrees with the turn on every building and unit at era %i', era => {
     const { state, cityId } = fixture(`rush-turn-parity-${era}`, { gold: 1_000_000 });
-    const civ = fixtureValue(state.civilizations.player);
+    const civ = owned(state.civilizations, 'player');
     owned(civ, 'techState').completed = TECH_TREE.filter(tech => tech.era <= era).map(tech => tech.id);
     state.builtNationalProjects = { 'player:sacred_council': { civId: 'player', cityId: 'city-elsewhere', eraBuilt: 3 } };
     const builtKeys = new Set(Object.keys(state.builtNationalProjects));

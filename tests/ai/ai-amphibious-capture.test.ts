@@ -30,7 +30,7 @@ import { normalizeLoadedState } from '@/storage/save-manager';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { assertAirBaseIntegrity, assertBilateralWar, assertCargoReciprocity } from '../helpers/save-state-invariants';
-import { owned, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
+import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
 
 /**
  * #1434 -- an AI force that has to cross water must finish the job. Every scenario drives
@@ -83,8 +83,8 @@ function makeState(options: Options): GameState {
     tile.improvement = 'none';
     tile.improvementTurnsLeft = 0;
   }
-  for (const civ of Object.values(state.civilizations)) { civ.units = []; civ.cities = []; }
-  owned(state.civilizations[AI], 'visibility').tiles = Object.fromEntries(
+  for (const civ of ownedAll(state.civilizations)) { civ.units = []; civ.cities = []; }
+  owned(owned(state.civilizations, AI), 'visibility').tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
   return state;
 }
@@ -92,7 +92,7 @@ function makeState(options: Options): GameState {
 function addUnit(state: GameState, id: string, type: UnitType, owner: string, position: HexCoord, o: Partial<Unit> = {}): Unit {
   const unit = { ...createUnit(type, owner, position, state.idCounters), id, ...o };
   state.units[id] = unit;
-  state.civilizations[owner]?.units.push(id);
+  if (state.civilizations[owner]) owned(state.civilizations, owner).units.push(id);
   return unit;
 }
 
@@ -100,7 +100,7 @@ function addCity(state: GameState, id: string, owner: string, position: HexCoord
   const city = foundCity(owner, position, state.map, state.idCounters);
   city.id = id;
   state.cities[id] = city;
-  state.civilizations[owner]?.cities.push(id);
+  if (state.civilizations[owner]) owned(state.civilizations, owner).cities.push(id);
   fixtureValue(owned(state, 'map').tiles[hexKey(position)]).owner = owner;
   return city;
 }
@@ -380,7 +380,7 @@ describe('#1434 amphibious city capture', () => {
     const adjacent = nextTurn(moveTransport(boarded.state, 'ship', { q: 4, r: 0 }));
     const context = { state: adjacent, actorId: AI, plan, assignedUnitIds: ['captor', 'ship'], allowOffensiveActions: true };
     expect(rankUnitTacticalActions(context, 'captor').map(ranked => ranked.action.kind)).toContain('capture-city');
-    owned(adjacent.civilizations[AI], 'visibility').tiles['5,0'] = 'fog';
+    owned(owned(adjacent.civilizations, AI), 'visibility').tiles['5,0'] = 'fog';
     expect(rankUnitTacticalActions(context, 'captor').map(ranked => ranked.action.kind)).not.toContain('capture-city');
   });
 
@@ -417,10 +417,10 @@ describe('an operation across water is staffed through the real planning path (#
     for (const key of isle) owned(state, 'map').tiles[key]!.regionKey = 'isle';
     owned(state, 'map').tiles['5,0']!.resource = 'cattle';
     // #1866: an expedition is sent only to a resource it could claim, which takes the resource's tech.
-    owned(fixtureValue(state.civilizations[AI]), 'techState').completed.push('domestication');
+    owned(owned(state.civilizations, AI), 'techState').completed.push('domestication');
     const city = foundCity(AI, { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations[AI]).cities = [city.id];
+    owned(state.civilizations, AI).cities = [city.id];
     addUnit(state, 'expedition-1', 'expedition', AI, { q: 0, r: 0 });
     addUnit(state, 'ship', 'transport', AI, { q: 1, r: 0 });
     return state;
@@ -453,7 +453,7 @@ describe('an operation across water is staffed through the real planning path (#
 describe('#1866 major-war crossing readiness', () => {
   function peacefulCrossing(hull?: UnitType) {
     const state = makeState({});
-    const civ = state.civilizations[AI]!;
+    const civ = owned(state.civilizations, AI);
     civ.civType = 'mongolia';
     owned(civ, 'techState').completed = TECH_TREE.filter(tech => tech.era <= 7).map(tech => tech.id);
     civ.knownCivilizations = [HUMAN];
@@ -483,7 +483,7 @@ describe('#1866 major-war crossing readiness', () => {
     owned(civ, 'visibility').tiles = { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' };
     owned(civ, 'visibility').lastSeen = {};
     const ship = hull ? addUnit(state, 'recon-hull', hull, AI, { q: 1, r: 0 }) : undefined;
-    if (ship) civ.visibility = updateVisibility(civ.visibility, [ship], state.map).visibility;
+    if (ship) civ.visibility = draftOf(updateVisibility(civ.visibility, [ship], state.map).visibility);
     return { ...fixture, ship };
   }
 
@@ -521,7 +521,7 @@ describe('#1866 major-war crossing readiness', () => {
 
   it('requests one ocean scout when it has neither a suitable hull nor one in production', () => {
     const { state } = unchartedCrossing();
-    const civ = state.civilizations[AI]!;
+    const civ = owned(state.civilizations, AI);
     owned(civ, 'techState').completed = ['frigate-construction'];
     civ.knownCivilizations = [];
     civ.gold = 500;
@@ -614,7 +614,7 @@ describe('#1866 major-war crossing readiness', () => {
   it('keeps a previously charted crossing to a rival city after it leaves sight', () => {
     const { state, rival } = peacefulCrossing('galleon');
     const observed = refreshLastSeenPresentationsForCiv(state, AI);
-    const civ = observed.civilizations[AI]!;
+    const civ = owned(observed.civilizations, AI);
     for (const q of [2, 3, 4, 5]) owned(civ, 'visibility').tiles[q + ',0'] = 'fog';
     const draft = prepareMajorCivStrategicPlan(observed, AI);
     expect(draft.perception.knownCities.find(city => city.id === rival.id))
@@ -639,7 +639,7 @@ describe('#1875 an unstaffed crisis response does not take over an invasion', ()
         : ['5,0', '4,1'].includes(key) ? 'rival'
           : undefined;
     }
-    const civ = state.civilizations[AI]!;
+    const civ = owned(state.civilizations, AI);
     civ.civType = 'mongolia';
     owned(civ, 'techState').completed = TECH_TREE.filter(tech => tech.era <= 7).map(tech => tech.id);
     civ.knownCivilizations = [HUMAN];

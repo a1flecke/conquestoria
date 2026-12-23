@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
@@ -92,7 +93,7 @@ describe('city-panel uprising contagion + concession (MR4)', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const revolting = { ...city, unrestLevel: 2 as const, unrestTurns: 6 };
     const withCity = { ...state, cities: { ...state.cities, [city.id]: revolting } };
-    fixtureValue(withCity.civilizations[city.owner]).gold = 1000;
+    owned(withCity.civilizations, city.owner).gold = 1000;
 
     const panel = createCityPanel(container, revolting, withCity, {
       onBuild: () => {},
@@ -112,7 +113,7 @@ describe('city-panel uprising contagion + concession (MR4)', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const revolting = { ...city, unrestLevel: 2 as const, unrestTurns: 6 };
     const withCity = { ...state, cities: { ...state.cities, [city.id]: revolting } };
-    fixtureValue(withCity.civilizations[city.owner]).gold = 0;
+    owned(withCity.civilizations, city.owner).gold = 0;
 
     const panel = createCityPanel(container, revolting, withCity, {
       onBuild: () => {},
@@ -130,7 +131,7 @@ describe('city-panel uprising contagion + concession (MR4)', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const revolting = { ...city, unrestLevel: 2 as const, unrestTurns: 6 };
     let withCity = { ...state, cities: { ...state.cities, [city.id]: revolting } };
-    fixtureValue(withCity.civilizations[city.owner]).gold = 1000;
+    owned(withCity.civilizations, city.owner).gold = 1000;
     const onConcedeToMovement = vi.fn((cityId: string) => {
       const result = concedeToMovement(withCity, cityId, city.owner);
       withCity = result.state;

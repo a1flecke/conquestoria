@@ -1,3 +1,4 @@
+import { owned } from './owned-state';
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import {
@@ -19,7 +20,7 @@ export function governorVariant(snapshot: GameState): GameState {
       const assigned = assignGovernor(state, civ.id, id);
       if (!assigned.success) continue;
       state = assigned.state;
-      fixtureValue(state.civilizations[civ.id]?.governorAssignmentChangedTurn)[id] = state.turn - GOVERNOR_REASSIGNMENT_LOCK_TURNS;
+      owned(owned(state.civilizations, civ.id), 'governorAssignmentChangedTurn')[id] = state.turn - GOVERNOR_REASSIGNMENT_LOCK_TURNS;
       break;
     }
   }

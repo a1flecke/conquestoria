@@ -1,3 +1,4 @@
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import { computeAdministrativeExploreLeash, getIdleExplorerUnitIds } from '@/ai/ai-exploration';
 import { planHomeGuardStations } from '@/ai/ai-home-guard';
@@ -9,8 +10,8 @@ import type { PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
 
 const CIV_ID = 'ai-1';
 
-function civ(unitIds: string[]): Civilization {
-  return {
+function civ(unitIds: string[]): Draft<Civilization> {
+  return draftOf({
     id: CIV_ID,
     name: 'Test', color: '#ff0000', isHuman: false, civType: 'generic',
     cities: [], units: unitIds,
@@ -25,7 +26,7 @@ function civ(unitIds: string[]): Civilization {
         protectionTimers: [], peakCities: 0, peakMilitary: 0,
       },
     },
-  } as unknown as Civilization;
+  } as unknown as Civilization);
 }
 
 function unit(id: string, type: Unit['type'], overrides: Partial<Unit> = {}): Unit {

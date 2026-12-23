@@ -225,7 +225,7 @@ describe('#1996 — the published state is deep-frozen in tests and development'
     const capturingCiv = session.getState().civilizations.player;
 
     // a707b5dbb's original code: `capturingCiv.gold += 30` on the committed civ.
-    expect(() => { fixtureValue(capturingCiv).gold += 30; }).toThrow(TypeError);
+    expect(() => Object.assign(fixtureValue(capturingCiv), { gold: 40 })).toThrow(TypeError);
     expect(fixtureValue(session.getState().civilizations.player).gold).toBe(10);
   });
 
@@ -238,7 +238,7 @@ describe('#1996 — the published state is deep-frozen in tests and development'
     ]) {
       install();
       const known = fixtureValue(session.getState().civilizations.player).knownCivilizations!;
-      expect(() => known.push('rival')).toThrow(TypeError);
+      expect(() => Array.prototype.push.call(known, 'rival')).toThrow(TypeError);
       expect(Object.isFrozen(session.getState())).toBe(true);
     }
   });

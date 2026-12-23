@@ -23,7 +23,7 @@ describe('buildStrategicAssessment (#1236)', () => {
 
   it('picks the worst city regardless of roster order', () => {
     const state = twoCityWorld(true);
-    fixtureValue(state.civilizations[HUMAN_A]).cities.reverse();
+    owned(state.civilizations, HUMAN_A).cities.reverse();
 
     const food = buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'food');
 
@@ -36,7 +36,7 @@ describe('buildStrategicAssessment (#1236)', () => {
     owned(state.cities, 'city-a-first').focus = fixtureValue(state.cities['city-b-second']).focus;
 
     const forward = buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'food');
-    fixtureValue(state.civilizations[HUMAN_A]).cities.reverse();
+    owned(state.civilizations, HUMAN_A).cities.reverse();
     const reversed = buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'food');
 
     expect(forward?.focusCityId).toBe(reversed?.focusCityId);
@@ -74,7 +74,7 @@ describe('buildStrategicAssessment (#1236)', () => {
         netGoldPerTurn: -7, unpaidMaintenance: 7, strainLevel: 'critical',
       },
     };
-    owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').currentResearch = 'pottery';
+    owned(owned(state.civilizations, HUMAN_A), 'techState').currentResearch = 'pottery';
     const unitId = 'unit-supply-test';
     state.units[unitId] = {
       id: unitId, type: 'warrior', owner: HUMAN_A, position: { q: 0, r: 0 }, movementPointsLeft: 0,
@@ -104,7 +104,7 @@ describe('buildStrategicAssessment (#1236)', () => {
 
   it('reports wasted science when no research is chosen, with the tech panel as destination', () => {
     const state = twoCityWorld(false);
-    owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').currentResearch = null;
+    owned(owned(state.civilizations, HUMAN_A), 'techState').currentResearch = null;
 
     const science = buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'science');
 
@@ -114,7 +114,7 @@ describe('buildStrategicAssessment (#1236)', () => {
 
   it('reports no science constraint while a technology is being researched', () => {
     const state = twoCityWorld(false);
-    owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').currentResearch = 'pottery';
+    owned(owned(state.civilizations, HUMAN_A), 'techState').currentResearch = 'pottery';
 
     expect(buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'science')).toBeUndefined();
   });
@@ -146,8 +146,8 @@ describe('buildStrategicAssessment (#1236)', () => {
     const state = twoCityWorld(true);
     // Move the starving city to Bob: Alice's empire is now healthy.
     owned(state.cities, 'city-b-second').owner = HUMAN_B;
-    fixtureValue(state.civilizations[HUMAN_A]).cities = ['city-a-first'];
-    fixtureValue(state.civilizations[HUMAN_B]).cities = ['city-b-second'];
+    owned(state.civilizations, HUMAN_A).cities = ['city-a-first'];
+    owned(state.civilizations, HUMAN_B).cities = ['city-b-second'];
 
     expect(buildStrategicAssessment(state, HUMAN_A).constraints).toEqual([]);
     expect(buildStrategicAssessment(state, HUMAN_B).constraints.find(c => c.kind === 'food')?.focusCityId).toBe('city-b-second');
@@ -162,7 +162,7 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
 
   function world(): GameState {
     const state = twoCityWorld(true);
-    owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').completed.push('space-exploration');
+    owned(owned(state.civilizations, HUMAN_A), 'techState').completed.push('space-exploration');
     return state;
   }
 
@@ -180,15 +180,15 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
           apply: s => {
             const [site] = pickSites(s, 3).slice(2);
             addCity(s, AI_B, fixtureValue(site), 'city-hidden', 'grassland');
-            owned(fixtureValue(s.civilizations[AI_B]), 'techState').completed.push('space-exploration');
+            owned(owned(s.civilizations, AI_B), 'techState').completed.push('space-exploration');
             s.builtNationalProjects = { ...s.builtNationalProjects, [`${AI_B}:space_program_initiative`]: { civId: AI_B, buildingId: 'space_program_initiative', cityId: 'city-hidden', builtEra: 11 } as never };
           },
         },
         {
           label: 'unmet rivals fight each other and sign a treaty',
           apply: s => {
-            ownedDiplomacy(fixtureValue(s.civilizations[AI_A])).atWarWith.push(AI_B);
-            ownedDiplomacy(fixtureValue(s.civilizations[AI_B])).atWarWith.push(AI_A);
+            ownedDiplomacy(owned(s.civilizations, AI_A)).atWarWith.push(AI_B);
+            ownedDiplomacy(owned(s.civilizations, AI_B)).atWarWith.push(AI_A);
           },
         },
       ],
@@ -196,7 +196,7 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
         {
           label: 'viewer meets a rival it is at war with',
           apply: s => {
-            ownedDiplomacy(fixtureValue(s.civilizations[HUMAN_A])).atWarWith.push(AI_A);
+            ownedDiplomacy(owned(s.civilizations, HUMAN_A)).atWarWith.push(AI_A);
             makeMet(s, HUMAN_A, AI_A);
           },
         },
@@ -216,7 +216,7 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
     expect(buildStrategicAssessment(state, HUMAN_A).threats).toEqual([]);
 
     // War is itself contact evidence (hasMetCivilization), so a war with Carthage is a known one.
-    ownedDiplomacy(fixtureValue(state.civilizations[HUMAN_A])).atWarWith.push(AI_A);
+    ownedDiplomacy(owned(state.civilizations, HUMAN_A)).atWarWith.push(AI_A);
     makeMet(state, HUMAN_A, AI_A);
     const threats = buildStrategicAssessment(state, HUMAN_A).threats;
 
@@ -257,7 +257,7 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
       mutation: {
         label: 'Bob meets and fights Carthage',
         apply: s => {
-          ownedDiplomacy(fixtureValue(s.civilizations[HUMAN_B])).atWarWith.push(AI_A);
+          ownedDiplomacy(owned(s.civilizations, HUMAN_B)).atWarWith.push(AI_A);
           makeMet(s, HUMAN_B, AI_A);
         },
       },

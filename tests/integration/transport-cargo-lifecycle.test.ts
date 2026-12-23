@@ -44,7 +44,7 @@ function addPlayerUnit(state: GameState, id: string, type: Unit['type'], positio
     movementPointsLeft: 6, hasMoved: false, hasActed: false, isResting: false, health: 100,
   };
   state.units[id] = u;
-  fixtureValue(state.civilizations.player).units.push(id);
+  owned(state.civilizations, 'player').units.push(id);
   return u;
 }
 
@@ -57,10 +57,10 @@ describe('#1000 transport/cargo lifecycle keeps both representations reciprocal'
     const origin = { ...settler.position };
     const city = foundCity('player', origin, state.map, { nextUnitId: 5000, nextCityId: 5000, nextCampId: 5000, nextQuestId: 5000 });
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations.player).cities.push(city.id);
+    owned(state.civilizations, 'player').cities.push(city.id);
     owned(state, 'map').tiles[hexKey(origin)]!.owner = 'player';
     delete state.units[settler.id];
-    fixtureValue(state.civilizations.player).units = fixtureValue(state.civilizations.player).units.filter(id => id !== settler.id);
+    owned(state.civilizations, 'player').units = fixtureValue(state.civilizations.player).units.filter(id => id !== settler.id);
 
     const lane = carveCoastLane(state, origin, 3);
     // A guaranteed-empty land tile adjacent to lane[0] to disembark onto.

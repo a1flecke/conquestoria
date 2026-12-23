@@ -281,9 +281,9 @@ describe('#1125 engineering passage feasibility', () => {
     state.tribalVillages = {};
     state.cities[BUYER_CITY] = { ...state.cities[BUYER_CITY]!, position: home, ownedTiles: [home] };
     state.cities[SELLER_CITY] = { ...state.cities[SELLER_CITY]!, position: supplier, ownedTiles: [supplier] };
-    state.civilizations[BUYER]!.units = [traderId];
-    state.civilizations[BUYER]!.visibility = visibility;
-    state.civilizations[SELLER]!.visibility = { tiles: { ...visibility.tiles } };
+    owned(state.civilizations, BUYER).units = [traderId];
+    owned(state.civilizations, BUYER).visibility = visibility;
+    owned(state.civilizations, SELLER).visibility = { tiles: { ...visibility.tiles } };
     state.units[traderId] = resetUnitTurn({
       ...state.units[traderId]!, position: home, committedToRouteId: undefined, routeDirection: undefined,
     });
@@ -400,7 +400,7 @@ describe('#1125 engineering passage feasibility', () => {
     state.cities[northernHomeId] = northernPort;
     if (claimant === 'shared') {
       state.civilizations[freightPartner] = { ...civ(freightPartner, 1000, ['bronze-working', 'steam-power'], SELLER), cities: [] };
-      const seller = state.civilizations[SELLER]!;
+      const seller = owned(state.civilizations, SELLER);
       seller.knownCivilizations = [...(seller.knownCivilizations ?? []), freightPartner];
       ownedDiplomacy(seller).treaties.push({ type: 'trade_agreement', civA: SELLER, civB: freightPartner, turnsRemaining: -1 });
       const permissions = state.commercePermissions!;
@@ -411,7 +411,7 @@ describe('#1125 engineering passage feasibility', () => {
         })),
       };
     }
-    state.civilizations[northernOperator]!.cities.push(northernHomeId);
+    owned(state.civilizations, northernOperator).cities.push(northernHomeId);
     tiles[hexKey(northernPort.position)]!.owner = northernOperator;
     if (claimant) {
       const site = tiles[hexKey(authoredPassage.site)]!;
@@ -420,12 +420,12 @@ describe('#1125 engineering passage feasibility', () => {
       };
       site.owner = BUYER;
     }
-    for (const civ of Object.values(state.civilizations)) {
+    for (const civ of ownedAll(state.civilizations)) {
       civ.visibility = { tiles: Object.fromEntries(Object.keys(tiles).map(key => [key, 'visible'])) };
     }
     owned(state.units, traderId).position = state.cities[BUYER_CITY]!.position;
     state.units[northernTraderId] = { ...state.units[traderId]!, id: northernTraderId, owner: northernOperator, position: northernPort.position };
-    state.civilizations[northernOperator]!.units.push(northernTraderId);
+    owned(state.civilizations, northernOperator).units.push(northernTraderId);
     const westernGood = fuelPort === 'west' ? COAL : IRON;
     const northernGood = fuelPort === 'north' ? COAL : IRON;
     const live = startReceiptVoyage({ orders: [{ goodId: westernGood, targetQuantity, maxUnitPrice: 100 }] }, state);
@@ -631,7 +631,7 @@ describe('#1125 engineering passage feasibility', () => {
     const passageCost = 45;
     const expeditionBudget = 45;
     const scenario = evaluationWorld(false, { fuelPort: 'west', shortDetour });
-    const buyer = scenario.civilizations[BUYER]!;
+    const buyer = owned(scenario.civilizations, BUYER);
     const freightFunds = buyer.gold;
     buyer.gold += liquidGold + expeditionBudget;
     owned(buyer, 'techState').completed.push('harbor-tech', 'banking', 'foraging');
@@ -983,7 +983,7 @@ describe('#1125 engineering passage feasibility', () => {
     lost.units[replacementId] = resetUnitTurn({
       ...completed.units[traderId]!, id: replacementId, committedToRouteId: undefined, routeDirection: undefined,
     });
-    lost.civilizations[BUYER]!.units.push(replacementId);
+    owned(lost.civilizations, BUYER).units.push(replacementId);
     const replacement = establishTradeRoute(lost, { ...request, caravanUnitId: replacementId, procurement: route.procurement });
     if (!replacement.ok) throw new Error(replacement.reason);
     expect(replacement.route.id).not.toBe(route.id);
@@ -1092,7 +1092,7 @@ describe('#1125 engineering passage feasibility', () => {
     const crossed = sail(sail(sail(startReceiptVoyage())));
     const alternative = city('alternate-home', BUYER, 2);
     crossed.cities[alternative.id] = alternative;
-    crossed.civilizations[BUYER]!.cities.push(alternative.id);
+    owned(crossed.civilizations, BUYER).cities.push(alternative.id);
     const route = owned(crossed, 'marketplace').tradeRoutes[0]!;
     expect(route.manifest?.freightVoyage?.crossing?.crossed).toBe(true);
     route.cancelPending = true;
@@ -1227,7 +1227,7 @@ describe('#1125 engineering passage feasibility', () => {
     expect(executeUnitMove(state, traderId, passage, options)).toMatchObject({ ok: true, to: passage });
 
     state.units[traderId] = { ...trader, owner: SELLER, position: approach };
-    owned(state.civilizations[SELLER], 'visibility').tiles[hexKey(passage)] = 'unexplored';
+    owned(owned(state.civilizations, SELLER), 'visibility').tiles[hexKey(passage)] = 'unexplored';
     expect(getMovementRangeDetails(state, traderId).reachable).not.toContainEqual(passage);
     expect(executeUnitMove(state, traderId, passage, options)).toMatchObject({ ok: false });
   });

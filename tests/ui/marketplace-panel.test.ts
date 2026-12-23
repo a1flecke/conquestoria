@@ -1020,7 +1020,7 @@ describe('trade route presentation (#1932)', () => {
       yields: { food: 4, production: 3, gold: 2, science: 2 },
       unrest: 0,
     } as unknown as ReturnType<typeof createNewGame>['cities'][string];
-    state.civilizations[owner]!.cities.push(id);
+    owned(state.civilizations, owner).cities.push(id);
   }
 
   it('lists uncommitted player traders with a direct select-to-set-route button and excludes enemy or committed traders', () => {

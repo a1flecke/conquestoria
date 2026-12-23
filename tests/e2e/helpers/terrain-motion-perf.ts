@@ -15,7 +15,7 @@ function largeWrappedCampaign(): string {
     civType: 'rome', seed: 'terrain-motion-1918', mapSize: 'large',
     opponentCount: 4, gameTitle: 'Wrapped terrain diagnostic',
   });
-  const viewer = state.civilizations[state.currentPlayer]!;
+  const viewer = owned(state.civilizations, state.currentPlayer);
   for (const key of Object.keys(state.map.tiles)) owned(viewer, 'visibility').tiles[key] = 'visible';
   delete state.opponentChallenge;
   delete state.saveSchemaVersion;

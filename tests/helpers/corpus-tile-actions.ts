@@ -1,4 +1,4 @@
-import { owned } from './owned-state';
+import { owned, ownedAll } from './owned-state';
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
@@ -19,7 +19,7 @@ import { fixtureValue } from './fixture-value';
 export function tileActionVariant(snapshot: GameState): GameState {
   const state = structuredClone(snapshot);
   const tiles = Object.values(state.map.tiles).filter(t => !t.owner);
-  for (const civ of Object.values(state.civilizations)) {
+  for (const civ of ownedAll(state.civilizations)) {
     if (civ.isEliminated) continue;
     const claimant = {
       civId: civ.id, completedTechs: civ.techState.completed,

@@ -54,7 +54,7 @@ function eligibleFixture(challenge: OpponentChallenge = 'standard', options: Fix
   state.turn = 400;
   if (options.era !== undefined) {
     advancePlayerCivToEra(state, options.era);
-    owned(state.civilizations['ai-1'], 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed];
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed];
   }
   addLivingMajors(state, options.extraMajors ?? 0);
   const tuning = MINOR_CIV_GRADUATION_TUNING[challenge];
@@ -246,7 +246,7 @@ describe('evaluateMinorCivGraduationEligibility (#497)', () => {
       // Major civilizations start with settlers, not cities, so give each a city to trade from.
       const addMajorCity = (owner: string, id: string): string => {
         state.cities[id] = { ...structuredClone(minorCivCity), id, owner };
-        state.civilizations[owner]!.cities.push(id);
+        owned(state.civilizations, owner).cities.push(id);
         return id;
       };
       const minorCivCity = state.cities[minorCiv.cityId]!;
@@ -465,7 +465,7 @@ describe('planMinorCivGraduations (#497)', () => {
       const cap = GRADUATION_MAX_LIVING_MAJORS.small;
       const { state } = eligibleFixture('standard', { era: 4, extraMajors: cap - 2 });
       owned(state, 'settings').mapSize = 'small';
-      state.civilizations[`ai-${cap - 1}`]!.isEliminated = true;
+      owned(state.civilizations, `ai-${cap - 1}`).isEliminated = true;
 
       expect(planMinorCivGraduations(state).status).toBe('evaluated');
     });
@@ -474,7 +474,7 @@ describe('planMinorCivGraduations (#497)', () => {
       const { state } = plannerFixture();
       // Three living majors: every contender has two unresolved rivals and has secured none.
       // Eliminating one secures it for both survivors, leaving each exactly one rival short of the win.
-      state.civilizations['ai-2']!.isEliminated = true;
+      owned(state.civilizations, 'ai-2').isEliminated = true;
       delete state.cities['city-ai-2'];
 
       expect(planMinorCivGraduations(state)).toEqual({ status: 'skipped', turn: 400, reason: 'domination-imminent' });
@@ -491,7 +491,7 @@ describe('planMinorCivGraduations (#497)', () => {
     it('holds back when a rival is a vassal and the contender needs only the last one', () => {
       const { state } = plannerFixture();
       const { player } = state.civilizations;
-      const vassal = state.civilizations['ai-2']!;
+      const vassal = owned(state.civilizations, 'ai-2');
       ownedDiplomacy(fixtureValue(player)).vassalage.vassals = ['ai-2'];
       ownedDiplomacy(vassal).vassalage.overlord = 'player';
       const treaty = (selfId: string, otherId: string) => ({

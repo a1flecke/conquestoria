@@ -4,7 +4,7 @@ import type { GameState, HexCoord, NationalIntent, TreatyType, VisibilityState }
 import { recordCivilizationContact } from '@/systems/discovery-system';
 import { hexKey } from '@/systems/hex-utils';
 import { shouldListMajorCivForViewer } from '@/systems/viewer-intel';
-import { owned, ownedDiplomacy, ownedOpponentAI } from './owned-state';
+import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI } from './owned-state';
 
 /**
  * #1002 — composable fixtures with sharp knowledge boundaries.
@@ -35,7 +35,7 @@ export function createTwoViewerWorld(seed = 'viewer-safety-two-viewers'): GameSt
   state.currentPlayer = HUMAN_A;
   state.pendingEvents = {};
   state.opponentAI = createEmptyOpponentAIState();
-  for (const civ of Object.values(state.civilizations)) {
+  for (const civ of ownedAll(state.civilizations)) {
     civ.knownCivilizations = [];
     ownedDiplomacy(civ).treaties = [];
     ownedDiplomacy(civ).atWarWith = [];
@@ -56,7 +56,7 @@ export function expectUnmet(state: GameState, viewerId: string, targetId: string
 }
 
 export function setTileVisibility(state: GameState, viewerId: string, coord: HexCoord, value: VisibilityState): void {
-  owned(state.civilizations[viewerId], 'visibility').tiles[hexKey(coord)] = value;
+  owned(owned(state.civilizations, viewerId), 'visibility').tiles[hexKey(coord)] = value;
 }
 
 export function setNationalIntent(state: GameState, civId: string, current: NationalIntent): void {
@@ -79,8 +79,8 @@ export function setNationalIntent(state: GameState, civId: string, current: Nati
  */
 export function signTreatyForTest(state: GameState, civA: string, civB: string, type: TreatyType = 'trade_agreement'): void {
   const treaty = { type, civA, civB, turnsRemaining: -1 };
-  ownedDiplomacy(state.civilizations[civA]).treaties.push({ ...treaty });
-  ownedDiplomacy(state.civilizations[civB]).treaties.push({ ...treaty, civA: civB, civB: civA });
+  ownedDiplomacy(owned(state.civilizations, civA)).treaties.push({ ...treaty });
+  ownedDiplomacy(owned(state.civilizations, civB)).treaties.push({ ...treaty, civA: civB, civB: civA });
 }
 
 /**

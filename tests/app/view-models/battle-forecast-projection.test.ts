@@ -29,11 +29,11 @@ function world(): GameState {
   const attacker = { ...createUnit('warrior', a!, { q: 5, r: 5 }, counters), id: 'atk' };
   const defender = { ...createUnit('swordsman', b!, { q: 6, r: 5 }, counters), id: 'def' };
   state.units = { atk: attacker, def: defender };
-  state.civilizations[a!]!.units = ['atk'];
-  state.civilizations[b!]!.units = ['def'];
+  owned(state.civilizations, a!).units = ['atk'];
+  owned(state.civilizations, b!).units = ['def'];
   state.currentPlayer = a!;
-  ownedDiplomacy(state.civilizations[a!]).atWarWith = [b!];
-  ownedDiplomacy(state.civilizations[b!]).atWarWith = [a!];
+  ownedDiplomacy(owned(state.civilizations, a!)).atWarWith = [b!];
+  ownedDiplomacy(owned(state.civilizations, b!)).atWarWith = [a!];
   return state;
 }
 
@@ -53,14 +53,14 @@ const eraTwoTechs = getEraAdvancementTechs(2).map(tech => tech.id);
 
 function advanceRivalEra(state: GameState, rival: string): void {
   expect(resolveCivilizationEra(fixtureValue(state.civilizations[rival]).techState.completed)).toBe(1);
-  owned(fixtureValue(state.civilizations[rival]), 'techState').completed = [...eraTwoTechs];
+  owned(owned(state.civilizations, rival), 'techState').completed = [...eraTwoTechs];
   expect(resolveCivilizationEra(fixtureValue(state.civilizations[rival]).techState.completed)).toBe(2);
 }
 
 describe('battle forecast projection (#1135) is viewer-safe', () => {
   it('cannot infer the enemy research threshold from forecast HP', () => {
     const state = world();
-    owned(fixtureValue(state.civilizations[A]), 'techState').completed = [...eraTwoTechs];
+    owned(owned(state.civilizations, A), 'techState').completed = [...eraTwoTechs];
     expectViewerSafety(surface, {
       world: state, viewerId: A,
       hidden: [{ label: 'the enemy privately reaches era two', apply: s => advanceRivalEra(s, B) }],
@@ -72,12 +72,12 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
       world: world(),
       viewerId: A,
       hidden: [
-        { label: 'the enemy researches a defending tech (steel-plate-armor)', apply: w => { owned(w.civilizations[B], 'techState').completed.push('steel-plate-armor'); } },
+        { label: 'the enemy researches a defending tech (steel-plate-armor)', apply: w => { owned(owned(w.civilizations, B), 'techState').completed.push('steel-plate-armor'); } },
         { label: 'the enemy unit is overextended / has hidden supply state', apply: w => { owned(w.units, 'def').landSupply = { state: 'severe', hostileUnsupportedTurns: 6, suppliedTurnsSinceRecovery: 0 }; } },
         { label: 'the enemy unit carries a depleted-fleet or worn-aircraft record', apply: w => { owned(w.units, 'def').navalOps = { awayTurns: 14 }; owned(w.units, 'def').airStrain = 7; } },
       ],
       earned: [
-        { label: 'your own tech helps your attack (stone-weapons)', apply: w => { owned(w.civilizations[A], 'techState').completed.push('stone-weapons'); } },
+        { label: 'your own tech helps your attack (stone-weapons)', apply: w => { owned(owned(w.civilizations, A), 'techState').completed.push('stone-weapons'); } },
         { label: 'the defender stands on visible hills', apply: w => { owned(w, 'map').tiles[hexKey({ q: 6, r: 5 })]!.terrain = 'hills'; } },
         { label: 'the defender is visibly wounded', apply: w => { owned(w.units, 'def').health = 40; } },
       ],
@@ -86,36 +86,36 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
 
   it('a concealed supporter does not leak; a visible one is shown', () => {
     const base = world();
-    owned(base.civilizations[A], 'visibility').tiles['6,4'] = 'visible';
-    owned(base.civilizations[A], 'visibility').tiles['7,5'] = 'visible';
-    base.civilizations[B]!.civType = 'lothlorien';
+    owned(owned(base.civilizations, A), 'visibility').tiles['6,4'] = 'visible';
+    owned(owned(base.civilizations, A), 'visibility').tiles['7,5'] = 'visible';
+    owned(base.civilizations, B).civType = 'lothlorien';
     owned(base, 'map').tiles[hexKey({ q: 7, r: 5 })]!.terrain = 'forest';
     const supporter = { ...createUnit('swordsman', B, { q: 7, r: 5 }, counters), id: 'sup' };
     expectViewerSafety(surface, {
       world: base,
       viewerId: A,
-      hidden: [{ label: 'a forest-concealed enemy supporter appears behind the defender', apply: w => { w.units.sup = supporter; w.civilizations[B]!.units.push('sup'); } }],
+      hidden: [{ label: 'a forest-concealed enemy supporter appears behind the defender', apply: w => { w.units.sup = supporter; owned(w.civilizations, B).units.push('sup'); } }],
       earned: [{ label: 'a visible supporter stands where your own unit can see it', apply: w => {
         owned(w, 'map').tiles[hexKey({ q: 6, r: 4 })]!.terrain = 'grassland';
-        w.units.sup2 = { ...createUnit('swordsman', B, { q: 6, r: 4 }, counters), id: 'sup2' }; w.civilizations[B]!.units.push('sup2');
+        w.units.sup2 = { ...createUnit('swordsman', B, { q: 6, r: 4 }, counters), id: 'sup2' }; owned(w.civilizations, B).units.push('sup2');
       } }],
     });
   });
 
   it.each(['fog', 'unexplored'] as const)('a supporter on a %s tile cannot change the damage forecast', visibility => {
     const base = world();
-    owned(base.civilizations[A], 'visibility').tiles['6,5'] = 'visible';
-    owned(base.civilizations[A], 'visibility').tiles['7,5'] = visibility;
+    owned(owned(base.civilizations, A), 'visibility').tiles['6,5'] = 'visible';
+    owned(owned(base.civilizations, A), 'visibility').tiles['7,5'] = visibility;
     const addSupport = (state: GameState) => {
       state.units.sup = { ...fixtureValue(state.units.def), id: 'sup', position: { q: 7, r: 5 } };
-      fixtureValue(state.civilizations[B]).units.push('sup');
+      owned(state.civilizations, B).units.push('sup');
     };
     expectViewerSafety(surface, {
       world: base, viewerId: A,
       hidden: [{ label: 'reinforcement outside sight', apply: addSupport }],
       earned: [{ label: 'reconnaissance reveals the reinforcement', apply: state => {
         addSupport(state);
-        owned(state.civilizations[A], 'visibility').tiles['7,5'] = 'visible';
+        owned(owned(state.civilizations, A), 'visibility').tiles['7,5'] = 'visible';
       } }],
     });
   });
@@ -125,14 +125,14 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
       world: world(),
       viewers: [A, B],
       knownOnlyTo: B,
-      mutation: { label: 'B researches steel-plate-armor', apply: w => { owned(w.civilizations[B], 'techState').completed.push('steel-plate-armor'); } },
+      mutation: { label: 'B researches steel-plate-armor', apply: w => { owned(owned(w.civilizations, B), 'techState').completed.push('steel-plate-armor'); } },
     });
   });
 
   it('explains only what the viewer may know, in plain words', () => {
     const state = world();
-    owned(state.civilizations[A], 'techState').completed.push('stone-weapons');
-    owned(state.civilizations[B], 'techState').completed.push('steel-plate-armor');
+    owned(owned(state.civilizations, A), 'techState').completed.push('stone-weapons');
+    owned(owned(state.civilizations, B), 'techState').completed.push('steel-plate-armor');
     const view = viewOf(state, A);
     const all = [view.headline, view.why, ...view.workingForYou, ...view.workingAgainstYou, ...view.notActive, ...view.tips].join(' | ');
     expect(all).toContain('Stone Weapons');
@@ -143,7 +143,7 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
 
   it('lists inactive own bonuses as a teaching note and teaches the river mechanic', () => {
     const state = world();
-    owned(state.civilizations[A], 'techState').completed.push('steel-plate-armor'); // defending-only: inactive when attacking
+    owned(owned(state.civilizations, A), 'techState').completed.push('steel-plate-armor'); // defending-only: inactive when attacking
     const view = viewOf(state, A);
     expect(view.notActive.join(' ')).toContain('Steel Plate Armor');
     owned(state, 'map').rivers = [{ from: { q: 5, r: 5 }, to: { q: 6, r: 5 } }] as never;
@@ -171,7 +171,7 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
 
   it('forecast numbers use the actual combat strengths for the known world (parity)', () => {
     const state = world();
-    owned(state.civilizations[A], 'techState').completed.push('stone-weapons');
+    owned(owned(state.civilizations, A), 'techState').completed.push('stone-weapons');
     const attacker = state.units.atk!; const defender = state.units.def!;
     const context = buildCombatContextForDefender(state, attacker, defender);
     const direct = calculateCombatStrengths(attacker, defender, state.map, context);
@@ -244,7 +244,7 @@ describe('air-strike forecast (#1213)', () => {
   });
   it.each(['unit', 'city'] as const)('keeps hidden research out of the %s strike and conditional interception', target => {
     const state = airWorld({ target, visibleInterceptor: true });
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = [...eraTwoTechs];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = [...eraTwoTechs];
     expect(airView(state).interception).toBeDefined();
     expectViewerSafety(airSurface, {
       world: state, viewerId: 'player',
@@ -276,7 +276,7 @@ describe('air-strike forecast (#1213)', () => {
       hidden: [{ label: 'unseen flanker beside the airfield', apply: add }],
       earned: [{ label: 'scouted flanker beside the airfield', apply: s => {
         add(s);
-        owned(s.civilizations.player, 'visibility').tiles[hexKey(position)] = 'visible';
+        owned(owned(s.civilizations, 'player'), 'visibility').tiles[hexKey(position)] = 'visible';
       } }],
     });
   });
@@ -334,14 +334,14 @@ describe('air-strike forecast (#1213)', () => {
         world: airWorld({ visibleInterceptor }),
         viewerId: 'player',
         hidden: [
-          { label: 'the enemy researches a tech', apply: w => { owned(w.civilizations.enemy, 'techState').completed.push('radar'); } },
+          { label: 'the enemy researches a tech', apply: w => { owned(owned(w.civilizations, 'enemy'), 'techState').completed.push('radar'); } },
           { label: 'an unseen enemy SAM-style building appears at the enemy base', apply: w => { owned(w.cities, 'enemy-base').buildings.push('sam_site'); } },
           { label: 'the enemy fighter\'s intercept stance, strain and spent-this-turn marker change', apply: w => {
             const f = owned(w.units, 'fighter'); f.airStrain = 7; f.interceptedTurn = w.turn; f.airMission = undefined;
           } },
           { label: 'a second unseen enemy fighter on stance at another unseen base', apply: w => {
             w.units.fighter2 = { ...(w.units.fighter as Unit), id: 'fighter2', position: { q: 5, r: 3 } };
-            w.civilizations.enemy!.units.push('fighter2');
+            owned(w.civilizations, 'enemy').units.push('fighter2');
           } },
         ],
         earned: visibleInterceptor
@@ -397,7 +397,7 @@ describe('air-strike forecast (#1213)', () => {
     expectViewerSafety(airSurface, {
       world: airWorld({ target: 'city' }),
       viewerId: 'player',
-      hidden: [{ label: 'the city owner researches a defensive tech', apply: w => { owned(w.civilizations.enemy, 'techState').completed.push('steel-plate-armor'); owned(w.civilizations.enemy, 'techState').completed.push('gunpowder'); } }],
+      hidden: [{ label: 'the city owner researches a defensive tech', apply: w => { owned(owned(w.civilizations, 'enemy'), 'techState').completed.push('steel-plate-armor'); owned(owned(w.civilizations, 'enemy'), 'techState').completed.push('gunpowder'); } }],
       earned: [{ label: 'the city is visibly wounded', apply: w => { owned(w.cities, 'enemy-city').hp = 40; } }],
     });
   });
@@ -409,10 +409,10 @@ describe('air-strike forecast (#1213)', () => {
       hasMoved: false, hasActed: false, isResting: false, airBase: { kind: 'city', cityId: 'enemy-base' },
     } as Unit;
     shared.units.ptarget = { ...(shared.units.target as Unit), id: 'ptarget', owner: 'player', position: { q: 1, r: 2 } };
-    shared.civilizations.enemy!.units.push('estriker');
-    shared.civilizations.player!.units.push('ptarget');
+    owned(shared.civilizations, 'enemy').units.push('estriker');
+    owned(shared.civilizations, 'player').units.push('ptarget');
     (shared.civilizations.player!.visibility!.tiles as Record<string, string>)['1,2'] = 'visible';
-    shared.civilizations.enemy!.visibility = { tiles: { '1,2': 'visible', '4,2': 'visible' }, lastSeen: {} } as never;
+    owned(shared.civilizations, 'enemy').visibility = { tiles: { '1,2': 'visible', '4,2': 'visible' }, lastSeen: {} } as never;
     const seatSurface: ViewerSurface<GameState, BattleForecastView> = {
       name: 'air strike forecast (seat)',
       project: (state, viewer) => {
@@ -445,7 +445,7 @@ describe('air-strike forecast (#1213)', () => {
     owned(state.cities, 'enemy-city').owner = 'mc-sparta';
     owned(state.cities, 'enemy-city').name = 'Sparta';
     delete state.civilizations.enemy;
-    ownedDiplomacy(state.civilizations.player).atWarWith = ['mc-sparta'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['mc-sparta'];
     state.minorCivs = {
       'mc-sparta': {
         id: 'mc-sparta',

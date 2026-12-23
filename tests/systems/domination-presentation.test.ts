@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { ownedAll, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('Domination progress presentation', () => {
   it('shows only earned counts and dated known reports', () => {
@@ -98,7 +98,7 @@ describe('Domination progress presentation', () => {
 
   it('guides a player with no rival reports to explore instead of opening an empty intelligence screen', () => {
     const state = makeLivenessGame();
-    for (const civilization of Object.values(state.civilizations)) {
+    for (const civilization of ownedAll(state.civilizations)) {
       civilization.knownCivilizations = [];
       ownedDiplomacy(civilization).atWarWith = [];
       ownedDiplomacy(civilization).treaties = [];

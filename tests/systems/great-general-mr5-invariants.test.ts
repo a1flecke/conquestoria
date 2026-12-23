@@ -22,7 +22,7 @@ describe('#544 MR5 — contract items 80-82: AI uses Rally, Seize, and Last Stan
       movementPointsLeft: 1, health: 30, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    state.civilizations.player!.units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
     expect(chooseGeneralCommandAction(state, 'gen-1')?.ability).toBe('rally');
   });
 
@@ -33,7 +33,7 @@ describe('#544 MR5 — contract items 80-82: AI uses Rally, Seize, and Last Stan
       id: 'unit-1', type: 'warrior', owner: 'player', position: { q: 1, r: 0 },
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,
     } as Unit;
-    state.civilizations.player!.units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
     expect(chooseGeneralCommandAction(state, 'gen-1')?.ability).toBe('seize_the_moment');
   });
 
@@ -49,20 +49,20 @@ describe('#544 MR5 — contract items 80-82: AI uses Rally, Seize, and Last Stan
       id: 'defender-2', type: 'archer', owner: aiId, position: { q: 1, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    state.civilizations[aiId]!.units = ['gen-1', 'defender-1', 'defender-2'];
+    owned(state.civilizations, aiId).units = ['gen-1', 'defender-1', 'defender-2'];
     // A visible incoming attacker gives this formation real, non-marginal
     // Last Stand value (contract's "incoming threat" scoring factor) --
     // without one, a bare 2-unit/zero-threat brace falls under the shared
     // spend layer's MINIMUM_OPPORTUNITY_VALUE floor and correctly gets
     // skipped as too marginal to spend a scarce charge on.
-    ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
-    ownedDiplomacy(state.civilizations.player).atWarWith = [aiId];
+    ownedDiplomacy(owned(state.civilizations, aiId)).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiId];
     state.units['attacker-1'] = {
       id: 'attacker-1', type: 'warrior', owner: 'player', position: { q: 2, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    state.civilizations.player!.units = [...state.civilizations.player!.units, 'attacker-1'];
-    owned(state.civilizations[aiId], 'visibility').tiles = Object.fromEntries(
+    owned(state.civilizations, 'player').units = [...state.civilizations.player!.units, 'attacker-1'];
+    owned(owned(state.civilizations, aiId), 'visibility').tiles = Object.fromEntries(
       Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
     );
     // No eligible Rally target (no landSupply set), no acted unit for
@@ -81,7 +81,7 @@ describe('#544 MR5 — contract item 83: difficulty alters judgment only', () =>
       movementPointsLeft: 1, health: 20, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    base.civilizations.player!.units = ['gen-1', 'unit-1'];
+    owned(base.civilizations, 'player').units = ['gen-1', 'unit-1'];
 
     for (const challenge of Object.keys(OPPONENT_CHALLENGE_PROFILES) as Array<keyof typeof OPPONENT_CHALLENGE_PROFILES>) {
       const state = { ...base, opponentChallenge: challenge };
@@ -116,17 +116,17 @@ describe('#544 MR5 — contract item 84: no hidden-info AI', () => {
       id: 'defender-1', type: 'warrior', owner: aiId, position: { q: 1, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    state.civilizations[aiId]!.units = ['gen-1', 'defender-1'];
+    owned(state.civilizations, aiId).units = ['gen-1', 'defender-1'];
     const baselineScore = chooseGeneralCommandAction(state, 'gen-1')?.score ?? 0;
 
     const withHiddenEnemy = structuredClone(state);
-    ownedDiplomacy(withHiddenEnemy.civilizations[aiId]).atWarWith = ['player'];
-    ownedDiplomacy(withHiddenEnemy.civilizations.player).atWarWith = [aiId];
+    ownedDiplomacy(owned(withHiddenEnemy.civilizations, aiId)).atWarWith = ['player'];
+    ownedDiplomacy(owned(withHiddenEnemy.civilizations, 'player')).atWarWith = [aiId];
     withHiddenEnemy.units['hidden-enemy'] = {
       id: 'hidden-enemy', type: 'warrior', owner: 'player', position: { q: 50, r: 50 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    withHiddenEnemy.civilizations.player!.units = [...withHiddenEnemy.civilizations.player!.units, 'hidden-enemy'];
+    owned(withHiddenEnemy.civilizations, 'player').units = [...withHiddenEnemy.civilizations.player!.units, 'hidden-enemy'];
     // No visibility grant -- default state has nothing revealed at (50,50).
     const hiddenScore = chooseGeneralCommandAction(withHiddenEnemy, 'gen-1')?.score ?? 0;
     expect(hiddenScore).toBe(baselineScore);
@@ -143,7 +143,7 @@ describe('#544 MR5 — hot-seat privacy', () => {
       movementPointsLeft: 1, health: 30, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    state.civilizations[aiId]!.units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, aiId).units = ['gen-1', 'unit-1'];
     const playerCivBefore = state.civilizations.player;
 
     const result = processAIGeneralCommand(state, aiId, 'pre-tactical');

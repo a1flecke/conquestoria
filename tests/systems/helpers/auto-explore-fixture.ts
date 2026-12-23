@@ -37,7 +37,7 @@ function makeVisibilityTiles(coords: HexCoord[], defaultState: 'fog' | 'visible'
   return Object.fromEntries(coords.map(coord => [`${coord.q},${coord.r}`, defaultState]));
 }
 
-function makeCivilization(id: string, isHuman: boolean, unitIds: string[]): Civilization {
+function makeCivilization(id: string, isHuman: boolean, unitIds: string[]): Draft<Civilization> {
   return {
     id,
     name: id,

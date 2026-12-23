@@ -39,7 +39,7 @@ export function aircraftVariant(snapshot: GameState): GameState {
     const based = baseNewAirUnit(state, home.id, unit);
     if (!based.ok) throw new Error(type + ': ' + based.reason);
     state = based.state;
-    fixtureValue(state.civilizations[home.owner]).units.push(unit.id);
+    owned(state.civilizations, home.owner).units.push(unit.id);
   }
   const area = mapHexesInRange(state.map, home.position, UNIT_DEFINITIONS.jet_fighter.airOperation!.operationalRange);
   for (const [unitType, ownerId] of [['carrier', home.owner], ['warrior', rival.id]] as const) {
@@ -48,7 +48,7 @@ export function aircraftVariant(snapshot: GameState): GameState {
     if (!coord) continue;
     const unit = createUnit(unitType, ownerId, coord, state.idCounters);
     state.units[unit.id] = unit;
-    fixtureValue(state.civilizations[ownerId]).units.push(unit.id);
+    owned(state.civilizations, ownerId).units.push(unit.id);
     setTileVisibility(state, home.owner, coord, 'visible');
   }
   return state;

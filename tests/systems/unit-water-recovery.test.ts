@@ -1,5 +1,4 @@
 import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
@@ -31,7 +30,7 @@ function recoveryState(type: UnitType = 'warrior'): GameState {
   const unit = { ...createUnit(type, 'player', { q: 1, r: 1 }, mkC()), id: 'subject' };
   state.currentPlayer = 'player';
   state.units = { subject: unit };
-  fixtureValue(state.civilizations.player).units = ['subject'];
+  owned(state.civilizations, 'player').units = ['subject'];
   owned(state, 'map').tiles = {
     '1,1': tile({ q: 1, r: 1 }, 'coast'),
     '2,1': tile({ q: 2, r: 1 }, 'plains'),

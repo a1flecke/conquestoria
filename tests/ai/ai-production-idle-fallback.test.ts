@@ -40,7 +40,7 @@ function grantStoneStock(state: GameState): void {
 
 function setupState(completed: string[] = []): GameState {
   const state = createNewGame(undefined, 'ai-idle-fallback', 'small');
-  const civ = fixtureValue(state.civilizations['ai-1']);
+  const civ = owned(state.civilizations, 'ai-1');
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   civ.cities = [];
   const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
@@ -83,7 +83,7 @@ function strain(state: GameState): void {
 }
 
 function withResearch(state: GameState): void {
-  const civ = fixtureValue(state.civilizations['ai-1']);
+  const civ = owned(state.civilizations, 'ai-1');
   // The costliest tech in the tree, so one turn's science cannot finish it and progress stays comparable.
   owned(civ, 'techState').currentResearch = fixtureValue([...TECH_TREE].sort((a, b) => b.cost - a.cost)[0]).id;
   owned(civ, 'techState').researchProgress = 0;
@@ -131,7 +131,7 @@ describe('AI idle-production fallback', () => {
 
   it('does not strand output in science when no research remains', () => {
     const state = setupMatureState(allTechIds());
-    owned(fixtureValue(state.civilizations['ai-1']), 'techState').currentResearch = null;
+    owned(owned(state.civilizations, 'ai-1'), 'techState').currentResearch = null;
     expect(getAvailableTechs(fixtureValue(state.civilizations['ai-1']).techState)).toEqual([]);
     expect(chooseAIIdleProductionMode(state, 'ai-1')).toBe('gold');
     expect(generateAIProductionCandidates(state, 'ai-1', 'city-a', [], calm)).toEqual([]);
@@ -162,7 +162,7 @@ describe('AI idle-production fallback', () => {
     grantTestResourceAccess(state, 'ai-1', ['stone']);
     grantStoneStock(state);
     withResearch(state);
-    const civ = state.civilizations['ai-1'];
+    const civ = owned(state.civilizations, 'ai-1');
     const second = { ...fixtureValue(state.cities['city-a']), id: 'city-b', productionQueue: [] as string[] };
     second.position = { q: fixtureValue(second.position).q + 6, r: fixtureValue(second.position).r };
     state.cities['city-b'] = second;

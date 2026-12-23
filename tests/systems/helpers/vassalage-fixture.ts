@@ -26,7 +26,8 @@ export function makeVassalageFixture(vassalHuman = true, overlordHuman = true): 
     for (const unitId of minorCiv.units) delete state.units[unitId];
   }
   state.minorCivs = {};
-  for (const [id, civ] of Object.entries(state.civilizations)) {
+  for (const id of Object.keys(state.civilizations)) {
+    const civ = owned(state.civilizations, id);
     const settler = state.units[fixtureValue(civ.units[0])];
     // Every starting unit but the settler (used below for the city's position) is replaced by the warriors below.
     for (const unitId of civ.units.slice(1)) delete state.units[unitId];

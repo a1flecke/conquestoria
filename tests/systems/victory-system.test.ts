@@ -1,4 +1,4 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { checkDominationVictory } from '@/systems/victory-system';
 import { processTurn } from '@/core/turn-manager';
@@ -24,7 +24,7 @@ describe('checkDominationVictory', () => {
 
   it('does not let a ghost city roster block domination', () => {
     const state = withoutOwnedAssets(makeLivenessGame(), 'ai-1');
-    fixtureValue(state.civilizations['ai-1']).cities = ['city-ghost'];
+    owned(state.civilizations, 'ai-1').cities = ['city-ghost'];
 
     expect(checkDominationVictory(state)).toBe('player');
   });
@@ -108,7 +108,7 @@ describe('processTurn victory wiring', () => {
       usedNames: collectUsedCityNames(state),
     });
     state.cities[playerCity.id] = playerCity;
-    state.civilizations['player']!.cities = [playerCity.id];
+    owned(state.civilizations, 'player').cities = [playerCity.id];
 
     const aiSettler = Object.values(state.units).find(
       u => u.owner === 'ai-1' && u.type === 'settler',
@@ -120,7 +120,7 @@ describe('processTurn victory wiring', () => {
       usedNames: collectUsedCityNames(state),
     });
     state.cities[aiCity.id] = aiCity;
-    state.civilizations['ai-1']!.cities = [aiCity.id];
+    owned(state.civilizations, 'ai-1').cities = [aiCity.id];
 
     const bus = new EventBus();
     const result = processTurn(state, bus);

@@ -15,6 +15,7 @@ import type {
   StartStyle,
   CustomCivDefinition,
 } from './types';
+import type { IdCounters } from '@/core/types/ids';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
 import {
@@ -409,6 +410,24 @@ function firstHotSeatPlayerId(config: HotSeatConfig): string {
   return first.slotId;
 }
 
+/** `civ` with its first settler and warrior, created at `position` in the new game's unit table, and what they see. */
+function withStartingUnits(
+  civ: Civilization,
+  position: HexCoord,
+  bonusEffect: Parameters<typeof createUnit>[4],
+  world: { units: Record<string, Unit>; idCounters: IdCounters; map: GameMap },
+): Civilization {
+  const settler = createUnit('settler', civ.id, position, world.idCounters, bonusEffect);
+  const warrior = createUnit('warrior', civ.id, position, world.idCounters, bonusEffect);
+  world.units[settler.id] = settler;
+  world.units[warrior.id] = warrior;
+  return {
+    ...civ,
+    units: [settler.id, warrior.id],
+    visibility: updateVisibility(civ.visibility, [settler, warrior], world.map).visibility,
+  };
+}
+
 export function createNewGame(config: SoloSetupConfig): GameState;
 export function createNewGame(civType?: string, seed?: string, mapSize?: 'small' | 'medium' | 'large', gameTitle?: string): GameState;
 export function createNewGame(
@@ -547,28 +566,9 @@ export function createNewGame(
   // Create starting units
   const units: Record<string, Unit> = {};
 
-  const playerSettler = createUnit('settler', 'player', startPositionFor(startPositions, 0), idCounters, playerCivDef?.bonusEffect);
-  const playerWarrior = createUnit('warrior', 'player', startPositionFor(startPositions, 0), idCounters, playerCivDef?.bonusEffect);
-  units[playerSettler.id] = playerSettler;
-  units[playerWarrior.id] = playerWarrior;
-  playerCiv.units = [playerSettler.id, playerWarrior.id];
-
+  civilizations.player = withStartingUnits(playerCiv, startPositionFor(startPositions, 0), playerCivDef?.bonusEffect, { units, idCounters, map });
   for (const [index, { civ: aiCiv, def: aiCivDef }] of aiCivs.entries()) {
-    const aiSettler = createUnit('settler', aiCiv.id, startPositionFor(startPositions, index + 1), idCounters, aiCivDef.bonusEffect);
-    const aiWarrior = createUnit('warrior', aiCiv.id, startPositionFor(startPositions, index + 1), idCounters, aiCivDef.bonusEffect);
-    units[aiSettler.id] = aiSettler;
-    units[aiWarrior.id] = aiWarrior;
-    aiCiv.units = [aiSettler.id, aiWarrior.id];
-  }
-
-  // Initial visibility
-  playerCiv.visibility = updateVisibility(playerCiv.visibility, [playerSettler, playerWarrior], map).visibility;
-  for (const { civ: aiCiv } of aiCivs) {
-    const aiUnits = aiCiv.units.flatMap(unitId => {
-      const unit = units[unitId];
-      return unit ? [unit] : [];
-    });
-    aiCiv.visibility = updateVisibility(aiCiv.visibility, aiUnits, map).visibility;
+    civilizations[aiCiv.id] = withStartingUnits(aiCiv, startPositionFor(startPositions, index + 1), aiCivDef.bonusEffect, { units, idCounters, map });
   }
 
   // Spawn initial barbarian camps scaled by map size (shared with Hot Seat, #1830)
@@ -765,13 +765,7 @@ export function createHotSeatGame(
       ...(homelandChoiceFor(homelands.options.get(i)) ? { homelandChoice: homelandChoiceFor(homelands.options.get(i)) } : {}),
     };
 
-    const settler = createUnit('settler', player.slotId, startPositionFor(startPositions, i), idCounters, civDef?.bonusEffect);
-    const warrior = createUnit('warrior', player.slotId, startPositionFor(startPositions, i), idCounters, civDef?.bonusEffect);
-    units[settler.id] = settler;
-    units[warrior.id] = warrior;
-    civ.units = [settler.id, warrior.id];
-    civ.visibility = updateVisibility(civ.visibility, [settler, warrior], map).visibility;
-    civilizations[player.slotId] = civ;
+    civilizations[player.slotId] = withStartingUnits(civ, startPositionFor(startPositions, i), civDef?.bonusEffect, { units, idCounters, map });
   }
 
   const barbarianCamps: Record<string, any> = {};

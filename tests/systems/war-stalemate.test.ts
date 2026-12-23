@@ -9,7 +9,7 @@ import { evaluateDiplomacy } from '@/ai/ai-diplomacy';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
 import { makeWarHistoryFixture } from './helpers/war-history-fixture';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /**
  * #1693: before the stalemate rule nothing ended a war that had stopped producing captures. An AI holding a war
@@ -18,10 +18,10 @@ import { ownedDiplomacy } from '../helpers/owned-state';
  */
 function aiWar() {
   let state = makeWarHistoryFixture();
-  for (const id of ['attacker', 'defender']) fixtureValue(state.civilizations[id]).isHuman = false;
+  for (const id of ['attacker', 'defender']) owned(state.civilizations, id).isHuman = false;
   state = declareMajorWar(state, 'attacker', 'defender');
   for (const [a, b] of [['attacker', 'defender'], ['defender', 'attacker']]) {
-    ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(a)])).relationships[fixtureValue(b)] = -50;
+    ownedDiplomacy(owned(state.civilizations, fixtureValue(a))).relationships[fixtureValue(b)] = -50;
   }
   return state;
 }

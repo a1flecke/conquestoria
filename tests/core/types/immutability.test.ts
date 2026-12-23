@@ -1,5 +1,5 @@
 import { createNewGame } from '@/core/game-state';
-import { ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameSession, GameStateReader } from '@/app/ports';
 import { draftOf, type DeepReadonly, type Draft } from '@/core/types/immutability';
@@ -157,11 +157,11 @@ describe('the fixture ownership helpers (tests/helpers/owned-state.ts)', () => {
 
   it('take a new copy once something else replaced the slice, and fail on a missing holder', () => {
     const state = createNewGame('rome', 'owned-state-helpers', 'small');
-    const civ = state.civilizations.player;
+    const civ = owned(state.civilizations, 'player');
     const first = ownedDiplomacy(civ);
     if (civ) civ.diplomacy = { ...first, treacheryScore: 3 };
     expect(ownedDiplomacy(civ)).not.toBe(first);
     expect(ownedDiplomacy(civ).treacheryScore).toBe(3);
-    expect(() => ownedDiplomacy(state.civilizations.nobody)).toThrow(/undefined/);
+    expect(() => ownedDiplomacy(owned(state.civilizations, 'nobody'))).toThrow(/undefined/);
   });
 });

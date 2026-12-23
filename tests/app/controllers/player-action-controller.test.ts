@@ -49,7 +49,7 @@ function makeFixture(seed = 'player-action-controller'): { state: GameState; aiC
 function placeUnit(state: GameState, type: Parameters<typeof createUnit>[0], unitId: string, position: HexCoord, overrides: Partial<GameState['units'][string]> = {}): void {
   const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
   state.units[unitId] = { ...createUnit(type, 'player', position, idCounters), id: unitId, ...overrides };
-  fixtureValue(state.civilizations.player).units.push(unitId);
+  owned(state.civilizations, 'player').units.push(unitId);
 }
 
 function makeCity(id: string, overrides: Partial<NonNullable<GameState['cities'][string]>> = {}): NonNullable<GameState['cities'][string]> {
@@ -215,7 +215,7 @@ describe('PlayerActionController', () => {
       const missionary = createUnit('missionary', civId, fixtureValue(state.cities[otherCity]).position, state.idCounters);
       missionary.chargesRemaining = 2;
       state.units[missionary.id] = missionary;
-      fixtureValue(state.civilizations[civId]).units.push(missionary.id);
+      owned(state.civilizations, civId).units.push(missionary.id);
       state.currentPlayer = civId;
 
       const { deps, controller } = build(state, { bus });
@@ -252,7 +252,7 @@ describe('PlayerActionController', () => {
       const missionary = createUnit('missionary', civId, fixtureValue(state.cities[otherCity]).position, state.idCounters);
       missionary.chargesRemaining = 1;
       state.units[missionary.id] = missionary;
-      fixtureValue(state.civilizations[civId]).units.push(missionary.id);
+      owned(state.civilizations, civId).units.push(missionary.id);
       state.currentPlayer = civId;
 
       const { deps, controller } = build(state, { bus });
@@ -281,8 +281,8 @@ describe('PlayerActionController', () => {
 
     it('does nothing when the two civs are already at war (no duplicate atWarWith entries)', () => {
       const { state, aiCivId } = makeFixture('war-state-already-at-war');
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiCivId];
-      ownedDiplomacy(fixtureValue(state.civilizations[aiCivId])).atWarWith = ['player'];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiCivId];
+      ownedDiplomacy(owned(state.civilizations, aiCivId)).atWarWith = ['player'];
       const { deps, controller } = build(state);
 
       controller.ensurePlayerWarState(aiCivId);
@@ -440,7 +440,7 @@ describe('PlayerActionController', () => {
     it('presents Expel/Execute/Interrogate and expels a real spy to a real capital on Expel', () => {
       const { state, aiCivId } = makeFixture('espionage-choice-expel');
       state.cities['capital-city'] = makeCity('capital-city', { owner: aiCivId });
-      fixtureValue(state.civilizations[aiCivId]).cities = ['capital-city'];
+      owned(state.civilizations, aiCivId).cities = ['capital-city'];
       placeSpy(state, 'player', 'captor-esp-seed'); // ensures espionage.player exists as captor
       placeSpy(state, aiCivId, 'spy-1', { status: 'stationed', unitType: 'spy_scout' });
       const { deps, controller } = build(state);
@@ -507,10 +507,10 @@ describe('PlayerActionController', () => {
         [playerSurvivalSettler.id]: playerSurvivalSettler,
         [aiSurvivalSettler.id]: aiSurvivalSettler,
       };
-      fixtureValue(state.civilizations.player).units = [attacker.id, playerSurvivalSettler.id];
-      fixtureValue(state.civilizations[aiCivId]).units = [defender.id, aiSurvivalSettler.id];
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiCivId];
-      owned(state.civilizations.player, 'visibility').tiles[hexKey(defender.position)] = 'visible';
+      owned(state.civilizations, 'player').units = [attacker.id, playerSurvivalSettler.id];
+      owned(state.civilizations, aiCivId).units = [defender.id, aiSurvivalSettler.id];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiCivId];
+      owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(defender.position)] = 'visible';
       return state;
     }
 
@@ -625,13 +625,13 @@ describe('PlayerActionController', () => {
       // The player needs a city of its own, or the combat's liveness pass eliminates it and
       // removes the surviving cargo before the follow-on assault can run.
       state.cities['home-city'] = makeCity('home-city', { owner: 'player', position: { q: 0, r: 2 }, population: 1 });
-      fixtureValue(state.civilizations.player).units = ['transport-1', 'cargo-1'];
-      fixtureValue(state.civilizations.player).cities = ['home-city'];
-      fixtureValue(state.civilizations[aiCivId]).units = ['garrison-1'];
-      fixtureValue(state.civilizations[aiCivId]).cities = ['coastal-city'];
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiCivId];
-      ownedDiplomacy(fixtureValue(state.civilizations[aiCivId])).atWarWith = ['player'];
-      owned(state.civilizations.player, 'visibility').tiles['1,0'] = 'visible';
+      owned(state.civilizations, 'player').units = ['transport-1', 'cargo-1'];
+      owned(state.civilizations, 'player').cities = ['home-city'];
+      owned(state.civilizations, aiCivId).units = ['garrison-1'];
+      owned(state.civilizations, aiCivId).cities = ['coastal-city'];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiCivId];
+      ownedDiplomacy(owned(state.civilizations, aiCivId)).atWarWith = ['player'];
+      owned(owned(state.civilizations, 'player'), 'visibility').tiles['1,0'] = 'visible';
       const { deps, controller } = build(state);
 
       expect(getEmbarkedAssaultTarget(state, 'cargo-1', { q: 1, r: 0 }, { viewerId: 'player' }))
@@ -732,7 +732,7 @@ describe('PlayerActionController', () => {
       const aiCivId = base.units['defender-1']!.owner;
       owned(base.units, 'defender-1').health = 1;
       base.cities['target-city'] = makeCity('target-city', { owner: aiCivId, position: base.units['defender-1']!.position, population: 3 });
-      fixtureValue(base.civilizations[aiCivId]).cities = ['target-city'];
+      owned(base.civilizations, aiCivId).cities = ['target-city'];
       const { deps } = runCombat(base, 1);
 
       expect(deps.selectionController.refreshSelectedUnitAfterCombat).toHaveBeenCalledTimes(1);
@@ -746,7 +746,7 @@ describe('PlayerActionController', () => {
     function setupFoundCity(seedName: string) {
       const state = createNewGame(undefined, seedName, 'small');
       state.currentPlayer = 'player';
-      const civ = fixtureValue(state.civilizations.player);
+      const civ = owned(state.civilizations, 'player');
       const settler = owned(state.units, civ.units.find(id => state.units[id])!);
       settler.id = 'settler-1';
       settler.type = 'settler';
@@ -776,7 +776,7 @@ describe('PlayerActionController', () => {
       // A city already sits at the settler's exact position -- guarantees a
       // 'too-close' blocker regardless of generated terrain specifics.
       state.cities['blocking-city'] = makeCity('blocking-city', { owner: 'player', position: settler.position });
-      fixtureValue(state.civilizations.player).cities = ['blocking-city'];
+      owned(state.civilizations, 'player').cities = ['blocking-city'];
       const { deps, controller } = build(state, { selection: { getSelectedUnitId: vi.fn(() => 'settler-1'), setPendingIntent: vi.fn() } });
 
       controller.foundCityAction();
@@ -793,7 +793,7 @@ describe('PlayerActionController', () => {
     function setupUpgrade(seedName: string) {
       const state = createNewGame(undefined, seedName, 'small');
       state.currentPlayer = 'player';
-      const civ = fixtureValue(state.civilizations.player);
+      const civ = owned(state.civilizations, 'player');
       const source = owned(state.units, civ.units.find(id => state.units[id])!);
       const city = foundCity(civ.id, source.position, state.map, state.idCounters);
       state.cities[city.id] = city;
@@ -825,7 +825,7 @@ describe('PlayerActionController', () => {
 
     it('returns false and does not commit when the upgrade is not legal', () => {
       const { state } = setupUpgrade('upgrade-illegal');
-      owned(fixtureValue(state.civilizations.player), 'techState').completed = []; // revoke the required tech
+      owned(owned(state.civilizations, 'player'), 'techState').completed = []; // revoke the required tech
       const { deps, controller } = build(state);
 
       const result = controller.executeUpgrade('upgrade-unit', 'spy_informant');
@@ -862,7 +862,7 @@ describe('PlayerActionController', () => {
       // #999: real callers only ever reach executeMinorCivConquest after the tap-intent
       // dispatch's own war check (map-interaction-controller.ts's 'confirm-war-minor-civ' /
       // 'assault-minor-civ' cases) -- conquestMinorCiv itself now enforces this too.
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [mcId];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [mcId];
       const { deps, controller } = build(state);
       const listener = vi.fn();
       deps.session.subscribe(listener);
@@ -890,7 +890,7 @@ describe('PlayerActionController', () => {
       const { state, aiCivId } = makeFixture('assault-cannot-occupy');
       placeUnit(state, 'settler', 'attacker-1', { q: 0, r: 0 });
       state.cities['target-city'] = makeCity('target-city', { owner: aiCivId, position: { q: 1, r: 0 }, population: 3 });
-      fixtureValue(state.civilizations[aiCivId]).cities = ['target-city'];
+      owned(state.civilizations, aiCivId).cities = ['target-city'];
       const { deps, controller } = build(state);
 
       const result = controller.beginPlayerCityAssault('attacker-1', 'target-city');
@@ -906,7 +906,7 @@ describe('PlayerActionController', () => {
       const { state, aiCivId } = makeFixture('assault-fast-raze');
       placeUnit(state, 'warrior', 'attacker-1', { q: 0, r: 0 });
       state.cities['target-city'] = makeCity('target-city', { owner: aiCivId, position: { q: 1, r: 0 }, population: 0 });
-      fixtureValue(state.civilizations[aiCivId]).cities = ['target-city'];
+      owned(state.civilizations, aiCivId).cities = ['target-city'];
       const { deps, controller } = build(state);
 
       const result = controller.beginPlayerCityAssault('attacker-1', 'target-city');
@@ -1006,7 +1006,7 @@ describe('PlayerActionController', () => {
 describe('#910 vassal war ownership', () => {
   it('cannot independently declare a war through the player combat controller', () => {
     const { state, aiCivId } = makeFixture('vassal-combat-war');
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).vassalage.overlord = 'other-overlord';
+    ownedDiplomacy(owned(state.civilizations, 'player')).vassalage.overlord = 'other-overlord';
     const { deps, controller } = build(state);
     controller.ensurePlayerWarState(aiCivId);
     expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.atWarWith).toEqual([]);

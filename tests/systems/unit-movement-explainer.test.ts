@@ -158,7 +158,7 @@ function movementWorld(options: {
 function placeUnit(world: MoveWorld, type: Parameters<typeof createUnit>[0], owner: string, at: { q: number; r: number }): string {
   const unit = createUnit(type, owner, at, world.state.idCounters);
   world.state.units[unit.id] = unit;
-  world.state.civilizations[owner]?.units.push(unit.id);
+  if (world.state.civilizations[owner]) owned(world.state.civilizations, owner).units.push(unit.id);
   return unit.id;
 }
 
@@ -167,7 +167,7 @@ function placeCamp(world: MoveWorld, at: { q: number; r: number }): void {
 }
 
 function setVis(world: MoveWorld, at: { q: number; r: number }, vis: Vis): void {
-  owned(world.state.civilizations['civ-a'], 'visibility').tiles[hexKey(at)] = vis;
+  owned(owned(world.state.civilizations, 'civ-a'), 'visibility').tiles[hexKey(at)] = vis;
 }
 
 function enemyUnitId(world: MoveWorld): string {

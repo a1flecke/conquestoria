@@ -39,8 +39,10 @@ export { deriveGeneralCandidateSeed } from './general-candidates';
 function runPerCiv(state: GameState, context: RoundPhaseContext): GameState {
   let newState = state;
   const { bus, grossGoldByCiv } = context;
-  for (const [civId, civ] of Object.entries(newState.civilizations)) {
-    if (!getCivilizationLiveness(newState, civId).living) continue;
+  for (const civId of Object.keys(newState.civilizations)) {
+    // Read here, not up front: an earlier civ's visit can have replaced this civ's record (a tribute settlement).
+    const civ = newState.civilizations[civId];
+    if (!civ || !getCivilizationLiveness(newState, civId).living) continue;
 
     const started = startCivTurn(newState, civId, civ, bus);
     newState = started.state;
@@ -56,7 +58,7 @@ function runPerCiv(state: GameState, context: RoundPhaseContext): GameState {
     settleUpkeepAndRemittances(newState, turn, income, grossGoldByCiv, bus);
     recordVassalagePeaks(newState, turn);
 
-    const completedTechs = civ.techState.completed;
+    const completedTechs = (newState.civilizations[civId] ?? civ).techState.completed;
     healCivUnits(newState, turn, completedTechs);
     newState = recoverUnitsAtTurnEnd(newState, turn, bus);
     resetCivUnitMovement(newState, turn);

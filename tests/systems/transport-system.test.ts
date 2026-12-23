@@ -181,9 +181,9 @@ describe('transport system', () => {
       units: [defender.id],
       diplomacy: createDiplomacyState(['player', 'ai-1'], 'ai-1'),
     };
-    ownedDiplomacy(fixtureValue(start.civilizations.player)).atWarWith = ['ai-1'];
-    ownedDiplomacy(fixtureValue(start.civilizations['ai-1'])).atWarWith = ['player'];
-    owned(start.civilizations.player, 'visibility').tiles = { '1,-1': 'visible' };
+    ownedDiplomacy(owned(start.civilizations, 'player')).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(start.civilizations, 'ai-1')).atWarWith = ['player'];
+    owned(owned(start.civilizations, 'player'), 'visibility').tiles = { '1,-1': 'visible' };
 
     expect(getEmbarkedAssaultTarget(start, cargo.id, defender.position, { viewerId: 'player' }))
       .toMatchObject({ ok: true, targetType: 'unit', targetUnitId: defender.id, transportId: transport.id });
@@ -345,7 +345,7 @@ describe('transport system', () => {
       units: ['enemy-1'],
       diplomacy: { ...createDiplomacyState(['player', 'ai-1'], 'ai-1'), atWarWith: ['player'] },
     };
-    ownedDiplomacy(fixtureValue(base.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(base.civilizations, 'player')).atWarWith = ['ai-1'];
 
     const loaded = loadUnitOntoTransport(base, 'warrior-1', 'transport-1');
     expect(loaded.ok).toBe(true);
@@ -431,7 +431,7 @@ describe('transport system', () => {
       position: { q: 4, r: 0 },
     };
     delete start.units['worker-1'];
-    fixtureValue(start.civilizations.player).units = fixtureValue(start.civilizations.player).units.filter(unitId => unitId !== 'worker-1');
+    owned(start.civilizations, 'player').units = fixtureValue(start.civilizations.player).units.filter(unitId => unitId !== 'worker-1');
     start.cities['city-1'] = city({ position: { q: 0, r: 0 }, ownedTiles: [{ q: 0, r: 0 }] });
 
     const result = loadUnitOntoTransport(start, 'warrior-1', 'transport-1');
@@ -459,7 +459,7 @@ describe('transport system', () => {
       position: { q: 4, r: 0 },
     };
     delete start.units['worker-1'];
-    fixtureValue(start.civilizations.player).units = fixtureValue(start.civilizations.player).units.filter(unitId => unitId !== 'worker-1');
+    owned(start.civilizations, 'player').units = fixtureValue(start.civilizations.player).units.filter(unitId => unitId !== 'worker-1');
     start.cities['city-1'] = city({ position: { q: 0, r: 0 }, ownedTiles: [{ q: 0, r: 0 }] });
     const loaded = loadUnitOntoTransport(start, 'warrior-1', 'transport-1');
     expect(loaded.ok).toBe(true);
@@ -825,7 +825,7 @@ describe('transport system', () => {
       // transport cap is 2; put a size-2 cavalry aboard, then a warrior would overfill
       start.units['cavalry-1'] = { ...fixtureValue(start.units['warrior-1']), id: 'cavalry-1', type: 'cavalry', transportId: 'transport-1', position: { q: 1, r: 0 } };
       start.units['transport-1'] = { ...fixtureValue(start.units['transport-1']), cargoUnitIds: ['cavalry-1'] };
-      fixtureValue(start.civilizations.player).units.push('cavalry-1');
+      owned(start.civilizations, 'player').units.push('cavalry-1');
       const result = loadUnitOntoTransport(start, 'warrior-1', 'transport-1');
       expect(result.ok).toBe(false);
       expect(result.state).toBe(start);
@@ -882,8 +882,8 @@ describe('#871 cargo unload obeys closed borders', () => {
     });
     expect(canClaimTile(ready.map.tiles['1,0'])).toBe(true);
     if (access === 'revoked') {
-      fixtureValue(ready.civilizations.player).knownCivilizations = ['ai-1'];
-      fixtureValue(ready.civilizations['ai-1']).knownCivilizations = ['player'];
+      owned(ready.civilizations, 'player').knownCivilizations = ['ai-1'];
+      owned(ready.civilizations, 'ai-1').knownCivilizations = ['player'];
       ready = commitTreatyAgreement(ready, 'player', 'ai-1', 'open_borders', new EventBus());
       expect(canUnloadUnitFromTransport(ready, 'transport-1', 'warrior-1', { q: 1, r: -1 }).ok).toBe(true);
       ready = { ...ready, civilizations: Object.fromEntries(Object.entries(ready.civilizations).map(([id, civ]) => [id, {
@@ -909,16 +909,16 @@ describe('#871 cargo unload obeys closed borders', () => {
 
   it.each([
     ['open borders', (s: GameState) => {
-      ownedDiplomacy(s.civilizations.player).treaties = [treaty('open_borders', 'player', 'ai-1')];
-      ownedDiplomacy(s.civilizations['ai-1']).treaties = [treaty('open_borders', 'ai-1', 'player')];
+      ownedDiplomacy(owned(s.civilizations, 'player')).treaties = [treaty('open_borders', 'player', 'ai-1')];
+      ownedDiplomacy(owned(s.civilizations, 'ai-1')).treaties = [treaty('open_borders', 'ai-1', 'player')];
     }],
     ['alliance', (s: GameState) => {
-      ownedDiplomacy(s.civilizations.player).treaties = [treaty('alliance', 'player', 'ai-1')];
-      ownedDiplomacy(s.civilizations['ai-1']).treaties = [treaty('alliance', 'ai-1', 'player')];
+      ownedDiplomacy(owned(s.civilizations, 'player')).treaties = [treaty('alliance', 'player', 'ai-1')];
+      ownedDiplomacy(owned(s.civilizations, 'ai-1')).treaties = [treaty('alliance', 'ai-1', 'player')];
     }],
     ['war', (s: GameState) => {
-      ownedDiplomacy(s.civilizations.player).atWarWith = ['ai-1'];
-      ownedDiplomacy(s.civilizations['ai-1']).atWarWith = ['player'];
+      ownedDiplomacy(owned(s.civilizations, 'player')).atWarWith = ['ai-1'];
+      ownedDiplomacy(owned(s.civilizations, 'ai-1')).atWarWith = ['player'];
     }],
   ])('%s makes the same shore legal, preview and executor agreeing', (_name, grant) => {
     const ready = loadedNextToRival(grant);

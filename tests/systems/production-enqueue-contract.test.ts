@@ -166,7 +166,7 @@ describe('#1220 enqueueCityProduction revalidates the Build tab eligibility', { 
     // A second city of the same civilization.
     const second = { ...fixtureValue(state.cities[CITY]), id: 'city-second', name: 'city-second', position: { q: 4, r: 1 }, productionQueue: [], ownedTiles: [{ q: 4, r: 1 }] };
     state.cities['city-second'] = second;
-    fixtureValue(state.civilizations.player).cities = [...fixtureValue(state.civilizations.player).cities, 'city-second'];
+    owned(state.civilizations, 'player').cities = [...fixtureValue(state.civilizations.player).cities, 'city-second'];
     expect(project, 'the fixture must offer a unique national project for this test to mean anything').toBeDefined();
     if (!project) return;
     const queued = enqueueCityProduction(state, CITY, project.id);

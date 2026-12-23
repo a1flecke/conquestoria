@@ -1,6 +1,5 @@
 import { cityStub } from '../helpers/city-stub';
 import type { Draft } from '@/core/types/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -26,7 +25,7 @@ function makeCity(state: GameState): Draft<City> {
   const city = foundCity('player', settler.position, state.map, state.idCounters);
   city.id = 'presentation-city';
   state.cities[city.id] = city;
-  fixtureValue(state.civilizations.player).cities = [city.id];
+  owned(state.civilizations, 'player').cities = [city.id];
   return city;
 }
 
@@ -114,8 +113,8 @@ describe('city map presentation', () => {
     const city = makeCity(state);
     city.population = 8;
     city.buildings = ['barracks', 'walls', 'library'];
-    fixtureValue(state.civilizations.player).civType = 'greece';
-    fixtureValue(state.civilizations.player).breakaway = {
+    owned(state.civilizations, 'player').civType = 'greece';
+    owned(state.civilizations, 'player').breakaway = {
       originOwnerId: 'ai-1',
       originCityId: city.id,
       startedTurn: 2,
@@ -164,7 +163,7 @@ describe('city map presentation', () => {
     const city = makeCity(state);
     city.population = 12;
     const eraTwo = getEraAdvancementTechs(2);
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = eraTwo
+    owned(owned(state.civilizations, 'player'), 'techState').completed = eraTwo
       .slice(0, Math.ceil(eraTwo.length * 0.6))
       .map(tech => tech.id);
 

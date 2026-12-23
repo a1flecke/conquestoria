@@ -24,7 +24,7 @@ function withParkedSpy(seed: string): { state: GameState; spyId: string; cityId:
   const city = state.cities[baseline.playerCityId];
   const spy = createUnit('spy_agent', 'ai-1', fixtureValue(city).position, state.idCounters);
   state.units[spy.id] = spy;
-  fixtureValue(state.civilizations['ai-1']).units.push(spy.id);
+  owned(state.civilizations, 'ai-1').units.push(spy.id);
   return { state, spyId: spy.id, cityId: baseline.playerCityId, homeId: baseline.aiCityId };
 }
 
@@ -74,9 +74,9 @@ describe('schema 40 — ships float on water they can sail', () => {
     const water = Object.values(state.map.tiles).find(tile => tile.terrain === 'coast')!;
     const stranded = createUnit('warrior', 'player', water.coord, state.idCounters);
     state.units[stranded.id] = stranded;
-    fixtureValue(state.civilizations.player).units.push(stranded.id);
+    owned(state.civilizations, 'player').units.push(stranded.id);
     delete state.units[spyId];
-    fixtureValue(state.civilizations['ai-1']).units = fixtureValue(state.civilizations['ai-1']).units.filter(id => id !== spyId);
+    owned(state.civilizations, 'ai-1').units = fixtureValue(state.civilizations['ai-1']).units.filter(id => id !== spyId);
 
     expect(migrateShipsOnSailableWater(state)).toBe(state);
     expect(() => assertUnitsOnEnterableTerrain(state)).not.toThrow();
@@ -91,7 +91,7 @@ describe('schema 40 — ships float on water they can sail', () => {
     owned(state, 'map').tiles[hexKey(neighbour)] = { ...draftOf(fixtureValue(state.map.tiles[hexKey(neighbour)])), terrain: 'coast' };
     const ship = createUnit('trireme', 'player', fixtureValue(city).position, state.idCounters);
     state.units[ship.id] = ship;
-    fixtureValue(state.civilizations.player).units.push(ship.id);
+    owned(state.civilizations, 'player').units.push(ship.id);
     expect(migrateShipsOnSailableWater(state)).toBe(state);
   });
 });

@@ -1,4 +1,4 @@
-import { owned } from '../helpers/owned-state';
+import { owned, ownedAll } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { captureRallyPoint, captureStagingPoint, stagedUnitIds, CAPTURE_STAGING_RADIUS } from '@/ai/ai-capture-staging';
 import { createNewGame } from '@/core/game-state';
@@ -20,7 +20,7 @@ function landState(): GameState {
     tile.regionKey = 'continent-0';
     tile.owner = null;
   }
-  for (const civ of Object.values(state.civilizations)) {
+  for (const civ of ownedAll(state.civilizations)) {
     civ.units = [];
     civ.cities = [];
   }
@@ -31,12 +31,12 @@ function addCity(state: GameState, id: string, owner: string, position: HexCoord
   const city = foundCity(owner, position, state.map, state.idCounters);
   city.id = id;
   state.cities[id] = city;
-  state.civilizations[owner]!.cities.push(id);
+  owned(state.civilizations, owner).cities.push(id);
 }
 
 function addUnit(state: GameState, id: string, position: HexCoord, type: 'warrior' | 'archer' = 'warrior'): void {
   state.units[id] = { ...createUnit(type, AI, position, state.idCounters), id };
-  state.civilizations[AI]!.units.push(id);
+  owned(state.civilizations, AI).units.push(id);
 }
 
 function capturePlan(target: HexCoord, overrides: Partial<AIStrategicPlan> = {}): AIStrategicPlan {

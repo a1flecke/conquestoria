@@ -32,7 +32,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 describe('diplomacy-panel cityless rivals', () => {
   it('keeps a met cityless rival with a settler in the visible diplomacy list', () => {
     const { container, state } = makeDiplomacyFixture({ includeThirdCiv: true });
-    const outsider = state.civilizations.outsider;
+    const outsider = owned(state.civilizations, 'outsider');
     const unit = createUnit('settler', 'outsider', { q: 0, r: 0 }, state.idCounters);
     state.units[unit.id] = unit;
     fixtureValue(outsider).units = [unit.id];
@@ -40,7 +40,7 @@ describe('diplomacy-panel cityless rivals', () => {
       if (city.owner === 'outsider') delete state.cities[city.id];
     }
     fixtureValue(outsider).cities = [];
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
 
@@ -96,7 +96,7 @@ describe('diplomacy-panel breakaway rows', () => {
       includeBreakaway: true,
       includeThirdCiv: true,
     });
-    delete owned(state.civilizations.player, 'visibility').tiles['4,0'];
+    delete owned(owned(state.civilizations, 'player'), 'visibility').tiles['4,0'];
 
     const panel = createDiplomacyPanel(container, state, {
       onAction: () => {},
@@ -187,7 +187,7 @@ describe('diplomacy-panel breakaway rows', () => {
       position: { q: 6, r: 0 },
       ownedTiles: [{ q: 6, r: 0 }],
     };
-    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['6,0'] = 'fog';
     state.cities.rome = {
       ...fixtureValue(state.cities['city-border']),
       id: 'rome',
@@ -212,8 +212,8 @@ describe('diplomacy-panel breakaway rows', () => {
       currentPlayer: 'player-2',
       includeThirdCiv: true,
     });
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
-    fixtureValue(state.civilizations['player-2']).visibility = { tiles: {} };
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
+    owned(state.civilizations, 'player-2').visibility = { tiles: {} };
 
     const panel = createDiplomacyPanel(container, state, {
       onAction: () => {},
@@ -230,9 +230,9 @@ describe('diplomacy-panel breakaway rows', () => {
       currentPlayer: 'player',
       includeThirdCiv: true,
     });
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
-    fixtureValue(state.civilizations.outsider).knownCivilizations = ['player'];
-    fixtureValue(state.civilizations.outsider).isEliminated = true;
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
+    owned(state.civilizations, 'outsider').knownCivilizations = ['player'];
+    owned(state.civilizations, 'outsider').isEliminated = true;
 
     const panel = createDiplomacyPanel(container, state, {
       onAction: () => {},
@@ -248,11 +248,11 @@ describe('diplomacy-panel breakaway rows', () => {
       currentPlayer: 'player',
       includeThirdCiv: true,
     });
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
-    fixtureValue(state.civilizations.outsider).knownCivilizations = ['player'];
-    fixtureValue(state.civilizations.outsider).cities = ['missing-city'];
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
+    owned(state.civilizations, 'outsider').knownCivilizations = ['player'];
+    owned(state.civilizations, 'outsider').cities = ['missing-city'];
     delete state.cities['city-outsider'];
-    delete fixtureValue(state.civilizations.outsider).isEliminated;
+    delete owned(state.civilizations, 'outsider').isEliminated;
 
     const panel = createDiplomacyPanel(container, state, {
       onAction: () => {},
@@ -267,8 +267,8 @@ describe('diplomacy-panel breakaway rows', () => {
       currentPlayer: 'player',
       includeThirdCiv: true,
     });
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
-    fixtureValue(state.civilizations.outsider).knownCivilizations = ['player'];
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
+    owned(state.civilizations, 'outsider').knownCivilizations = ['player'];
 
     const panel = createDiplomacyPanel(container, state, {
       onAction: () => {},
@@ -308,7 +308,7 @@ describe('diplomacy-panel breakaway rows', () => {
       position: { q: 6, r: 0 },
       ownedTiles: [{ q: 6, r: 0 }],
     };
-    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['6,0'] = 'fog';
 
     const presentation = getMinorCivPresentationForPlayer(state, 'player', 'mc-sparta');
     const panel = createDiplomacyPanel(container, state, {
@@ -340,7 +340,7 @@ describe('diplomacy-panel breakaway rows', () => {
     state.cities['mc-carthage-city'] = {
       ...fixtureValue(state.cities['city-border']), id: 'mc-carthage-city', owner: 'mc-carthage', position: { q: 7, r: 0 }, ownedTiles: [{ q: 7, r: 0 }],
     };
-    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['6,0'] = 'fog';
     state.minorCivLeagues = {
       leagues: {
         'minor-compact-1': {
@@ -382,7 +382,7 @@ describe('diplomacy-panel breakaway rows', () => {
       ...fixtureValue(state.cities['city-border']), id: 'mc-city', owner: 'mc-alexandria',
       position: { q: 6, r: 0 }, ownedTiles: [{ q: 6, r: 0 }],
     };
-    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['6,0'] = 'fog';
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
     const festival = panel.querySelector<HTMLButtonElement>('[data-action="sponsor-festival"]');
@@ -419,7 +419,7 @@ describe('diplomacy-panel breakaway rows', () => {
       ...fixtureValue(state.cities['city-border']), id: 'mc-city', owner: 'mc-sparta',
       position: { q: 6, r: 0 }, ownedTiles: [{ q: 6, r: 0 }],
     };
-    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['6,0'] = 'fog';
     let repaired: string | null = null;
 
     const panel = createDiplomacyPanel(container, state, {
@@ -458,8 +458,8 @@ describe('diplomacy-panel breakaway rows', () => {
       ...fixtureValue(state.cities['city-border']), id: 'mc-city-2', owner: 'mc-carthage',
       position: { q: 7, r: 0 }, ownedTiles: [{ q: 7, r: 0 }],
     };
-    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'visible';
-    owned(state.civilizations.player, 'visibility').tiles['7,0'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['6,0'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['7,0'] = 'visible';
     const scrollIntoView = vi.fn();
     (window.HTMLElement.prototype as unknown as { scrollIntoView: () => void }).scrollIntoView = scrollIntoView;
 
@@ -500,7 +500,7 @@ describe('diplomacy-panel breakaway rows', () => {
       ...fixtureValue(state.cities['city-border']), id: 'mc-city', owner: 'mc-sparta',
       position: { q: 6, r: 0 }, ownedTiles: [{ q: 6, r: 0 }],
     };
-    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['6,0'] = 'fog';
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
 
@@ -513,7 +513,7 @@ describe('diplomacy-panel breakaway rows', () => {
 
   it('rerenders reparations cooling into economy posture without double charging from stale DOM', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player' });
-    fixtureValue(state.civilizations.player).gold = 200;
+    owned(state.civilizations, 'player').gold = 200;
     state.minorCivs['mc-sparta'] = {
       id: 'mc-sparta', definitionId: 'sparta', cityId: 'mc-city', units: [],
       diplomacy: fixtureValue(state.civilizations.player).diplomacy,
@@ -529,7 +529,7 @@ describe('diplomacy-panel breakaway rows', () => {
       ...fixtureValue(state.cities['city-border']), id: 'mc-city', owner: 'mc-sparta',
       position: { q: 6, r: 0 }, ownedTiles: [{ q: 6, r: 0 }],
     };
-    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['6,0'] = 'fog';
     let currentState = state;
     const render = (): HTMLElement => createDiplomacyPanel(container, currentState, {
       onAction: () => {},
@@ -537,7 +537,7 @@ describe('diplomacy-panel breakaway rows', () => {
         owned(fixtureValue(currentState.minorCivs[mcId]).regionalGrievanceByCiv, 'player').pressure = 5;
         owned(fixtureValue(currentState.minorCivs[mcId]).regionalGrievanceByCiv, 'player').status = 'wary';
         owned(currentState.minorCivs, mcId).economy = { ...fixtureValue(currentState.minorCivs[mcId]).economy!, posture: 'settled' };
-        fixtureValue(currentState.civilizations.player).gold -= 60;
+        owned(currentState.civilizations, 'player').gold -= 60;
         render();
       },
       onClose: () => {},
@@ -578,7 +578,7 @@ describe('diplomacy-panel breakaway rows', () => {
       ...fixtureValue(state.cities['city-border']), id: 'mc-city', owner: 'mc-sparta',
       position: { q: 6, r: 0 }, ownedTiles: [{ q: 6, r: 0 }],
     };
-    owned(state.civilizations['player-2'], 'visibility').tiles['6,0'] = 'fog';
+    owned(owned(state.civilizations, 'player-2'), 'visibility').tiles['6,0'] = 'fog';
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
 
@@ -593,8 +593,8 @@ describe('diplomacy-panel breakaway rows', () => {
       includeThirdCiv: true,
     });
     let state = baseState;
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['outsider'];
-    ownedDiplomacy(fixtureValue(state.civilizations.outsider)).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider'];
+    ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
     state = enqueuePeaceRequest(state, 'player', 'outsider');
 
     const panel = createDiplomacyPanel(container, state, {
@@ -612,8 +612,8 @@ describe('diplomacy-panel breakaway rows', () => {
       includeThirdCiv: true,
     });
     let state = baseState;
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['outsider'];
-    ownedDiplomacy(fixtureValue(state.civilizations.outsider)).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider'];
+    ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
     state = enqueuePeaceRequest(state, 'outsider', 'player');
 
     const panel = createDiplomacyPanel(container, state, {
@@ -633,8 +633,8 @@ describe('diplomacy-panel breakaway rows', () => {
       currentPlayer: 'player',
       includeThirdCiv: true,
     });
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['outsider'];
-    ownedDiplomacy(fixtureValue(state.civilizations.outsider)).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider'];
+    ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
     let nextState = enqueuePeaceRequest(state, 'outsider', 'player');
     const bus = new EventBus();
 
@@ -669,8 +669,8 @@ describe('diplomacy-panel war goals and settlements (#988)', () => {
       includeThirdCiv: true,
     });
     const state = baseState;
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['outsider'];
-    ownedDiplomacy(fixtureValue(state.civilizations.outsider)).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider'];
+    ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
     return { container, state };
   }
 
@@ -764,8 +764,8 @@ describe('diplomacy-panel war conference (#991)', () => {
       currentPlayer: 'player',
       includeThirdCiv: true,
     });
-    ownedDiplomacy(fixtureValue(baseState.civilizations.player)).atWarWith = ['outsider'];
-    ownedDiplomacy(fixtureValue(baseState.civilizations.outsider)).atWarWith = ['player'];
+    ownedDiplomacy(owned(baseState.civilizations, 'player')).atWarWith = ['outsider'];
+    ownedDiplomacy(owned(baseState.civilizations, 'outsider')).atWarWith = ['player'];
     const state = declareWarRecord(baseState, 'player', 'outsider', baseState.turn);
     return { container, state };
   }
@@ -804,7 +804,7 @@ describe('diplomacy-panel treaty proposals + war attribution (#554)', () => {
     // A real proposal implies the civs have already made contact -- panel
     // visibility (shouldListMajorCivForViewer) requires contact memory, which
     // a bare pending proposal alone doesn't establish.
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
     const next = enqueueTreatyProposal(state, 'outsider', 'player', 'non_aggression_pact', 10);
     const onAccept = vi.fn();
     const onDecline = vi.fn();
@@ -826,9 +826,9 @@ describe('diplomacy-panel treaty proposals + war attribution (#554)', () => {
 
   it('does not offer the generic treaty action while an identical proposal is already pending (#554)', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships.outsider = 60;
-    ownedDiplomacy(fixtureValue(state.civilizations.outsider)).relationships.player = 60;
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).relationships.outsider = 60;
+    ownedDiplomacy(owned(state.civilizations, 'outsider')).relationships.player = 60;
     const next = enqueueTreatyProposal(state, 'outsider', 'player', 'non_aggression_pact', 10);
 
     const panel = createDiplomacyPanel(container, next, {
@@ -846,10 +846,10 @@ describe('diplomacy-panel treaty proposals + war attribution (#554)', () => {
 
   it('shows war status with start turn and reason for a civ at war with the viewer', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['outsider'];
-    ownedDiplomacy(fixtureValue(state.civilizations.outsider)).atWarWith = ['player'];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships.outsider = -60;
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).events = [
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider'];
+    ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).relationships.outsider = -60;
+    ownedDiplomacy(owned(state.civilizations, 'player')).events = [
       { type: 'war_declared', turn: 4, otherCiv: 'outsider', weight: 1 },
     ];
 
@@ -864,9 +864,9 @@ describe('diplomacy-panel treaty proposals + war attribution (#554)', () => {
 
   it('renders a bare "At war" row when no war_declared event exists (legacy save)', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['outsider'];
-    ownedDiplomacy(fixtureValue(state.civilizations.outsider)).atWarWith = ['player'];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).events = [];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider'];
+    ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).events = [];
 
     const panel = createDiplomacyPanel(container, state, {
       onAction: () => {},
@@ -879,7 +879,7 @@ describe('diplomacy-panel treaty proposals + war attribution (#554)', () => {
 
   it('never shows proposal buttons to the proposer or third parties', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
     // Proposal FROM player TO outsider -- player is the proposer, not the recipient.
     const next = enqueueTreatyProposal(state, 'player', 'outsider', 'trade_agreement', -1);
 
@@ -893,8 +893,8 @@ describe('diplomacy-panel treaty proposals + war attribution (#554)', () => {
 
   it('breaking an existing treaty requires two clicks (arm then confirm) -- no silent destructive UI', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).treaties = [
       { type: 'non_aggression_pact', civA: 'player', civB: 'outsider', turnsRemaining: -1 },
     ];
     const onBreakTreaty = vi.fn();
@@ -918,15 +918,15 @@ describe('diplomacy-panel treaty proposals + war attribution (#554)', () => {
 
   it('renders a legacy-shaped save (peace-only pending request, no treatyType) without throwing', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['outsider'];
-    ownedDiplomacy(fixtureValue(state.civilizations.outsider)).atWarWith = ['player'];
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider'];
+    ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
     // Shaped like a pre-#554 save: peace request with none of the new optional fields.
     state.pendingDiplomacyRequests = [
       { id: 'peace:outsider:player:1', type: 'peace', fromCivId: 'outsider', toCivId: 'player', turnIssued: 1 } as any,
     ];
     // Also a legacy war with no war_declared event recorded yet.
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).events = [];
+    ownedDiplomacy(owned(state.civilizations, 'player')).events = [];
 
     expect(() => createDiplomacyPanel(container, state, {
       onAction: () => {},
@@ -944,7 +944,7 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
       position: { q: 7, r: 7 },
       ownedTiles: [{ q: 7, r: 7 }],
     };
-    fixtureValue(state.civilizations.outsider).cities = ['outsider-city'];
+    owned(state.civilizations, 'outsider').cities = ['outsider-city'];
     state.activeCrises = {
       'crisis-1': {
         id: 'crisis-1', flavorId: 'plague', archetype: 'outbreak', targetCivId: 'outsider',
@@ -956,7 +956,7 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
   it('shows a status line for a known civ suffering an active crisis', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
     owned(state, 'settings').aiPressureVisibility = true;
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
     addOutsiderCrisis(state);
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
@@ -980,7 +980,7 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
   it('does not show a status line for a known civ with no active crisis', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
     owned(state, 'settings').aiPressureVisibility = true;
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
 
@@ -990,7 +990,7 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
   it('does not show a status line when aiPressureVisibility is off', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
     owned(state, 'settings').aiPressureVisibility = false;
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
     addOutsiderCrisis(state);
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
@@ -1001,7 +1001,7 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
   it('re-renders the status line after the crisis resolves (panel-rerender rule)', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
     owned(state, 'settings').aiPressureVisibility = true;
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
     addOutsiderCrisis(state);
 
     let currentState = state;
@@ -1019,8 +1019,8 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
   it('shows the intel detail line when the viewer has diplomatic-networks', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
     owned(state, 'settings').aiPressureVisibility = true;
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['diplomatic-networks'];
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['diplomatic-networks'];
     addOutsiderCrisis(state);
     owned(state.cities, 'outsider-city').name = 'Alexandria';
 
@@ -1032,8 +1032,8 @@ describe('diplomacy-panel world-pressure crisis status line (#526 MR5 Task 5.3)'
   it('omits the intel detail line when the viewer lacks diplomatic-networks (negative)', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
     owned(state, 'settings').aiPressureVisibility = true;
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = [];
     addOutsiderCrisis(state);
     owned(state.cities, 'outsider-city').name = 'Alexandria';
 
@@ -1056,7 +1056,7 @@ describe('diplomacy-panel Send Aid button (#526 MR6 Task 6.3)', () => {
       ownedTiles: [{ q: 7, r: 7 }],
       population: 5,
     };
-    fixtureValue(state.civilizations.outsider).cities = ['outsider-city'];
+    owned(state.civilizations, 'outsider').cities = ['outsider-city'];
     const flavorIdByArchetype = { outbreak: 'plague', catastrophe: 'earthquake', famine: 'crop-blight' } as const;
     state.activeCrises = {
       'crisis-1': {
@@ -1072,8 +1072,8 @@ describe('diplomacy-panel Send Aid button (#526 MR6 Task 6.3)', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
     owned(state, 'settings').aiPressureVisibility = true;
     owned(state, 'settings').aiCrisisInteractions = 'benign';
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['medicine', 'trade-routes'];
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['medicine', 'trade-routes'];
     addOutsiderCrisis(state, archetype);
     return { container, state };
   }
@@ -1109,7 +1109,7 @@ describe('diplomacy-panel Send Aid button (#526 MR6 Task 6.3)', () => {
 
   it('disables the button and names the specific missing tech in the help text (not a vague "requires tech")', () => {
     const { container, state } = readyState();
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = [];
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {}, onSendAid: () => {} });
 
     const button = panel.querySelector<HTMLButtonElement>('[data-crisis-id="crisis-1"]');
@@ -1119,7 +1119,7 @@ describe('diplomacy-panel Send Aid button (#526 MR6 Task 6.3)', () => {
 
   it('still shows the gold cost in the button label when disabled for a reason other than affordability', () => {
     const { container, state } = readyState();
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = [];
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {}, onSendAid: () => {} });
 
     const button = panel.querySelector<HTMLButtonElement>('[data-crisis-id="crisis-1"]');
@@ -1137,7 +1137,7 @@ describe('diplomacy-panel Send Aid button (#526 MR6 Task 6.3)', () => {
 
   it('disables the button when the actor cannot afford the cost', () => {
     const { container, state } = readyState();
-    fixtureValue(state.civilizations.player).gold = 0;
+    owned(state.civilizations, 'player').gold = 0;
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {}, onSendAid: () => {} });
 
     const button = panel.querySelector<HTMLButtonElement>('[data-crisis-id="crisis-1"]');
@@ -1164,7 +1164,7 @@ describe('diplomacy-panel Send Aid button (#526 MR6 Task 6.3)', () => {
 
   it('works for a catastrophe crisis, requiring trade-routes instead of medicine', () => {
     const { container, state } = readyState('catastrophe');
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['medicine']; // missing trade-routes
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['medicine']; // missing trade-routes
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {}, onSendAid: () => {} });
 
     const button = panel.querySelector<HTMLButtonElement>('[data-crisis-id="crisis-1"]');
@@ -1181,7 +1181,7 @@ describe('diplomacy-panel Send Aid button (#526 MR6 Task 6.3)', () => {
 
   it('#590 MR3: famine requires medicine, same as outbreak', () => {
     const { container, state } = readyState('famine');
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['trade-routes']; // missing medicine
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['trade-routes']; // missing medicine
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {}, onSendAid: () => {} });
 
     const button = panel.querySelector<HTMLButtonElement>('[data-crisis-id="crisis-1"]');
@@ -1231,7 +1231,7 @@ describe('#591 MR4 — diplomacy panel religion summary', () => {
 describe('strategic deterrence caution note (#545 MR5)', () => {
   it('shows a caution note for a not-at-war civ with known strategic capability', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeBreakaway: true, includeThirdCiv: true });
-    fixtureValue(state.civilizations.outsider).knownCivilizations = ['player'];
+    owned(state.civilizations, 'outsider').knownCivilizations = ['player'];
     state.builtNationalProjects = { 'player:manhattan_project': { civId: 'player', cityId: 'city-capital', eraBuilt: 10 } };
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
@@ -1242,7 +1242,7 @@ describe('strategic deterrence caution note (#545 MR5)', () => {
 
   it('omits the note when the civ has no known strategic capability', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeBreakaway: true, includeThirdCiv: true });
-    fixtureValue(state.civilizations.outsider).knownCivilizations = ['player'];
+    owned(state.civilizations, 'outsider').knownCivilizations = ['player'];
     // No builtNationalProjects -- Manhattan Project not built.
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
@@ -1253,16 +1253,16 @@ describe('strategic deterrence caution note (#545 MR5)', () => {
 
   it('omits the note for a civ currently at war (the caution factor only matters pre-war)', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeBreakaway: true, includeThirdCiv: true });
-    fixtureValue(state.civilizations.outsider).knownCivilizations = ['player'];
+    owned(state.civilizations, 'outsider').knownCivilizations = ['player'];
     state.builtNationalProjects = { 'player:manhattan_project': { civId: 'player', cityId: 'city-capital', eraBuilt: 10 } };
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['outsider', 'breakaway-city-border'];
-    ownedDiplomacy(fixtureValue(state.civilizations.outsider)).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider', 'breakaway-city-border'];
+    ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
     // The breakaway civ is always "met" via its own origin relation
     // (hasMetCivilizationByCurrentEvidence's breakaway.originOwnerId check),
     // so once player has Manhattan Project it independently qualifies for
     // the caution note too -- put it at war as well so this test's
     // whole-panel assertion isn't confounded by that unrelated row.
-    ownedDiplomacy(fixtureValue(state.civilizations['breakaway-city-border'])).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'breakaway-city-border')).atWarWith = ['player'];
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
 
@@ -1274,8 +1274,8 @@ describe('strategic deterrence caution note (#545 MR5)', () => {
 describe('arms control pact (#545 MR6)', () => {
   it('shows the cap number in the treaty label', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeBreakaway: true, includeThirdCiv: true });
-    fixtureValue(state.civilizations.outsider).knownCivilizations = ['player'];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [
+    owned(state.civilizations, 'outsider').knownCivilizations = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).treaties = [
       { type: 'arms_control_pact', civA: 'player', civB: 'outsider', turnsRemaining: -1, arsenalCap: 3 },
     ];
 
@@ -1288,7 +1288,7 @@ describe('arms control pact (#545 MR6)', () => {
 
   it('the propose action appears once the viewer has the national project', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeBreakaway: true, includeThirdCiv: true });
-    fixtureValue(state.civilizations.outsider).knownCivilizations = ['player'];
+    owned(state.civilizations, 'outsider').knownCivilizations = ['player'];
     state.builtNationalProjects = { 'player:arms_control_treaty': { civId: 'player', cityId: 'city-capital', eraBuilt: 11 } };
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
@@ -1329,10 +1329,10 @@ describe('#1002 diplomacy panel through the shared viewer-safety harness', () =>
           apply: s => driftAllRelationships(s, 30, { viewerId: HUMAN_A, known: [AI_A] }),
         },
         { label: `unmet ${AI_B} and ${AI_A} go to war with each other`, apply: s => {
-          ownedDiplomacy(s.civilizations[AI_A]).atWarWith.push(AI_B);
-          ownedDiplomacy(s.civilizations[AI_B]).atWarWith.push(AI_A);
+          ownedDiplomacy(owned(s.civilizations, AI_A)).atWarWith.push(AI_B);
+          ownedDiplomacy(owned(s.civilizations, AI_B)).atWarWith.push(AI_A);
         } },
-        { label: `unmet ${AI_B} renames itself`, apply: s => { s.civilizations[AI_B]!.name = 'Hidden Dominion'; } },
+        { label: `unmet ${AI_B} renames itself`, apply: s => { owned(s.civilizations, AI_B).name = 'Hidden Dominion'; } },
         {
           // #988: a war goal is stored only on the declaring civ's OWN
           // diplomacy state and the panel only ever reads the viewer's own
@@ -1340,9 +1340,9 @@ describe('#1002 diplomacy panel through the shared viewer-safety harness', () =>
           // declares in it, must never surface on the viewer's own panel.
           label: `unmet ${AI_B} declares a war goal against known ${AI_A}`,
           apply: s => {
-            ownedDiplomacy(s.civilizations[AI_B]).atWarWith.push(AI_A);
-            ownedDiplomacy(s.civilizations[AI_A]).atWarWith.push(AI_B);
-            ownedDiplomacy(s.civilizations[AI_B]).warGoals = {
+            ownedDiplomacy(owned(s.civilizations, AI_B)).atWarWith.push(AI_A);
+            ownedDiplomacy(owned(s.civilizations, AI_A)).atWarWith.push(AI_B);
+            ownedDiplomacy(owned(s.civilizations, AI_B)).warGoals = {
               [AI_A]: { kind: 'conquer_city', opponentCivId: AI_A, declaredTurn: 1, citiesCapturedFromOpponent: 0, overreachPenaltyApplied: false },
             };
           },
@@ -1364,8 +1364,8 @@ describe('#1002 diplomacy panel through the shared viewer-safety harness', () =>
   it('hot seat: a war goal Alice declares against a civ Bob also knows never appears on Bob\'s panel (#988)', () => {
     const twoHumanWorld = world();
     makeMet(twoHumanWorld, HUMAN_B, AI_A);
-    ownedDiplomacy(twoHumanWorld.civilizations[HUMAN_A]).atWarWith.push(AI_A);
-    ownedDiplomacy(twoHumanWorld.civilizations[AI_A]).atWarWith.push(HUMAN_A);
+    ownedDiplomacy(owned(twoHumanWorld.civilizations, HUMAN_A)).atWarWith.push(AI_A);
+    ownedDiplomacy(owned(twoHumanWorld.civilizations, AI_A)).atWarWith.push(HUMAN_A);
     expectHotSeatDifferential(renderedPanel, {
       world: twoHumanWorld,
       viewers: [HUMAN_A, HUMAN_B],
@@ -1373,7 +1373,7 @@ describe('#1002 diplomacy panel through the shared viewer-safety harness', () =>
       mutation: {
         label: `${HUMAN_A} declares a war goal against ${AI_A}`,
         apply: s => {
-          ownedDiplomacy(s.civilizations[HUMAN_A]).warGoals = {
+          ownedDiplomacy(owned(s.civilizations, HUMAN_A)).warGoals = {
             [AI_A]: { kind: 'force_vassalage', opponentCivId: AI_A, declaredTurn: 1, citiesCapturedFromOpponent: 0, overreachPenaltyApplied: false },
           };
         },
@@ -1401,8 +1401,8 @@ describe('#991 war conference panel through the shared viewer-safety harness', (
   function worldWithWar(): GameState {
     const state = createTwoViewerWorld('viewer-safety-war-conference');
     makeMet(state, HUMAN_A, AI_A);
-    ownedDiplomacy(state.civilizations[HUMAN_A]).atWarWith.push(AI_A);
-    ownedDiplomacy(state.civilizations[AI_A]).atWarWith.push(HUMAN_A);
+    ownedDiplomacy(owned(state.civilizations, HUMAN_A)).atWarWith.push(AI_A);
+    ownedDiplomacy(owned(state.civilizations, AI_A)).atWarWith.push(HUMAN_A);
     return declareWarRecord(state, HUMAN_A, AI_A, state.turn);
   }
 
@@ -1425,7 +1425,7 @@ describe('#991 war conference panel through the shared viewer-safety harness', (
       world: withThirdParty,
       viewerId: HUMAN_A,
       hidden: [
-        { label: `unmet ${AI_B} renames itself`, apply: s => { s.civilizations[AI_B]!.name = 'Hidden Dominion'; } },
+        { label: `unmet ${AI_B} renames itself`, apply: s => { owned(s.civilizations, AI_B).name = 'Hidden Dominion'; } },
         { label: `unmet ${AI_B} and known ${AI_A} sign an unrelated treaty`, apply: s => signTreatyForTest(s, AI_A, AI_B) },
       ],
       earned: [{ label: `${HUMAN_A} meets ${AI_B}`, apply: s => makeMet(s, HUMAN_A, AI_B) }],
@@ -1512,7 +1512,7 @@ describe('#989 rivalry through the shared diplomacy panel viewer-safety harness'
       world,
       viewerId: HUMAN_A,
       hidden: [
-        { label: `unmet ${AI_B} renames itself`, apply: s => { s.civilizations[AI_B]!.name = 'Hidden Dominion'; } },
+        { label: `unmet ${AI_B} renames itself`, apply: s => { owned(s.civilizations, AI_B).name = 'Hidden Dominion'; } },
         {
           label: `unmet ${AI_B} escalates the SAME rivalry further while still unmet`,
           apply: s => {
@@ -1544,14 +1544,14 @@ describe('diplomacy-panel border tension', () => {
     const fixture = makeDiplomacyFixture({ includeThirdCiv: true });
     const unit = createUnit('warrior', 'player', { q: 5, r: 0 }, fixture.state.idCounters);
     fixture.state.units[unit.id] = unit;
-    fixtureValue(fixture.state.civilizations.player).units.push(unit.id);
-    fixtureValue(fixture.state.civilizations.player).knownCivilizations = ['outsider'];
+    owned(fixture.state.civilizations, 'player').units.push(unit.id);
+    owned(fixture.state.civilizations, 'player').knownCivilizations = ['outsider'];
     return fixture;
   }
 
   it('tells the player their troops near a rival city are souring the rival', () => {
     const { container, state } = stateWithWarriorNearOutsiderCity();
-    owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['6,0'] = 'fog';
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
     expect(panel.innerHTML).toContain('Your troops near their cities are souring their opinion of you.');
   });
@@ -1567,14 +1567,14 @@ describe('diplomacy-panel border tension', () => {
     const playerCity = state.cities[fixtureValue(fixtureValue(state.civilizations.player).cities[0])]!;
     const unit = createUnit('warrior', 'outsider', { q: playerCity.position.q + 1, r: playerCity.position.r }, state.idCounters);
     state.units[unit.id] = unit;
-    fixtureValue(state.civilizations.outsider).units.push(unit.id);
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
-    fixtureValue(state.civilizations.outsider).knownCivilizations = ['player'];
+    owned(state.civilizations, 'outsider').units.push(unit.id);
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
+    owned(state.civilizations, 'outsider').knownCivilizations = ['player'];
 
     const hidden = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
     expect(hidden.innerHTML).not.toContain('Demand withdrawal');
 
-    owned(state.civilizations.player, 'visibility').tiles[`${unit.position.q},${unit.position.r}`] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[`${unit.position.q},${unit.position.r}`] = 'visible';
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
     expect(panel.innerHTML).toContain('Demand withdrawal');
     expect(panel.innerHTML).toContain('Their armed units are near your cities');
@@ -1582,8 +1582,8 @@ describe('diplomacy-panel border tension', () => {
 
   it('#1830: neutralizes malicious civ colors and attribute payloads without injecting HTML elements', () => {
     const { container, state } = makeDiplomacyFixture({ includeThirdCiv: true });
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
-    fixtureValue(state.civilizations.outsider).color = '"><img src=x onerror=alert(1)>';
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
+    owned(state.civilizations, 'outsider').color = '"><img src=x onerror=alert(1)>';
 
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {} });
     expect(panel.querySelectorAll('img, script').length).toBe(0);
@@ -1597,9 +1597,9 @@ describe('Diplomacy panel status filters and viewer-safe counts (#1932)', () => 
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
     const otherCivId = Object.keys(state.civilizations).find(id => id !== 'player' && id !== 'outsider')!;
     // Meet outsider and otherCivId; declare war on outsider and enqueue an incoming treaty proposal from otherCivId.
-    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider', otherCivId];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['outsider'];
-    ownedDiplomacy(fixtureValue(state.civilizations.outsider)).atWarWith = ['player'];
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider', otherCivId];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider'];
+    ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
     const withOffer = enqueueTreatyProposal(state, otherCivId, 'player', 'non_aggression_pact', 10);
 
     const panel = createDiplomacyPanel(container, withOffer, { onAction: () => {}, onClose: () => {} });
@@ -1632,9 +1632,9 @@ describe('War goal, settlement offer, and war conference modal UX (#1932)', () =
   it('wires modal contract and accessible labels on war goal, settlement offer, and war conference panels', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player' });
     const opponentId = Object.keys(state.civilizations).find(id => id !== 'player')!;
-    fixtureValue(state.civilizations.player).knownCivilizations = [opponentId];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [opponentId];
-    ownedDiplomacy(state.civilizations[opponentId]).atWarWith = ['player'];
+    owned(state.civilizations, 'player').knownCivilizations = [opponentId];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [opponentId];
+    ownedDiplomacy(owned(state.civilizations, opponentId)).atWarWith = ['player'];
     const withWar = declareWarRecord(state, 'player', opponentId, state.turn);
     const warId = Object.keys(withWar.wars!)[0]!;
 
