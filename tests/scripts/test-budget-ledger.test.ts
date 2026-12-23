@@ -2,6 +2,20 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  candidateFromFix,
+  caseId,
+  classifyFix,
+  compareSummaries,
+  dominantCommit,
+  oldRangesFromDiff,
+  parseNameStatus,
+  stratify,
+  summarize,
+  taskPrompt,
+  validateCases,
+  type BugReplayCase,
+} from '../../scripts/evals/bug-replay-lib.mjs';
+import {
   BUDGET_FLOOR_MS,
   buildTestBudgetLedger,
   findProfileBudgetViolations,
@@ -148,5 +162,154 @@ describe('buildTestBudgetLedger', () => {
     const rows = [row('tests/a.test.ts', ['heavy'], 4_000), row('tests/a.test.ts', ['sized'], 4_000, simTimeout(2_000))];
     const built = buildTestBudgetLedger(rows, { commit: 'a'.repeat(40), timingSource: 'test', shardTimingsDigest: 'd' });
     expect(findProfileBudgetViolations(rows, built)).toEqual([expect.stringContaining('tests/a.test.ts > heavy:')]);
+  });
+});
+
+const SHA_A = 'a'.repeat(40);
+const SHA_B = 'b'.repeat(40);
+
+function makeCase(id: string, bugClass: string): BugReplayCase {
+  return {
+    id,
+    bugClass,
+    fixSha: SHA_A,
+    fixSubject: 'fix: x',
+    introSha: SHA_B,
+    introSubject: 'feat: x',
+    task: 'Build x',
+    testFiles: ['tests/x.test.ts'],
+    srcFiles: ['src/x.ts'],
+  };
+}
+
+describe('#2009 bug-replay: mining', () => {
+  it('parses name-status rows and keeps the new path of a rename', () => {
+    expect(parseNameStatus('M\tsrc/a.ts\nA\ttests/a.test.ts\nR100\tsrc/old.ts\tsrc/new.ts\n\n')).toEqual([
+      { status: 'M', path: 'src/a.ts' },
+      { status: 'A', path: 'tests/a.test.ts' },
+      { status: 'R', path: 'src/new.ts' },
+    ]);
+  });
+
+  it('accepts a small fix that moved a test with its source', () => {
+    const files = parseNameStatus('M\tsrc/systems/a.ts\nM\ttests/systems/a.test.ts');
+    expect(candidateFromFix({ subject: 'fix(ai): settle once', files, changedLines: 40 })).toEqual({
+      testFiles: ['tests/systems/a.test.ts'],
+      srcFiles: ['src/systems/a.ts'],
+    });
+  });
+
+  it.each([
+    ['a mass refactor subject', 'fix(types): make state readonly (part 9)', 'M\tsrc/a.ts\nM\ttests/a.test.ts', 40],
+    ['no test file', 'fix: thing', 'M\tsrc/a.ts', 40],
+    ['no source file', 'fix: thing', 'M\ttests/a.test.ts', 40],
+    ['too many test files', 'fix: thing', 'M\tsrc/a.ts\nM\ttests/a.test.ts\nM\ttests/b.test.ts\nM\ttests/c.test.ts\nM\ttests/d.test.ts', 40],
+    ['too many changed lines', 'fix: thing', 'M\tsrc/a.ts\nM\ttests/a.test.ts', 601],
+    ['only a deleted test', 'fix: thing', 'M\tsrc/a.ts\nD\ttests/a.test.ts', 40],
+  ])('rejects %s', (_reason, subject, nameStatus, changedLines) => {
+    expect(candidateFromFix({ subject, files: parseNameStatus(nameStatus), changedLines })).toBeNull();
+  });
+
+  it('picks the commit that owns most blamed lines, ties broken by sha', () => {
+    const header = (sha: string, line: number) => `${sha} ${line} ${line} 1\nauthor x\n\tcode`;
+    const porcelain = [header(SHA_B, 1), header(SHA_A, 2), header(SHA_B, 3), header(SHA_A, 4)].join('\n');
+    expect(dominantCommit(porcelain)).toEqual({ sha: SHA_A, count: 2 });
+    expect(dominantCommit([header(SHA_B, 1), header(SHA_B, 2), header(SHA_A, 3)].join('\n'))).toEqual({ sha: SHA_B, count: 2 });
+    expect(dominantCommit('no headers here')).toBeNull();
+  });
+
+  it('reads old-side ranges from a zero-context diff and skips pure additions', () => {
+    const diff = ['@@ -10,3 +10,2 @@', '@@ -20 +19 @@', '@@ -30,0 +31,4 @@'].join('\n');
+    expect(oldRangesFromDiff(diff)).toEqual([[10, 12], [20, 20]]);
+  });
+
+  it('builds a stable id from the fix sha and subject', () => {
+    expect(caseId(SHA_A, 'fix(ai): Never settles on islands!')).toBe('aaaaaaaa-never-settles-on-islands');
+  });
+});
+
+describe('#2009 bug-replay: classes and stratification', () => {
+  it.each([
+    ['fix(hotseat): viewer sees hidden state', 'hot-seat-leak'],
+    ['fix(hex): distance wrong across the wrap seam', 'map-wrap'],
+    ['fix: the preview disagrees with the executor', 'preview-executor'],
+    ['fix(save): reload loses the queue', 'save-reload'],
+    ['fix(ai): idle settler never founds', 'ai-usage'],
+    ['fix: a thing about fonts', 'other'],
+  ])('classifies "%s" as %s', (subject, bugClass) => {
+    expect(classifyFix({ subject })).toBe(bugClass);
+  });
+
+  it('spreads a limit over the classes before repeating one', () => {
+    const cases = [
+      makeCase('a-1', 'ai-usage'), makeCase('a-2', 'ai-usage'), makeCase('a-3', 'ai-usage'),
+      makeCase('m-1', 'map-wrap'), makeCase('s-1', 'save-reload'),
+    ];
+    expect(stratify(cases, 3).map(entry => entry.id)).toEqual(['a-1', 'm-1', 's-1']);
+    expect(stratify(cases, 99)).toHaveLength(5);
+  });
+});
+
+describe('#2009 bug-replay: dataset schema', () => {
+  it('accepts a well-formed case list', () => {
+    expect(validateCases([makeCase('a', 'ai-usage')])).toEqual([]);
+  });
+
+  it('reports missing fields, unknown classes and duplicate ids', () => {
+    const broken = [{ ...makeCase('dup', 'ai-usage'), task: '' }, makeCase('dup', 'nonsense')];
+    expect(validateCases(broken)).toEqual([
+      'case[0]: missing task',
+      'case[1]: unknown bugClass nonsense',
+      'case[1]: duplicate id dup',
+    ]);
+    expect(validateCases({})).toEqual(['cases.json must be an array']);
+  });
+
+  it('gives the agent the task and never names the later fix', () => {
+    const prompt = taskPrompt(makeCase('a', 'ai-usage'));
+    expect(prompt).toContain('Build x');
+    expect(prompt).not.toContain(SHA_A);
+    expect(prompt).not.toContain('tests/x.test.ts');
+  });
+});
+
+describe('#2009 bug-replay: scoring and A/B comparison', () => {
+  const runA = [
+    { id: '1', bugClass: 'ai-usage', passed: true, wallMs: 1000, tokens: 100 },
+    { id: '2', bugClass: 'ai-usage', passed: false, wallMs: 3000, tokens: 300 },
+    { id: '3', bugClass: 'map-wrap', passed: true, wallMs: 2000 },
+  ];
+
+  it('summarizes pass rate per class, mean tokens over runs that report them, and mean wall time', () => {
+    expect(summarize(runA)).toEqual({
+      total: 3,
+      passed: 2,
+      passRate: 66.7,
+      meanTokens: 200,
+      meanWallMs: 2000,
+      byClass: {
+        'ai-usage': { total: 2, passed: 1, passRate: 50 },
+        'map-wrap': { total: 1, passed: 1, passRate: 100 },
+      },
+    });
+  });
+
+  it('has no token mean when no run reported tokens, and a zero rate for an empty run', () => {
+    expect(summarize([{ id: '1', bugClass: 'other', passed: true }]).meanTokens).toBeNull();
+    expect(summarize([])).toMatchObject({ total: 0, passRate: 0, meanWallMs: 0 });
+  });
+
+  it('reports B minus A, per class too, and a class missing from one side counts as 0%', () => {
+    const runB = [
+      { id: '1', bugClass: 'ai-usage', passed: true, wallMs: 500, tokens: 50 },
+      { id: '2', bugClass: 'ai-usage', passed: true, wallMs: 500, tokens: 50 },
+      { id: '4', bugClass: 'save-reload', passed: false, wallMs: 500, tokens: 50 },
+    ];
+    expect(compareSummaries(summarize(runA), summarize(runB))).toEqual({
+      passRate: 0,
+      meanTokens: -150,
+      meanWallMs: -1500,
+      byClass: { 'ai-usage': 50, 'map-wrap': -100, 'save-reload': 0 },
+    });
   });
 });

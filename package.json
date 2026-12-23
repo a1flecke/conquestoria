@@ -20,6 +20,7 @@
     "test:intensive-simulations": "sh scripts/run-test-suite.sh intensive-simulations",
     "test:manifest": "yarn vitest list --filesOnly",
     "eval:judgment": "node scripts/evals/judgment.mjs",
+    "eval:bug-replay": "node scripts/evals/bug-replay.mjs",
     "test:manifest:regular": "sh scripts/run-tests-by-local-tier.sh regular --list-files",
     "test:manifest:intensive-simulations": "sh scripts/run-tests-by-local-tier.sh intensive-simulations --list-files",
     "test:profile:default": "mkdir -p .verification/ci-shard-profile && CI_SHARD_PROFILE=1 sh scripts/run-with-capacity-slot.sh test-profile -- yarn vitest run --reporter=default --reporter=json --outputFile.json=.verification/ci-shard-profile/vitest.json --reporter=./scripts/vitest-test-budget-reporter.mjs",
