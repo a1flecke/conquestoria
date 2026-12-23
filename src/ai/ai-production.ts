@@ -246,23 +246,12 @@ function isEmergencyDemand(demand: AIForceDemand | undefined, cityId: string): b
 }
 
 import {
-  airDefenseThreatScore,
-  carrierCompositionScore,
-  createReserveCheckContext,
-  createUnrestReliefBaseline,
-  defensiveEspionageScore,
-  economyValue,
-  getVisibleAirDefenseThreatenedCityIds,
-  hasRememberedHostileSubmarineSighting,
-  projectedBuildingMaintenanceImpact,
-  projectedUnitMaintenanceImpact,
-  reserveAllows,
-  strategicArsenalValueScore,
-  submarineThreatScore,
-  unrestReliefScore,
-  worldRaceScore,
-  type ReserveCheckContext,
-  type UnrestReliefBaseline,
+  airDefenseThreatScore, carrierCompositionScore, createCityProductionSignals,
+  createReserveCheckContext, createUnrestReliefBaseline, defensiveEspionageScore,
+  economyValue, foundationalScienceBuildingScore, getVisibleAirDefenseThreatenedCityIds,
+  projectedBuildingMaintenanceImpact, projectedUnitMaintenanceImpact, reserveAllows,
+  strategicArsenalValueScore, submarineThreatScore, unrestReliefScore, worldRaceScore,
+  type ReserveCheckContext, type UnrestReliefBaseline,
 } from './ai-production-scoring';
 
 export { economyValue };
@@ -428,7 +417,11 @@ function generateWithResidual(
     return roles.includes('capture') || roles.includes('frontline');
   });
   const airDefenseThreatenedCityIds = getVisibleAirDefenseThreatenedCityIds(state, civId);
-  const hasSubmarineThreat = hasRememberedHostileSubmarineSighting(state, civId);
+  const hasEmergencyDemand = demands.some(entry => entry.missing > 0 && isEmergencyDemand(entry, cityId));
+  const { hasSubmarineThreat, foundationalScienceBonus } = createCityProductionSignals(
+    state, civId, cityId, hasEmergencyDemand, airDefenseThreatenedCityIds,
+    researchBaseline.cityScience, getAvailableTechs(civ.techState),
+  );
   const candidates: AIProductionCandidate[] = [];
   const canAvoidForfeiture = storedProgress > FORFEITURE_TOLERANCE && !isCityProductionLocked(city);
   const forfeitureByItem = new Map<string, { loss: number; maxPenalty: number }>();
@@ -608,6 +601,10 @@ function generateWithResidual(
     const buildingStrategicArsenalScore = strategicArsenalValueScore(state, civId, building.id);
     const buildingUnrestReliefScore = unrestReliefScore(state, civId, cityId, building.id, getUnrestBaseline);
     const buildingWorldRaceScore = worldRaceScore(state, civId, building.id);
+    const fundableNow = recipeFundableNow(state, civId, building.id);
+    const buildingFoundationalScienceScore = foundationalScienceBuildingScore(
+      foundationalScienceBonus, building.id, researchValueScore, fundableNow,
+    );
     // #1512 MR15: do not endlessly expand fuel-dependent industry into a known shortage. A funded
     // runway keeps the normal score; a shortage applies a bounded penalty so unfueled alternatives
     // remain competitive.
@@ -625,6 +622,7 @@ function generateWithResidual(
       + buildingStrategicArsenalScore
       + buildingUnrestReliefScore
       + buildingWorldRaceScore
+      + buildingFoundationalScienceScore
       - productionTurns * 1.5
       - maintenanceRisk * 3
       - fuelPenalty;
@@ -633,7 +631,7 @@ function generateWithResidual(
       kind: 'building',
       roles: [],
       plannable: true,
-      fundableNow: recipeFundableNow(state, civId, building.id),
+      fundableNow,
       productionTurns,
       maintenanceImpact,
       roleDemandScore: 0,

@@ -1931,3 +1931,73 @@ describe('economyValue challenge scaling (#1956)', () => {
     expect(economyValue('library', undefined, 'veteran')).toBeGreaterThan(economyValue('library', undefined, 'standard'));
   });
 });
+
+describe('foundational science building bootstrap (#2271)', () => {
+  function lateEraCapitalState(): GameState {
+    const era9Techs = Object.values(TECH_TREE)
+      .filter(tech => tech.era <= 8)
+      .map(tech => tech.id);
+    const state = setupState(era9Techs, ['city-a']);
+    const city = owned(state.cities, 'city-a');
+    city.buildings = ['airfield'];
+    city.population = 6;
+    const resources = RESOURCE_DEFINITIONS.map(definition => definition.id as ResourceType);
+    grantTestResourceAccess(state, 'ai-1', resources);
+    return state;
+  }
+
+  it('queues a science building in an unthreatened late-era capital before further routine units', () => {
+    const state = lateEraCapitalState();
+    const routineDemands = [
+      demand('frontline', 1, 100, ['primary']),
+      demand('ranged', 1, 85, ['secondary']),
+      demand('recon', 1, 60, ['land-recon']),
+    ];
+
+    const after = applyAIProduction(state, 'ai-1', routineDemands, aggressive);
+    const queued = fixtureValue(after.cities['city-a']).productionQueue[0];
+    expect(queued).toBeDefined();
+    expect(BUILDINGS[queued!]?.category).toBe('science');
+  });
+
+  it('still chooses a defender over a science building when the capital faces an emergency defense demand', () => {
+    const state = lateEraCapitalState();
+    const emergencyDemands = [
+      demand('frontline', 1, 520, ['defend:city-a']),
+    ];
+
+    const after = applyAIProduction(state, 'ai-1', emergencyDemands, aggressive);
+    const queued = fixtureValue(after.cities['city-a']).productionQueue[0];
+    expect(queued).toBeDefined();
+    expect(BUILDINGS[queued!]).toBeUndefined();
+  });
+
+  it('still chooses a defender over a science building when a visible hostile combatant is within strike reach', () => {
+    const state = lateEraCapitalState();
+    const city = state.cities['city-a']!;
+    const enemyPos = hexNeighbors(city.position)[0]!;
+    const raider = { ...createUnit('tank', 'player', enemyPos, state.idCounters), id: 'enemy-raider' };
+    state.units[raider.id] = raider;
+    owned(state.civilizations, 'player').units.push(raider.id);
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+    owned(state.civilizations, 'ai-1').knownCivilizations = ['player'];
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles[hexKey(enemyPos)] = 'visible';
+
+    const after = applyAIProduction(state, 'ai-1', [demand('frontline', 1, 100, ['primary'])], aggressive);
+    const queued = fixtureValue(after.cities['city-a']).productionQueue[0];
+    expect(queued).toBeDefined();
+    expect(BUILDINGS[queued!]).toBeUndefined();
+  });
+
+  it('resumes routine unit production once the capital already has a permanent science building', () => {
+    const state = lateEraCapitalState();
+    owned(state.cities, 'city-a').buildings.push('library');
+
+    const after = applyAIProduction(state, 'ai-1', [demand('frontline', 1, 100, ['primary'])], aggressive);
+    const queued = fixtureValue(after.cities['city-a']).productionQueue[0];
+    expect(queued).toBeDefined();
+    expect(BUILDINGS[queued!]).toBeUndefined();
+  });
+});
+
