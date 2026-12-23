@@ -2801,7 +2801,7 @@ describe('tactical obstacle routing around peninsulas and water inlets (#2251)',
     // Neighbors of (2,2) are (3,2), (3,1), (2,1), (1,2), (1,3), (2,3).
     // Block (3,2), (3,1), (2,3), (3,3) with ocean so the only open land route exits via (2,1) -> (3,0) -> (4,1) -> (4,2)!
     for (const blockedKey of ['3,2', '3,1', '2,3', '3,3']) {
-      fixtureValue(state.map.tiles[blockedKey]).terrain = 'ocean';
+      fixtureValue(owned(state, 'map').tiles[blockedKey]).terrain = 'ocean';
     }
     addUnit(state, 'pursuer', 'swordsman', AI, { q: 2, r: 2 }, { movementPointsLeft: 1 });
     addUnit(state, 'prey', 'archer', HUMAN, { q: 4, r: 2 });
@@ -2821,12 +2821,12 @@ describe('tactical obstacle routing around peninsulas and water inlets (#2251)',
   it('routes a counter-pirate warship around a land peninsula toward a blockading pirate fleet instead of stalling', () => {
     const state = makeState('veteran');
     fixtureValue(state.civilizations[AI]).gold = 0;
-    for (const tile of Object.values(state.map.tiles)) {
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'ocean';
     }
     // Land peninsula blocking every strictly closer neighbor from warship at (2,2) toward pirate at (5,2)
     for (const landKey of ['3,2', '3,1', '2,3', '3,3']) {
-      fixtureValue(state.map.tiles[landKey]).terrain = 'grassland';
+      fixtureValue(owned(state, 'map').tiles[landKey]).terrain = 'grassland';
     }
     const warship = addUnit(state, 'hunter', 'frigate', AI, { q: 2, r: 2 }, { movementPointsLeft: 2 });
     const pirate = addUnit(state, 'corsair-1', 'pirate_galley', 'pirate-1', { q: 5, r: 2 });

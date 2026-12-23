@@ -4119,8 +4119,9 @@ describe('demand saturation invariants (#2251)', () => {
       state.map.width,
     ).find(coord => state.map.tiles[hexKey(coord)]?.terrain === 'coast')!;
 
+    const civVisibility = owned(civ, 'visibility');
     for (const coord of mapHexesInRange(state.map, city.position, 2)) {
-      civ.visibility.tiles[hexKey(coord)] = 'visible';
+      civVisibility.tiles[hexKey(coord)] = 'visible';
     }
 
     // Embark a worker + scout + frontline warrior onto a transport on the coast tile, plus an active naval-recon/combat galley
