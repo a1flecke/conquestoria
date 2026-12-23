@@ -308,10 +308,11 @@ function run(flags) {
         bugClass: entry.bugClass,
         passed: result.ranTests && result.exitCode === 0,
         agentExitCode: agent.status,
+        ...(agent.status !== 0 ? { agentError: true } : {}),
         wallMs: Date.now() - started,
         ...(typeof usage.tokens === 'number' ? { tokens: usage.tokens } : {}),
       });
-      console.log(`${records.at(-1).passed ? 'pass' : 'fail'} ${entry.id}`);
+      console.log(`${records.at(-1).passed ? 'pass' : records.at(-1).agentError ? 'AGENT-ERROR' : 'fail'} ${entry.id}`);
     } finally {
       removeWorktree(dir);
     }
@@ -319,6 +320,13 @@ function run(flags) {
   writeJson(out, { summary: summarize(records), records });
   const summary = summarize(records);
   console.log(`pass rate ${summary.passRate}% (${summary.passed}/${summary.total}); wrote ${out}`);
+  if (summary.agentErrors > 0) {
+    console.error(
+      `WARNING: the agent command exited non-zero in ${summary.agentErrors} of ${summary.total} runs. `
+      + 'Those are not agent failures to solve the task; fix the agent command and rerun before trusting this number.',
+    );
+    if (summary.agentErrors === summary.total) process.exit(1);
+  }
 }
 
 function compare(positional) {

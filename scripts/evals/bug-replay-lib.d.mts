@@ -28,6 +28,7 @@ export interface RunRecord {
   passed: boolean;
   wallMs?: number;
   tokens?: number;
+  agentError?: boolean;
 }
 
 export interface ClassSummary {
@@ -40,6 +41,7 @@ export interface RunSummary {
   total: number;
   passed: number;
   passRate: number;
+  agentErrors: number;
   meanTokens: number | null;
   meanWallMs: number;
   byClass: Record<string, ClassSummary>;

@@ -50,6 +50,10 @@ yarn eval:bug-replay validate --cases evals/bug-replay/candidates.json --write-v
 `BUG_REPLAY_YARN` overrides the Yarn invocation used inside the throwaway checkouts (default
 `./scripts/run-with-mise.sh yarn`; set `yarn` on a machine without `mise`).
 
+If the agent command exits non-zero the record is marked `agentError` and the summary reports `agentErrors`. Those runs
+did not attempt the task (for example a model the CLI cannot access), so the harness warns, and exits 1 when every run
+errored, rather than printing a misleading 0%.
+
 ## When to run
 
 Nightly on a fixed `--sample`, and again after any major change to `AGENTS.md`, `CLAUDE.md` or `.claude/rules/`. Keep
