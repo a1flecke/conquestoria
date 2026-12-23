@@ -358,8 +358,12 @@ export function airDefenseThreatScore(
  * sighting? Sourced from the perception layer's units (buildMajorCivPerceivedUnits), whose own decay math already
  * excludes fully-stale memories -- no new confidence threshold is invented here.
  */
-export function hasRememberedHostileSubmarineSighting(state: GameState, civId: string): boolean {
-  return buildMajorCivPerceivedUnits(state, civId).some(unit =>
+function hasRememberedHostileSubmarineSighting(
+  state: GameState,
+  civId: string,
+  perceivedUnits = buildMajorCivPerceivedUnits(state, civId),
+): boolean {
+  return perceivedUnits.some(unit =>
     (unit.type === 'submarine' || unit.type === 'missile_submarine')
     && unit.confidence !== 'rumored');
 }
@@ -423,4 +427,91 @@ export function carrierCompositionScore(
   return score;
 }
 
-/** Is this item's whole hard recipe covered by the civ's free stock right now? */
+const FOUNDATIONAL_SCIENCE_CAPITAL_BONUS = 420;
+const FOUNDATIONAL_SCIENCE_THREAT_RADIUS = 4;
+const FOUNDATIONAL_SCIENCE_MIN_TECH_TURNS = 60;
+
+function isPermanentScienceBuilding(buildingId: string): boolean {
+  const building = BUILDINGS[buildingId];
+  return Boolean(
+    building
+    && building.category === 'science'
+    && !building.nationalProject
+    && !building.consumedOnCompletion,
+  );
+}
+
+/**
+ * #2271: an unthreatened capital with no permanent science building can otherwise spend 60+ turns
+ * filling routine unit demands (score ~192-240 for missing=1, ~380-400 for missing=2) while
+ * skipping a cheap, fundable Library (score ~15-30) — leaving the next technology 40-100+ turns
+ * away. Grant a bounded bootstrap bonus to the capital's first permanent science building when
+ * the civ's projected time to its next tech reaches `FOUNDATIONAL_SCIENCE_MIN_TECH_TURNS`, without
+ * overriding emergency defense, active local threats, or early/mid-game personality divergence.
+ */
+function computeCityFoundationalScienceBonus(
+  state: GameState,
+  civId: string,
+  cityId: string,
+  hasEmergencyDemand: boolean,
+  airDefenseThreatenedCityIds: ReadonlySet<string>,
+  perceivedUnits: ReturnType<typeof buildMajorCivPerceivedUnits>,
+  cityScience: Readonly<Record<string, number>>,
+  availableTechs: ReadonlyArray<{ readonly id: string; readonly cost: number }>,
+): number {
+  const civ = state.civilizations[civId];
+  const [capitalId] = civ?.cities ?? [];
+  if (!civ || capitalId !== cityId) return 0;
+  const city = state.cities[cityId];
+  if (!city || city.owner !== civId) return 0;
+  if (city.buildings.some(isPermanentScienceBuilding)) return 0;
+  if (availableTechs.length === 0) return 0;
+  const currentTech = civ.techState.currentResearch
+    ? availableTechs.find(tech => tech.id === civ.techState.currentResearch)
+    : undefined;
+  const targetTechCost = currentTech?.cost ?? Math.min(...availableTechs.map(tech => tech.cost));
+  const totalCityScience = Object.values(cityScience).reduce((sum, science) => sum + science, 0);
+  if (targetTechCost / Math.max(1, totalCityScience) < FOUNDATIONAL_SCIENCE_MIN_TECH_TURNS) return 0;
+  if (hasEmergencyDemand || airDefenseThreatenedCityIds.has(cityId)) return 0;
+  if (state.opponentAI?.majorCivs[civId]?.defensePlansByCityId[cityId]) return 0;
+  const hasNearbyHostileCombatant = perceivedUnits.some(unit =>
+    unit.confidence !== 'rumored'
+    && unit.type !== null
+    && unit.position !== null
+    && isAIHostileOwner(state, civId, unit.owner)
+    && UNIT_DEFINITIONS[unit.type].strength > 0
+    && mapDistance(state.map, unit.position, city.position) <= FOUNDATIONAL_SCIENCE_THREAT_RADIUS,
+  );
+  if (hasNearbyHostileCombatant) return 0;
+  return FOUNDATIONAL_SCIENCE_CAPITAL_BONUS;
+}
+
+export function createCityProductionSignals(
+  state: GameState,
+  civId: string,
+  cityId: string,
+  hasEmergencyDemand: boolean,
+  airDefenseThreatenedCityIds: ReadonlySet<string>,
+  cityScience: Readonly<Record<string, number>>,
+  availableTechs: ReadonlyArray<{ readonly id: string; readonly cost: number }>,
+): { hasSubmarineThreat: boolean; foundationalScienceBonus: number } {
+  const perceivedUnits = buildMajorCivPerceivedUnits(state, civId);
+  return {
+    hasSubmarineThreat: hasRememberedHostileSubmarineSighting(state, civId, perceivedUnits),
+    foundationalScienceBonus: computeCityFoundationalScienceBonus(
+      state, civId, cityId, hasEmergencyDemand, airDefenseThreatenedCityIds,
+      perceivedUnits, cityScience, availableTechs,
+    ),
+  };
+}
+
+export function foundationalScienceBuildingScore(
+  cityBonus: number,
+  buildingId: string,
+  researchValueScore: number,
+  fundableNow: boolean,
+): number {
+  if (cityBonus <= 0 || !fundableNow || researchValueScore <= 0) return 0;
+  return isPermanentScienceBuilding(buildingId) ? cityBonus : 0;
+}
+
