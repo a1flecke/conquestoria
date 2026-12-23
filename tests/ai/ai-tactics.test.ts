@@ -2820,7 +2820,7 @@ describe('tactical obstacle routing around peninsulas and water inlets (#2251)',
 
   it('routes a counter-pirate warship around a land peninsula toward a blockading pirate fleet instead of stalling', () => {
     const state = makeState('veteran');
-    fixtureValue(state.civilizations[AI]).gold = 0;
+    owned(state.civilizations, AI).gold = 0;
     for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'ocean';
     }

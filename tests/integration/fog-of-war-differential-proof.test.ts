@@ -284,7 +284,7 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
   it('AI strategic planning, crisis dispatch, production scoring, and tactical ranking are 100% invariant to concealed enemies on visible tiles and hidden blockers under fog (#2251)', () => {
     const base = createNewGame(undefined, 'wave1-ai-fog-concealment-oracle', 'small');
     const aiId = 'ai-1';
-    const aiCiv = fixtureValue(base.civilizations[aiId]);
+    const aiCiv = owned(base.civilizations, aiId);
     const aiUnit = fixtureValue(
       Object.values(base.units).find(u => u.owner === aiId && u.movementPointsLeft > 0),
     );
@@ -315,11 +315,8 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
       }
     }
     aiCiv.units = [aiUnit.id];
-    aiCiv.diplomacy = { ...aiCiv.diplomacy, atWarWith: ['player'] };
-    fixtureValue(base.civilizations.player).diplomacy = {
-      ...fixtureValue(base.civilizations.player).diplomacy,
-      atWarWith: [aiId],
-    };
+    aiCiv.diplomacy.atWarWith = ['player'];
+    owned(base.civilizations, 'player').diplomacy.atWarWith = [aiId];
 
     const baseMap = owned(base, 'map');
     fixtureValue(baseMap.tiles[hexKey(aiPos)]).terrain = 'plains';
@@ -387,7 +384,7 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
     perturbed.units[concealedSub.id] = concealedSub;
     perturbed.units[concealedBeast.id] = concealedBeast;
     perturbed.units[hiddenFogTank.id] = hiddenFogTank;
-    fixtureValue(perturbed.civilizations.player).units.push(concealedSub.id, hiddenFogTank.id);
+    owned(perturbed.civilizations, 'player').units.push(concealedSub.id, hiddenFogTank.id);
 
     expect(isUnitConcealedFrom(perturbed, concealedSub, aiId)).toBe(true);
     expect(isUnitConcealedFrom(perturbed, concealedBeast, aiId)).toBe(true);

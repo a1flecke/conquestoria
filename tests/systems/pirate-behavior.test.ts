@@ -796,7 +796,7 @@ describe('pirate sea-basin reachability (#2251)', () => {
     expect(raidIntent).toMatchObject({ kind: 'raid', targetUnitId: 'sea-prize' });
 
     delete state.units['sea-prize'];
-    fixtureValue(state.civilizations['ai-1']).units = [];
+    owned(state.civilizations, 'ai-1').units = [];
     ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'blockading', {
       kind: 'deep-sea-flotilla',
       flagshipUnitId: 'flagship',

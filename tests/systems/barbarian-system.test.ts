@@ -1548,8 +1548,8 @@ describe('barbarian raid pillage and withdrawal action contracts (#2251)', () =>
     };
     state.units = {};
     state.cities = {};
-    fixtureValue(state.civilizations.player).cities = [];
-    fixtureValue(state.civilizations.player).units = [];
+    owned(state.civilizations, 'player').cities = [];
+    owned(state.civilizations, 'player').units = [];
 
     const ironTile = fixtureValue(owned(state, 'map').tiles['7,5']);
     ironTile.resource = 'iron';
@@ -1617,8 +1617,8 @@ describe('#2253 decoupled Barbarian situation puzzles', () => {
     };
     state.units = {};
     state.cities = {};
-    fixtureValue(state.civilizations.player).cities = [];
-    fixtureValue(state.civilizations.player).units = [];
+    owned(state.civilizations, 'player').cities = [];
+    owned(state.civilizations, 'player').units = [];
     state.opponentAI = undefined;
     return state;
   }
@@ -1676,7 +1676,7 @@ describe('#2253 decoupled Barbarian situation puzzles', () => {
       [prizeWagon.id]: prizeWagon,
       [outOfRangeConvoy.id]: outOfRangeConvoy,
     };
-    fixtureValue(state.civilizations.player).units = [nearWorker.id, prizeWagon.id, outOfRangeConvoy.id];
+    owned(state.civilizations, 'player').units = [nearWorker.id, prizeWagon.id, outOfRangeConvoy.id];
 
     const result = processPurposefulBarbarians(state);
     expect(result.opponentAI.barbarianCamps['camp-1']).toMatchObject({

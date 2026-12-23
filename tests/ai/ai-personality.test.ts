@@ -15,6 +15,7 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 import type { PersonalityTraits, Tech } from '@/core/types';
 import { simTimeout } from '../helpers/sim-timeout';
+import { owned } from '../helpers/owned-state';
 
 const NEUTRAL_POSTURE = NATIONAL_INTENT_POSTURE.develop;
 
@@ -274,13 +275,13 @@ describe('#2253 loveability & replayability feel contracts', () => {
         const extraId = `cf-city-${index}`;
         const pos = { q: Math.min(base.map.width - 2, baseCapital.position.q + offset.q), r: Math.min(base.map.height - 2, baseCapital.position.r + offset.r) };
         base.cities[extraId] = { ...structuredClone(baseCapital), id: extraId, name: `Hub ${index}`, position: pos, ownedTiles: [pos], workedTiles: [] };
-        base.civilizations['ai-1']!.cities.push(extraId);
+        owned(base.civilizations, 'ai-1').cities.push(extraId);
       }
     }
     base.turn = 45;
     base.era = 4;
     const era1To3Techs = TECH_TREE.filter(tech => tech.era <= 3).map(tech => tech.id);
-    const baseAi = base.civilizations['ai-1']!;
+    const baseAi = owned(base.civilizations, 'ai-1');
     baseAi.techState = {
       ...baseAi.techState,
       completed: era1To3Techs,
@@ -306,7 +307,7 @@ describe('#2253 loveability & replayability feel contracts', () => {
     const traitsByArchetype = new Map<string, PersonalityTraits>();
     for (const { label, civType } of archetypes) {
       let state = structuredClone(base);
-      const aiCiv = state.civilizations['ai-1']!;
+      const aiCiv = owned(state.civilizations, 'ai-1');
       aiCiv.civType = civType;
       traitsByArchetype.set(label, personalitySafe(state, 'ai-1'));
       state = processNonHumanMajorRound(state, new EventBus()).state;
