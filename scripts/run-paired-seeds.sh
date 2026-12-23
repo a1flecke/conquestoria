@@ -22,13 +22,19 @@ fi
 
 ./scripts/prepare-arena-baseline.sh "$1"
 
+# A game that crashes (1) costs its own seed, which the report names. Any other failure (75: no slot) stops here.
+crashed=0
 for side in baseline current; do
   echo "paired seeds: playing $side"
+  status=0
   PAIRED_SEEDS_SIDE="$side" sh scripts/run-with-capacity-slot.sh paired-seeds -- \
     vitest run --config vitest.arena.config.ts --maxWorkers=3 simulation/arena/paired-seeds-1.test.ts \
-    simulation/arena/paired-seeds-2.test.ts simulation/arena/paired-seeds-3.test.ts
+    simulation/arena/paired-seeds-2.test.ts simulation/arena/paired-seeds-3.test.ts || status=$?
+  [ "$status" -le 1 ] || exit "$status"
+  [ "$status" -eq 0 ] || crashed=1
 done
 
 PAIRED_SEEDS_REPORT=1 sh scripts/run-with-capacity-slot.sh paired-seeds -- \
   vitest run --config vitest.arena.config.ts simulation/arena/paired-seeds-report.test.ts
 cat .verification/paired-seeds/report.md
+exit "$crashed"

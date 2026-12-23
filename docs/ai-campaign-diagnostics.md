@@ -44,7 +44,10 @@ ready for a PR body, and `report.json`.
   passes only on its own, and with 13 measures one hint in a table is unremarkable: add seeds before believing it.
 - **Could be luck** does not mean "no effect". It means these seeds cannot tell. Fix the seed count before looking, or
   report every count you tried: adding seeds until something turns up defeats the test.
-- Captures are neither good nor bad by themselves, so a real change there gets no "better" or "WORSE".
+- Captures are neither good nor bad by themselves, so a real change there gets no "better" or "WORSE". The count also
+  holds every time a city goes back and forth: a drop can mean cities that stay conquered. Look at who holds what.
+- **Left out** names a seed that one revision or both could not finish: a game crashed. The run ends as failed; read
+  the crash. If only one revision crashes, the seeds that remain are not a fair draw.
 
 Finished games are kept in `.verification/paired-seeds/<hash>/`, where the hash covers the revision's `src/`,
 `tests/simulation/` and `tests/helpers/`. A stopped run continues where it was, and a second experiment on the same

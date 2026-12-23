@@ -12,7 +12,7 @@ src/ai/ai-personality.ts	3xjY5ndiatimRegx4i-zuJ
 src/ai/ai-pirate-response.ts	2oC7qaeRsKIb-tsFHn8eeh CV2c9gKW1lgwaccPxBeEm7 MHXJsybgTXWkfSWYMknSKD OLe9l8d95p2j_y_TKDbQSZ bl9R-999ILdaHl-jLqi7aC
 src/ai/ai-prepared-turn.ts	PUpZqyEO8vunYWfN4UEz1n WRETx2PPgBkCtT2zWdwUWQ bXgpi18w7gvHoy64ScVIOT qJDaMMNkqEtdPS-1fKzr1S vnPZkZ5deMBx3d13JCU_E6
 src/ai/ai-production-scoring.ts	i2jka8UJJ6F63cQYKyG7mU
-src/ai/ai-research.ts	AjZaa3rCeS9mXkPkLZz1u8 i8rttzEX5CDmmqr_Mzk2st*2
+src/ai/ai-research.ts	AjZaa3rCeS9mXkPkLZz1u8
 src/ai/ai-spy-decisions.ts	w_4Ztt06a2UN-G7bYqg2Ut
 src/ai/ai-strategic-doctrine.ts	1rWPXxr3ShgSQxjlaNoqVn D_5Wl-uf0VF_6HObvVjhI0 W98osnGTWJVW9gAzSh7mU7
 src/ai/ai-tactics.ts	B4l_Q8RaiHKX2AqeroGIBF HZyHDDcBn5DH9fUvbF6us8 g65RkOrJYvM4DTs7VXB_UC jP4FUA6jovY88_ZTvXLpnU

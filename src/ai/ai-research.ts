@@ -179,7 +179,7 @@ function preliminaryValue(tech: Tech, capabilities: AITechCapabilities, needs: R
     + capabilities.economicSupport
     + capabilities.bespokeEffectValue
     + capabilities.eraProgress
-    + Object.values(capabilities.rolesUnlocked).reduce((sum, value) => sum + (value ?? 0), 0)
+    + Object.values(capabilities.rolesUnlocked).reduce((sum, value) => sum + value, 0)
     + bonuses.unrestReliefTechBonus
     + bonuses.scienceStarvationTechBonus
     + bonuses.blockedNeedTechBonus;

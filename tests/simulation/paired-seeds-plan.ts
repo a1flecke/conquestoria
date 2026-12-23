@@ -58,6 +58,24 @@ export function planPairedCampaigns(settings: PairedSettings): PairedCampaign[] 
     .flatMap(variant => settings.scenarios.map(scenario => ({ scenario, variant, rounds: settings.rounds })));
 }
 
+/**
+ * The campaigns both revisions finished, and for each of the others which revision did not. A game that crashes leaves
+ * no result; its seed cannot be compared, and the report must say so.
+ */
+export function splitFinishedCampaigns(
+  campaigns: readonly PairedCampaign[],
+  finished: (side: PairedSide, campaign: PairedCampaign) => boolean,
+): { both: PairedCampaign[]; leftOut: string[] } {
+  const both: PairedCampaign[] = [];
+  const leftOut: string[] = [];
+  for (const campaign of campaigns) {
+    const unfinished = (['baseline', 'current'] as const).filter(side => !finished(side, campaign));
+    if (unfinished.length === 0) both.push(campaign);
+    else leftOut.push(`${campaign.scenario} ${campaign.variant} (${unfinished.join(' and ')})`);
+  }
+  return { both, leftOut };
+}
+
 const ROOT = process.cwd();
 const BASELINE_SRC = resolve(ROOT, '.verification/arena-baseline/src');
 
