@@ -44,7 +44,7 @@ describe('processAIResourceMarketplace — MR01 containment (#1498)', () => {
     // #1509 MR12: the AI writes only a conservative standing procurement policy; it buys nothing
     // until a real trader loads at a permitted supplier.
     expect(result).not.toBe(state);
-    expect(result.marketplace?.purchasedResources ?? []).toEqual([]);
+    expect((result.marketplace as { purchasedResources?: unknown } | undefined)?.purchasedResources ?? []).toEqual([]);
     expect(fixtureValue(result.civilizations[fixtureValue(ai).id]).gold).toBe(100);
     expect(result.commerceMarket?.procurementByCiv?.[fixtureValue(ai).id]).toMatchObject({
       maxUnitPrice: 50,

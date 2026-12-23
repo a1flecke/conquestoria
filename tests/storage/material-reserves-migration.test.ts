@@ -74,10 +74,14 @@ function placeIronSource(state: GameState, cityId: string): void {
 }
 
 function addPurchasedIronAccess(state: GameState, civId = 'player'): void {
-  owned(state, 'marketplace').purchasedResources = [
-    ...(state.marketplace!.purchasedResources ?? []),
-    { civId, resource: 'iron', expiresOnTurn: state.turn + 5 },
-  ];
+  const existing = (state.marketplace as { purchasedResources?: Array<{ civId: string; resource: 'iron'; expiresOnTurn: number }> } | undefined)?.purchasedResources ?? [];
+  state.marketplace = {
+    ...(state.marketplace ?? { tradeRoutes: [] }),
+    purchasedResources: [
+      ...existing,
+      { civId, resource: 'iron', expiresOnTurn: state.turn + 5 },
+    ],
+  } as GameState['marketplace'];
 }
 
 function migrate(state: GameState): GameState {

@@ -1385,10 +1385,6 @@ describe('legendary-wonder-system', () => {
     state.legendaryWonderProjects = undefined;
     state.wonderDiscoverers = { 'natural-1': ['player'] };
     state.marketplace = {
-      prices: {} as any,
-      priceHistory: {} as any,
-      fashionable: null,
-      fashionTurnsLeft: 0,
       tradeRoutes: [
         {
             id: 'route-t',
@@ -1414,10 +1410,6 @@ describe('legendary-wonder-system', () => {
     state.legendaryWonderProjects = undefined;
     state.wonderDiscoverers = { 'natural-1': ['player'] };
     state.marketplace = {
-      prices: {} as any,
-      priceHistory: {} as any,
-      fashionable: null,
-      fashionTurnsLeft: 0,
       tradeRoutes: [
         {
             id: 'route-t',
@@ -1450,10 +1442,6 @@ describe('legendary-wonder-system', () => {
     };
     fixtureValue(owned(state, 'map').tiles['2,3']).resource = 'stone';
     state.marketplace = {
-      prices: {} as any,
-      priceHistory: {} as any,
-      fashionable: null,
-      fashionTurnsLeft: 0,
       tradeRoutes: [],
     };
     state.cities['city-inland'] = {
@@ -1554,10 +1542,6 @@ describe('legendary-wonder-system', () => {
     };
     fixtureValue(owned(state, 'map').tiles['2,3']).resource = 'stone';
     state.marketplace = {
-      prices: {} as any,
-      priceHistory: {} as any,
-      fashionable: null,
-      fashionTurnsLeft: 0,
       tradeRoutes: [
         {
             id: 'route-t',

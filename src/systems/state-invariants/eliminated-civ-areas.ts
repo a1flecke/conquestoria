@@ -306,16 +306,13 @@ export const ELIMINATED_CIV_AREAS: Record<keyof GameState, EliminatedCivArea> = 
   },
   marketplace: {
     kind: 'teardown',
-    why: 'trade routes and purchased-resource entries for a dead civ are removed',
+    why: 'trade routes and cargo manifests for a dead civ are removed',
     scan: (state, ctx) => {
       const problems: string[] = [];
       const m = state.marketplace;
       if (!m) return problems;
       for (const route of m.tradeRoutes ?? []) {
         if (isEliminatedId(route.foreignCivId, ctx)) problems.push(`trade route "${route.id}" still names eliminated civ "${route.foreignCivId}"`);
-      }
-      for (const entry of m.purchasedResources ?? []) {
-        if (isEliminatedId(entry.civId, ctx)) problems.push(`purchasedResources still has an entry for eliminated civ "${entry.civId}"`);
       }
       for (const route of m.tradeRoutes ?? []) {
         if (route.manifest && isEliminatedId(route.manifest.ownerCivId, ctx)) {

@@ -23,6 +23,7 @@ import { BUILDINGS } from '@/systems/city-building-catalog';
 import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 import { isCityCoastal } from '@/systems/city-lifecycle';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
+import { asLegacyMarketplace } from '../legacy-save-shapes';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getMaterialRecipe, type MaterialRecipe } from '@/systems/resource-material-costs';
 import {
@@ -105,7 +106,7 @@ function legacyEntitlement(state: GameState, city: City, itemId: string, recipe:
   // purchased access that the retired runtime no longer exposes. This is the only place the field is
   // consulted, and the later schema-37 step clears it once this entitlement has been funded.
   const purchased = new Set(
-    (state.marketplace?.purchasedResources ?? [])
+    (asLegacyMarketplace(state.marketplace)?.purchasedResources ?? [])
       .filter(entry => entry.civId === city.owner && entry.expiresOnTurn > state.turn)
       .map(entry => entry.resource),
   );

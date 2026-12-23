@@ -592,22 +592,30 @@ describe('save migrations', () => {
         tile.resource = null;
       }
     }
+    const legacyMarketplace = owned(legacySave, 'marketplace') as {
+      prices?: Record<string, number>;
+      priceHistory?: Record<string, number[]>;
+    };
     for (const resource of ['coal', 'oil', 'aluminum', 'uranium', 'rare-earth-elements', 'battery-minerals']) {
-      delete owned(legacySave, 'marketplace').prices?.[resource];
-      delete owned(legacySave, 'marketplace').priceHistory?.[resource];
+      delete legacyMarketplace.prices?.[resource];
+      delete legacyMarketplace.priceHistory?.[resource];
     }
 
     const migrated = migrateSaveToCurrent(legacySave);
     const loadedAgain = migrateSaveToCurrent(migrated);
     const resources = new Set(Object.values(migrated.map.tiles).map(tile => tile.resource));
+    const migratedMarketplace = migrated.marketplace as {
+      prices?: Record<string, number>;
+      priceHistory?: Record<string, number[]>;
+    };
 
     expect(migrated.saveSchemaVersion).toBe(CURRENT_SAVE_SCHEMA_VERSION);
     for (const resource of ['coal', 'oil', 'aluminum', 'uranium', 'rare-earth-elements', 'battery-minerals']) {
       expect(resources).toContain(resource);
       // #1516 MR19: the world-price mirror is retired, so the migration places deposits without
       // seeding a price/history entry for them.
-      expect(migrated.marketplace!.prices?.[resource]).toBeUndefined();
-      expect(migrated.marketplace!.priceHistory?.[resource]).toBeUndefined();
+      expect(migratedMarketplace.prices?.[resource]).toBeUndefined();
+      expect(migratedMarketplace.priceHistory?.[resource]).toBeUndefined();
     }
     expect(loadedAgain).toEqual(migrated);
   });

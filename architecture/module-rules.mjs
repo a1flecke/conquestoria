@@ -468,4 +468,11 @@ export const MODULE_RULES = [
     to: 'src/ui/victory-panel',
     why: 'Victory presentation must route through ceremonies.enqueueVictory rather than importing showVictoryPanel directly (#993, #1981).',
   },
+  {
+    id: 'legacy-save-shapes-storage-migrations-only',
+    kind: 'only-imported-by',
+    target: 'src/storage/migrations/legacy-save-shapes',
+    importers: ['src/storage/migrations/**'],
+    why: 'Retired persisted save shapes belong strictly to schema migrations and must never leak into live runtime types or systems (#1977).',
+  },
 ];

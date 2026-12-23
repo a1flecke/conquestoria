@@ -142,8 +142,7 @@ describe('#1001 every teardown area is actually asserted', () => {
       s.opponentAI = { majorCivs: { 'ai-1': {} as never }, pressureByCiv: {}, barbarianHomeCampByUnitId: {} } as never;
     },
     marketplace: s => {
-      s.marketplace = { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
-        tradeRoutes: [{ id: 'r1', foreignCivId: 'ai-1' } as never], purchasedResources: [] };
+      s.marketplace = { tradeRoutes: [{ id: 'r1', foreignCivId: 'ai-1' } as never] };
     },
     autonomyByCiv: s => { s.autonomyByCiv = { 'ai-1': { plans: { p1: {} } } as never }; },
     commercePermissions: s => {

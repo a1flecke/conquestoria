@@ -760,18 +760,12 @@ function marketState(overrides: {
   civilizations?: Record<string, unknown>;
   minorCivs?: Record<string, unknown>;
   tradeRoutes?: Array<{ id: string; fromCityId: string; toCityId: string; foreignCivId?: string }>;
-  purchasedResources?: Array<{ civId: string; resource: string; expiresOnTurn: number }>;
 }): GameState {
   return {
     civilizations: overrides.civilizations ?? {},
     minorCivs: overrides.minorCivs ?? {},
     marketplace: {
-      prices: {},
-      priceHistory: {},
-      fashionable: null,
-      fashionTurnsLeft: 0,
       tradeRoutes: (overrides.tradeRoutes ?? []) as any,
-      purchasedResources: (overrides.purchasedResources ?? []) as any,
     },
   } as GameState;
 }

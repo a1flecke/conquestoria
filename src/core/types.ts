@@ -2003,31 +2003,8 @@ export interface TradeRoute {
   readonly manifest?: ResourceManifest;
 }
 
-/**
- * @deprecated #1516 MR19 — legacy save shape only. The instant access market is retired; the ordered
- * `retired-market-access` migration consumes these entries once, then the field is never written.
- */
-export interface PurchasedResourceEntry {
-  readonly civId: string;          // hot-seat: which civ made the purchase
-  readonly resource: ResourceType;
-  readonly expiresOnTurn: number;  // = state.turn + 10 at time of purchase
-}
-
 export interface MarketplaceState {
-  /**
-   * @deprecated #1516 MR19 — legacy save shape only. Global world prices are retired; posted seller
-   * offers are the only price source and nothing in the current runtime reads this field.
-   */
-  readonly prices?: Readonly<Record<string, number>>;
-  /** @deprecated #1516 MR19 — legacy save shape only; see {@link prices}. */
-  readonly priceHistory?: Readonly<Record<string, readonly number[]>>;
-  /** @deprecated #1516 MR19 — legacy save shape only; the fashion cycle is retired. */
-  readonly fashionable?: ResourceType | null;
-  /** @deprecated #1516 MR19 — legacy save shape only; the fashion cycle is retired. */
-  readonly fashionTurnsLeft?: number;
   readonly tradeRoutes: readonly TradeRoute[];
-  /** @deprecated #1516 MR19 — legacy save shape only; consumed by `retired-market-access`. */
-  readonly purchasedResources?: readonly PurchasedResourceEntry[];
 }
 
 // --- Save Slots ---

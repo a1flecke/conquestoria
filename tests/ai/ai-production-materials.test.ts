@@ -90,9 +90,9 @@ function withIron(state: GameState, native: number, sourceCityId = 'city-a'): Ga
 /** Access without stock: bronze-working plus a purchased iron entry, exactly the legacy shortcut. */
 function withIronAccessOnly(state: GameState): GameState {
   state.marketplace = {
-    ...(state.marketplace ?? { prices: {}, priceHistory: {}, tradeRoutes: [] }),
+    ...(state.marketplace ?? { tradeRoutes: [] }),
     purchasedResources: [{ civId: 'ai-1', resource: 'iron', expiresOnTurn: state.turn + 10 }],
-  } as NonNullable<GameState['marketplace']>;
+  } as unknown as NonNullable<GameState['marketplace']>;
   return state;
 }
 

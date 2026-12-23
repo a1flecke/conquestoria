@@ -153,8 +153,7 @@ function world(options: {
     units,
     map: { width: 8, height: 4, tiles, wrapsHorizontally: false, rivers: [] },
     marketplace: {
-      prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
-      tradeRoutes: routes, purchasedResources: [],
+      tradeRoutes: routes,
     },
     commercePermissions: { resourceExportGrants: [], routeAllowances: [], resourcePolicies: policies },
     materialReservesByCiv: {

@@ -197,7 +197,6 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
     function withCaravan(seed: string) {
       const { state, civId, at } = fixture(seed);
       state.marketplace = {
-        prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
         tradeRoutes: [
           { id: 'route-1', fromCityId: 'city-a', toCityId: 'city-b', goldPerTrip: 5, turnsPerTrip: 3 },
           { id: 'route-2', fromCityId: 'city-c', toCityId: 'city-d', goldPerTrip: 5, turnsPerTrip: 3 },

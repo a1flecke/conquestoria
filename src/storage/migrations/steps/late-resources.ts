@@ -5,6 +5,7 @@ import { placeLateResources } from '@/systems/late-resource-placement';
 import { createMarketplaceState } from '@/systems/marketplace-system';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
 import { stableLegacyGameId } from './tech-identity';
+import { asLegacyMarketplace, withLegacyPurchasedResources } from '../legacy-save-shapes';
 
 /**
  * Schema 2 — place the late-era resource deposits that did not exist when the
@@ -24,8 +25,9 @@ export function migrateLateResources(state: GameState): GameState {
 
   // #1516 MR19: the world-price mirror is retired, so this frozen migration no longer seeds price
   // history. It still guarantees the legacy access list exists for the later ordered migration.
-  const marketplace = state.marketplace
-    ? { ...state.marketplace, purchasedResources: state.marketplace.purchasedResources ?? [] }
+  const legacyMarketplace = asLegacyMarketplace(state.marketplace);
+  const marketplace = legacyMarketplace
+    ? withLegacyPurchasedResources(legacyMarketplace, legacyMarketplace.purchasedResources ?? [])
     : createMarketplaceState();
 
   const cities = Object.fromEntries(Object.entries(state.cities ?? {}).map(([cityId, city]) => {
