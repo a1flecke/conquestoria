@@ -39,16 +39,19 @@ describe('long-horizon campaign matrix', () => {
     '%s completes a deterministic campaign within the invariant battery',
     (seed, scenario) => {
       const purchases = new Map<string, number>();
+      const donations = new Map<string, number>();
       const options = new Map<string, Record<string, number>>();
       let totalCost = 0;
       const { result: run, usage } = captureAIUsage(() => runScenario(scenario, {
         observe(sample) {
           for (const civ of sample.civs) {
             civ.rushGoldSpent = purchases.get(civ.civId) ?? 0;
+            civ.contestGoldSpent = donations.get(civ.civId) ?? 0;
             const counts = options.get(civ.civId);
             if (counts) civ.rushOptions = counts;
           }
           purchases.clear();
+          donations.clear();
           options.clear();
         },
       }), (id, cost) => {
@@ -71,6 +74,8 @@ describe('long-horizon campaign matrix', () => {
           counts[reason] = (counts[reason] ?? 0) + 1;
         }
         options.set(id, counts);
+      }, (id, amount) => {
+        donations.set(id, (donations.get(id) ?? 0) + amount);
       });
       expect(run.samples.flatMap(sample => sample.civs).reduce((n, civ) => n + (civ.rushGoldSpent ?? 0), 0))
         .toBe(totalCost);

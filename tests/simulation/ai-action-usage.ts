@@ -126,6 +126,7 @@ export function captureAIUsage<T>(
   run: () => T,
   onPurchase?: (civId: string, cost: number) => void,
   onProduction?: (state: GameState, civId: string) => void,
+  onDonation?: (civId: string, amount: number) => void,
 ) {
   const usage = emptyUsage();
   let active = false;
@@ -251,7 +252,10 @@ export function captureAIUsage<T>(
       if (result.success) onPurchase?.(civId, result.cost);
       return result.success;
     });
-    watch(donations, 'donateToContest', 'donate', ok);
+    watch(donations, 'donateToContest', 'donate', (result, _state, civId, amount) => {
+      if (result.ok) onDonation?.(civId, amount);
+      return result.ok;
+    });
     watch(upgrades, 'applyUnitUpgradeToState', 'upgrade', result => result.upgraded);
     watch(healing, 'restUnit', 'rest', (after, before) => after !== before);
     watch(diplomacy, 'declareMajorWar', 'war', changed);

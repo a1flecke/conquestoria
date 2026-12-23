@@ -232,4 +232,40 @@ describe('AI Grand Contest donations (#1693)', () => {
     expect(state.civilizations[AI]!.gold - next.civilizations[AI]!.gold).toBe(donated(next));
     expect(Object.values(next.grandContests!.active)[0]!.entrants[AI]!.lastDonationTurn).toBe(state.turn);
   });
+
+  it('raises an aggressive civ from bronze to gold once all owned cities have finished building (#2276)', () => {
+    const state = contestFor('mongolia', () => 0);
+    const cityId = giveCapital(state, AI);
+    state.cities[cityId] = { ...state.cities[cityId]!, productionQueue: [], idleProduction: 'science' };
+    setGold(state, AI, reserveOf(state) + economicReserve(state) + 5000);
+
+    const next = applyAIGrandContestDonations(state, AI, new EventBus());
+    expect(donated(next)).toBe(needFor(state, 0.5));
+
+    // Control: while the capital is still building, the same aggressive civ stops at bronze.
+    const stillBuilding = structuredClone(state);
+    stillBuilding.cities[cityId] = { ...stillBuilding.cities[cityId]!, productionQueue: ['monument'], idleProduction: undefined };
+    expect(donated(applyAIGrandContestDonations(stillBuilding, AI, new EventBus()))).toBe(needFor(stillBuilding, 0.1));
+  });
+
+  it('releases the Economic stage-3 treasury reserve once stage 3 has already been achieved (#2276)', () => {
+    const state = economicContest(s => reserveOf(s) + getEconomicStage3TreasuryThreshold(s, AI));
+    expect(applyAIGrandContestDonations(state, AI, new EventBus())).toBe(state);
+
+    const afterStage3: GameState = {
+      ...state,
+      legacyVictory: {
+        milestonesByCiv: {
+          [AI]: {
+            economic: { highestStage: 3, stage1Turn: 10, stage2Turn: 20, stage3Turn: 30 },
+            cultural: { highestStage: 0 },
+            diplomatic: { highestStage: 0 },
+          },
+        },
+      },
+    };
+    const next = applyAIGrandContestDonations(afterStage3, AI, new EventBus());
+    expect(donated(next)).toBe(needFor(afterStage3, 0.5));
+  });
 });
+

@@ -18,11 +18,30 @@ type GameState = Parameters<typeof donateToContest>[0];
 const CHAMPION_MARGIN = 0.01;
 const MEDALS_LOW_TO_HIGH = ['bronze', 'silver', 'gold'] as const;
 
-/** The medal share a civilization's personality aims for: traders and diplomats want gold, warlords settle for bronze. */
+/** True when the civ has at least one owned city and every owned city has finished building (converting output). */
+function hasFinishedCityBuilding(state: GameState, civId: string): boolean {
+  const civ = state.civilizations[civId];
+  if (!civ) return false;
+  let ownedCount = 0;
+  for (const cityId of civ.cities) {
+    const city = state.cities[cityId];
+    if (!city || city.owner !== civId) continue;
+    ownedCount += 1;
+    if (city.productionQueue.length > 0 || city.idleProduction == null) return false;
+  }
+  return ownedCount > 0;
+}
+
+/**
+ * The medal share a civilization's personality aims for: traders and diplomats want gold, warlords settle for bronze.
+ * #2276: once every owned city has finished building and is converting production, even a warlord has no remaining
+ * city-construction sink for surplus gold and competes for gold medals (empire-wide yields and unit XP).
+ */
 function ambitionShare(state: GameState, civId: string): number {
+  const shares = GRAND_CONTEST_RULES.medalShares;
+  if (hasFinishedCityBuilding(state, civId)) return shares.gold;
   const civType = state.civilizations[civId]?.civType ?? 'generic';
   const traits = new Set(resolveCivDefinition(state, civType)?.personality.traits ?? []);
-  const shares = GRAND_CONTEST_RULES.medalShares;
   if (traits.has('trader') || traits.has('diplomatic')) return shares.gold;
   if (traits.has('aggressive')) return shares.bronze;
   return shares.silver;
@@ -31,12 +50,16 @@ function ambitionShare(state: GameState, civId: string): number {
 /**
  * Gold the civ can give without touching its running reserve, the economic-victory treasury it is building, or the
  * price of buying what its cities are building now. That treasury is the target its own Goals Hub shows (from
- * Economic stage 2), so the AI knows no more than a player would. The purchase prices are read last, and only for a
- * civ with gold to spare, because each is a rush-buy quote.
+ * Economic stage 2), so the AI knows no more than a player would. Once Economic stage 3 has already been achieved
+ * (e.g. play-on after victory), the stage-3 treasury is no longer withheld (#2276). The purchase prices are read last,
+ * and only for a civ with gold to spare, because each is a rush-buy quote.
  */
 function spareGold(state: GameState, civId: string): number {
   const civ = requireIndex(state.civilizations, civId);
-  const economicReserve = evaluateAILegacyPlan(state, civId)?.preferredPath === 'economic'
+  const economicStage3Achieved =
+    (state.legacyVictory?.milestonesByCiv[civId]?.economic?.highestStage ?? 0) >= 3;
+  const economicReserve = !economicStage3Achieved
+    && evaluateAILegacyPlan(state, civId)?.preferredPath === 'economic'
     ? getShownEconomicTreasuryTargetForViewer(state, civId) ?? 0
     : 0;
   const beforePurchases = civ.gold - getAITreasuryReserve(state, civId) - economicReserve;
