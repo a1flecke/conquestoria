@@ -15,9 +15,14 @@ import baseConfigFactory from './vite.config';
  *
  * Like the long-horizon config, this one is used by `yarn test:arena` and nothing else; `vite.config.ts` excludes
  * the arena directory unconditionally.
+ *
+ * `scripts/run-paired-seeds.sh` (`yarn test:ai-paired`) uses it too. There no game mixes the two AIs: the same campaign
+ * is played once per tree, and `PAIRED_SEEDS_SIDE=baseline` points the tests' own `@/` imports at the frozen tree.
  */
 const CURRENT_SRC = resolve(__dirname, 'src');
 const BASELINE_SRC = resolve(__dirname, '.verification/arena-baseline/src');
+
+const TESTS_SRC = process.env.PAIRED_SEEDS_SIDE === 'baseline' ? BASELINE_SRC : CURRENT_SRC;
 
 const SUFFIXES = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'];
 
@@ -38,7 +43,7 @@ function treeAwareAtAlias(): Plugin {
       if (!source.startsWith('@/')) return null;
       const fromBaseline = importer?.startsWith(`${BASELINE_SRC}${sep}`) ?? false;
       const [request, query] = source.slice(2).split('?', 2);
-      const resolved = resolveInTree(fromBaseline ? BASELINE_SRC : CURRENT_SRC, request!);
+      const resolved = resolveInTree(fromBaseline ? BASELINE_SRC : TESTS_SRC, request!);
       if (!resolved) return null;
       return query ? `${resolved}?${query}` : resolved;
     },
