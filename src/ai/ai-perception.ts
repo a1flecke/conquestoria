@@ -18,7 +18,7 @@ export type { AirBaseRef, City, EspionageCivState, GameMap, GameState, HexCoord,
 import { classifyOwner } from '@/core/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/systems/hex-utils';
-import { mapTileKeys, withMapTileKeyCache } from '@/systems/map-tile-keys';
+import { mapResourceTileKeys, withMapTileKeyCache } from '@/systems/map-tile-keys';
 export { withMapTileKeyCache };
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
@@ -188,7 +188,7 @@ export function buildMajorCivPerception(
   };
   let firstIndex = indexPositions();
   const tiles = state.map.tiles;
-  for (const key of mapTileKeys(tiles)) {
+  for (const key of mapResourceTileKeys(tiles)) {
     const tile = requireIndex(tiles, key);
     if (
       !isKnownResourceType(tile.resource)

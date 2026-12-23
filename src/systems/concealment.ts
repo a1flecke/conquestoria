@@ -1,7 +1,8 @@
 import type { GameState, Unit, UnitType } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { mapDistance } from '@/systems/hex-utils';
-import { isBeastConcealedFrom } from '@/systems/beast-system';
+import { BEAST_OWNER, isBeastConcealedFrom } from '@/systems/beast-system';
+import { resolveCivDefinition } from '@/systems/civ-registry';
 import { isForestConcealedUnit } from '@/systems/fog-of-war';
 
 const SUBMARINE_TYPES: ReadonlySet<UnitType> = new Set(['submarine', 'missile_submarine']);
@@ -20,21 +21,19 @@ function hasActiveDetectorInRange(state: GameState, unit: Unit, viewerCivId: str
   // .cities rosters) for the same robustness reason as isUnitConcealedFrom's own
   // viewerUnits below -- resilient to a roster that's momentarily out of sync, and
   // requires no civilizations entry to exist at all.
-  const detectedByUnit = Object.values(state.units)
-    .filter((candidate): candidate is Unit => candidate.owner === viewerCivId && !candidate.transportId)
-    .some(candidate => {
-      // #582: air units are no longer implicit adjacency-range detectors
-      // merely by existing/being based -- a parked aircraft has no more
-      // ability to spot a submerged submarine than the ship carrying it.
-      // Naval units keep the implicit range-1 default (a ship's basic
-      // lookout is plausible regardless of where it's docked). Aircraft
-      // detect submarines only through the active Patrol mission.
-      const domain = UNIT_DEFINITIONS[candidate.type].domain;
-      if (domain !== 'naval') return false;
-      const range = UNIT_DEFINITIONS[candidate.type].detection?.concealedNavalRange ?? 1;
-      return mapDistance(state.map, candidate.position, unit.position) <= range;
-    });
-  if (detectedByUnit) return true;
+  for (const id in state.units) {
+    const candidate = state.units[id];
+    if (!candidate || candidate.owner !== viewerCivId || candidate.transportId) continue;
+    // #582: air units are no longer implicit adjacency-range detectors
+    // merely by existing/being based -- a parked aircraft has no more
+    // ability to spot a submerged submarine than the ship carrying it.
+    // Naval units keep the implicit range-1 default (a ship's basic
+    // lookout is plausible regardless of where it's docked). Aircraft
+    // detect submarines only through the active Patrol mission.
+    if (UNIT_DEFINITIONS[candidate.type].domain !== 'naval') continue;
+    const range = UNIT_DEFINITIONS[candidate.type].detection?.concealedNavalRange ?? 1;
+    if (mapDistance(state.map, candidate.position, unit.position) <= range) return true;
+  }
 
   // #582: active Maritime Patrol missions grant submarine detection for the
   // rest of the turn they were flown, independent of where the aircraft
@@ -45,12 +44,13 @@ function hasActiveDetectorInRange(state: GameState, unit: Unit, viewerCivId: str
     && mapDistance(state.map, reveal.center, unit.position) <= reveal.range);
   if (patrolledByOwner) return true;
 
-  return Object.values(state.cities)
-    .filter((city): city is NonNullable<typeof city> => city.owner === viewerCivId)
-    .some(city => {
-      const range = cityDetectionRange(city.buildings);
-      return range !== null && mapDistance(state.map, city.position, unit.position) <= range;
-    });
+  for (const cityId in state.cities) {
+    const city = state.cities[cityId];
+    if (!city || city.owner !== viewerCivId) continue;
+    const range = cityDetectionRange(city.buildings);
+    if (range !== null && mapDistance(state.map, city.position, unit.position) <= range) return true;
+  }
+  return false;
 }
 
 const CITY_DETECTION_BASE_RANGE = 1;
@@ -112,14 +112,46 @@ export function isUnitConcealedFrom(
   viewerCivId: string,
 ): boolean {
   if (unit.owner === viewerCivId) return false;
-  // Scanned directly from state.units (matching how most pre-migration call sites
-  // built this list) rather than read from civilizations[id].units -- keeps this
-  // resilient to a civ roster that's momentarily out of sync, and requires no
-  // civilizations entry to exist at all for the beast-concealment sub-check.
-  const viewerUnits = Object.values(state.units).filter(
-    (u): u is Unit => u.owner === viewerCivId && !u.transportId,
-  );
-  return isBeastConcealedFrom(unit, state.map, viewerUnits)
-    || isForestConcealedUnit(state, viewerCivId, unit)
-    || isSubmarineConcealedFrom(state, unit, viewerCivId);
+  if (SUBMARINE_TYPES.has(unit.type) && isSubmarineConcealedFrom(state, unit, viewerCivId)) {
+    return true;
+  }
+  if (unit.owner === BEAST_OWNER) {
+    // Scanned directly from state.units (matching how most pre-migration call sites
+    // built this list) rather than read from civilizations[id].units -- keeps this
+    // resilient to a civ roster that's momentarily out of sync, and requires no
+    // civilizations entry to exist at all for the beast-concealment sub-check.
+    const viewerUnits: Unit[] = [];
+    for (const id in state.units) {
+      const candidate = state.units[id];
+      if (candidate && candidate.owner === viewerCivId && !candidate.transportId) viewerUnits.push(candidate);
+    }
+    if (isBeastConcealedFrom(unit, state.map, viewerUnits)) return true;
+  }
+  return isForestConcealedUnit(state, viewerCivId, unit);
+}
+
+/**
+ * #2252: true when `state` holds at least one non-transported foreign unit whose concealment
+ * relative to `viewerCivId` could change as `viewerCivId`'s own units move (a submarine, beast,
+ * or forest-guardians unit). When false, friendly unit movement never alters which foreign units
+ * are concealed from `viewerCivId`.
+ */
+export function hasPotentiallyConcealableForeignUnit(
+  state: GameState,
+  viewerCivId: string,
+): boolean {
+  const forestOwners = new Map<string, boolean>();
+  for (const id in state.units) {
+    const candidate = state.units[id];
+    if (!candidate || candidate.owner === viewerCivId || candidate.transportId) continue;
+    if (candidate.owner === BEAST_OWNER || SUBMARINE_TYPES.has(candidate.type)) return true;
+    let isForestOwner = forestOwners.get(candidate.owner);
+    if (isForestOwner === undefined) {
+      const bonus = resolveCivDefinition(state, state.civilizations[candidate.owner]?.civType ?? '')?.bonusEffect;
+      isForestOwner = bonus?.type === 'forest_guardians' && Boolean(bonus.concealmentInForest);
+      forestOwners.set(candidate.owner, isForestOwner);
+    }
+    if (isForestOwner) return true;
+  }
+  return false;
 }

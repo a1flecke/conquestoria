@@ -13,7 +13,7 @@ import {
   isEnterableMovementTile,
   movementStepCostParamsForType,
 } from '@/systems/unit-movement-cost';
-import { getBlockingMapEntityAt, getBlockingMapEntityKeys, getBlockingMapEntityMessage, getUnitMovementBudget, type UnitMovementBlockerCode, type BlockingMapEntity } from '@/systems/unit-movement-legality';
+import { getBlockingMapEntitiesByHex, getBlockingMapEntityMessage, getUnitMovementBudget, type UnitMovementBlockerCode, type BlockingMapEntity } from '@/systems/unit-movement-legality';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { findPath } from '@/systems/unit-pathfinding';
 import { getDeniedTerritoryOwners, isTileDeniedBy, TERRITORIAL_ACCESS_MESSAGE } from '@/systems/territorial-access';
@@ -177,7 +177,8 @@ export function validateUnitMove(
   const tile = state.map.tiles[hexKey(target)];
   if (!tile) return movementFailure(from, target, [from], 'unknown-tile', 'Too far away to spot.');
 
-  const blockingEntity = getBlockingMapEntityAt(state, unit, target);
+  const blockingEntitiesByHex = getBlockingMapEntitiesByHex(state, unit);
+  const blockingEntity = blockingEntitiesByHex.get(hexKey(target)) ?? null;
   // An explicit city entry (an assault or conquest) is never available to a spy: it works on a
   // foreign city from the adjacent tile.
   const mayEnterExplicitly = (entity: BlockingMapEntity) => options.actor !== 'world'
@@ -233,7 +234,7 @@ export function validateUnitMove(
   // Try the detour-aware path first; when no detour exists at all, fall back to the plain
   // (blocking-unaware) path so the rejection below still names the SPECIFIC entity in the way
   // (`foreign-city` / `barbarian-camp` / `pirate-enclave`) rather than a generic `unreachable`.
-  const blockedHexKeys = getBlockingMapEntityKeys(state, unit);
+  const blockedHexKeys = new Set(blockingEntitiesByHex.keys());
   let path = findPath(from, target, state.map, domain, { ...movementContext, blockedHexKeys, deniedOwnerIds: deniedOwners })
     ?? findPath(from, target, state.map, domain, movementContext);
   if (!path) return movementFailure(from, target, [from], 'unreachable', 'No passable route to that tile.');
@@ -260,7 +261,7 @@ export function validateUnitMove(
     if (isTileDeniedBy(deniedOwners, state.map.tiles[hexKey(coord)])) {
       return movementFailure(from, target, path, 'closed-border', TERRITORIAL_ACCESS_MESSAGE);
     }
-    const entity = getBlockingMapEntityAt(state, unit, coord);
+    const entity = blockingEntitiesByHex.get(hexKey(coord)) ?? null;
     if (!entity) continue;
     const isExplicitEntryToThisEntity = mayEnterExplicitly(entity) && hexKey(coord) === hexKey(target);
     if (!isExplicitEntryToThisEntity) {

@@ -17,6 +17,7 @@ import { hexKey, parseHexKey } from '@/systems/hex-utils';
 let roundKeys: WeakMap<object, readonly string[]> | null = null;
 let roundCoordKeys: WeakMap<object, CoordKeySlots> | null = null;
 let roundOutpostKeys: WeakMap<object, readonly string[]> | null = null;
+let roundResourceKeys: WeakMap<object, readonly string[]> | null = null;
 let roundUnitBuckets: WeakMap<object, Map<string, readonly OccupiedUnitEntry[]>> | null = null;
 let roundCivResources: WeakMap<object, Map<string, readonly string[]>> | null = null;
 let roundRoadConnectivity: WeakMap<object, Map<string, readonly string[]>> | null = null;
@@ -42,6 +43,7 @@ export function withMapTileKeyCache<T>(run: () => T): T {
   roundKeys = new WeakMap();
   roundCoordKeys = new WeakMap();
   roundOutpostKeys = new WeakMap();
+  roundResourceKeys = new WeakMap();
   roundUnitBuckets = new WeakMap();
   roundCivResources = new WeakMap();
   roundRoadConnectivity = new WeakMap();
@@ -52,6 +54,7 @@ export function withMapTileKeyCache<T>(run: () => T): T {
     roundKeys = null;
     roundCoordKeys = null;
     roundOutpostKeys = null;
+    roundResourceKeys = null;
     roundUnitBuckets = null;
     roundCivResources = null;
     roundRoadConnectivity = null;
@@ -88,6 +91,28 @@ export function mapResourceOutpostKeys(
     }
     keys = outposts;
     roundOutpostKeys.set(tiles, keys);
+  }
+  return keys;
+}
+
+/**
+ * #2252: keys of `tiles` carrying a non-null `resource`, cached per tile record inside `withMapTileKeyCache`
+ * in `mapTileKeys` (`Object.keys`) order. Resource deposits on an existing `tiles` record never appear in place
+ * without replacing the `tiles` record; callers still validate `tile.resource` against known definitions.
+ */
+export function mapResourceTileKeys(
+  tiles: Readonly<Record<string, { readonly resource?: string | null } | undefined>>,
+): readonly string[] {
+  if (!roundResourceKeys) return mapTileKeys(tiles);
+  let keys = roundResourceKeys.get(tiles);
+  if (!keys) {
+    const resources: string[] = [];
+    for (const key of mapTileKeys(tiles)) {
+      const resource = tiles[key]?.resource;
+      if (resource !== null && resource !== undefined) resources.push(key);
+    }
+    keys = resources;
+    roundResourceKeys.set(tiles, keys);
   }
   return keys;
 }

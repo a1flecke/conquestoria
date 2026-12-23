@@ -1,23 +1,30 @@
 import type { GameMap, GameState, Unit } from '@/core/types';
 import type { HexCoord } from '@/core/types/hex';
-import { isUnitConcealedFrom } from '@/systems/concealment';
+import { hasPotentiallyConcealableForeignUnit, isUnitConcealedFrom } from '@/systems/concealment';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/systems/hex-utils';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { getBlockingMapEntitiesByHex, isBlockingCityFor } from '@/systems/unit-movement-legality';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { buildUnitOccupancy } from '@/systems/unit-occupancy';
 import { findPath, findPathToCity } from '@/systems/unit-pathfinding';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { getTransportCapacity } from '@/systems/transport-system';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { buildKnownPathMap } from './ai-path-knowledge';
+import type { PerceivedUnit as AIPerceivedUnit } from '@/systems/viewer-military-intel';
 import { findNearestDockingShore, waterNavigableBy, waterReachingLandmass } from './ai-amphibious-routing';
 import { entryOf } from '@/systems/record-entry';
 
 /** Added operational searches, shared across every plan and lookahead in one civ turn. */
 export const MAX_OPERATIONAL_ROUTE_QUERIES = 32;
+
+export interface UnitRecordLookaheadStep {
+  readonly kind: 'move' | 'withdraw' | 'rest' | 'hold';
+  readonly unitId: string;
+}
 
 export interface AIOperationalRouting {
   remainingQueries: number;
@@ -29,8 +36,18 @@ export interface AIOperationalRouting {
   reachingWater: Map<string, ReadonlySet<string> | null>;
   /** #1934: per state, what each owner can see blocking its way (`knownBlockedHexKeys`), keyed by `blockerKey`. */
   blocked: WeakMap<GameState, Map<string, KnownBlockers>>;
+  /** #2252: per state, known structure-only blockers (`knownStructureBlockedHexKeys`), keyed by `blockerKey`. */
+  structureBlocked: WeakMap<GameState, Map<string, ReadonlySet<string>>>;
+  /** #2252: per state, authoritative structure blockers (`getBlockingMapEntitiesByHex`), keyed by `blockerKey`. */
+  liveBlockers: WeakMap<GameState, Map<string, ReadonlySet<string>>>;
   /** #1934: per state and owner, the state as that owner perceives it (`knownPerception`). */
   perception: WeakMap<GameState, Map<string, KnownPerception>>;
+  /** #2252: per state and owner, perceived foreign/hostile units (`buildMajorCivPerceivedUnits`). */
+  perceivedUnits: WeakMap<GameState, Map<string, readonly AIPerceivedUnit[]>>;
+  /** #2252: per state and owner, whether any foreign unit could change concealment when friendly units move. */
+  concealableForeign: WeakMap<GameState, Map<string, boolean>>;
+  /** #2252: per `state.units` record, spatial occupancy built once across tactical queries on that record. */
+  unitOccupancy: WeakMap<GameState['units'], ReturnType<typeof buildUnitOccupancy>>;
   /** The known-map session open on this routing, if any (`withKnownMapSession`). */
   session?: KnownMapSession;
 }
@@ -51,6 +68,10 @@ interface KnownPerception {
 interface KnownMapSession {
   owner: string;
   maps: WeakMap<GameState, GameMap>;
+}
+
+function blockerCacheKey(owner: string, isSpy: boolean): string {
+  return `${owner}\u0000${isSpy ? 'spy' : 'unit'}`;
 }
 
 /**
@@ -91,9 +112,94 @@ function freshKnownMap(routing: AIOperationalRouting, state: GameState, owner: s
 
 export function createOperationalRouting(): AIOperationalRouting {
   return {
-    remainingQueries: MAX_OPERATIONAL_ROUTE_QUERIES, maps: new WeakMap(), mapIds: new Map(), routes: new Map(),
-    pickupShores: new Map(), reachingWater: new Map(), blocked: new WeakMap(), perception: new WeakMap(),
+    remainingQueries: MAX_OPERATIONAL_ROUTE_QUERIES,
+    maps: new WeakMap(),
+    mapIds: new Map(),
+    routes: new Map(),
+    pickupShores: new Map(),
+    reachingWater: new Map(),
+    blocked: new WeakMap(),
+    structureBlocked: new WeakMap(),
+    liveBlockers: new WeakMap(),
+    perception: new WeakMap(),
+    perceivedUnits: new WeakMap(),
+    concealableForeign: new WeakMap(),
+    unitOccupancy: new WeakMap(),
   };
+}
+
+/** #2252: memoized `buildUnitOccupancy(state.units)` per `units` record reference. */
+export function getCachedUnitOccupancy(
+  state: GameState,
+  routing?: AIOperationalRouting,
+): ReturnType<typeof buildUnitOccupancy> {
+  if (!routing) return buildUnitOccupancy(state.units);
+  let occupancy = routing.unitOccupancy.get(state.units);
+  if (!occupancy) {
+    occupancy = buildUnitOccupancy(state.units);
+    routing.unitOccupancy.set(state.units, occupancy);
+  }
+  return occupancy;
+}
+
+/** #2252: memoized perceived-units slice per `(state, owner)`. */
+export function getKnownPerceivedUnits(
+  state: GameState,
+  owner: string,
+  compute: (state: GameState, owner: string) => readonly AIPerceivedUnit[],
+  routing?: AIOperationalRouting,
+): readonly AIPerceivedUnit[] {
+  if (!routing) return compute(state, owner);
+  let byOwner = routing.perceivedUnits.get(state);
+  if (!byOwner) {
+    byOwner = new Map();
+    routing.perceivedUnits.set(state, byOwner);
+  }
+  let units = byOwner.get(owner);
+  if (!units) {
+    units = compute(state, owner);
+    byOwner.set(owner, units);
+  }
+  return units;
+}
+
+/** #2252: memoized authoritative structure blockers (`getBlockingMapEntitiesByHex`) per `(state, owner, isSpy)`. */
+export function liveBlockingEntityHexKeys(
+  state: GameState,
+  unit: Pick<Unit, 'owner' | 'type'>,
+  routing?: AIOperationalRouting,
+): ReadonlySet<string> {
+  if (!routing) return new Set(getBlockingMapEntitiesByHex(state, unit).keys());
+  const key = blockerCacheKey(unit.owner, isSpyUnitType(unit.type));
+  let byKey = routing.liveBlockers.get(state);
+  if (!byKey) {
+    byKey = new Map();
+    routing.liveBlockers.set(state, byKey);
+  }
+  let blockers = byKey.get(key);
+  if (!blockers) {
+    blockers = new Set(getBlockingMapEntitiesByHex(state, unit).keys());
+    byKey.set(key, blockers);
+  }
+  return blockers;
+}
+
+function hasConcealableForeignForOwner(
+  routing: AIOperationalRouting,
+  state: GameState,
+  owner: string,
+): boolean {
+  let byOwner = routing.concealableForeign.get(state);
+  if (!byOwner) {
+    byOwner = new Map();
+    routing.concealableForeign.set(state, byOwner);
+  }
+  let value = byOwner.get(owner);
+  if (value === undefined) {
+    value = hasPotentiallyConcealableForeignUnit(state, owner);
+    byOwner.set(owner, value);
+  }
+  return value;
 }
 
 /** Canonical range on this actor's facts; the executor retains the authoritative state. */
@@ -163,15 +269,121 @@ export function getKnownPathMap(state: GameState, owner: string, routing: AIOper
 }
 
 /**
- * #1934: a lookahead step that left `map` and `civilizations` as the very same objects (an action that only replaced
- * unit records) has exactly the known maps of the step before it, because `buildKnownPathMap` reads nothing else.
- * Hand those to the new state instead of rebuilding them. Only for scratch states that are never written in place:
- * a state updated in place could hold the same objects with different contents.
+ * #1934 / #2252: a lookahead step that left `map` and `civilizations` as the very same objects (an action that only
+ * replaced unit records) has the exact known maps of the step before it, because `buildKnownPathMap` reads nothing
+ * else. When `cities`, `barbarianCamps`, and `pirates` are also untouched and `step` names a single friendly
+ * unit-record transition (`move`, `withdraw`, `rest`, `hold`) that cannot change foreign concealment, `blocked` and
+ * `perception` are carried in O(1) instead of scanning or running `removeUnits` again.
  */
-export function carryKnownPathMaps(routing: AIOperationalRouting, from: GameState, to: GameState): void {
-  if (to === from || to.map !== from.map || to.civilizations !== from.civilizations || routing.maps.has(to)) return;
-  const known = routing.maps.get(from);
-  if (known) routing.maps.set(to, new Map(known));
+export function carryKnownPathMaps(
+  routing: AIOperationalRouting,
+  from: GameState,
+  to: GameState,
+  step?: UnitRecordLookaheadStep,
+): void {
+  if (to === from || to.map !== from.map || to.civilizations !== from.civilizations) return;
+  if (!routing.maps.has(to)) {
+    const known = routing.maps.get(from);
+    if (known) routing.maps.set(to, new Map(known));
+  }
+  if (
+    to.cities !== from.cities
+    || to.barbarianCamps !== from.barbarianCamps
+    || to.pirates !== from.pirates
+  ) {
+    return;
+  }
+  if (!routing.liveBlockers.has(to)) {
+    const live = routing.liveBlockers.get(from);
+    if (live) routing.liveBlockers.set(to, new Map(live));
+  }
+  if (!routing.structureBlocked.has(to)) {
+    const structures = routing.structureBlocked.get(from);
+    if (structures) routing.structureBlocked.set(to, new Map(structures));
+  }
+  if (!step) return;
+  const prevUnit = entryOf(from.units, step.unitId);
+  const nextUnit = entryOf(to.units, step.unitId);
+  if (!prevUnit || !nextUnit || prevUnit.owner !== nextUnit.owner) return;
+  const owner = prevUnit.owner;
+  const oldKey = hexKey(prevUnit.position);
+  const newKey = hexKey(nextUnit.position);
+  const moved = oldKey !== newKey;
+  if (moved && hasConcealableForeignForOwner(routing, from, owner)) return;
+
+  const prevConcealable = routing.concealableForeign.get(from)?.get(owner);
+  if (prevConcealable !== undefined && !routing.concealableForeign.has(to)) {
+    routing.concealableForeign.set(to, new Map([[owner, prevConcealable]]));
+  }
+
+  const prevBlocked = routing.blocked.get(from);
+  if (prevBlocked) {
+    let toBlocked = routing.blocked.get(to);
+    for (const isSpy of [false, true]) {
+      const bKey = blockerCacheKey(owner, isSpy);
+      const entry = prevBlocked.get(bKey);
+      if (entry && !toBlocked?.has(bKey)) {
+        if (!toBlocked) {
+          toBlocked = new Map();
+          routing.blocked.set(to, toBlocked);
+        }
+        toBlocked.set(bKey, entry);
+      }
+    }
+  }
+
+  const prevPerceivedUnits = routing.perceivedUnits.get(from)?.get(owner);
+  if (prevPerceivedUnits && !routing.perceivedUnits.get(to)?.has(owner)) {
+    let toPerceived = routing.perceivedUnits.get(to);
+    if (!toPerceived) {
+      toPerceived = new Map();
+      routing.perceivedUnits.set(to, toPerceived);
+    }
+    toPerceived.set(owner, prevPerceivedUnits);
+  }
+
+  const prevPerception = routing.perception.get(from)?.get(owner);
+  if (prevPerception && !routing.perception.get(to)?.has(owner)) {
+    const nextUnits: Record<string, Unit> = { ...prevPerception.known.units };
+    if (nextUnit.id in nextUnits) nextUnits[nextUnit.id] = nextUnit;
+    if (moved && nextUnit.cargoUnitIds?.length) {
+      for (const cargoId of nextUnit.cargoUnitIds) {
+        const cargo = entryOf(to.units, cargoId);
+        if (cargo && cargoId in nextUnits) nextUnits[cargoId] = cargo;
+      }
+    }
+    let nextOccupancy = prevPerception.occupancy;
+    if (moved && !prevUnit.transportId && !prevUnit.airBase) {
+      const updated = new Map(prevPerception.occupancy);
+      const oldCount = (updated.get(oldKey) ?? 0) - 1;
+      if (oldCount <= 0) updated.delete(oldKey);
+      else updated.set(oldKey, oldCount);
+      updated.set(newKey, (updated.get(newKey) ?? 0) + 1);
+      nextOccupancy = updated;
+    }
+    let toPerception = routing.perception.get(to);
+    if (!toPerception) {
+      toPerception = new Map();
+      routing.perception.set(to, toPerception);
+    }
+    toPerception.set(owner, {
+      known: { ...prevPerception.known, units: nextUnits },
+      occupancy: nextOccupancy,
+    });
+  }
+}
+
+function knownMapSignature(owner: string, map: GameMap): string {
+  let sig = owner;
+  for (const key in map.tiles) {
+    const tile = map.tiles[key];
+    if (!tile) continue;
+    sig += `\u0001${key}\u0002${tile.terrain}\u0002${tile.owner ?? ''}\u0002${tile.hasRoad ? '1' : '0'}\u0002${tile.hasRiver ? '1' : '0'}`;
+  }
+  for (const edge of map.rivers) {
+    sig += `\u0003${edge.from.q},${edge.from.r}>${edge.to.q},${edge.to.r}`;
+  }
+  return sig;
 }
 
 function knownMapFor(state: GameState, owner: string, routing: AIOperationalRouting): { map: GameMap; id: number } {
@@ -183,8 +395,7 @@ function knownMapFor(state: GameState, owner: string, routing: AIOperationalRout
   let knowledge = actorMaps.get(owner);
   if (!knowledge) {
     const map = freshKnownMap(routing, state, owner);
-    const signature = JSON.stringify([owner, Object.entries(map.tiles).map(([key, tile]) =>
-      [key, tile.terrain, tile.owner, tile.hasRoad, tile.hasRiver]), map.rivers]);
+    const signature = knownMapSignature(owner, map);
     let id = routing.mapIds.get(signature);
     if (id === undefined) {
       id = routing.mapIds.size;
@@ -202,7 +413,7 @@ function knownMapFor(state: GameState, owner: string, routing: AIOperationalRout
  * own side), so it is kept per state for every unit sharing both, like the known map.
  */
 export function knownBlockedHexKeys(state: GameState, unit: Unit, routing: AIOperationalRouting): KnownBlockers {
-  const key = `${unit.owner}\u0000${isSpyUnitType(unit.type) ? 'spy' : 'unit'}`;
+  const key = blockerCacheKey(unit.owner, isSpyUnitType(unit.type));
   let byKey = routing.blocked.get(state);
   if (!byKey) {
     byKey = new Map();
@@ -210,21 +421,21 @@ export function knownBlockedHexKeys(state: GameState, unit: Unit, routing: AIOpe
   }
   let blockers = byKey.get(key);
   if (!blockers) {
-    const keys = buildKnownBlockedHexKeys(state, unit);
+    const keys = buildKnownBlockedHexKeys(state, unit, routing);
     blockers = { keys, sorted: [...keys].sort() };
     byKey.set(key, blockers);
   }
   return blockers;
 }
 
-/**
- * The tiles `unit` may never enter that its civ knows of: a blocking city, camp or enclave it sees, and a blocking city
- * it last saw in fog. Unlike `knownBlockedHexKeys` it leaves out units, which move.
- */
-export function knownStructureBlockedHexKeys(state: GameState, unit: Unit): Set<string> {
+function computeStructureBlockedHexKeys(
+  state: GameState,
+  unit: Unit,
+  routing?: AIOperationalRouting,
+): Set<string> {
   const visibility = state.civilizations[unit.owner]?.visibility;
   const blocked = new Set<string>();
-  for (const key of getBlockingMapEntitiesByHex(state, unit).keys()) {
+  for (const key of liveBlockingEntityHexKeys(state, unit, routing)) {
     const tile = state.map.tiles[key];
     if (tile && getVisibility(visibility, tile.coord) === 'visible') blocked.add(key);
   }
@@ -236,8 +447,42 @@ export function knownStructureBlockedHexKeys(state: GameState, unit: Unit): Set<
   return blocked;
 }
 
-function buildKnownBlockedHexKeys(state: GameState, unit: Unit): Set<string> {
-  const blocked = knownStructureBlockedHexKeys(state, unit);
+function cachedStructureBlockedHexKeys(
+  state: GameState,
+  unit: Unit,
+  routing?: AIOperationalRouting,
+): ReadonlySet<string> {
+  if (!routing) return computeStructureBlockedHexKeys(state, unit);
+  const key = blockerCacheKey(unit.owner, isSpyUnitType(unit.type));
+  let byKey = routing.structureBlocked.get(state);
+  if (!byKey) {
+    byKey = new Map();
+    routing.structureBlocked.set(state, byKey);
+  }
+  let blocked = byKey.get(key);
+  if (!blocked) {
+    blocked = computeStructureBlockedHexKeys(state, unit, routing);
+    byKey.set(key, blocked);
+  }
+  return blocked;
+}
+
+/**
+ * The tiles `unit` may never enter that its civ knows of: a blocking city, camp or enclave it sees, and a blocking city
+ * it last saw in fog. Unlike `knownBlockedHexKeys` it leaves out units, which move.
+ */
+export function knownStructureBlockedHexKeys(
+  state: GameState,
+  unit: Unit,
+  routing?: AIOperationalRouting,
+): Set<string> {
+  return routing
+    ? new Set(cachedStructureBlockedHexKeys(state, unit, routing))
+    : computeStructureBlockedHexKeys(state, unit);
+}
+
+function buildKnownBlockedHexKeys(state: GameState, unit: Unit, routing?: AIOperationalRouting): Set<string> {
+  const blocked = new Set(cachedStructureBlockedHexKeys(state, unit, routing));
   const visibility = entryOf(state.civilizations, unit.owner)?.visibility;
   if (!visibility) return blocked;
   for (const other of Object.values(state.units)) {
