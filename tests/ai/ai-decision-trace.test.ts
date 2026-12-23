@@ -9,6 +9,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { BEAST_OWNER } from '@/systems/beast-system';
 import { hexKey } from '@/systems/hex-utils';
 import { diagnoseComputerPlayerRoundStalls } from '../helpers/computer-player-attribution';
+import { owned } from '../helpers/owned-state';
 
 describe('AI decision traces', () => {
   it('keeps only the top twelve candidates in deterministic score order', () => {
@@ -94,19 +95,19 @@ describe('AI decision traces', () => {
     const intruderAt = { q: 8, r: 6 };
     for (const [id, u] of Object.entries(state.units)) {
       if (Math.abs(u.position.q - center.q) <= 4 && Math.abs(u.position.r - center.r) <= 4) {
-        u.position = { q: 1, r: 1 };
-        state.units[id] = u;
+        state.units[id] = { ...u, position: { q: 1, r: 1 } };
       }
     }
+    const mapTiles = owned(state, 'map').tiles;
     for (const dq of [-2, -1, 0, 1, 2, 3]) {
       for (const dr of [-2, -1, 0, 1, 2]) {
-        const tile = state.map.tiles[hexKey({ q: center.q + dq, r: center.r + dr })];
+        const tile = mapTiles[hexKey({ q: center.q + dq, r: center.r + dr })];
         if (tile) tile.terrain = 'plains';
       }
     }
-    const mountainTile = state.map.tiles[hexKey(blocker)];
+    const mountainTile = mapTiles[hexKey(blocker)];
     if (mountainTile) mountainTile.terrain = 'mountain';
-    const secondBlocker = state.map.tiles[hexKey({ q: 7, r: 5 })];
+    const secondBlocker = mapTiles[hexKey({ q: 7, r: 5 })];
     if (secondBlocker) secondBlocker.terrain = 'mountain';
 
     const beast = createUnit('beast_boar', BEAST_OWNER, center, state.idCounters);
