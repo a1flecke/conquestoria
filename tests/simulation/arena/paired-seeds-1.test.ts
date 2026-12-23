@@ -1,0 +1,3 @@
+import { definePairedSeedsWorker } from './paired-seeds-worker';
+
+definePairedSeedsWorker(0);

@@ -48,7 +48,7 @@ describe('#1934 arena isolation', () => {
   });
 
   it('no default test script, verification script, hook or CI workflow reaches the arena by name', () => {
-    const forbidden = [/test:arena\b/, /vitest\.arena\.config/, /prepare-arena-baseline/];
+    const forbidden = [/test:arena\b/, /vitest\.arena\.config/, /prepare-arena-baseline/, /test:ai-paired\b/, /run-paired-seeds/];
     const explicitFiles = [
       'package.json',
       'scripts/run-test-suite.sh',
@@ -68,9 +68,9 @@ describe('#1934 arena isolation', () => {
     ];
     expect(gatingFiles).toContain('.github/workflows/deploy.yml');
     for (const relPath of gatingFiles) {
-      // package.json defines the explicit script; that line is the one allowed mention.
+      // package.json defines the explicit scripts; those lines are the only allowed mentions.
       const lines = readFileSync(resolve(REPO_ROOT, relPath), 'utf8').split('\n')
-        .filter(line => relPath !== 'package.json' || !line.includes('"test:arena"'));
+        .filter(line => relPath !== 'package.json' || !/"test:(arena|ai-paired)":/.test(line));
       for (const pattern of forbidden) {
         const offending = lines.find(line => pattern.test(line));
         expect(offending, `${relPath} references the arena (${pattern}): ${offending?.trim()}`).toBeUndefined();

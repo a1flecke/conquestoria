@@ -38,6 +38,9 @@ from the saved artifacts (below).
   frozen tree. It is explicit-run only like this suite: `vite.config.ts` excludes `tests/simulation/arena/**` and
   `tests/scripts/arena-isolation.test.ts` keeps it out of every default path. Its two harness controls (current-vs-plain
   campaign equality, frozen-HEAD self-mirror) must keep passing.
+- **Judge an AI change on paired seeds** (`yarn test:ai-paired <baseline-ref>`), never on one game per campaign: another
+  seed moves the index more than most changes do. Only a `REAL` row supports a claim that the AI got better or worse.
+  Explicit-run only, by the arena's config and isolation guard.
 - Commands, roll-ups and how to read them: `docs/ai-campaign-diagnostics.md`.
 
 ### The known-gap ratchet

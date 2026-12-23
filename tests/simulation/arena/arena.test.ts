@@ -1,11 +1,11 @@
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
 import { processPreparedAITurn } from '@/ai/basic-ai';
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
 import { simTimeout } from '../../helpers/sim-timeout';
+import { treeDigest } from '../../helpers/tree-digest';
 import { runAICampaign } from '../ai-playability-fixture';
 import {
   arenaRoundOptions,
@@ -52,20 +52,6 @@ const ARENA_MATRIX: ArenaGameConfig[] = (['explorer', 'standard', 'veteran'] as 
 // Measured (2026-12-05): 12 games of 150 rounds, four civs, medium map, averaged 5.8 minutes each (4168 s) with an
 // ai-long run sharing the host, so 6 minutes is a generous solo worst case.
 const GAME_TIMEOUT_MS = simTimeout(6 * 60_000);
-
-/** Content hash of a source tree (relative paths and bytes), to tell whether the frozen AI is this very tree. */
-function treeDigest(root: string): string {
-  const hash = createHash('sha256');
-  const walk = (dir: string): void => {
-    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-      const path = resolve(dir, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (entry.isFile()) hash.update(relative(root, path)).update('\0').update(readFileSync(path)).update('\0');
-    }
-  };
-  walk(root);
-  return hash.digest('hex');
-}
 
 const CURRENT_AI: ArenaAI = { prepare: prepareMajorCivStrategicPlan, executePrepared: processPreparedAITurn };
 

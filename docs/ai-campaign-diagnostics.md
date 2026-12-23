@@ -1,4 +1,4 @@
-# AI campaign diagnostics: scorecard, wall-clock, CI test time and the arena (#1934)
+# AI campaign diagnostics: scorecard, paired seeds, wall-clock, CI test time and the arena (#1934)
 
 How to produce and read the explicit-run AI diagnostics. The rules that govern them (diagnostics only, never a gate;
 explicit-run only; isolation guards) are in `.claude/rules/ai-long-horizon-suite.md`. Kept honest in the PR that changes
@@ -18,6 +18,42 @@ It is a diagnostic, never a gate or a ratchet input. #1934's "5x better decision
 against the Phase 0 baseline recorded on that issue; compare only cards built with the same
 `DEFAULT_SCORECARD_CONFIG`. Explorer is meant to stay gentle, so read `byChallenge` rather than expecting every tier
 to fall alike.
+
+## Paired seeds: is the change better, or was it luck? (#1934)
+
+One game per campaign cannot tell an AI change from luck. On one unchanged revision, giving each of five campaigns
+another seed moved the pooled `mistakeIndex` between 31 and 126. To judge a change, play both revisions on the same new
+seeds:
+
+```sh
+./scripts/run-with-mise.sh yarn test:ai-paired origin/main
+```
+
+The argument is the baseline revision; "current" is this working tree. The default is five campaigns times three seeds,
+30 games in all (measured 2026-12-22 on a shared host: about 35 minutes a side, plus the wait for a slot).
+`PAIRED_SEEDS_SCENARIOS=a,b`, `PAIRED_SEEDS_COUNT=<seeds per campaign>` and `PAIRED_SEEDS_ROUNDS=<n>`
+(a short trial of the tool, never a measurement) change that. It writes `.verification/paired-seeds/report.md`, a table
+ready for a PR body, and `report.json`.
+
+- **Change** is the change within seeds: each seed's change of rate, weighted by the chances both revisions had. It
+  can differ a little from Current minus Baseline, which pool all games as the matrix roll-up does.
+- **Chance of luck** comes from a sign-flip test (`tests/simulation/paired-seeds.ts`): if the change did nothing, which
+  game of a pair came from which revision is a coin toss, so it counts how many of all possible swaps differ by at
+  least as much. **Luck alone** is the size that 19 of 20 such swaps stay within.
+- **REAL** needs the chance to stay at or below 5% after allowing for every measure in the table (Holm). A **hint**
+  passes only on its own, and with 13 measures one hint in a table is unremarkable: add seeds before believing it.
+- **Could be luck** does not mean "no effect". It means these seeds cannot tell. Fix the seed count before looking, or
+  report every count you tried: adding seeds until something turns up defeats the test.
+- Captures are neither good nor bad by themselves, so a real change there gets no "better" or "WORSE".
+
+Finished games are kept in `.verification/paired-seeds/<hash>/`, where the hash covers the revision's `src/`,
+`tests/simulation/` and `tests/helpers/`. A stopped run continues where it was, and a second experiment on the same
+baseline replays only its own side. Editing one of those trees mid-run fails the games in flight. Both revisions are
+played by the current harness, so a baseline whose modules it cannot load fails loudly. Unlike the arena, no game mixes
+the two AIs, and the whole old game plays, rules included: compare revisions whose only difference is the AI.
+
+Two checks of the tool: a baseline that differs from the current tree only by a comment must report every measure as
+unchanged, and `paired-seeds.test.ts` holds false alarms on pure noise to about 1 comparison in 20.
 
 ## Campaign wall-clock (#1934)
 

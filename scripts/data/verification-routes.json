@@ -62,6 +62,11 @@
       "reason": "Its own singleton mutex, then one background capacity slot per attempt."
     },
     {
+      "route": "scripts/run-paired-seeds.sh",
+      "admission": "lease",
+      "reason": "Plays the same campaigns with a frozen and the current AI, three at a time; each step waits for a capacity slot through run-with-capacity-slot.sh."
+    },
+    {
       "route": "scripts/run-ai-playability-regressions.sh",
       "admission": "bounded",
       "reason": "One test file (tests/simulation/ai-playability.test.ts), so one Vitest worker, under a 300 s runaway ceiling."
