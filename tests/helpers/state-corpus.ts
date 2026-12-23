@@ -36,7 +36,7 @@ function initialState({ seed, hotSeat, mapScript, enabled }: Scenario) {
   return runFuzzSession(game, seed, { steps: 4 }).finalState;
 }
 
-export const CORPUS_FINGERPRINT_GLOBS = [
+const CORPUS_FINGERPRINT_GLOBS = [
   'src/core/**/*.{ts,json}',
   'src/systems/**/*.{ts,json}',
   'src/ai/**/*.{ts,json}',
