@@ -182,6 +182,8 @@ def drop_magenta(rgba: np.ndarray) -> np.ndarray:
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     # magenta/purple: green is the lowest channel and both red and blue sit well above it
     bad = (sat > 0.2) & (g <= mn + 1e-6) & (r - g > 0.1) & (b - g > 0.1)
+    # the same bleed thinned into dull smoke: a weak mauve. Low saturation only, so a crimson team band is never caught
+    bad |= (sat > 0.1) & (sat < 0.4) & (g <= mn + 1e-6) & (r - g > 0.03) & (b - g > 0.03)
     out = rgba.copy()
     grey = mx * 0.55
     for c in range(3):
@@ -882,9 +884,9 @@ class FlightRig(VehicleRig):
 
     `bob` (default 0.05, a fraction of the height) is the heave; `pitch` (default 4 degrees) the nose rising and dipping
     about the middle of the aircraft, nose up while it climbs. `prop`: [x, y, half_height] as fractions of the figure's box
-    (default: read from the drawn blade, see `flight_prop`), or false for none (a jet). The blur is a soft grey
+    (default: read from the drawn blade, see `flight_prop`), or false for none (a jet); `prop_width` (0.02 of the width) is the disc's half-width. The blur is a soft grey
     disc whose strength alternates every frame so it shimmers; it is never red, so the tint key cannot pick it up. Fire
-    flashes at `muzzle` (see `flight_muzzle`) with a small kick; hit jolts the aircraft and dips the nose.
+    flashes at `muzzle` (see `flight_muzzle`) with a small kick (`attack_fx: "bomb"` drops a bomb from there instead); hit jolts the aircraft and dips the nose.
     """
 
     def __init__(self, rgba: np.ndarray, rig: dict):
@@ -893,6 +895,7 @@ class FlightRig(VehicleRig):
         bw, bh = self.x1 - self.x0 + 1, self.y1 - self.y0 + 1
         alpha = rgba[..., 3] > 40
         self.centre = ((self.x0 + self.x1) / 2, (self.y0 + self.y1) / 2)
+        self.prop_width = rig.get('prop_width', 0.02)
         spec = rig.get('prop', True)
         if spec is False:
             self.prop = None
@@ -907,7 +910,7 @@ class FlightRig(VehicleRig):
     def _prop_layer(self, i: int):
         img = Image.new('RGBA', self.size, (0, 0, 0, 0))
         px, py, hh = self.prop
-        half_w = max(2.0, 0.02 * (self.x1 - self.x0 + 1))
+        half_w = max(2.0, self.prop_width * (self.x1 - self.x0 + 1)) * (1.0 if i % 2 else 0.6)  # flickers wide/narrow
         a = 190 + 40 * (i % 2)  # alternate frames so the disc shimmers
         ImageDraw.Draw(img).ellipse([px - half_w, py - hh, px + half_w, py + hh], fill=(205, 205, 200, a))
         return puppet.Layer(img.filter(ImageFilter.GaussianBlur(max(0.8, half_w * 0.25))), pivot=self.centre)
@@ -935,9 +938,28 @@ class FlightRig(VehicleRig):
         parts = [self._place(body, dx, dy, ang)]
         if self.prop is not None:
             parts.append(self._place(self._prop_layer(i), dx, dy, ang))
-        if flash > 0:
+        if action == 'fire' and self.fx == 'bomb':
+            if 0.2 <= t <= 0.9:
+                parts.append(self._place(self._bomb_layer(), dx, dy + (t - 0.2) * 0.32 * (self.y1 - self.y0 + 1), 0.0))
+        elif flash > 0 and self.fx != 'none':  # an unarmed aircraft only kicks
             parts.append(self._flash(flash, 0.0, dx, dy))
         return self.cv.compose(parts)
+
+    def _bomb_layer(self):
+        """A falling bomb, nose right, released at `muzzle`. Solid olive-drab with a dark outline, unlike the grey airframe above it."""
+        img = Image.new('RGBA', self.size, (0, 0, 0, 0))
+        mx, my = self.muzzle
+        length = 0.2 * (self.x1 - self.x0 + 1)
+        h = 0.34 * length
+        d = ImageDraw.Draw(img)
+        line = max(1, round(0.08 * h))
+        dark = (20, 22, 26, 255)
+        d.polygon([(mx - 0.8 * length, my - 0.75 * h), (mx - 0.2 * length, my), (mx - 0.8 * length, my + 0.75 * h)],
+                  fill=(120, 126, 92, 255), outline=dark)
+        d.ellipse([mx - 0.5 * length, my - h / 2, mx + 0.5 * length, my + h / 2], fill=(74, 82, 54, 255),
+                  outline=dark, width=line)
+        d.line([mx - 0.25 * length, my - 0.22 * h, mx + 0.25 * length, my - 0.22 * h], fill=(200, 208, 170, 255), width=line)
+        return puppet.Layer(img, pivot=self.centre)
 
 
 GIVEN_KINDS = ('vehicle', 'naval', 'flight')  # rigs that return where the drawing's centre falls in each crop (anchor 'given')

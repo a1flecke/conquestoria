@@ -191,9 +191,8 @@ describe('#708 mounted and beast native sprites', () => {
 
 describe('#710 corrective native sprite contract', () => {
   const ISSUE_710_NATIVE = {
-    // paratrooper and great_general became painted strips (#1627), which getUnitSpriteV2 resolves before the native SVG; their SVG art stays as the fallback.
+    // paratrooper, great_general and maritime_patrol_aircraft became painted strips (#1627), which getUnitSpriteV2 resolves before the native SVG; their SVG art stays as the fallback.
     naval_strike_aircraft: ['civilian', 'naval-strike-aircraft', ['cq-strike-fuselage', 'cq-strike-cockpit', 'cq-strike-wing', 'cq-strike-tail', 'cq-strike-tailhook', 'cq-naval-strike-torpedo']],
-    maritime_patrol_aircraft: ['civilian', 'maritime-patrol-aircraft', ['cq-patrol-fuselage', 'cq-patrol-wing', 'cq-patrol-nacelle-l', 'cq-patrol-nacelle-r', 'cq-patrol-prop-l', 'cq-patrol-prop-r', 'cq-patrol-radar-dome']],
   } as const;
   const FACTIONS = ['imperials', 'vikings', 'pharaohs', 'hellenes', 'khanate', 'shogunate'];
 
@@ -205,15 +204,6 @@ describe('#710 corrective native sprite contract', () => {
         expect(result, `${type}/${faction}`).toContain(`data-kind="${kind}"`);
         expect(result, `${type}/${faction}`).toContain(`data-kind-variant="${variant}"`);
         for (const hook of hooks) expect(result, `${type}/${faction} missing ${hook}`).toContain(hook);
-      }
-    });
-  }
-
-  for (const type of ['maritime_patrol_aircraft']) {
-    it(`${type} has no combat weapon, flash, or impact hook`, () => {
-      const result = getUnitSpriteV2(type, 'imperials')!;
-      for (const forbidden of ['cq-weapon', 'cq-muzzle-flash', 'cq-hit-spark']) {
-        expect(result, `${type} must not render ${forbidden}`).not.toContain(forbidden);
       }
     });
   }
