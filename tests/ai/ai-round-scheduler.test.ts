@@ -1126,4 +1126,26 @@ describe('#544 MR5 — General command runs during the AI round', () => {
     expect(plan.civId).toBe('ai-1');
     expect(plan.traces.length).toBeGreaterThanOrEqual(0);
   });
+
+  it('produces byte-identical round state and decision traces across repeated multi-era execution (#2252)', () => {
+    for (const era of [1, 4, 8] as const) {
+      const base = createNewGame({
+        civType: 'rome',
+        mapSize: 'small',
+        opponentCount: 3,
+        gameTitle: `Wave 2A equivalence era ${era}`,
+        seed: `wave2a-equiv-era-${era}`,
+      });
+      base.era = era;
+      base.turn = era * 12;
+
+      const first = processNonHumanMajorRound(structuredClone(base), new EventBus());
+      const second = processNonHumanMajorRound(structuredClone(base), new EventBus());
+
+      expect(first.planningErrors).toEqual([]);
+      expect(second.state).toEqual(first.state);
+      expect(second.traces).toEqual(first.traces);
+    }
+  });
 });
+

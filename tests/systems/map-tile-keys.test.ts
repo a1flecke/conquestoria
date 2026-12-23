@@ -3,6 +3,7 @@ import {
   getRoundCivResourcesBucket,
   getRoundRoadConnectivityBucket,
   mapResourceOutpostKeys,
+  mapResourceTileKeys,
   mapTileCoordKeys,
   mapTileKeys,
   mapUnitsByHexKey,
@@ -103,7 +104,7 @@ describe('mapTileCoordKeys (#1934)', () => {
   });
 });
 
-describe('mapResourceOutpostKeys (#1956)', () => {
+describe('mapResourceOutpostKeys and mapResourceTileKeys (#1956, #2252)', () => {
   it('caches only resource_outpost keys per tiles record inside withMapTileKeyCache and tracks new records', () => {
     const tiles: Record<string, { improvement?: string }> = {
       '0,0': { improvement: 'none' },
@@ -122,6 +123,27 @@ describe('mapResourceOutpostKeys (#1956)', () => {
 
       const updated = { ...tiles, '3,0': { improvement: 'resource_outpost' } };
       expect(mapResourceOutpostKeys(updated)).toEqual(['2,0', '3,0']);
+    });
+  });
+
+  it('caches resource-bearing tile keys in Object.keys order inside withMapTileKeyCache (#2252)', () => {
+    const tiles: Record<string, { resource?: string | null }> = {
+      '0,0': { resource: null },
+      '1,0': { resource: 'iron' },
+      '2,0': {},
+      '3,0': { resource: 'silk' },
+    };
+
+    expect(mapResourceTileKeys(tiles)).toEqual(Object.keys(tiles));
+
+    withMapTileKeyCache(() => {
+      const first = mapResourceTileKeys(tiles);
+      const second = mapResourceTileKeys(tiles);
+      expect(first).toEqual(['1,0', '3,0']);
+      expect(second).toBe(first);
+
+      const updated = { ...tiles, '0,0': { resource: 'coal' } };
+      expect(mapResourceTileKeys(updated)).toEqual(['0,0', '1,0', '3,0']);
     });
   });
 });

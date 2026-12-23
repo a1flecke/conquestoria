@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { carryKnownPathMaps, createOperationalRouting, getKnownPathMap, withKnownMapSession } from '@/ai/ai-operational-routing';
+import {
+  carryKnownPathMaps,
+  createOperationalRouting,
+  getKnownOperationalRange,
+  getKnownPathMap,
+  knownBlockedHexKeys,
+  liveBlockingEntityHexKeys,
+  withKnownMapSession,
+} from '@/ai/ai-operational-routing';
 import { buildKnownPathMap } from '@/ai/ai-path-knowledge';
 import { createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
@@ -97,3 +105,47 @@ describe('withKnownMapSession (#1934)', () => {
     expect(routing.session).toBeUndefined();
   });
 });
+
+describe('carryKnownPathMaps incremental lookahead carry (#2252)', () => {
+  it('carries knownBlockedHexKeys and updates getKnownOperationalRange occupancy in O(1) for friendly unit moves', () => {
+    const state = makeState();
+    const routing = createOperationalRouting();
+    const aiUnitIds = state.civilizations[AI]?.units ?? [];
+    const mover = state.units[aiUnitIds[0]!];
+    const peer = state.units[aiUnitIds[1]!];
+    expect(mover).toBeDefined();
+    expect(peer).toBeDefined();
+
+    const rangeBefore = getKnownOperationalRange(state, peer!, routing);
+    const blockersBefore = knownBlockedHexKeys(state, peer!, routing);
+    const step = rangeBefore[0];
+    if (step) {
+      const movedState: GameState = {
+        ...state,
+        units: {
+          ...state.units,
+          [mover!.id]: {
+            ...mover!,
+            position: { ...step },
+            hasMoved: true,
+            movementPointsLeft: 0,
+          },
+        },
+      };
+      carryKnownPathMaps(routing, state, movedState, { kind: 'move', unitId: mover!.id });
+
+      const freshRouting = createOperationalRouting();
+      expect(knownBlockedHexKeys(movedState, peer!, routing)).toBe(blockersBefore);
+      expect(knownBlockedHexKeys(movedState, peer!, routing).sorted).toEqual(
+        knownBlockedHexKeys(movedState, peer!, freshRouting).sorted,
+      );
+      expect(getKnownOperationalRange(movedState, peer!, routing)).toEqual(
+        getKnownOperationalRange(movedState, peer!, freshRouting),
+      );
+      expect(liveBlockingEntityHexKeys(movedState, peer!, routing)).toEqual(
+        liveBlockingEntityHexKeys(movedState, peer!, freshRouting),
+      );
+    }
+  });
+});
+

@@ -1,19 +1,11 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
-import {
-  OPPONENT_CHALLENGE_PROFILES,
-  resolveOpponentChallenge,
-} from '@/systems/opponent-challenge';
-import { buildMajorCivPerception } from './ai-perception';
+import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
+import { buildMajorCivPerceivedUnits } from './ai-perception';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { getRestAvailability } from '@/systems/supply-combat';
-import {
-  canAttackByProfileOnMap,
-  getRangedAttackersThreateningUnit,
-  getAttackTargets,
-  getUnitAttackProfile,
-} from '@/systems/attack-targeting';
+import { canAttackByProfileOnMap, getRangedAttackersThreateningUnit, getAttackTargets, getUnitAttackProfile } from '@/systems/attack-targeting';
 import { forecastCombat } from '@/systems/battle-forecast';
 import { buildObservedCombatContext, getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
@@ -25,35 +17,18 @@ import { canFoundCityAt } from '@/systems/city-territory-system';
 import { isFoundingSiteExposed } from './ai-founding-safety';
 import { getVisibility } from '@/systems/fog-of-war';
 import { mapDistance, mapNeighbors, hexKey } from '@/systems/hex-utils';
-import {
-  getAvailableWorkerActions,
-  getKnownTileResourceForWorkerAction,
-} from '@/systems/improvement-system';
+import { getAvailableWorkerActions, getKnownTileResourceForWorkerAction } from '@/systems/improvement-system';
 import { createRng } from '@/systems/deterministic-rng';
+import { canEstablishOutpost } from '@/systems/resource-acquisition-system';
 import {
-  canEstablishOutpost,
-} from '@/systems/resource-acquisition-system';
-import {
-  canLoadUnitOntoTransport,
-  getEmbarkedAssaultTarget,
-  getEmbarkedAssaultTargets,
-  getTransportCapacity,
-  getTransportCargoUsed,
-  getUnitCargoSize,
-  getUnloadDestinations,
-  isLandUnitCompatibleWithShip,
+  canLoadUnitOntoTransport, getEmbarkedAssaultTarget, getEmbarkedAssaultTargets, getTransportCapacity,
+  getTransportCargoUsed, getUnitCargoSize, getUnloadDestinations, isLandUnitCompatibleWithShip,
 } from '@/systems/transport-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPath, findPathToCity } from '@/systems/unit-pathfinding';
-import {
-  buildUnitOccupancy,
-  getUnitIdsAtCoord,
-} from '@/systems/unit-occupancy';
-import {
-  getWorkerChargesRemaining,
-} from '@/systems/worker-action-system';
+import { getUnitIdsAtCoord } from '@/systems/unit-occupancy';
+import { getWorkerChargesRemaining } from '@/systems/worker-action-system';
 import { chooseRoadBuilderUnit } from '@/systems/road-network';
 import { canBuildRoad } from '@/systems/road-system';
 import { findFortificationCandidate } from '@/systems/fortification-system';
@@ -72,8 +47,9 @@ import { estimateCombatEraForViewer } from '@/systems/era-resolution';
 import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import {
-  carryKnownPathMaps, createOperationalRouting, getKnownOperationalRange, getKnownPathMap, getOperationalRoute, getPickupShore, knownBlockedHexKeys,
-  knownStructureBlockedHexKeys, planTransportShips, withKnownMapSession, type AIOperationalRouting,
+  carryKnownPathMaps, createOperationalRouting, getCachedUnitOccupancy, getKnownOperationalRange, getKnownPathMap,
+  getKnownPerceivedUnits, getOperationalRoute, getPickupShore, knownBlockedHexKeys, knownStructureBlockedHexKeys,
+  liveBlockingEntityHexKeys, planTransportShips, withKnownMapSession, type AIOperationalRouting,
 } from './ai-operational-routing';
 import { buildKnownPathMap } from './ai-path-knowledge';
 import { chooseNavalHomeRoute } from './ai-naval-homeward';
@@ -199,25 +175,27 @@ function movementRange(
   if (hasExploredVisibility(state, actorId)) {
     return getKnownOperationalRange(state, unit, routing ?? createOperationalRouting());
   }
-  const occupancy = buildUnitOccupancy(state.units);
+  const occupancy = getCachedUnitOccupancy(state, routing);
   return getMovementRangeDetails(state, unit.id).reachable.filter(destination =>
     getUnitIdsAtCoord(occupancy, destination)
       .filter(unitId => unitId !== unit.id)
       .length === 0);
 }
 
-// #845, #2251: movementRange() keeps a blocking structure's own tile "reachable" (for adjacent
+// #845, #2251, #2252: movementRange() keeps a blocking structure's own tile "reachable" (for adjacent
 // assault-action purposes), so ordinary-move candidate lists filter it out using only structures
-// visible or remembered in trusted lastSeen when fog is active.
+// visible or remembered in trusted lastSeen when fog is active, and the memoized live blocker set
+// (`routing.liveBlockers`) when full visibility is active.
 function isBlockedMoveDestination(
   state: GameState,
   unit: Unit,
   destination: HexCoord,
+  routing?: AIOperationalRouting,
 ): boolean {
   if (hasExploredVisibility(state, unit.owner)) {
     return knownStructureBlockedHexKeys(state, unit).has(hexKey(destination));
   }
-  return getBlockingMapEntityAt(state, unit, destination) !== null;
+  return liveBlockingEntityHexKeys(state, unit, routing).has(hexKey(destination));
 }
 
 function supportRemainsCohesive(
@@ -349,7 +327,8 @@ function rankWithdrawals(
   let bestHealDist = Infinity;
   let bestMoveDist = -Infinity;
   let bestKey = '';
-  const open = movementRange(context.state, context.actorId, unit).filter(coord => !isBlockedMoveDestination(context.state, unit, coord));
+  const open = movementRange(context.state, context.actorId, unit, context.routing)
+    .filter(coord => !isBlockedMoveDestination(context.state, unit, coord, context.routing));
   const homeward = isNavalUnit || currentDistance === 0 ? null
     : landHomewardStep(context.state, unit, ownCities.map(city => city.position), new Set(open.map(hexKey)), context.routing ?? createOperationalRouting());
   if (homeward) return [ranked({ kind: 'withdraw', unitId: unit.id, destination: homeward }, 1_100, true)];
@@ -410,8 +389,8 @@ function chooseNavalHomewardMove(
   if (ports.length === 0 || ports.some(port => hexKey(port) === hexKey(unit.position))) return null;
   const route = chooseNavalHomeRoute(state, unit, ports, routing);
   if (!route) return null;
-  const reachable = new Set(movementRange(state, unit.owner, unit)
-    .filter(coord => !isBlockedMoveDestination(state, unit, coord))
+  const reachable = new Set(movementRange(state, unit.owner, unit, routing)
+    .filter(coord => !isBlockedMoveDestination(state, unit, coord, routing))
     .map(hexKey));
   for (let index = route.length - 1; index > 0; index -= 1) {
     if (reachable.has(hexKey(requireIndex(route, index)))) {
@@ -776,10 +755,14 @@ function rankPatrol(
   // targets) scan on top of Paradrop/Air Assault's own (#543's own
   // performance lesson, explicitly re-checked per #582's review
   // instruction). Mirrors rankDestroyerEscortMoves' own
-  // buildMajorCivPerception usage exactly -- same viewer-scoped,
+  // getKnownPerceivedUnits usage exactly -- same viewer-scoped,
   // decay-aware "remembered" pattern, not raw GameState positions.
-  const perception = buildMajorCivPerception(context.state, context.actorId);
-  const remembered = perception.units.find(candidate =>
+  const remembered = getKnownPerceivedUnits(
+    context.state,
+    context.actorId,
+    buildMajorCivPerceivedUnits,
+    context.routing,
+  ).find(candidate =>
     (candidate.type === 'submarine' || candidate.type === 'missile_submarine')
     && candidate.confidence !== 'rumored'
     && candidate.position !== null
@@ -837,12 +820,12 @@ function canCaptureCityNow(
     && target.result.cityId === city.id);
   if (!attackTarget) return false;
   if (mapDistance(context.state.map, unit.position, city.position) !== 1) return false;
-  const occupancy = buildUnitOccupancy(context.state.units);
+  const occupancy = getCachedUnitOccupancy(context.state, context.routing);
   if (getUnitIdsAtCoord(occupancy, city.position).some(unitId =>
     context.state.units[unitId]?.owner !== context.actorId)) {
     return false;
   }
-  return movementRange(context.state, context.actorId, unit)
+  return movementRange(context.state, context.actorId, unit, context.routing)
     .some(coord => hexKey(coord) === hexKey(city.position));
 }
 
@@ -900,12 +883,12 @@ function rankCampAssault(
     return [];
   }
   if (mapDistance(context.state.map, unit.position, camp.position) !== 1) return [];
-  const occupancy = buildUnitOccupancy(context.state.units);
+  const occupancy = getCachedUnitOccupancy(context.state, context.routing);
   if (getUnitIdsAtCoord(occupancy, camp.position).some(unitId =>
     context.state.units[unitId]?.owner !== context.actorId)) {
     return [];
   }
-  const reachable = movementRange(context.state, context.actorId, unit)
+  const reachable = movementRange(context.state, context.actorId, unit, context.routing)
     .some(coord => hexKey(coord) === hexKey(camp.position));
   if (!reachable) return [];
 
@@ -1098,7 +1081,7 @@ function rankCivilianAndTransportActions(
     );
     if (path && path.length > 1) {
       const nextStep = requireIndex(path, 1);
-      const reachableKeys = new Set(movementRange(context.state, context.actorId, unit).map(hexKey));
+      const reachableKeys = new Set(movementRange(context.state, context.actorId, unit, context.routing).map(hexKey));
       if (reachableKeys.has(hexKey(nextStep)) && !blockedHexKeys.has(hexKey(nextStep))) {
         return [ranked({ kind: 'move', unitId: unit.id, destination: nextStep }, 645)];
       }
@@ -1124,7 +1107,7 @@ function rankCivilianAndTransportActions(
     const completedTechs = context.state.civilizations[context.actorId]?.techState.completed ?? [];
     const knownMap = knownMapForContext(context);
     const deniedOwnerIds = getDeniedTerritoryOwners(context.state, unit);
-    const reachableKeys = new Set(movementRange(context.state, context.actorId, unit).map(hexKey));
+    const reachableKeys = new Set(movementRange(context.state, context.actorId, unit, context.routing).map(hexKey));
     const isCityTile = Object.values(context.state.cities)
       .some(city => hexKey(city.position) === hexKey(unit.position));
 
@@ -1384,7 +1367,7 @@ function rankMoves(
       !(route !== undefined && hexKey(destination) === hexKey(targetPosition(context.plan))
         && (context.plan.target.kind === 'camp' || (context.plan.target.kind === 'city' && context.plan.objective === 'capture')))
       && (getVisibility(context.state.civilizations[context.actorId]?.visibility, destination) !== 'visible'
-        || !isBlockedMoveDestination(context.state, unit, destination)));
+        || !isBlockedMoveDestination(context.state, unit, destination, routing)));
   // Gathering at a pickup shore is itself the regrouping, so it is not held to the assembled-force envelope.
   const destinations = candidates.filter(destination => progress(destination) > 0
     && (meeting !== null || supportRemainsCohesive(context, unit, destination)));
@@ -1490,7 +1473,7 @@ function rankMobileAirDefenseEscortMoves(
   return movementRange(context.state, context.actorId, unit, context.routing).flatMap(destination => {
     const target = targets.filter(candidate => mapDistance(context.state.map, destination, candidate.position) <= capability.radius)
       .sort((left, right) => UNIT_DEFINITIONS[right.type].productionCost - UNIT_DEFINITIONS[left.type].productionCost || left.id.localeCompare(right.id))[0];
-    return target && !isBlockedMoveDestination(context.state, unit, destination)
+    return target && !isBlockedMoveDestination(context.state, unit, destination, context.routing)
       ? [ranked({ kind: 'move', unitId: unit.id, destination }, 550 + UNIT_DEFINITIONS[target.type].productionCost / 10)] : [];
   });
 }
@@ -1499,7 +1482,7 @@ function rankMobileAirDefenseEscortMoves(
  * #542: destroyer/autonomous_frigate escort routing. Structural analog of
  * rankMobileAirDefenseEscortMoves above -- a unit with an area capability
  * (detection, here, instead of airDefenseProvider) moves toward the highest-value
- * threatened friendly unit in range. Sourced from buildMajorCivPerception (whose
+ * threatened friendly unit in range. Sourced from getKnownPerceivedUnits (whose
  * decay math already excludes fully-stale memories) rather than raw last-seen data,
  * so an occasional response to an aging-but-not-yet-decayed sighting is acceptable
  * AI imperfection, not a bug needing a new confidence threshold.
@@ -1512,8 +1495,12 @@ function rankDestroyerEscortMoves(
   if (!capability || unit.hasActed || unit.movementPointsLeft <= 0 || unit.transportId) return [];
   const weight = OPPONENT_CHALLENGE_PROFILES[resolveOpponentChallenge(context.state)].submarineEscortWeight;
   if (weight <= 0) return [];
-  const perception = buildMajorCivPerception(context.state, context.actorId);
-  const remembered = perception.units.filter(candidate =>
+  const remembered = getKnownPerceivedUnits(
+    context.state,
+    context.actorId,
+    buildMajorCivPerceivedUnits,
+    context.routing,
+  ).filter(candidate =>
     (candidate.type === 'submarine' || candidate.type === 'missile_submarine')
     && candidate.confidence !== 'rumored'
     && candidate.position !== null);
@@ -1535,7 +1522,7 @@ function rankDestroyerEscortMoves(
       .map(entry => [hexKey(entry.destination), entry.progress]),
   );
   return movementRange(context.state, context.actorId, unit, context.routing).flatMap(destination => {
-    if (isBlockedMoveDestination(context.state, unit, destination)) return [];
+    if (isBlockedMoveDestination(context.state, unit, destination, context.routing)) return [];
     const destDist = mapDistance(context.state.map, destination, nearestTarget.position);
     const routeProgress = progressByKey.get(hexKey(destination)) ?? 0;
     if (routeProgress <= 0 && destDist > capability.concealedNavalRange) return [];
@@ -1741,7 +1728,13 @@ export function chooseTacticalSequence(
       } else cachedRanks.clear();
     }
     const next = applyPredictedAction(scratch, scratchContext, selected.action);
-    carryKnownPathMaps(routing, scratch, next);
+    const step = selected.action.kind === 'move'
+      || selected.action.kind === 'withdraw'
+      || selected.action.kind === 'rest'
+      || selected.action.kind === 'hold'
+      ? selected.action
+      : undefined;
+    carryKnownPathMaps(routing, scratch, next, step);
     scratch = next;
   }
   return actions;
