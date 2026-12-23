@@ -1,6 +1,7 @@
 import { owned } from './owned-state';
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
+import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import { hexKey } from '@/systems/hex-utils';
 import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/systems/improvement-system';
 import { applyPillageToState, getPillagePreview } from '@/systems/pillage-system';
@@ -83,7 +84,9 @@ export const outpost: CorpusActionFamily = {
         });
         expect(performEstablishOutpost(deepFreeze(next), unit.id) === next).toBe(true);
       }
-      return { ok: next !== state, state: next };
+      // The expedition is spent, and an AI's plan may still list it. Unit removal leaves that to the next AI round,
+      // which starts with this normalization; the portfolio invariant holds from there (`unit-removal-system.ts`).
+      return next === state ? { ok: false, state } : { ok: true, state: normalizeOpponentAIState(next) };
     },
   })),
 };
