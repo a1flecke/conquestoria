@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { getEncirclingRoute } from '@/ai/ai-encirclement';
 import { createOperationalRouting } from '@/ai/ai-operational-routing';
@@ -26,25 +26,25 @@ function siege(): GameState {
   for (const tile of Object.values(state.map.tiles)) {
     Object.assign(tile, { terrain: 'grassland', elevation: 'lowland', owner: null, improvement: 'none', resource: null, hasRiver: false });
   }
-  for (const civ of Object.values(state.civilizations)) {
+  for (const civ of ownedAll(state.civilizations)) {
     civ.units = [];
     civ.cities = [];
   }
-  ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [HUMAN];
-  ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [AI];
-  owned(state.civilizations[AI], 'visibility').tiles = Object.fromEntries(
+  ownedDiplomacy(owned(state.civilizations, AI)).atWarWith = [HUMAN];
+  ownedDiplomacy(owned(state.civilizations, HUMAN)).atWarWith = [AI];
+  owned(owned(state.civilizations, AI), 'visibility').tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
   const city = foundCity(HUMAN, CITY, state.map, state.idCounters);
   city.id = 'target';
   state.cities.target = city;
-  fixtureValue(state.civilizations[HUMAN]).cities.push('target');
+  owned(state.civilizations, HUMAN).cities.push('target');
   place(state, 'garrison', HUMAN, CITY);
   return state;
 }
 
 function place(state: GameState, id: string, owner: string, position: HexCoord): void {
   state.units[id] = { ...createUnit('warrior', owner, position, state.idCounters), id };
-  fixtureValue(state.civilizations[owner]).units.push(id);
+  owned(state.civilizations, owner).units.push(id);
 }
 
 function capture(unitIds: string[], overrides: Partial<AIStrategicPlan> = {}): AIStrategicPlan {

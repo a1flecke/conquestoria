@@ -104,7 +104,7 @@ describe('PirateAudioDirector', () => {
     expect(loader.get).toHaveBeenCalledWith(PIRATE_HEADQUARTERS_SFX.ambience.file);
     expect(mixer.setAmbienceLoop).toHaveBeenCalledOnce();
 
-    owned(state.civilizations.player, 'visibility').tiles['2,2'] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['2,2'] = 'fog';
     expect(await director.startHeadquartersAmbience('pirate-1')).toBe(false);
     expect(mixer.stopAmbience).toHaveBeenCalledOnce();
   });

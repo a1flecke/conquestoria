@@ -365,7 +365,7 @@ const MATERIAL_RESERVES_V35_CASE: SaveCompatCase = {
     const ironTech = 'bronze-working';
 
     const reveal = (civId: string): void => {
-      owned(fixtureValue(state.civilizations[civId]), 'techState').completed = [
+      owned(owned(state.civilizations, civId), 'techState').completed = [
         ...new Set([...fixtureValue(state.civilizations[civId]).techState.completed, ironTech]),
       ];
     };
@@ -389,7 +389,7 @@ const MATERIAL_RESERVES_V35_CASE: SaveCompatCase = {
 
     // ai-1: old-style purchased access only, no native iron anywhere it owns.
     reveal('ai-1');
-    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = [
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = [
       ...new Set([...fixtureValue(state.civilizations['ai-1']).techState.completed, 'animal-husbandry', 'horseback-riding']),
     ];
     stripResource('ai-1', 'iron');
@@ -409,7 +409,7 @@ const MATERIAL_RESERVES_V35_CASE: SaveCompatCase = {
       nextUnitId: 9000, nextCityId: 9000, nextCampId: 9000, nextQuestId: 9000,
     }, { civType: fixtureValue(state.civilizations['ai-1']).civType });
     state.cities[thirdCity.id] = thirdCity;
-    fixtureValue(state.civilizations['ai-1']).cities.push(thirdCity.id);
+    owned(state.civilizations, 'ai-1').cities.push(thirdCity.id);
     for (const coord of thirdCity.ownedTiles) {
       const tile = state.map.tiles[hexKey(coord)];
       if (tile?.resource === 'horses') delete (tile as { resource?: string }).resource;
@@ -478,7 +478,7 @@ const PARKED_SPY_V38_CASE: SaveCompatCase = {
       id: spyId, type: 'spy_agent', owner: 'ai-1', position: { ...fixtureValue(city).position },
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,
     };
-    fixtureValue(state.civilizations['ai-1']).units.push(spyId);
+    owned(state.civilizations, 'ai-1').units.push(spyId);
     return downgradeToVersion(state, 38);
   },
   afterMigrate: migrated => {
@@ -567,7 +567,7 @@ const SPLIT_LANDMASS_V40_CASE: SaveCompatCase = {
     for (const tile of Object.values(owned(state, 'map').tiles)) {
       if (tile.regionKey === region && tile.coord.q >= width / 2) tile.regionKey = 'island-99';
     }
-    fixtureValue(state.civilizations.player).lastCombatTurnByLandmass = { [region]: 1, 'island-99': 3 };
+    owned(state.civilizations, 'player').lastCombatTurnByLandmass = { [region]: 1, 'island-99': 3 };
     return downgradeToVersion(state, 40);
   },
   afterMigrate: migrated => {

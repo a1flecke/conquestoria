@@ -8,7 +8,7 @@ import {
   getPirateWatersPresentation,
   refreshPirateIntel,
 } from '@/systems/pirate-presentation';
-import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
+import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 function fixture(): GameState {
   const state = createNewGame(undefined, 'pirate-presentation', 'small');
@@ -22,7 +22,7 @@ function fixture(): GameState {
     coord: { q: 4, r: 3 }, terrain: 'coast', elevation: 'lowland', resource: null,
     improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
   };
-  for (const civ of Object.values(state.civilizations)) civ.visibility = { tiles: {}, lastSeen: {} };
+  for (const civ of ownedAll(state.civilizations)) civ.visibility = { tiles: {}, lastSeen: {} };
   const faction: Draft<PirateFactionState> = {
     id: 'pirate-1', name: 'The Red Wake', spawnedRound: 4, behavior: 'blockading',
     maritimeStage: 4, notoriety: 7, shipIds: ['visible-ship', 'hidden-ship'],
@@ -52,8 +52,8 @@ describe('pirate waters presentation privacy', () => {
     };
     faction.maritimeStage = 5;
     faction.demandByCiv.player = { demandedRound: 20, lastReminderRound: 20, quotedCost: 70 };
-    fixtureValue(state.civilizations.player).gold = 500;
-    fixtureValue(state.civilizations['ai-1']).cities = ['hidden-port'];
+    owned(state.civilizations, 'player').gold = 500;
+    owned(state.civilizations, 'ai-1').cities = ['hidden-port'];
     state.cities['hidden-port'] = {
       id: 'hidden-port', name: 'Hidden Port', owner: 'ai-1', position: { q: 4, r: 4 }, population: 2,
       food: 0, foodNeeded: 15, buildings: [], productionQueue: [], productionProgress: 0,
@@ -115,7 +115,7 @@ describe('pirate waters presentation privacy', () => {
 
   it('does not call an obsolete observed headquarters current when only its old tile is visible', () => {
     const state = fixture();
-    owned(state.civilizations.player, 'visibility').tiles['1,1'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['1,1'] = 'visible';
     ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 12,
@@ -133,8 +133,8 @@ describe('pirate waters presentation privacy', () => {
 
   it('refreshes observed headquarters and only currently visible ships for that viewer', () => {
     const state = fixture();
-    owned(state.civilizations.player, 'visibility').tiles['4,4'] = 'visible';
-    owned(state.civilizations.player, 'visibility').tiles['4,3'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['4,4'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['4,3'] = 'visible';
 
     const refreshed = refreshPirateIntel(state, 'player');
     const entry = getPirateWatersPresentation(refreshed, 'player').factions[0];
@@ -202,16 +202,16 @@ describe('pirate waters presentation privacy', () => {
     };
     faction.maritimeStage = 5;
     faction.demandByCiv.player = { demandedRound: 20, lastReminderRound: 20, quotedCost: 50 };
-    fixtureValue(state.civilizations.player).gold = 500;
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 0;
-    fixtureValue(state.civilizations['ai-1']).cities = ['target-port'];
+    owned(state.civilizations, 'player').gold = 500;
+    ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 0;
+    owned(state.civilizations, 'ai-1').cities = ['target-port'];
     state.cities['target-port'] = {
       id: 'target-port', name: 'Target Port', owner: 'ai-1', position: { q: 4, r: 4 }, population: 2,
       food: 0, foodNeeded: 15, buildings: [], productionQueue: [], productionProgress: 0,
       ownedTiles: [{ q: 4, r: 4 }], workedTiles: [], focus: 'balanced', maturity: 'town',
       unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
     };
-    owned(state.civilizations.player, 'visibility').tiles['4,4'] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['4,4'] = 'fog';
     ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 20,

@@ -8,7 +8,7 @@ import { resolveCombatEra, resolveNeutralPressureEra } from '@/systems/era-resol
 import { owned } from '../helpers/owned-state';
 
 function advanceCivToEra(state: ReturnType<typeof createNewGame>, civId: string, era: number): void {
-  owned(state.civilizations[civId], 'techState').completed = Array.from({ length: era - 1 }, (_, index) => index + 2)
+  owned(owned(state.civilizations, civId), 'techState').completed = Array.from({ length: era - 1 }, (_, index) => index + 2)
     .flatMap(candidate => getEraAdvancementTechs(candidate)
       .slice(0, Math.ceil(getEraAdvancementTechs(candidate).length * (candidate <= 3 ? 0.5 : candidate <= 8 ? 0.6 : 0.55)))
       .map(tech => tech.id));
@@ -16,7 +16,7 @@ function advanceCivToEra(state: ReturnType<typeof createNewGame>, civId: string,
 
 it('uses the lower participant personal era for combat pacing', () => {
   const state = createNewGame(undefined, 'combat-era', 'small');
-  const player = state.civilizations.player;
+  const player = owned(state.civilizations, 'player');
   const ai = Object.values(state.civilizations).find(civ => !civ.isHuman)!;
   owned(fixtureValue(player), 'techState').completed = [];
   owned(ai, 'techState').completed = getEraAdvancementTechs(2).slice(0, Math.ceil(getEraAdvancementTechs(2).length * 0.5)).map(tech => tech.id);
@@ -61,8 +61,8 @@ it('uses the safe lower median of nearby civilization eras when no neutral targe
     'player-city': { id: 'player-city', owner: 'player', position: { q: 4, r: 4 } },
     'ai-city': { id: 'ai-city', owner: aiId, position: { q: 5, r: 4 } },
   } as never;
-  fixtureValue(state.civilizations.player).cities = ['player-city'];
-  state.civilizations[aiId]!.cities = ['ai-city'];
+  owned(state.civilizations, 'player').cities = ['player-city'];
+  owned(state.civilizations, aiId).cities = ['ai-city'];
 
   expect(resolveNeutralPressureEra(state, { q: 4, r: 5 })).toBe(1);
   expect(resolveNeutralPressureEra(state, { q: 30, r: 30 })).toBeNull();
@@ -85,7 +85,7 @@ it('#919 MR2: magistracy does not gate era advancement, so no save loses an era 
 describe('#1016/#1017 — blended eras stay honestly unbranded', () => {
   it('resolveCombatEra accepts either domain and returns a plain combat tier', () => {
     const state = createNewGame(undefined, 'combat-tier-honest', 'small');
-    const player = state.civilizations.player;
+    const player = owned(state.civilizations, 'player');
     const ai = Object.values(state.civilizations).find(civ => !civ.isHuman)!;
     owned(fixtureValue(player), 'techState').completed = [];
     owned(ai, 'techState').completed = getEraAdvancementTechs(2).slice(0, Math.ceil(getEraAdvancementTechs(2).length * 0.5)).map(tech => tech.id);

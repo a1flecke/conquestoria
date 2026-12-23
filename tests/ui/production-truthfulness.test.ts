@@ -30,7 +30,7 @@ const noop = { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {}
 
 function game(seed: string): { state: GameState; city: Draft<City> } {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, gameTitle: seed, seed });
-  const civ = fixtureValue(state.civilizations.player);
+  const civ = owned(state.civilizations, 'player');
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   civ.cities = [];
   const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
@@ -123,7 +123,7 @@ describe('the panel only promises what the real turn delivers', () => {
   it('insufficient gold disables the purchase in the panel and the command refuses it', () => {
     const { state, city } = game('pt-poor');
     city.productionQueue = [slowItem(state)];
-    fixtureValue(state.civilizations.player).gold = 0;
+    owned(state.civilizations, 'player').gold = 0;
     const panel = render(state);
 
     expect(panel.querySelector<HTMLButtonElement>('[data-rush-buy]')!.disabled).toBe(true);
@@ -185,7 +185,7 @@ describe('overflow and conversion: what the panel says matches the emitted produ
 
   it('stored progress above one turn: the note names the exact loss and the 3D Printing gold the turn pays', () => {
     const { state, city } = game('pt-forfeit');
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('3d-printing');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('3d-printing');
     city.productionQueue = ['warrior', 'workshop'];
     city.productionProgress = cost(state, 'warrior') + 40; // 40 stored beyond the item: forfeited whatever the yield
     const note = render(state).querySelector('[data-overflow-note]')!.textContent!;
@@ -197,7 +197,7 @@ describe('overflow and conversion: what the panel says matches the emitted produ
     expect(events[0]!).toMatchObject({ forfeitedStored: 40, forfeitedGold: 10, discarded: 0 });
     // The gold is really credited (it is folded into the turn's income, so compare against a run without the tech).
     const control = structuredClone(state);
-    owned(fixtureValue(control.civilizations.player), 'techState').completed = fixtureValue(control.civilizations.player).techState.completed.filter(t => t !== '3d-printing');
+    owned(owned(control.civilizations, 'player'), 'techState').completed = fixtureValue(control.civilizations.player).techState.completed.filter(t => t !== '3d-printing');
     const controlNext = runTurnCollecting(control).next;
     expect(fixtureValue(next.civilizations.player).gold - fixtureValue(controlNext.civilizations.player).gold).toBe(10);
     expect(goldBefore).toBe(fixtureValue(state.civilizations.player).gold);
@@ -253,8 +253,8 @@ describe('purity, save/reload and hot seat', () => {
         { name: 'Two', slotId: 'player-2', civType: 'generic', isHuman: true },
       ],
     }, 'pt-hotseat');
-    const one = hot.civilizations['player-1']!;
-    const two = hot.civilizations['player-2']!;
+    const one = owned(hot.civilizations, 'player-1');
+    const two = owned(hot.civilizations, 'player-2');
     const settler = (civ: typeof one) => civ.units.map(id => hot.units[id]).find(unit => unit?.type === 'settler')!;
     const make = (civ: typeof one, id: string): Draft<City> => {
       const found = foundCity(civ.id, settler(civ).position, hot.map, hot.idCounters);

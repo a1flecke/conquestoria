@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -292,7 +293,7 @@ describe('war goal system (#988)', () => {
         state.idCounters,
       );
       state = { ...state, cities: { ...state.cities, [thirdCity.id]: thirdCity } };
-      fixtureValue(state.civilizations['defender']).cities.push(thirdCity.id);
+      owned(state.civilizations, 'defender').cities.push(thirdCity.id);
 
       const targetCityId = fixtureValue(state.civilizations['defender']).cities[0];
       const secondCityId = fixtureValue(state.civilizations['defender']).cities[1];

@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -850,7 +851,7 @@ describe('bus listener routing contract', () => {
     const state = makeState({
       cities: { c1: { id: 'c1', name: 'Thebes', owner: 'p1', population: 3, position: { q: 0, r: 0 } } } as any,
     });
-    fixtureValue(state.civilizations.p1).techState = { completed: ['tribal-council'], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as any;
+    owned(state.civilizations, 'p1').techState = { completed: ['tribal-council'], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as any;
     const { sink, calls } = makeSink();
     routeFactionTransition(state, { type: 'faction:unrest-started', cityId: 'c1', owner: 'p1' }, sink);
     expect(calls[0]!.message).not.toMatch(/happiness improvement/i);
@@ -863,7 +864,7 @@ describe('bus listener routing contract', () => {
     const state = makeState({
       cities: { c1: { id: 'c1', name: 'Thebes', owner: 'p1', population: 3, position: { q: 0, r: 0 } } } as any,
     });
-    fixtureValue(state.civilizations.p1).techState = { completed: ['tribal-council', 'code-of-laws', 'magistracy', 'philosophy'], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as any;
+    owned(state.civilizations, 'p1').techState = { completed: ['tribal-council', 'code-of-laws', 'magistracy', 'philosophy'], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as any;
     const { sink, calls } = makeSink();
     routeFactionTransition(state, { type: 'faction:unrest-started', cityId: 'c1', owner: 'p1' }, sink);
     expect(calls[0]!.message).toMatch(/courthouse/i);
@@ -889,7 +890,7 @@ describe('crisis notification routing', () => {
 
   it('uses the affected civilization personal era rather than World Age for crisis naming', () => {
     const state = makeState({ era: 4 });
-    fixtureValue(state.civilizations.p1).techState = { completed: [], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as any;
+    owned(state.civilizations, 'p1').techState = { completed: [], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as any;
     const { sink, calls } = makeSink();
 
     routeCrisisStarted(state, { crisisId: 'crisis-1', flavorId: 'plague', civId: 'p1', cityIds: ['c1'] }, sink);
@@ -1147,8 +1148,8 @@ describe('world-pressure crisis notifications (#526 MR5 Task 5.2)', () => {
 
   it('crisis:started does not fan out for a human-targeted crisis (existing per-owner routing covers it)', () => {
     const state = worldPressureState();
-    fixtureValue(state.civilizations.p1).isHuman = true;
-    fixtureValue(state.civilizations.p2).knownCivilizations = ['p1'];
+    owned(state.civilizations, 'p1').isHuman = true;
+    owned(state.civilizations, 'p2').knownCivilizations = ['p1'];
     const { sink, calls } = makeSink();
     routeWorldPressureCrisisStarted(state, { crisisId: 'crisis-1', flavorId: 'plague', civId: 'p1', cityIds: ['c1'] }, sink);
     expect(calls).toHaveLength(0);

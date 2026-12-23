@@ -24,7 +24,7 @@ function setupAICity(seed: string): GameState {
     gameTitle: 'ai-purchase-refill',
     seed,
   });
-  const civ = state.civilizations['ai-1']!;
+  const civ = owned(state.civilizations, 'ai-1');
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
   city.id = 'city-a';
@@ -50,7 +50,7 @@ function hasWorkForTheRound(state: GameState, cityId: string): boolean {
 describe('AI refills a queue its own purchase emptied (#1688)', () => {
   it('a purchase alone leaves the queue empty with no idle conversion (the defect)', () => {
     const state = setupAICity('ai-purchase-refill-defect');
-    state.civilizations['ai-1']!.gold = 5000;
+    owned(state.civilizations, 'ai-1').gold = 5000;
     owned(state.cities, 'city-a').productionQueue = ['warrior'];
 
     const spent = applyAIGoldSpending(state, 'ai-1', new EventBus());
@@ -61,7 +61,7 @@ describe('AI refills a queue its own purchase emptied (#1688)', () => {
 
   it('refills the emptied city through the canonical pass', () => {
     const state = setupAICity('ai-purchase-refill-unit');
-    state.civilizations['ai-1']!.gold = 5000;
+    owned(state.civilizations, 'ai-1').gold = 5000;
     owned(state.cities, 'city-a').productionQueue = ['warrior'];
     const spent = applyAIGoldSpending(state, 'ai-1', new EventBus());
 
@@ -95,7 +95,7 @@ describe('AI refills a queue its own purchase emptied (#1688)', () => {
 
   it('a whole AI turn that buys its only queued item still leaves the city work before the world phase', () => {
     const state = setupAICity('ai-purchase-refill-turn');
-    state.civilizations['ai-1']!.gold = 5000;
+    owned(state.civilizations, 'ai-1').gold = 5000;
     owned(state.cities, 'city-a').productionQueue = ['warrior'];
     const purchases: string[] = [];
     const original = rushBuy.rushBuyActiveProduction;

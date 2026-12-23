@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { owned } from '../helpers/owned-state';
 import { describe, it, expect, vi } from 'vitest';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
@@ -61,9 +62,9 @@ describe('Unified 5-Path Goals Hub & Viewer Safety (#1125)', () => {
     }, 'hotseat-legacy-privacy');
 
     // Only player-1 has met ai-1; player-2 has NOT met ai-1.
-    state.civilizations['player-1']!.knownCivilizations = ['ai-1'];
-    state.civilizations['player-2']!.knownCivilizations = [];
-    state.civilizations['ai-1']!.knownCivilizations = ['player-1'];
+    owned(state.civilizations, 'player-1').knownCivilizations = ['ai-1'];
+    owned(state.civilizations, 'player-2').knownCivilizations = [];
+    owned(state.civilizations, 'ai-1').knownCivilizations = ['player-1'];
     state.legacyVictory = {
       milestonesByCiv: {
         'ai-1': { economic: { highestStage: 2, stage1Turn: 20, stage2Turn: 45 } },

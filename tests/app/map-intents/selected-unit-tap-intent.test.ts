@@ -27,7 +27,7 @@ function makeTapAssaultFixture(): GameState {
     movementPointsLeft: 2,
     hasMoved: false,
   };
-  fixtureValue(state.civilizations.player).units = ['unit-1'];
+  owned(state.civilizations, 'player').units = ['unit-1'];
 
   state.cities.enemyCity = {
     ...foundCity('ai-1', { q: 1, r: 0 }, state.map, mkC()),
@@ -38,7 +38,7 @@ function makeTapAssaultFixture(): GameState {
     population: 4,
     ownedTiles: [{ q: 1, r: 0 }],
   };
-  fixtureValue(state.civilizations['ai-1']).cities = ['enemyCity'];
+  owned(state.civilizations, 'ai-1').cities = ['enemyCity'];
 
   return state;
 }
@@ -46,8 +46,8 @@ function makeTapAssaultFixture(): GameState {
 describe('selected-unit-tap-intent', () => {
   it('returns confirm-war-city for a neutral major city', () => {
     const state = makeTapAssaultFixture();
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = [];
 
     const intent = resolveSelectedUnitTapIntent(state, 'unit-1', { q: 1, r: 0 });
 
@@ -56,8 +56,8 @@ describe('selected-unit-tap-intent', () => {
 
   it('returns assault-city for an at-war ungarrisoned major city', () => {
     const state = makeTapAssaultFixture();
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
 
     const intent = resolveSelectedUnitTapIntent(state, 'unit-1', { q: 1, r: 0 });
 
@@ -66,8 +66,8 @@ describe('selected-unit-tap-intent', () => {
 
   it('returns an embarked assault intent for cargo attacking an adjacent coastal city', () => {
     const state = makeTapAssaultFixture();
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
     owned(state, 'map').tiles['0,0'] = { ...draftOf(fixtureValue(state.map.tiles['0,0'])), terrain: 'coast' };
     owned(state, 'map').tiles['1,0'] = { ...draftOf(fixtureValue(state.map.tiles['1,0'])), terrain: 'plains' };
     state.units.transport = {
@@ -90,7 +90,7 @@ describe('selected-unit-tap-intent', () => {
 
   it('returns move for an allied major city', () => {
     const state = makeTapAssaultFixture();
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties.push({ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: 10 });
+    ownedDiplomacy(owned(state.civilizations, 'player')).treaties.push({ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: 10 });
 
     const intent = resolveSelectedUnitTapIntent(state, 'unit-1', { q: 1, r: 0 }, [{ q: 1, r: 0 }]);
 
@@ -99,7 +99,7 @@ describe('selected-unit-tap-intent', () => {
 
   it('still asks before entering a major city with only open borders', () => {
     const state = makeTapAssaultFixture();
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties.push({ type: 'open_borders', civA: 'player', civB: 'ai-1', turnsRemaining: 10 });
+    ownedDiplomacy(owned(state.civilizations, 'player')).treaties.push({ type: 'open_borders', civA: 'player', civB: 'ai-1', turnsRemaining: 10 });
 
     const intent = resolveSelectedUnitTapIntent(state, 'unit-1', { q: 1, r: 0 });
 
@@ -110,7 +110,7 @@ describe('selected-unit-tap-intent', () => {
     const state = makeTapAssaultFixture();
     // Replace the major enemy city at {q:1,r:0} with a city-state city.
     delete state.cities.enemyCity;
-    fixtureValue(state.civilizations['ai-1']).cities = [];
+    owned(state.civilizations, 'ai-1').cities = [];
 
     state.cities['mc-city'] = {
       ...foundCity('mc-warriors', { q: 1, r: 0 }, state.map, mkC()),
@@ -144,7 +144,7 @@ describe('selected-unit-tap-intent', () => {
   it('returns assault-minor-civ for an ungarrisoned city-state already at war', () => {
     const state = makeTapAssaultFixture();
     delete state.cities.enemyCity;
-    fixtureValue(state.civilizations['ai-1']).cities = [];
+    owned(state.civilizations, 'ai-1').cities = [];
     state.cities['mc-city'] = {
       ...foundCity('mc-warriors', { q: 1, r: 0 }, state.map, mkC()),
       id: 'mc-city', name: 'Warriors Haven', owner: 'mc-warriors', position: { q: 1, r: 0 },
@@ -156,7 +156,7 @@ describe('selected-unit-tap-intent', () => {
       activeQuests: {}, chainStatusByCiv: {}, questCooldownUntilByCiv: {}, lastNotifiedStatusByCiv: {},
       isDestroyed: false, garrisonCooldown: 0, lastEraUpgrade: 1,
     };
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith.push('mc-warriors');
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith.push('mc-warriors');
     ownedDiplomacy(state.minorCivs['mc-warriors']).atWarWith.push('player');
 
     expect(resolveSelectedUnitTapIntent(state, 'unit-1', { q: 1, r: 0 })).toEqual({
@@ -167,7 +167,7 @@ describe('selected-unit-tap-intent', () => {
   it('returns move (not assault-minor-civ) when a garrison occupies the city-state hex', () => {
     const state = makeTapAssaultFixture();
     delete state.cities.enemyCity;
-    fixtureValue(state.civilizations['ai-1']).cities = [];
+    owned(state.civilizations, 'ai-1').cities = [];
 
     state.cities['mc-city'] = {
       ...foundCity('mc-warriors', { q: 1, r: 0 }, state.map, mkC()),
@@ -204,12 +204,12 @@ describe('selected-unit-tap-intent', () => {
 
   it('returns assault-city when a friendly unit is stacked on the enemy city destination', () => {
     const state = makeTapAssaultFixture();
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
     const friendly = createUnit('worker', 'player', { q: 1, r: 0 }, mkC());
     friendly.id = 'friendly-worker';
     state.units[friendly.id] = friendly;
-    fixtureValue(state.civilizations.player).units.push(friendly.id);
+    owned(state.civilizations, 'player').units.push(friendly.id);
 
     const intent = resolveSelectedUnitTapIntent(state, 'unit-1', { q: 1, r: 0 }, [{ q: 1, r: 0 }]);
 
@@ -219,11 +219,11 @@ describe('selected-unit-tap-intent', () => {
   it('returns move when the selected unit taps a friendly stack destination with no enemy city', () => {
     const state = makeTapAssaultFixture();
     delete state.cities.enemyCity;
-    fixtureValue(state.civilizations['ai-1']).cities = [];
+    owned(state.civilizations, 'ai-1').cities = [];
     const friendly = createUnit('worker', 'player', { q: 1, r: 0 }, mkC());
     friendly.id = 'friendly-worker';
     state.units[friendly.id] = friendly;
-    fixtureValue(state.civilizations.player).units.push(friendly.id);
+    owned(state.civilizations, 'player').units.push(friendly.id);
 
     const intent = resolveSelectedUnitTapIntent(state, 'unit-1', { q: 1, r: 0 }, [{ q: 1, r: 0 }]);
 
@@ -235,7 +235,7 @@ describe('selected-unit-tap-intent', () => {
     const garrison = createUnit('warrior', 'ai-1', { q: 1, r: 0 }, mkC());
     garrison.id = 'enemy-garrison';
     state.units[garrison.id] = garrison;
-    fixtureValue(state.civilizations['ai-1']).units.push(garrison.id);
+    owned(state.civilizations, 'ai-1').units.push(garrison.id);
 
     const intent = resolveSelectedUnitTapIntent(state, 'unit-1', { q: 1, r: 0 }, [{ q: 1, r: 0 }]);
 
@@ -246,8 +246,8 @@ describe('selected-unit-tap-intent', () => {
     const state = makeTapAssaultFixture();
     owned(state.cities, 'enemyCity').position = { q: 2, r: 0 };
     owned(state.cities, 'enemyCity').ownedTiles = [{ q: 2, r: 0 }];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
 
     const intent = resolveSelectedUnitTapIntent(state, 'unit-1', { q: 2, r: 0 }, [{ q: 1, r: 0 }, { q: 2, r: 0 }]);
 
@@ -262,8 +262,8 @@ describe('selected-unit-tap-intent', () => {
     state.units['unit-1'] = { ...createUnit('archer', 'player', { q: 0, r: 0 }, mkC()), id: 'unit-1', movementPointsLeft: 2 };
     owned(state.cities, 'enemyCity').position = { q: 2, r: 0 };
     owned(state.cities, 'enemyCity').ownedTiles = [{ q: 2, r: 0 }];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
 
     const intent = resolveSelectedUnitTapIntent(state, 'unit-1', { q: 2, r: 0 }, [{ q: 1, r: 0 }, { q: 2, r: 0 }]);
 
@@ -297,7 +297,7 @@ describe('selected-unit-tap-intent', () => {
     it('returns assault-camp for an adjacent undefended camp', () => {
       const state = makeTapAssaultFixture();
       delete state.cities.enemyCity;
-      fixtureValue(state.civilizations['ai-1']).cities = [];
+      owned(state.civilizations, 'ai-1').cities = [];
       state.barbarianCamps['camp-1'] = { id: 'camp-1', position: { q: 1, r: 0 }, strength: 10, spawnCooldown: 3 };
 
       const intent = resolveSelectedUnitTapIntent(state, 'unit-1', { q: 1, r: 0 }, [{ q: 1, r: 0 }]);
@@ -308,7 +308,7 @@ describe('selected-unit-tap-intent', () => {
     it('returns move for a non-adjacent camp even when it is in the supplied movementRange', () => {
       const state = makeTapAssaultFixture();
       delete state.cities.enemyCity;
-      fixtureValue(state.civilizations['ai-1']).cities = [];
+      owned(state.civilizations, 'ai-1').cities = [];
       state.barbarianCamps['camp-1'] = { id: 'camp-1', position: { q: 2, r: 0 }, strength: 10, spawnCooldown: 3 };
 
       const intent = resolveSelectedUnitTapIntent(state, 'unit-1', { q: 2, r: 0 }, [{ q: 1, r: 0 }, { q: 2, r: 0 }]);
@@ -319,7 +319,7 @@ describe('selected-unit-tap-intent', () => {
     it('returns move (not assault-camp) when a hostile unit garrisons the camp -- ordinary combat handles that case', () => {
       const state = makeTapAssaultFixture();
       delete state.cities.enemyCity;
-      fixtureValue(state.civilizations['ai-1']).cities = [];
+      owned(state.civilizations, 'ai-1').cities = [];
       state.barbarianCamps['camp-1'] = { id: 'camp-1', position: { q: 1, r: 0 }, strength: 10, spawnCooldown: 3 };
       const raider = createUnit('warrior', 'barbarian', { q: 1, r: 0 }, mkC());
       raider.id = 'raider';
@@ -333,9 +333,9 @@ describe('selected-unit-tap-intent', () => {
     it('does not block a barbarian-owned mover from its own camp', () => {
       const state = makeTapAssaultFixture();
       delete state.cities.enemyCity;
-      fixtureValue(state.civilizations['ai-1']).cities = [];
+      owned(state.civilizations, 'ai-1').cities = [];
       state.units['unit-1'] = { ...fixtureValue(state.units['unit-1']), owner: 'barbarian' };
-      fixtureValue(state.civilizations.player).units = [];
+      owned(state.civilizations, 'player').units = [];
       state.civilizations.barbarian = { ...fixtureValue(state.civilizations['ai-1']), id: 'barbarian', units: ['unit-1'] };
       state.barbarianCamps['camp-1'] = { id: 'camp-1', position: { q: 1, r: 0 }, strength: 10, spawnCooldown: 3 };
 

@@ -1,3 +1,4 @@
+import { ownedAll } from './owned-state';
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import { getEntitledTradeDestinations, getEntitledTradeOrigins } from '@/systems/commerce-projection';
@@ -14,7 +15,7 @@ import type { CorpusActionFamily, CorpusProbe } from './corpus-action-families';
 // commercial rights or free slots. The generated world decides what is legal.
 export function tradeVariant(snapshot: GameState): GameState {
   const state = structuredClone(snapshot);
-  for (const civ of Object.values(state.civilizations)) {
+  for (const civ of ownedAll(state.civilizations)) {
     if (civ.isEliminated) continue;
     for (const id of civ.cities) {
       const city = state.cities[id];

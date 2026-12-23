@@ -37,7 +37,7 @@ describe('minor-civ league lifecycle', () => {
     const { state, first, second } = makeEligiblePairState(`minor-civ-league-delay-${challenge}`);
     state.turn = 40;
     state.opponentChallenge = challenge;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
+    owned(owned(state.civilizations, 'player'), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
     owned(state, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
@@ -55,7 +55,7 @@ describe('minor-civ league lifecycle', () => {
   it('records concern from a member war with a mature major and withholds preparation through the warning delay', () => {
     const { state, first, second } = makeEligiblePairState('minor-civ-league-concern');
     state.turn = 40;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
+    owned(owned(state.civilizations, 'player'), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
     owned(state, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
@@ -77,7 +77,7 @@ describe('minor-civ league lifecycle', () => {
   it('moves to cooling immediately when the last mature concern source makes peace', () => {
     const { state, first, second } = makeEligiblePairState('minor-civ-league-cooling');
     state.turn = 40;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
+    owned(owned(state.civilizations, 'player'), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
     owned(state, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
@@ -196,7 +196,7 @@ describe('minor-civ league lifecycle', () => {
     };
     const conquered = makeCompactedState('minor-civ-league-conquest');
     const absorbed = makeCompactedState('minor-civ-league-absorption');
-    ownedDiplomacy(fixtureValue(conquered.state.civilizations.player)).atWarWith = [fixtureValue(conquered.first).id];
+    ownedDiplomacy(owned(conquered.state.civilizations, 'player')).atWarWith = [fixtureValue(conquered.first).id];
 
     const afterConquest = conquestMinorCiv(conquered.state, fixtureValue(conquered.first).id, 'player').state;
     const afterAbsorption = peacefullyAbsorbMinorCiv(absorbed.state, fixtureValue(absorbed.first).id, 'player').state;
@@ -256,7 +256,7 @@ describe('minor-civ league lifecycle', () => {
   it('changes a settled peer to a legal defensive production choice only after the full warning', () => {
     const { state, first, second } = makeEligiblePairState('minor-civ-league-defense-production');
     state.turn = 42;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
+    owned(owned(state.civilizations, 'player'), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
     owned(state, 'minorCivLeagues').leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
@@ -264,7 +264,7 @@ describe('minor-civ league lifecycle', () => {
       },
     };
     ownedDiplomacy(fixtureValue(state.minorCivs[fixtureValue(first).id])).atWarWith = ['player'];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [fixtureValue(first).id];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [fixtureValue(first).id];
     owned(state.cities, fixtureValue(second).cityId).buildings = ['dock', 'monument', 'temple', 'library'];
     const firstUnit = state.units[fixtureValue(state.minorCivs[fixtureValue(first).id]).units[0]!];
     state.units['compact-peer-unit'] = {

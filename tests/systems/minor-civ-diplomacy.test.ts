@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -22,7 +23,7 @@ describe('minor civ war/peace bilateral updates', () => {
       statusTurn: state.turn,
       earnedTurn: state.turn,
     };
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith.push(aiId);
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith.push(aiId);
     expect(isMinorCivHostileToOwner(state, mcId, aiId)).toBe(true);
   });
 
@@ -32,11 +33,11 @@ describe('minor civ war/peace bilateral updates', () => {
     expect(mcEntries.length).toBeGreaterThan(0);
 
     const [mcId] = fixtureValue(mcEntries[0]);
-    const playerCiv = state.civilizations.player;
+    const playerCiv = owned(state.civilizations, 'player');
 
     // Declare war: update both sides
     replaceMinorCiv(state, mcId, { diplomacy: declareWar(fixtureValue(state.minorCivs[mcId]).diplomacy, 'player', state.turn) });
-    fixtureValue(playerCiv).diplomacy = declareWar(fixtureValue(playerCiv).diplomacy, mcId, state.turn);
+    fixtureValue(playerCiv).diplomacy = draftOf(declareWar(fixtureValue(playerCiv).diplomacy, mcId, state.turn));
 
     expect(fixtureValue(state.minorCivs[mcId]).diplomacy.atWarWith).toContain('player');
     expect(fixtureValue(playerCiv).diplomacy.atWarWith).toContain(mcId);
@@ -46,15 +47,15 @@ describe('minor civ war/peace bilateral updates', () => {
     const state = createNewGame(undefined, 'mc-peace-test', 'small');
     const mcEntries = Object.entries(state.minorCivs);
     const [mcId] = fixtureValue(mcEntries[0]);
-    const playerCiv = state.civilizations.player;
+    const playerCiv = owned(state.civilizations, 'player');
 
     // Start at war
     replaceMinorCiv(state, mcId, { diplomacy: declareWar(fixtureValue(state.minorCivs[mcId]).diplomacy, 'player', state.turn) });
-    fixtureValue(playerCiv).diplomacy = declareWar(fixtureValue(playerCiv).diplomacy, mcId, state.turn);
+    fixtureValue(playerCiv).diplomacy = draftOf(declareWar(fixtureValue(playerCiv).diplomacy, mcId, state.turn));
 
     // Make peace: update both sides
     replaceMinorCiv(state, mcId, { diplomacy: makePeace(fixtureValue(state.minorCivs[mcId]).diplomacy, 'player', state.turn) });
-    fixtureValue(playerCiv).diplomacy = makePeace(fixtureValue(playerCiv).diplomacy, mcId, state.turn);
+    fixtureValue(playerCiv).diplomacy = draftOf(makePeace(fixtureValue(playerCiv).diplomacy, mcId, state.turn));
 
     expect(fixtureValue(state.minorCivs[mcId]).diplomacy.atWarWith).not.toContain('player');
     expect(fixtureValue(playerCiv).diplomacy.atWarWith).not.toContain(mcId);

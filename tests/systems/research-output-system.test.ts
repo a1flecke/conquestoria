@@ -62,7 +62,7 @@ describe('calculateCivResearchOutput', () => {
 
   it('adds civilization bonuses after city coordination and applies misinformation last', () => {
     const state = createNewGame('rome', 'issue-917-empire-bonus-order', 'small');
-    const player = fixtureValue(state.civilizations.player);
+    const player = owned(state.civilizations, 'player');
     player.civType = 'narnia';
     owned(player, 'techState').completed = []; // #1305: structuralism's +2 empire science became building-conditioned, so the bonus is civ + wonder + ally only
     ownedDiplomacy(player).treaties.push({ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 });
@@ -95,7 +95,7 @@ describe('calculateCivResearchOutput', () => {
 
   it('matches the live turn for city-scoped modifiers and idle-science conversion', () => {
     const state = createNewGame('rome', 'issue-917-live-projection-parity', 'small');
-    const player = state.civilizations.player;
+    const player = owned(state.civilizations, 'player');
     const city = foundCity('player', state.units[fixtureValue(player).units[0]!]!.position, state.map, state.idCounters);
     city.buildings = ['library'];
     city.productionQueue = [];

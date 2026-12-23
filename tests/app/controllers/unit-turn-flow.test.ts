@@ -1,3 +1,4 @@
+import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 
@@ -180,7 +181,7 @@ describe('unit-turn-flow', () => {
     const cargo = { ...createUnit('archer', 'player', fixtureValue(anchor).position, mkC()), id: 'unit-cargo', transportId: transport.id };
     state.units[transport.id] = transport;
     state.units[cargo.id] = cargo;
-    fixtureValue(state.civilizations.player).units.push(transport.id, cargo.id);
+    owned(state.civilizations, 'player').units.push(transport.id, cargo.id);
     const { flow } = makeFlow(state);
 
     flow.showDeleteUnitConfirmation('unit-transport');
@@ -217,7 +218,7 @@ describe('unit-turn-flow', () => {
     const state = makeState();
     const settler = createUnit('settler', 'player', { q: 2, r: 3 }, mkC());
     state.units = { [settler.id]: settler, 'unit-ai-settler': fixtureValue(state.units['unit-ai-settler']) };
-    fixtureValue(state.civilizations.player).units = [settler.id];
+    owned(state.civilizations, 'player').units = [settler.id];
     const bus = new EventBus();
     const eliminated = vi.fn();
     bus.on('civ:eliminated', eliminated);

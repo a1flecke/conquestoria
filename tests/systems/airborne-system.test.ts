@@ -384,7 +384,7 @@ describe('executeParadrop', () => {
 
   it('landing lockout clears via real next-turn processing, not a hand-set flag', () => {
     let state = createNewGame('rome', 'paradrop-lockout-reset');
-    const playerCiv = state.civilizations.player!;
+    const playerCiv = owned(state.civilizations, 'player');
     const startingUnitId = playerCiv.units[0]!;
     const startingPosition = state.units[startingUnitId]!.position;
 
@@ -404,7 +404,7 @@ describe('executeParadrop', () => {
 
     const destination = { q: city.position.q + 1, r: city.position.r };
     owned(state, 'map').tiles[hexKey(destination)] = { ...draftOf(state.map.tiles[hexKey(city.position)]!), coord: destination };
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(destination)] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(destination)] = 'visible';
 
     const dropped = executeParadrop(state, paratrooperId, destination);
     if (!dropped.ok) throw new Error(`expected ok, got reason: ${(dropped as { reason?: string }).reason}`);
@@ -478,7 +478,7 @@ describe('executeParadrop — flak', () => {
 
   it('destroys the paratrooper if flak damage alone reduces health to zero or below', () => {
     const { state, unitId } = makeHostileParadropFixture();
-    owned(state.civilizations['civ-b'], 'visibility').tiles['1,1'] = 'visible';
+    owned(owned(state.civilizations, 'civ-b'), 'visibility').tiles['1,1'] = 'visible';
     const withAA = {
       ...state,
       units: {
@@ -677,7 +677,7 @@ describe('executeAirAssault', () => {
 
   it('both the passenger landing lockout and the helicopter lockout clear via real next-turn processing', () => {
     let state = createNewGame('rome', 'air-assault-lockout-reset');
-    const playerCiv = state.civilizations.player!;
+    const playerCiv = owned(state.civilizations, 'player');
     const startingUnitId = playerCiv.units[0]!;
     const startingPosition = state.units[startingUnitId]!.position;
 
@@ -704,7 +704,7 @@ describe('executeAirAssault', () => {
 
     const destination = { q: city.position.q + 1, r: city.position.r };
     owned(state, 'map').tiles[hexKey(destination)] = { ...draftOf(state.map.tiles[hexKey(city.position)]!), coord: destination };
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(destination)] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(destination)] = 'visible';
 
     const dropped = executeAirAssault(state, passengerId, destination);
     if (!dropped.ok) throw new Error(`expected ok, got reason: ${(dropped as { reason?: string }).reason}`);

@@ -52,10 +52,10 @@ describe('city-capture-system', () => {
     buildings: string[];
   }): GameState {
     const state = createNewGame(undefined, 'capture-empty-city', 'small');
-    fixtureValue(state.civilizations.player).cities = [];
-    fixtureValue(state.civilizations['ai-1']).cities = [];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 0;
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 0;
+    owned(state.civilizations, 'player').cities = [];
+    owned(state.civilizations, 'ai-1').cities = [];
+    ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 0;
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = 0;
     state.cities = {};
 
     state.cities.athens = {
@@ -68,7 +68,7 @@ describe('city-capture-system', () => {
       buildings,
       ownedTiles: [{ q: 1, r: 0 }, { q: 1, r: 1 }],
     };
-    fixtureValue(state.civilizations['ai-1']).cities = ['athens'];
+    owned(state.civilizations, 'ai-1').cities = ['athens'];
     fixtureValue(owned(state, 'map').tiles[hexKey({ q: 1, r: 0 })]).owner = 'ai-1';
     fixtureValue(owned(state, 'map').tiles[hexKey({ q: 1, r: 1 })]).owner = 'ai-1';
 
@@ -111,9 +111,9 @@ describe('city-capture-system', () => {
     attacker.id = 'attacker';
     attacker.movementPointsLeft = 2;
     state.units = { ...state.units, [attacker.id]: attacker };
-    fixtureValue(state.civilizations.player).units = [...fixtureValue(state.civilizations.player).units, attacker.id];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+    owned(state.civilizations, 'player').units = [...fixtureValue(state.civilizations.player).units, attacker.id];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
     fixtureValue(owned(state, 'map').tiles['0,0']).terrain = 'grassland';
     fixtureValue(owned(state, 'map').tiles['1,0']).terrain = 'grassland';
     return state;
@@ -192,7 +192,7 @@ describe('city-capture-system', () => {
       state.units[unitId]?.type === 'settler');
     if (!settlerId) throw new Error('fixture requires ai settler');
     delete state.units[settlerId];
-    fixtureValue(state.civilizations['ai-1']).units = fixtureValue(state.civilizations['ai-1']).units
+    owned(state.civilizations, 'ai-1').units = fixtureValue(state.civilizations['ai-1']).units
       .filter(unitId => unitId !== settlerId);
     const result = resolveMajorCityCapture(
       state,
@@ -236,8 +236,8 @@ describe('city-capture-system', () => {
     );
     second.id = 'sparta';
     state.cities[second.id] = second;
-    fixtureValue(state.civilizations['ai-1']).cities.push(second.id);
-    fixtureValue(state.civilizations['ai-1']).nearDefeat = true;
+    owned(state.civilizations, 'ai-1').cities.push(second.id);
+    owned(state.civilizations, 'ai-1').nearDefeat = true;
     const result = resolveMajorCityCapture(
       state,
       'athens',
@@ -265,8 +265,8 @@ describe('city-capture-system', () => {
     {
       name: 'peace',
       mutate: (state: GameState) => {
-        ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
-        ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
+        ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [];
+        ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = [];
       },
       reason: 'not-at-war',
     },
@@ -288,7 +288,7 @@ describe('city-capture-system', () => {
         );
         defender.id = 'city-defender';
         state.units[defender.id] = defender;
-        fixtureValue(state.civilizations['ai-1']).units.push(defender.id);
+        owned(state.civilizations, 'ai-1').units.push(defender.id);
       },
       reason: 'city-defended',
     },
@@ -341,7 +341,7 @@ describe('city-capture-system', () => {
     defender.id = 'city-defender';
     defender.health = 1;
     state.units[defender.id] = defender;
-    fixtureValue(state.civilizations['ai-1']).units.push(defender.id);
+    owned(state.civilizations, 'ai-1').units.push(defender.id);
     const combat = resolveCombat(
       fixtureValue(state.units.attacker),
       defender,
@@ -457,7 +457,7 @@ describe('city-capture-system', () => {
       movementPointsLeft: 6, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       airBase: { kind: 'city', cityId },
     };
-    fixtureValue(state.civilizations[breakawayId]).units = [...fixtureValue(state.civilizations[breakawayId]).units, 'jet-breakaway'];
+    owned(state.civilizations, breakawayId).units = [...fixtureValue(state.civilizations[breakawayId]).units, 'jet-breakaway'];
     assertSaveStateInvariants(state, 'breakaway aircraft fixture');
 
     const next = entry === 'capture'
@@ -514,7 +514,7 @@ describe('city-capture-system', () => {
 
     it('accumulates onto existing General progress rather than overwriting it', () => {
       const state = makeExposedCityCaptureState({ population: 6, buildings: ['granary'] });
-      fixtureValue(state.civilizations.player).generalProgress = { points: 50, generalsEarned: 1 };
+      owned(state.civilizations, 'player').generalProgress = { points: 50, generalsEarned: 1 };
 
       const result = resolveMajorCityCapture(state, 'athens', 'player', 'occupy', state.turn);
 
@@ -690,7 +690,7 @@ describe('city-capture-system', () => {
       ownedTiles: [shared],
       workedTiles: [shared],
     };
-    fixtureValue(state.civilizations.player).cities = ['rome'];
+    owned(state.civilizations, 'player').cities = ['rome'];
     owned(state, 'map').tiles[hexKey(shared)] = {
       ...draftOf(fixtureValue(state.map.tiles[hexKey(shared)])),
       terrain: 'grassland',
@@ -737,7 +737,7 @@ describe('city-capture-system', () => {
       state.units[unitId]?.type === 'settler');
     if (!settlerId) throw new Error('fixture requires ai settler');
     delete state.units[settlerId];
-    fixtureValue(state.civilizations['ai-1']).units = fixtureValue(state.civilizations['ai-1']).units
+    owned(state.civilizations, 'ai-1').units = fixtureValue(state.civilizations['ai-1']).units
       .filter(unitId => unitId !== settlerId);
     const defeatedUnits = [...fixtureValue(state.civilizations['ai-1']).units];
     // ai-1 starts with only 'athens'
@@ -757,7 +757,7 @@ describe('city-capture-system', () => {
       state.units[unitId]?.type === 'settler');
     if (!settlerId) throw new Error('fixture requires ai settler');
     delete state.units[settlerId];
-    fixtureValue(state.civilizations['ai-1']).units = fixtureValue(state.civilizations['ai-1']).units
+    owned(state.civilizations, 'ai-1').units = fixtureValue(state.civilizations['ai-1']).units
       .filter(unitId => unitId !== settlerId);
     const defeatedUnits = [...fixtureValue(state.civilizations['ai-1']).units];
 
@@ -784,7 +784,7 @@ describe('city-capture-system', () => {
   it('does not set isEliminated when the previous owner still has other cities', () => {
     const state = makeExposedCityCaptureState({ population: 4, buildings: [] });
     // Give ai-1 a second city so they survive this capture
-    fixtureValue(state.civilizations['ai-1']).cities = ['athens', 'sparta'];
+    owned(state.civilizations, 'ai-1').cities = ['athens', 'sparta'];
     state.cities.sparta = {
       ...foundCity('ai-1', { q: 3, r: 0 }, state.map, mkC()),
       id: 'sparta',
@@ -815,10 +815,10 @@ describe('city-capture-system', () => {
       attacker.id = 'attacker';
       attacker.movementPointsLeft = 2;
       state.units = { [attacker.id]: attacker };
-      fixtureValue(state.civilizations.player).units = [attacker.id];
-      fixtureValue(state.civilizations['ai-1']).units = [];
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+      owned(state.civilizations, 'player').units = [attacker.id];
+      owned(state.civilizations, 'ai-1').units = [];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
       fixtureValue(owned(state, 'map').tiles['0,0']).terrain = 'grassland';
       fixtureValue(owned(state, 'map').tiles['1,0']).terrain = 'grassland';
       return state;
@@ -923,7 +923,7 @@ describe('city-capture-system', () => {
       defender.id = 'city-defender';
       defender.health = 1;
       state.units[defender.id] = defender;
-      fixtureValue(state.civilizations['ai-1']).units.push(defender.id);
+      owned(state.civilizations, 'ai-1').units.push(defender.id);
       // Make the city extremely strong so, if the double-punishment bug existed, this
       // attacker would be repelled by the SECOND (buggy) intrinsic-strength check.
       state.cities.athens = { ...fixtureValue(state.cities.athens), population: 50, buildings: ['walls', 'star_fort'] };
@@ -979,7 +979,7 @@ describe('city-capture-system', () => {
         defender.id = 'city-defender';
         defender.health = 1;
         state.units[defender.id] = defender;
-        fixtureValue(state.civilizations['ai-1']).units.push(defender.id);
+        owned(state.civilizations, 'ai-1').units.push(defender.id);
         const combat = resolveCombat(state.units.attacker!, defender, state.map, 42, undefined, state.era);
         const afterCombat = applyCombatOutcomeToState(state, combat, 42).state;
         expect(combat.attackerSurvived).toBe(true);
@@ -1112,7 +1112,7 @@ describe('#887 MR1 — recordCityCaptureCareerEvents (city-captured attribution)
 
   it('no-ops without throwing when the crediting civ has no matching generalHistory entry', () => {
     const state = baseState();
-    fixtureValue(state.civilizations.player).generalHistory = [];
+    owned(state.civilizations, 'player').generalHistory = [];
     state.units.captor = { ...fixtureValue(state.units.captor), seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 5 } };
 
     expect(() => recordCityCaptureCareerEvents(state, 'athens', 'Athens', 'player', 'captor')).not.toThrow();
@@ -1125,7 +1125,7 @@ describe('a wonder follows its city (#1755 W1)', () => {
     const anchor = state.units[fixtureValue(fixtureValue(state.civilizations['ai-1']).units[0])];
     const city = foundCity('ai-1', fixtureValue(anchor).position, state.map, state.idCounters);
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations['ai-1']).cities.push(city.id);
+    owned(state.civilizations, 'ai-1').cities.push(city.id);
     for (const coord of city.ownedTiles) fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).owner = 'ai-1';
     state.completedLegendaryWonders = { 'great-pyramid': { ownerId: 'ai-1', cityId: city.id, turnCompleted: 5 } };
     state.legendaryWonderProjects = {
@@ -1182,8 +1182,8 @@ describe('a spy never stays infiltrated in a city its own civ takes (#1934)', ()
   // until ai-2's next espionage turn, so the round broke espionage-spy-integrity.
   function captureWorldWithCaptorSpy(): GameState {
     const state = createNewGame(undefined, 'spy-in-captured-city', 'small');
-    fixtureValue(state.civilizations.player).cities = [];
-    fixtureValue(state.civilizations['ai-1']).cities = ['athens'];
+    owned(state.civilizations, 'player').cities = [];
+    owned(state.civilizations, 'ai-1').cities = ['athens'];
     state.cities = {
       athens: {
         ...foundCity('ai-1', { q: 1, r: 0 }, state.map, mkC()),

@@ -98,7 +98,7 @@ describe('resolveAirDefenseCoverage', () => {
   it('does not cover a defender beyond the SAM Site radius or reveal it to an unseeing viewer', () => {
     const next = state();
     owned(next.cities, 'alpha').buildings = ['anti_air_battery', 'radar_station', 'sam_site'];
-    owned(next.civilizations.attacker, 'visibility').tiles = {};
+    owned(owned(next.civilizations, 'attacker'), 'visibility').tiles = {};
 
     expect(resolveAirDefenseCoverage(next, { ...defender, position: { q: 4, r: 0 } }, 'defender').flatDefenseModifier).toBe(0);
     expect(getKnownAirDefenseProviders(next, 'attacker').some(provider => provider.id === 'city:alpha:sam_site')).toBe(false);
@@ -113,7 +113,7 @@ describe('resolveAirDefenseCoverage', () => {
 
   it('does not expose a provider that the viewer has not observed', () => {
     const hidden = state();
-    owned(hidden.civilizations.attacker, 'visibility').tiles = {};
+    owned(owned(hidden.civilizations, 'attacker'), 'visibility').tiles = {};
 
     expect(resolveAirDefenseCoverage(hidden, defender, 'attacker')).toEqual({ flatDefenseModifier: 8, facts: [], providers: [] });
   });
@@ -175,7 +175,7 @@ describe('civHasAirDefenseCoverage', () => {
 
   it('stays false for a civ that has researched the unlocking tech but built nothing yet', () => {
     const next = state();
-    owned(next.civilizations.attacker, 'techState').completed = ['air-superiority'];
+    owned(owned(next.civilizations, 'attacker'), 'techState').completed = ['air-superiority'];
 
     expect(civHasAirDefenseCoverage(next, 'attacker')).toBe(false);
   });
@@ -237,7 +237,7 @@ describe('getHostileAirDefenseThreat (#543 paradrop flak)', () => {
 describe('getKnownHostileAirDefenseThreat (#543 paradrop flak preview)', () => {
   it('withholds an undiscovered hostile AA provider from the viewer-scoped preview', () => {
     const unseen = state();
-    owned(unseen.civilizations.attacker, 'visibility').tiles = {};
+    owned(owned(unseen.civilizations, 'attacker'), 'visibility').tiles = {};
     const droppingUnit = { id: 'para-1', owner: 'attacker', type: 'paratrooper', position: { q: 1, r: 0 } } as Unit;
 
     const known = getKnownHostileAirDefenseThreat(unseen, droppingUnit, { q: 1, r: 0 }, 'attacker');

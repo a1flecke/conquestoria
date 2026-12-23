@@ -14,8 +14,8 @@ describe('processAIResourceMarketplace — MR01 containment (#1498)', () => {
     // technology, a missing hard input on an otherwise eligible candidate, a peaceful known seller
     // with the resource, and a cost that fits the old 10-turn window. Before MR01 this bought.
     const state = createNewGame(undefined, 'ai-resource-candidate', 'small');
-    const ai = state.civilizations['ai-1'];
-    const player = state.civilizations.player;
+    const ai = owned(state.civilizations, 'ai-1');
+    const player = owned(state.civilizations, 'player');
     const aiSettler = fixtureValue(ai).units.map(id => state.units[id]).find(unit => unit?.type === 'settler');
     const playerSettler = fixtureValue(player).units.map(id => state.units[id]).find(unit => unit?.type === 'settler');
     if (!aiSettler || !playerSettler || !state.marketplace) throw new Error('missing setup state');

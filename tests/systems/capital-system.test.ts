@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -7,7 +8,7 @@ import { foundCity } from '@/systems/city-system';
 describe('capital system', () => {
   it('returns the valid first owned city and does not promote a later city', () => {
     const state = createNewGame(undefined, 'capital-valid', 'small');
-    const civ = state.civilizations.player;
+    const civ = owned(state.civilizations, 'player');
     const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
     expect(settler).toBeDefined();
     const firstCity = foundCity('player', settler!.position, state.map, state.idCounters);
@@ -36,7 +37,7 @@ describe('capital system', () => {
     expect(foreignSettler).toBeDefined();
     const foreignCity = foundCity(foreignCiv!.id, foreignSettler!.position, state.map, state.idCounters);
     state.cities[foreignCity.id] = foreignCity;
-    fixtureValue(state.civilizations.player).cities = [foreignCity.id];
+    owned(state.civilizations, 'player').cities = [foreignCity.id];
 
     expect(getCapitalCityId(state, 'player')).toBeNull();
     expect(getCapitalCity(state, 'player')).toBeNull();
@@ -44,7 +45,7 @@ describe('capital system', () => {
 
   it('returns no capital for a missing civilization or empty city list', () => {
     const state = createNewGame(undefined, 'capital-empty', 'small');
-    fixtureValue(state.civilizations.player).cities = [];
+    owned(state.civilizations, 'player').cities = [];
 
     expect(getCapitalCity(state, 'player')).toBeNull();
     expect(getCapitalCity(state, 'missing')).toBeNull();

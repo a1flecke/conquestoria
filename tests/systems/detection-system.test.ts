@@ -179,7 +179,7 @@ describe('scout_hound detection', () => {
         ...state.units['unit-hound-1'],
         id: 'unit-hound-2',
       } as any;
-      fixtureValue(state.civilizations['ai-egypt']).units.push('unit-hound-2');
+      owned(state.civilizations, 'ai-egypt').units.push('unit-hound-2');
       const events: unknown[] = [];
       const bus = new EventBus();
       bus.on('espionage:spy-detected-traveling', event => events.push(event));

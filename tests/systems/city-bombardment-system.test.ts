@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, UnitType } from '@/core/types';
@@ -43,7 +44,7 @@ function makeState(options: {
       id: 'guard', type: 'spearman', owner: 'player', position: { q: 0, r: 0 },
       movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     };
-    fixtureValue(state.civilizations.player).units = ['guard'];
+    owned(state.civilizations, 'player').units = ['guard'];
   }
   return state;
 }
@@ -232,7 +233,7 @@ describe('resolveUnitCityBombardment', () => {
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       airBase: { kind: 'carrier', unitId: 'cruiser' },
     };
-    fixtureValue(state.civilizations['ai-1']).units = ['cruiser', 'jet'];
+    owned(state.civilizations, 'ai-1').units = ['cruiser', 'jet'];
 
     const result = resolveUnitCityBombardment(state, { attackerUnitId: 'cruiser', cityId: 'port', source: 'ai' });
 

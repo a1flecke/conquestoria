@@ -30,12 +30,12 @@ function withStriker(seed: string, owner: string, type: UnitType, rows: number, 
   for (const unit of Object.values(state.units)) {
     if (unit.owner === 'ai-1' && unit.id !== settlerId) delete state.units[unit.id];
   }
-  state.civilizations['ai-1']!.units = [settlerId];
+  owned(state.civilizations, 'ai-1').units = [settlerId];
   const position = { q: site.q, r: site.r + rows };
   const striker = createUnit(type, owner, position, state.idCounters);
   state.units[striker.id] = striker;
-  state.civilizations[owner]?.units.push(striker.id);
-  owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(position)] = visible ? 'visible' : 'fog';
+  if (state.civilizations[owner]) owned(state.civilizations, owner).units.push(striker.id);
+  owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles[hexKey(position)] = visible ? 'visible' : 'fog';
   return { state, settlerId, site, strikerId: striker.id };
 }
 
@@ -65,7 +65,7 @@ describe('isFoundingSiteExposed (#2133)', () => {
     const { state, site } = withStriker('founding-guarded', 'player', 'tank', 4);
     const guard = createUnit('warrior', 'ai-1', site, state.idCounters);
     state.units[guard.id] = guard;
-    state.civilizations['ai-1']!.units.push(guard.id);
+    owned(state.civilizations, 'ai-1').units.push(guard.id);
     expect(isFoundingSiteExposed(declareMajorWar(state, 'ai-1', 'player'), 'ai-1', site)).toBe(false);
   });
 
@@ -81,7 +81,7 @@ function withCapital(seed: string) {
   const setup = withStriker(seed, 'player', 'tank', 3);
   const capital = foundCity('ai-1', { q: setup.site.q, r: setup.site.r - 6 }, setup.state.map, setup.state.idCounters);
   setup.state.cities[capital.id] = capital;
-  setup.state.civilizations['ai-1']!.cities = [capital.id];
+  owned(setup.state.civilizations, 'ai-1').cities = [capital.id];
   return setup;
 }
 

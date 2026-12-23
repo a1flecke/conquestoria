@@ -138,8 +138,8 @@ describe('unit-movement-system', () => {
       const mover = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'mover', movementPointsLeft: 2 };
       const wonderTile = { ...tile({ q: 3, r: 0 }), wonder: 'great_volcano' };
       const state = movementState(mover, [tile({ q: 0, r: 0 }), tile({ q: 1, r: 0 }), tile({ q: 2, r: 0 }), wonderTile]);
-      owned(state.civilizations.player, 'visibility').tiles[hexKey(wonderTile.coord)] = 'unexplored';
-      owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'pottery';
+      owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(wonderTile.coord)] = 'unexplored';
+      owned(owned(state.civilizations, 'player'), 'techState').currentResearch = 'pottery';
       state.tribalVillages[`village-${index}`] = { id: `village-${index}`, position: { q: 1, r: 0 } };
       const before = structuredClone(state);
 
@@ -157,7 +157,7 @@ describe('unit-movement-system', () => {
     const mover = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'mover', movementPointsLeft: 2 };
     const enemy = { ...createUnit('warrior', 'ai-1', { q: 2, r: -1 }, mkC()), id: 'enemy' };
     const state = movementState(mover, [tile({ q: 0, r: 0 }), tile({ q: 1, r: 0 }), tile({ q: 2, r: -1 })], { extraUnits: [enemy] });
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
 
     const result = executeUnitMove(state, mover.id, { q: 1, r: 0 }, { actor: 'player', civId: 'player' });
     expect(result).toMatchObject({
@@ -174,7 +174,7 @@ describe('unit-movement-system', () => {
     const state = movementState(mover, [
       tile({ q: 0, r: 0 }), tile({ q: 1, r: 0 }), tile({ q: 2, r: 0 }), tile({ q: 2, r: -1 }),
     ], { extraUnits: [enemy] });
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
 
     const result = executeUnitMove(state, mover.id, { q: 2, r: 0 }, { actor: 'player', civId: 'player' });
 
@@ -241,9 +241,9 @@ describe('unit-movement-system', () => {
       units: [],
       diplomacy: createDiplomacyState(['player', 'ai-1'], 'ai-1'),
     };
-    fixtureValue(state.civilizations.player).diplomacy = createDiplomacyState(['player', 'ai-1'], 'player');
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+    owned(state.civilizations, 'player').diplomacy = createDiplomacyState(['player', 'ai-1'], 'player');
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
     state.autonomyByCiv = {
       player: {
         plans: {
@@ -321,7 +321,7 @@ describe('unit-movement-system', () => {
     );
     city.id = 'foreign-city';
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations['ai-1']).cities = [city.id];
+    owned(state.civilizations, 'ai-1').cities = [city.id];
 
     const ordinaryMove = executeUnitMove(
       state,
@@ -360,7 +360,7 @@ describe('unit-movement-system', () => {
     const city = foundCity('ai-1', { q: 1, r: 0 }, state.map, state.idCounters);
     city.id = 'foreign-city';
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations['ai-1']).cities = [city.id];
+    owned(state.civilizations, 'ai-1').cities = [city.id];
 
     const explicit = executeUnitMove(state, 'spy', city.position, {
       actor: 'player', civId: 'player', foreignCityEntryId: city.id,
@@ -369,14 +369,14 @@ describe('unit-movement-system', () => {
 
     // An alliance opens the city to ordinary units, never to a spy.
     const alliance = { type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 } as never;
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties = [alliance];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).treaties = [alliance];
+    ownedDiplomacy(owned(state.civilizations, 'player')).treaties = [alliance];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).treaties = [alliance];
     expect(executeUnitMove(state, 'spy', city.position, { actor: 'player', civId: 'player' }))
       .toMatchObject({ ok: false, reason: 'foreign-city' });
     const warrior = createUnit('warrior', 'player', { q: 0, r: 0 }, mkC());
     warrior.id = 'ally-visitor';
     state.units[warrior.id] = warrior;
-    fixtureValue(state.civilizations.player).units.push(warrior.id);
+    owned(state.civilizations, 'player').units.push(warrior.id);
     expect(executeUnitMove(state, 'ally-visitor', city.position, { actor: 'player', civId: 'player' }).ok).toBe(true);
   });
 
@@ -398,7 +398,7 @@ describe('unit-movement-system', () => {
     );
     city.id = 'foreign-city';
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations['ai-1']).cities = [city.id];
+    owned(state.civilizations, 'ai-1').cities = [city.id];
 
     const result = executeUnitMove(
       state,
@@ -428,8 +428,8 @@ describe('unit-movement-system', () => {
     );
     city.id = 'allied-city';
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations['ai-1']).cities = [city.id];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).treaties.push({
+    owned(state.civilizations, 'ai-1').cities = [city.id];
+    ownedDiplomacy(owned(state.civilizations, 'player')).treaties.push({
       type: 'alliance',
       civA: 'player',
       civB: 'ai-1',
@@ -643,8 +643,8 @@ describe('unit-movement-system', () => {
       tile({ q: 1, r: 0 }, 'plains'),
       tile({ q: 2, r: 0 }, 'plains'),
     ]);
-    owned(state.civilizations.player, 'visibility').tiles['1,0'] = 'unexplored';
-    owned(state.civilizations.player, 'visibility').tiles['2,0'] = 'unexplored';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['1,0'] = 'unexplored';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['2,0'] = 'unexplored';
 
     const result = executeUnitMove(state, 'mover', { q: 2, r: 0 }, { actor: 'player', civId: 'player' });
 
@@ -758,7 +758,7 @@ describe('unit-movement-system', () => {
 
   it('emits first-contact when movement reveals a new civilization', () => {
     const { state, unitId, hiddenCivId } = makeAutoExploreFixture({ foreignBorderNorth: true, safeFogNorth: true });
-    fixtureValue(state.civilizations.traders).knownCivilizations = [];
+    owned(state.civilizations, 'traders').knownCivilizations = [];
     const bus = new EventBus();
     const contacts: Array<{ civA: string; civB: string }> = [];
     bus.on('civilization:first-contact', event => contacts.push(event));

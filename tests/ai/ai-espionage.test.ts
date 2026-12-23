@@ -111,7 +111,7 @@ describe('AI espionage decisions', () => {
 
     it('returns false when AI has no espionage tech', () => {
       const state = makeAiTestState();
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [];
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = [];
       expect(shouldAiRecruitSpy(state, 'ai-egypt')).toBe(false);
     });
 
@@ -142,7 +142,7 @@ describe('AI espionage decisions', () => {
 
     it('prefers civs at war over civs with low relationship', () => {
       const state = makeAiTestState();
-      ownedDiplomacy(fixtureValue(state.civilizations['ai-egypt'])).atWarWith = ['player'];
+      ownedDiplomacy(owned(state.civilizations, 'ai-egypt')).atWarWith = ['player'];
       const target = chooseAiSpyTarget(state, 'ai-egypt');
       expect(target!.civId).toBe('player');
     });
@@ -151,7 +151,7 @@ describe('AI espionage decisions', () => {
   describe('chooseAiMission', () => {
     it('chooses stage 1 mission with only scouting tech', () => {
       const state = makeAiTestState();
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = ['espionage-scouting'];
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = ['espionage-scouting'];
       const mission = chooseAiMission(state, 'ai-egypt');
       expect(['scout_area', 'monitor_troops']).toContain(mission);
     });
@@ -164,8 +164,8 @@ describe('AI espionage decisions', () => {
 
     it('aggressive civs prefer disruptive stage 3-4 missions', () => {
       const state = makeAiTestState();
-      fixtureValue(state.civilizations['ai-egypt']).civType = 'annuvin';
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [
+      owned(state.civilizations, 'ai-egypt').civType = 'annuvin';
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = [
         'espionage-scouting',
         'espionage-informants',
         'spy-networks',
@@ -177,8 +177,8 @@ describe('AI espionage decisions', () => {
 
     it('diplomatic civs prefer influence and information missions', () => {
       const state = makeAiTestState();
-      fixtureValue(state.civilizations['ai-egypt']).civType = 'greece';
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [
+      owned(state.civilizations, 'ai-egypt').civType = 'greece';
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = [
         'espionage-scouting',
         'espionage-informants',
         'spy-networks',
@@ -190,7 +190,7 @@ describe('AI espionage decisions', () => {
 
     it('returns null with no espionage tech', () => {
       const state = makeAiTestState();
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [];
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = [];
       const mission = chooseAiMission(state, 'ai-egypt');
       expect(mission).toBeNull();
     });
@@ -200,8 +200,8 @@ describe('AI espionage decisions', () => {
     // which espionage strategy it pursues.
     it('a trader civ under a dominate national intent selects an aggressive mission, not its trait-based diplomatic order', () => {
       const state = makeAiTestState();
-      fixtureValue(state.civilizations['ai-egypt']).civType = 'persia'; // trader, expansionist
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [
+      owned(state.civilizations, 'ai-egypt').civType = 'persia'; // trader, expansionist
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = [
         'espionage-scouting', 'espionage-informants', 'spy-networks', 'cryptography',
       ];
       state.opponentAI = {
@@ -219,8 +219,8 @@ describe('AI espionage decisions', () => {
 
     it('an aggressive civ under a deter national intent selects a defensive/information mission, not its trait-based aggressive order', () => {
       const state = makeAiTestState();
-      fixtureValue(state.civilizations['ai-egypt']).civType = 'annuvin'; // aggressive
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [
+      owned(state.civilizations, 'ai-egypt').civType = 'annuvin'; // aggressive
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = [
         'espionage-scouting', 'espionage-informants', 'spy-networks', 'cryptography',
       ];
       state.opponentAI = {
@@ -238,8 +238,8 @@ describe('AI espionage decisions', () => {
 
     it('a recover national intent selects a defensive/information mission for any personality', () => {
       const state = makeAiTestState();
-      fixtureValue(state.civilizations['ai-egypt']).civType = 'annuvin'; // aggressive
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [
+      owned(state.civilizations, 'ai-egypt').civType = 'annuvin'; // aggressive
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = [
         'espionage-scouting', 'espionage-informants', 'spy-networks', 'cryptography',
       ];
       state.opponentAI = {
@@ -257,8 +257,8 @@ describe('AI espionage decisions', () => {
 
     it('with no opponentAI/national intent recorded, falls back to the pre-#1087 trait-only behavior', () => {
       const state = makeAiTestState();
-      fixtureValue(state.civilizations['ai-egypt']).civType = 'annuvin';
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [
+      owned(state.civilizations, 'ai-egypt').civType = 'annuvin';
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = [
         'espionage-scouting', 'espionage-informants', 'spy-networks', 'cryptography',
       ];
       const mission = chooseAiMission(state, 'ai-egypt');
@@ -268,14 +268,14 @@ describe('AI espionage decisions', () => {
     // #526 MR7: sabotage_relief is human-initiated only in this arc.
     it('never chooses sabotage_relief, even when it is the only mission covert-operations unlocks', () => {
       const state = makeAiTestState();
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = ['covert-operations'];
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = ['covert-operations'];
       const mission = chooseAiMission(state, 'ai-egypt');
       expect(mission).toBeNull();
     });
 
     it('never chooses sabotage_relief even when it would otherwise sort first among available missions', () => {
       const state = makeAiTestState();
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = ['covert-operations', 'espionage-scouting'];
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = ['covert-operations', 'espionage-scouting'];
       const mission = chooseAiMission(state, 'ai-egypt');
       expect(mission).not.toBe('sabotage_relief');
     });
@@ -283,8 +283,8 @@ describe('AI espionage decisions', () => {
     // #524 MR2a: aggressive civs should reach for the strongest available mission.
     it('aggressive civs prefer flip_loyalty over other missions once propaganda is researched', () => {
       const state = makeAiTestState();
-      fixtureValue(state.civilizations['ai-egypt']).civType = 'annuvin';
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [
+      owned(state.civilizations, 'ai-egypt').civType = 'annuvin';
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = [
         'espionage-scouting', 'espionage-informants', 'spy-networks', 'cryptography', 'propaganda',
       ];
       const mission = chooseAiMission(state, 'ai-egypt');
@@ -293,8 +293,8 @@ describe('AI espionage decisions', () => {
 
     it('flip_loyalty is not chosen without propaganda even for aggressive civs', () => {
       const state = makeAiTestState();
-      fixtureValue(state.civilizations['ai-egypt']).civType = 'annuvin';
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [
+      owned(state.civilizations, 'ai-egypt').civType = 'annuvin';
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = [
         'espionage-scouting', 'espionage-informants', 'spy-networks', 'cryptography',
       ];
       const mission = chooseAiMission(state, 'ai-egypt');
@@ -304,23 +304,23 @@ describe('AI espionage decisions', () => {
     // #442 MR1
     it('aggressive civs choose intercept_courier once black-chambers is researched (no higher-priority mission available)', () => {
       const state = makeAiTestState();
-      fixtureValue(state.civilizations['ai-egypt']).civType = 'annuvin';
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = ['espionage-scouting', 'black-chambers'];
+      owned(state.civilizations, 'ai-egypt').civType = 'annuvin';
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = ['espionage-scouting', 'black-chambers'];
       const mission = chooseAiMission(state, 'ai-egypt');
       expect(mission).toBe('intercept_courier');
     });
 
     it('aggressive civs choose bribe_official once diplomatic-networks is researched (no higher-priority mission available)', () => {
       const state = makeAiTestState();
-      fixtureValue(state.civilizations['ai-egypt']).civType = 'annuvin';
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = ['espionage-scouting', 'diplomatic-networks'];
+      owned(state.civilizations, 'ai-egypt').civType = 'annuvin';
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = ['espionage-scouting', 'diplomatic-networks'];
       const mission = chooseAiMission(state, 'ai-egypt');
       expect(mission).toBe('bribe_official');
     });
 
     it('intercept_courier/bribe_official are unavailable without their gating techs', () => {
       const state = makeAiTestState();
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = ['espionage-scouting'];
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = ['espionage-scouting'];
       const mission = chooseAiMission(state, 'ai-egypt');
       expect(mission).not.toBe('intercept_courier');
       expect(mission).not.toBe('bribe_official');
@@ -328,8 +328,8 @@ describe('AI espionage decisions', () => {
 
     it('diplomatic civs prefer bribe_official over intercept_courier when both are available', () => {
       const state = makeAiTestState();
-      fixtureValue(state.civilizations['ai-egypt']).civType = 'greece';
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = ['espionage-scouting', 'black-chambers', 'diplomatic-networks'];
+      owned(state.civilizations, 'ai-egypt').civType = 'greece';
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = ['espionage-scouting', 'black-chambers', 'diplomatic-networks'];
       const mission = chooseAiMission(state, 'ai-egypt');
       expect(mission).toBe('bribe_official');
     });
@@ -337,23 +337,23 @@ describe('AI espionage decisions', () => {
     // #442 MR2
     it('diplomatic civs choose expose_scandal once disinformation-bureau is researched (no higher-priority mission available)', () => {
       const state = makeAiTestState();
-      fixtureValue(state.civilizations['ai-egypt']).civType = 'greece';
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = ['espionage-scouting', 'disinformation-bureau'];
+      owned(state.civilizations, 'ai-egypt').civType = 'greece';
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = ['espionage-scouting', 'disinformation-bureau'];
       const mission = chooseAiMission(state, 'ai-egypt');
       expect(mission).toBe('expose_scandal');
     });
 
     it('aggressive civs choose signals_intercept once counterintelligence is researched (no higher-priority mission available)', () => {
       const state = makeAiTestState();
-      fixtureValue(state.civilizations['ai-egypt']).civType = 'annuvin';
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = ['espionage-scouting', 'counterintelligence'];
+      owned(state.civilizations, 'ai-egypt').civType = 'annuvin';
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = ['espionage-scouting', 'counterintelligence'];
       const mission = chooseAiMission(state, 'ai-egypt');
       expect(mission).toBe('signals_intercept');
     });
 
     it('expose_scandal/signals_intercept are unavailable without their gating techs', () => {
       const state = makeAiTestState();
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = ['espionage-scouting'];
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = ['espionage-scouting'];
       const mission = chooseAiMission(state, 'ai-egypt');
       expect(mission).not.toBe('expose_scandal');
       expect(mission).not.toBe('signals_intercept');
@@ -368,7 +368,7 @@ describe('AI espionage decisions', () => {
       for (let turn = 1; turn <= 60; turn++) {
         const state = makeAiTestState();
         state.turn = turn;
-        owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [
+        owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = [
           'espionage-scouting', 'espionage-informants', 'spy-networks', 'covert-operations',
         ];
         let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
@@ -409,12 +409,12 @@ describe('AI espionage decisions', () => {
       completedTechs?: string[];
     } = {}): GameState {
       const state = makeAiTestState();
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = [
         ...BASE_TECHS,
         ...(options.completedTechs ?? ['cold-war-networks', 'cyber-intelligence']),
       ];
       // Annuvin is the aggressive persona, which ranks the stage-5/7 operations first.
-      fixtureValue(state.civilizations['ai-egypt']).civType = 'annuvin';
+      owned(state.civilizations, 'ai-egypt').civType = 'annuvin';
       owned(state.cities, 'city-player-1').productionDisabledTurns = options.lockoutTurns ?? 0;
       let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
       ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'spy-repeat', 'ai-egypt', 'spy_agent', 'seed-repeat'));
@@ -471,8 +471,8 @@ describe('AI espionage decisions', () => {
         stationed: true,
         completedTechs: ['cold-war-networks'],
       });
-      fixtureValue(state.civilizations.player).researchPenaltyTurns = 10;
-      fixtureValue(state.civilizations.player).researchPenaltyMultiplier = 0.2;
+      owned(state.civilizations, 'player').researchPenaltyTurns = 10;
+      owned(state.civilizations, 'player').researchPenaltyMultiplier = 0.2;
       const started = startedMissions(state);
       expect(started).not.toContain('misinformation_campaign');
       expect(started.length).toBeGreaterThan(0); // falls through to another legal embedded mission
@@ -486,7 +486,7 @@ describe('AI espionage decisions', () => {
     function remoteFallbackState(): GameState {
       const state = makeAiTestState();
       state.turn = 42;
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = [
         'espionage-scouting', 'espionage-informants', 'spy-networks', 'cyber-intelligence',
       ];
       // Suppress the capital-defender pass so this test isolates mission selection.
@@ -528,8 +528,8 @@ describe('AI espionage decisions', () => {
 
     it('#1780: never aims a remote mission at an empire it has not met', () => {
       const state = remoteFallbackState();
-      fixtureValue(state.civilizations['ai-egypt']).knownCivilizations = [];
-      fixtureValue(state.civilizations.player).knownCivilizations = [];
+      owned(state.civilizations, 'ai-egypt').knownCivilizations = [];
+      owned(state.civilizations, 'player').knownCivilizations = [];
 
       const bus = new EventBus();
       const started: string[] = [];
@@ -542,7 +542,7 @@ describe('AI espionage decisions', () => {
 
     it('#1780: never aims a remote mission at a city it has not found', () => {
       const state = remoteFallbackState();
-      owned(state.civilizations['ai-egypt'], 'visibility').tiles = {};
+      owned(owned(state.civilizations, 'ai-egypt'), 'visibility').tiles = {};
 
       const after = processAITurn(state, 'ai-egypt', new EventBus());
 
@@ -577,7 +577,7 @@ describe('AI espionage decisions', () => {
 describe('AI mission start consumes the typed start-mission result (#1222)', () => {
   function stateWithSpy(spyOverrides: Record<string, unknown>): GameState {
     const state = makeAiTestState();
-    owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = ['espionage-scouting', 'espionage-informants'];
+    owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = ['espionage-scouting', 'espionage-informants'];
     let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'spy-1', 'ai-egypt', 'spy_agent', 'seed-1222'));
     aiEsp = { ...aiEsp, spies: { 'spy-1': { ...fixtureValue(aiEsp.spies['spy-1']), currentMission: null, ...spyOverrides } } };
@@ -624,9 +624,9 @@ describe('AI mission start events (#1693)', () => {
     spies: Array<{ id: string; overrides: Record<string, unknown> }>;
   }): GameState {
     const state = makeAiTestState();
-    owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed =
+    owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed =
       options.techs ?? ['espionage-scouting', 'espionage-informants'];
-    if (options.civType) fixtureValue(state.civilizations['ai-egypt']).civType = options.civType;
+    if (options.civType) owned(state.civilizations, 'ai-egypt').civType = options.civType;
     let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: options.spies.length };
     // Stage 3+ makes the defensive-stationing pass embed an idle spy in the capital
     // before mission selection runs; a non-zero capital counter-intelligence stops it.
@@ -870,8 +870,8 @@ describe('AI capture verdict', () => {
   it('bilateral diplomacy is applied when AI expels a spy', () => {
     const state = makeAiTestState();
     // Force relationship away from war so AI chooses expel (rel >= 30, not at war)
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-egypt'])).relationships['player'] = 50;
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-egypt'])).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, 'ai-egypt')).relationships['player'] = 50;
+    ownedDiplomacy(owned(state.civilizations, 'ai-egypt')).atWarWith = [];
 
     let playerEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: playerEsp } = createSpyFromUnit(playerEsp, 'spy-expel', 'player', 'spy_scout', 'seed-expel'));
@@ -917,7 +917,7 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
       state.espionage![id] = createEspionageCivState();
     }
     // The neighbour is disliked more than the rival, so with no memory it is the better target.
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-egypt'])).relationships = { player: 0, rival: -20, neighbor: -60 };
+    ownedDiplomacy(owned(state.civilizations, 'ai-egypt')).relationships = { player: 0, rival: -20, neighbor: -60 };
     return state;
   }
 
@@ -979,7 +979,7 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
   describe('mission ranking', () => {
     it('chooseAiMission is the head of rankAiMissions, which lists every available mission once', () => {
       const state = makeAiTestState();
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = [
         'espionage-scouting', 'espionage-informants', 'spy-networks', 'covert-operations',
       ];
       const ranked = rankAiMissions(state, 'ai-egypt');
@@ -993,7 +993,7 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
       for (let turn = 1; turn <= 20; turn++) {
         const state = makeAiTestState();
         state.turn = turn;
-        owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed = [
+        owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = [
           'espionage-scouting', 'espionage-informants', 'spy-networks', 'covert-operations',
         ];
         let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
@@ -1024,7 +1024,7 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
     function goPublicState(): GameState {
       const state = withIncidents(threeCivState(), [incident('rival', 14, 15)]);
       state.turn = 15;
-      ownedDiplomacy(fixtureValue(state.civilizations['rival'])).treaties = [
+      ownedDiplomacy(owned(state.civilizations, 'rival')).treaties = [
         { type: 'trade_agreement', civA: 'rival', civB: 'neighbor', turnsRemaining: -1 },
       ] as never;
       return state;
@@ -1057,7 +1057,7 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
       stale.turn = 17;
       expect(applyAiGoPublic(stale, 'ai-egypt', bus)).toBe(stale);
       const lonely = goPublicState();
-      ownedDiplomacy(fixtureValue(lonely.civilizations['rival'])).treaties = [];
+      ownedDiplomacy(owned(lonely.civilizations, 'rival')).treaties = [];
       expect(applyAiGoPublic(lonely, 'ai-egypt', bus)).toBe(lonely);
       expect(submit).not.toHaveBeenCalled();
     });
@@ -1099,7 +1099,7 @@ describe('AI infiltration from the adjacent tile', () => {
     state.units['spy-ai'] = {
       ...createUnit('spy_scout', 'ai-egypt', OPEN, { ...state.idCounters }), id: 'spy-ai', hasMoved: true, movementPointsLeft: 0,
     };
-    fixtureValue(state.civilizations['ai-egypt']).units = ['spy-ai'];
+    owned(state.civilizations, 'ai-egypt').units = ['spy-ai'];
     let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 2, counterIntelligence: { 'city-egypt-1': 1 } };
     ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'spy-ai', 'ai-egypt', 'spy_scout', `seed-${turn}`));
     state.espionage = { ...state.espionage, 'ai-egypt': aiEsp };
@@ -1252,16 +1252,16 @@ describe('AI spy movement skips a city it already covers (#1723)', () => {
     state.cities['city-player-2'] = {
       ...structuredClone(fixtureValue(state.cities['city-player-1'])), id: 'city-player-2', name: 'Outpost', position: FREE,
     };
-    fixtureValue(state.civilizations.player).cities = ['city-player-1', 'city-player-2'];
+    owned(state.civilizations, 'player').cities = ['city-player-1', 'city-player-2'];
     for (let q = -1; q <= 6; q++) {
       owned(state, 'map').tiles[hexKey({ q, r: 0 })] = {
         coord: { q, r: 0 }, terrain: 'plains', elevation: 'lowland', resource: null, improvement: 'none',
         owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
       };
-      owned(state.civilizations['ai-egypt'], 'visibility').tiles[hexKey({ q, r: 0 })] = 'visible';
+      owned(owned(state.civilizations, 'ai-egypt'), 'visibility').tiles[hexKey({ q, r: 0 })] = 'visible';
     }
     state.units['spy-free'] = { ...createUnit('spy_scout', 'ai-egypt', SPY_AT, { ...state.idCounters }), id: 'spy-free' };
-    fixtureValue(state.civilizations['ai-egypt']).units = ['spy-free'];
+    owned(state.civilizations, 'ai-egypt').units = ['spy-free'];
     let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 2, counterIntelligence: { 'city-egypt-1': 1 } };
     ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'spy-free', 'ai-egypt', 'spy_scout', 'seed-1723-a'));
     ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'spy-inside', 'ai-egypt', 'spy_scout', 'seed-1723-b'));

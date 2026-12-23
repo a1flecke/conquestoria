@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { airfieldAssault, checkCivilianRaid, graduatedCampaign } from '../helpers/corpus-transitions';
 import { fixtureValue } from '../helpers/fixture-value';
 import { afterAll, beforeAll, describe, it, expect } from 'vitest';
@@ -106,7 +107,7 @@ describe('corpus action-family coverage (#1985)', () => {
 
   it('reports a walker omitted from either automation sweep even when other walkers are probed', () => {
     const state = createNewGame(undefined, 'missing-walker', 'small');
-    const player = fixtureValue(state.civilizations[state.currentPlayer]);
+    const player = owned(state.civilizations, state.currentPlayer);
     expect(player.units.length).toBeGreaterThan(1);
     // Leave the unit in the world but drop it from the roster the probes enumerate.
     const omitted = fixtureValue(player.units.pop());

@@ -588,7 +588,7 @@ describe('applyAiMinorCivPeace', () => {
 
   it('leaves a vassal at war: its overlord controls war and peace', () => {
     const { state, minorCivId } = atWarWithCityState('ai-minor-vassal');
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).vassalage.overlord = 'player';
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).vassalage.overlord = 'player';
 
     const next = applyAiMinorCivPeace(state, 'ai-1', new EventBus(), false);
 
@@ -608,7 +608,7 @@ describe('city-state conquest eligibility', () => {
     const site = Object.values(state.map.tiles)
       .filter(tile => tile.terrain !== 'ocean' && tile.terrain !== 'coast' && mapDistance(state.map, tile.coord, fixtureValue(target).position) === 5)
       .sort((a, b) => hexKey(a.coord).localeCompare(hexKey(b.coord)))[0];
-    const civ = state.civilizations['ai-1'];
+    const civ = owned(state.civilizations, 'ai-1');
     const city = foundCity('ai-1', fixtureValue(site).coord, state.map, state.idCounters);
     state.cities[city.id] = city;
     fixtureValue(civ).cities = [city.id];
@@ -643,13 +643,13 @@ describe('city-state conquest eligibility', () => {
 
   it('never targets a city-state it has not discovered', () => {
     const { state, minorCivId } = conquestFixture('cs-war-undiscovered');
-    owned(state.civilizations['ai-1'], 'visibility').tiles = {};
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles = {};
     expect(canStartAiCityStateConquest(state, 'ai-1', minorCivId, WARLIKE, EXPAND)).toBe(false);
   });
 
   it('does not open a second front while at war with a major civilization', () => {
     const { state, minorCivId } = conquestFixture('cs-war-two-fronts');
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
     expect(canStartAiCityStateConquest(state, 'ai-1', minorCivId, WARLIKE, EXPAND)).toBe(false);
   });
 
@@ -658,7 +658,7 @@ describe('city-state conquest eligibility', () => {
     owned(allied.state.minorCivs, allied.minorCivId).chainStatusByCiv['ai-1'] = { chainId: 'chain', status: 'allied', statusTurn: 1, earnedTurn: 1 };
     expect(canStartAiCityStateConquest(allied.state, 'ai-1', allied.minorCivId, WARLIKE, EXPAND)).toBe(false);
     const unarmed = conquestFixture('cs-war-unarmed');
-    fixtureValue(unarmed.state.civilizations['ai-1']).units = fixtureValue(unarmed.state.civilizations['ai-1']).units.slice(0, 2);
+    owned(unarmed.state.civilizations, 'ai-1').units = fixtureValue(unarmed.state.civilizations['ai-1']).units.slice(0, 2);
     expect(canStartAiCityStateConquest(unarmed.state, 'ai-1', unarmed.minorCivId, WARLIKE, EXPAND)).toBe(false);
   });
 
@@ -682,7 +682,7 @@ describe('applyAiMinorCivReparations', () => {
         lastUpdatedTurn: state.turn, causes: [],
       },
     };
-    fixtureValue(state.civilizations['ai-1']).gold = 500;
+    owned(state.civilizations, 'ai-1').gold = 500;
     return { state, minorCivId };
   }
   const pressureOf = (state: GameState, minorCivId: string) =>
@@ -702,7 +702,7 @@ describe('applyAiMinorCivReparations', () => {
 
   it('does not pay what it cannot spare', () => {
     const { state, minorCivId } = aggrieved('reparations-broke', 50);
-    fixtureValue(state.civilizations['ai-1']).gold = 10;
+    owned(state.civilizations, 'ai-1').gold = 10;
     expect(pressureOf(applyAiMinorCivReparations(state, 'ai-1', PEACEFUL, NATIONAL_INTENT_POSTURE.develop), minorCivId)).toBe(50);
   });
 

@@ -1,4 +1,5 @@
 import { autonomyForCivilizations } from '@/core/autonomy-state';
+import { updateMajorCiv } from '@/systems/civilization-liveness';
 import { requireIndex } from '@/systems/record-entry';
 import type { ChainTransition } from '@/systems/quest-chain-system';
 import type { Civilization, GameState, HexTile } from '@/core/types';
@@ -140,13 +141,15 @@ export function graduateMinorCiv(state: GameState, minorCivId: string): MinorCiv
   for (const otherId of otherCivIds) {
     const value = relationshipFor(state, minorCivId, otherId);
     diplomacy.relationships[otherId] = value;
-    const other = requireIndex(next.civilizations, otherId);
-    other.diplomacy = {
-      ...other.diplomacy,
-      relationships: { ...other.diplomacy.relationships, [civId]: value },
-      // A war with the city-state ends with its independence; carrying it over is a later PR (#497 PR 4).
-      atWarWith: other.diplomacy.atWarWith.filter(id => id !== minorCivId),
-    };
+    updateMajorCiv(next.civilizations, otherId, other => ({
+      ...other,
+      diplomacy: {
+        ...other.diplomacy,
+        relationships: { ...other.diplomacy.relationships, [civId]: value },
+        // A war with the city-state ends with its independence; carrying it over is a later PR (#497 PR 4).
+        atWarWith: other.diplomacy.atWarWith.filter(id => id !== minorCivId),
+      },
+    }));
   }
 
   // Judged on the state BEFORE conversion (discovery is defined for a living city-state). The same list records

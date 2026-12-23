@@ -32,10 +32,10 @@ function cededCityWithOccupants(seed: string) {
     && Object.values(state.cities).every(other => mapDistance(state.map, other.position, tile.coord) >= 6))!;
   const second = foundCity('ai-1', elsewhere.coord, state.map, counters);
   state.cities[second.id] = second;
-  fixtureValue(state.civilizations['ai-1']).cities.push(second.id);
+  owned(state.civilizations, 'ai-1').cities.push(second.id);
   const add = (unit: Unit) => {
     state.units[unit.id] = unit;
-    fixtureValue(state.civilizations[unit.owner]).units.push(unit.id);
+    owned(state.civilizations, unit.owner).units.push(unit.id);
     return unit;
   };
   // The ceding civ's own garrison stands in the city.
@@ -89,7 +89,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
     ship.cargoUnitIds = [rider.id];
     for (const unit of [ship, rider]) {
       state.units[unit.id] = unit;
-      fixtureValue(state.civilizations['ai-1']).units.push(unit.id);
+      owned(state.civilizations, 'ai-1').units.push(unit.id);
     }
     assertSaveStateInvariants(state, 'before the transfer');
 
@@ -104,7 +104,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
     const { state, cityId, garrisonId, planeId } = cededCityWithOccupants('razed-airfield');
     // A raze, like any capture, needs the city's ground defenders gone first.
     delete state.units[garrisonId];
-    fixtureValue(state.civilizations['ai-1']).units = fixtureValue(state.civilizations['ai-1']).units.filter(id => id !== garrisonId);
+    owned(state.civilizations, 'ai-1').units = fixtureValue(state.civilizations['ai-1']).units.filter(id => id !== garrisonId);
     assertSaveStateInvariants(state, 'before the raze');
 
     const result = resolveMajorCityCapture(state, cityId, 'player', 'raze', state.turn);
@@ -119,7 +119,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
   it('a city destroyed by a siege leaves no aircraft based at it and no ship beached on its land', () => {
     const { state, cityId, garrisonId, planeId, cityPosition } = cededCityWithOccupants('siege-destroyed-city');
     delete state.units[garrisonId];
-    fixtureValue(state.civilizations['ai-1']).units = fixtureValue(state.civilizations['ai-1']).units.filter(id => id !== garrisonId);
+    owned(state.civilizations, 'ai-1').units = fixtureValue(state.civilizations['ai-1']).units.filter(id => id !== garrisonId);
     // A ship in port: the city tile is land, so once the city is gone the ship must be on water.
     const water = hexNeighbors(cityPosition)[0]!;
     owned(state, 'map').tiles[hexKey(water)] = { ...draftOf(state.map.tiles[hexKey(water)]!), terrain: 'coast' };
@@ -128,7 +128,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
     }
     const ship = createUnit('galley', 'ai-1', cityPosition, state.idCounters);
     state.units[ship.id] = ship;
-    fixtureValue(state.civilizations['ai-1']).units.push(ship.id);
+    owned(state.civilizations, 'ai-1').units.push(ship.id);
     assertSaveStateInvariants(state, 'before the siege');
 
     const after = applyCitySiegeOutcome(state, cityId, { hpLost: 100, newHp: 0, outcome: 'destroyed', goldLost: 0 });
@@ -143,7 +143,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
   it('a city destroyed by a siege takes its national project, faith and wonder project with it, as a razed one does', () => {
     const { state, cityId, garrisonId } = cededCityWithOccupants('siege-destroyed-records');
     delete state.units[garrisonId];
-    fixtureValue(state.civilizations['ai-1']).units = fixtureValue(state.civilizations['ai-1']).units.filter(id => id !== garrisonId);
+    owned(state.civilizations, 'ai-1').units = fixtureValue(state.civilizations['ai-1']).units.filter(id => id !== garrisonId);
     state.cities[cityId] = { ...fixtureValue(state.cities[cityId]), buildings: [...fixtureValue(state.cities[cityId]).buildings, 'communal_stores'] };
     state.builtNationalProjects = { 'ai-1:communal_stores': { civId: 'ai-1', cityId, eraBuilt: 1 } };
     state.cityFaith = { ...(state.cityFaith ?? {}), [cityId]: { followers: {} } as never };

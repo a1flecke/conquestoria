@@ -47,7 +47,7 @@ function placeCity(state: GameState, id: string, owner: string, position: HexCoo
     position: { ...position },
   };
   state.cities[id] = city;
-  fixtureValue(state.civilizations[owner]).cities.push(id);
+  owned(state.civilizations, owner).cities.push(id);
   for (const coord of city.ownedTiles) {
     const tile = owned(state, 'map').tiles[hexKey(coord)];
     if (tile) tile.owner = owner;
@@ -59,8 +59,8 @@ function twoCityState(seed: string): { state: GameState; playerCityId: string; a
   const state = createNewGame(undefined, seed, 'small');
   // Fresh majors hold no cities (only settlers); leave minor-civ cities alone —
   // wiping `state.cities` would orphan every minorCiv.cityId pointer.
-  ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 0;
-  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 0;
+  ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 0;
+  ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = 0;
   placeCity(state, 'c-player', 'player', { q: 1, r: 0 });
   placeCity(state, 'c-ai', 'ai-1', { q: 5, r: 4 });
   assertCityRosters(state);
@@ -155,9 +155,9 @@ describe('#997 breakaway and reabsorption keep owner and roster in agreement', (
     const { state, aiCityId } = twoCityState('997-reabsorb');
     const seceded = createBreakawayFromCity(state, aiCityId, new EventBus());
     const breakawayId = `breakaway-${aiCityId}`;
-    fixtureValue(seceded.civilizations['ai-1']).gold = 500;
-    ownedDiplomacy(fixtureValue(seceded.civilizations['ai-1'])).relationships[breakawayId] = 80;
-    owned(fixtureValue(seceded.civilizations[breakawayId]), 'breakaway').reunification = 60;
+    owned(seceded.civilizations, 'ai-1').gold = 500;
+    ownedDiplomacy(owned(seceded.civilizations, 'ai-1')).relationships[breakawayId] = 80;
+    owned(owned(seceded.civilizations, breakawayId), 'breakaway').reunification = 60;
 
     const next = tryReabsorbBreakaway(seceded, 'ai-1', breakawayId);
 
@@ -230,7 +230,7 @@ describe('#997 destruction and elimination keep owner and roster in agreement', 
   it('capturing the last city of a unitless civ eliminates it with empty rosters', () => {
     const { state, aiCityId } = twoCityState('997-eliminate');
     for (const unitId of fixtureValue(state.civilizations['ai-1']).units) delete state.units[unitId];
-    fixtureValue(state.civilizations['ai-1']).units = [];
+    owned(state.civilizations, 'ai-1').units = [];
 
     const next = resolveMajorCityCapture(state, aiCityId, 'player', 'occupy', state.turn).state;
 

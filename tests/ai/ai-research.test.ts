@@ -503,7 +503,7 @@ describe('AI strategic research planning', () => {
   it('ignores a rival hidden completed-tech list when prepared intel is unchanged', () => {
     const first = createNewGame(undefined, 'research-hidden-first', 'small');
     const second = structuredClone(first);
-    owned(fixtureValue(second.civilizations.player), 'techState').completed = ['cyber-warfare', 'stealth-technology'];
+    owned(owned(second.civilizations, 'player'), 'techState').completed = ['cyber-warfare', 'stealth-technology'];
     const prepared = prepareMajorCivStrategicPlan(first, 'ai-1');
 
     const firstResult = applyAIResearch(first, 'ai-1', prepared, neutral);
@@ -541,7 +541,7 @@ describe('AI strategic research planning', () => {
 
   it('preserves valid active research, progress, and queue', () => {
     const state = createNewGame(undefined, 'research-commitment', 'small');
-    const civ = fixtureValue(state.civilizations['ai-1']);
+    const civ = owned(state.civilizations, 'ai-1');
     owned(civ, 'techState').currentResearch = 'fire';
     owned(civ, 'techState').researchProgress = 3;
     owned(civ, 'techState').researchQueue = ['writing'];
@@ -576,7 +576,7 @@ describe('AI keeps a technology queued when the active one would finish with sci
   }
 
   function aiTech(state: GameState, civId = 'ai-1') {
-    return owned(state.civilizations[civId], 'techState');
+    return owned(owned(state.civilizations, civId), 'techState');
   }
 
   it('queues exactly one more legal technology when the active one would overflow', () => {
@@ -854,7 +854,7 @@ describe('#919 MR2 — unrest pressure lifts magistracy in AI research planning'
   it('applyAIResearch derives the count from real state: a wide revolt-empire beelines magistracy; a calm one and a war-only one never do', () => {
     function buildEmpire(cityCount: number, seed: string, atWarCount = 0): GameState {
       const state = createNewGame(undefined, seed, 'small');
-      const civ = fixtureValue(state.civilizations['ai-1']);
+      const civ = owned(state.civilizations, 'ai-1');
       const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
       civ.cities = [];
       for (let i = 1; i <= cityCount; i++) {

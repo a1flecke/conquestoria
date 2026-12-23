@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -50,13 +51,13 @@ function makeGiftFixture(options: { discovered: boolean; atWar?: boolean }): Gam
     ownedTiles: [{ q: 6, r: 0 }],
   };
   if (options.atWar) {
-    fixtureValue(state.civilizations.player).diplomacy = {
+    owned(state.civilizations, 'player').diplomacy = draftOf({
       ...fixtureValue(state.civilizations.player).diplomacy,
       atWarWith: [...fixtureValue(state.civilizations.player).diplomacy.atWarWith, 'mc-sparta'],
-    };
+    });
   }
-  if (options.discovered) owned(state.civilizations.player, 'visibility').tiles['6,0'] = 'fog';
-  fixtureValue(state.civilizations.player).gold = 100;
+  if (options.discovered) owned(owned(state.civilizations, 'player'), 'visibility').tiles['6,0'] = 'fog';
+  owned(state.civilizations, 'player').gold = 100;
   return state;
 }
 
@@ -91,7 +92,7 @@ describe('applyAiMinorCivGifts', () => {
 
   it('stops gifting when the treasury cannot cover another gift', () => {
     const state = makeGiftFixture({ discovered: true });
-    fixtureValue(state.civilizations.player).gold = 24;
+    owned(state.civilizations, 'player').gold = 24;
 
     const next = applyAiMinorCivGifts(state, 'player', DIPLOMATIC, POSTURE);
 
@@ -116,7 +117,7 @@ function withPendingCure(state: GameState): GameState {
     },
   };
   state.opponentChallenge = 'standard';
-  fixtureValue(state.civilizations.player).isHuman = false;
+  owned(state.civilizations, 'player').isHuman = false;
   return state;
 }
 
@@ -127,7 +128,7 @@ function cureReserveOf(state: GameState): number {
 describe('city-state spending waits for a pending crisis cure', () => {
   it('skips a discretionary gift that would dip below the cure reserve', () => {
     const state = withPendingCure(makeGiftFixture({ discovered: true }));
-    fixtureValue(state.civilizations.player).gold = cureReserveOf(state) + 24;
+    owned(state.civilizations, 'player').gold = cureReserveOf(state) + 24;
 
     const next = applyAiMinorCivGifts(state, 'player', DIPLOMATIC, POSTURE);
 
@@ -136,7 +137,7 @@ describe('city-state spending waits for a pending crisis cure', () => {
 
   it('still gifts from gold above the cure reserve', () => {
     const state = withPendingCure(makeGiftFixture({ discovered: true }));
-    fixtureValue(state.civilizations.player).gold = cureReserveOf(state) + 25;
+    owned(state.civilizations, 'player').gold = cureReserveOf(state) + 25;
 
     const next = applyAiMinorCivGifts(state, 'player', DIPLOMATIC, POSTURE);
 
@@ -146,12 +147,12 @@ describe('city-state spending waits for a pending crisis cure', () => {
   it('holds a city-state gold quest until the cure is affordable as well', () => {
     const state = withPendingCure(makeGiftFixture({ discovered: true }));
     owned(state.minorCivs, 'mc-sparta').activeQuests.player = goldQuest(75);
-    fixtureValue(state.civilizations.player).gold = cureReserveOf(state) + 74;
+    owned(state.civilizations, 'player').gold = cureReserveOf(state) + 74;
 
     const held = applyAiMinorCivQuestPayments(state, 'player', new EventBus());
     expect(fixtureValue(held.civilizations.player).gold).toBe(cureReserveOf(state) + 74);
 
-    fixtureValue(state.civilizations.player).gold = cureReserveOf(state) + 75;
+    owned(state.civilizations, 'player').gold = cureReserveOf(state) + 75;
     const paid = applyAiMinorCivQuestPayments(state, 'player', new EventBus());
     expect(fixtureValue(paid.civilizations.player).gold).toBe(cureReserveOf(state));
   });
@@ -159,7 +160,7 @@ describe('city-state spending waits for a pending crisis cure', () => {
   it('pays a city-state gold quest when there is no cure to save for', () => {
     const state = makeGiftFixture({ discovered: true });
     owned(state.minorCivs, 'mc-sparta').activeQuests.player = goldQuest(75);
-    fixtureValue(state.civilizations.player).gold = 75;
+    owned(state.civilizations, 'player').gold = 75;
 
     const paid = applyAiMinorCivQuestPayments(state, 'player', new EventBus());
 

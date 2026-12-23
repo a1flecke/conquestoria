@@ -1503,96 +1503,96 @@ export interface UnitRoleDefinition {
 // --- Civilizations ---
 
 export interface Civilization {
-  id: string;
-  name: string;
-  color: string;
-  isHuman: boolean;
+  readonly id: string;
+  readonly name: string;
+  readonly color: string;
+  readonly isHuman: boolean;
   /**
    * The reserved starts this human may choose between on turn 1 (design 2026-11-25, Phase C). Absent when the
    * homeland picker is off, for AI civilizations and on every save that predates it; every reader tolerates absence.
    * Live only while `getActiveHomelandChoice` says so (turn 1, no city, units on the selected option).
    */
-  homelandChoice?: HomelandChoice;
-  civType: string;              // references CivDefinition.id, 'generic' for legacy
-  cities: string[];          // city IDs
-  units: string[];           // unit IDs
-  techState: TechState;
-  gold: number;
-  visibility: VisibilityMap;
-  knownCivilizations?: string[];
-  score: number;
-  diplomacy: DiplomacyState;
-  advisorDisabledUntil?: Partial<Record<AdvisorType, number>>; // turn number until re-enabled
-  researchPenaltyTurns?: number;
-  researchPenaltyMultiplier?: number;
-  satelliteSurveillanceTargets?: Record<string, number>;
-  breakaway?: BreakawayMetadata;
+  readonly homelandChoice?: HomelandChoice;
+  readonly civType: string;              // references CivDefinition.id, 'generic' for legacy
+  readonly cities: readonly string[];          // city IDs
+  readonly units: readonly string[];           // unit IDs
+  readonly techState: TechState;
+  readonly gold: number;
+  readonly visibility: VisibilityMap;
+  readonly knownCivilizations?: readonly string[];
+  readonly score: number;
+  readonly diplomacy: DiplomacyState;
+  readonly advisorDisabledUntil?: Readonly<Partial<Record<AdvisorType, number>>>; // turn number until re-enabled
+  readonly researchPenaltyTurns?: number;
+  readonly researchPenaltyMultiplier?: number;
+  readonly satelliteSurveillanceTargets?: Readonly<Record<string, number>>;
+  readonly breakaway?: BreakawayMetadata;
   /** #497: set on a civilization that began as a graduated city-state; the permanent record of where it came from. */
-  graduatedFrom?: {
-    minorCivId: string;
-    definitionId: string;
-    turn: number;
+  readonly graduatedFrom?: {
+    readonly minorCivId: string;
+    readonly definitionId: string;
+    readonly turn: number;
     /**
      * Majors that had discovered the city-state when it graduated: the only viewers who may be told where this
      * civilization came from. Absent on a record written before this field existed (treated as nobody).
      */
-    knownBy?: string[];
+    readonly knownBy?: readonly string[];
   };
-  nearDefeat?: boolean;   // true when cities.length <= 1; used by audio system
+  readonly nearDefeat?: boolean;   // true when cities.length <= 1; used by audio system
   /** Terminal elimination transition; use getCivilizationLiveness for actor eligibility. */
-  isEliminated?: boolean;
-  lastCombatTurnByLandmass?: Record<string, number>; // landmassId → turn of last combat
+  readonly isEliminated?: boolean;
+  readonly lastCombatTurnByLandmass?: Readonly<Record<string, number>>; // landmassId → turn of last combat
   // Per-player challenge (humans only): governs internal-pressure knobs (crisis
   // frequency/severity, unrest contagion) ONLY — AI behavior stays on the
   // game-wide `opponentChallenge`. Falls back to game-wide when unset.
-  challenge?: OpponentChallenge;
-  pendingChallenge?: OpponentChallenge; // applied at the start of this civ's next turn
-  recentCrisisHistory?: string[]; // last 4 crisis flavor ids, for anti-repeat weighting
-  lastCrisisOnsetTurn?: number;
+  readonly challenge?: OpponentChallenge;
+  readonly pendingChallenge?: OpponentChallenge; // applied at the start of this civ's next turn
+  readonly recentCrisisHistory?: readonly string[]; // last 4 crisis flavor ids, for anti-repeat weighting
+  readonly lastCrisisOnsetTurn?: number;
   // #990: mirrors lastCrisisOnsetTurn's cooldown-tracking role for the separate
   // event-chain scheduler — deliberately not reused, since a chain and a crisis
   // are scheduled independently and must not share one cooldown clock.
-  lastEventChainOnsetTurn?: number;
-  feastUntilTurn?: number; // beast-slayer's feast (hunt crisis): +2 happiness while active
+  readonly lastEventChainOnsetTurn?: number;
+  readonly feastUntilTurn?: number; // beast-slayer's feast (hunt crisis): +2 happiness while active
   /** #544 MR3: civ-wide Great General earn progress. Absent = no progress yet. */
-  generalProgress?: GeneralProgressState;
+  readonly generalProgress?: GeneralProgressState;
   /** #544 MR3: every General this civ has ever spawned, alive or dead. A
    * generalDefinitionId in here is never redrawn as a candidate again
    * (contract §13: "a used General never appears again"). */
-  generalHistory?: GeneralHistoryEntry[];
+  readonly generalHistory?: readonly GeneralHistoryEntry[];
   /** #545: shared empire-wide warhead count. Absent (legacy saves, or a
    * civ that has never produced one) means zero — see
    * strategic-arsenal-system.ts's getStrategicArsenal. Never exceeds
    * getStrategicArsenalCapacity in normal play; MR1's capacity resolver
    * intentionally does not clamp this field itself (see spec §1's
    * "capacity is a production-eligibility gate, not a live clamp"). */
-  strategicArsenal?: number;
+  readonly strategicArsenal?: number;
   /** #927 rung 6: Federal Autonomy stance. Undefined/false = centralized
    * (the safe default for legacy saves). Never named `autonomy` alone — that
    * word is already `AutonomyPostureId` in the unrelated Cyber/network-warfare
    * system (src/core/autonomy-state.ts). */
-  federalismEnabled?: boolean;
+  readonly federalismEnabled?: boolean;
   /** Turn of the most recent federalismEnabled toggle (either direction);
    * enforces FEDERALISM_LOCK_TURNS in faction-system.ts. */
-  federalismChangedTurn?: number;
+  readonly federalismChangedTurn?: number;
   /** #987: governance policies this civ has chosen to enable. Absent, or a key
    * present with `false`, both mean disabled — the safe "no policies" default
    * for legacy saves. See governance-policy-system.ts's setGovernancePolicy. */
-  governancePolicies?: Partial<Record<GovernancePolicyId, boolean>>;
+  readonly governancePolicies?: Readonly<Partial<Record<GovernancePolicyId, boolean>>>;
   /** Turn of each policy's most recent toggle (either direction); enforces
    * GOVERNANCE_POLICY_LOCK_TURNS per-policy in governance-policy-system.ts. */
-  governancePolicyChangedTurn?: Partial<Record<GovernancePolicyId, number>>;
+  readonly governancePolicyChangedTurn?: Readonly<Partial<Record<GovernancePolicyId, number>>>;
   /** #928: cities (by id) this civ has assigned a governor to. Absent, or a
    * key present with `false`, both mean ungoverned — the safe default for
    * legacy saves. Keyed by the OWNING civ's own city ids only; a stale entry
    * for a city this civ no longer owns (captured/razed) is inert by
    * construction — every reader filters to `state.cities[id]?.owner ===
    * civId` — so no capture-path teardown is needed. See governor-system.ts. */
-  governorAssignments?: Record<string, true>;
+  readonly governorAssignments?: Readonly<Record<string, true>>;
   /** Turn of each city's most recent governor assign/remove (either
    * direction); enforces GOVERNOR_REASSIGNMENT_LOCK_TURNS per-city in
    * governor-system.ts. */
-  governorAssignmentChangedTurn?: Record<string, number>;
+  readonly governorAssignmentChangedTurn?: Readonly<Record<string, number>>;
 }
 
 export interface BreakawayMetadata {

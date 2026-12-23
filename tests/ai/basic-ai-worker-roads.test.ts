@@ -148,7 +148,7 @@ describe('AI worker road-building — end to end (dead-code fix found during #52
   // 2.0 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('does nothing without road-building tech (negative)', () => {
     const { state, civId, targetKey } = buildRoadBuilderScenario();
-    owned(state.civilizations[civId], 'techState').completed = [];
+    owned(owned(state.civilizations, civId), 'techState').completed = [];
 
     const final = runRounds(state, 12);
 
@@ -212,7 +212,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
     tile.terrain = 'plains';
     tile.resource = resource;
     tile.improvement = 'none';
-    owned(state.civilizations['ai-1'], 'techState').completed = [definition.tech];
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = [definition.tech];
     const actions = getAvailableWorkerActions(tile, [definition.tech], 'ai-1');
     expect(actions).toContain('farm');
     expect(actions).toContain(definition.requiredImprovement);
@@ -238,8 +238,8 @@ describe('AI land development through actual AI turns (#1427)', () => {
     const state = developmentScenario([1]);
     const outpost = makeCity('development-outpost', 'ai-1', { q: 6, r: 0 });
     state.cities[outpost.id] = outpost;
-    state.civilizations['ai-1']!.cities.push(outpost.id);
-    owned(state.civilizations['ai-1'], 'techState').completed = ['road-building'];
+    owned(state.civilizations, 'ai-1').cities.push(outpost.id);
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['road-building'];
     const workerId = state.civilizations['ai-1']!.units[0]!;
     const started = applyWorkerAction(state, workerId, 'build_road');
     expect(started.ok).toBe(true);
@@ -254,14 +254,14 @@ describe('AI land development through actual AI turns (#1427)', () => {
 
   it('finishes a city connection across remembered roads instead of targeting an already built fogged link', () => {
     let state = developmentScenario([6]);
-    const civ = state.civilizations['ai-1']!;
+    const civ = owned(state.civilizations, 'ai-1');
     const outpost = makeCity('road-memory-outpost', 'ai-1', { q: 6, r: 0 });
     state.cities[outpost.id] = outpost;
     civ.cities.push(outpost.id);
     owned(civ, 'techState').completed = ['road-building'];
     for (let q = 1; q <= 4; q++) owned(state, 'map').tiles[`${q},0`]!.hasRoad = true;
     state = refreshLastSeenPresentationsForCiv(state, 'ai-1');
-    owned(state.civilizations['ai-1'], 'visibility').tiles['3,0'] = 'fog';
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles['3,0'] = 'fog';
     expect(assignWorkerDevelopmentJobs(state, 'ai-1')[0]?.job.coord).toEqual({ q: 5, r: 0 });
     for (let round = 0; round < 5; round++) state = developmentRound(state);
     expect(state.map.tiles['5,0']!.hasRoad).toBe(true);
@@ -270,7 +270,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
 
   it('does not select a road target already under construction or route a builder through foreign occupants', () => {
     const state = developmentScenario([0]);
-    const civ = state.civilizations['ai-1']!;
+    const civ = owned(state.civilizations, 'ai-1');
     owned(civ, 'techState').completed = ['road-building'];
     const outpost = makeCity('road-outpost', 'ai-1', { q: 6, r: 0 });
     state.cities[outpost.id] = outpost;
@@ -279,7 +279,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
     expect(getRoadBuildTarget(state, 'ai-1')).toEqual({ q: 2, r: 0 });
     const blocker = createUnit('worker', 'player', { q: 1, r: 0 }, state.idCounters);
     state.units[blocker.id] = blocker;
-    state.civilizations.player!.units.push(blocker.id);
+    owned(state.civilizations, 'player').units.push(blocker.id);
     expect(chooseRoadBuilderUnit(state, 'ai-1')).toBeNull();
   });
 
@@ -299,7 +299,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
     const state = developmentScenario([0, 6]);
     owned(state, 'map').tiles['2,0']!.improvement = 'none';
     owned(state, 'map').tiles['2,0']!.resource = 'cattle';
-    owned(state.civilizations['ai-1'], 'techState').completed = ['domestication'];
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['domestication'];
     const assignments = assignWorkerDevelopmentJobs(state, 'ai-1');
     expect(assignments).toHaveLength(1);
     const bus = new EventBus();
@@ -317,7 +317,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
 
   it.each([0, 2])('does not repeat acquisition-only work when a first resource source is completed or underway (%s turns left)', turnsLeft => {
     const state = developmentScenario([0, 6]);
-    const civ = state.civilizations['ai-1']!;
+    const civ = owned(state.civilizations, 'ai-1');
     owned(civ, 'techState').completed = ['animal-husbandry'];
     for (const key of ['2,0', '4,0']) Object.assign(state.map.tiles[key]!, {
       terrain: 'plains', resource: 'horses', improvement: 'none',
@@ -330,7 +330,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
 
   it('prefers nearby urgent food work over a distant first strategic resource', () => {
     const state = developmentScenario([1]);
-    owned(state.civilizations['ai-1'], 'techState').completed = ['animal-husbandry'];
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['animal-husbandry'];
     owned(state, 'map').tiles['2,0']!.improvement = 'none';
     Object.assign(state.map.tiles['6,0']!, { terrain: 'plains', resource: 'horses', improvement: 'none' });
     owned(state.cities, 'development-capital').workedTiles = [{ q: 2, r: 0 }, { q: 6, r: 0 }];
@@ -341,7 +341,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
 
   it.each([0, 1])('finishes useful mining despite one-gold treasury fluctuations (starting gold: %s)', startingGold => {
     let state = developmentScenario([3]);
-    const civ = state.civilizations['ai-1']!;
+    const civ = owned(state.civilizations, 'ai-1');
     const city = owned(state.cities, 'development-capital');
     for (let q = -3; q <= 12; q++) {
       const coord = { q, r: 0 };
@@ -372,7 +372,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
     const completed = vi.fn();
     bus.on('improvement:completed', completed);
     for (let round = 0; round < 12; round++) {
-      state.civilizations['ai-1']!.gold = (round + startingGold) % 2;
+      owned(state.civilizations, 'ai-1').gold = (round + startingGold) % 2;
       state = developmentRound(state, bus);
       positions.push(state.units[id]!.position.q);
     }
@@ -396,7 +396,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
     for (const coord of [{ q: 0, r: 1 }, { q: 0, r: 2 }, { q: 0, r: 3 }, { q: 1, r: 1 }, { q: 2, r: 1 }]) {
       owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles['3,0']!), coord,
         improvement: coord.r === 3 ? 'none' : 'farm' };
-      owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(coord)] = 'visible';
+      owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles[hexKey(coord)] = 'visible';
       city.ownedTiles.push(coord);
     }
     city.workedTiles = [{ q: 2, r: 0 }, { q: 0, r: 3 }];
@@ -426,8 +426,8 @@ describe('AI land development through actual AI turns (#1427)', () => {
     const state = developmentScenario();
     owned(state, 'map').tiles['4,0']!.improvement = 'none';
     owned(state, 'map').tiles['4,0']!.resource = 'oil';
-    owned(state.civilizations['ai-1'], 'techState').completed = ['petroleum-industry'];
-    owned(state.civilizations['ai-1'], 'visibility').tiles['4,0'] = 'unexplored';
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['petroleum-industry'];
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles['4,0'] = 'unexplored';
     expect(collectWorkerDevelopmentJobs(state, 'ai-1')).toEqual([]);
     expect(developmentRound(state).units[state.civilizations['ai-1']!.units[0]!]!.position).toEqual({ q: 0, r: 0 });
   });
@@ -438,7 +438,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
     owned(state, 'map').tiles['2,0']!.resource = 'horses';
     expect(assignWorkerDevelopmentJobs(state, 'ai-1')).toEqual([]);
     state = developmentRound(state);
-    owned(state.civilizations['ai-1'], 'techState').completed.push('animal-husbandry');
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed.push('animal-husbandry');
     for (let round = 0; round < 8; round++) state = developmentRound(state);
     expect(getCivAvailableResources(state, 'ai-1').has('horses')).toBe(true);
   });
@@ -487,11 +487,11 @@ describe('AI land development through actual AI turns (#1427)', () => {
     owned(state, 'map').tiles['2,0']!.improvement = 'none';
     const cities = structuredClone(state.cities);
     state.cities = {};
-    state.civilizations['ai-1']!.cities = [];
+    owned(state.civilizations, 'ai-1').cities = [];
     state = developmentRound(state);
     expect(state.units[state.civilizations['ai-1']!.units[0]!]!.position).toEqual({ q: 0, r: 0 });
     state.cities = cities;
-    state.civilizations['ai-1']!.cities = Object.keys(cities);
+    owned(state.civilizations, 'ai-1').cities = Object.keys(cities);
     for (let round = 0; round < 8; round++) state = developmentRound(state);
     expect(state.map.tiles['2,0']!.improvement).toBe('farm');
   });
@@ -501,7 +501,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
     owned(state, 'map').tiles['2,0']!.improvement = 'none';
     const foreign = createUnit('worker', 'player', { q: 1, r: 0 }, state.idCounters);
     state.units[foreign.id] = foreign;
-    state.civilizations.player!.units.push(foreign.id);
+    owned(state.civilizations, 'player').units.push(foreign.id);
     const id = state.civilizations['ai-1']!.units[0]!;
     state = developmentRound(state);
     expect(state.units[id]!.position).toEqual({ q: 0, r: 0 });
@@ -516,13 +516,13 @@ describe('AI land development through actual AI turns (#1427)', () => {
     owned(state.cities, 'development-capital').workedTiles = [{ q: 2, r: 0 }, { q: 6, r: 0 }];
     const coord = { q: 3, r: 1 };
     owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles['3,0']!), coord, owner: 'player' };
-    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(coord)] = 'visible';
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles[hexKey(coord)] = 'visible';
     const enemy = createUnit('warrior', 'player', coord, state.idCounters);
     state.units[enemy.id] = enemy;
-    state.civilizations.player!.units.push(enemy.id);
+    owned(state.civilizations, 'player').units.push(enemy.id);
     const enemyCity = makeCity('enemy-seat', 'player', coord);
     state.cities[enemyCity.id] = enemyCity;
-    state.civilizations.player!.cities.push(enemyCity.id);
+    owned(state.civilizations, 'player').cities.push(enemyCity.id);
     state = declareMajorWar(state, 'ai-1', 'player');
     expect(state.civilizations['ai-1']!.diplomacy.atWarWith).toContain('player');
     expect(collectWorkerDevelopmentJobs(state, 'ai-1').some(job => hexKey(job.coord) === '6,0')).toBe(true);
@@ -538,7 +538,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
     expect(after.units[state.civilizations['ai-1']!.units[0]!]!.position).toEqual({ q: 1, r: 0 });
     const foreignCity = makeCity('foreign-blocker', 'player', { q: 1, r: 0 });
     state.cities[foreignCity.id] = foreignCity;
-    state.civilizations.player!.cities.push(foreignCity.id);
+    owned(state.civilizations, 'player').cities.push(foreignCity.id);
     expect(assignWorkerDevelopmentJobs(state, 'ai-1')).toEqual([]);
     expect(developmentRound(state).units[state.civilizations['ai-1']!.units[0]!]!.position).toEqual({ q: 0, r: 0 });
   });
@@ -548,15 +548,15 @@ describe('AI land development through actual AI turns (#1427)', () => {
     owned(state, 'map').tiles['2,0']!.improvement = 'none';
     const coord = { q: 3, r: 1 };
     owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles['3,0']!), coord, owner: 'player', terrain: 'forest' };
-    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(coord)] = 'visible';
-    state.civilizations.player!.civType = 'lothlorien';
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles[hexKey(coord)] = 'visible';
+    owned(state.civilizations, 'player').civType = 'lothlorien';
     const enemyCity = makeCity('concealed-seat', 'player', coord);
     state.cities[enemyCity.id] = enemyCity;
-    state.civilizations.player!.cities.push(enemyCity.id);
+    owned(state.civilizations, 'player').cities.push(enemyCity.id);
     state = declareMajorWar(state, 'ai-1', 'player');
     const enemy = createUnit('warrior', 'player', coord, state.idCounters);
     state.units[enemy.id] = enemy;
-    state.civilizations.player!.units.push(enemy.id);
+    owned(state.civilizations, 'player').units.push(enemy.id);
     expect(isUnitConcealedFrom(state, enemy, 'ai-1')).toBe(true);
     const control = removeUnits(state, [enemy.id], { reason: 'destroyed' }).state;
     expect(assignWorkerDevelopmentJobs(state, 'ai-1')).toEqual(assignWorkerDevelopmentJobs(control, 'ai-1'));
@@ -573,8 +573,8 @@ describe('AI land development through actual AI turns (#1427)', () => {
     tile.improvement = 'none';
     const outpost = makeCity('outpost', 'ai-1', { q: 6, r: 0 });
     state.cities[outpost.id] = outpost;
-    state.civilizations['ai-1']!.cities.push(outpost.id);
-    owned(state.civilizations['ai-1'], 'techState').completed = ['road-building', 'domestication'];
+    owned(state.civilizations, 'ai-1').cities.push(outpost.id);
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['road-building', 'domestication'];
     state.activeCrises = { catastrophe: {
       id: 'catastrophe', flavorId: 'earthquake', archetype: 'catastrophe', targetCivId: 'ai-1',
       cityIds: ['development-capital'], tileKeys: ['2,0'], startedTurn: 0, stage: 'recovery', turnsInStage: 1,
@@ -610,12 +610,12 @@ describe('AI land development through actual AI turns (#1427)', () => {
     owned(state, 'map').tiles['2,0']!.devastatedUntilTurn = 100;
     const coord = { q: 0, r: 1 };
     owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles['1,0']!), coord, improvement: 'none' };
-    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(coord)] = 'visible';
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles[hexKey(coord)] = 'visible';
     owned(state.cities, 'development-capital').ownedTiles.push(coord);
     owned(state.cities, 'development-capital').workedTiles = [coord, { q: 4, r: 0 }];
     const blocker = createUnit('worker', 'player', { q: 1, r: 0 }, state.idCounters);
     state.units[blocker.id] = blocker;
-    state.civilizations.player!.units.push(blocker.id);
+    owned(state.civilizations, 'player').units.push(blocker.id);
     state.activeCrises = { catastrophe: {
       id: 'catastrophe', flavorId: 'earthquake', archetype: 'catastrophe', targetCivId: 'ai-1',
       cityIds: ['development-capital'], tileKeys: ['2,0'], startedTurn: 0, stage: 'recovery', turnsInStage: 1,
@@ -651,7 +651,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
     const before = structuredClone(state);
     processWorkerDevelopment(state, 'ai-1', new EventBus());
     expect(state).toEqual(before);
-    state.civilizations['ai-1']!.isHuman = true;
+    owned(state.civilizations, 'ai-1').isHuman = true;
     expect(processWorkerDevelopment(state, 'ai-1', new EventBus())).toBe(state);
     expect(assignWorkerDevelopmentJobs(state, 'ai-1')).toEqual([]);
   });
@@ -690,10 +690,10 @@ describe('AI land development through actual AI turns (#1427)', () => {
   it('does not abandon active improvement construction for a road objective', () => {
     const state = developmentScenario([2]);
     owned(state, 'map').tiles['2,0']!.improvement = 'none';
-    owned(state.civilizations['ai-1'], 'techState').completed = ['road-building'];
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['road-building'];
     const outpost = makeCity('outpost', 'ai-1', { q: 6, r: 0 });
     state.cities[outpost.id] = outpost;
-    state.civilizations['ai-1']!.cities.push(outpost.id);
+    owned(state.civilizations, 'ai-1').cities.push(outpost.id);
     const id = state.civilizations['ai-1']!.units[0]!;
     const started = applyWorkerAction(state, id, 'farm');
     let current = started.state;
@@ -754,7 +754,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
     const city = state.cities[state.civilizations['ai-1']!.cities[0]!]!;
     const workers = Array.from({ length: 6 }, () => createUnit('worker', 'ai-1', city.position, state.idCounters));
     for (const worker of workers) state.units[worker.id] = worker;
-    state.civilizations['ai-1']!.units.push(...workers.map(worker => worker.id));
+    owned(state.civilizations, 'ai-1').units.push(...workers.map(worker => worker.id));
     const jobs = collectWorkerDevelopmentJobs(state, 'ai-1');
     const spy = vi.spyOn(pathfinding, 'findPath');
     const start = performance.now();
@@ -773,14 +773,14 @@ describe('AI land development through actual AI turns (#1427)', () => {
     const state = developmentScenario();
     const city = owned(state.cities, 'development-capital');
     owned(state, 'map').tiles['1,0']!.terrain = 'ocean';
-    owned(state.civilizations['ai-1'], 'techState').completed = ['animal-husbandry'];
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['animal-husbandry'];
     for (const key of ['2,0', '3,0', '4,0', '5,0']) Object.assign(state.map.tiles[key]!, {
       terrain: 'plains', resource: 'horses', improvement: 'none',
     });
     for (let r = 1; r <= 3; r++) {
       const coord = { q: 0, r };
       owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles['6,0']!), coord, improvement: r === 3 ? 'none' : 'farm' };
-      owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(coord)] = 'visible';
+      owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles[hexKey(coord)] = 'visible';
       city.ownedTiles.push(coord);
     }
     city.workedTiles = [{ q: 0, r: 3 }, { q: 6, r: 0 }];

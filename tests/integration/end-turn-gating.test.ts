@@ -15,7 +15,7 @@ describe('end-turn gating', () => {
     const settlerId = fixtureValue(state.civilizations[playerId]).units.find(unitId => state.units[unitId]?.type === 'settler')!;
     const city = foundCity(playerId, fixtureValue(state.units[settlerId]).position, state.map, state.idCounters);
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations[playerId]).cities.push(city.id);
+    owned(state.civilizations, playerId).cities.push(city.id);
     expect(needsResearchChoice(state, playerId)).toBe(true);
   });
 
@@ -30,12 +30,12 @@ describe('end-turn gating', () => {
     const secondCity = foundCity(playerId, { q: basePosition.q + 2, r: basePosition.r }, state.map, state.idCounters);
     state.cities[firstCity.id] = firstCity;
     state.cities[secondCity.id] = secondCity;
-    fixtureValue(state.civilizations[playerId]).cities.push(firstCity.id, secondCity.id);
+    owned(state.civilizations, playerId).cities.push(firstCity.id, secondCity.id);
 
     expect(getIdleCityIds(state, playerId)).toHaveLength(2);
     expect(needsResearchChoice(state, playerId)).toBe(true);
 
-    owned(fixtureValue(state.civilizations[playerId]), 'techState').currentResearch = 'fire';
+    owned(owned(state.civilizations, playerId), 'techState').currentResearch = 'fire';
 
     expect(getIdleCityIds(state, playerId)).toHaveLength(2);
     expect(needsResearchChoice(state, playerId)).toBe(false);

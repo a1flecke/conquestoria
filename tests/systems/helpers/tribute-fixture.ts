@@ -18,7 +18,7 @@ export function addUnit(state: GameState, owner: string, type: UnitType, positio
   const unit = createUnit(type, owner, position, state.idCounters);
   unit.id = id;
   state.units[id] = unit;
-  fixtureValue(state.civilizations[owner]).units.push(id);
+  owned(state.civilizations, owner).units.push(id);
   return unit;
 }
 
@@ -26,8 +26,8 @@ export function addUnit(state: GameState, owner: string, type: UnitType, positio
 export function makeTributeState(): GameState {
   const state = createNewGame(undefined, 'diplomacy-tribute', 'small');
   state.turn = 20;
-  const demander = state.civilizations[DEMANDER];
-  const target = state.civilizations[TARGET];
+  const demander = owned(state.civilizations, DEMANDER);
+  const target = owned(state.civilizations, TARGET);
   owned(fixtureValue(demander), 'techState').completed = techsThroughEra(3);
   fixtureValue(demander).knownCivilizations = [TARGET];
   fixtureValue(target).knownCivilizations = [DEMANDER];
@@ -45,6 +45,6 @@ export function makeTributeState(): GameState {
 /** The target can see the demander's units (so its own perception of the demander is usable). */
 export function letTargetSeeDemander(state: GameState): void {
   for (const id of fixtureValue(state.civilizations[DEMANDER]).units) {
-    owned(state.civilizations[TARGET], 'visibility').tiles[hexKey(fixtureValue(state.units[id]).position)] = 'visible';
+    owned(owned(state.civilizations, TARGET), 'visibility').tiles[hexKey(fixtureValue(state.units[id]).position)] = 'visible';
   }
 }

@@ -32,13 +32,13 @@ function makePlayerAssaultState({ population }: { population: number }): GameSta
     movementPointsLeft: 2,
     hasMoved: false,
   };
-  fixtureValue(state.civilizations.player).units = ['unit-1'];
+  owned(state.civilizations, 'player').units = ['unit-1'];
   const survivalSettler = createUnit('settler', 'player', { q: 0, r: 1 }, state.idCounters);
   survivalSettler.id = 'player-survival-settler';
   survivalSettler.hasActed = true;
   survivalSettler.movementPointsLeft = 0;
   state.units[survivalSettler.id] = survivalSettler;
-  fixtureValue(state.civilizations.player).units.push(survivalSettler.id);
+  owned(state.civilizations, 'player').units.push(survivalSettler.id);
 
   state.cities.athens = {
     ...foundCity('ai-1', { q: 1, r: 0 }, state.map, mkC()),
@@ -49,9 +49,9 @@ function makePlayerAssaultState({ population }: { population: number }): GameSta
     population,
     ownedTiles: [{ q: 1, r: 0 }],
   };
-  fixtureValue(state.civilizations['ai-1']).cities = ['athens'];
-  ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+  owned(state.civilizations, 'ai-1').cities = ['athens'];
+  ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+  ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
 
   return state;
 }
@@ -84,8 +84,8 @@ describe('city-assault-flow', () => {
 
   it('rejects a city assault when war has not been declared', () => {
     const state = makePlayerAssaultState({ population: 1 });
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = [];
 
     const result = beginPlayerCityAssaultChoice(
       state,
@@ -137,7 +137,7 @@ describe('city-assault-flow', () => {
         expiresTurn: state.turn, generalDefinitionId: 'gen_sun_tzu',
       },
     };
-    fixtureValue(state.civilizations.player).generalHistory = [
+    owned(state.civilizations, 'player').generalHistory = [
       { unitId: 'general-1', generalDefinitionId: 'gen_sun_tzu', spawnedTurn: 1, careerEvents: [] },
     ];
 
@@ -153,7 +153,7 @@ describe('city-assault-flow', () => {
 
   it('#887 MR1: does not record a city-captured event when no General influenced the capturing unit', () => {
     const state = makePlayerAssaultState({ population: 1 });
-    fixtureValue(state.civilizations.player).generalHistory = [
+    owned(state.civilizations, 'player').generalHistory = [
       { unitId: 'general-1', generalDefinitionId: 'gen_sun_tzu', spawnedTurn: 1, careerEvents: [] },
     ];
 

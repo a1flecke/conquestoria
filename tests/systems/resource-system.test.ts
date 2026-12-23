@@ -183,8 +183,8 @@ describe('calculateCityYields', () => {
   it('counts a transferred completed farm only for the new owner after reassignment', () => {
     const state = createNewGame(undefined, 'farm-transfer-yield', 'small');
     state.cities = {};
-    fixtureValue(state.civilizations.player).cities = [];
-    fixtureValue(state.civilizations['ai-1']).cities = [];
+    owned(state.civilizations, 'player').cities = [];
+    owned(state.civilizations, 'ai-1').cities = [];
     const holder = { ...foundCity('player', { q: 10, r: 10 }, state.map, mkC()), id: 'holder' };
     const challenger = { ...foundCity('ai-1', { q: 13, r: 10 }, state.map, mkC()), id: 'challenger' };
     const overlap = { q: 12, r: 10 };
@@ -201,8 +201,8 @@ describe('calculateCityYields', () => {
     };
     state.cities.holder = { ...holder, population: 2, maturity: 'outpost', ownedTiles: [overlap], workedTiles: [overlap] };
     state.cities.challenger = { ...challenger, population: 6, maturity: 'town', buildings: ['shrine'], ownedTiles: [], workedTiles: [] };
-    fixtureValue(state.civilizations.player).cities = ['holder'];
-    fixtureValue(state.civilizations['ai-1']).cities = ['challenger'];
+    owned(state.civilizations, 'player').cities = ['holder'];
+    owned(state.civilizations, 'ai-1').cities = ['challenger'];
 
     const result = recalculateTerritory(state, { reason: 'turn', preserveCurrentHolderOnTie: true });
     const oldOwnerYields = calculateCityYields(fixtureValue(result.state.cities.holder), result.state.map);

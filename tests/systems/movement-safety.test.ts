@@ -37,7 +37,7 @@ describe('movement-safety', () => {
       hasActed: false,
       isResting: false,
     };
-    owned(state.civilizations.player, 'visibility').tiles['3,1'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['3,1'] = 'visible';
 
     expect(isThreatenedByVisibleHostiles(state, 'player', { q: 2, r: 1 })).toBe(true);
   });
@@ -56,7 +56,7 @@ describe('movement-safety', () => {
       hasActed: false,
       isResting: false,
     };
-    owned(state.civilizations.player, 'visibility').tiles['3,1'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['3,1'] = 'visible';
 
     expect(isThreatenedByVisibleHostiles(state, 'player', { q: 2, r: 1 })).toBe(true);
   });

@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   assertNever,
@@ -77,7 +78,7 @@ describe('invariant() and assertNever() (#1994)', () => {
 
   it('executeValidatedUnitMove postcondition throws when owner roster omits the moved unit', () => {
     const state = createNewGame('rome', 'invariant-move', 'small', 'Invariant Move');
-    const player = state.civilizations.player!;
+    const player = owned(state.civilizations, 'player');
     const tileCoords = Object.values(state.map.tiles)
       .filter(t => t.terrain === 'grassland' || t.terrain === 'plains')
       .map(t => t.coord);
@@ -112,7 +113,7 @@ describe('invariant() and assertNever() (#1994)', () => {
 
   it('removeUnits satisfies postconditions with zero dangling cargo or roster references', () => {
     const state = createNewGame('rome', 'invariant-remove', 'small', 'Invariant Remove');
-    const player = state.civilizations.player!;
+    const player = owned(state.civilizations, 'player');
     const coord = Object.values(state.map.tiles)[0]!.coord;
     const unit = createUnit('warrior', 'player', coord, state.idCounters);
     state.units[unit.id] = unit;

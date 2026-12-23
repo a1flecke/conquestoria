@@ -1,4 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
+import { updateMajorCiv } from '@/systems/civilization-liveness';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import { modifyRelationship } from './diplomacy-state';
@@ -24,17 +25,13 @@ export interface MinorCivActionResult {
 }
 
 /**
- * A copy of the state with fresh objects for the named civilizations and city-states, so their fields can be
- * replaced without touching the input. These actions run in the AI's round (gifts, city-state war and peace),
- * and a whole-state `structuredClone` per call made the round's cloning grow with the number of entities.
- * Callers replace fields (`civ.gold = …`, `civ.diplomacy = …`) and never mutate a nested object in place.
+ * A copy of the state with its own tables of civilizations and city-states, in which `updateMajorCiv` and
+ * `replaceMinorCiv` put changed records without touching the input. These actions run in the AI's round (gifts,
+ * city-state war and peace), and a whole-state `structuredClone` per call made the round's cloning grow with the
+ * number of entities.
  */
-function withWritable(state: GameState, civIds: readonly string[], minorCivIds: readonly string[]): GameState {
-  const civilizations = { ...state.civilizations };
-  for (const id of civIds) if (civilizations[id]) civilizations[id] = { ...civilizations[id] };
-  const minorCivs = { ...state.minorCivs };
-  for (const id of minorCivIds) if (minorCivs[id]) minorCivs[id] = { ...minorCivs[id] };
-  return { ...state, civilizations, minorCivs };
+function withOwnedCivTables(state: GameState): GameState {
+  return { ...state, civilizations: { ...state.civilizations }, minorCivs: { ...state.minorCivs } };
 }
 
 function validatePair(state: GameState, majorCivId: string, minorCivId: string): string | null {
@@ -65,8 +62,8 @@ export function performMinorCivGift(
     return { ...result, ok: true };
   }
 
-  const nextState = withWritable(state, [majorCivId], [minorCivId]);
-  requireIndex(nextState.civilizations, majorCivId).gold -= amount;
+  const nextState = withOwnedCivTables(state);
+  updateMajorCiv(nextState.civilizations, majorCivId, current => ({ ...current, gold: current.gold - amount }));
   replaceMinorCiv(nextState, minorCivId, {
     diplomacy: modifyRelationship(requireIndex(nextState.minorCivs, minorCivId).diplomacy, majorCivId, 10),
   });
@@ -123,8 +120,8 @@ export function performMinorCivReparations(
     return { state, ok: false, reason: `Requires ${cost} gold.`, transitions: [] };
   }
 
-  const nextState = withWritable(state, [majorCivId], [minorCivId]);
-  requireIndex(nextState.civilizations, majorCivId).gold -= cost;
+  const nextState = withOwnedCivTables(state);
+  updateMajorCiv(nextState.civilizations, majorCivId, current => ({ ...current, gold: current.gold - cost }));
   const nextMinor = requireIndex(nextState.minorCivs, minorCivId);
   const nextPressure = Math.max(0, grievance.pressure - REPARATIONS_PRESSURE_REDUCTION);
   const reparationsCause = {
@@ -168,23 +165,25 @@ export function setMinorCivWarState(
     return { state, ok: true, transitions: [] };
   }
 
-  const nextState = withWritable(state, [majorCivId, ...getActiveVassalIds(state, majorCivId)], [minorCivId]);
-  const nextMajor = requireIndex(nextState.civilizations, majorCivId);
+  const nextState = withOwnedCivTables(state);
   let minorDiplomacy = requireIndex(nextState.minorCivs, minorCivId).diplomacy;
   if (atWar) {
-    if (!majorAtWar) nextMajor.diplomacy = declareWar(nextMajor.diplomacy, minorCivId, state.turn);
+    if (!majorAtWar) {
+      updateMajorCiv(nextState.civilizations, majorCivId, major => ({ ...major, diplomacy: declareWar(major.diplomacy, minorCivId, state.turn) }));
+    }
     if (!minorAtWar) minorDiplomacy = declareWar(minorDiplomacy, majorCivId, state.turn);
   } else {
-    if (majorAtWar) nextMajor.diplomacy = makePeace(nextMajor.diplomacy, minorCivId, state.turn);
+    if (majorAtWar) {
+      updateMajorCiv(nextState.civilizations, majorCivId, major => ({ ...major, diplomacy: makePeace(major.diplomacy, minorCivId, state.turn) }));
+    }
     if (minorAtWar) minorDiplomacy = makePeace(minorDiplomacy, majorCivId, state.turn);
     // #1054: the war branch below runs applyVassalageWarConsequences, which drags
     // this civ's vassals into its city-state wars. The peace branch has to undo
     // that or they are stranded — a vassal is blocked from setMinorCivWarState
     // too ("Your overlord controls war and peace"), so it can never sue itself.
     for (const vassalId of getActiveVassalIds(state, majorCivId)) {
-      const vassal = nextState.civilizations[vassalId];
-      if (!vassal?.diplomacy.atWarWith.includes(minorCivId)) continue;
-      vassal.diplomacy = makePeace(vassal.diplomacy, minorCivId, state.turn);
+      if (!nextState.civilizations[vassalId]?.diplomacy.atWarWith.includes(minorCivId)) continue;
+      updateMajorCiv(nextState.civilizations, vassalId, vassal => ({ ...vassal, diplomacy: makePeace(vassal.diplomacy, minorCivId, state.turn) }));
       if (minorDiplomacy.atWarWith.includes(vassalId)) {
         minorDiplomacy = makePeace(minorDiplomacy, vassalId, state.turn);
       }

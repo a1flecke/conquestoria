@@ -60,15 +60,15 @@ vi.mock('@/core/hotseat-outcome', async () => {
 function placeUnit(state: GameState, owner: string, id: string, overrides: Partial<Unit> = {}): Unit {
   const template = createUnit('warrior', owner, { q: 0, r: 0 }, idCounters);
   state.units[id] = { ...template, id, owner, position: { q: 0, r: 0 }, ...overrides };
-  if (!fixtureValue(state.civilizations[owner]).units.includes(id)) fixtureValue(state.civilizations[owner]).units.push(id);
+  if (!owned(state.civilizations, owner).units.includes(id)) owned(state.civilizations, owner).units.push(id);
   return state.units[id];
 }
 
 function makeHotSeatFixture(): GameState {
   const state = makeFixture();
   const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
-  fixtureValue(state.civilizations['player']).isHuman = true;
-  fixtureValue(state.civilizations[aiCivId]).isHuman = true;
+  owned(state.civilizations, 'player').isHuman = true;
+  owned(state.civilizations, aiCivId).isHuman = true;
   const players: HotSeatPlayer[] = [
     { name: 'Alice', slotId: 'player', civType: fixtureValue(state.civilizations['player']).civType, isHuman: true },
     { name: 'Bob', slotId: aiCivId, civType: fixtureValue(state.civilizations[aiCivId]).civType, isHuman: true },
@@ -650,9 +650,9 @@ describe('createTurnFlowController', () => {
     it('applies a pending challenge to the correct civ exactly once at handoff, and a personal challenge only affects its own civ', async () => {
       const state = makeHotSeatFixture();
       const aiCivId = state.hotSeat!.players.find(p => p.slotId !== 'player')!.slotId;
-      fixtureValue(state.civilizations[aiCivId]).challenge = 'standard';
-      fixtureValue(state.civilizations[aiCivId]).pendingChallenge = 'veteran';
-      fixtureValue(state.civilizations['player']).challenge = 'standard';
+      owned(state.civilizations, aiCivId).challenge = 'standard';
+      owned(state.civilizations, aiCivId).pendingChallenge = 'veteran';
+      owned(state.civilizations, 'player').challenge = 'standard';
       // No pendingChallenge on 'player' -- must remain untouched.
 
       const deps = baseDeps(state);
@@ -1064,7 +1064,7 @@ describe('createTurnFlowController', () => {
       const secondCityId = 'phase12-second-city';
       state.cities[firstCityId] = { ...template, id: firstCityId, owner: 'player', name: 'First City', productionQueue: [] };
       state.cities[secondCityId] = { ...template, id: secondCityId, owner: 'player', name: 'Second City', productionQueue: [] };
-      state.civilizations['player']!.cities = [firstCityId, secondCityId];
+      owned(state.civilizations, 'player').cities = [firstCityId, secondCityId];
 
       const host = createPanelHost(document.createElement('div'));
       // baseDeps' default getElementById reads from an unpopulated id->element
@@ -1105,7 +1105,7 @@ describe('createTurnFlowController', () => {
   describe('showRequiredChoicesIfNeeded callbacks (#787 phase 3 -- single-owner commit)', () => {
     it('lets the player return to the map while still requiring the unresolved choice on End Turn', async () => {
       const state = makeFixture();
-      owned(state.civilizations['player'], 'techState').currentResearch = null;
+      owned(owned(state.civilizations, 'player'), 'techState').currentResearch = null;
       const uiLayer = document.createElement('div');
       const host = createPanelHost(uiLayer);
       const deps = baseDeps(state, {
@@ -1134,7 +1134,7 @@ describe('createTurnFlowController', () => {
     it('blocks End Turn for missing research until the player queues a real choice', async () => {
       const state = makeFixture();
       const initialTurn = state.turn;
-      owned(state.civilizations['player'], 'techState').currentResearch = null;
+      owned(owned(state.civilizations, 'player'), 'techState').currentResearch = null;
       const testUiLayer = document.createElement('div');
       const deps = baseDeps(state, {
         uiLayer: testUiLayer,
@@ -1162,7 +1162,7 @@ describe('createTurnFlowController', () => {
       const state = makeFixture();
       const template = Object.values(state.cities)[0]!;
       state.cities['idle-city'] = { ...template, id: 'idle-city', owner: 'player', name: 'Idle City', productionQueue: [] };
-      state.civilizations['player']!.cities = ['idle-city'];
+      owned(state.civilizations, 'player').cities = ['idle-city'];
       const testUiLayer = document.createElement('div');
       const deps = baseDeps(state, {
         uiLayer: testUiLayer,
@@ -1342,7 +1342,7 @@ describe('createTurnFlowController', () => {
 
     it('waits while a required choice (research) is on screen, so the two never fight for the screen', () => {
       const state = makeFixture();
-      owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = null;
+      owned(owned(state.civilizations, 'player'), 'techState').currentResearch = null;
       const deps = baseDeps(state);
       expect(createTurnFlowController(deps).showRequiredChoicesIfNeeded()).toBe(true);
       expect(deps.maybeShowHomelandChoice).not.toHaveBeenCalled();
@@ -1382,7 +1382,7 @@ describe('createTurnFlowController', () => {
       const rivalId = Object.keys(state.civilizations).find(id => id !== state.currentPlayer)!;
       state.gameOver = true;
       state.winner = rivalId;
-      fixtureValue(state.civilizations[rivalId]).name = 'Hidden Rival Name';
+      owned(state.civilizations, rivalId).name = 'Hidden Rival Name';
       const deps = baseDeps(state);
 
       createTurnFlowController(deps).handleVictoryIfNeeded();
@@ -1396,8 +1396,8 @@ describe('createTurnFlowController', () => {
       const rivalId = state.hotSeat!.players.find(player => player.slotId !== state.currentPlayer)!.slotId;
       state.gameOver = true;
       state.winner = rivalId;
-      fixtureValue(state.civilizations[state.currentPlayer]).name = 'Outgoing Secret';
-      fixtureValue(state.civilizations[rivalId]).name = 'Winning Secret';
+      owned(state.civilizations, state.currentPlayer).name = 'Outgoing Secret';
+      owned(state.civilizations, rivalId).name = 'Winning Secret';
       const deps = baseDeps(state);
 
       createTurnFlowController(deps).handleVictoryIfNeeded();

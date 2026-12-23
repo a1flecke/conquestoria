@@ -1,4 +1,5 @@
 import type { GameState } from '@/core/types';
+import { updateMajorCiv } from '@/systems/civilization-liveness';
 import { processRelationshipDrift, decayEvents } from '@/systems/diplomacy-state';
 import { decayTreachery } from '@/systems/diplomacy-treachery';
 import { tickTreaties } from '@/systems/diplomacy-treaties';
@@ -12,10 +13,12 @@ import type { CivTurn } from './types';
  * agreement income.
  */
 export function driftCivDiplomacy(state: GameState, turn: CivTurn, grossGoldByCiv: Record<string, number>): void {
-  const { civId, civ } = turn;
+  const { civId } = turn;
+  // The live record: tribute and vassalage peaks have already changed this civ's diplomacy this visit.
+  const diplomacy = state.civilizations[civId]?.diplomacy;
 
   // Process diplomacy
-  if (civ.diplomacy) {
+  if (diplomacy) {
     // The civ resents rivals whose troops stand near its own cities (#1763 follow-up: the intruder used to
     // lose opinion of the civ it approached, so massing troops on a border earned the approached civ's goodwill).
     const unitsNearBorder: Record<string, boolean> = {};
@@ -24,13 +27,13 @@ export function driftCivDiplomacy(state: GameState, turn: CivTurn, grossGoldByCi
       unitsNearBorder[otherCivId] = hasBorderTension(state, civId, otherCivId);
     }
 
-    let dipState = processRelationshipDrift(civ.diplomacy, unitsNearBorder);
+    let dipState = processRelationshipDrift(diplomacy, unitsNearBorder);
     // Diplomatic Stage 1 (Diplomatic Prestige): amplify positive peaceful relationship gains.
     const gainMult = getLegacyDiplomaticGainMultiplier(state, civId);
     if (gainMult > 1) {
       const boostedRelationships = { ...dipState.relationships };
       for (const [otherId, nextRel] of Object.entries(boostedRelationships)) {
-        const prevRel = civ.diplomacy.relationships[otherId] ?? 0;
+        const prevRel = diplomacy.relationships[otherId] ?? 0;
         const delta = nextRel - prevRel;
         if (delta > 0) {
           boostedRelationships[otherId] = Math.min(100, Math.round(prevRel + delta * gainMult));
@@ -51,10 +54,7 @@ export function driftCivDiplomacy(state: GameState, turn: CivTurn, grossGoldByCi
       }
     }
 
-    const live = state.civilizations[civId];
-    // `civ` is the snapshot this visit began with. Vassalage is not drift's to change, and `recordVassalagePeaks` has
-    // already updated it on the live record this visit, so the live value is kept.
-    if (live) live.diplomacy = { ...dipState, vassalage: live.diplomacy.vassalage };
+    updateMajorCiv(state.civilizations, civId, live => ({ ...live, diplomacy: dipState }));
   }
 }
 
@@ -68,13 +68,18 @@ export function recordVassalagePeaks(state: GameState, turn: CivTurn): void {
   if (currentCivState.diplomacy) {
     const cityCount = currentCivState.cities.length;
     const milCount = getVassalageMilitaryCount(state, civId);
-    const live = state.civilizations[civId];
-    if (!live) return;
-    if (cityCount > currentCivState.diplomacy.vassalage.peakCities) {
-      live.diplomacy = { ...live.diplomacy, vassalage: { ...live.diplomacy.vassalage, peakCities: cityCount } };
-    }
-    if (milCount > currentCivState.diplomacy.vassalage.peakMilitary) {
-      live.diplomacy = { ...live.diplomacy, vassalage: { ...live.diplomacy.vassalage, peakMilitary: milCount } };
-    }
+    const { peakCities, peakMilitary } = currentCivState.diplomacy.vassalage;
+    if (cityCount <= peakCities && milCount <= peakMilitary) return;
+    updateMajorCiv(state.civilizations, civId, live => ({
+      ...live,
+      diplomacy: {
+        ...live.diplomacy,
+        vassalage: {
+          ...live.diplomacy.vassalage,
+          ...(cityCount > peakCities ? { peakCities: cityCount } : {}),
+          ...(milCount > peakMilitary ? { peakMilitary: milCount } : {}),
+        },
+      },
+    }));
   }
 }

@@ -12,8 +12,8 @@ import { ripeGraduationState } from '../helpers/graduation-fixture';
 function explore(state: GameState, minorCivId: string, civId: string, explored: boolean): void {
   const position = state.cities[state.minorCivs[minorCivId]!.cityId]!.position;
   const key = `${position.q},${position.r}`;
-  if (explored) owned(state.civilizations[civId], 'visibility').tiles[key] = 'fog';
-  else delete owned(state.civilizations[civId], 'visibility').tiles[key];
+  if (explored) owned(owned(state.civilizations, civId), 'visibility').tiles[key] = 'fog';
+  else delete owned(owned(state.civilizations, civId), 'visibility').tiles[key];
 }
 
 function graduate() {
@@ -81,8 +81,8 @@ describe('graduation diplomacy panel row', () => {
 
   it('does not show it to a civilization that met the graduate later but had not discovered the city-state', () => {
     const { state, civId } = graduate();
-    state.civilizations['ai-1']!.knownCivilizations = [...(state.civilizations['ai-1']!.knownCivilizations ?? []), civId];
-    state.civilizations[civId]!.knownCivilizations = [...(state.civilizations[civId]!.knownCivilizations ?? []), 'ai-1'];
+    owned(state.civilizations, 'ai-1').knownCivilizations = [...(state.civilizations['ai-1']!.knownCivilizations ?? []), civId];
+    owned(state.civilizations, civId).knownCivilizations = [...(state.civilizations[civId]!.knownCivilizations ?? []), 'ai-1'];
     const text = panelText(state, 'ai-1');
     expect(text).toContain(state.civilizations[civId]!.name);
     expect(text).not.toContain('Formerly a city-state');
@@ -90,7 +90,7 @@ describe('graduation diplomacy panel row', () => {
 
   it('shows no row for a save written before the knownBy field existed', () => {
     const { state, civId } = graduate();
-    delete state.civilizations[civId]!.graduatedFrom!.knownBy;
+    delete owned(state.civilizations, civId).graduatedFrom!.knownBy;
     expect(panelText(state, 'player')).not.toContain('Formerly a city-state');
   });
 });

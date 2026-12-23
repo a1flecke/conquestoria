@@ -19,7 +19,6 @@ import { deepFreeze } from '@/systems/published-state-freeze';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/systems/unit-spawn-placement';
-import { fixtureValue } from './fixture-value';
 import { assertGameStateInvariants } from './game-state-invariants';
 
 // df9ffcfef: use the normal capture family on a real undefended city with a based aircraft.
@@ -38,10 +37,10 @@ export function airfieldAssault(snapshot: GameState): GameState | undefined {
     const plane = createUnit('biplane', city.owner, city.position, state.idCounters);
     const based = baseNewAirUnit(state, city.id, plane);
     if (!based.ok) throw new Error(based.reason);
-    fixtureValue(based.state.civilizations[city.owner]).units.push(plane.id);
+    owned(based.state.civilizations, city.owner).units.push(plane.id);
     const unit = createUnit('warrior', attacker.id, position, state.idCounters);
     based.state.units[unit.id] = unit;
-    const owner = fixtureValue(based.state.civilizations[attacker.id]);
+    const owner = owned(based.state.civilizations, attacker.id);
     owner.units.push(unit.id);
     // Add the warrior's sight without downgrading the rest of the seat's current vision.
     const sight = updateVisibility(createVisibilityMap(), [unit], based.state.map);
@@ -85,7 +84,7 @@ export function checkCivilianRaid(snapshot: GameState, context: string): void {
     const defender = { ...createUnit('worker', ownerId, coord, state.idCounters), health: 1 };
     state.units[attacker.id] = attacker;
     state.units[defender.id] = defender;
-    fixtureValue(state.civilizations[ownerId]).units.push(defender.id);
+    owned(state.civilizations, ownerId).units.push(defender.id);
     assertGameStateInvariants(state, context + ' before raid');
     deepFreeze(state);
     expect(resolveUnitVsUnitAttack(state, attacker, defender, { requireVisibility: false }).ok).toBe(true);

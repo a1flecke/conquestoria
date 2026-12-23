@@ -1,4 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
+import { updateMajorCiv } from '@/systems/civilization-liveness';
 import type { GameState, HexCoord, Quest, QuestAction, QuestTarget, QuestType } from '@/core/types';
 import { calculateCivEconomy } from './economy-system';
 import { getCivAvailableResources } from './resource-acquisition-system';
@@ -210,11 +211,11 @@ function getIssuerContext(context: QuestGenerationContext) {
 }
 
 /**
- * A copy of the state in which one major civilization's quest records with a city-state can be changed without
+ * A copy of the state in which a major civilization's quest records with a city-state can be changed without
  * touching the input (#1934). It copies exactly what a quest transition writes, so everything else is shared:
  *
  * - the state itself and `idCounters` (a new quest id, a reward unit's id);
- * - the major civilization (`gold`; `units`, `techState` are replaced, never mutated);
+ * - the table of civilizations, in which `updateMajorCiv` puts the changed record;
  * - the table of city-states, in which `replaceMinorCiv` puts the changed record (the record itself is readonly).
  *
  * Anything else a transition changes (a reward unit in `units`,
@@ -222,11 +223,10 @@ function getIssuerContext(context: QuestGenerationContext) {
  * world for every AI gift that completed a quest. It lives here, not in a module of its own, so that it adds no new
  * importer of the `@/core/types` compatibility barrel.
  */
-export function withWritableQuestRecords(state: GameState, majorCivId: string): GameState {
+export function withWritableQuestRecords(state: GameState): GameState {
   const next: GameState = { ...state };
   if (state.idCounters) next.idCounters = { ...state.idCounters };
-  const civ = state.civilizations[majorCivId];
-  if (civ) next.civilizations = { ...state.civilizations, [majorCivId]: { ...civ } };
+  next.civilizations = { ...state.civilizations };
   next.minorCivs = { ...state.minorCivs };
   return next;
 }
@@ -237,8 +237,8 @@ function applyProgress(
   actorCivId: string,
   goldCost: number = 0,
 ): GameState {
-  const nextState = withWritableQuestRecords(state, actorCivId);
-  if (goldCost > 0) requireIndex(nextState.civilizations, actorCivId).gold -= goldCost;
+  const nextState = withWritableQuestRecords(state);
+  if (goldCost > 0) updateMajorCiv(nextState.civilizations, actorCivId, current => ({ ...current, gold: current.gold - goldCost }));
   const activeQuests = requireIndex(nextState.minorCivs, minorCivId).activeQuests;
   const quest = requireIndex(activeQuests, actorCivId);
   replaceMinorCiv(nextState, minorCivId, {

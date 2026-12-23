@@ -1,4 +1,5 @@
 import { entryOf, requireIndex } from '@/systems/record-entry';
+import { updateMajorCiv } from '@/systems/civilization-liveness';
 import type {
   City,
   GameState,
@@ -274,7 +275,7 @@ export function reconstructLastSeenFromMap(state: GameState, civId: string): voi
       source: 'legacy-reconstructed',
     };
   }
-  civ.visibility = { ...civ.visibility, lastSeen };
+  updateMajorCiv(state.civilizations, civId, current => ({ ...current, visibility: { ...current.visibility, lastSeen } }));
 }
 
 /**

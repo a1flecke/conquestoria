@@ -1,5 +1,4 @@
 import { owned } from '../../helpers/owned-state';
-import { fixtureValue } from '../../helpers/fixture-value';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import type { City, GameState } from '@/core/types';
@@ -48,7 +47,7 @@ export function makeCouncilFixture(options: CouncilFixtureOptions = {}): { state
       ],
     }, 'm4e-council-fixture', 'M4e Council Fixture')
     : createNewGame('egypt', 'm4e-council-fixture');
-  const rival = state.civilizations['ai-1'];
+  const rival = owned(state.civilizations, 'ai-1');
   const container = typeof document !== 'undefined'
     ? document.createElement('div')
     : ({} as HTMLDivElement);
@@ -62,7 +61,7 @@ export function makeCouncilFixture(options: CouncilFixtureOptions = {}): { state
   }
 
   if (options.metForeignCiv) {
-    fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
+    owned(state.civilizations, 'player').knownCivilizations = ['ai-1'];
     if (rival) {
       rival.knownCivilizations = ['player'];
     }
@@ -75,7 +74,7 @@ export function makeCouncilFixture(options: CouncilFixtureOptions = {}): { state
 
     if (options.discoveredForeignCity) {
       const key = `${foreignCity.position.q},${foreignCity.position.r}`;
-      owned(state.civilizations.player, 'visibility').tiles[key] = 'visible';
+      owned(owned(state.civilizations, 'player'), 'visibility').tiles[key] = 'visible';
     }
   }
 
@@ -93,7 +92,7 @@ export function makeCouncilFixture(options: CouncilFixtureOptions = {}): { state
       if (settler) {
         playerCity = foundCity(state.currentPlayer, settler.position, state.map, mkC());
         state.cities[playerCity.id] = playerCity;
-        fixtureValue(state.civilizations[state.currentPlayer]).cities.push(playerCity.id);
+        owned(state.civilizations, state.currentPlayer).cities.push(playerCity.id);
       }
     }
     if (playerCity) {

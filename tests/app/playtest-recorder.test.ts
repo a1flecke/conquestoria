@@ -145,8 +145,8 @@ describe('createPlaytestRecorder (#1244)', () => {
     const base = twoCityWorld(false);
     const unit = createUnit('warrior', HUMAN_A, { q: 1, r: 1 }, { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
     base.units[unit.id] = unit;
-    fixtureValue(base.civilizations[HUMAN_A]).units.push(unit.id);
-    fixtureValue(base.civilizations[HUMAN_A]).gold = 137;
+    owned(base.civilizations, HUMAN_A).units.push(unit.id);
+    owned(base.civilizations, HUMAN_A).gold = 137;
     const session = fakeSession(base);
     const recorder = make(session);
     session.publish(at(base, 4, HUMAN_A));
@@ -271,7 +271,7 @@ describe('createPlaytestRecorder (#1244)', () => {
 
   it('records a useful victory-lane change, but never counts what predates recording as a change', () => {
     const before = twoCityWorld(false);
-    owned(fixtureValue(before.civilizations[HUMAN_A]), 'techState').completed.push('space-exploration');
+    owned(owned(before.civilizations, HUMAN_A), 'techState').completed.push('space-exploration');
     const after = structuredClone(before);
     after.builtNationalProjects = {
       [`${HUMAN_A}:space_program_initiative`]: { civId: HUMAN_A, buildingId: 'space_program_initiative', cityId: 'city-a-first', builtEra: 11 } as never,
@@ -382,7 +382,7 @@ describe('createPlaytestRecorder (#1244)', () => {
 
   it('exports a pinned, local-only JSON schema: relative times, seat ids, no names or account identifiers', () => {
     const base = twoCityWorld(false);
-    fixtureValue(base.civilizations[HUMAN_A]).name = 'A Real Persons Name';
+    owned(base.civilizations, HUMAN_A).name = 'A Real Persons Name';
     const session = fakeSession(base);
     const recorder = make(session);
     session.publish(at(base, 1, HUMAN_A));

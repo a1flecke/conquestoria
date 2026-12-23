@@ -1,5 +1,4 @@
 import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, Unit } from '@/core/types';
@@ -22,13 +21,13 @@ function world(seed: string, generalOverrides: Partial<Unit> = {}): GameState {
   state.units['gen-1'] = unit('gen-1', {
     type: 'great_general', position: { q: 0, r: 0 }, health: 100, generalDefinitionId: 'gen_hannibal', ...generalOverrides,
   });
-  fixtureValue(state.civilizations.player).units = ['gen-1'];
+  owned(state.civilizations, 'player').units = ['gen-1'];
   return state;
 }
 
 function addUnits(state: GameState, units: Unit[]): GameState {
   for (const u of units) state.units[u.id] = u;
-  fixtureValue(state.civilizations.player).units = ['gen-1', ...units.map(u => u.id)];
+  owned(state.civilizations, 'player').units = ['gen-1', ...units.map(u => u.id)];
   return state;
 }
 

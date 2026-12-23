@@ -1,4 +1,3 @@
-import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { getAutonomyCapacity, getAutonomyLoad } from '@/systems/autonomy-capacity';
@@ -9,14 +8,14 @@ describe('autonomy capacity', () => {
     const state = createNewGame('rome', 'autonomy-capacity', 'small');
 
     expect(getAutonomyCapacity(state, 'player')).toEqual({ unrestricted: 0, restricted: {} });
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing'];
     expect(getAutonomyCapacity(state, 'player')).toEqual({ unrestricted: 2, restricted: {} });
     expect(getAutonomyLoad(state, 'player')).toEqual({ total: 0, unrestricted: 0, byCategory: {} });
   });
 
   it('caps precursor Capacity and applies diminishing Network Operations Centers', () => {
     const state = createNewGame('rome', 'autonomy-capacity-sources', 'small');
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing', 'quantum-networking'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing', 'quantum-networking'];
     const playerCities = Object.values(state.cities).filter(city => city.owner === 'player');
     const sourceCities = Array.from({ length: 5 }, (_, index) => ({
       ...playerCities[0]!,
@@ -27,14 +26,14 @@ describe('autonomy capacity', () => {
         : ['network_operations_center'],
     }));
     state.cities = Object.fromEntries(sourceCities.map(city => [city.id, city]));
-    fixtureValue(state.civilizations.player).cities = sourceCities.map(city => city.id);
+    owned(state.civilizations, 'player').cities = sourceCities.map(city => city.id);
 
     expect(getAutonomyCapacity(state, 'player')).toEqual({ unrestricted: 14, restricted: {} });
   });
 
   it('adds General-Purpose AI Capacity and only grants Digital Personhood Capacity while integrated', () => {
     const state = createNewGame('rome', 'autonomy-era13-capacity', 'small');
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing', 'general-purpose-ai', 'digital-personhood'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing', 'general-purpose-ai', 'digital-personhood'];
     ownedAutonomy(state, 'player').posture = 'safeguarded';
 
     expect(getAutonomyCapacity(state, 'player')).toEqual({ unrestricted: 4, restricted: {} });
@@ -45,7 +44,7 @@ describe('autonomy capacity', () => {
 
   it('uses definition Load rather than plan count and ignores completed plans', () => {
     const state = createNewGame('rome', 'autonomy-load', 'small');
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing'];
     ownedAutonomy(state, 'player').plans = {
       fabrication: { id: 'fabrication', ownerCivId: 'player', definitionId: 'fabrication-sprint', source: { kind: 'city', cityId: 'city-1' }, target: { kind: 'city', cityId: 'city-1' }, status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null },
       exploit: { id: 'exploit', ownerCivId: 'player', definitionId: 'exploit', sourceUnitId: 'unit-1', target: { kind: 'city', cityId: 'city-2' }, status: 'completed', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null },
@@ -56,7 +55,7 @@ describe('autonomy capacity', () => {
 
   it('counts Survey Grid at one Load plus each linked unit and adds temporary Surge Load', () => {
     const state = createNewGame('rome', 'autonomy-variable-load', 'small');
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing'];
     ownedAutonomy(state, 'player').plans = {
       survey: { id: 'survey', ownerCivId: 'player', definitionId: 'survey-grid', source: { kind: 'city', cityId: 'city-1' }, target: { kind: 'city', cityId: 'city-1' }, linkedUnitIds: ['unit-1', 'unit-2'], status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null },
       fabrication: { id: 'fabrication', ownerCivId: 'player', definitionId: 'fabrication-sprint', source: { kind: 'city', cityId: 'city-1' }, target: { kind: 'city', cityId: 'city-1' }, surgeResolutionTurn: state.turn, status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null },

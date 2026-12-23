@@ -25,7 +25,7 @@ function setTerrain(state: GameState, position: HexCoord, terrain: 'ocean' | 'pl
 function placeUnit(state: GameState, civId: string, type: UnitType, position: HexCoord): Draft<Unit> {
   const unit = createUnit(type, civId, position, state.idCounters);
   state.units[unit.id] = unit;
-  fixtureValue(state.civilizations[civId]).units.push(unit.id);
+  owned(state.civilizations, civId).units.push(unit.id);
   return unit;
 }
 
@@ -51,7 +51,7 @@ function placeCity(state: GameState, civId: string, position: HexCoord, building
     spyUnrestBonus: 0,
   };
   state.cities[id] = city;
-  fixtureValue(state.civilizations[civId]).cities.push(id);
+  owned(state.civilizations, civId).cities.push(id);
   return city;
 }
 

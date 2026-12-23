@@ -38,7 +38,7 @@ function makeFixture(): GameState {
   // (relevant for selectNextUnit's "skip current"/"none left" tests below).
   state.units = {};
   for (const civId of Object.keys(state.civilizations)) {
-    fixtureValue(state.civilizations[civId]).units = [];
+    owned(state.civilizations, civId).units = [];
   }
   return state;
 }
@@ -48,7 +48,7 @@ const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1
 function placePlayerUnit(state: GameState, id: string, overrides: Partial<Unit> = {}): Unit {
   const template = createUnit('warrior', 'player', { q: 0, r: 0 }, idCounters);
   state.units[id] = { ...template, id, owner: 'player', position: { q: 0, r: 0 }, ...overrides };
-  if (!fixtureValue(state.civilizations.player).units.includes(id)) fixtureValue(state.civilizations.player).units.push(id);
+  if (!owned(state.civilizations, 'player').units.includes(id)) owned(state.civilizations, 'player').units.push(id);
   return state.units[id];
 }
 
@@ -543,7 +543,7 @@ describe('SelectionController', () => {
       // an opponent-owned actionable unit that must NOT be auto-selected
       const tmpl = createUnit('warrior', 'ai-1', { q: 8, r: 0 }, idCounters);
       state.units['enemy-1'] = { ...tmpl, id: 'enemy-1', owner: 'ai-1', position: { q: 8, r: 0 } };
-      fixtureValue(state.civilizations['ai-1']).units.push('enemy-1');
+      owned(state.civilizations, 'ai-1').units.push('enemy-1');
       document.body.innerHTML = '<div id="info-panel"></div>';
       const deps = baseDeps(state, { renderLoop: droppedCallbackRenderer() });
       const controller = createSelectionController(deps);
@@ -640,7 +640,7 @@ describe('SelectionController', () => {
       const template = Object.values(state.cities)[0]!;
       state.cities.airfield = { ...template, id: 'airfield', name: 'Avalon', owner: 'player', position: { q: 3, r: 3 }, buildings: ['airfield'] };
       state.cities.reserve = { ...template, id: 'reserve', name: 'Reserve', owner: 'player', position: { q: 5, r: 3 }, buildings: ['airfield'] };
-      fixtureValue(state.civilizations.player).cities = ['airfield', 'reserve'];
+      owned(state.civilizations, 'player').cities = ['airfield', 'reserve'];
       placePlayerUnit(state, 'fighter', {
         type: 'biplane', position: { q: 3, r: 3 }, airBase: { kind: 'city', cityId: 'airfield' },
       });
@@ -691,10 +691,10 @@ describe('SelectionController', () => {
       const targetPos = { q: 1, r: 1 };
       placePlayerUnit(state, 'sub-1', { type: 'missile_submarine', position: { q: 0, r: 0 } });
       state.cities.target = { ...Object.values(state.cities)[0]!, id: 'target', name: 'Target City', owner: 'ai-1', position: targetPos };
-      fixtureValue(state.civilizations['ai-1']).cities = ['target'];
-      fixtureValue(state.civilizations.player).strategicArsenal = 1;
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-      fixtureValue(state.civilizations.player).visibility = { tiles: { [hexKey(targetPos)]: 'visible' }, lastSeen: {} };
+      owned(state.civilizations, 'ai-1').cities = ['target'];
+      owned(state.civilizations, 'player').strategicArsenal = 1;
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+      owned(state.civilizations, 'player').visibility = { tiles: { [hexKey(targetPos)]: 'visible' }, lastSeen: {} };
       document.body.innerHTML = '<div id="info-panel"></div>';
       const deps = baseDeps(state);
       const controller = createSelectionController(deps);
@@ -861,7 +861,7 @@ describe('SelectionController', () => {
       const state = makeFixture();
       const template = Object.values(state.cities)[0]!;
       state.cities['friendly-city'] = { ...template, id: 'friendly-city', owner: 'player', position: { q: 0, r: 0 } };
-      fixtureValue(state.civilizations.player).cities = ['friendly-city'];
+      owned(state.civilizations, 'player').cities = ['friendly-city'];
       placePlayerUnit(state, 'spy-1', { type: 'spy_scout', position: { q: 0, r: 0 } });
       state.espionage = { player: createEspionageCivState() };
       owned(state.espionage, 'player').spies['spy-1'] = {

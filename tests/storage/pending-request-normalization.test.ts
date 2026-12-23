@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
@@ -245,7 +246,7 @@ describe('every canonical writer round-trips through save/load (#1370)', () => {
       // its overlord; the fixture gives the overlord four units and the vassal one,
       // so the petition would fail the military-strength check. Remove the
       // overlord's units and add more to the vassal.
-      fixtureValue(active.civilizations.overlord).units = [];
+      owned(active.civilizations, 'overlord').units = [];
       const petitioned = applyDiplomaticAction(active, 'vassal', 'overlord', 'petition_independence', bus).state;
       const request = fixtureValue(petitioned.pendingDiplomacyRequests![0]);
       return { state: petitioned, request, writer: "applyDiplomaticAction('petition_independence')" };
@@ -330,7 +331,7 @@ describe('identity-on-game-written-state: every kind survives normalizeVassalage
       case 'independence': {
         const pending = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus).state;
         const active = acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus).state;
-        fixtureValue(active.civilizations.overlord).units = [];
+        owned(active.civilizations, 'overlord').units = [];
         state = applyDiplomaticAction(active, 'vassal', 'overlord', 'petition_independence', bus).state;
         break;
       }

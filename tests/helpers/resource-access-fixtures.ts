@@ -16,7 +16,7 @@ export function grantTestResourceAccess(
   civId: string,
   resources: readonly ResourceType[],
 ): void {
-  const civ = state.civilizations[civId];
+  const civ = owned(state.civilizations, civId);
   if (!civ) throw new Error(`grantTestResourceAccess: unknown civilization ${civId}`);
 
   resources.forEach((resource, index) => {

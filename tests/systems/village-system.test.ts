@@ -212,7 +212,7 @@ describe('visitVillage', () => {
 
   it('spain receives increased village gold rewards', () => {
     const state = makeGameState();
-    fixtureValue(state.civilizations.player).civType = 'spain';
+    owned(state.civilizations, 'player').civType = 'spain';
     state.tribalVillages = {
       'v1': { id: 'v1', position: { q: 5, r: 5 } },
     };
@@ -254,7 +254,7 @@ describe('visitVillage', () => {
 
   it('a Viking village recruit carries the raiders\' +1 movement, as a trained one does', () => {
     const state = makeGameState();
-    fixtureValue(state.civilizations.player).civType = 'viking';
+    owned(state.civilizations, 'player').civType = 'viking';
     state.tribalVillages = { 'v1': { id: 'v1', position: { q: 5, r: 5 } } };
     const unit = ownedFirst(state.units, u => u.owner === 'player');
     unit.position = { q: 5, r: 5 };
@@ -268,8 +268,8 @@ describe('visitVillage', () => {
 
   it('science outcome teaches partial progress instead of completing a fresh starter tech', () => {
     const state = makeGameState();
-    owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
-    owned(fixtureValue(state.civilizations.player), 'techState').researchProgress = 0;
+    owned(owned(state.civilizations, 'player'), 'techState').currentResearch = 'fire';
+    owned(owned(state.civilizations, 'player'), 'techState').researchProgress = 0;
     state.tribalVillages = {
       'v1': { id: 'v1', position: { q: 5, r: 5 } },
     };
@@ -294,10 +294,10 @@ describe('visitVillage', () => {
     const otherStarterTechs = TECH_TREE
       .filter(tech => tech.prerequisites.length === 0 && tech.id !== 'fire')
       .map(tech => tech.id);
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = otherStarterTechs;
-    owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
-    owned(fixtureValue(state.civilizations.player), 'techState').researchQueue = ['writing'];
-    owned(fixtureValue(state.civilizations.player), 'techState').researchProgress = 3;
+    owned(owned(state.civilizations, 'player'), 'techState').completed = otherStarterTechs;
+    owned(owned(state.civilizations, 'player'), 'techState').currentResearch = 'fire';
+    owned(owned(state.civilizations, 'player'), 'techState').researchQueue = ['writing'];
+    owned(owned(state.civilizations, 'player'), 'techState').researchProgress = 3;
     state.tribalVillages = {
       'v1': { id: 'v1', position: { q: 5, r: 5 } },
     };

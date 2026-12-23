@@ -19,8 +19,8 @@ const IRON = resourceGoodId('iron');
 function buildFixture() {
   const state = createScenarioState('unit');
   const playerCity = findVisibleOwnedCity(state);
-  const player = state.civilizations[state.currentPlayer]!;
-  const seller = state.civilizations['ai-1']!;
+  const player = owned(state.civilizations, state.currentPlayer);
+  const seller = owned(state.civilizations, 'ai-1');
   const sellerPosition = { q: playerCity.position.q + 1, r: playerCity.position.r };
   const sellerCity = {
     ...playerCity,

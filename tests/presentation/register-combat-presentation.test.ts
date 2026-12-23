@@ -38,8 +38,8 @@ describe('combat presentation', () => {
     owned(state, 'map').tiles['2,2']!.terrain = 'plains';
     owned(state, 'map').tiles['3,2']!.terrain = 'plains';
     state.units = { ...state.units, [spy.id]: spy, [opponent.id]: opponent };
-    state.civilizations[AI_A]!.units.push(spy.id);
-    state.civilizations[HUMAN_B]!.units.push(opponent.id);
+    owned(state.civilizations, AI_A).units.push(spy.id);
+    owned(state.civilizations, HUMAN_B).units.push(opponent.id);
     setTileVisibility(state, HUMAN_A, spy.position, 'visible');
     const record = createSpyFromUnit(createEspionageCivState(), spy.id, AI_A, 'spy_scout', 'post-combat-disguise');
     state.espionage = { [AI_A]: setDisguise(record.state, spy.id, 'barbarian') };

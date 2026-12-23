@@ -40,8 +40,8 @@ describe('turn-manager beast wiring', () => {
     const localLair = Object.values(state.beasts.lairs)[0]!;
     const city = foundCity('player', localLair.position, state.map, state.idCounters);
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations.player).cities = [city.id];
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = completedTechsForEra(minEra);
+    owned(state.civilizations, 'player').cities = [city.id];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = completedTechsForEra(minEra);
     let s = { ...state, era: minEra };
     for (let i = 0; i < 60 && awakened === 0; i++) s = processTurn(s, bus);
     expect(awakened).toBeGreaterThan(0);
@@ -89,7 +89,7 @@ describe('turn-manager hoard handling', () => {
   it('leaves a human\'s hoard choice for that human, even when another seat is current', () => {
     const state = createNewGame('rome', 'beast-turn-seed', 'small', 'Human Hoard Test');
     const otherHumanId = Object.keys(state.civilizations).find(id => id !== state.currentPlayer)!;
-    fixtureValue(state.civilizations[otherHumanId]).isHuman = true;
+    owned(state.civilizations, otherHumanId).isHuman = true;
     state.beasts = {
       mode: 'wild',
       lairs: {

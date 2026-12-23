@@ -1,5 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
-import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
 import { chooseAutoExploreMove, applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { makeAutoExploreFixture } from './helpers/auto-explore-fixture';
 import { foundCity } from '@/systems/city-system';
@@ -26,7 +26,7 @@ describe('auto-explore-system', () => {
     unit.movementPointsLeft = 1;
     owned(state, 'map').tiles['1,1']!.terrain = 'coast';
     owned(state, 'map').tiles['2,1']!.terrain = 'ocean';
-    owned(state.civilizations.player, 'visibility').tiles['2,1'] = 'unexplored';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['2,1'] = 'unexplored';
 
     const result = applyAutoExploreOrder(state, unitId);
 
@@ -41,11 +41,11 @@ describe('auto-explore-system', () => {
     const unit = owned(state.units, unitId);
     unit.type = 'galleon';
     unit.automation = undefined;
-    fixtureValue(state.civilizations.player).isHuman = false;
+    owned(state.civilizations, 'player').isHuman = false;
     owned(state, 'map').tiles['1,1']!.terrain = 'coast';
     owned(state, 'map').tiles['2,1']!.terrain = 'coast';
-    owned(state.civilizations.player, 'visibility').tiles['2,1'] = 'fog';
-    owned(state.civilizations.player, 'visibility').tiles['3,1'] = 'unexplored';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['2,1'] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['3,1'] = 'unexplored';
     const leash = { anchor: unit.position, maxDistance: 4, frontierOnly: true };
     const unseenHex = owned(state, 'map').tiles['3,1']!;
 
@@ -68,7 +68,7 @@ describe('auto-explore-system', () => {
     const city = foundCity('raiders', cityCoord, state.map, state.idCounters);
     city.id = 'undefended-raider-city';
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations.raiders).cities.push(city.id);
+    owned(state.civilizations, 'raiders').cities.push(city.id);
 
     const order = chooseAutoExploreMove(state, unitId);
 
@@ -104,7 +104,7 @@ describe('auto-explore-system', () => {
   // and no AI ship ever explored the sea.
   it('finds a move for a ship at sea', () => {
     const state = createNewGame(undefined, 'auto-explore-ship', 'small');
-    const civ = state.civilizations.player;
+    const civ = owned(state.civilizations, 'player');
     const sea = Object.values(state.map.tiles)
       .filter(tile => tile.terrain === 'ocean')
       .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!;
@@ -165,7 +165,7 @@ describe('auto-explore-system', () => {
     owned(state.units, unitId).movementPointsLeft = 1;
     owned(state.units, unitId).automation = { mode: 'auto-explore', lastTargets: [], startedTurn: 1 };
 
-    const player = fixtureValue(state.civilizations.player);
+    const player = owned(state.civilizations, 'player');
     owned(player, 'visibility').tiles = {};
     for (let q = 0; q < width; q++) {
       for (let r = 0; r < height; r++) {
@@ -224,8 +224,8 @@ describe('auto-explore-system', () => {
       for (const tile of Object.values(state.map.tiles)) {
         Object.assign(tile, { terrain: 'plains', elevation: 'lowland', owner: null, improvement: 'none', resource: null, hasRiver: false });
       }
-      for (const civ of Object.values(state.civilizations)) { civ.units = []; civ.cities = []; }
-      const player = fixtureValue(state.civilizations.player);
+      for (const civ of ownedAll(state.civilizations)) { civ.units = []; civ.cities = []; }
+      const player = owned(state.civilizations, 'player');
       owned(player, 'visibility').tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'fog' as const]));
       const scout = { ...createUnit('scout', 'player', { q: 10, r: 4 }, state.idCounters), id: 'scout' };
       state.units.scout = { ...scout, automation: { mode: 'auto-explore', startedTurn: 0, lastTargets: [] } };
@@ -254,7 +254,7 @@ describe('auto-explore-system', () => {
       for (const tile of Object.values(owned(state, 'map').tiles)) {
         if (tile.coord.r >= 2 && tile.coord.q >= 11 && tile.coord.q <= 15) tile.terrain = 'coast';
       }
-      owned(state.civilizations.player, 'visibility').tiles['16,4'] = 'unexplored';
+      owned(owned(state.civilizations, 'player'), 'visibility').tiles['16,4'] = 'unexplored';
       const stops = exploreUntilSeen(state, unitId, '16,4', 12);
       expect(stops.length, stops.join(' ')).toBeLessThan(12);
     });
@@ -264,7 +264,7 @@ describe('auto-explore-system', () => {
       for (const tile of Object.values(owned(state, 'map').tiles)) {
         if (tile.coord.r >= 13) tile.terrain = 'ocean';
       }
-      owned(state.civilizations.player, 'visibility').tiles['10,13'] = 'unexplored';
+      owned(owned(state.civilizations, 'player'), 'visibility').tiles['10,13'] = 'unexplored';
       const stops = exploreUntilSeen(state, unitId, '10,13', 8);
       expect(stops.length, stops.join(' ')).toBeLessThan(8);
     });
@@ -275,14 +275,14 @@ describe('auto-explore-system', () => {
       const { state, unitId } = chartedPlain();
       const scout = fixtureValue(state.units[unitId]);
       state.units[unitId] = { ...scout, type: 'warrior', movementPointsLeft: 2 };
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-      ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
       // Two foes hold every first step south of the unit; fogged, so nothing else keeps it from going that way.
       for (const [id, position] of [['foe-west', { q: 8, r: 6 }], ['foe-east', { q: 11, r: 5 }]] as const) {
         state.units[id] = { ...createUnit('warrior', 'ai-1', position, state.idCounters), id };
-        fixtureValue(state.civilizations['ai-1']).units.push(id);
+        owned(state.civilizations, 'ai-1').units.push(id);
       }
-      owned(state.civilizations.player, 'visibility').tiles['10,9'] = 'unexplored';
+      owned(owned(state.civilizations, 'player'), 'visibility').tiles['10,9'] = 'unexplored';
       const order = chooseAutoExploreMove(state, unitId);
       const result = applyAutoExploreOrder(state, unitId);
       expect(result?.ok).toBe(true);
@@ -297,7 +297,7 @@ describe('auto-explore-system', () => {
       for (const tile of Object.values(owned(state, 'map').tiles)) {
         if (tile.coord.q >= 12 && tile.coord.q <= 14) tile.owner = 'ai-1';
       }
-      const visibility = owned(state.civilizations.player, 'visibility').tiles;
+      const visibility = owned(owned(state.civilizations, 'player'), 'visibility').tiles;
       visibility['15,4'] = 'unexplored';
       visibility['4,4'] = 'unexplored';
       const stops = exploreUntilSeen(state, unitId, '4,4', 10);

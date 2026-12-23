@@ -6,7 +6,7 @@ import { EventBus } from '@/core/event-bus';
 import { resolveCombat } from '@/systems/combat-system';
 import { conquestMinorCiv } from '@/systems/minor-civ-system';
 import type { Unit } from '@/core/types';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('minor civ integration', () => {
   it('combat with MC unit resolves correctly', () => {
@@ -47,7 +47,7 @@ describe('minor civ integration', () => {
     const city = state.cities[mc.cityId];
     expect(city).toBeDefined();
     expect(fixtureValue(city).owner).toBe(mcId);
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [mcId];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [mcId];
 
     const result = conquestMinorCiv(state, mcId, 'player');
 

@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -13,7 +14,7 @@ function worldWithCity(): { state: GameState; cityId: string } {
   const anchor = state.units[fixtureValue(fixtureValue(state.civilizations['ai-1']).units[0])];
   const city = foundCity('ai-1', fixtureValue(anchor).position, state.map, state.idCounters);
   state.cities[city.id] = city;
-  fixtureValue(state.civilizations['ai-1']).cities.push(city.id);
+  owned(state.civilizations, 'ai-1').cities.push(city.id);
   return { state, cityId: city.id };
 }
 

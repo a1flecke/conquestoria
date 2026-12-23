@@ -39,7 +39,7 @@ import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 // era from 2 through N, because resolveNeutralPressureEra reads the nearby major civ's own
 // resolved era rather than a raw tech count.
 export function advancePlayerCivToEra(state: GameState, era: number): void {
-  owned(fixtureValue(state.civilizations.player), 'techState').completed = Array.from({ length: Math.max(0, era - 1) }, (_, index) => index + 2)
+  owned(owned(state.civilizations, 'player'), 'techState').completed = Array.from({ length: Math.max(0, era - 1) }, (_, index) => index + 2)
     .flatMap(candidate => getEraAdvancementTechs(candidate)
       .slice(0, Math.ceil(getEraAdvancementTechs(candidate).length * (candidate <= 3 ? 0.5 : candidate <= 8 ? 0.6 : 0.55)))
       .map(tech => tech.id));
@@ -117,7 +117,7 @@ export function fixtureAtWarWithMajor(seed: string): MinorCivFixture {
   const fixture = firstMinorCiv(createNewGame(undefined, seed, 'small'));
   const minorCiv = fixture.state.minorCivs[fixture.minorCivId];
   ownedDiplomacy(fixtureValue(minorCiv)).atWarWith = ['player'];
-  ownedDiplomacy(fixtureValue(fixture.state.civilizations.player)).atWarWith = [fixture.minorCivId];
+  ownedDiplomacy(owned(fixture.state.civilizations, 'player')).atWarWith = [fixture.minorCivId];
   advancePlayerCivToEra(fixture.state, 4);
   fixture.state.era = 4;
   return fixture;

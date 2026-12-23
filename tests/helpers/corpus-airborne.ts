@@ -1,4 +1,4 @@
-import { owned } from './owned-state';
+import { owned, ownedAll } from './owned-state';
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import {
@@ -21,7 +21,7 @@ import { fixtureValue } from './fixture-value';
 export function airborneVariant(snapshot: GameState, building: 'airfield' | 'helicopter_base'): GameState {
   const state = structuredClone(snapshot);
   const unitType = building === 'airfield' ? 'paratrooper' : 'infantry';
-  for (const civ of Object.values(state.civilizations)) {
+  for (const civ of ownedAll(state.civilizations)) {
     if (civ.isEliminated) continue;
     const city = civ.cities.map(id => state.cities[id]).find(c => c && c.owner === civ.id
       && !getAirBaseKind(state, { kind: 'city', cityId: c.id })

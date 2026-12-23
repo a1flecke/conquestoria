@@ -142,7 +142,7 @@ describe('spy lifecycle integration', () => {
   it('trains spy_intelligence_officer and creates matching Spy record with same id', () => {
     const state = makeBaseState();
     owned(state.cities, 'city-player').productionQueue = ['spy_intelligence_officer'];
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['covert-operations'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['covert-operations'];
     const bus = new EventBus();
     const newState = processTurn(state, bus);
 
@@ -157,7 +157,7 @@ describe('spy lifecycle integration', () => {
   it('trains spy_station_chief and creates matching Spy record with same id', () => {
     const state = makeBaseState();
     owned(state.cities, 'city-player').productionQueue = ['spy_station_chief'];
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['counterintelligence'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['counterintelligence'];
     const bus = new EventBus();
     const newState = processTurn(state, bus);
 
@@ -316,7 +316,7 @@ describe('spy lifecycle integration', () => {
 
   it('only the researching civ gets Intelligence Officer access — hot-seat parity', () => {
     const state = makeBaseState();
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['covert-operations'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['covert-operations'];
     state.civilizations['ai-1'] = {
       ...fixtureValue(state.civilizations.player),
       id: 'ai-1', name: 'AI', cities: ['city-ai'],
@@ -334,7 +334,7 @@ describe('spy lifecycle integration', () => {
 
   it('only the researching civ gets Station Chief access — hot-seat parity', () => {
     const state = makeBaseState();
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['counterintelligence'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['counterintelligence'];
     state.civilizations['ai-1'] = {
       ...fixtureValue(state.civilizations.player),
       id: 'ai-1', name: 'AI', cities: ['city-ai'],

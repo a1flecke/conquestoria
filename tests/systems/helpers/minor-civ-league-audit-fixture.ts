@@ -1,4 +1,3 @@
-import { fixtureValue } from '../../helpers/fixture-value';
 import { createNewGame } from '@/core/game-state';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import type { GameState, OpponentChallenge } from '@/core/types';
@@ -24,7 +23,7 @@ export function makeMinorCivLeagueAuditFixture(
   owned(state.cities, first.cityId).position = { q: 8, r: 8 };
   owned(state.cities, second.cityId).position = { q: 10, r: 8 };
   for (const minorCiv of others) owned(state.minorCivs, minorCiv.id).isDestroyed = true;
-  owned(fixtureValue(state.civilizations.player), 'techState').completed = TECH_TREE
+  owned(owned(state.civilizations, 'player'), 'techState').completed = TECH_TREE
     .filter(technology => technology.era === 2)
     .map(technology => technology.id);
   owned(state, 'minorCivLeagues').nextCheckTurn = state.turn;

@@ -1,4 +1,3 @@
-import { fixtureValue } from '../helpers/fixture-value';
 import { expect, test, type Page } from '@playwright/test';
 import { createNeutralCityProductionMaterials } from '@/core/types/commerce';
 import { createScenarioState, installAutosave } from './helpers/save-fixture';
@@ -20,7 +19,7 @@ function buildFixture() {
   const state = createScenarioState('unit');
   // Match the other save-fixture specs: leave the choice open so Continue asks for the challenge.
   delete state.opponentChallenge;
-  const civ = fixtureValue(state.civilizations[state.currentPlayer]);
+  const civ = owned(state.civilizations, state.currentPlayer);
   owned(civ, 'techState').completed = [...new Set([...civ.techState.completed, 'bronze-working'])];
   owned(civ, 'techState').currentResearch = 'natural-philosophy';
 

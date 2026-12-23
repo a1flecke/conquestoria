@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { acceptVassalage } from '@/systems/diplomacy-vassal-rules';
 import { EventBus } from '@/core/event-bus';
@@ -17,7 +18,7 @@ function actionState(seed: string) {
   const state = createNewGame(undefined, seed, 'small');
   const minorCivId = Object.keys(state.minorCivs)[0];
   const minorCiv = owned(state.minorCivs, fixtureValue(minorCivId));
-  fixtureValue(state.civilizations.player).gold = 200;
+  owned(state.civilizations, 'player').gold = 200;
   return { state, minorCivId, minorCiv };
 }
 
@@ -61,7 +62,7 @@ describe('minor-civ actions', () => {
 
   it('does not consume luxury access on festival completion', () => {
     const { state, minorCivId, minorCiv } = actionState('minor-action-festival-luxury');
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('pottery');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
     fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-festival', type: 'sponsor_festival', description: 'Sponsor a festival',
@@ -79,8 +80,8 @@ describe('minor-civ actions', () => {
 
   it('rejects a festival atomically when luxury exists but gold is insufficient', () => {
     const { state, minorCivId, minorCiv } = actionState('minor-action-festival-no-gold');
-    fixtureValue(state.civilizations.player).gold = 25;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('pottery');
+    owned(state.civilizations, 'player').gold = 25;
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
     fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-festival', type: 'sponsor_festival', description: 'Sponsor a festival',
@@ -134,7 +135,7 @@ describe('minor-civ actions', () => {
 
   it('blocks gifts when either diplomacy side records an active war', () => {
     const { state, minorCivId } = actionState('minor-action-asymmetric-war-gift');
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith.push(fixtureValue(minorCivId));
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith.push(fixtureValue(minorCivId));
 
     const result = performMinorCivGift(state, 'player', fixtureValue(minorCivId));
 
@@ -195,8 +196,8 @@ it('clears a vassal city-state alliance and quest when it joins its overlord war
   const { state, minorCivId, minorCiv } = actionState('vassal-minor-war');
   const vassalId = Object.keys(state.civilizations).find(id => id !== 'player')!;
   const roles = acceptVassalage(fixtureValue(state.civilizations[vassalId]).diplomacy, fixtureValue(state.civilizations.player).diplomacy, vassalId, 'player', state.turn);
-  fixtureValue(state.civilizations[vassalId]).diplomacy = roles.vassalState;
-  fixtureValue(state.civilizations.player).diplomacy = roles.overlordState;
+  owned(state.civilizations, vassalId).diplomacy = draftOf(roles.vassalState);
+  owned(state.civilizations, 'player').diplomacy = draftOf(roles.overlordState);
   fixtureValue(minorCiv).chainStatusByCiv[vassalId] = { chainId: 'old-alliance', status: 'allied', earnedTurn: 1, statusTurn: 1 };
   const result = setMinorCivWarState(state, 'player', fixtureValue(minorCivId), true, new EventBus());
   expect(fixtureValue(result.state.civilizations[vassalId]).diplomacy.atWarWith).toContain(minorCivId);

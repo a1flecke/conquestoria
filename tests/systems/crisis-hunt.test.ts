@@ -282,7 +282,7 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
         id, type: 'trireme', owner: 'p1', position: coord, movementPointsLeft: 0, health: 100,
         experience: 0, hasMoved: false, hasActed: false, isResting: false, cargoUnitIds: [],
       } as GameState['units'][string];
-      fixtureValue(state.civilizations.p1).units.push(id);
+      owned(state.civilizations, 'p1').units.push(id);
     });
 
     const next = processCrisisTurn(state, new EventBus());
@@ -395,7 +395,7 @@ describe('hunt crisis — ally reward (#526 MR6 Task 6.2)', () => {
       flavorId: 'beast-awakening', stage: 'menacing', turnsInStage: 1,
       huntEntityId: 'unit-99', foeName: 'Test Beast', lastHuntKillerCivId: 'killer',
     });
-    fixtureValue(state.civilizations.p1).isHuman = false;
+    owned(state.civilizations, 'p1').isHuman = false;
     owned(state, 'settings').aiCrisisInteractions = 'benign';
 
     const next = processCrisisTurn(state, new EventBus());

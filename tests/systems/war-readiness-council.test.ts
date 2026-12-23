@@ -24,8 +24,8 @@ function world(): GameState {
   addCity(state, AI_B, fixtureValue(sites[3]), 'city-ai-b', 'grassland');
   const first = fixtureValue(state.cities['city-a-first']).position;
   state.cities['city-b-second'] = { ...fixtureValue(state.cities['city-b-second']), position: { q: first.q + 1, r: first.r } };
-  owned(fixtureValue(state.civilizations[HUMAN_B]), 'techState').currentResearch = 'pottery';
-  fixtureValue(state.civilizations[HUMAN_A]).governancePolicies = { 'conscription-levy': true, 'free-trade-charter': true, 'local-autonomy-writ': true };
+  owned(owned(state.civilizations, HUMAN_B), 'techState').currentResearch = 'pottery';
+  owned(state.civilizations, HUMAN_A).governancePolicies = { 'conscription-levy': true, 'free-trade-charter': true, 'local-autonomy-writ': true };
   state.units = Object.fromEntries(Object.entries(state.units).filter(([, unit]) => unit.owner !== HUMAN_A));
   state.civilizations[HUMAN_A] = { ...fixtureValue(state.civilizations[HUMAN_A]), units: [] };
   for (let i = 0; i < 6; i += 1) addArmyUnit(state, HUMAN_A, i);
@@ -36,7 +36,7 @@ function addArmyUnit(state: GameState, owner: string, offset: number, patch: Par
   const home = fixtureValue(state.cities[fixtureValue(fixtureValue(state.civilizations[owner]).cities[0])]).position;
   const unit = { ...createUnit('warrior', owner, { q: home.q + 1, r: home.r + offset }, state.idCounters), ...patch };
   state.units[unit.id] = unit;
-  fixtureValue(state.civilizations[owner]).units.push(unit.id);
+  owned(state.civilizations, owner).units.push(unit.id);
   return unit;
 }
 

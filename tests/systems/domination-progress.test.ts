@@ -11,7 +11,7 @@ import {
 import { makeBreakawayFixture } from './helpers/breakaway-fixture';
 import { makeVassalageFixture } from './helpers/vassalage-fixture';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('Domination progress adapter', () => {
   it('emits one final event only when Domination changes a live campaign into an outcome', () => {
@@ -76,7 +76,7 @@ describe('Domination progress adapter', () => {
       pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus,
     ).state;
     const candidate = withoutOwnedAssets(accepted, 'third');
-    ownedDiplomacy(fixtureValue(candidate.civilizations.vassal)).vassalage.protectionScore = 20;
+    ownedDiplomacy(owned(candidate.civilizations, 'vassal')).vassalage.protectionScore = 20;
     candidate.pendingDiplomacyRequests = [{
       id: 'independence:vassal:overlord',
       type: 'independence',

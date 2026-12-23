@@ -193,7 +193,7 @@ describe('processLandResurgence', () => {
   function makeResurgenceState(): GameState {
     const state = makeTestState({ era: 2, turn: 30 });
     // Player idle for 15 turns (score ≥ 2.5)
-    fixtureValue(state.civilizations['p1']).lastCombatTurnByLandmass = { 'continent-0': 15 };
+    owned(state.civilizations, 'p1').lastCombatTurnByLandmass = { 'continent-0': 15 };
     // 8 of 10 tiles owned = 80% dominance
     return state;
   }
@@ -210,7 +210,7 @@ describe('processLandResurgence', () => {
     const state = makeTestState({ era: 1, turn: 5 });
     // Low score: era 1, idle 0 turns, low ownership
     Object.values(owned(state, 'map').tiles).forEach(t => { if (t.owner === 'p1') t.owner = null; });
-    fixtureValue(state.civilizations['p1']).lastCombatTurnByLandmass = { 'continent-0': 5 };
+    owned(state.civilizations, 'p1').lastCombatTurnByLandmass = { 'continent-0': 5 };
     const bus = { emit: () => {} } as any;
     const updated = processLandResurgence(state, 'p1', 'continent-0', bus);
     const resurgentCamps = Object.values(updated.barbarianCamps).filter(c => c.resurgent);
@@ -294,8 +294,8 @@ describe('computeThreatScore — multiple landmasses', () => {
     }
     // Add city on continent-1
     state.cities['city-2'] = { id: 'city-2', owner: 'p1', position: { q: 20, r: 0 } } as any;
-    fixtureValue(state.civilizations['p1']).cities.push('city-2');
-    fixtureValue(state.civilizations['p1']).lastCombatTurnByLandmass = { 'continent-0': 15, 'continent-1': 15 };
+    owned(state.civilizations, 'p1').cities.push('city-2');
+    owned(state.civilizations, 'p1').lastCombatTurnByLandmass = { 'continent-0': 15, 'continent-1': 15 };
 
     const score0 = computeThreatScore(state, 'p1', 'continent-0');
     const score1 = computeThreatScore(state, 'p1', 'continent-1');
@@ -374,7 +374,7 @@ describe('independent threat pressure governor', () => {
 
   it('reconciles every living human once in stable civilization ID order regardless of current player', () => {
     const state = makePressureState();
-    fixtureValue(state.civilizations['player-2']).isEliminated = true;
+    owned(state.civilizations, 'player-2').isEliminated = true;
 
     const result = processIndependentThreatPressure(state, new EventBus());
 
@@ -479,7 +479,7 @@ describe('independent threat pressure governor', () => {
       state.units[garrison.id] = garrison;
       const worker = createUnit('worker', 'player-1', { q: 3, r: 0 }, state.idCounters);
       state.units[worker.id] = worker;
-      fixtureValue(state.civilizations['player-1']).units.push(worker.id);
+      owned(state.civilizations, 'player-1').units.push(worker.id);
       return { plan: processPurposefulBarbarians(state).opponentAI.barbarianCamps[camp.id], worker };
     };
 
@@ -502,7 +502,7 @@ describe('independent threat pressure governor', () => {
     state.units[garrison.id] = garrison;
     const intruder = createUnit('warrior', 'player-2', { q: 7, r: 0 }, state.idCounters);
     state.units[intruder.id] = intruder;
-    fixtureValue(state.civilizations['player-2']).units.push(intruder.id);
+    owned(state.civilizations, 'player-2').units.push(intruder.id);
 
     const barbarians = processPurposefulBarbarians(state);
     expect(barbarians.opponentAI.barbarianCamps[camp.id]).toMatchObject({
@@ -547,7 +547,7 @@ describe('independent threat pressure governor', () => {
       const { camp } = campBeside(state);
       const intruder = createUnit('warrior', 'player-1', { q: 7, r: 0 }, state.idCounters);
       state.units[intruder.id] = intruder;
-      fixtureValue(state.civilizations['player-1']).units.push(intruder.id);
+      owned(state.civilizations, 'player-1').units.push(intruder.id);
       state.opponentAI = processPurposefulBarbarians(state).opponentAI;
       expect(state.opponentAI.barbarianCamps[camp.id]).toMatchObject({ objective: 'defend', target: { kind: 'unit', id: intruder.id } });
       expect(ledger(state)).toEqual(['pirate:pirate-1', 'pirate:pirate-2']);
@@ -559,7 +559,7 @@ describe('independent threat pressure governor', () => {
       const { camp, garrison } = campBeside(state);
       const prey = createUnit('worker', 'player-3', { q: 8, r: 1 }, state.idCounters);
       state.units[prey.id] = prey;
-      fixtureValue(state.civilizations['player-3']).units.push(prey.id);
+      owned(state.civilizations, 'player-3').units.push(prey.id);
       ownedOpponentAI(state).barbarianCamps[camp.id] = {
         id: `plan-${camp.id}`, actorId: 'barbarian', objective: 'raid',
         target: { kind: 'unit', id: prey.id, lastKnownPosition: { ...prey.position } },
@@ -585,7 +585,7 @@ describe('independent threat pressure governor', () => {
       };
       // The worker changes hands: player-1, at the cap, now owns what the camp was raiding.
       state.units[caravan.id] = { ...caravan, owner: 'player-1' };
-      fixtureValue(state.civilizations['player-1']).units.push(caravan.id);
+      owned(state.civilizations, 'player-1').units.push(caravan.id);
       state.opponentAI = processPurposefulBarbarians(state).opponentAI;
       const kept = state.opponentAI.barbarianCamps[camp.id];
       expect(kept?.target.kind === 'unit' && kept.target.id === caravan.id).toBe(false);
@@ -598,10 +598,10 @@ describe('independent threat pressure governor', () => {
       const state = makePressureState('explorer');
       state.turn = 30;
       state.era = 3;
-      fixtureValue(state.civilizations['player-3']).isEliminated = true;
+      owned(state.civilizations, 'player-3').isEliminated = true;
       owned(state.cities, 'city-2').position = { q: 8, r: 0 };
-      fixtureValue(state.civilizations['player-1']).lastCombatTurnByLandmass = { 'continent-0': 0 };
-      fixtureValue(state.civilizations['player-2']).lastCombatTurnByLandmass = { 'continent-0': 0 };
+      owned(state.civilizations, 'player-1').lastCombatTurnByLandmass = { 'continent-0': 0 };
+      owned(state.civilizations, 'player-2').lastCombatTurnByLandmass = { 'continent-0': 0 };
       owned(state, 'map').tiles = draftOf(Object.fromEntries(Array.from({ length: 9 }, (_, q) => [
         `${q},0`,
         {
@@ -755,13 +755,13 @@ describe('independent threat pressure governor', () => {
     const state = makePressureState('standard');
     state.turn = 30;
     state.era = 3;
-    fixtureValue(state.civilizations['player-2']).isEliminated = true;
-    fixtureValue(state.civilizations['player-3']).isEliminated = true;
-    fixtureValue(state.civilizations['player-1']).lastCombatTurnByLandmass = { 'continent-0': 0 };
+    owned(state.civilizations, 'player-2').isEliminated = true;
+    owned(state.civilizations, 'player-3').isEliminated = true;
+    owned(state.civilizations, 'player-1').lastCombatTurnByLandmass = { 'continent-0': 0 };
     state.cities = {
       'city-1': { ...fixtureValue(state.cities['city-1']), position: { q: 0, r: 0 } },
     };
-    fixtureValue(state.civilizations['player-1']).cities = ['city-1'];
+    owned(state.civilizations, 'player-1').cities = ['city-1'];
     owned(state, 'map').tiles = draftOf(Object.fromEntries(Array.from({ length: 20 }, (_, q) => [
       `${q},0`,
       {
@@ -796,7 +796,7 @@ describe('independent threat pressure governor', () => {
       isHuman: false,
     };
     state.cities['ai-city'] = { id: 'ai-city', owner: 'ai', position: { q: 9, r: 0 } } as any;
-    ownedDiplomacy(fixtureValue(state.civilizations['player-1'])).atWarWith = ['ai', 'player-2'];
+    ownedDiplomacy(owned(state.civilizations, 'player-1')).atWarWith = ['ai', 'player-2'];
     state.minorCivs.minor = { id: 'minor', isDestroyed: false } as any;
     state.units.rebel = { id: 'rebel', owner: 'rebels', position: { q: 0, r: 1 } } as any;
     state.beasts = {
@@ -851,7 +851,7 @@ describe('computeThreatScore', () => {
     const state = makeTestState({ era: 1, turn: 5 });
     // Remove all ownership so empireShare = 0
     Object.values(owned(state, 'map').tiles).forEach(t => { if (t.owner === 'p1') t.owner = null; });
-    fixtureValue(state.civilizations['p1']).lastCombatTurnByLandmass = { 'continent-0': 5 }; // no idle
+    owned(state.civilizations, 'p1').lastCombatTurnByLandmass = { 'continent-0': 5 }; // no idle
     const score = computeThreatScore(state, 'p1', 'continent-0');
     expect(score).toBeGreaterThan(0);
     expect(score).toBeCloseTo(1.0, 1); // era 1 × (1 + 0 + 0) = 1.0
@@ -859,35 +859,35 @@ describe('computeThreatScore', () => {
 
   it('returns > 5 for era-2 dominant player with 10 idle turns', () => {
     const state = makeTestState({ era: 2, turn: 20 });
-    fixtureValue(state.civilizations['p1']).lastCombatTurnByLandmass = { 'continent-0': 10 };
+    owned(state.civilizations, 'p1').lastCombatTurnByLandmass = { 'continent-0': 10 };
     const score = computeThreatScore(state, 'p1', 'continent-0');
     expect(score).toBeGreaterThan(5);
   });
 
   it('returns 0 for AI civ when aiPressure is off', () => {
     const state = makeTestState();
-    fixtureValue(state.civilizations['p1']).isHuman = false;
+    owned(state.civilizations, 'p1').isHuman = false;
     state.settings = { ...state.settings, aiPressure: 'off' };
     expect(computeThreatScore(state, 'p1', 'continent-0')).toBe(0);
   });
 
   it('is nonzero for AI civ when aiPressure is "pirates" (default since #528 MR2)', () => {
     const state = makeTestState({ era: 2, turn: 20 });
-    fixtureValue(state.civilizations['p1']).isHuman = false;
-    fixtureValue(state.civilizations['p1']).lastCombatTurnByLandmass = { 'continent-0': 10 };
+    owned(state.civilizations, 'p1').isHuman = false;
+    owned(state.civilizations, 'p1').lastCombatTurnByLandmass = { 'continent-0': 10 };
     expect(computeThreatScore(state, 'p1', 'continent-0')).toBeGreaterThan(0);
   });
 
   it('returns 0 when civ has no city on landmass', () => {
     const state = makeTestState();
-    fixtureValue(state.civilizations['p1']).cities = [];
+    owned(state.civilizations, 'p1').cities = [];
     expect(computeThreatScore(state, 'p1', 'continent-0')).toBe(0);
   });
 
   it('uses the target civilization personal era rather than World Age', () => {
     const state = makeTestState({ era: 4, turn: 20 });
-    owned(fixtureValue(state.civilizations.p1), 'techState').completed = [];
-    fixtureValue(state.civilizations.p1).lastCombatTurnByLandmass = { 'continent-0': 10 };
+    owned(owned(state.civilizations, 'p1'), 'techState').completed = [];
+    owned(state.civilizations, 'p1').lastCombatTurnByLandmass = { 'continent-0': 10 };
 
     expect(computeThreatScore(state, 'p1', 'continent-0')).toBeLessThan(4);
   });
@@ -915,7 +915,7 @@ describe('nearestLandmassId', () => {
 describe('recordCombatForCiv', () => {
   it('updates lastCombatTurnByLandmass for the combat landmass', () => {
     const state = makeTestState({ turn: 15 });
-    fixtureValue(state.civilizations['p1']).lastCombatTurnByLandmass = {};
+    owned(state.civilizations, 'p1').lastCombatTurnByLandmass = {};
     // tile '0,0' has regionKey 'continent-0'
     const updated = recordCombatForCiv(state, 'p1', { q: 0, r: 0 });
     expect(fixtureValue(updated.civilizations['p1']).lastCombatTurnByLandmass?.['continent-0']).toBe(15);
@@ -923,7 +923,7 @@ describe('recordCombatForCiv', () => {
 
   it('uses nearestLandmassId when the combat tile has no regionKey', () => {
     const state = makeTestState({ turn: 20 });
-    fixtureValue(state.civilizations['p1']).lastCombatTurnByLandmass = {};
+    owned(state.civilizations, 'p1').lastCombatTurnByLandmass = {};
     // tile '0,1' is ocean with no regionKey, but adjacent to continent-0
     const updated = recordCombatForCiv(state, 'p1', { q: 0, r: 1 });
     expect(fixtureValue(updated.civilizations['p1']).lastCombatTurnByLandmass?.['continent-0']).toBe(20);

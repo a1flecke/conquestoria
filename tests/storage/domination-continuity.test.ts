@@ -15,7 +15,7 @@ import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { withoutOwnedAssets } from '../systems/helpers/civilization-liveness-fixture';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { withReportTurn } from '../helpers/domination-intel';
-import { ownedOpponentAI } from '../helpers/owned-state';
+import { owned, ownedOpponentAI } from '../helpers/owned-state';
 
 function candidateState(): GameState {
   const bus = new EventBus();
@@ -73,7 +73,7 @@ describe('domination save continuity', () => {
     const candidate = candidateState();
     // Strip the overlord's army from the map as well as its roster, so the state stays consistent (#1995).
     for (const unitId of fixtureValue(candidate.civilizations.overlord).units) delete candidate.units[unitId];
-    fixtureValue(candidate.civilizations.overlord).units = [];
+    owned(candidate.civilizations, 'overlord').units = [];
     const pending = applyDiplomaticAction(
       candidate, 'vassal', 'overlord', 'petition_independence', new EventBus(),
     ).state;

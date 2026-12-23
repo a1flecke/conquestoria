@@ -18,8 +18,8 @@ function aiSettlerState(): { state: GameState; settlerId: string } {
 describe('getCivilizationLiveness', () => {
   it('reads authoritative city and settler ownership instead of their rosters', () => {
     const { state } = aiSettlerState();
-    fixtureValue(state.civilizations.player).cities = [];
-    fixtureValue(state.civilizations['ai-1']).units = [];
+    owned(state.civilizations, 'player').cities = [];
+    owned(state.civilizations, 'ai-1').units = [];
 
     expect(getCivilizationLiveness(state, 'player'))
       .toEqual({ living: true, reason: 'city' });
@@ -29,7 +29,7 @@ describe('getCivilizationLiveness', () => {
 
   it('treats an elimination marker as terminal even when entities remain', () => {
     const { state } = aiSettlerState();
-    fixtureValue(state.civilizations['ai-1']).isEliminated = true;
+    owned(state.civilizations, 'ai-1').isEliminated = true;
 
     expect(getCivilizationLiveness(state, 'ai-1'))
       .toEqual({ living: false, reason: 'eliminated' });

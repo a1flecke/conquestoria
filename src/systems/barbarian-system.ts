@@ -1,4 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
+import { updateMajorCiv } from '@/systems/civilization-liveness';
 import { rolling31UnsignedByCodePoint } from './deterministic-hash';
 import type { BarbarianCamp, GameMap, GameState, HexCoord, ResourceType, Unit, UnitType } from '@/core/types';
 import type { AIStrategicPlan, OpponentAIState } from '@/core/types/ai';
@@ -61,7 +62,7 @@ export function applyCampDestruction(
       { civId, campId, position: camp.position, turn },
     ],
   };
-  requireIndex(nextState.civilizations, civId).gold += reward;
+  updateMajorCiv(nextState.civilizations, civId, current => ({ ...current, gold: current.gold + reward }));
 
   const progress = applyQuestGameplayAction(nextState, {
     type: 'camp_destroyed', actorCivId: civId, campId, position: camp.position, turn,

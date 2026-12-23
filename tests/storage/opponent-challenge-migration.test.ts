@@ -19,11 +19,11 @@ describe('legacy opponent challenge migration', () => {
   it('preserves research, queues, units, cities, wars, resources, and save identity', () => {
     const legacy = createNewGame(undefined, 'legacy-challenge-content', 'small');
     delete legacy.opponentChallenge;
-    owned(fixtureValue(legacy.civilizations.player), 'techState').completed = ['fire'];
-    owned(fixtureValue(legacy.civilizations.player), 'techState').currentResearch = 'writing';
-    owned(fixtureValue(legacy.civilizations.player), 'techState').researchProgress = 9;
-    owned(fixtureValue(legacy.civilizations.player), 'techState').researchQueue = ['wheel'];
-    ownedDiplomacy(fixtureValue(legacy.civilizations.player)).atWarWith = ['ai-1'];
+    owned(owned(legacy.civilizations, 'player'), 'techState').completed = ['fire'];
+    owned(owned(legacy.civilizations, 'player'), 'techState').currentResearch = 'writing';
+    owned(owned(legacy.civilizations, 'player'), 'techState').researchProgress = 9;
+    owned(owned(legacy.civilizations, 'player'), 'techState').researchQueue = ['wheel'];
+    ownedDiplomacy(owned(legacy.civilizations, 'player')).atWarWith = ['ai-1'];
     const before = {
       gameId: legacy.gameId,
       gameTitle: legacy.gameTitle,

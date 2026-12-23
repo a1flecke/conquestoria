@@ -9,7 +9,7 @@ import { processVassalageTurn } from '@/systems/diplomacy-vassalage';
 import { makePeace } from '@/systems/diplomacy-war';
 import { processTurn } from '@/core/turn-manager';
 import { makeVassalageFixture } from './helpers/vassalage-fixture';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function active() {
   const pending = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state;
@@ -39,14 +39,14 @@ describe('#910 protection and independence', () => {
   });
   it('does not let turn processing petition or decide independence for a human', () => {
     const state = active();
-    fixtureValue(state.civilizations.overlord).units = [];
+    owned(state.civilizations, 'overlord').units = [];
     const after = processTurn(state, new EventBus());
     expect(fixtureValue(after.civilizations.vassal).diplomacy.vassalage.overlord).toBe('overlord');
     expect(after.pendingDiplomacyRequests).toEqual([]);
   });
   it.each([true, false])('human recipient owns independence resolution: accepted=%s', accepted => {
     const state = active();
-    fixtureValue(state.civilizations.overlord).units = [];
+    owned(state.civilizations, 'overlord').units = [];
     const pending = applyDiplomaticAction(state, 'vassal', 'overlord', 'petition_independence', new EventBus()).state;
     expect(pending.pendingDiplomacyRequests).toContainEqual(expect.objectContaining({ type: 'independence', fromCivId: 'vassal', toCivId: 'overlord' }));
     expect(fixtureValue(pending.civilizations.vassal).diplomacy.vassalage.overlord).toBe('overlord');
@@ -65,7 +65,7 @@ describe('#910 protection and independence', () => {
   });
   it('overlord release clears both sides, protection and treaties with abandonment cost', () => {
     const state = active();
-    ownedDiplomacy(fixtureValue(state.civilizations.vassal)).vassalage.protectionTimers = [{ attackerCivId: 'third', turnsRemaining: 2 }];
+    ownedDiplomacy(owned(state.civilizations, 'vassal')).vassalage.protectionTimers = [{ attackerCivId: 'third', turnsRemaining: 2 }];
     const result = applyDiplomaticAction(state, 'overlord', 'vassal', 'release_vassal', new EventBus()).state;
     expect(fixtureValue(result.civilizations.vassal).diplomacy.vassalage).toMatchObject({ overlord: null, protectionTimers: [] });
     expect(fixtureValue(result.civilizations.overlord).diplomacy.vassalage.vassals).toEqual([]);
@@ -78,7 +78,7 @@ describe('#910 protection and independence', () => {
 describe('#910 protection transitions', () => {
   it('ticks once, expires once, and becomes independent when protection reaches 20', () => {
     let state = applyDiplomaticAction(active(), 'third', 'vassal', 'declare_war', new EventBus()).state;
-    ownedDiplomacy(fixtureValue(state.civilizations.vassal)).vassalage.protectionScore = 40;
+    ownedDiplomacy(owned(state.civilizations, 'vassal')).vassalage.protectionScore = 40;
     const bus = new EventBus(); const failed = vi.fn(); bus.on('diplomacy:protection-failed', failed);
     state = processVassalageTurn(state, bus);
     expect(fixtureValue(fixtureValue(state.civilizations.vassal).diplomacy.vassalage.protectionTimers[0]).turnsRemaining).toBe(2);
@@ -89,7 +89,7 @@ describe('#910 protection transitions', () => {
   });
   it('an AI overlord answers the same protection obligation', () => {
     const state = applyDiplomaticAction(active(), 'third', 'vassal', 'declare_war', new EventBus()).state;
-    fixtureValue(state.civilizations.overlord).isHuman = false;
+    owned(state.civilizations, 'overlord').isHuman = false;
     const next = processVassalageTurn(state, new EventBus());
     expect(fixtureValue(next.civilizations.overlord).diplomacy.atWarWith).toContain('third');
     expect(fixtureValue(next.civilizations.vassal).diplomacy.vassalage.protectionTimers).toEqual([]);
@@ -99,7 +99,7 @@ describe('#910 protection transitions', () => {
     const attacker = state.units[fixtureValue(fixtureValue(state.civilizations.third).units[0])];
     const defender = state.units[fixtureValue(fixtureValue(state.civilizations.vassal).units[0])];
     const result = { attackerId: fixtureValue(attacker).id, defenderId: fixtureValue(defender).id, attackerDamage: 0, defenderDamage: 1, attackerSurvived: true, defenderSurvived: true, attackerStrength: 10, defenderStrength: 10, attackerPosition: fixtureValue(attacker).position, defenderPosition: fixtureValue(defender).position };
-    ownedDiplomacy(fixtureValue(state.civilizations.vassal)).vassalage.protectionTimers = [];
+    ownedDiplomacy(owned(state.civilizations, 'vassal')).vassalage.protectionTimers = [];
     state = applyCombatOutcomeToState(state, result, 42).state;
     expect(fixtureValue(state.civilizations.vassal).diplomacy.vassalage.protectionTimers).toEqual([{ attackerCivId: 'third', turnsRemaining: 3 }]);
     state = processVassalageTurn(state, new EventBus());
@@ -112,17 +112,17 @@ describe('#910 protection transitions', () => {
     expect(peaceful.vassalage.protectionTimers).toEqual([]);
   });
   it('overlord elimination resets the freed vassal protection data', () => {
-    const state = active(); fixtureValue(state.civilizations.overlord).cities = [];
+    const state = active(); owned(state.civilizations, 'overlord').cities = [];
     for (const [cityId, city] of Object.entries(state.cities)) {
       if (city.owner === 'overlord') delete state.cities[cityId];
     }
-    ownedDiplomacy(fixtureValue(state.civilizations.vassal)).vassalage.protectionScore = 40;
-    ownedDiplomacy(fixtureValue(state.civilizations.vassal)).vassalage.protectionTimers = [{attackerCivId: 'third', turnsRemaining: 1}];
+    ownedDiplomacy(owned(state.civilizations, 'vassal')).vassalage.protectionScore = 40;
+    ownedDiplomacy(owned(state.civilizations, 'vassal')).vassalage.protectionTimers = [{attackerCivId: 'third', turnsRemaining: 1}];
     const result = eliminateCivilization(state, 'overlord', 'third');
     expect(fixtureValue(result.state.civilizations.vassal).diplomacy.vassalage).toMatchObject({overlord: null, protectionScore: 100, protectionTimers: []});
   });
   it('expired independence never starts a war or ends the agreement', () => {
-    const state = active(); fixtureValue(state.civilizations.overlord).units = [];
+    const state = active(); owned(state.civilizations, 'overlord').units = [];
     const pending = applyDiplomaticAction(state, 'vassal', 'overlord', 'petition_independence', new EventBus()).state;
     pending.turn += 10;
     const after = rejectDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, new EventBus());
@@ -140,7 +140,7 @@ it('cannot keep an active vassalage link while declaring war on your own vassal 
 
 
 it.each([true, false])('announces freedom at the shared capture/elimination source for human conqueror=%s', human => {
-  const state = active(); fixtureValue(state.civilizations.third).isHuman = human;
+  const state = active(); owned(state.civilizations, 'third').isHuman = human;
   const cityId = fixtureValue(state.civilizations.overlord).cities[0];
   const result = resolveMajorCityCapture(state, fixtureValue(cityId), 'third', 'occupy', state.turn);
   const bus = new EventBus(); const ended = vi.fn(); bus.on('diplomacy:vassalage-ended', ended);
@@ -151,8 +151,8 @@ it.each([true, false])('announces freedom at the shared capture/elimination sour
 
 
 it.each([true, false])('AI vassal owns its petition while recipient human=%s owns the answer', recipientHuman => {
-  const state = active(); fixtureValue(state.civilizations.vassal).isHuman = false; fixtureValue(state.civilizations.overlord).isHuman = recipientHuman;
-  fixtureValue(state.civilizations.overlord).units = [];
+  const state = active(); owned(state.civilizations, 'vassal').isHuman = false; owned(state.civilizations, 'overlord').isHuman = recipientHuman;
+  owned(state.civilizations, 'overlord').units = [];
   const after = processVassalageTurn(state, new EventBus());
   if (recipientHuman) {
     expect(fixtureValue(after.civilizations.vassal).diplomacy.vassalage.overlord).toBe('overlord');
@@ -167,8 +167,8 @@ it.each([true, false])('AI vassal owns its petition while recipient human=%s own
 it('ends incompatible treaties on both sides of a forced vassal war without charging treachery', () => {
   const state = active();
   const treaty = {type: 'alliance' as const, civA: 'vassal', civB: 'third', turnsRemaining: -1};
-  ownedDiplomacy(fixtureValue(state.civilizations.vassal)).treaties.push(treaty);
-  ownedDiplomacy(fixtureValue(state.civilizations.third)).treaties.push(treaty);
+  ownedDiplomacy(owned(state.civilizations, 'vassal')).treaties.push(treaty);
+  ownedDiplomacy(owned(state.civilizations, 'third')).treaties.push(treaty);
   const next = applyDiplomaticAction(state, 'overlord', 'third', 'declare_war', new EventBus()).state;
   expect(fixtureValue(next.civilizations.vassal).diplomacy.treaties.some(t => t.type === 'alliance')).toBe(false);
   expect(fixtureValue(next.civilizations.third).diplomacy.treaties.some(t => t.type === 'alliance')).toBe(false);

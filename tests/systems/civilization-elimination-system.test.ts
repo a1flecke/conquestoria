@@ -6,7 +6,7 @@ import {
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
-import { ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
 
 function stateWithDefeatedActor() {
   const state = createHotSeatGame({
@@ -21,19 +21,19 @@ function stateWithDefeatedActor() {
     state.units[unitId]?.type === 'settler');
   if (!settlerId) throw new Error('Fixture requires a defeated-player settler');
   delete state.units[settlerId];
-  fixtureValue(state.civilizations['player-2']).units = fixtureValue(state.civilizations['player-2']).units
+  owned(state.civilizations, 'player-2').units = fixtureValue(state.civilizations['player-2']).units
     .filter(unitId => unitId !== settlerId);
-  ownedDiplomacy(fixtureValue(state.civilizations['player-1'])).relationships['player-2'] = -80;
-  ownedDiplomacy(fixtureValue(state.civilizations['player-1'])).atWarWith = ['player-2'];
+  ownedDiplomacy(owned(state.civilizations, 'player-1')).relationships['player-2'] = -80;
+  ownedDiplomacy(owned(state.civilizations, 'player-1')).atWarWith = ['player-2'];
   // #988: both the winner's goal against the defeated civ, and the defeated
   // civ's own goal against the winner, must not survive elimination.
-  ownedDiplomacy(fixtureValue(state.civilizations['player-1'])).warGoals = {
+  ownedDiplomacy(owned(state.civilizations, 'player-1')).warGoals = {
     'player-2': { kind: 'force_vassalage', opponentCivId: 'player-2', declaredTurn: 1, citiesCapturedFromOpponent: 0, overreachPenaltyApplied: false },
   };
-  ownedDiplomacy(fixtureValue(state.civilizations['player-2'])).warGoals = {
+  ownedDiplomacy(owned(state.civilizations, 'player-2')).warGoals = {
     'player-1': { kind: 'force_vassalage', opponentCivId: 'player-1', declaredTurn: 1, citiesCapturedFromOpponent: 0, overreachPenaltyApplied: false },
   };
-  ownedDiplomacy(fixtureValue(state.civilizations['player-1'])).treaties = [{
+  ownedDiplomacy(owned(state.civilizations, 'player-1')).treaties = [{
     type: 'open_borders',
     civA: 'player-1',
     civB: 'player-2',
@@ -140,7 +140,7 @@ describe('civilization elimination', () => {
     const city = Object.values(state.cities).find(candidate => candidate.owner === 'player');
     if (!city) throw new Error('Fixture requires a player city');
     state.cities[city.id] = { ...city, owner: 'ai-1' };
-    fixtureValue(state.civilizations['ai-1']).cities = [];
+    owned(state.civilizations, 'ai-1').cities = [];
 
     const result = eliminateCivilization(state, 'ai-1', 'player');
 

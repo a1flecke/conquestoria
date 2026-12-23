@@ -1,5 +1,4 @@
 import { draftOf, type Draft } from '@/core/types/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
 import {
   calculateCombatStrengths,
   deterministicCombatSeed,
@@ -34,10 +33,10 @@ describe('bounded Rocket Artillery splash (#686)', () => {
     const ally = { ...createUnit('warrior', 'player', { q: 2, r: -1 }, mkC()), id: 'ally' };
     const civilian = { ...createUnit('worker', 'ai-1', { q: 2, r: 0 }, mkC()), id: 'civilian' };
     state.units = { attacker, defender, alpha, bravo, charlie, ally, civilian };
-    fixtureValue(state.civilizations.player).units = ['attacker', 'ally'];
-    fixtureValue(state.civilizations['ai-1']).units = ['defender', 'alpha', 'bravo', 'charlie', 'civilian'];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-    for (const unit of Object.values(state.units)) owned(state.civilizations.player, 'visibility').tiles[hexKey(unit.position)] = 'visible';
+    owned(state.civilizations, 'player').units = ['attacker', 'ally'];
+    owned(state.civilizations, 'ai-1').units = ['defender', 'alpha', 'bravo', 'charlie', 'civilian'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+    for (const unit of Object.values(state.units)) owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(unit.position)] = 'visible';
 
     expect(resolveBoundedSplash(state as GameState, attacker, defender, 40)).toEqual([
       { unitId: 'alpha', damage: 10 },
@@ -55,10 +54,10 @@ describe('splash never reaches a unit concealed from the attacker', () => {
     const alpha = { ...createUnit('warrior', 'ai-1', { q: 1, r: -1 }, mkC()), id: 'alpha' };
     state.units = { attacker, defender, sub, alpha };
     state.cities = {};
-    fixtureValue(state.civilizations.player).units = ['attacker'];
-    fixtureValue(state.civilizations['ai-1']).units = ['defender', 'sub', 'alpha'];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-    for (const unit of Object.values(state.units)) owned(state.civilizations.player, 'visibility').tiles[hexKey(unit.position)] = 'visible';
+    owned(state.civilizations, 'player').units = ['attacker'];
+    owned(state.civilizations, 'ai-1').units = ['defender', 'sub', 'alpha'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+    for (const unit of Object.values(state.units)) owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(unit.position)] = 'visible';
 
     expect(isUnitConcealedFrom(state, sub, 'player')).toBe(true);
     expect(resolveBoundedSplash(state as GameState, attacker, defender, 40)).toEqual([
@@ -242,7 +241,7 @@ describe('resolveCombat', () => {
   it('records the active Handler command bonus as a named combat fact', () => {
     const state = createNewGame('rome', 'rogue-command-combat-fact', 'small');
     const targetCivId = state.currentPlayer;
-    owned(state.civilizations[targetCivId], 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
+    owned(owned(state.civilizations, targetCivId), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
     const settler = Object.values(state.units).find(unit => unit.owner === targetCivId && unit.type === 'settler')!;
     const city = foundCity(targetCivId, settler.position, state.map, state.idCounters);
     state.cities[city.id] = city;
@@ -510,9 +509,9 @@ describe('Fortification combat context', () => {
     const defender = { ...createUnit('warrior', 'ai-1', { q: 5, r: 4 }, mkC()), id: 'defender' };
     state.currentPlayer = 'player';
     state.units = { attacker, defender };
-    fixtureValue(state.civilizations.player).units = [attacker.id];
-    fixtureValue(state.civilizations['ai-1']).units = [defender.id];
-    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = ['fortification-engineering'];
+    owned(state.civilizations, 'player').units = [attacker.id];
+    owned(state.civilizations, 'ai-1').units = [defender.id];
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['fortification-engineering'];
     owned(state, 'map').tiles[hexKey(defender.position)] = {
       ...draftOf(state.map.tiles[hexKey(defender.position)]!),
       owner: 'ai-1', improvement: 'fort', improvementTurnsLeft: 0,
@@ -543,8 +542,8 @@ describe('land-supply combat context (#544)', () => {
     const defender = { ...createUnit('warrior', 'ai-1', { q: 5, r: 4 }, mkC()), id: 'defender' };
     state.currentPlayer = 'player';
     state.units = { attacker, defender };
-    fixtureValue(state.civilizations.player).units = [attacker.id];
-    fixtureValue(state.civilizations['ai-1']).units = [defender.id];
+    owned(state.civilizations, 'player').units = [attacker.id];
+    owned(state.civilizations, 'ai-1').units = [defender.id];
 
     const context = buildCombatContextForDefender(state, attacker, defender);
 
@@ -562,8 +561,8 @@ describe('land-supply combat context (#544)', () => {
     };
     state.currentPlayer = 'player';
     state.units = { attacker, defender };
-    fixtureValue(state.civilizations.player).units = [attacker.id];
-    fixtureValue(state.civilizations['ai-1']).units = [defender.id];
+    owned(state.civilizations, 'player').units = [attacker.id];
+    owned(state.civilizations, 'ai-1').units = [defender.id];
 
     const context = buildCombatContextForDefender(state, attacker, defender);
 
@@ -577,8 +576,8 @@ describe('land-supply combat context (#544)', () => {
     const defender = { ...createUnit('warrior', 'ai-1', { q: 5, r: 4 }, mkC()), id: 'defender' };
     state.currentPlayer = 'player';
     state.units = { attacker, defender };
-    fixtureValue(state.civilizations.player).units = [attacker.id];
-    fixtureValue(state.civilizations['ai-1']).units = [defender.id];
+    owned(state.civilizations, 'player').units = [attacker.id];
+    owned(state.civilizations, 'ai-1').units = [defender.id];
 
     const context = buildCombatContextForDefender(state, attacker, defender);
 

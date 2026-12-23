@@ -22,7 +22,7 @@ const NATIONAL_PROJECT_BUILDING = 'tribal_muster_ground'; // techRequired: 'ston
 
 function multiCityState() {
   const state = createNewGame(CIV, 'issue-1069-research-baseline', 'small');
-  const civ = state.civilizations[CIV]!;
+  const civ = owned(state.civilizations, CIV);
   state.units = {};
   state.cities = {};
   civ.units = [];

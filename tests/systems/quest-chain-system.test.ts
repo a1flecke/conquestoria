@@ -29,8 +29,8 @@ function chainState(seed: string, definitionId = 'alexandria') {
   minorCiv.questCooldownUntilByCiv = {};
   minorCiv.lastNotifiedStatusByCiv = {};
   const city = state.cities[minorCiv.cityId];
-  owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'visible';
-  fixtureValue(state.civilizations.player).gold = 500;
+  owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'visible';
+  owned(state.civilizations, 'player').gold = 500;
   return { state, minorCivId, minorCiv };
 }
 
@@ -105,7 +105,7 @@ describe('minor-civ quest-chain state machine', () => {
 
   it('does not extend the pending deadline when each retry remains infeasible', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-pending-fixed-deadline');
-    fixtureValue(state.civilizations.player).gold = -10_000;
+    owned(state.civilizations, 'player').gold = -10_000;
     ownedDiplomacy(fixtureValue(minorCiv)).relationships.player = 40;
     fixtureValue(minorCiv).chainStatusByCiv.player = {
       chainId: 'festivals-and-exchange',
@@ -126,7 +126,7 @@ describe('minor-civ quest-chain state machine', () => {
 
   it('floors final relationship, stores alliance, and never rewards twice', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-final-alliance');
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('pottery');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
     ownedDiplomacy(fixtureValue(minorCiv)).relationships.player = 40;
     fixtureValue(minorCiv).activeQuests.player = {
@@ -178,7 +178,7 @@ describe('minor-civ quest-chain state machine', () => {
   it('does not reveal a camp destruction while the target tile is hidden', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-hidden-camp', 'sparta');
     const position = { ...fixtureValue(state.cities[fixtureValue(minorCiv).cityId]).position };
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(position)] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(position)] = 'fog';
     fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-hidden-camp', type: 'destroy_camp', description: 'Destroy the hidden camp',
       target: { type: 'destroy_camp', campId: 'camp-hidden', position }, reward: { relationshipBonus: 15 },
@@ -206,7 +206,7 @@ describe('minor-civ quest-chain state machine', () => {
     const state = createNewGame(undefined, 'quest-shared-military-credit', 'small');
     const minorCivIds = Object.keys(state.minorCivs).slice(0, 2);
     expect(minorCivIds).toHaveLength(2);
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
     for (const minorCivId of minorCivIds) {
       owned(state.minorCivs, minorCivId).activeQuests.player = {
         id: `quest-${minorCivId}`, type: 'defeat_units', description: 'Defeat the nearby enemy',
@@ -241,12 +241,12 @@ function rewardState(seed: string) {
   }
   const city = foundCity('player', center, state.map, state.idCounters);
   state.cities[city.id] = city;
-  fixtureValue(state.civilizations.player).cities = [city.id];
+  owned(state.civilizations, 'player').cities = [city.id];
   ownedDiplomacy(fixtureValue(minorCiv)).relationships.player = 0;
   fixtureValue(minorCiv).activeQuests.player = { ...normalGiftQuest(state.turn, 5), reward: { relationshipBonus: 5, freeUnit: 'warrior' } };
   const garrison = createUnit('warrior', 'player', center, state.idCounters);
   state.units[garrison.id] = garrison;
-  fixtureValue(state.civilizations.player).units.push(garrison.id);
+  owned(state.civilizations, 'player').units.push(garrison.id);
   return { state, minorCivId, center, garrisonId: garrison.id };
 }
 
@@ -262,7 +262,7 @@ describe('free-unit quest reward placement', () => {
     const { state, minorCivId } = rewardState('quest-free-unit-norse');
     const quest = fixtureValue(state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player!;
     owned(state.minorCivs, fixtureValue(minorCivId)).activeQuests.player = { ...quest, reward: { relationshipBonus: 5, science: 50 } };
-    const techState = owned(state.civilizations.player, 'techState');
+    const techState = owned(owned(state.civilizations, 'player'), 'techState');
     techState.completed = techState.completed.filter(id => id !== 'gathering');
     techState.currentResearch = 'gathering';
     techState.researchProgress = 0;
@@ -281,7 +281,7 @@ describe('free-unit quest reward placement', () => {
 
   it('a Viking reward warrior carries the raiders\' +1 movement, as a trained one does', () => {
     const { state, minorCivId } = rewardState('quest-free-unit-norse');
-    fixtureValue(state.civilizations.player).civType = 'viking';
+    owned(state.civilizations, 'player').civType = 'viking';
 
     const after = reward(state, fixtureValue(minorCivId));
 
@@ -308,7 +308,7 @@ describe('free-unit quest reward placement', () => {
     const rival = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const visitor = createUnit('warrior', rival, center, state.idCounters);
     state.units[visitor.id] = visitor;
-    fixtureValue(state.civilizations[rival]).units.push(visitor.id);
+    owned(state.civilizations, rival).units.push(visitor.id);
     const [campTile, ...rest] = hexNeighbors(center);
     state.barbarianCamps = { ...state.barbarianCamps, 'camp-q': { id: 'camp-q', position: fixtureValue(campTile), strength: 1, spawnCooldown: 5 } };
     const open = rest[rest.length - 1];
@@ -369,7 +369,7 @@ describe('quest transitions copy only the records they write (#1934)', () => {
     minorCiv.activeQuests.player = {
       ...normalGiftQuest(state.turn, 10), reward: { relationshipBonus: 10, freeUnit: 'warrior', science: 50 },
     };
-    const techState = owned(state.civilizations.player, 'techState');
+    const techState = owned(owned(state.civilizations, 'player'), 'techState');
     techState.completed = techState.completed.filter(id => id !== 'gathering');
     techState.currentResearch = 'gathering';
     techState.researchProgress = 0;
@@ -394,7 +394,7 @@ describe('quest transitions copy only the records they write (#1934)', () => {
 
   it('the final festival stores the alliance without writing to the input', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-copy-alliance');
-    owned(fixtureValue(state.civilizations.player), 'techState').completed.push('pottery');
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
     ownedDiplomacy(fixtureValue(minorCiv)).relationships.player = 40;
     fixtureValue(minorCiv).activeQuests.player = {
@@ -417,7 +417,7 @@ describe('quest transitions copy only the records they write (#1934)', () => {
   it('progress short of completion writes only the quest', () => {
     const state = createNewGame(undefined, 'quest-copy-progress', 'small');
     const minorCivId = fixtureValue(Object.keys(state.minorCivs)[0]);
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
     owned(state.minorCivs, fixtureValue(minorCivId)).activeQuests.player = {
       id: 'quest-defeat', type: 'defeat_units', description: 'Defeat two enemies',
       target: { type: 'defeat_units', count: 2, nearPosition: { q: 2, r: 2 }, radius: 4 },
@@ -481,12 +481,13 @@ describe('quest transitions copy only the records they write (#1934)', () => {
     const minorCiv: Partial<GameState['minorCivs'][string]> = owned(state.minorCivs, fixtureValue(minorCivId));
     Reflect.deleteProperty(minorCiv, 'lastNotifiedStatusByCiv');
 
-    const copy = withWritableQuestRecords(state, 'player');
+    const copy = withWritableQuestRecords(state);
 
     expect('lastNotifiedStatusByCiv' in fixtureValue(copy.minorCivs[fixtureValue(minorCivId)])).toBe(false);
     expect(copy.minorCivs).not.toBe(state.minorCivs);
     expect(copy.minorCivs[fixtureValue(minorCivId)]).toBe(state.minorCivs[fixtureValue(minorCivId)]);
-    expect(copy.civilizations.player).not.toBe(state.civilizations.player);
+    expect(copy.civilizations).not.toBe(state.civilizations);
+    expect(copy.civilizations.player).toBe(state.civilizations.player);
     expect(copy.idCounters).not.toBe(state.idCounters);
     expect(copy.units).toBe(state.units);
   });

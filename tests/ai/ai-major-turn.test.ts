@@ -47,7 +47,7 @@ import * as tactics from '@/ai/ai-tactics';
 import * as attackExecution from '@/ai/ai-unit-attack-execution';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from '@/ai/ai-operational-routing';
 import { simTimeout } from '../helpers/sim-timeout';
-import { owned, ownedDiplomacy, ownedFirst, ownedOpponentAI } from '../helpers/owned-state';
+import { owned, ownedAll, ownedDiplomacy, ownedFirst, ownedOpponentAI } from '../helpers/owned-state';
 
 const AI = 'ai-1';
 const HUMAN = 'player';
@@ -86,7 +86,7 @@ function makeState(): GameState {
     tile.improvement = 'none';
     tile.improvementTurnsLeft = 0;
   }
-  for (const civilization of Object.values(state.civilizations)) {
+  for (const civilization of ownedAll(state.civilizations)) {
     civilization.units = [];
     civilization.cities = [];
   }
@@ -96,11 +96,11 @@ function makeState(): GameState {
   ] as const) {
     const settler = { ...createUnit('settler', owner, position, state.idCounters), id, movementPointsLeft: 0, hasActed: true };
     state.units[id] = settler;
-    fixtureValue(state.civilizations[owner]).units.push(id);
+    owned(state.civilizations, owner).units.push(id);
   }
-  ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [HUMAN];
-  ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [AI];
-  owned(state.civilizations[AI], 'visibility').tiles = Object.fromEntries(
+  ownedDiplomacy(owned(state.civilizations, AI)).atWarWith = [HUMAN];
+  ownedDiplomacy(owned(state.civilizations, HUMAN)).atWarWith = [AI];
+  owned(owned(state.civilizations, AI), 'visibility').tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
   );
   return state;
@@ -120,7 +120,7 @@ function addUnit(
     ...overrides,
   };
   state.units[id] = unit;
-  state.civilizations[owner]?.units.push(id);
+  if (state.civilizations[owner]) owned(state.civilizations, owner).units.push(id);
   return unit;
 }
 
@@ -133,7 +133,7 @@ function addCity(
   const city = foundCity(owner, position, state.map, state.idCounters);
   city.id = id;
   state.cities[id] = city;
-  state.civilizations[owner]?.cities.push(id);
+  if (state.civilizations[owner]) owned(state.civilizations, owner).cities.push(id);
   fixtureValue(owned(state, 'map').tiles[hexKey(position)]).owner = owner;
   return city;
 }
@@ -319,9 +319,9 @@ describe('processMajorCivStrategicTurn', () => {
     const front = addUnit(state, 'front', 'swordsman', AI, { q: 2, r: 3 }, { hasActed: true, movementPointsLeft: 0 });
     if (condition !== 'safe') {
       addUnit(state, 'regroup-threat', 'archer', HUMAN, condition === 'concealed-threat' ? { q: 2, r: 1 } : { q: 1, r: 3 });
-      if (condition === 'hidden-threat') owned(state.civilizations[AI], 'visibility').tiles['1,3'] = 'fog';
+      if (condition === 'hidden-threat') owned(owned(state.civilizations, AI), 'visibility').tiles['1,3'] = 'fog';
       if (condition === 'concealed-threat') {
-        fixtureValue(state.civilizations[HUMAN]).civType = 'lothlorien';
+        owned(state.civilizations, HUMAN).civType = 'lothlorien';
         owned(state, 'map').tiles['2,1']!.terrain = 'forest';
       }
     }
@@ -438,8 +438,8 @@ describe('processMajorCivStrategicTurn', () => {
 
   it.each([1, 8])('makes a bounded mixed-force siege against population %s through canonical history', population => {
     let state = makeState();
-    ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [];
-    ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, AI)).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, HUMAN)).atWarWith = [];
     addCity(state, 'siege-base', AI, { q: 0, r: 4 });
     const target = addCity(state, 'walled-target', HUMAN, { q: 5, r: 0 });
     target.buildings = ['walls'];
@@ -485,7 +485,7 @@ describe('processMajorCivStrategicTurn', () => {
     const city = addCity(state, 'known-target', HUMAN, { q: 6, r: 0 });
     const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, ['known-captor'], { phase: 'advancing' });
     state = refreshLastSeenPresentationsForCiv(state, AI);
-    owned(state.civilizations[AI], 'visibility').tiles['2,0'] = 'fog';
+    owned(owned(state.civilizations, AI), 'visibility').tiles['2,0'] = 'fog';
     const hidden = structuredClone(state);
     owned(hidden, 'map').tiles['2,0']!.terrain = 'ocean';
     addUnit(hidden, 'unobserved', 'tank', HUMAN, { q: 2, r: 0 });
@@ -552,7 +552,7 @@ describe('processMajorCivStrategicTurn', () => {
     for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'ocean';
     for (const key of ['1,1', '5,1', '0,4', '0,5']) owned(state, 'map').tiles[key]!.terrain = 'grassland';
     owned(state, 'map').tiles['0,4']!.owner = AI;
-    owned(fixtureValue(state.civilizations[AI]), 'techState').completed = ['agriculture'];
+    owned(owned(state.civilizations, AI), 'techState').completed = ['agriculture'];
     addCity(state, 'home', AI, { q: 0, r: 5 });
     addUnit(state, 'stuck-captor', 'swordsman', AI, { q: 1, r: 1 });
     addUnit(state, 'unrelated-worker', 'worker', AI, { q: 0, r: 4 });
@@ -770,11 +770,11 @@ describe('processMajorCivStrategicTurn', () => {
     addUnit(state, 'obsolete', 'spy_scout', AI, home.position, {
       experience: 30,
     });
-    owned(fixtureValue(state.civilizations[AI]), 'techState').completed = [
+    owned(owned(state.civilizations, AI), 'techState').completed = [
       'espionage-scouting',
       'espionage-informants',
     ];
-    fixtureValue(state.civilizations[AI]).gold = 200;
+    owned(state.civilizations, AI).gold = 200;
     const target = addCity(state, 'target-city', HUMAN, { q: 5, r: 0 });
     const plan = makePlan(
       { kind: 'city', id: target.id, lastKnownPosition: target.position },
@@ -993,7 +993,7 @@ describe('processMajorCivStrategicTurn', () => {
       seizeGrantedBy: { generalDefinitionId: 'gen_ramesses', turn: state.turn },
     });
     const target = addCity(state, 'target-city', HUMAN, { q: 1, r: 0 });
-    fixtureValue(state.civilizations[AI]).generalHistory = [
+    owned(state.civilizations, AI).generalHistory = [
       { unitId: 'general-1', generalDefinitionId: 'gen_ramesses', spawnedTurn: 3, careerEvents: [] },
     ];
     const plan = makePlan(
@@ -1119,8 +1119,8 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('does not attack or capture a peaceful major civilization', () => {
     const state = makeState();
-    ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [];
-    ownedDiplomacy(fixtureValue(state.civilizations[HUMAN])).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, AI)).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, HUMAN)).atWarWith = [];
     addUnit(state, 'captor', 'swordsman', AI, { q: 0, r: 0 });
     const target = addCity(state, 'target-city', HUMAN, { q: 1, r: 0 });
     const plan = makePlan(
@@ -1237,7 +1237,7 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('establishes a legal resource outpost and consumes the expedition', () => {
     const state = makeState();
-    owned(fixtureValue(state.civilizations[AI]), 'techState').completed.push('bronze-working');
+    owned(owned(state.civilizations, AI), 'techState').completed.push('bronze-working');
     fixtureValue(owned(state, 'map').tiles['2,2']).resource = 'iron';
     addUnit(state, 'expedition', 'expedition', AI, { q: 2, r: 2 });
     const plan = makePlan(
@@ -1424,7 +1424,7 @@ describe('processMajorCivStrategicTurn', () => {
     minor.isDestroyed = false;
     minor.units = [];
     ownedDiplomacy(minor).atWarWith = [AI];
-    ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith.push(minor.id);
+    ownedDiplomacy(owned(state.civilizations, AI)).atWarWith.push(minor.id);
     addUnit(state, 'captor', 'swordsman', AI, { q: 0, r: 0 });
     const target = addCity(state, minor.cityId, minor.id, { q: 1, r: 0 });
     const plan = makePlan(
@@ -1548,7 +1548,7 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('does not withdraw from a stronger nearby civilization while at peace', () => {
     const state = makeState();
-    ownedDiplomacy(fixtureValue(state.civilizations[AI])).atWarWith = [HUMAN];
+    ownedDiplomacy(owned(state.civilizations, AI)).atWarWith = [HUMAN];
     addUnit(state, 'attacker', 'warrior', AI, { q: 0, r: 0 });
     addUnit(state, 'peaceful-army', 'tank', 'ai-2', { q: 2, r: 0 });
     const target = addCity(state, 'target-city', HUMAN, { q: 5, r: 0 });
@@ -1678,7 +1678,7 @@ describe('processMajorCivStrategicTurn', () => {
 describe('#1064 non-offensive plan phase', () => {
   it('advances an expand plan to advancing without a capture or frontline unit', () => {
     const state = createNewGame(undefined, 'phase-expand-advances', 'small');
-    const civ = fixtureValue(state.civilizations['ai-1']);
+    const civ = owned(state.civilizations, 'ai-1');
     const startingPosition = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     addCity(state, 'home', civ.id, startingPosition);
     const home = state.cities[civ.cities[0]!]!;
@@ -1712,7 +1712,7 @@ describe('#1064 non-offensive plan phase', () => {
 
   it('still requires a capture or frontline unit for an offensive plan', () => {
     const state = createNewGame(undefined, 'phase-capture-gated', 'small');
-    const civ = fixtureValue(state.civilizations['ai-1']);
+    const civ = owned(state.civilizations, 'ai-1');
     const startingPosition = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     addCity(state, 'home', civ.id, startingPosition);
     const home = state.cities[civ.cities[0]!]!;
@@ -1750,7 +1750,7 @@ describe('#1064 non-offensive plan phase', () => {
     // capture role) must stay gated exactly like an offensive plan would, or the fix's
     // blast radius silently widens to five objective types it was never meant to touch.
     const state = createNewGame(undefined, 'phase-repel-still-gated', 'small');
-    const civ = fixtureValue(state.civilizations['ai-1']);
+    const civ = owned(state.civilizations, 'ai-1');
     const startingPosition = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     addCity(state, 'home', civ.id, startingPosition);
     const home = state.cities[civ.cities[0]!]!;

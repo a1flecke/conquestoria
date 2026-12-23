@@ -1,3 +1,4 @@
+import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 //
@@ -40,7 +41,7 @@ function makeFixture(): GameState {
   state.currentPlayer = 'player';
   state.units = {};
   for (const civId of Object.keys(state.civilizations)) {
-    fixtureValue(state.civilizations[civId]).units = [];
+    owned(state.civilizations, civId).units = [];
   }
   return state;
 }
@@ -50,7 +51,7 @@ const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1
 function placePlayerUnit(state: GameState, id: string, overrides: Partial<Unit> = {}): Unit {
   const template = createUnit('warrior', 'player', { q: 0, r: 0 }, idCounters);
   state.units[id] = { ...template, id, owner: 'player', position: { q: 0, r: 0 }, ...overrides };
-  if (!fixtureValue(state.civilizations.player).units.includes(id)) fixtureValue(state.civilizations.player).units.push(id);
+  if (!owned(state.civilizations, 'player').units.includes(id)) owned(state.civilizations, 'player').units.push(id);
   return state.units[id];
 }
 

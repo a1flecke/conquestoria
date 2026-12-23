@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -93,7 +94,7 @@ describe('unit-lifecycle-system', () => {
     const playerId = state.currentPlayer;
     const spyUnit = createUnit('spy_scout', playerId, { q: 1, r: 1 }, mkC());
     state.units[spyUnit.id] = spyUnit;
-    fixtureValue(state.civilizations[playerId]).units.push(spyUnit.id);
+    owned(state.civilizations, playerId).units.push(spyUnit.id);
 
     const baseEspionage = { ...createEspionageCivState(), maxSpies: 1 };
     const created = createSpyFromUnit(baseEspionage, spyUnit.id, playerId, 'spy_scout', 'issue-154-spy');
@@ -118,7 +119,7 @@ describe('unit-lifecycle-system', () => {
     });
     state.units[transport.id] = { ...transport, cargoUnitIds: [cargoId] };
     state.units[cargoId] = { ...fixtureValue(state.units[cargoId]), transportId: transport.id };
-    fixtureValue(state.civilizations[civId]).units.push(transport.id);
+    owned(state.civilizations, civId).units.push(transport.id);
 
     const next = removePlayerUnitFromState(state, civId, transport.id);
 
@@ -137,7 +138,7 @@ describe('unit-lifecycle-system', () => {
     const cargo = { ...createUnit('warrior', civId, anchor.position, { ...mkC(), nextUnitId: 901 }), id: 'cargo-1', transportId: transport.id };
     state.units[transport.id] = transport;
     state.units[cargo.id] = cargo;
-    fixtureValue(state.civilizations[civId]).units.push(transport.id, cargo.id);
+    owned(state.civilizations, civId).units.push(transport.id, cargo.id);
     expect(() => assertCargoReciprocity(state)).not.toThrow();
 
     const next = removePlayerUnitFromState(state, civId, cargo.id);
@@ -156,7 +157,7 @@ describe('unit-lifecycle-system', () => {
     const jet = { ...createUnit('biplane', civId, anchor.position, { ...mkC(), nextUnitId: 911 }), id: 'jet-1', airBase: { kind: 'carrier' as const, unitId: carrier.id } };
     state.units[carrier.id] = carrier;
     state.units[jet.id] = jet;
-    fixtureValue(state.civilizations[civId]).units.push(carrier.id, jet.id);
+    owned(state.civilizations, civId).units.push(carrier.id, jet.id);
     expect(() => assertAirBaseIntegrity(state)).not.toThrow();
 
     const next = removePlayerUnitFromState(state, civId, carrier.id);
@@ -175,7 +176,7 @@ describe('unit-lifecycle-system', () => {
     const anchor = Object.values(state.units).find(unit => unit.owner === civId)!;
     const caravan = { ...createUnit('caravan', civId, anchor.position, { ...mkC(), nextUnitId: 930 }), id: 'caravan-1', committedToRouteId: 'route-1' };
     state.units[caravan.id] = caravan;
-    fixtureValue(state.civilizations[civId]).units.push(caravan.id);
+    owned(state.civilizations, civId).units.push(caravan.id);
     state.marketplace = {
       prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
       tradeRoutes: [{ id: 'route-1', fromCityId: 'a', toCityId: 'b', goldPerTrip: 5, turnsPerTrip: 3 }],
@@ -197,7 +198,7 @@ describe('unit-lifecycle-system', () => {
     const anchor = Object.values(state.units).find(unit => unit.owner === civId)!;
     const jet = { ...createUnit('biplane', civId, anchor.position, { ...mkC(), nextUnitId: 920 }), id: 'jet-city' };
     state.units[jet.id] = jet;
-    fixtureValue(state.civilizations[civId]).units.push(jet.id);
+    owned(state.civilizations, civId).units.push(jet.id);
     const others = Object.keys(state.units).filter(id => id !== jet.id);
 
     const next = removePlayerUnitFromState(state, civId, jet.id);
@@ -262,7 +263,7 @@ describe('unit-lifecycle-system', () => {
       ...createUnit('warrior', playerId, { q: 4, r: 4 }, mkC()),
       id: 'fresh-player-unit',
     };
-    fixtureValue(state.civilizations[playerId]).units.push('fresh-player-unit');
+    owned(state.civilizations, playerId).units.push('fresh-player-unit');
 
     const warningUnits = getUnmovedUnitsForEndTurn(state, playerId).map(unit => unit.id);
 

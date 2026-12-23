@@ -16,7 +16,7 @@ import {
   setNationalIntent,
   signTreatyForTest,
 } from '../helpers/viewer-knowledge-fixtures';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 // Regression test for issue #435: loading a long-played save "encountered" every civ
 // at once on the next round.
@@ -170,8 +170,8 @@ describe('issue #435 (reader side, #1002) — authoritative relationship state n
         } },
         { label: 'relationship drift caps every pair at +30, met or not', apply: s => driftAllRelationships(s, 30) },
         { label: 'two AIs go to war with each other', apply: s => {
-          ownedDiplomacy(s.civilizations[first!]).atWarWith.push(second!);
-          ownedDiplomacy(s.civilizations[second!]).atWarWith.push(first!);
+          ownedDiplomacy(owned(s.civilizations, first!)).atWarWith.push(second!);
+          ownedDiplomacy(owned(s.civilizations, second!)).atWarWith.push(first!);
         } },
         { label: 'AIs know each other (contact between OTHER civs)', apply: s => makeMet(s, first!, second!) },
         { label: 'every AI turns to open conquest', apply: s => { for (const id of aiIds(s)) setNationalIntent(s, id, 'dominate'); } },

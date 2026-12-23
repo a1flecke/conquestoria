@@ -185,14 +185,14 @@ describe('processWonderDiscovery', () => {
 
   it('science bonus falls back to gold when no active research', () => {
     const state = makeGameState();
-    owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = null;
+    owned(owned(state.civilizations, 'player'), 'techState').currentResearch = null;
     processWonderDiscovery(state, 'player', 'aurora_fields'); // +40 science -> gold fallback
     expect(fixtureValue(state.civilizations.player).gold).toBe(40);
   });
 
   it('spain receives increased wonder discovery rewards', () => {
     const state = makeGameState();
-    fixtureValue(state.civilizations.player).civType = 'spain';
+    owned(state.civilizations, 'player').civType = 'spain';
     processWonderDiscovery(state, 'player', 'crystal_caverns');
     expect(fixtureValue(state.civilizations.player).gold).toBe(63);
   });

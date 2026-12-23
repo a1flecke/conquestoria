@@ -220,7 +220,7 @@ describe('espionage integration', () => {
     it('turns captured spies into detected double agents for captors with counter-intelligence', () => {
       const state = makeTestGameState();
       state.espionage = initializeEspionage(state);
-      owned(fixtureValue(state.civilizations['ai-egypt']), 'techState').completed.push('counter-intelligence');
+      owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed.push('counter-intelligence');
       const spy = makeTestSpy('spy-1', 'player', {
         status: 'captured', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
       });
@@ -423,7 +423,7 @@ describe('M4a full integration', () => {
       }
     }
     // Player has no visibility
-    owned(state.civilizations['player'], 'visibility').tiles = {};
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles = {};
 
     // Spy stationed at target city
     const spy = makeTestSpy('spy-passive', 'player', {

@@ -87,7 +87,7 @@ function makeFixture(seed = 'panel-actions-controller'): { state: GameState; aiC
 function placeUnit(state: GameState, type: Parameters<typeof createUnit>[0], unitId: string, position: HexCoord): void {
   const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
   state.units[unitId] = { ...createUnit(type, 'player', position, idCounters), id: unitId };
-  fixtureValue(state.civilizations.player).units.push(unitId);
+  owned(state.civilizations, 'player').units.push(unitId);
 }
 
 function makeCity(id: string, overrides: Partial<NonNullable<GameState['cities'][string]>> = {}): NonNullable<GameState['cities'][string]> {
@@ -126,7 +126,7 @@ function addPirateFixture(state: GameState, hqPosition: HexCoord, unitPosition: 
   };
   const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
   state.units[unitId] = { ...createUnit('trireme', 'player', unitPosition, idCounters), id: unitId };
-  fixtureValue(state.civilizations.player).units.push(unitId);
+  owned(state.civilizations, 'player').units.push(unitId);
   state.pirates = createEmptyPirateState();
   ownedPirates(state).factions['pirate-1'] = {
     id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding',
@@ -135,7 +135,7 @@ function addPirateFixture(state: GameState, hqPosition: HexCoord, unitPosition: 
     tributeByCiv: {}, demandByCiv: {}, contract: null, intent: null,
     transitionGuards: { emittedEventKeys: [] },
   } satisfies PirateFactionState;
-  owned(state.civilizations.player, 'visibility').tiles[`${hqPosition.q},${hqPosition.r}`] = 'visible';
+  owned(owned(state.civilizations, 'player'), 'visibility').tiles[`${hqPosition.q},${hqPosition.r}`] = 'visible';
   ownedPirates(state).intelByCiv.player = {
     'pirate-1': {
       factionId: 'pirate-1', level: 'sighted', discoveredRound: 1, lastUpdatedRound: 1,
@@ -286,7 +286,7 @@ describe('PanelActionsController', () => {
   describe('openHallOfFame', () => {
     it('builds the Hall of Fame for the current player and renders it', () => {
       const { state } = makeFixture('hall-of-fame');
-      fixtureValue(state.civilizations.player).generalHistory = [
+      owned(state.civilizations, 'player').generalHistory = [
         { unitId: 'u1', generalDefinitionId: 'gen_caesar', spawnedTurn: 3,
           careerEvents: [{ type: 'spawned', turn: 3 }, { type: 'city-captured', turn: 6, cityId: 'c', cityName: 'Thebes' }] },
       ];
@@ -366,7 +366,7 @@ describe('PanelActionsController', () => {
     it('renders with real presentation data and wires tribute/flotilla/focus callbacks', () => {
       const { state } = makeFixture('pirate-waters-available');
       addPirateFixture(state, { q: 5, r: 5 }, { q: 5, r: 4 }, 'attacker');
-      fixtureValue(state.civilizations.player).gold = 99999;
+      owned(state.civilizations, 'player').gold = 99999;
       const { deps, controller } = build(state);
 
       controller.openPirateWaters();
@@ -677,7 +677,7 @@ describe('PanelActionsController', () => {
       it('open-city: opens the real city panel for the referenced city', () => {
         const { state } = makeFixture('council-open-city');
         state.cities['test-city'] = makeCity('test-city');
-        fixtureValue(state.civilizations.player).cities.push('test-city');
+        owned(state.civilizations, 'player').cities.push('test-city');
         const { onCardAction } = openCouncilCardActionCallback(state);
 
         onCardAction('food-warning', { kind: 'open-city', cityId: 'test-city' });
@@ -777,7 +777,7 @@ describe('PanelActionsController', () => {
 
     it('onQueueResearch publishes the queued tech through session subscribers', () => {
       const { state } = makeFixture('tech-panel-queue-publish');
-      owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
+      owned(owned(state.civilizations, 'player'), 'techState').currentResearch = 'fire';
       const { deps, controller } = build(state);
       const listener = vi.fn();
       deps.session.subscribe(listener);
@@ -792,8 +792,8 @@ describe('PanelActionsController', () => {
 
     it('reorders and removes queued research via the real planning-system helpers', () => {
       const { state } = makeFixture('tech-panel-reorder');
-      owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
-      owned(fixtureValue(state.civilizations.player), 'techState').researchQueue = ['writing', 'wheel'];
+      owned(owned(state.civilizations, 'player'), 'techState').currentResearch = 'fire';
+      owned(owned(state.civilizations, 'player'), 'techState').researchQueue = ['writing', 'wheel'];
       const { deps, controller } = build(state);
 
       controller.openTechPanel();
@@ -811,8 +811,8 @@ describe('PanelActionsController', () => {
 
     it('#1755: cascades dependent tech removal and blocks prerequisite-violating reorders in the controller', () => {
       const { state } = makeFixture('tech-panel-prereq-cascade');
-      owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
-      owned(fixtureValue(state.civilizations.player), 'techState').researchQueue = ['writing', 'mathematics', 'wheel'];
+      owned(owned(state.civilizations, 'player'), 'techState').currentResearch = 'fire';
+      owned(owned(state.civilizations, 'player'), 'techState').researchQueue = ['writing', 'mathematics', 'wheel'];
       const { deps, controller } = build(state);
 
       controller.openTechPanel();
@@ -832,8 +832,8 @@ describe('PanelActionsController', () => {
 
     it('#915: queue handlers return the freshly committed state for the panel to re-render', () => {
       const { state } = makeFixture('tech-panel-fresh-state');
-      owned(fixtureValue(state.civilizations.player), 'techState').currentResearch = 'fire';
-      owned(fixtureValue(state.civilizations.player), 'techState').researchQueue = ['writing', 'wheel'];
+      owned(owned(state.civilizations, 'player'), 'techState').currentResearch = 'fire';
+      owned(owned(state.civilizations, 'player'), 'techState').researchQueue = ['writing', 'wheel'];
       const { deps, controller } = build(state);
 
       controller.openTechPanel();
@@ -898,7 +898,7 @@ describe('PanelActionsController', () => {
 
     it('opens the Network panel directly for a drone controller source once autonomy is activated', () => {
       const { state } = makeFixture('network-intent-drone');
-      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
+      owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing'];
       placeUnit(state, 'drone_controller', 'drone-1', { q: 5, r: 4 });
       const { controller } = build(state);
 
@@ -910,7 +910,7 @@ describe('PanelActionsController', () => {
 
     it('opens the intent panel for a real cyber unit source once autonomy is activated', () => {
       const { state } = makeFixture('network-intent-cyber');
-      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
+      owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing'];
       placeUnit(state, 'cyber_unit', 'cyber-1', { q: 5, r: 4 });
       const { deps, controller } = build(state);
 
@@ -933,7 +933,7 @@ describe('PanelActionsController', () => {
 
     it('builds the panel from real network state once autonomy is activated and commits posture changes', () => {
       const { state } = makeFixture('network-panel-active');
-      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
+      owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing'];
       state.autonomyByCiv = { player: createEmptyAutonomyCivState() };
       const { deps, controller } = build(state);
 
@@ -999,10 +999,10 @@ describe('PanelActionsController', () => {
       const targetPos = { q: 1, r: 1 };
       state.cities['silo'] = makeCity('silo', { buildings: ['missile_silo'] });
       state.cities['target'] = makeCity('target', { owner: aiCivId, position: targetPos });
-      fixtureValue(state.civilizations[aiCivId]).cities = ['target'];
-      fixtureValue(state.civilizations.player).strategicArsenal = 1;
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiCivId];
-      fixtureValue(state.civilizations.player).visibility = { tiles: { [hexKey(targetPos)]: 'visible' }, lastSeen: {} };
+      owned(state.civilizations, aiCivId).cities = ['target'];
+      owned(state.civilizations, 'player').strategicArsenal = 1;
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiCivId];
+      owned(state.civilizations, 'player').visibility = { tiles: { [hexKey(targetPos)]: 'visible' }, lastSeen: {} };
       const { deps, controller } = build(state);
       const emitted: unknown[] = [];
       deps.bus.on('city:strategic-strike', payload => emitted.push(payload));
@@ -1061,7 +1061,7 @@ describe('PanelActionsController', () => {
       const { state } = makeFixture('city-panel-cycle');
       state.cities['city-a'] = makeCity('city-a');
       state.cities['city-b'] = makeCity('city-b');
-      fixtureValue(state.civilizations.player).cities = ['city-a', 'city-b'];
+      owned(state.civilizations, 'player').cities = ['city-a', 'city-b'];
       const { controller } = build(state);
 
       controller.openCityPanelForCity(state.cities['city-a']);
@@ -1190,7 +1190,7 @@ describe('PanelActionsController', () => {
     it('onAssignDefensive embeds the spy, removes the unit, and publishes through session subscribers', () => {
       const { state } = makeFixture('espionage-assign-defensive');
       state.cities['home-city'] = makeCity('home-city', { owner: 'player' });
-      fixtureValue(state.civilizations.player).cities = ['home-city'];
+      owned(state.civilizations, 'player').cities = ['home-city'];
       placeUnit(state, 'spy_scout', 'spy-1', { q: 0, r: 0 });
       placeSpy(state, 'spy-1');
       const { deps, controller } = build(state);
@@ -1226,7 +1226,7 @@ describe('PanelActionsController', () => {
 
     it('onStartMission commits the started mission and publishes through session subscribers', () => {
       const { state } = makeFixture('espionage-start-mission-publish');
-      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['espionage-scouting'];
+      owned(owned(state.civilizations, 'player'), 'techState').completed = ['espionage-scouting'];
       placeSpy(state, 'spy-1', { status: 'stationed', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const { deps, controller } = build(state);
       const listener = vi.fn();
@@ -1395,7 +1395,7 @@ describe('PanelActionsController', () => {
 
     it('starts a real placed-spy mission chosen via window.prompt without prompting for a target', () => {
       const { state } = makeFixture('espionage-start-mission');
-      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['espionage-scouting'];
+      owned(owned(state.civilizations, 'player'), 'techState').completed = ['espionage-scouting'];
       placeSpy(state, 'spy-1', { status: 'stationed', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const promptSpy = vi.spyOn(window, 'prompt').mockReturnValue('scout_area');
       const { deps, controller } = build(state);
@@ -1418,7 +1418,7 @@ describe('PanelActionsController', () => {
     // again once the spy is already on a mission. That used to throw out of the click handler.
     it('warns instead of throwing when a stale Start Mission click reaches a spy that is no longer stationed (#1222)', () => {
       const { state } = makeFixture('espionage-stale-start-mission');
-      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['espionage-scouting'];
+      owned(owned(state.civilizations, 'player'), 'techState').completed = ['espionage-scouting'];
       placeSpy(state, 'spy-1', { status: 'stationed', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const promptSpy = vi.spyOn(window, 'prompt').mockImplementation((_msg, defaultValue) => defaultValue ?? null);
       const { deps, controller } = build(state);
@@ -1445,7 +1445,7 @@ describe('PanelActionsController', () => {
 
     it('warns instead of throwing when the spy is recalled while the mission prompt is open (#1222)', () => {
       const { state } = makeFixture('espionage-recalled-mid-prompt');
-      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['espionage-scouting'];
+      owned(owned(state.civilizations, 'player'), 'techState').completed = ['espionage-scouting'];
       placeSpy(state, 'spy-1', { status: 'stationed', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const { deps, controller } = build(state);
       const listener = vi.fn();
@@ -1487,20 +1487,20 @@ describe('PanelActionsController', () => {
       state.civilizations[otherAiId] = {
         ...structuredClone(state.civilizations[aiCivId]!), id: otherAiId, name: 'Strangers', cities: [], units: [],
       };
-      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['satellite-surveillance', 'cyber-intelligence'];
-      for (const civ of Object.values(state.civilizations)) civ.knownCivilizations = [];
+      owned(owned(state.civilizations, 'player'), 'techState').completed = ['satellite-surveillance', 'cyber-intelligence'];
+      for (const civ of ownedAll(state.civilizations)) civ.knownCivilizations = [];
       for (const key of Object.keys(fixtureValue(state.civilizations.player).visibility.tiles)) {
-        owned(state.civilizations.player, 'visibility').tiles[key] = 'unexplored';
+        owned(owned(state.civilizations, 'player'), 'visibility').tiles[key] = 'unexplored';
       }
       const known = makeCity('known-city', { owner: aiCivId, name: 'Knownville', position: { q: 2, r: 2 } });
       const unfound = makeCity('unfound-city', { owner: aiCivId, name: 'Hiddenburg', position: { q: 5, r: 5 } });
       const stranger = makeCity('stranger-city', { owner: otherAiId, name: 'Strangeport', position: { q: 8, r: 8 } });
       for (const city of [known, unfound, stranger]) {
         state.cities[city.id] = city;
-        state.civilizations[city.owner]!.cities = [city.id, ...state.civilizations[city.owner]!.cities];
+        owned(state.civilizations, city.owner).cities = [city.id, ...state.civilizations[city.owner]!.cities];
       }
-      owned(state.civilizations.player, 'visibility').tiles[hexKey(known.position)] = 'fog';
-      owned(state.civilizations.player, 'visibility').tiles[hexKey(stranger.position)] = 'fog';
+      owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(known.position)] = 'fog';
+      owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(stranger.position)] = 'fog';
       recordCivilizationContact(state, 'player', aiCivId);
       placeSpy(state, 'spy-1', { status: 'idle' });
       return { state, aiCivId, otherAiId };
@@ -1547,7 +1547,7 @@ describe('PanelActionsController', () => {
 
     it('shows an empty state and starts nothing when no rival is targetable; Cancel changes nothing (#1780)', () => {
       const { state } = remoteMissionFixture('espionage-remote-empty');
-      for (const civ of Object.values(state.civilizations)) civ.knownCivilizations = [];
+      for (const civ of ownedAll(state.civilizations)) civ.knownCivilizations = [];
       const promptSpy = vi.spyOn(window, 'prompt').mockReturnValue('signals_intercept');
       const { deps, controller } = build(state);
       const before = deps.session.getState();
@@ -1587,7 +1587,7 @@ describe('PanelActionsController', () => {
 
     it('warns when the spy behind a stale Start Mission click no longer exists (#1222)', () => {
       const { state } = makeFixture('espionage-stale-missing-spy');
-      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['espionage-scouting'];
+      owned(owned(state.civilizations, 'player'), 'techState').completed = ['espionage-scouting'];
       const { deps, controller } = build(state);
 
       controller.openEspionagePanel();
@@ -1602,7 +1602,7 @@ describe('PanelActionsController', () => {
 
     it('does not offer a placed-spy mission to an idle spy it could not start (#1222)', () => {
       const { state } = makeFixture('espionage-idle-spy-offer');
-      owned(fixtureValue(state.civilizations.player), 'techState').completed = ['espionage-scouting'];
+      owned(owned(state.civilizations, 'player'), 'techState').completed = ['espionage-scouting'];
       placeSpy(state, 'spy-1', { status: 'idle', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const promptSpy = vi.spyOn(window, 'prompt').mockImplementation((_msg, defaultValue) => defaultValue ?? null);
       const { deps, controller } = build(state);
@@ -1620,7 +1620,7 @@ describe('PanelActionsController', () => {
     it('exfiltrates a stationed spy to a real capital with a free tile', () => {
       const { state } = makeFixture('espionage-exfiltrate');
       state.cities['capital-city'] = makeCity('capital-city');
-      fixtureValue(state.civilizations.player).cities = ['capital-city'];
+      owned(state.civilizations, 'player').cities = ['capital-city'];
       placeSpy(state, 'spy-1', { status: 'stationed', unitType: 'spy_scout', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const { deps, controller } = build(state);
 
@@ -1651,7 +1651,7 @@ describe('PanelActionsController', () => {
         if (hexDistance(unit.position, capitalPos) <= 1) throw new Error('fixture tile is not clear');
       }
       state.cities['capital'] = makeCity('capital', { owner: 'player', position: capitalPos });
-      fixtureValue(state.civilizations.player).cities = ['capital'];
+      owned(state.civilizations, 'player').cities = ['capital'];
       placeUnit(state, 'warrior', 'garrison-1', capitalPos);
       placeSpy(state, 'spy-1', { status: 'stationed', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const { deps, controller } = build(state);
@@ -1668,7 +1668,7 @@ describe('PanelActionsController', () => {
       const { state } = makeFixture('espionage-exfiltrate-publish');
       owned(state, 'map').tiles['5,5'] = { ...draftOf(fixtureValue(state.map.tiles['5,5'])), terrain: 'grassland' };
       state.cities['capital'] = makeCity('capital', { owner: 'player', position: { q: 5, r: 5 } });
-      fixtureValue(state.civilizations.player).cities = ['capital'];
+      owned(state.civilizations, 'player').cities = ['capital'];
       placeSpy(state, 'spy-1', { status: 'stationed' });
       const { deps, controller } = build(state);
       const listener = vi.fn();

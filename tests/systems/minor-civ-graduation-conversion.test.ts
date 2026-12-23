@@ -30,7 +30,7 @@ function ripeFixture() {
   state.opponentChallenge = 'standard';
   state.turn = 400;
   advancePlayerCivToEra(state, TUNING.minWorldAge);
-  owned(state.civilizations['ai-1'], 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed];
+  owned(owned(state.civilizations, 'ai-1'), 'techState').completed = [...fixtureValue(state.civilizations.player).techState.completed];
   const minorCiv = owned(state.minorCivs, minorCivId);
   minorCiv.foundedTurn = state.turn - TUNING.minAgeTurns;
   const city = owned(state.cities, minorCiv.cityId);
@@ -118,7 +118,7 @@ describe('graduateMinorCiv (#497)', () => {
 
   it('scrubs the old id from a major\'s war list, and from a coalition it belonged to', () => {
     const { state, minorCivId } = ripeFixture();
-    ownedDiplomacy(state.civilizations.player).atWarWith = [minorCivId];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [minorCivId];
     state.minorCivCoalitions = { c1: { id: 'c1', targetCivId: 'ai-1', memberIds: [minorCivId, 'mc-other'], status: 'cooling', createdTurn: 1, updatedTurn: 1, cooldownUntilTurn: 0 } };
     const { state: next } = ok(graduateMinorCiv(state, minorCivId));
     expect(next.civilizations.player!.diplomacy.atWarWith).toEqual([]);
@@ -130,8 +130,8 @@ describe('graduateMinorCiv (#497)', () => {
     function withExploration(state: GameState, minorCivId: string, civId: string, kind: 'visible' | 'fog' | 'unexplored') {
       const position = state.cities[state.minorCivs[minorCivId]!.cityId]!.position;
       const key = `${position.q},${position.r}`;
-      if (kind === 'unexplored') delete owned(state.civilizations[civId], 'visibility').tiles[key];
-      else owned(state.civilizations[civId], 'visibility').tiles[key] = kind;
+      if (kind === 'unexplored') delete owned(owned(state.civilizations, civId), 'visibility').tiles[key];
+      else owned(owned(state.civilizations, civId), 'visibility').tiles[key] = kind;
     }
 
     it('keeps contact, both ways, with exactly the majors that had discovered the city-state', () => {
@@ -161,7 +161,7 @@ describe('graduateMinorCiv (#497)', () => {
       const { state, minorCivId } = ripeFixture();
       withExploration(state, minorCivId, 'player', 'visible');
       withExploration(state, minorCivId, 'ai-1', 'visible');
-      state.civilizations['ai-1']!.isEliminated = true;
+      owned(state.civilizations, 'ai-1').isEliminated = true;
       const civId = getGraduateCivId(state.minorCivs[minorCivId]!.definitionId);
       const { state: next } = ok(graduateMinorCiv(state, minorCivId));
       expect(next.civilizations[civId]!.knownCivilizations).toEqual(['player']);
@@ -277,9 +277,9 @@ describe('minor-civ-graduation-integrity (#497)', () => {
   it.each([
     ['a record that is not destroyed', (s: GameState, id: string) => { owned(s.minorCivs, id).isDestroyed = false; }],
     ['a record that still lists units', (s: GameState, id: string) => { owned(s.minorCivs, id).units = ['unit-x']; }],
-    ['a civilization that forgot where it came from', (s: GameState, _id: string, civId: string) => { delete s.civilizations[civId]!.graduatedFrom; }],
+    ['a civilization that forgot where it came from', (s: GameState, _id: string, civId: string) => { delete owned(s.civilizations, civId).graduatedFrom; }],
     ['a city the graduate does not own', (s: GameState, id: string) => { owned(s.cities, s.minorCivs[id]!.cityId).owner = 'player'; }],
-    ['a war list that still names the old id', (s: GameState, id: string) => { ownedDiplomacy(s.civilizations.player).atWarWith = [id]; }],
+    ['a war list that still names the old id', (s: GameState, id: string) => { ownedDiplomacy(owned(s.civilizations, 'player')).atWarWith = [id]; }],
     ['a coalition that still lists the old id', (s: GameState, id: string) => { s.minorCivCoalitions = { c: { id: 'c', targetCivId: 'player', memberIds: [id], status: 'forming', createdTurn: 1, updatedTurn: 1, cooldownUntilTurn: 0 } }; }],
   ])('rejects %s', (_name, corrupt) => {
     const { state, minorCivId, civId } = graduated();

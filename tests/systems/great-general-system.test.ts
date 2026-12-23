@@ -392,7 +392,7 @@ describe('spawnGeneralForCiv', () => {
     const foreignCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const foreign = { ...createUnit('warrior', foreignCivId, capital.position, state.idCounters), id: 'capital-blocker' };
     state.units[foreign.id] = foreign;
-    fixtureValue(state.civilizations[foreignCivId]).units.push(foreign.id);
+    owned(state.civilizations, foreignCivId).units.push(foreign.id);
     const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
     const exit = mapNeighbors(state.map, capital.position).find(coord =>
       Boolean(state.map.tiles[hexKey(coord)]) && !occupied.has(hexKey(coord)));
@@ -413,7 +413,7 @@ describe('spawnGeneralForCiv', () => {
     const foreignCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const foreign = { ...createUnit('warrior', foreignCivId, capital.position, state.idCounters), id: 'capital-blocker' };
     state.units[foreign.id] = foreign;
-    fixtureValue(state.civilizations[foreignCivId]).units.push(foreign.id);
+    owned(state.civilizations, foreignCivId).units.push(foreign.id);
     for (const coord of mapNeighbors(state.map, capital.position)) {
       const key = hexKey(coord);
       if (state.map.tiles[key]) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]), terrain: 'ocean', elevation: 'lowland' };
@@ -501,7 +501,7 @@ describe('#544 MR4 — getPassiveStabilizationTargets', () => {
       movementPointsLeft: 1, health: 60, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'degraded', hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
 
     const targets = getPassiveStabilizationTargets(state, 'player');
     expect(targets.has('unit-1')).toBe(true);
@@ -519,7 +519,7 @@ describe('#544 MR4 — getPassiveStabilizationTargets', () => {
       movementPointsLeft: 1, health: 60, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'degraded', hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
 
     expect(getPassiveStabilizationTargets(state, 'player').has('unit-1')).toBe(false);
   });
@@ -536,7 +536,7 @@ describe('#544 MR4 — getPassiveStabilizationTargets', () => {
       movementPointsLeft: 1, health: 60, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'full', hostileUnsupportedTurns: 0, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
 
     expect(getPassiveStabilizationTargets(state, 'player').has('unit-1')).toBe(false);
   });
@@ -556,7 +556,7 @@ describe('#544 MR4 — getPassiveStabilizationTargets', () => {
         landSupply: degraded,
       } as Unit;
     }
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1', 'unit-2', 'unit-3', 'unit-4'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1', 'unit-2', 'unit-3', 'unit-4'];
 
     const targets = getPassiveStabilizationTargets(state, 'player');
     expect(targets.size).toBe(3); // capacity-capped
@@ -574,7 +574,7 @@ describe('#544 MR4 — getPassiveStabilizationTargets', () => {
       movementPointsLeft: 1, health: 60, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'degraded', hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
 
     expect(getPassiveStabilizationTargets(state, 'player').size).toBe(0);
   });
@@ -605,7 +605,7 @@ describe('#544 MR4 — getPassiveStabilizationTargets', () => {
       movementPointsLeft: 1, health: 60, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'degraded', hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'near', 'far'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'near', 'far'];
 
     const targets = getPassiveStabilizationTargets(state, 'player');
     expect(targets.has('near')).toBe(true);   // within registry-sourced commandRange 2
@@ -655,8 +655,8 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
       movementPointsLeft: 3, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       generalDefinitionId: 'gen_caesar', generalCommandChargesUsed: chargesUsed,
     } as Unit;
-    fixtureValue(state.civilizations.player).units = ['gen-1'];
-    fixtureValue(state.civilizations.player).generalHistory = [{ unitId: 'gen-1', generalDefinitionId: 'gen_caesar', spawnedTurn: 1 }];
+    owned(state.civilizations, 'player').units = ['gen-1'];
+    owned(state.civilizations, 'player').generalHistory = [{ unitId: 'gen-1', generalDefinitionId: 'gen_caesar', spawnedTurn: 1 }];
     return state;
   }
 
@@ -688,7 +688,7 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
 
   it('#887 MR1: appends a terminal `retired` career event (charges-expended) exactly once', () => {
     const state = { ...setup(3), turn: 9 };
-    fixtureValue(state.civilizations.player).generalHistory = [
+    owned(state.civilizations, 'player').generalHistory = [
       { unitId: 'gen-1', generalDefinitionId: 'gen_caesar', spawnedTurn: 1, careerEvents: [{ type: 'spawned', turn: 1 }] },
     ];
 
@@ -747,8 +747,8 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
       movementPointsLeft: 3, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       generalDefinitionId: genId, generalCommandChargesUsed: 3,
     } as Unit;
-    fixtureValue(state.civilizations.player).units = ['gen-1'];
-    fixtureValue(state.civilizations.player).generalHistory = [{ unitId: 'gen-1', generalDefinitionId: genId, spawnedTurn: 4 }];
+    owned(state.civilizations, 'player').units = ['gen-1'];
+    owned(state.civilizations, 'player').generalHistory = [{ unitId: 'gen-1', generalDefinitionId: genId, spawnedTurn: 4 }];
 
     const result = retireGeneralsAtTurnEnd(state, 'player');
 
@@ -903,8 +903,8 @@ describe('#885 specialty-resolved effective command stats + retirement', () => {
     } as unknown as Unit;
     state.units['g'] = g;
     state.units['g2'] = { ...g, id: 'g2', generalCommandChargesUsed: 4 } as Unit;
-    fixtureValue(state.civilizations.player).units = ['g', 'g2'];
-    fixtureValue(state.civilizations.player).generalHistory = [
+    owned(state.civilizations, 'player').units = ['g', 'g2'];
+    owned(state.civilizations, 'player').generalHistory = [
       { unitId: 'g', generalDefinitionId: 'gen_shaka', spawnedTurn: 1 },
       { unitId: 'g2', generalDefinitionId: 'gen_shaka', spawnedTurn: 1 },
     ];

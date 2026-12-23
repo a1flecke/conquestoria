@@ -209,7 +209,7 @@ describe('war objective opportunities (#1372)', () => {
             {
               label: 'enemy fields a much larger army',
               apply: state => {
-                const civ = state.civilizations['defender'];
+                const civ = owned(state.civilizations, 'defender');
                 for (let i = 0; i < 6; i++) {
                   const id = `hidden-unit-${i}`;
                   state.units[id] = { ...fixtureValue(state.units[fixtureValue(civ).units[0] ?? fixtureValue(Object.keys(state.units)[0])]), id, owner: 'defender' };
@@ -220,7 +220,7 @@ describe('war objective opportunities (#1372)', () => {
             {
               label: 'enemy declares its own private war goal against the viewer',
               apply: state => {
-                ownedDiplomacy(fixtureValue(state.civilizations['defender'])).warGoals = {
+                ownedDiplomacy(owned(state.civilizations, 'defender')).warGoals = {
                   attacker: { kind: 'force_vassalage', opponentCivId: 'attacker', declaredTurn: 1, citiesCapturedFromOpponent: 0, overreachPenaltyApplied: false },
                 };
               },
@@ -229,7 +229,7 @@ describe('war objective opportunities (#1372)', () => {
           earned: [
             {
               label: 'viewer takes the opponent city it declared as its goal',
-              apply: state => { ownedDiplomacy(fixtureValue(state.civilizations['defender'])).vassalage.overlord = 'attacker'; },
+              apply: state => { ownedDiplomacy(owned(state.civilizations, 'defender')).vassalage.overlord = 'attacker'; },
             },
           ],
         },

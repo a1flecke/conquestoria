@@ -273,7 +273,7 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
       experience: 0,
     };
     withConcealed.units[concealedSub.id] = concealedSub;
-    fixtureValue(withConcealed.civilizations['player-2']).units.push(concealedSub.id);
+    owned(withConcealed.civilizations, 'player-2').units.push(concealedSub.id);
     expect(isUnitConcealedFrom(withConcealed, concealedSub, viewerId)).toBe(true);
 
     const presBase = buildUnitMapPresentations(base, viewerId, viewerVis, new Set(), null);

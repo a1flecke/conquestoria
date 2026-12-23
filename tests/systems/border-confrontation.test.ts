@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -86,24 +87,24 @@ describe('border-confrontation eligibility (#1766)', () => {
       ['open_borders', 'open-borders'],
     ] as const) {
       const state = makeBorderConfrontationState();
-      fixtureValue(state.civilizations[HOST]).diplomacy = signTreaty(fixtureValue(state.civilizations[HOST]).diplomacy, HOST, INTRUDER, type, -1, state.turn);
-      fixtureValue(state.civilizations[INTRUDER]).diplomacy = signTreaty(fixtureValue(state.civilizations[INTRUDER]).diplomacy, INTRUDER, HOST, type, -1, state.turn);
+      owned(state.civilizations, HOST).diplomacy = draftOf(signTreaty(fixtureValue(state.civilizations[HOST]).diplomacy, HOST, INTRUDER, type, -1, state.turn));
+      owned(state.civilizations, INTRUDER).diplomacy = draftOf(signTreaty(fixtureValue(state.civilizations[INTRUDER]).diplomacy, INTRUDER, HOST, type, -1, state.turn));
       expect(reason(state), type).toBe(expected);
     }
 
     const vassal = makeBorderConfrontationState();
-    ownedDiplomacy(fixtureValue(vassal.civilizations[HOST])).vassalage.overlord = INTRUDER;
-    ownedDiplomacy(fixtureValue(vassal.civilizations[INTRUDER])).vassalage.vassals = [HOST];
+    ownedDiplomacy(owned(vassal.civilizations, HOST)).vassalage.overlord = INTRUDER;
+    ownedDiplomacy(owned(vassal.civilizations, INTRUDER)).vassalage.vassals = [HOST];
     expect(reason(vassal)).toBe('vassal-relationship');
   });
 
   it('is denied without contact and against itself', () => {
     const unmet = makeBorderConfrontationState();
-    fixtureValue(unmet.civilizations[HOST]).knownCivilizations = [];
-    fixtureValue(unmet.civilizations[INTRUDER]).knownCivilizations = [];
+    owned(unmet.civilizations, HOST).knownCivilizations = [];
+    owned(unmet.civilizations, INTRUDER).knownCivilizations = [];
     // No current visible evidence either: an unmet civ's city is not on the approached civ's map.
-    owned(unmet.civilizations[HOST], 'visibility').tiles = {};
-    owned(unmet.civilizations[INTRUDER], 'visibility').tiles = {};
+    owned(owned(unmet.civilizations, HOST), 'visibility').tiles = {};
+    owned(owned(unmet.civilizations, INTRUDER), 'visibility').tiles = {};
     expect(reason(unmet)).toBe('no-contact');
     expect(getBorderConfrontationEligibility(unmet, HOST, HOST)).toEqual({ ok: false, reason: 'self' });
   });
@@ -218,29 +219,29 @@ describe('AI withdrawal decision (#1766)', () => {
 
   it('a diplomatic leader promises, an aggressive leader refuses', () => {
     const diplomatic = makeBorderConfrontationState();
-    fixtureValue(diplomatic.civilizations[INTRUDER]).civType = 'greece';
+    owned(diplomatic.civilizations, INTRUDER).civType = 'greece';
     expect(decideBorderWithdrawalAsAI(diplomatic, INTRUDER, HOST).accepted).toBe(true);
 
     const aggressive = makeBorderConfrontationState();
-    fixtureValue(aggressive.civilizations[INTRUDER]).civType = 'rome';
+    owned(aggressive.civilizations, INTRUDER).civType = 'rome';
     expect(decideBorderWithdrawalAsAI(aggressive, INTRUDER, HOST).accepted).toBe(false);
   });
 
   it('an outmatched leader promises even when aggressive; a clearly stronger one refuses even when diplomatic', () => {
     const outmatched = makeBorderConfrontationState();
-    fixtureValue(outmatched.civilizations[INTRUDER]).civType = 'rome';
+    owned(outmatched.civilizations, INTRUDER).civType = 'rome';
     for (let i = 0; i < 8; i++) {
       const visible = addBorderUnit(outmatched, HOST, 'tank', { q: 2 + i, r: 3 }, `host-tank-${i}`);
-      owned(outmatched.civilizations[INTRUDER], 'visibility').tiles[`${visible.position.q},${visible.position.r}`] = 'visible';
+      owned(owned(outmatched.civilizations, INTRUDER), 'visibility').tiles[`${visible.position.q},${visible.position.r}`] = 'visible';
     }
     const decision = decideBorderWithdrawalAsAI(outmatched, INTRUDER, HOST);
     expect(decision.feasibility.violatingUnitCount).toBe(1);
     expect(decision.accepted).toBe(true);
 
     const stronger = makeBorderConfrontationState();
-    fixtureValue(stronger.civilizations[INTRUDER]).civType = 'greece';
+    owned(stronger.civilizations, INTRUDER).civType = 'greece';
     const hostWarrior = addBorderUnit(stronger, HOST, 'warrior', { q: 2, r: 3 }, 'host-warrior');
-    owned(stronger.civilizations[INTRUDER], 'visibility').tiles[`${hostWarrior.position.q},${hostWarrior.position.r}`] = 'visible';
+    owned(owned(stronger.civilizations, INTRUDER), 'visibility').tiles[`${hostWarrior.position.q},${hostWarrior.position.r}`] = 'visible';
     for (let i = 0; i < 10; i++) addBorderUnit(stronger, INTRUDER, 'tank', { q: 3 + (i % 5), r: 4 }, `rival-tank-${i}`);
     expect(decideBorderWithdrawalAsAI(stronger, INTRUDER, HOST).accepted).toBe(false);
   });
@@ -252,7 +253,7 @@ describe('AI withdrawal decision (#1766)', () => {
       unitAt: { q: 1, r: 2 },
       intruderKnowsHostCity: true,
     });
-    fixtureValue(trapped.civilizations[INTRUDER]).civType = 'greece';
+    owned(trapped.civilizations, INTRUDER).civType = 'greece';
     const feasibility = assessBorderWithdrawalFeasibility(trapped, INTRUDER, HOST);
     expect(feasibility).toEqual({ violatingUnitCount: 1, withdrawableUnitCount: 0 });
     expect(decideBorderWithdrawalAsAI(trapped, INTRUDER, HOST).accepted).toBe(false);
@@ -282,7 +283,7 @@ describe('viewer-safe promise status (#1766)', () => {
     expect(getBorderConfrontationStatusForViewer(state, HOST, record)).toBe(false);
 
     // The host loses sight of the unit: it cannot claim the promise is broken from hidden information.
-    owned(state.civilizations[HOST], 'visibility').tiles = {};
+    owned(owned(state.civilizations, HOST), 'visibility').tiles = {};
     expect(getBorderConfrontationStatusForViewer(state, HOST, record)).toBe(true);
 
     // The intruder always sees its own unit, so it knows it is still inside the radius.

@@ -25,14 +25,14 @@ import {
   type TerritoryResolution,
 } from '@/systems/city-territory-system';
 import { WONDER_DEFINITIONS } from '@/systems/wonder-definitions';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedAll } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
 function addCity(state: GameState, owner: string, q: number, r: number): Draft<City> {
   const city = foundCity(owner, { q, r }, state.map, state.idCounters);
   state.cities[city.id] = city;
-  state.civilizations[owner]?.cities.push(city.id);
+  if (state.civilizations[owner]) owned(state.civilizations, owner).cities.push(city.id);
   return city;
 }
 
@@ -145,11 +145,11 @@ describe('city founding territory rules', () => {
   it('recalculates a founded city to radius 2 — claims mountains but not ocean', () => {
     const state = createNewGame(undefined, 'territory-radius-2');
     state.cities = {};
-    fixtureValue(state.civilizations.player).cities = [];
+    owned(state.civilizations, 'player').cities = [];
     const city = foundCity('player', { q: 10, r: 10 }, state.map, mkC());
     city.id = 'city-player';
     state.cities[city.id] = { ...city, ownedTiles: [] };
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
     owned(state, 'map').tiles['10,10'] = { ...draftOf(fixtureValue(state.map.tiles['10,10'])), terrain: 'grassland', owner: null };
     owned(state, 'map').tiles['10,12'] = { ...draftOf(fixtureValue(state.map.tiles['10,12'])), terrain: 'grassland', owner: null };
     owned(state, 'map').tiles['11,10'] = { ...draftOf(fixtureValue(state.map.tiles['11,10'])), terrain: 'mountain', owner: null };
@@ -173,11 +173,11 @@ describe('city founding territory rules', () => {
   it('claims an ocean tile bearing a natural wonder despite the normal ocean exclusion', () => {
     const state = createNewGame(undefined, 'territory-ocean-wonder');
     state.cities = {};
-    fixtureValue(state.civilizations.player).cities = [];
+    owned(state.civilizations, 'player').cities = [];
     const city = foundCity('player', { q: 10, r: 10 }, state.map, mkC());
     city.id = 'city-player';
     state.cities[city.id] = { ...city, ownedTiles: [] };
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
     owned(state, 'map').tiles['10,10'] = { ...draftOf(fixtureValue(state.map.tiles['10,10'])), terrain: 'grassland', owner: null };
     owned(state, 'map').tiles['12,10'] = { ...draftOf(fixtureValue(state.map.tiles['12,10'])), terrain: 'ocean', owner: null, wonder: null };
     owned(state, 'map').tiles['11,10'] = { ...draftOf(fixtureValue(state.map.tiles['11,10'])), terrain: 'ocean', owner: null, wonder: 'eternal_storm' };
@@ -214,11 +214,11 @@ describe('city founding territory rules', () => {
   it('does not steal valid foreign-held tiles during MR1 founding recalculation', () => {
     const state = createNewGame(undefined, 'territory-foreign-holder');
     state.cities = {};
-    fixtureValue(state.civilizations.player).cities = [];
+    owned(state.civilizations, 'player').cities = [];
     const city = foundCity('player', { q: 10, r: 10 }, state.map, mkC());
     city.id = 'city-player';
     state.cities[city.id] = { ...city, ownedTiles: [] };
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
     owned(state, 'map').tiles['11,10'] = { ...draftOf(fixtureValue(state.map.tiles['11,10'])), terrain: 'grassland', owner: 'ai-1' };
 
     const result = recalculateTerritory(state, { reason: 'founding', preserveForeignHolders: true });
@@ -230,11 +230,11 @@ describe('city founding territory rules', () => {
   it('returns changed-tile metadata when ownership changes', () => {
     const state = createNewGame(undefined, 'territory-resolution-metadata');
     state.cities = {};
-    fixtureValue(state.civilizations.player).cities = [];
+    owned(state.civilizations, 'player').cities = [];
     const city = foundCity('player', { q: 10, r: 10 }, state.map, mkC());
     city.id = 'city-player';
     state.cities[city.id] = { ...city, ownedTiles: [] };
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
 
     const result = recalculateTerritory(state, { reason: 'founding', preserveForeignHolders: true });
     const centerResolution = result.resolutions.find((resolution: TerritoryResolution) => hexKey(resolution.coord) === '10,10');
@@ -475,8 +475,8 @@ describe('city founding territory rules', () => {
   it('records frontier progress for contested held tiles before flipping', () => {
     const state = createNewGame(undefined, 'territory-frontier-progress');
     // Neither side may be France: its culture bonus (#1692) would decide this contest instead of city size.
-    fixtureValue(state.civilizations.player).civType = 'egypt';
-    fixtureValue(state.civilizations['ai-1']).civType = 'egypt';
+    owned(state.civilizations, 'player').civType = 'egypt';
+    owned(state.civilizations, 'ai-1').civType = 'egypt';
     state.territoryFrontiers = {};
     state.cities = {};
     const holder = addCity(state, 'player', 10, 10);
@@ -730,7 +730,7 @@ describe('resource outposts hold their own tile', () => {
   function emptyWorld(seed: string): GameState {
     const state = createNewGame(undefined, seed);
     state.cities = {};
-    for (const civ of Object.values(state.civilizations)) civ.cities = [];
+    for (const civ of ownedAll(state.civilizations)) civ.cities = [];
     return state;
   }
 

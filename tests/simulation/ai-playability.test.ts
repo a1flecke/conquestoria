@@ -32,7 +32,7 @@ function seedMissionReadyAiSpy(state: GameState): GameState {
     .filter(civ => !civ.isHuman)
     .map(civ => civ.id)
     .sort()[0]!;
-  const spyCiv = state.civilizations[spyOwner]!;
+  const spyCiv = owned(state.civilizations, spyOwner);
   const target = Object.values(state.cities)
     .filter(city => city.owner !== spyOwner)
     .sort((left, right) => left.id.localeCompare(right.id))[0]!;
@@ -146,7 +146,7 @@ describe('purposeful AI playability simulation', () => {
       seed, challenge: 'veteran', turns: 1, mapSize: 'small', humanCount: 1, aiCount: 2,
       personalitySet: ['diplomatic', 'trader'],
       prepareState(state) {
-        const civ = state.civilizations['ai-1']!;
+        const civ = owned(state.civilizations, 'ai-1');
         const warrior = ownedFirst(state.units, unit => unit.owner === civ.id && unit.type === 'warrior');
         expect(warrior).toBeDefined();
         woundedId = warrior.id;
@@ -205,7 +205,7 @@ describe('purposeful AI playability simulation', () => {
       personalitySet: ['aggressive', 'trader'],
       prepareState(initial) {
         let state = declareMajorWar(initial, 'ai-1', 'player');
-        const civ = state.civilizations['ai-1']!;
+        const civ = owned(state.civilizations, 'ai-1');
         const base = Object.values(state.cities)
           .filter(city => city.owner === civ.id)
           .sort((left, right) => left.id.localeCompare(right.id))
@@ -218,7 +218,7 @@ describe('purposeful AI playability simulation', () => {
         civ.units.push(fighter.id);
         fighterId = fighter.id;
 
-        const enemy = state.civilizations.player!;
+        const enemy = owned(state.civilizations, 'player');
         const enemyAt = hexRing(base.position, 5).find(coord => {
           const terrain = state.map.tiles[hexKey(coord)]?.terrain;
           return terrain === 'grassland' || terrain === 'plains';
@@ -251,7 +251,7 @@ describe('purposeful AI playability simulation', () => {
       seed, challenge: 'veteran', turns: 1, mapSize: 'small', humanCount: 1, aiCount: 2,
       personalitySet: ['trader', 'diplomatic'],
       prepareState(state) {
-        const civ = state.civilizations['ai-1']!;
+        const civ = owned(state.civilizations, 'ai-1');
         const capital = Object.values(state.cities)
           .filter(city => city.owner === civ.id)
           .sort((left, right) => left.id.localeCompare(right.id))
@@ -293,8 +293,8 @@ describe('purposeful AI playability simulation', () => {
         let state = declareMajorWar(initial, 'ai-1', 'ai-2');
         state = declareWarGoal(state, 'ai-1', 'ai-2', 'force_vassalage', undefined, state.turn);
         expect(state.civilizations['ai-1']!.diplomacy.warGoals?.['ai-2']?.kind).toBe('force_vassalage');
-        const civ = state.civilizations['ai-1']!;
-        const rival = state.civilizations['ai-2']!;
+        const civ = owned(state.civilizations, 'ai-1');
+        const rival = owned(state.civilizations, 'ai-2');
         const capital = Object.values(state.cities)
           .filter(city => city.owner === civ.id)
           .sort((left, right) => left.id.localeCompare(right.id))
@@ -364,9 +364,9 @@ describe('purposeful AI playability simulation', () => {
     const state = createNewGame({ civType: 'rome', opponentCount: 1, mapSize: 'small', seed: 'hidden-refusal', gameTitle: 'hidden-refusal' });
     const tile = Object.values(state.map.tiles).find(candidate => candidate.terrain === 'grassland')!.coord;
     state.units.blocker = { ...state.units[state.civilizations.player!.units[0]!]!, id: 'blocker', owner: 'player', position: tile };
-    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(tile)] = 'fog';
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles[hexKey(tile)] = 'fog';
     expect(refusedByHiddenUnit(state, 'ai-1', [tile])).toBe(true);
-    owned(state.civilizations['ai-1'], 'visibility').tiles[hexKey(tile)] = 'visible';
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles[hexKey(tile)] = 'visible';
     expect(refusedByHiddenUnit(state, 'ai-1', [tile])).toBe(false);
     expect(refusedByHiddenUnit(state, 'player', [tile])).toBe(false);
   });

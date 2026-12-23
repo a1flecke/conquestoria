@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -70,7 +71,7 @@ describe('settlement system (#988)', () => {
     it('reserves reparations per payer and rejects an overdraft before making peace', () => {
       const bus = new EventBus();
       const state = makeWarGoalFixture(bus);
-      fixtureValue(state.civilizations.defender).gold = 100;
+      owned(state.civilizations, 'defender').gold = 100;
       const payment: SettlementTerm = { kind: 'reparations', fromCivId: 'defender', toCivId: 'attacker', goldAmount: 50 };
       const excessive = [payment, { ...payment, goldAmount: 51 }];
       expect(validateSettlementOffer(state, 'attacker', 'defender', excessive).ok).toBe(false);

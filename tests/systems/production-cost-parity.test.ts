@@ -48,7 +48,7 @@ function laggardWorldState(seed: string): GameState {
 }
 
 function laggardCity(state: GameState): Draft<City> {
-  const civ = fixtureValue(state.civilizations[LAGGARD]);
+  const civ = owned(state.civilizations, LAGGARD);
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
   state.cities[city.id] = city;
@@ -92,7 +92,7 @@ describe('#984 — national-project discounts reach every production consumer', 
     city.productionProgress = 0;
     // `stone-weapons` unlocks the axeman and reveals copper, and is few enough
     // era-1 techs to leave the civ in era 1 while World Age sits at 5.
-    owned(fixtureValue(state.civilizations[LAGGARD]), 'techState').completed = ['stone-weapons'];
+    owned(owned(state.civilizations, LAGGARD), 'techState').completed = ['stone-weapons'];
     // Tribal Muster Ground: era-1/2 melee units train 10% cheaper empire-wide.
     state.builtNationalProjects = {
       ...(state.builtNationalProjects ?? {}),
@@ -122,7 +122,7 @@ describe('#984 — national-project discounts reach every production consumer', 
   });
 
   function withCopperSeller(state: GameState, _city: City): string {
-    const seller = fixtureValue(state.civilizations['ai-1']);
+    const seller = owned(state.civilizations, 'ai-1');
     const sellerSettler = seller.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     const sellerCity = foundCity(seller.id, sellerSettler.position, state.map, state.idCounters);
     state.cities[sellerCity.id] = sellerCity;
@@ -131,7 +131,7 @@ describe('#984 — national-project discounts reach every production consumer', 
     sellerTile.resource = 'copper';
     sellerTile.improvement = 'none';
     sellerTile.improvementTurnsLeft = 0;
-    const laggard = fixtureValue(state.civilizations[LAGGARD]);
+    const laggard = owned(state.civilizations, LAGGARD);
     laggard.gold = 500;
     ownedDiplomacy(laggard).relationships[seller.id] = 10;
     return seller.id;
@@ -165,7 +165,7 @@ describe('#984 — unit upgrades use the owning civilization production context'
   it('a ballista → cannon upgrade honours the cannon-casting tech discount', () => {
     const state = laggardWorldState('upgrade-tech-discount');
     const city = laggardCity(state);
-    const civ = fixtureValue(state.civilizations[LAGGARD]);
+    const civ = owned(state.civilizations, LAGGARD);
     owned(civ, 'techState').completed = [...techsThroughEra(5)];
     civ.gold = 5000;
 
@@ -184,7 +184,7 @@ describe('#984 — unit upgrades use the owning civilization production context'
   it('the city panel quotes exactly what the upgrade executor charges', () => {
     const state = laggardWorldState('upgrade-evaluator-parity');
     const city = laggardCity(state);
-    const civ = fixtureValue(state.civilizations[LAGGARD]);
+    const civ = owned(state.civilizations, LAGGARD);
     owned(civ, 'techState').completed = [...techsThroughEra(5)];
     civ.gold = 5000;
     const ballista = createUnit('ballista', LAGGARD, city.position, state.idCounters);
@@ -213,7 +213,7 @@ describe('#984 — rush buy prices what the city actually has to produce', () =>
   it('quotes the Herding Insight discount processCity already completes at', () => {
     const state = laggardWorldState('rush-buy-parity');
     const city = laggardCity(state);
-    const civ = fixtureValue(state.civilizations[LAGGARD]);
+    const civ = owned(state.civilizations, LAGGARD);
     owned(civ, 'techState').completed = ['stone-weapons', 'horseback-riding'];
     civ.gold = 5000;
     city.productionQueue = ['beast_handler'];

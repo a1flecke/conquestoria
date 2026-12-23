@@ -1,4 +1,3 @@
-import { fixtureValue } from '../helpers/fixture-value';
 import { expect, test, type Page } from '@playwright/test';
 import type { GameState } from '@/core/types';
 import { normalizeLoadedState } from '@/storage/save-manager';
@@ -15,7 +14,7 @@ const HANDOFF_CLOSE_TIMEOUT_MS = 20_000;
 
 function hotSeatFixture(): GameState {
   const state = normalizeLoadedState(makeVassalageFixture(true, true));
-  fixtureValue(state.civilizations.third).isHuman = true;
+  owned(state.civilizations, 'third').isHuman = true;
   owned(state, 'tutorial').active = false;
   owned(state, 'settings').tutorialEnabled = false;
   for (const key of Object.keys(state.settings.advisorsEnabled) as Array<keyof typeof state.settings.advisorsEnabled>) {

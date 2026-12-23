@@ -11,7 +11,7 @@ import { releaseVassal } from '@/systems/diplomacy-vassalage';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { assertBilateralWar } from '../helpers/save-state-invariants';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 // #1054 — an overlord controls its vassal's war and peace (a vassal is blocked
 // from both `declare_war` and `request_peace`). Under that model, a war a vassal
@@ -98,8 +98,8 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
     state = vassalize(state, fixtureValue(V), fixtureValue(O));
 
     // make E an AI that will consent to peace (relationship high enough)
-    fixtureValue(state.civilizations[fixtureValue(E)]).isHuman = false;
-    ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(E)])).relationships[fixtureValue(O)] = 60;
+    owned(state.civilizations, fixtureValue(E)).isHuman = false;
+    ownedDiplomacy(owned(state.civilizations, fixtureValue(E))).relationships[fixtureValue(O)] = 60;
     state = proposeTreatyAgreement(state, fixtureValue(O), fixtureValue(E), 'peace', new EventBus());
 
     expect(atWar(state, fixtureValue(O), fixtureValue(E))).toBe(false); // consent granted
@@ -113,7 +113,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
     state = declareMajorWar(state, fixtureValue(O), fixtureValue(E), new EventBus());
     state = vassalize(state, fixtureValue(V), fixtureValue(O));
 
-    fixtureValue(state.civilizations[fixtureValue(O)]).isHuman = true; // O queues the request, E's human accepts
+    owned(state.civilizations, fixtureValue(O)).isHuman = true; // O queues the request, E's human accepts
     const bus = new EventBus();
     state = enqueuePeaceRequest(state, fixtureValue(E), fixtureValue(O), bus);
     const req = state.pendingDiplomacyRequests!.find(r => r.type === 'peace');

@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -12,7 +13,7 @@ function worldWithSpiesInCity(): { state: GameState; cityId: string } {
   const anchor = state.units[fixtureValue(fixtureValue(state.civilizations['ai-1']).units[0])];
   const city = foundCity('ai-1', fixtureValue(anchor).position, state.map, state.idCounters);
   state.cities[city.id] = city;
-  fixtureValue(state.civilizations['ai-1']).cities.push(city.id);
+  owned(state.civilizations, 'ai-1').cities.push(city.id);
   const plant = (owner: string, spyId: string, status: Spy['status']) => {
     const { state: esp, spy } = createSpyFromUnit(fixtureValue(state.espionage![owner]), spyId, owner, 'spy_scout', spyId);
     state.espionage![owner] = {

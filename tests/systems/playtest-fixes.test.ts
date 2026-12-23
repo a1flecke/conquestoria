@@ -257,7 +257,7 @@ describe('slice 2 council guidance', () => {
 
     const city = foundCity('player', settler.position, state.map, mkC());
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations.player).cities.push(city.id);
+    owned(state.civilizations, 'player').cities.push(city.id);
 
     owned(state.cities, city.id).food = 0;
     owned(state.cities, city.id).population = 4;
@@ -289,12 +289,12 @@ describe('slice 4 council wonder guidance', () => {
       if (settler) {
         const city = foundCity('player', settler.position, state.map, mkC());
         state.cities[city.id] = city;
-        fixtureValue(state.civilizations.player).cities.push(city.id);
+        owned(state.civilizations, 'player').cities.push(city.id);
         cityId = city.id;
       }
     }
     const city = cityId ? state.cities[cityId] : undefined;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['gathering', 'philosophy', 'sacred-sites'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['gathering', 'philosophy', 'sacred-sites'];
     if (city) {
       for (const coord of city.ownedTiles) {
         const key = `${coord.q},${coord.r}`;

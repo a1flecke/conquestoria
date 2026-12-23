@@ -1,5 +1,4 @@
 import { owned } from '../../helpers/owned-state';
-import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, HexCoord } from '@/core/types';
@@ -28,13 +27,13 @@ function feedbackState(onWater: boolean): GameState {
   const unit = { ...createUnit('warrior', 'player', { q: 1, r: 1 }, mkC()), id: 'warrior' };
   state.currentPlayer = 'player';
   state.units = { warrior: unit };
-  fixtureValue(state.civilizations.player).units = ['warrior'];
+  owned(state.civilizations, 'player').units = ['warrior'];
   owned(state, 'map').tiles = {
     '1,1': tile({ q: 1, r: 1 }, onWater ? 'coast' : 'plains'),
     '2,1': tile({ q: 2, r: 1 }, 'plains'),
     '1,2': tile({ q: 1, r: 2 }, 'coast'),
   };
-  owned(state.civilizations.player, 'visibility').tiles = {
+  owned(owned(state.civilizations, 'player'), 'visibility').tiles = {
     '1,1': 'visible',
     '2,1': 'visible',
     '1,2': 'visible',
@@ -113,7 +112,7 @@ describe('selected-unit blocked movement feedback', () => {
 
   it('#1002: an unseen raider on a fogged tile is never named in the live notification', () => {
     const state = feedbackState(false);
-    owned(state.civilizations.player, 'visibility').tiles['2,1'] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['2,1'] = 'fog';
     const raider = { ...createUnit('warrior', 'barbarian', { q: 2, r: 1 }, mkC()), id: 'raider' };
     state.units.raider = raider;
     const showNotification = vi.fn();
@@ -133,7 +132,7 @@ describe('selected-unit blocked movement feedback', () => {
     expect(playError).not.toHaveBeenCalled();
 
     // Earned control: once the tile is in view the specific reason returns.
-    owned(state.civilizations.player, 'visibility').tiles['2,1'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['2,1'] = 'visible';
     const seen = vi.fn();
     handleSelectedUnitMovementBlocker(
       state,
@@ -151,7 +150,7 @@ describe('selected-unit blocked movement feedback', () => {
     // to the informational "Too far away to spot." (shown as info, no error cue).
     const state = feedbackState(false);
     owned(state, 'map').tiles['2,1'] = tile({ q: 2, r: 1 }, 'coast');
-    owned(state.civilizations.player, 'visibility').tiles['2,1'] = 'unexplored';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['2,1'] = 'unexplored';
     const showNotification = vi.fn();
     const playError = vi.fn();
 

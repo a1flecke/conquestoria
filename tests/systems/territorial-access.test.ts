@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 /**
@@ -106,7 +107,7 @@ describe('#871 relationship matrix — classifyTerritorialRelation', () => {
     const world = makeTerritorialWorld();
     expect(relation(world, 'mc-tyre')).toBe('non-sovereign');
     expect(relation(world, 'barbarian')).toBe('non-sovereign');
-    world.state.civilizations.rival!.isEliminated = true;
+    owned(world.state.civilizations, 'rival').isEliminated = true;
     expect(relation(world, 'rival')).toBe('non-sovereign');
   });
 
@@ -377,12 +378,12 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
   it('differential controls hide unseen owners and private orders while earned exploration changes the explanation', () => {
     const world = worldWithWarrior();
     const key = hexKey(INTO_RIVAL);
-    fixtureValue(world.state.civilizations.player).knownCivilizations = [];
-    fixtureValue(world.state.civilizations.rival).knownCivilizations = [];
-    fixtureValue(world.state.civilizations.player).visibility = {
+    owned(world.state.civilizations, 'player').knownCivilizations = [];
+    owned(world.state.civilizations, 'rival').knownCivilizations = [];
+    owned(world.state.civilizations, 'player').visibility = draftOf({
       ...fixtureValue(world.state.civilizations.player).visibility,
       tiles: { ...fixtureValue(world.state.civilizations.player).visibility.tiles, [key]: 'unexplored' },
-    };
+    });
     const surface = {
       name: 'closed-border movement explanation',
       project: (s: GameState) => getMovementBlockerReason(s, 'unit-walker', INTO_RIVAL),
@@ -391,14 +392,14 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
       world: world.state, viewerId: 'player',
       hidden: [
         { label: 'unobserved ownership change', apply: s => { fixtureValue(owned(s, 'map').tiles[key]).owner = 'third'; } },
-        { label: 'unmet owner identity', apply: s => { fixtureValue(s.civilizations.rival).name = 'Secret Empire'; } },
+        { label: 'unmet owner identity', apply: s => { owned(s.civilizations, 'rival').name = 'Secret Empire'; } },
         { label: 'private enemy route', apply: s => {
-          fixtureValue(s.civilizations.rival).units = ['unit-secret'];
+          owned(s.civilizations, 'rival').units = ['unit-secret'];
           s.units['unit-secret'] = { ...fixtureValue(s.units['unit-walker']), id: 'unit-secret', owner: 'rival', position: { q: 5, r: 2 },
             automation: { mode: 'journey', destination: { q: 7, r: 1 } } };
         } },
       ],
-      earned: [{ label: 'observe the blocked coast approach', apply: s => { owned(s.civilizations.player, 'visibility').tiles[key] = 'visible'; } }],
+      earned: [{ label: 'observe the blocked coast approach', apply: s => { owned(owned(s.civilizations, 'player'), 'visibility').tiles[key] = 'visible'; } }],
     });
     expect(fixtureValue(world.state.civilizations.player).visibility.tiles[key]).toBe('unexplored');
   });
@@ -406,12 +407,12 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
   it('hot-seat differential: an observed ownership change reaches only the seat that saw it', () => {
     const world = worldWithWarrior();
     addUnit(world, 'rivalWalker', 'warrior', 'rival', 6, 1);
-    fixtureValue(world.state.civilizations.rival).isHuman = true;
+    owned(world.state.civilizations, 'rival').isHuman = true;
     const key = hexKey(INTO_RIVAL);
-    fixtureValue(world.state.civilizations.player).visibility = {
+    owned(world.state.civilizations, 'player').visibility = draftOf({
       ...fixtureValue(world.state.civilizations.player).visibility,
       tiles: { ...fixtureValue(world.state.civilizations.player).visibility.tiles, [key]: 'unexplored' },
-    };
+    });
     expectHotSeatDifferential({
       name: 'independent border knowledge',
       project: (s: GameState, viewer: string) => getMovementBlockerReason(s,
@@ -424,7 +425,7 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
 
   function setVisibility(world: TerritorialWorld, civ: string, overrides: Record<string, 'visible' | 'fog' | 'unexplored'>) {
     const vis = world.state.civilizations[civ]!.visibility;
-    world.state.civilizations[civ]!.visibility = { ...vis, tiles: { ...vis.tiles, ...overrides } };
+    owned(world.state.civilizations, civ).visibility = draftOf({ ...vis, tiles: { ...vis.tiles, ...overrides } });
   }
 
   it('an explored closed tile is explained with the civilization-free copy', () => {
@@ -436,7 +437,7 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
   it('is identical whether or not the viewer has ever met the owner -- an unmet civ is never revealed', () => {
     const met = worldWithWarrior();
     const unmet = worldWithWarrior();
-    for (const id of ['player', 'rival']) unmet.state.civilizations[id]!.knownCivilizations = [];
+    for (const id of ['player', 'rival']) owned(unmet.state.civilizations, id).knownCivilizations = [];
     expect(getMovementBlockerReason(unmet.state, unmet.units.walker!, INTO_RIVAL))
       .toEqual(getMovementBlockerReason(met.state, met.units.walker!, INTO_RIVAL));
   });

@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
@@ -129,7 +130,7 @@ describe('m4e acceptance', () => {
       id: 'city-beta',
       position: { q: 8, r: 8 },
     };
-    fixtureValue(game.civilizations.player).cities = ['city-alpha', 'city-beta'];
+    owned(game.civilizations, 'player').cities = ['city-alpha', 'city-beta'];
     game.councilMemory = {
       player: {
         entries: [

@@ -73,7 +73,7 @@ function world(options: { war?: boolean; offers?: boolean } = {}): GameState {
     };
   }
   for (const c of Object.values(cities)) {
-    civs[c.owner]!.visibility = {
+    owned(civs, c.owner).visibility = {
       tiles: Object.fromEntries(Object.keys(tiles).map(key => [key, 'fog'])),
     };
   }

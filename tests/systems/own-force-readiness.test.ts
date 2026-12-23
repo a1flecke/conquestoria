@@ -23,7 +23,7 @@ function addUnit(state: GameState, type: UnitType, owner: string, patch: Partial
   const home = state.cities[fixtureValue(fixtureValue(state.civilizations[owner]).cities[0])];
   const unit = { ...createUnit(type, owner, { q: fixtureValue(home).position.q + 1, r: fixtureValue(home).position.r }, state.idCounters), ...patch };
   state.units[unit.id] = unit;
-  fixtureValue(state.civilizations[owner]).units.push(unit.id);
+  owned(state.civilizations, owner).units.push(unit.id);
   return unit;
 }
 

@@ -9,7 +9,7 @@ import { readAssessmentDigest } from '@/systems/assessment-history';
 import { AI_A, HUMAN_A, HUMAN_B } from '../helpers/viewer-knowledge-fixtures';
 import { addShip, blockadeByMajorCiv, ring } from '../helpers/blockade-fixture';
 import { twoCityWorld } from '../helpers/assessment-fixtures';
-import { ownedPirates } from '../helpers/owned-state';
+import { owned, ownedPirates } from '../helpers/owned-state';
 
 // #1355: a blockade of the viewer's own city is a strategic constraint, projected from the one authoritative fact.
 const FIRST = 'city-a-first';
@@ -97,13 +97,13 @@ describe('blockade as a strategic constraint (#1355)', () => {
     const forward = buildStrategicAssessment(state, HUMAN_A).constraints.filter(c => c.kind === 'blockade');
     expect(forward).toHaveLength(1);
     expect(fixtureValue(forward[0]).focusCityId).toBe(SECOND);
-    fixtureValue(state.civilizations[HUMAN_A]).cities.reverse();
+    owned(state.civilizations, HUMAN_A).cities.reverse();
     expect(blockadeOf(state)?.focusCityId).toBe(SECOND);
     state.marketplace = { ...state.marketplace!, tradeRoutes: [] };
     // With equal impact the tie breaks by city id.
     const tied = blockadeOf(state)!;
     expect([FIRST, SECOND]).toContain(tied.focusCityId);
-    fixtureValue(state.civilizations[HUMAN_A]).cities.reverse();
+    owned(state.civilizations, HUMAN_A).cities.reverse();
     expect(blockadeOf(state)?.focusCityId).toBe(tied.focusCityId);
   });
 

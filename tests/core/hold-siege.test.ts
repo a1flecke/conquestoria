@@ -26,12 +26,12 @@ function siegeState(overrides: { cityBuildings?: string[]; attackerPos?: { q: nu
       automation: { mode: 'hold-siege', cityId: 'target', startedTurn: 20 },
     },
   };
-  fixtureValue(state.civilizations.player).units = ['gun'];
-  owned(state.civilizations.player, 'visibility').tiles = {
+  owned(state.civilizations, 'player').units = ['gun'];
+  owned(owned(state.civilizations, 'player'), 'visibility').tiles = {
     '0,0': 'visible', '1,0': 'visible', '2,0': 'visible', '3,0': 'visible', '4,0': 'visible', '5,0': 'visible',
   };
-  ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
+  ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+  ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
 
   state.cities = {};
   const city = {
@@ -40,7 +40,7 @@ function siegeState(overrides: { cityBuildings?: string[]; attackerPos?: { q: nu
     buildings: overrides.cityBuildings ?? [],
   };
   state.cities = { target: city };
-  fixtureValue(state.civilizations['ai-1']).cities = ['target'];
+  owned(state.civilizations, 'ai-1').cities = ['target'];
   return state;
 }
 

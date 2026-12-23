@@ -167,7 +167,7 @@ describe('land-supply status line (#544)', () => {
     };
     state.currentPlayer = 'player';
     state.units = { u1: unit };
-    fixtureValue(state.civilizations.player).units = ['u1'];
+    owned(state.civilizations, 'player').units = ['u1'];
     return state;
   }
 
@@ -244,7 +244,7 @@ describe('land-supply status line (#544)', () => {
       owned(state, 'map').tiles['15,15'] = { ...draftOf(state.map.tiles['15,15']!), owner: ai };
       if (type) {
         for (const [a, b] of [['player', ai], [ai, 'player']] as const) {
-          const civ = state.civilizations[a]!;
+          const civ = owned(state.civilizations, a);
           civ.diplomacy = { ...civ.diplomacy, treaties: [{ type, civA: a, civB: b, turnsRemaining: -1 }] };
         }
       }
@@ -333,7 +333,7 @@ describe('land-supply status line (#544)', () => {
     };
     state.currentPlayer = 'player';
     state.units = { enemy1: enemyUnit };
-    fixtureValue(state.civilizations['ai-1']).units = ['enemy1'];
+    owned(state.civilizations, 'ai-1').units = ['enemy1'];
     const container = new MockElement('div');
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'enemy1', {});
     const text = collectAllText(container).join(' ');
@@ -375,7 +375,7 @@ describe('Great General identity display (#544 MR3)', () => {
       };
       state.currentPlayer = 'player';
       state.units = { u1: unit };
-      fixtureValue(state.civilizations.player).units = ['u1'];
+      owned(state.civilizations, 'player').units = ['u1'];
       const container = new MockElement('div');
       renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'u1', {});
       const crest = findPortrait(container);
@@ -401,7 +401,7 @@ describe('Great General identity display (#544 MR3)', () => {
     };
     state.currentPlayer = 'player';
     state.units = { u1: unit };
-    fixtureValue(state.civilizations.player).units = ['u1'];
+    owned(state.civilizations, 'player').units = ['u1'];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'u1', {});
@@ -430,7 +430,7 @@ describe('Great General identity display (#544 MR3)', () => {
     };
     state.currentPlayer = 'player';
     state.units = { u1: unit };
-    fixtureValue(state.civilizations.player).units = ['u1'];
+    owned(state.civilizations, 'player').units = ['u1'];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'u1', {});
@@ -450,7 +450,7 @@ describe('Great General identity display (#544 MR3)', () => {
     };
     state.currentPlayer = 'player';
     state.units = { u1: unit };
-    fixtureValue(state.civilizations.player).units = ['u1'];
+    owned(state.civilizations, 'player').units = ['u1'];
     const container = new MockElement('div');
 
     expect(() => renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'u1', {})).not.toThrow();
@@ -465,7 +465,7 @@ describe('Great General identity display (#544 MR3)', () => {
     };
     state.currentPlayer = 'player';
     state.units = { u1: unit };
-    fixtureValue(state.civilizations.player).units = ['u1'];
+    owned(state.civilizations, 'player').units = ['u1'];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'u1', {});
@@ -490,7 +490,7 @@ describe('Great General identity display (#544 MR3)', () => {
     };
     state.currentPlayer = 'player';
     state.units = { u1: unit };
-    fixtureValue(state.civilizations.player).units = ['u1'];
+    owned(state.civilizations, 'player').units = ['u1'];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'u1', {});
@@ -519,7 +519,7 @@ describe('Great General identity display (#544 MR3)', () => {
     };
     state.currentPlayer = 'player';
     state.units = { u1: unit };
-    fixtureValue(state.civilizations.player).units = ['u1'];
+    owned(state.civilizations, 'player').units = ['u1'];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'u1', {});
@@ -545,7 +545,7 @@ describe('Great General identity display (#544 MR3)', () => {
     };
     state.currentPlayer = 'player';
     state.units = { u1: unit } as never;
-    fixtureValue(state.civilizations.player).units = ['u1'];
+    owned(state.civilizations, 'player').units = ['u1'];
     const container = new MockElement('div');
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'u1', {});
     return collectAllText(container).join(' ');
@@ -590,7 +590,7 @@ describe('Great General identity display (#544 MR3)', () => {
     };
     state.currentPlayer = p2;
     state.units = { u1: unit } as never;
-    state.civilizations[p2]!.units = ['u1'];
+    owned(state.civilizations, p2).units = ['u1'];
     const container = new MockElement('div');
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'u1', {});
     const text = collectAllText(container).join(' ');
@@ -608,8 +608,8 @@ describe('Great General identity display (#544 MR3)', () => {
     const unit = { ...createUnit('great_general', 'player', { q: 15, r: 15 }, { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 }), id: 'u1', generalDefinitionId: romeGeneral.id };
     state.currentPlayer = 'player';
     state.units = { u1: unit };
-    fixtureValue(state.civilizations.player).units = ['u1'];
-    fixtureValue(state.civilizations.player).generalHistory = [
+    owned(state.civilizations, 'player').units = ['u1'];
+    owned(state.civilizations, 'player').generalHistory = [
       { unitId: 'u1', generalDefinitionId: romeGeneral.id, spawnedTurn: 2, careerEvents: [
         { type: 'spawned', turn: 2 },
         { type: 'city-captured', turn: 6, cityId: 'c1', cityName: 'Thebes' },
@@ -630,8 +630,8 @@ describe('Great General identity display (#544 MR3)', () => {
     const unit = { ...createUnit('great_general', 'player', { q: 15, r: 15 }, { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 }), id: 'u1', generalDefinitionId: romeGeneral.id };
     state.currentPlayer = 'player';
     state.units = { u1: unit };
-    fixtureValue(state.civilizations.player).units = ['u1'];
-    fixtureValue(state.civilizations.player).generalHistory = [
+    owned(state.civilizations, 'player').units = ['u1'];
+    owned(state.civilizations, 'player').generalHistory = [
       { unitId: 'u1', generalDefinitionId: romeGeneral.id, spawnedTurn: 2, careerEvents: [{ type: 'spawned', turn: 2 }] },
     ];
     const container = new MockElement('div');
@@ -646,7 +646,7 @@ describe('Great General identity display (#544 MR3)', () => {
     const warrior = { ...createUnit('warrior', 'player', { q: 10, r: 10 }, { nextUnitId: 2, nextCityId: 1, nextCampId: 1, nextQuestId: 1 }), id: 'w1' };
     state.currentPlayer = 'player';
     state.units = { u1: general, w1: warrior };
-    fixtureValue(state.civilizations.player).units = ['u1', 'w1'];
+    owned(state.civilizations, 'player').units = ['u1', 'w1'];
 
     let opened = 0;
     const container = new MockElement('div');
@@ -677,7 +677,7 @@ describe('#544 MR4 — General command panel', () => {
     };
     state.currentPlayer = 'player';
     state.units = { u1: unit };
-    fixtureValue(state.civilizations.player).units = ['u1'];
+    owned(state.civilizations, 'player').units = ['u1'];
     return state;
   }
 
@@ -778,8 +778,8 @@ describe('Prepare Strategic Launch action (#545 MR4 §14 stage 1)', () => {
     const unit = { ...createUnit('missile_submarine', 'player', { q: 15, r: 15 }, { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 }), id: 'u1' };
     state.currentPlayer = 'player';
     state.units = { u1: unit };
-    fixtureValue(state.civilizations.player).units = ['u1'];
-    fixtureValue(state.civilizations.player).strategicArsenal = strategicArsenal;
+    owned(state.civilizations, 'player').units = ['u1'];
+    owned(state.civilizations, 'player').strategicArsenal = strategicArsenal;
     return state;
   }
 
@@ -810,7 +810,7 @@ describe('Prepare Strategic Launch action (#545 MR4 §14 stage 1)', () => {
     const unit = { ...createUnit('warrior', 'player', { q: 15, r: 15 }, { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 }), id: 'u1' };
     state.currentPlayer = 'player';
     state.units = { u1: unit };
-    fixtureValue(state.civilizations.player).units = ['u1'];
+    owned(state.civilizations, 'player').units = ['u1'];
     const container = new MockElement('div');
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'u1', {});
     expect(findButtons(container).find(b => /^Prepare Strategic Launch/.test(b.textContent ?? ''))).toBeUndefined();
@@ -858,7 +858,7 @@ describe('selected-unit scroll affordance', () => {
     };
     state.currentPlayer = 'player';
     state.units = { warrior: unit };
-    fixtureValue(state.civilizations.player).units = ['warrior'];
+    owned(state.civilizations, 'player').units = ['warrior'];
     const container = new MockElement('div');
     container.clientHeight = 100;
     container.scrollHeight = 220;
@@ -885,7 +885,7 @@ describe('selected-unit role presentation', () => {
     };
     state.currentPlayer = 'player';
     state.units = { pikeman: unit };
-    fixtureValue(state.civilizations.player).units = ['pikeman'];
+    owned(state.civilizations, 'player').units = ['pikeman'];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'pikeman', {});
@@ -907,7 +907,7 @@ describe('selected-unit role presentation', () => {
     };
     state.currentPlayer = 'player';
     state.units = { artillery: unit };
-    fixtureValue(state.civilizations.player).units = ['artillery'];
+    owned(state.civilizations, 'player').units = ['artillery'];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'artillery', {});
@@ -918,11 +918,11 @@ describe('selected-unit role presentation', () => {
 
   it('renders War Elephant public tactical facts for its owner', () => {
     const state = createNewGame(undefined, 'war-elephant-role-presentation', 'small');
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['tactics'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['tactics'];
     const unit = { ...createUnit('war_elephant' as any, 'player', { q: 1, r: 1 }, state.idCounters), id: 'war-elephant' };
     state.currentPlayer = 'player';
     state.units = { [unit.id]: unit };
-    fixtureValue(state.civilizations.player).units = [unit.id];
+    owned(state.civilizations, 'player').units = [unit.id];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, unit.id, {});
@@ -937,7 +937,7 @@ describe('selected-unit role presentation', () => {
     const unit = { ...createUnit('wwii_fighter' as any, 'player', { q: 1, r: 1 }, state.idCounters), id: 'wwii-fighter' };
     state.currentPlayer = 'player';
     state.units = { [unit.id]: unit };
-    fixtureValue(state.civilizations.player).units = [unit.id];
+    owned(state.civilizations, 'player').units = [unit.id];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, unit.id, {});
@@ -953,8 +953,8 @@ describe('selected-unit role presentation', () => {
     fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).terrain = 'ocean';
     fixtureValue(owned(state, 'map').tiles[hexKey({ q: 1, r: 0 })]).terrain = 'ocean';
     state.units = { sub, galley };
-    fixtureValue(state.civilizations['ai-1']).units = ['sub'];
-    fixtureValue(state.civilizations.player).units = ['galley'];
+    owned(state.civilizations, 'ai-1').units = ['sub'];
+    owned(state.civilizations, 'player').units = ['galley'];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, sub.id, {});
@@ -972,7 +972,7 @@ describe('selected-unit role presentation', () => {
     };
     fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).terrain = 'ocean';
     state.units = { sub };
-    fixtureValue(state.civilizations['ai-1']).units = ['sub'];
+    owned(state.civilizations, 'ai-1').units = ['sub'];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, sub.id, {});
@@ -986,7 +986,7 @@ describe('selected-unit role presentation', () => {
     const sub = { ...createUnit('submarine' as any, 'player', { q: 0, r: 0 }, state.idCounters), id: 'sub' };
     fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).terrain = 'ocean';
     state.units = { sub };
-    fixtureValue(state.civilizations.player).units = ['sub'];
+    owned(state.civilizations, 'player').units = ['sub'];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, sub.id, {});
@@ -999,11 +999,11 @@ describe('selected-unit role presentation', () => {
   it('keeps War Elephant tactical facts public without leaking its owner-only Tactics state in hot seat', () => {
     const state = createNewGame(undefined, 'war-elephant-hot-seat-role', 'small');
     state.civilizations['player-2'] = { ...structuredClone(fixtureValue(state.civilizations.player)), id: 'player-2', isHuman: true };
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['tactics'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['tactics'];
     const unit = { ...createUnit('war_elephant' as any, 'player', { q: 1, r: 1 }, state.idCounters), id: 'war-elephant' };
     state.currentPlayer = 'player-2';
     state.units = { [unit.id]: unit };
-    fixtureValue(state.civilizations.player).units = [unit.id];
+    owned(state.civilizations, 'player').units = [unit.id];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, unit.id, {});
@@ -1028,7 +1028,7 @@ describe('land-unit water recovery guidance', () => {
     };
     state.currentPlayer = 'player';
     state.units = { warrior: unit };
-    fixtureValue(state.civilizations.player).units = ['warrior'];
+    owned(state.civilizations, 'player').units = ['warrior'];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(
@@ -1065,7 +1065,7 @@ describe('land-unit water recovery guidance', () => {
     };
     state.currentPlayer = 'player';
     state.units = { warrior: unit };
-    fixtureValue(state.civilizations.player).units = ['warrior'];
+    owned(state.civilizations, 'player').units = ['warrior'];
     const blocked = new MockElement('div');
     const normal = new MockElement('div');
 
@@ -1101,7 +1101,7 @@ describe('land-unit water recovery guidance', () => {
     };
     state.currentPlayer = 'player';
     state.units = { warrior: unit };
-    fixtureValue(state.civilizations.player).units = ['warrior'];
+    owned(state.civilizations, 'player').units = ['warrior'];
     const warning = new MockElement('div');
     const normal = new MockElement('div');
 
@@ -1373,7 +1373,7 @@ describe('renderSelectedUnitInfo — crisis-force label', () => {
     const unit = { ...createUnit('warrior', 'crisis-force', { q: 3, r: 0 }, state.idCounters), id: 'crisis-1' };
     const survivalSettler = { ...createUnit('settler', 'player', { q: 0, r: 1 }, state.idCounters), id: 'player-survival-settler', hasActed: true, movementPointsLeft: 0 };
     state.units = { 'crisis-1': unit, [survivalSettler.id]: survivalSettler };
-    fixtureValue(state.civilizations.player).units = [survivalSettler.id];
+    owned(state.civilizations, 'player').units = [survivalSettler.id];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'crisis-1', {});
@@ -1387,9 +1387,9 @@ describe('renderSelectedUnitInfo — crisis-force label', () => {
     const unit = { ...createUnit('warrior', 'crisis-force', { q: 3, r: 0 }, state.idCounters), id: 'crisis-1' };
     const survivalSettler = { ...createUnit('settler', 'player', { q: 0, r: 1 }, state.idCounters), id: 'player-survival-settler', hasActed: true, movementPointsLeft: 0 };
     state.units = { 'crisis-1': unit, [survivalSettler.id]: survivalSettler };
-    fixtureValue(state.civilizations.player).units = [survivalSettler.id];
-    owned(state.civilizations.player, 'visibility').tiles['3,0'] = 'visible';
-    owned(state.civilizations.player, 'visibility').tiles['4,0'] = 'visible';
+    owned(state.civilizations, 'player').units = [survivalSettler.id];
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['3,0'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['4,0'] = 'visible';
     state = registerCrisisForce(state, {
       id: 'stampede', targetCivId: 'player', severity: 'standard', createdTurn: state.turn, unitIds: ['crisis-1'],
       herdRoutes: { 'crisis-1': { unitId: 'crisis-1', committedTurn: state.turn, steps: [{ q: 4, r: 0 }] } },
@@ -1406,8 +1406,8 @@ describe('renderSelectedUnitInfo — crisis-force label', () => {
     const elephant = { ...createUnit('rogue_elephant', 'crisis-force', { q: 4, r: 0 }, state.idCounters), id: 'elephant-1' };
     const survivalSettler = { ...createUnit('settler', 'player', { q: 0, r: 1 }, state.idCounters), id: 'player-survival-settler', hasActed: true, movementPointsLeft: 0 };
     state.units = { [handler.id]: handler, [elephant.id]: elephant, [survivalSettler.id]: survivalSettler };
-    fixtureValue(state.civilizations.player).units = [survivalSettler.id];
-    owned(state.civilizations.player, 'visibility').tiles['4,0'] = 'visible';
+    owned(state.civilizations, 'player').units = [survivalSettler.id];
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['4,0'] = 'visible';
     state = registerCrisisForce(state, {
       id: 'rogue-host', targetCivId: 'player', severity: 'standard', createdTurn: state.turn, unitIds: [handler.id, elephant.id],
     });
@@ -1425,7 +1425,7 @@ describe('renderSelectedUnitInfo — crisis-force label', () => {
     const handler = { ...createUnit('rogue_handler', 'crisis-force', { q: 3, r: 0 }, state.idCounters), id: 'handler-1' };
     const elephant = { ...createUnit('rogue_elephant', 'crisis-force', { q: 4, r: 0 }, state.idCounters), id: 'elephant-1' };
     state.units = { [handler.id]: handler, [elephant.id]: elephant };
-    owned(state.civilizations.player, 'visibility').tiles['4,0'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['4,0'] = 'visible';
     state = registerCrisisForce(state, { id: 'rogue-host', targetCivId: 'player', severity: 'standard', createdTurn: state.turn, unitIds: [handler.id, elephant.id] });
     state.rogueElephantHosts = { player: { targetCivId: 'player', forceId: 'rogue-host', phase: 'active' } };
     state.currentPlayer = 'player-2';
@@ -1648,7 +1648,7 @@ describe('renderSelectedUnitInfo - worker actions', () => {
 
   it('surfaces the plain-language Fort action once Fortresses is researched', () => {
     const state = makeWorkerState({ terrain: 'plains' });
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['fortresses'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['fortresses'];
     state.cities = {
       capital: { id: 'capital', owner: 'player', position: { q: 0, r: 1 } },
     } as unknown as GameState['cities'];
@@ -1664,7 +1664,7 @@ describe('renderSelectedUnitInfo - worker actions', () => {
 
   it('explains why a researched Fort is unavailable beside another Fort', () => {
     const state = makeWorkerState({ terrain: 'plains' });
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['fortresses'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['fortresses'];
     state.cities = {
       capital: { id: 'capital', owner: 'player', position: { q: 0, r: 1 } },
     } as unknown as GameState['cities'];
@@ -1683,7 +1683,7 @@ describe('renderSelectedUnitInfo - worker actions', () => {
 
   it('shows the exact empire Fort cap when a Worker cannot build another Fort', () => {
     const state = makeWorkerState({ terrain: 'plains' });
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['fortresses'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['fortresses'];
     state.cities = {
       capital: { id: 'capital', owner: 'player', position: { q: 0, r: 1 } },
     } as unknown as GameState['cities'];
@@ -1702,7 +1702,7 @@ describe('renderSelectedUnitInfo - worker actions', () => {
 
   it('does not recommend frontier placement after the absolute Fort cap is full', () => {
     const state = makeWorkerState({ terrain: 'plains' });
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['fortresses'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['fortresses'];
     state.cities = Object.fromEntries([0, 1, 2].map(index => [`city-${index}`, {
       id: `city-${index}`, owner: 'player', position: { q: index * 10, r: 1 },
     }])) as unknown as GameState['cities'];
@@ -1723,7 +1723,7 @@ describe('renderSelectedUnitInfo - worker actions', () => {
 
   it('shows a Fort build progress status after the Worker has spent its action', () => {
     const state = makeWorkerState({ terrain: 'plains', improvement: 'fort', improvementTurnsLeft: 3, improvementOwner: 'player' }, { hasActed: true, movementPointsLeft: 0 });
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['fortresses'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['fortresses'];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'worker-1', {
@@ -2142,8 +2142,8 @@ describe('renderSelectedUnitInfo - based aircraft', () => {
     const fighter = { ...createUnit('biplane', 'player', city.position, { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 }), id: 'fighter', airBase: { kind: 'city' as const, cityId: city.id } };
     state.units = { fighter };
     state.cities = { [city.id]: city };
-    fixtureValue(state.civilizations.player).units = ['fighter'];
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').units = ['fighter'];
+    owned(state.civilizations, 'player').cities = [city.id];
     const container = new MockElement('div');
     const onIntercept = vi.fn();
 
@@ -3037,7 +3037,7 @@ describe('renderSelectedUnitInfo — unit upkeep display', () => {
     const state = createNewGame(undefined, 'upkeep-free-test', 'small');
     const unit = createUnit('warrior', 'player', { q: 0, r: 0 }, state.idCounters);
     state.units[unit.id] = unit;
-    fixtureValue(state.civilizations.player).units = [unit.id];
+    owned(state.civilizations, 'player').units = [unit.id];
 
     const container = new MockElement('div');
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, unit.id, {});
@@ -3052,7 +3052,7 @@ describe('renderSelectedUnitInfo — unit upkeep display', () => {
     if (!aiCivId) return;
     const unit = createUnit('warrior', aiCivId, { q: 0, r: 0 }, state.idCounters);
     state.units[unit.id] = unit;
-    fixtureValue(state.civilizations[aiCivId]).units = [unit.id];
+    owned(state.civilizations, aiCivId).units = [unit.id];
     state.currentPlayer = 'player';
 
     const container = new MockElement('div');
@@ -3072,7 +3072,7 @@ describe('renderSelectedUnitInfo — pirate enclave assault', () => {
     const state = createNewGame(undefined, 'pirate-unit-action', 'small');
     const unit = createUnit('trireme', 'player', { q: 0, r: 0 }, state.idCounters);
     state.units[unit.id] = unit;
-    fixtureValue(state.civilizations.player).units = [unit.id];
+    owned(state.civilizations, 'player').units = [unit.id];
     let opened = false;
     const container = new MockElement('div');
 
@@ -3103,8 +3103,8 @@ describe('renderSelectedUnitInfo — Cyber Unit intent launcher', () => {
         id: 'cyber',
       },
     };
-    fixtureValue(state.civilizations.player).units = ['cyber'];
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
+    owned(state.civilizations, 'player').units = ['cyber'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing'];
     const onOpenNetworkIntent = vi.fn();
     const container = new MockElement('div');
 
@@ -3115,7 +3115,7 @@ describe('renderSelectedUnitInfo — Cyber Unit intent launcher', () => {
     launcher?.click();
     expect(onOpenNetworkIntent).toHaveBeenCalledWith('cyber');
 
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = [];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = [];
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'cyber', { onOpenNetworkIntent });
     expect(collectAllText(container)).not.toContain('Set Network Intent');
   });
@@ -3126,8 +3126,8 @@ describe('renderSelectedUnitInfo — Cyber Unit intent launcher', () => {
     state.units = {
       controller: { ...createUnit('drone_controller', 'player', { q: 1, r: 1 }, state.idCounters), id: 'controller' },
     };
-    fixtureValue(state.civilizations.player).units = ['controller'];
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['quantum-computing'];
+    owned(state.civilizations, 'player').units = ['controller'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing'];
     const onOpenNetworkIntent = vi.fn();
     const container = new MockElement('div');
 
@@ -3151,8 +3151,8 @@ describe('renderSelectedUnitInfo — Cyber Unit intent launcher', () => {
         buildings: [], productionQueue: [], productionProgress: 0, ownedTiles: [], workedTiles: [], focus: 'balanced', maturity: 'village', unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 10, idleProduction: null,
       },
     };
-    fixtureValue(state.civilizations.player).units = ['propagandist'];
-    fixtureValue(state.civilizations.player).cities = ['own'];
+    owned(state.civilizations, 'player').units = ['propagandist'];
+    owned(state.civilizations, 'player').cities = ['own'];
     const onUsePropagandistAction = vi.fn();
     const container = new MockElement('div');
 
@@ -3177,8 +3177,8 @@ describe('renderSelectedUnitInfo — Cyber Unit intent launcher', () => {
         buildings: [], productionQueue: [], productionProgress: 0, ownedTiles: [], workedTiles: [], focus: 'balanced', maturity: 'village', unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 10, idleProduction: null,
       },
     };
-    fixtureValue(state.civilizations.player).units = ['propagandist'];
-    fixtureValue(state.civilizations.player).cities = ['own'];
+    owned(state.civilizations, 'player').units = ['propagandist'];
+    owned(state.civilizations, 'player').cities = ['own'];
     const container = new MockElement('div');
 
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'propagandist', { onUsePropagandistAction: vi.fn() });
@@ -3198,8 +3198,8 @@ describe('renderSelectedUnitInfo — Cyber Unit intent launcher', () => {
         buildings: [], productionQueue: [], productionProgress: 0, ownedTiles: [], workedTiles: [], focus: 'balanced', maturity: 'village', unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 10, idleProduction: null,
       },
     };
-    fixtureValue(state.civilizations.player).units = ['propagandist'];
-    fixtureValue(state.civilizations.player).cities = ['own'];
+    owned(state.civilizations, 'player').units = ['propagandist'];
+    owned(state.civilizations, 'player').cities = ['own'];
     // The seized state: the generic action bit is open again, but the civic action was
     // already used this turn. Offering it would be a button the executor must refuse.
     state.units.propagandist = {
@@ -3401,7 +3401,7 @@ describe('renderSelectedUnitInfo — Air Assault button (#543 Phase 2)', () => {
 
   it('does not show an Air Assault button (enabled or disabled) before the owner has researched Helicopter Warfare, even for an otherwise-eligible unit', () => {
     const state = makeAirAssaultInfantryState();
-    owned(state.civilizations['player'], 'techState').completed = [];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = [];
     const container = new MockElement('div');
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'inf-1', { onStartAirAssault: vi.fn() });
 
@@ -3418,7 +3418,7 @@ describe('selected trader route setup', () => {
     const founder = Object.values(state.units).find(unit => unit.owner === state.currentPlayer && unit.type === 'settler')!;
     const city = foundCity(founder.owner, founder.position, state.map, state.idCounters);
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations[founder.owner]).cities.push(city.id);
+    owned(state.civilizations, founder.owner).cities.push(city.id);
     const trader = {
       ...createUnit('caravan', founder.owner, city.position, state.idCounters),
       hasActed: true,
@@ -3457,7 +3457,7 @@ describe('naval operational state line (#883)', () => {
     };
     state.currentPlayer = 'player';
     state.units = { u1: unit };
-    if (state.civilizations[owner]) state.civilizations[owner].units = ['u1'];
+    if (state.civilizations[owner]) owned(state.civilizations, owner).units = ['u1'];
     return state;
   }
 
@@ -3502,7 +3502,7 @@ describe('air readiness line (#884)', () => {
     const city = foundCity('player', { q: 15, r: 15 }, state.map, state.idCounters);
     city.buildings = [...city.buildings, 'airfield'];
     state.cities = { [city.id]: city };
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
     const unit = {
       ...createUnit('bomber', owner, city.position, { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 }),
       id: 'u1',
@@ -3511,7 +3511,7 @@ describe('air readiness line (#884)', () => {
     };
     state.currentPlayer = 'player';
     state.units = { u1: unit };
-    fixtureValue(state.civilizations.player).units = ['u1'];
+    owned(state.civilizations, 'player').units = ['u1'];
     return state;
   }
   const render = (state: GameState) => {
@@ -3565,7 +3565,7 @@ describe('#1807 — the Seize grant is visible while it is unspent', () => {
     };
     state.currentPlayer = 'player';
     state.units = { u1: unit };
-    fixtureValue(state.civilizations.player).units = ['u1'];
+    owned(state.civilizations, 'player').units = ['u1'];
     return state;
   }
 

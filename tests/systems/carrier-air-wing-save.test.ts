@@ -13,7 +13,7 @@ import { assertAirBaseIntegrity, assertCargoReciprocity } from '../helpers/save-
 describe('carrier air wing save/load round-trip (#582)', () => {
   it('preserves a mixed air wing (fighter + naval strike + patrol) and an active patrol reveal through a same-turn save/load, clearing correctly next turn', () => {
     const state = createNewGame('rome', 'carrier-air-wing-save-round-trip');
-    const playerCiv = state.civilizations.player!;
+    const playerCiv = owned(state.civilizations, 'player');
     const startingUnitId = playerCiv.units[0]!;
     const startingPosition = state.units[startingUnitId]!.position;
 
@@ -93,7 +93,7 @@ describe('carrier air wing save/load round-trip (#582)', () => {
 
   it('a pre-feature save (no patrolReveals field, no carrierDeckCapacity-dependent state) loads and computes capacity correctly with zero migration', () => {
     const state = createNewGame('rome', 'carrier-air-wing-pre-feature-save');
-    const playerCiv = state.civilizations.player!;
+    const playerCiv = owned(state.civilizations, 'player');
     const startingUnitId = playerCiv.units[0]!;
     const startingPosition = state.units[startingUnitId]!.position;
 
@@ -118,7 +118,7 @@ describe('carrier air wing save/load round-trip (#582)', () => {
 
   it('#1000 a within-capacity carrier wing still satisfies assertAirBaseIntegrity after a save/load round-trip', () => {
     const state = createNewGame('rome', 'carrier-air-wing-integrity-round-trip');
-    const playerCiv = state.civilizations.player!;
+    const playerCiv = owned(state.civilizations, 'player');
     const startingPosition = state.units[playerCiv.units[0]!]!.position;
 
     const carrierId = `unit-${state.idCounters.nextUnitId++}`;

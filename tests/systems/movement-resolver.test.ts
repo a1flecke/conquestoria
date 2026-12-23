@@ -1,5 +1,4 @@
 import { draftOf, type Draft } from '@/core/types/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #1025 — the movement family's canonical validation/execution contract.
  *
@@ -243,7 +242,7 @@ describe('a Seize the Moment grant is the second named walking exception (#1807)
 
   it('two half-cost road steps are one granted budget spent as movement, and no attack follows it', () => {
     const { state, unitId } = makeState({ movementPointsLeft: 1 });
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['military-logistics'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['military-logistics'];
     for (const key of ['1,0', '2,0']) {
       owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), hasRoad: true };
     }

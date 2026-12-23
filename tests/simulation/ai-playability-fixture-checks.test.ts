@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameState, UnitType } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -166,7 +167,7 @@ describe('aircraft in a simulated campaign (#1934)', () => {
     const anchor = Object.values(state.units).find(unit => unit.owner === state.currentPlayer)!;
     const aircraft = { ...createUnit(type, anchor.owner, anchor.position, state.idCounters), id: 'loose-air', airBase };
     state.units[aircraft.id] = aircraft;
-    state.civilizations[anchor.owner]!.units.push(aircraft.id);
+    owned(state.civilizations, anchor.owner).units.push(aircraft.id);
     return state;
   }
 

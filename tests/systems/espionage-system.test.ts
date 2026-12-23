@@ -861,7 +861,7 @@ describe('resolveMissionResult', () => {
         ...fixtureValue(gameState.cities['city-egypt-1']),
         id: 'city-egypt-2', name: 'Memphis', position: { q: 8, r: 3 },
       };
-      fixtureValue(gameState.civilizations['ai-egypt']).cities = ['city-egypt-1', 'city-egypt-2'];
+      owned(gameState.civilizations, 'ai-egypt').cities = ['city-egypt-1', 'city-egypt-2'];
       const result = resolveMissionResult('flip_loyalty', 'ai-egypt', 'city-egypt-2', gameState, 'player', 'spy-1');
       expect(result.flippedCityId).toBe('city-egypt-2');
       expect(result.flippedFromCivId).toBe('ai-egypt');
@@ -873,7 +873,7 @@ describe('resolveMissionResult', () => {
         ...fixtureValue(gameState.cities['city-egypt-1']),
         id: 'city-egypt-2', name: 'Memphis', position: { q: 8, r: 3 }, owner: 'player',
       };
-      fixtureValue(gameState.civilizations['ai-egypt']).cities = ['city-egypt-1', 'city-egypt-2'];
+      owned(gameState.civilizations, 'ai-egypt').cities = ['city-egypt-1', 'city-egypt-2'];
       const result = resolveMissionResult('flip_loyalty', 'ai-egypt', 'city-egypt-2', gameState, 'player', 'spy-1');
       expect(result.flippedCityId).toBeUndefined();
     });
@@ -1369,7 +1369,7 @@ describe('era 8-9 missions — expose_scandal and signals_intercept (#442 MR2)',
 
     it('has no effect against a civ with no treaties (other than with the spying civ)', () => {
       const state = makeTreatyState();
-      ownedDiplomacy(fixtureValue(state.civilizations.rome)).treaties = [
+      ownedDiplomacy(owned(state.civilizations, 'rome')).treaties = [
         { type: 'non_aggression_pact', civA: 'rome', civB: 'player', turnsRemaining: -1 },
       ];
       const result = resolveMissionResult('expose_scandal', 'rome', 'city-x', state, 'player', 'spy-1');
@@ -1378,7 +1378,7 @@ describe('era 8-9 missions — expose_scandal and signals_intercept (#442 MR2)',
 
     it('caps the exposed partner list at 4', () => {
       const state = makeTreatyState();
-      ownedDiplomacy(fixtureValue(state.civilizations.rome)).treaties = ['a', 'b', 'c', 'd', 'e', 'f'].map(id => ({
+      ownedDiplomacy(owned(state.civilizations, 'rome')).treaties = ['a', 'b', 'c', 'd', 'e', 'f'].map(id => ({
         type: 'non_aggression_pact' as const, civA: 'rome', civB: id, turnsRemaining: -1,
       }));
       for (const id of ['a', 'b', 'c', 'd', 'e', 'f']) {
@@ -1390,7 +1390,7 @@ describe('era 8-9 missions — expose_scandal and signals_intercept (#442 MR2)',
 
     it('ignores treaty partners that are not real civilizations (e.g. minor civs)', () => {
       const state = makeTreatyState();
-      ownedDiplomacy(fixtureValue(state.civilizations.rome)).treaties = [
+      ownedDiplomacy(owned(state.civilizations, 'rome')).treaties = [
         { type: 'non_aggression_pact', civA: 'rome', civB: 'minor-nabatea', turnsRemaining: -1 },
       ];
       const result = resolveMissionResult('expose_scandal', 'rome', 'city-x', state, 'player', 'spy-1');
@@ -1715,8 +1715,8 @@ describe('informational mission report persistence (post-#442 audit fix)', () =>
 
   it('records the filtered Domination political snapshot before notifying gather_intel success', () => {
     const { state: baseState, targetCivId } = makeInformationalMissionFixture();
-    fixtureValue(baseState.civilizations.player).knownCivilizations = [targetCivId];
-    fixtureValue(baseState.civilizations[targetCivId]).knownCivilizations = ['player'];
+    owned(baseState.civilizations, 'player').knownCivilizations = [targetCivId];
+    owned(baseState.civilizations, targetCivId).knownCivilizations = ['player'];
     const outcome = runUntil(baseState, 'gather_intel', acquired => acquired.length > 0);
 
     expect(outcome?.acquired).toHaveLength(1);
@@ -2174,7 +2174,7 @@ describe('hostile operation notices (#419)', () => {
     const target = fixtureValue(fixture.base.cities[fixture.cityId]);
     const station = { ...target, id: 'original-station' };
     fixture.base.cities[station.id] = station;
-    fixtureValue(fixture.base.civilizations[fixture.targetId]).cities.push(station.id);
+    owned(fixture.base.civilizations, fixture.targetId).cities.push(station.id);
     spy.infiltrationCityId = station.id;
     const outcome = runUntilLanded(fixture, 'cyber_attack');
     expect(outcome?.state.cities[fixture.cityId]?.productionDisabledTurns).toBe(3);

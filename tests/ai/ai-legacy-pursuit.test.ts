@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import {
@@ -37,8 +38,8 @@ describe('AI Legacy Victory Pursuit & Counterplay (#1125)', () => {
     const aiId = Object.keys(state.civilizations).find(id => id !== playerId)!;
 
     // Player hits Stage 2, but AI has not met player yet
-    state.civilizations[aiId]!.knownCivilizations = [];
-    state.civilizations[playerId]!.knownCivilizations = [];
+    owned(state.civilizations, aiId).knownCivilizations = [];
+    owned(state.civilizations, playerId).knownCivilizations = [];
     state.legacyVictory = {
       milestonesByCiv: {
         [playerId]: { economic: { highestStage: 2, stage1Turn: 25, stage2Turn: 60 } },
@@ -49,7 +50,7 @@ describe('AI Legacy Victory Pursuit & Counterplay (#1125)', () => {
     expect(blindPlan.stage2Threats).toHaveLength(0);
 
     // Once AI meets player, Stage-2 threat is detected
-    state.civilizations[aiId]!.knownCivilizations = [playerId];
+    owned(state.civilizations, aiId).knownCivilizations = [playerId];
     const awarePlan = evaluateAILegacyPlan(state, aiId)!;
     expect(awarePlan.stage2Threats).toEqual([{ civId: playerId, pathId: 'economic' }]);
   });

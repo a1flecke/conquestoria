@@ -96,7 +96,7 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
 
   it('no research chosen: the science card opens the tech panel', () => {
     const state = twoCityWorld(false);
-    owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').currentResearch = null;
+    owned(owned(state.civilizations, HUMAN_A), 'techState').currentResearch = null;
 
     const card = buildCouncilAgenda(state, HUMAN_A).doNow.find(c => c.id === 'constraint-science');
 
@@ -106,7 +106,7 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
 
   it('a civ that is researching has no science card', () => {
     const state = twoCityWorld(false);
-    owned(fixtureValue(state.civilizations[HUMAN_A]), 'techState').currentResearch = 'pottery';
+    owned(owned(state.civilizations, HUMAN_A), 'techState').currentResearch = 'pottery';
 
     expect(allCards(buildCouncilAgenda(state, HUMAN_A)).map(c => c.id)).not.toContain('constraint-science');
   });
@@ -194,8 +194,8 @@ describe('Council agenda viewer safety and hot seat (#1237)', () => {
         {
           label: 'unmet rivals go to war',
           apply: s => {
-            ownedDiplomacy(fixtureValue(s.civilizations[AI_A])).atWarWith.push(AI_B);
-            ownedDiplomacy(fixtureValue(s.civilizations[AI_B])).atWarWith.push(AI_A);
+            ownedDiplomacy(owned(s.civilizations, AI_A)).atWarWith.push(AI_B);
+            ownedDiplomacy(owned(s.civilizations, AI_B)).atWarWith.push(AI_A);
           },
         },
       ],

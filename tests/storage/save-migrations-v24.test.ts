@@ -10,7 +10,7 @@ import { owned } from '../helpers/owned-state';
 function legacyResearchSave(techId: string, progress: number, completed: string[] = []) {
   const save = createNewGame('rome', `research-cost-v24-${techId}-${progress}`, 'small');
   save.saveSchemaVersion = 23;
-  fixtureValue(save.civilizations.player).techState = {
+  owned(save.civilizations, 'player').techState = {
     ...fixtureValue(save.civilizations.player).techState,
     completed,
     currentResearch: techId,
@@ -71,7 +71,7 @@ describe('save migration 24 — research cost retune', () => {
   it('leaves unknown or empty active research untouched and is idempotent', () => {
     const unknown = legacyResearchSave('not-a-tech', 42);
     const empty = legacyResearchSave('bronze-working', 7);
-    owned(fixtureValue(empty.civilizations.player), 'techState').currentResearch = null;
+    owned(owned(empty.civilizations, 'player'), 'techState').currentResearch = null;
 
     const migratedUnknown = migrateSaveToCurrent(unknown);
     const migratedEmpty = migrateSaveToCurrent(empty);

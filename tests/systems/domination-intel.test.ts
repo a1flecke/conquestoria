@@ -20,8 +20,8 @@ describe('Domination earned intelligence', () => {
     const accepted = acceptDiplomaticRequest(
       pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus,
     ).state;
-    fixtureValue(accepted.civilizations.third).knownCivilizations = ['overlord'];
-    fixtureValue(accepted.civilizations.vassal).knownCivilizations = ['overlord'];
+    owned(accepted.civilizations, 'third').knownCivilizations = ['overlord'];
+    owned(accepted.civilizations, 'vassal').knownCivilizations = ['overlord'];
 
     const recorded = recordDominationPoliticalReport(accepted, 'third', 'overlord');
 
@@ -63,7 +63,7 @@ describe('Domination earned intelligence', () => {
   it('credits a known third-party witness only when it saw the decisive lost city', () => {
     const before = makeVassalageFixture();
     const city = before.cities[fixtureValue(fixtureValue(before.civilizations.vassal).cities[0])];
-    owned(before.civilizations.third, 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'visible';
+    owned(owned(before.civilizations, 'third'), 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'visible';
     const assetless = withoutOwnedAssets(before, 'vassal');
 
     const witnessed = recordDominationDefeat(before, assetless, {
@@ -92,7 +92,7 @@ describe('Domination earned intelligence', () => {
 
   it('credits a contact who saw the last surviving settler', () => {
     const before = makeVassalageFixture();
-    const vassal = before.civilizations.vassal;
+    const vassal = owned(before.civilizations, 'vassal');
     const formerUnit = before.units[fixtureValue(fixtureValue(vassal).units[0])]!;
     const cityId = fixtureValue(vassal).cities[0]!;
     delete before.cities[cityId];
@@ -101,7 +101,7 @@ describe('Domination earned intelligence', () => {
     before.units[settler.id] = settler;
     fixtureValue(vassal).cities = [];
     fixtureValue(vassal).units = [settler.id];
-    owned(before.civilizations.third, 'visibility').tiles[hexKey(settler.position)] = 'visible';
+    owned(owned(before.civilizations, 'third'), 'visibility').tiles[hexKey(settler.position)] = 'visible';
     const assetless = withoutOwnedAssets(before, 'vassal');
 
     const recorded = recordDominationDefeat(before, assetless, {

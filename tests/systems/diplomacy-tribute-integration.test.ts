@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -33,7 +34,7 @@ const demand = (state: GameState) => applyDiplomaticAction(state, DEMANDER, TARG
 function addTargetArmy(state: GameState, count: number): void {
   for (let i = 0; i < count; i++) {
     const unit = addUnit(state, TARGET, 'swordsman', { q: 8, r: 5 }, `target-army-${i}`);
-    owned(state.civilizations[DEMANDER], 'visibility').tiles[hexKey(unit.position)] = 'visible';
+    owned(owned(state.civilizations, DEMANDER), 'visibility').tiles[hexKey(unit.position)] = 'visible';
   }
 }
 
@@ -44,7 +45,7 @@ describe('the tribute action contract (#1334)', () => {
     expect(resolveDiplomaticAction(ok, DEMANDER, TARGET, 'demand_tribute')).toEqual({ ok: true });
 
     const unknown = makeTributeState();
-    owned(unknown.civilizations[DEMANDER], 'visibility').tiles = {};
+    owned(owned(unknown.civilizations, DEMANDER), 'visibility').tiles = {};
     const denied = resolveDiplomaticAction(unknown, DEMANDER, TARGET, 'demand_tribute');
     expect(denied).toEqual({ ok: false, reason: 'unknown-military' });
     expect(getTributeDemandEligibility(unknown, DEMANDER, TARGET)).toEqual({ ok: false, reason: 'unknown-military' });
@@ -60,18 +61,18 @@ describe('the tribute action contract (#1334)', () => {
 
   it('never confirms an unmet civilization and refuses a vassal as the demander', () => {
     const state = makeTributeState();
-    fixtureValue(state.civilizations[DEMANDER]).knownCivilizations = [];
-    fixtureValue(state.civilizations[TARGET]).knownCivilizations = [];
-    owned(state.civilizations[DEMANDER], 'visibility').tiles = {};
+    owned(state.civilizations, DEMANDER).knownCivilizations = [];
+    owned(state.civilizations, TARGET).knownCivilizations = [];
+    owned(owned(state.civilizations, DEMANDER), 'visibility').tiles = {};
     expect(resolveDiplomaticAction(state, DEMANDER, TARGET, 'demand_tribute')).toEqual({ ok: false, reason: 'not-met' });
     const vassal = makeTributeState();
-    ownedDiplomacy(fixtureValue(vassal.civilizations[DEMANDER])).vassalage.overlord = 'ai-9';
+    ownedDiplomacy(owned(vassal.civilizations, DEMANDER)).vassalage.overlord = 'ai-9';
     expect(resolveDiplomaticAction(vassal, DEMANDER, TARGET, 'demand_tribute')).toEqual({ ok: false, reason: 'vassal-restricted' });
   });
 
   it('a human target receives a pending demand and nothing is decided for them', () => {
     const state = makeTributeState();
-    fixtureValue(state.civilizations[TARGET]).isHuman = true;
+    owned(state.civilizations, TARGET).isHuman = true;
     const result = demand(state);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -199,7 +200,7 @@ describe('the AI does not ask again while a refusal stands (#1934)', () => {
 
 describe('Council, notifications and hot-seat privacy (#1334)', () => {
   function withThird(state: GameState): GameState {
-    const third = structuredClone(state.civilizations[TARGET]);
+    const third = draftOf(state.civilizations[TARGET]);
     fixtureValue(third).name = 'Third Realm';
     fixtureValue(third).units = [];
     state.civilizations['ai-9'] = fixtureValue(third);
@@ -208,7 +209,7 @@ describe('Council, notifications and hot-seat privacy (#1334)', () => {
 
   it('shows the target an incoming demand with exact terms, and shows an uninvolved civ nothing', () => {
     const state = withThird(makeTributeState());
-    fixtureValue(state.civilizations[TARGET]).isHuman = true;
+    owned(state.civilizations, TARGET).isHuman = true;
     const result = demand(state);
     if (!result.ok) throw new Error(result.reason);
     const request = (result.state.pendingDiplomacyRequests ?? [])[0];

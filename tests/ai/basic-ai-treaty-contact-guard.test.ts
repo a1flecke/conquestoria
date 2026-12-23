@@ -31,10 +31,10 @@ describe('basic-ai treaty execution contact guard', () => {
       seed: 'rogue-decision-guard',
     });
     state.era = 3;
-    fixtureValue(state.civilizations['ai-1']).knownCivilizations = [];
-    fixtureValue(state.civilizations.player).knownCivilizations = [];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 30;
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 30;
+    owned(state.civilizations, 'ai-1').knownCivilizations = [];
+    owned(state.civilizations, 'player').knownCivilizations = [];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = 30;
+    ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 30;
 
     const result = processAITurn(state, 'ai-1', new EventBus());
 
@@ -57,13 +57,13 @@ describe('basic-ai treaty consent (#554)', () => {
       seed: 'treaty-consent-human',
     });
     state.era = 3;
-    fixtureValue(state.civilizations['ai-1']).knownCivilizations = ['player'];
-    fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = 60;
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = 60;
+    owned(state.civilizations, 'ai-1').knownCivilizations = ['player'];
+    owned(state.civilizations, 'player').knownCivilizations = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = 60;
+    ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 60;
     state.pendingDiplomacyRequests = [];
     // #1221: the mocked decision bypasses the AI's own tech gating, so grant the unlock the real one would have needed.
-    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = [...TRADE_TECHS];
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = [...TRADE_TECHS];
 
     const result = processAITurn(state, 'ai-1', new EventBus());
 
@@ -84,12 +84,12 @@ describe('basic-ai treaty consent (#554)', () => {
     state.era = 3;
     const civIds = Object.keys(state.civilizations);
     const secondAiId = civIds.find(id => id !== 'ai-1' && id !== 'player')!;
-    fixtureValue(state.civilizations['ai-1']).knownCivilizations = [secondAiId];
-    fixtureValue(state.civilizations[secondAiId]).knownCivilizations = ['ai-1'];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships[secondAiId] = 60;
-    ownedDiplomacy(fixtureValue(state.civilizations[secondAiId])).relationships['ai-1'] = 60;
+    owned(state.civilizations, 'ai-1').knownCivilizations = [secondAiId];
+    owned(state.civilizations, secondAiId).knownCivilizations = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships[secondAiId] = 60;
+    ownedDiplomacy(owned(state.civilizations, secondAiId)).relationships['ai-1'] = 60;
     state.pendingDiplomacyRequests = [];
-    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = [...TRADE_TECHS]; // #1221: see above
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = [...TRADE_TECHS]; // #1221: see above
 
     // Override this file's module-level mock (hardcoded to targetCiv: 'player')
     // for this one call, so the decision targets the other AI instead.

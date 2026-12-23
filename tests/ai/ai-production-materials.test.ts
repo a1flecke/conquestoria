@@ -35,7 +35,7 @@ function demand(role: AIForceDemand['role'], missing = 2): AIForceDemand {
 
 function setupState(cityIds = ['city-a']): GameState {
   const state = createNewGame(undefined, `ai-material-${cityIds.join('-')}`, 'small');
-  const civ = fixtureValue(state.civilizations['ai-1']);
+  const civ = owned(state.civilizations, 'ai-1');
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   civ.cities = [];
   for (const [index, cityId] of cityIds.entries()) {
@@ -194,7 +194,7 @@ describe('#1506 MR09 task 10 — AI material-aware selection', () => {
 
   it('keeps late-era land/economic alternatives when no aluminum or uranium can be had', () => {
     const state = setupState();
-    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = [
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = [
       'bronze-working', 'aluminium-smelting', 'nuclear-physics', 'siege-warfare', 'writing', 'masonry',
     ];
     const after = applyAIProduction(state, 'ai-1', [demand('siege')], calm);

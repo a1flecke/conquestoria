@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { owned } from '../../helpers/owned-state';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as saveManager from '@/storage/save-manager';
 import * as aiRoundScheduler from '@/ai/ai-round-scheduler';
@@ -156,8 +157,8 @@ const SEAT_ID: Record<Seat, string> = { A: 'player', B: '' };
 function makeHotSeat(): { state: GameState; seatB: string } {
   const state = makeFixture();
   const seatB = Object.keys(state.civilizations).find(id => id !== 'player')!;
-  state.civilizations['player']!.isHuman = true;
-  state.civilizations[seatB]!.isHuman = true;
+  owned(state.civilizations, 'player').isHuman = true;
+  owned(state.civilizations, seatB).isHuman = true;
   state.hotSeat = {
     playerCount: 2,
     mapSize: 'small',

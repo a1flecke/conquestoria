@@ -33,7 +33,7 @@ describe('#544 MR5 — ai-general-command scaffolding', () => {
       id: 'warrior-1', type: 'warrior', owner: 'player', position: { q: 1, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    state.civilizations.player!.units = ['gen-1', 'warrior-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'warrior-1'];
 
     const generals = getEraGenerals(state, 'player');
     expect(generals.map(g => g.id)).toEqual(['gen-1']);
@@ -57,7 +57,7 @@ describe('#544 MR5 — ai-general-command scaffolding', () => {
     };
     state.units['gen-gen'] = makeGeneral({ id: 'gen-gen', generalDefinitionId: genId });
     state.units['gen-unknown'] = makeGeneral({ id: 'gen-unknown', generalDefinitionId: 'generated:rome:3:00000000' });
-    state.civilizations.player!.units = ['gen-gen', 'gen-unknown'];
+    owned(state.civilizations, 'player').units = ['gen-gen', 'gen-unknown'];
 
     // the generated-backed General is returned; the one with no registry record is excluded (defensive filter)
     expect(getEraGenerals(state, 'player').map(g => g.id)).toEqual(['gen-gen']);
@@ -68,7 +68,7 @@ describe('#544 MR5 — ai-general-command scaffolding', () => {
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const general = makeGeneral({ owner: aiId, position: { q: 5, r: 5 } });
     state.units['gen-1'] = general;
-    state.civilizations[aiId]!.units = ['gen-1'];
+    owned(state.civilizations, aiId).units = ['gen-1'];
     expect(isGeneralInDanger(state, general)).toBe(false);
   });
 
@@ -77,16 +77,16 @@ describe('#544 MR5 — ai-general-command scaffolding', () => {
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const general = makeGeneral({ owner: aiId, position: { q: 5, r: 5 } });
     state.units['gen-1'] = general;
-    state.civilizations[aiId]!.units = ['gen-1'];
-    ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
-    ownedDiplomacy(state.civilizations.player).atWarWith = [aiId];
+    owned(state.civilizations, aiId).units = ['gen-1'];
+    ownedDiplomacy(owned(state.civilizations, aiId)).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiId];
 
     state.units['enemy-1'] = {
       id: 'enemy-1', type: 'warrior', owner: 'player', position: { q: 6, r: 5 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    state.civilizations.player!.units = [...state.civilizations.player!.units, 'enemy-1'];
-    owned(state.civilizations[aiId], 'visibility').tiles = Object.fromEntries(
+    owned(state.civilizations, 'player').units = [...state.civilizations.player!.units, 'enemy-1'];
+    owned(owned(state.civilizations, aiId), 'visibility').tiles = Object.fromEntries(
       Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
     );
 
@@ -98,16 +98,16 @@ describe('#544 MR5 — ai-general-command scaffolding', () => {
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const general = makeGeneral({ owner: aiId, position: { q: 5, r: 5 } });
     state.units['gen-1'] = general;
-    state.civilizations[aiId]!.units = ['gen-1'];
-    ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
-    ownedDiplomacy(state.civilizations.player).atWarWith = [aiId];
+    owned(state.civilizations, aiId).units = ['gen-1'];
+    ownedDiplomacy(owned(state.civilizations, aiId)).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiId];
 
     state.units['enemy-worker'] = {
       id: 'enemy-worker', type: 'worker', owner: 'player', position: { q: 6, r: 5 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    state.civilizations.player!.units = [...state.civilizations.player!.units, 'enemy-worker'];
-    owned(state.civilizations[aiId], 'visibility').tiles = Object.fromEntries(
+    owned(state.civilizations, 'player').units = [...state.civilizations.player!.units, 'enemy-worker'];
+    owned(owned(state.civilizations, aiId), 'visibility').tiles = Object.fromEntries(
       Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
     );
 
@@ -119,7 +119,7 @@ describe('#544 MR5 — evaluateRallyOpportunity', () => {
   it('returns null when no unit is eligible for Rally (nothing to heal nearby)', () => {
     const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'rally-1' });
     state.units['gen-1'] = makeGeneral();
-    state.civilizations.player!.units = ['gen-1'];
+    owned(state.civilizations, 'player').units = ['gen-1'];
     expect(evaluateRallyOpportunity(state, 'gen-1')).toBeNull();
   });
 
@@ -131,7 +131,7 @@ describe('#544 MR5 — evaluateRallyOpportunity', () => {
       movementPointsLeft: 1, health: 40, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    state.civilizations.player!.units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
 
     const opportunity = evaluateRallyOpportunity(state, 'gen-1');
     expect(opportunity).not.toBeNull();
@@ -150,7 +150,7 @@ describe('#544 MR5 — evaluateRallyOpportunity', () => {
       movementPointsLeft: 1, health: 40, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    state.civilizations.player!.units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
     expect(evaluateRallyOpportunity(state, 'gen-1')).toBeNull();
   });
 });
@@ -159,7 +159,7 @@ describe('#544 MR5 — evaluateSeizeOpportunity', () => {
   it('returns null when no unit has already acted nearby', () => {
     const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'seize-1' });
     state.units['gen-1'] = makeGeneral();
-    state.civilizations.player!.units = ['gen-1'];
+    owned(state.civilizations, 'player').units = ['gen-1'];
     expect(evaluateSeizeOpportunity(state, 'gen-1')).toBeNull();
   });
 
@@ -170,7 +170,7 @@ describe('#544 MR5 — evaluateSeizeOpportunity', () => {
       id: 'warrior-1', type: 'warrior', owner: 'player', position: { q: 1, r: 0 },
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,
     } as Unit;
-    state.civilizations.player!.units = ['gen-1', 'warrior-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'warrior-1'];
     const combatOpportunity = evaluateSeizeOpportunity(state, 'gen-1');
     expect(combatOpportunity).not.toBeNull();
     expect(combatOpportunity!.score).toBeGreaterThan(0);
@@ -194,7 +194,7 @@ describe('#544 MR5 — evaluateSeizeOpportunity', () => {
       id: 'z-warrior', type: 'warrior', owner: 'player', position: { q: 2, r: 0 },
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,
     } as Unit;
-    state.civilizations.player!.units = ['gen-1', 'a-worker', 'z-warrior'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'a-worker', 'z-warrior'];
 
     const opportunity = evaluateSeizeOpportunity(state, 'gen-1');
     expect(opportunity?.score).toBe(40);
@@ -217,7 +217,7 @@ describe('#544 MR5 — evaluateSeizeOpportunity', () => {
       } as Unit;
       ids.push(id);
     });
-    state.civilizations.player!.units = ids;
+    owned(state.civilizations, 'player').units = ids;
 
     // Only three of the five are activated, so the extra two must not inflate the value the
     // shared spend layer compares against Rally/Last Stand.
@@ -236,10 +236,10 @@ describe('#544 MR5 — evaluateSeizeOpportunity', () => {
       id: 'enemy-1', type: 'warrior', owner: 'ai-1', position: { q: 2, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    ownedDiplomacy(state.civilizations['ai-1']).atWarWith = ['player'];
-    ownedDiplomacy(state.civilizations.player).atWarWith = ['ai-1'];
-    state.civilizations.player!.units = ['gen-1', 'warrior-1', 'enemy-1'];
-    state.civilizations['ai-1']!.units = ['enemy-1'];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'warrior-1', 'enemy-1'];
+    owned(state.civilizations, 'ai-1').units = ['enemy-1'];
     const opportunity = evaluateSeizeOpportunity(state, 'gen-1');
     const executed = opportunity!.execute(structuredClone(state));
     // #1807: the executor is issueSeizeTheMoment itself — the grant is the typed marker.
@@ -252,7 +252,7 @@ describe('#544 MR5 — evaluateLastStandOpportunity', () => {
   it('returns null when no own combat unit is within command range', () => {
     const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'ls-1' });
     state.units['gen-1'] = makeGeneral();
-    state.civilizations.player!.units = ['gen-1'];
+    owned(state.civilizations, 'player').units = ['gen-1'];
     expect(evaluateLastStandOpportunity(state, 'gen-1')).toBeNull();
   });
 
@@ -264,7 +264,7 @@ describe('#544 MR5 — evaluateLastStandOpportunity', () => {
       id: 'defender-1', type: 'warrior', owner: aiId, position: { q: 1, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    state.civilizations[aiId]!.units = ['gen-1', 'defender-1'];
+    owned(state.civilizations, aiId).units = ['gen-1', 'defender-1'];
 
     const opportunity = evaluateLastStandOpportunity(state, 'gen-1');
     expect(opportunity).not.toBeNull();
@@ -280,18 +280,18 @@ describe('#544 MR5 — evaluateLastStandOpportunity', () => {
       id: 'defender-1', type: 'warrior', owner: aiId, position: { q: 1, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    state.civilizations[aiId]!.units = ['gen-1', 'defender-1'];
+    owned(state.civilizations, aiId).units = ['gen-1', 'defender-1'];
     const noThreat = evaluateLastStandOpportunity(state, 'gen-1');
 
     const withThreat = structuredClone(state);
-    ownedDiplomacy(withThreat.civilizations[aiId]).atWarWith = ['player'];
-    ownedDiplomacy(withThreat.civilizations.player).atWarWith = [aiId];
+    ownedDiplomacy(owned(withThreat.civilizations, aiId)).atWarWith = ['player'];
+    ownedDiplomacy(owned(withThreat.civilizations, 'player')).atWarWith = [aiId];
     withThreat.units['enemy-1'] = {
       id: 'enemy-1', type: 'warrior', owner: 'player', position: { q: 2, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    withThreat.civilizations.player!.units = [...withThreat.civilizations.player!.units, 'enemy-1'];
-    owned(withThreat.civilizations[aiId], 'visibility').tiles = Object.fromEntries(
+    owned(withThreat.civilizations, 'player').units = [...withThreat.civilizations.player!.units, 'enemy-1'];
+    owned(owned(withThreat.civilizations, aiId), 'visibility').tiles = Object.fromEntries(
       Object.keys(withThreat.map.tiles).map(key => [key, 'visible' as const]),
     );
     const threatOpportunity = evaluateLastStandOpportunity(withThreat, 'gen-1');
@@ -308,7 +308,7 @@ describe('#544 MR5 — evaluateLastStandOpportunity', () => {
       id: 'defender-1', type: 'warrior', owner: aiId, position: { q: 1, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    state.civilizations[aiId]!.units = ['gen-1', 'defender-1'];
+    owned(state.civilizations, aiId).units = ['gen-1', 'defender-1'];
     const opportunity = evaluateLastStandOpportunity(state, 'gen-1');
     const executed = opportunity!.execute(state);
     expect(executed.units['defender-1']!.lastStandHold).toBeDefined();
@@ -323,7 +323,7 @@ describe('#544 MR5 — shared spend layer', () => {
       id: 'unit-1', type: 'warrior', owner: 'player', position: { q: 1, r: 0 },
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,
     } as Unit;
-    state.civilizations.player!.units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
     // Only Seize is eligible here: unit-1 has already acted at full health
     // with no landSupply set (no Rally target), and Last Stand also has a
     // target (unit-1 is in range) -- Seize's flat combat-unit value (40)
@@ -336,7 +336,7 @@ describe('#544 MR5 — shared spend layer', () => {
   it('returns null when nothing is eligible', () => {
     const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'spend-2' });
     state.units['gen-1'] = makeGeneral();
-    state.civilizations.player!.units = ['gen-1'];
+    owned(state.civilizations, 'player').units = ['gen-1'];
     expect(chooseGeneralCommandAction(state, 'gen-1')).toBeNull();
   });
 
@@ -352,15 +352,15 @@ describe('#544 MR5 — shared spend layer', () => {
       id: 'defender-2', type: 'archer', owner: aiId, position: { q: 1, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
-    ownedDiplomacy(state.civilizations.player).atWarWith = [aiId];
+    ownedDiplomacy(owned(state.civilizations, aiId)).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiId];
     state.units['attacker-1'] = {
       id: 'attacker-1', type: 'warrior', owner: 'player', position: { q: 3, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    state.civilizations.player!.units = [...state.civilizations.player!.units, 'attacker-1'];
-    state.civilizations[aiId]!.units = ['gen-1', 'defender-1', 'defender-2'];
-    owned(state.civilizations[aiId], 'visibility').tiles = Object.fromEntries(
+    owned(state.civilizations, 'player').units = [...state.civilizations.player!.units, 'attacker-1'];
+    owned(state.civilizations, aiId).units = ['gen-1', 'defender-1', 'defender-2'];
+    owned(owned(state.civilizations, aiId), 'visibility').tiles = Object.fromEntries(
       Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
     );
     // 2-unit formation, 1 nearby visible threat -> raw score 4 (2 * (1+1)).
@@ -382,7 +382,7 @@ describe('#544 MR5 — shared spend layer', () => {
       movementPointsLeft: 1, health: 40, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    state.civilizations[aiId]!.units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, aiId).units = ['gen-1', 'unit-1'];
 
     const result = processAIGeneralCommand(state, aiId, 'pre-tactical');
     expect(result.units['unit-1']!.health).toBeGreaterThan(40);
@@ -402,14 +402,14 @@ describe('#544 MR5 — shared spend layer', () => {
       id: 'enemy-1', type: 'warrior', owner: 'player', position: { q: 2, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    ownedDiplomacy(state.civilizations.player).atWarWith = [aiId];
-    ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
-    state.civilizations[aiId]!.units = ['gen-1', 'unit-1'];
-    state.civilizations.player!.units = [...state.civilizations.player!.units, 'enemy-1'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiId];
+    ownedDiplomacy(owned(state.civilizations, aiId)).atWarWith = ['player'];
+    owned(state.civilizations, aiId).units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = [...state.civilizations.player!.units, 'enemy-1'];
 
-    owned(state.civilizations[aiId], 'visibility').tiles['2,0'] = 'unexplored';
+    owned(owned(state.civilizations, aiId), 'visibility').tiles['2,0'] = 'unexplored';
     expect(processAIGeneralCommand(state, aiId, 'post-tactical').units['unit-1']!.seizeGrantedBy).toBeUndefined();
-    owned(state.civilizations[aiId], 'visibility').tiles['2,0'] = 'visible';
+    owned(owned(state.civilizations, aiId), 'visibility').tiles['2,0'] = 'visible';
     const result = processAIGeneralCommand(state, aiId, 'post-tactical');
     // #1807: the grant is a typed marker plus a bounded budget; hasActed stays set.
     expect(result.units['unit-1']!.hasActed).toBe(true);
@@ -430,12 +430,12 @@ describe('#544 MR5 — shared spend layer', () => {
       id: 'enemy-1', type: 'warrior', owner: 'player', position: { q: 2, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    ownedDiplomacy(state.civilizations.player).atWarWith = [aiId];
-    ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
-    state.civilizations[aiId]!.units = ['gen-1', 'unit-1'];
-    state.civilizations.player!.units = [...state.civilizations.player!.units, 'enemy-1'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiId];
+    ownedDiplomacy(owned(state.civilizations, aiId)).atWarWith = ['player'];
+    owned(state.civilizations, aiId).units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = [...state.civilizations.player!.units, 'enemy-1'];
     // The enemy tile must be visible to the AI for the target to be offered.
-    owned(state.civilizations[aiId], 'visibility').tiles['2,0'] = 'visible';
+    owned(owned(state.civilizations, aiId), 'visibility').tiles['2,0'] = 'visible';
 
     const result = processAIGeneralCommand(state, aiId, 'post-tactical');
 
@@ -464,7 +464,7 @@ describe('#544 MR5 — shared spend layer', () => {
       id: 'cargo-1', type: 'warrior', owner: aiId, position: { q: 1, r: 0 }, transportId: 'ship-1',
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,
     } as Unit;
-    state.civilizations[aiId]!.units = ['gen-1', 'ship-1', 'cargo-1'];
+    owned(state.civilizations, aiId).units = ['gen-1', 'ship-1', 'cargo-1'];
 
     expect(evaluateSeizeOpportunity(state, 'gen-1')).toBeNull();
     expect(chooseGeneralCommandAction(state, 'gen-1')).toBeNull();
@@ -494,11 +494,11 @@ describe('#544 MR5 — shared spend layer', () => {
       id: 'cargo-1', type: 'settler', owner: aiId, position: { q: 1, r: 0 }, transportId: 'ship-1',
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,
     } as Unit;
-    ownedDiplomacy(state.civilizations.player).atWarWith = [aiId];
-    ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
-    state.civilizations[aiId]!.units = ['gen-1', 'unit-1', 'ship-1', 'cargo-1'];
-    state.civilizations.player!.units = [...state.civilizations.player!.units, 'enemy-1'];
-    owned(state.civilizations[aiId], 'visibility').tiles['2,0'] = 'visible';
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiId];
+    ownedDiplomacy(owned(state.civilizations, aiId)).atWarWith = ['player'];
+    owned(state.civilizations, aiId).units = ['gen-1', 'unit-1', 'ship-1', 'cargo-1'];
+    owned(state.civilizations, 'player').units = [...state.civilizations.player!.units, 'enemy-1'];
+    owned(owned(state.civilizations, aiId), 'visibility').tiles['2,0'] = 'visible';
 
     const opportunity = evaluateSeizeOpportunity(state, 'gen-1');
     expect(opportunity).not.toBeNull();
@@ -535,7 +535,7 @@ describe('#1522 — observed AI General activations', () => {
       movementPointsLeft: 1, health: 40, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    state.civilizations[aiId]!.units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, aiId).units = ['gen-1', 'unit-1'];
     const bus = new EventBus();
     const moments = collectObservedActivations(bus);
 
@@ -567,11 +567,11 @@ describe('#1522 — observed AI General activations', () => {
       id: 'enemy-1', type: 'warrior', owner: 'player', position: { q: 2, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    ownedDiplomacy(state.civilizations.player).atWarWith = [aiId];
-    ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
-    state.civilizations.player!.units = [...state.civilizations.player!.units, 'enemy-1'];
-    owned(state.civilizations[aiId], 'visibility').tiles['2,0'] = 'visible';
-    state.civilizations[aiId]!.units = ['gen-1', 'unit-1'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiId];
+    ownedDiplomacy(owned(state.civilizations, aiId)).atWarWith = ['player'];
+    owned(state.civilizations, 'player').units = [...state.civilizations.player!.units, 'enemy-1'];
+    owned(owned(state.civilizations, aiId), 'visibility').tiles['2,0'] = 'visible';
+    owned(state.civilizations, aiId).units = ['gen-1', 'unit-1'];
     const bus = new EventBus();
     const moments = collectObservedActivations(bus);
 
@@ -605,11 +605,11 @@ describe('#1522 — observed AI General activations', () => {
       id: 'attacker-1', type: 'warrior', owner: 'player', position: { q: 3, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    state.civilizations[aiId]!.units = ['gen-1', 'defender-1', 'defender-2'];
-    state.civilizations.player!.units = [...state.civilizations.player!.units, 'attacker-1'];
-    ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
-    ownedDiplomacy(state.civilizations.player).atWarWith = [aiId];
-    owned(state.civilizations[aiId], 'visibility').tiles = Object.fromEntries(
+    owned(state.civilizations, aiId).units = ['gen-1', 'defender-1', 'defender-2'];
+    owned(state.civilizations, 'player').units = [...state.civilizations.player!.units, 'attacker-1'];
+    ownedDiplomacy(owned(state.civilizations, aiId)).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiId];
+    owned(owned(state.civilizations, aiId), 'visibility').tiles = Object.fromEntries(
       Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
     );
     const bus = new EventBus();
@@ -630,7 +630,7 @@ describe('#1522 — observed AI General activations', () => {
 
   it('emits nothing when the AI issues no command', () => {
     const { state, aiId } = generalPresentationState('ai-present-none');
-    state.civilizations[aiId]!.units = ['gen-1'];
+    owned(state.civilizations, aiId).units = ['gen-1'];
     const bus = new EventBus();
     const moments = collectObservedActivations(bus);
 
@@ -647,7 +647,7 @@ describe('#1522 — observed AI General activations', () => {
       movementPointsLeft: 1, health: 40, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    state.civilizations[aiId]!.units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, aiId).units = ['gen-1', 'unit-1'];
     const bus = new EventBus();
     const moments = collectObservedActivations(bus);
 
@@ -663,7 +663,7 @@ describe('#1522 — observed AI General activations', () => {
       movementPointsLeft: 1, health: 40, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    state.civilizations[aiId]!.units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, aiId).units = ['gen-1', 'unit-1'];
     const bus = new EventBus();
     const moments = collectObservedActivations(bus);
 
@@ -683,8 +683,8 @@ const def = (id: string) => GENERAL_DEFINITIONS.find(g => g.id === id)!;
 
 function gameAtWar(seed: string) {
   const s = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed });
-  ownedDiplomacy(s.civilizations.player).atWarWith = ['ai-1'];
-  ownedDiplomacy(s.civilizations['ai-1']).atWarWith = ['player'];
+  ownedDiplomacy(owned(s.civilizations, 'player')).atWarWith = ['ai-1'];
+  ownedDiplomacy(owned(s.civilizations, 'ai-1')).atWarWith = ['player'];
   return s;
 }
 
@@ -707,8 +707,8 @@ describe('#885 chooseBestGeneralCandidate — bounded, non-omniscient, difficult
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false } as Unit;
     hot.units['acted-1'] = { id: 'acted-1', type: 'warrior', owner: 'player', position: { q: 3, r: 4 },
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false } as Unit;
-    hot.civilizations.player!.units = [...hot.civilizations.player!.units, 'enemy-1', 'acted-1'];
-    owned(hot.civilizations.player, 'visibility').tiles['3,3'] = 'visible';
+    owned(hot.civilizations, 'player').units = [...hot.civilizations.player!.units, 'enemy-1', 'acted-1'];
+    owned(owned(hot.civilizations, 'player'), 'visibility').tiles['3,3'] = 'visible';
     expect(chooseBestGeneralCandidate(hot, 'player', candidates).id).toBe('gen_caesar');
 
     const cold = gameAtWar('cbc-init-cold');
@@ -722,8 +722,8 @@ describe('#885 chooseBestGeneralCandidate — bounded, non-omniscient, difficult
     cold.units['acted-trader'] = { id: 'acted-trader', type: 'warrior', owner: 'player', position: { q: 4, r: 3 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,
       committedToRouteId: 'route-1' } as Unit;
-    cold.civilizations.player!.units = [...cold.civilizations.player!.units, 'enemy-1', 'acted-air', 'acted-trader'];
-    owned(cold.civilizations.player, 'visibility').tiles['3,3'] = 'visible';
+    owned(cold.civilizations, 'player').units = [...cold.civilizations.player!.units, 'enemy-1', 'acted-air', 'acted-trader'];
+    owned(owned(cold.civilizations, 'player'), 'visibility').tiles['3,3'] = 'visible';
     expect(chooseBestGeneralCandidate(cold, 'player', candidates).id).toBe('gen_alexander');
   });
 
@@ -733,7 +733,7 @@ describe('#885 chooseBestGeneralCandidate — bounded, non-omniscient, difficult
       movementPointsLeft: 1, health: 25, experience: 0, hasMoved: false, hasActed: false, isResting: false } as Unit;
     s.units['h2'] = { ...(s.units['h1'] as Unit), id: 'h2', position: { q: 4, r: 3 } } as Unit;
     s.units['h3'] = { ...(s.units['h1'] as Unit), id: 'h3', position: { q: 3, r: 4 } } as Unit;
-    s.civilizations.player!.units = [...s.civilizations.player!.units, 'h1', 'h2', 'h3'];
+    owned(s.civilizations, 'player').units = [...s.civilizations.player!.units, 'h1', 'h2', 'h3'];
     const cands = [def('gen_wellington'), def('gen_caesar'), def('gen_hannibal')];
     expect(chooseBestGeneralCandidate(s, 'player', cands).id).toBe('gen_wellington');
   });
@@ -745,7 +745,7 @@ describe('#885 chooseBestGeneralCandidate — bounded, non-omniscient, difficult
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 } } as Unit;
     s.units['h2'] = { ...(s.units['h1'] as Unit), id: 'h2', position: { q: 4, r: 3 } } as Unit;
     s.units['h3'] = { ...(s.units['h1'] as Unit), id: 'h3', position: { q: 3, r: 4 } } as Unit;
-    s.civilizations.player!.units = [...s.civilizations.player!.units, 'h1', 'h2', 'h3'];
+    owned(s.civilizations, 'player').units = [...s.civilizations.player!.units, 'h1', 'h2', 'h3'];
     const cands = [def('gen_yuefei'), def('gen_wellington'), def('gen_hannibal')];
     expect(chooseBestGeneralCandidate(s, 'player', cands).id).toBe('gen_yuefei');
   });
@@ -753,7 +753,7 @@ describe('#885 chooseBestGeneralCandidate — bounded, non-omniscient, difficult
   describe('Siegemaster (#939)', () => {
     function withSiegeArmy(seed: string, siegeCount: number, atWar = true) {
       const s = gameAtWar(seed);
-      s.civilizations.player!.units = s.civilizations.player!.units.filter(id => s.units[id]?.type === 'settler');
+      owned(s.civilizations, 'player').units = s.civilizations.player!.units.filter(id => s.units[id]?.type === 'settler');
       const added: string[] = [];
       for (let i = 0; i < siegeCount; i++) {
         const id = `siege-${i}`;
@@ -761,10 +761,10 @@ describe('#885 chooseBestGeneralCandidate — bounded, non-omniscient, difficult
           movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false } as Unit;
         added.push(id);
       }
-      s.civilizations.player!.units = [...s.civilizations.player!.units, ...added];
+      owned(s.civilizations, 'player').units = [...s.civilizations.player!.units, ...added];
       if (!atWar) {
-        ownedDiplomacy(s.civilizations.player).atWarWith = [];
-        ownedDiplomacy(s.civilizations['ai-1']).atWarWith = [];
+        ownedDiplomacy(owned(s.civilizations, 'player')).atWarWith = [];
+        ownedDiplomacy(owned(s.civilizations, 'ai-1')).atWarWith = [];
       }
       return s;
     }
@@ -789,7 +789,7 @@ describe('#885 chooseBestGeneralCandidate — bounded, non-omniscient, difficult
         const id = `foe-${i}`;
         s.units[id] = { id, type: 'catapult', owner: 'ai-1', position: { q: 3 + i, r: 5 },
           movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false } as Unit;
-        s.civilizations['ai-1']!.units = [...s.civilizations['ai-1']!.units, id];
+        owned(s.civilizations, 'ai-1').units = [...s.civilizations['ai-1']!.units, id];
       }
       expect(chooseBestGeneralCandidate(s, 'player', cands).id).not.toBe('gen_mehmed');
     });
@@ -814,12 +814,12 @@ describe('concealment and embarked filtering for General threat scans (#1903)', 
   it('isGeneralInDanger ignores concealed hostile submarines and embarked cargo', () => {
     const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'gen-conceal-1' });
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
-    ownedDiplomacy(state.civilizations.player).atWarWith = [aiId];
-    ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiId];
+    ownedDiplomacy(owned(state.civilizations, aiId)).atWarWith = ['player'];
     owned(state, 'map').tiles['0,0']!.terrain = 'grassland';
     owned(state, 'map').tiles['1,0']!.terrain = 'coast';
-    owned(state.civilizations[aiId], 'visibility').tiles['0,0'] = 'visible';
-    owned(state.civilizations[aiId], 'visibility').tiles['1,0'] = 'visible';
+    owned(owned(state.civilizations, aiId), 'visibility').tiles['0,0'] = 'visible';
+    owned(owned(state.civilizations, aiId), 'visibility').tiles['1,0'] = 'visible';
 
     const general = makeGeneral({ owner: aiId, position: { q: 0, r: 0 } });
     state.units = {
@@ -834,8 +834,8 @@ describe('concealment and embarked filtering for General threat scans (#1903)', 
         transportId: 'player-ship',
       } as Unit,
     };
-    state.civilizations[aiId]!.units = ['gen-1'];
-    state.civilizations.player!.units = ['hidden-sub', 'embarked-warrior'];
+    owned(state.civilizations, aiId).units = ['gen-1'];
+    owned(state.civilizations, 'player').units = ['hidden-sub', 'embarked-warrior'];
 
     expect(isGeneralInDanger(state, general)).toBe(false);
   });

@@ -131,7 +131,7 @@ describe('getRallyPreview / issueRally', () => {
       health,
       landSupply: { state: severity, hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     });
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
     return state;
   }
 
@@ -187,7 +187,7 @@ describe('getRallyPreview / issueRally', () => {
   it('does NOT spend a charge when there are zero eligible targets (review fix: never waste a lifetime charge on a no-op)', () => {
     const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'rally-4' });
     state.units['gen-1'] = makeGeneral(); // no other units in range at all
-    fixtureValue(state.civilizations.player).units = ['gen-1'];
+    owned(state.civilizations, 'player').units = ['gen-1'];
     const result = issueRally(state, 'gen-1');
     expect(result).toBe(state);
     expect(fixtureValue(result.units['gen-1']).generalCommandChargesUsed).toBeUndefined();
@@ -197,7 +197,7 @@ describe('getRallyPreview / issueRally', () => {
     const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'rally-2' });
     state.units['gen-1'] = makeGeneral();
     state.units['unit-1'] = makeUnit({ landSupply: { state: 'full', hostileUnsupportedTurns: 0, suppliedTurnsSinceRecovery: 0 } });
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
     expect(getRallyPreview(state, 'gen-1').targets).toHaveLength(0);
   });
 
@@ -210,7 +210,7 @@ describe('getRallyPreview / issueRally', () => {
         landSupply: { state: 'degraded', hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: 0 },
       });
     }
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1', 'unit-2', 'unit-3', 'unit-4'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1', 'unit-2', 'unit-3', 'unit-4'];
     const preview = getRallyPreview(state, 'gen-1');
     expect(preview.targets).toHaveLength(3);
     // unit-4 has the most missing HP (60) -- must be included over unit-1 (least missing HP, 90)
@@ -249,7 +249,7 @@ describe('issuing a heroic command ends the General\'s own remaining action/move
       id: 'unit-1', position: pair.to,
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     });
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
 
     // Fixture precondition: the leftover move is otherwise legal before the command —
     // the exploit is exactly that it stays legal after issuing one.
@@ -273,7 +273,7 @@ describe('issuing a heroic command ends the General\'s own remaining action/move
       id: 'unit-1', position: { q: 1, r: 0 },
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     });
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
 
     expect(isUnitAwaitingOrders(state.units['gen-1'])).toBe(true); // fixture precondition
     const after = issueRally(state, 'gen-1');
@@ -289,7 +289,7 @@ describe('getSeizeTheMomentEligibleUnits / issueSeizeTheMoment', () => {
     state.units['gen-1'] = makeGeneral();
     state.units['unit-1'] = makeUnit({ id: 'unit-1', position: { q: 1, r: 0 }, hasActed: true, hasMoved: true, movementPointsLeft: 0 });
     state.units['unit-2'] = makeUnit({ id: 'unit-2', position: { q: 1, r: 1 }, hasActed: false, hasMoved: false, movementPointsLeft: 2 });
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1', 'unit-2'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1', 'unit-2'];
     return state;
   }
 
@@ -334,7 +334,7 @@ describe('getSeizeTheMomentEligibleUnits / issueSeizeTheMoment', () => {
       units: ['enemy-1'],
       diplomacy: { ...state.civilizations['ai-1']!.diplomacy, atWarWith: ['player'] },
     };
-    fixtureValue(state.civilizations.player).diplomacy = { ...fixtureValue(state.civilizations.player).diplomacy, atWarWith: ['ai-1'] };
+    owned(state.civilizations, 'player').diplomacy = draftOf({ ...fixtureValue(state.civilizations.player).diplomacy, atWarWith: ['ai-1'] });
 
     const result = issueSeizeTheMoment(state, 'gen-1', ['unit-1']);
     const attacker = result.units['unit-1']!;
@@ -391,7 +391,7 @@ describe('getSeizeTheMomentEligibleUnits / issueSeizeTheMoment', () => {
       units: ['enemy-1'],
       diplomacy: { ...state.civilizations['ai-1']!.diplomacy, atWarWith: ['player'] },
     };
-    fixtureValue(state.civilizations.player).diplomacy = { ...fixtureValue(state.civilizations.player).diplomacy, atWarWith: ['ai-1'] };
+    owned(state.civilizations, 'player').diplomacy = draftOf({ ...fixtureValue(state.civilizations.player).diplomacy, atWarWith: ['ai-1'] });
 
     const seized = issueSeizeTheMoment(state, 'gen-1', ['unit-1']);
     // Exactly what applyCombatOutcomeToState writes after the granted attack resolves:
@@ -445,7 +445,7 @@ describe('getSeizeTheMomentEligibleUnits / issueSeizeTheMoment', () => {
     for (let i = 1; i <= 4; i++) {
       state.units[`unit-${i}`] = makeUnit({ id: `unit-${i}`, position: { q: 1, r: 0 }, hasActed: true });
     }
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1', 'unit-2', 'unit-3', 'unit-4'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1', 'unit-2', 'unit-3', 'unit-4'];
     const result = issueSeizeTheMoment(state, 'gen-1', ['unit-1', 'unit-2', 'unit-3', 'unit-4']);
     // #1807: a grant is a typed marker write, so count the granted units by the marker,
     // not by hasActed (which the grant no longer clears).
@@ -460,7 +460,7 @@ describe('getSeizeTheMomentEligibleUnits / issueSeizeTheMoment', () => {
     state.units['air-1'] = { ...makeUnit({ id: 'air-1', position: { q: 1, r: 0 }, hasActed: true }), type: 'biplane' };
     state.units['trader-1'] = makeUnit({ id: 'trader-1', position: { q: 1, r: 0 }, hasActed: true, committedToRouteId: 'route-1', movementPointsLeft: 1 });
     state.units['unit-1'] = makeUnit({ id: 'unit-1', position: { q: 1, r: 0 }, hasActed: true });
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'air-1', 'trader-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'air-1', 'trader-1', 'unit-1'];
 
     const { eligible } = getSeizeTheMomentEligibleUnits(state, 'gen-1');
     expect(eligible.map(e => e.unitId)).toEqual(['unit-1']);
@@ -474,7 +474,7 @@ describe('getSeizeTheMomentEligibleUnits / issueSeizeTheMoment', () => {
       units: ['enemy-1'],
       diplomacy: { ...state.civilizations['ai-1']!.diplomacy, atWarWith: ['player'] },
     };
-    fixtureValue(state.civilizations.player).diplomacy = { ...fixtureValue(state.civilizations.player).diplomacy, atWarWith: ['ai-1'] };
+    owned(state.civilizations, 'player').diplomacy = draftOf({ ...fixtureValue(state.civilizations.player).diplomacy, atWarWith: ['ai-1'] });
 
     const { eligible } = getSeizeTheMomentEligibleUnits(state, 'gen-1');
     expect(eligible.find(e => e.unitId === 'unit-1')!.spendable).toBe(true);
@@ -486,7 +486,7 @@ describe('getSeizeTheMomentEligibleUnits / issueSeizeTheMoment', () => {
     // nothing to attack, so the grant would buy nothing.
     state.units['ship-1'] = { ...makeUnit({ id: 'ship-1', position: { q: 1, r: 0 } }), type: 'transport' };
     state.units['unit-1'] = makeUnit({ id: 'unit-1', hasActed: true, transportId: 'ship-1' });
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1', 'ship-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1', 'ship-1'];
 
     const pool = getSeizeTheMomentEligibleUnits(state, 'gen-1');
     expect(pool.eligible.map(e => e.unitId)).toEqual(['unit-1']);
@@ -509,7 +509,7 @@ describe('getSeizeTheMomentEligibleUnits / issueSeizeTheMoment', () => {
         movementPointsLeft: 1,
         seizeGrantedBy: { generalDefinitionId: 'gen_hannibal', turn: state.turn },
       };
-      fixtureValue(state.civilizations.player).units = ['unit-1'];
+      owned(state.civilizations, 'player').units = ['unit-1'];
       return state;
     }
     const warriorAt = (position: { q: number; r: number }) =>
@@ -563,7 +563,7 @@ describe('getSeizeTheMomentEligibleUnits / issueSeizeTheMoment', () => {
         refusal: () => {
           const state = grantedUnitState('abs-load', warriorAt({ q: 1, r: 0 }));
           state.units['ship-1'] = { ...makeUnit({ id: 'ship-1', position: { q: 0, r: 0 } }), type: 'transport' };
-          fixtureValue(state.civilizations.player).units = ['unit-1', 'ship-1'];
+          owned(state.civilizations, 'player').units = ['unit-1', 'ship-1'];
           return canLoadUnitOntoTransport(state, 'unit-1', 'ship-1');
         },
       },
@@ -582,7 +582,7 @@ describe('getSeizeTheMomentEligibleUnits / issueSeizeTheMoment', () => {
             type: 'transport',
             cargoUnitIds: ['unit-1'],
           };
-          fixtureValue(state.civilizations.player).units = ['unit-1', 'ship-1'];
+          owned(state.civilizations, 'player').units = ['unit-1', 'ship-1'];
           return canUnloadUnitFromTransport(state, 'ship-1', 'unit-1', { q: 1, r: 0 });
         },
       },
@@ -620,7 +620,7 @@ describe('getLastStandPreview / issueLastStand', () => {
     state.units['gen-1'] = makeGeneral(); // position { q:0, r:0 }, V1 commandRange=2, commandCapacity=3
     state.units['unit-1'] = makeUnit({ id: 'unit-1', position: { q: 1, r: 0 } }); // in the target area
     state.units['worker-1'] = { ...makeUnit({ id: 'worker-1', position: { q: 1, r: 0 } }), type: 'worker' }; // civilian -- must be excluded
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1', 'worker-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1', 'worker-1'];
     return state;
   }
 
@@ -658,7 +658,7 @@ describe('getLastStandPreview / issueLastStand', () => {
     for (let i = 1; i <= 4; i++) {
       state.units[`unit-${i}`] = makeUnit({ id: `unit-${i}`, position: { q: 1, r: 0 } });
     }
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1', 'unit-2', 'unit-3', 'unit-4'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1', 'unit-2', 'unit-3', 'unit-4'];
     const preview = getLastStandPreview(state, 'gen-1', { q: 1, r: 0 });
     expect(preview.targets).toHaveLength(3);
   });
@@ -689,7 +689,7 @@ describe('getLastStandPreview / issueLastStand', () => {
   it('does NOT spend a charge when there are zero eligible targets in the area', () => {
     const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'ls-3' });
     state.units['gen-1'] = makeGeneral();
-    fixtureValue(state.civilizations.player).units = ['gen-1'];
+    owned(state.civilizations, 'player').units = ['gen-1'];
     const result = issueLastStand(state, 'gen-1', { q: 1, r: 0 });
     expect(result).toBe(state);
     expect(fixtureValue(result.units['gen-1']).generalCommandChargesUsed).toBeUndefined();
@@ -736,7 +736,7 @@ describe('#888 — a generated-identity General is mechanically identical to an 
       id: 'unit-1', position: { q: 1, r: 0 },
       landSupply: { state: 'severe', hostileUnsupportedTurns: 6, suppliedTurnsSinceRecovery: 0 },
     });
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
     const rallyPreview = getRallyPreview(state, 'gen-1');
     expect(rallyPreview.eligibility.eligible).toBe(true);
     expect(rallyPreview.targets.length).toBeGreaterThan(0);
@@ -747,7 +747,7 @@ describe('#888 — a generated-identity General is mechanically identical to an 
     state = stateWithGeneratedGeneral('gen888-seize');
     state.units['gen-1'] = makeGeneral({ generalDefinitionId: generatedId });
     state.units['unit-1'] = makeUnit({ id: 'unit-1', position: { q: 1, r: 0 }, hasActed: true, hasMoved: true, movementPointsLeft: 0 });
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
     const { eligibility: seizeElig, eligible } = getSeizeTheMomentEligibleUnits(state, 'gen-1');
     expect(seizeElig.eligible).toBe(true);
     expect(eligible.length).toBeGreaterThan(0);
@@ -758,7 +758,7 @@ describe('#888 — a generated-identity General is mechanically identical to an 
     state = stateWithGeneratedGeneral('gen888-laststand');
     state.units['gen-1'] = makeGeneral({ generalDefinitionId: generatedId });
     state.units['unit-1'] = makeUnit({ id: 'unit-1', type: 'warrior', position: { q: 1, r: 0 } });
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
     const lsPreview = getLastStandPreview(state, 'gen-1', { q: 1, r: 0 });
     expect(lsPreview.eligibility.eligible).toBe(true);
     const held = issueLastStand(state, 'gen-1', { q: 1, r: 0 });
@@ -833,7 +833,7 @@ function stateWithHurtUnit(seed: string, generalId: string, hp = 40) {
     movementPointsLeft: 1, health: hp, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     landSupply: { state: 'degraded', hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: 0 },
   } as Unit;
-  fixtureValue(state.civilizations.player).units = ['gen-1', 'u1'];
+  owned(state.civilizations, 'player').units = ['gen-1', 'u1'];
   return state;
 }
 
@@ -859,7 +859,7 @@ function stateWithFormation(seed: string, generalId: string) {
     id: 'u1', type: 'swordsman', owner: 'player', position: { q: 1, r: 0 },
     movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
   } as Unit;
-  fixtureValue(state.civilizations.player).units = ['gen-1', 'u1'];
+  owned(state.civilizations, 'player').units = ['gen-1', 'u1'];
   return state;
 }
 
@@ -907,11 +907,11 @@ function stateWithActedUnits(seed: string, generalId: string, n: number) {
     units: ['enemy-1'],
     diplomacy: { ...state.civilizations['ai-1']!.diplomacy, atWarWith: ['player'] },
   };
-  fixtureValue(state.civilizations.player).diplomacy = {
+  owned(state.civilizations, 'player').diplomacy = draftOf({
     ...fixtureValue(state.civilizations.player).diplomacy,
     atWarWith: ['ai-1'],
-  };
-  fixtureValue(state.civilizations.player).units = [...ids, 'enemy-1'];
+  });
+  owned(state.civilizations, 'player').units = [...ids, 'enemy-1'];
   return { state, ids: ids.slice(1) };
 }
 
@@ -956,7 +956,7 @@ describe('#885 Seize the Moment extra-target for Bold Commander', () => {
 // ===========================================================================
 
 function withHistory(state: ReturnType<typeof createNewGame>, generalId = 'gen_hannibal') {
-  fixtureValue(state.civilizations.player).generalHistory = [
+  owned(state.civilizations, 'player').generalHistory = [
     { unitId: 'gen-1', generalDefinitionId: generalId, spawnedTurn: 1, careerEvents: [{ type: 'spawned', turn: 1 }] },
   ];
   return state;
@@ -974,7 +974,7 @@ describe('#887 Rally records exactly one rally-used with counts', () => {
       movementPointsLeft: 1, health: 40, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'degraded', hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'u1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'u1'];
     return state;
   }
   it('successful Rally → one rally-used (unitsAffected 1, totalHpRestored 30)', () => {
@@ -985,7 +985,7 @@ describe('#887 Rally records exactly one rally-used with counts', () => {
   it('ineligible Rally (nothing in range) → no rally-used', () => {
     const s = withHistory(createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'c887-r2' }));
     s.units['gen-1'] = makeGeneral();
-    fixtureValue(s.civilizations.player).units = ['gen-1'];
+    owned(s.civilizations, 'player').units = ['gen-1'];
     const after = issueRally(s, 'gen-1');
     expect(events(after).some(e => e.type === 'rally-used')).toBe(false);
   });
@@ -997,7 +997,7 @@ describe('#887 Seize records seize-used + tags units with seizeGrantedBy', () =>
     state.units['gen-1'] = makeGeneral();
     state.units['w0'] = { id: 'w0', type: 'warrior', owner: 'player', position: { q: 1, r: 0 },
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false } as Unit;
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'w0'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'w0'];
     return state;
   }
   it('successful Seize → one seize-used; the refreshed unit carries seizeGrantedBy for this turn', () => {
@@ -1017,7 +1017,7 @@ describe('#887 Last Stand records last-stand-issued + stamps the hold with the i
     state.units['gen-1'] = makeGeneral();
     state.units['u1'] = { id: 'u1', type: 'swordsman', owner: 'player', position: { q: 1, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false } as Unit;
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'u1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'u1'];
     const after = issueLastStand(state, 'gen-1', { q: 1, r: 0 });
     expect(events(after).filter(e => e.type === 'last-stand-issued')).toEqual([{ type: 'last-stand-issued', turn: 1, unitsProtected: 1 }]);
     expect(after.units['u1']!.lastStandHold!.generalDefinitionId).toBe('gen_hannibal');

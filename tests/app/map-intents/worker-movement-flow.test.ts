@@ -69,7 +69,7 @@ describe('worker-movement-flow', () => {
     };
     fixtureValue(owned(state, 'map').tiles['0,1']).improvement = 'farm';
     fixtureValue(owned(state, 'map').tiles['0,1']).improvementTurnsLeft = 3;
-    owned(state.civilizations.player, 'visibility').tiles['1,1'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['1,1'] = 'visible';
 
     const result = confirmBusyWorkerMove(state, unitId, { q: 1, r: 1 }, {
       actor: 'player',

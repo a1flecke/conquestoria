@@ -18,12 +18,12 @@ export function addShip(state: GameState, owner: string, type: UnitType, positio
     id, type, owner, position, movementPointsLeft: 4, health: 100, experience: 0,
     hasMoved: false, hasActed: false, isResting: false,
   } as GameState['units'][string];
-  state.civilizations[owner]?.units.push(id);
+  if (state.civilizations[owner]) owned(state.civilizations, owner).units.push(id);
 }
 
 export function declareWar(state: GameState, a: string, b: string): void {
-  ownedDiplomacy(fixtureValue(state.civilizations[a])).atWarWith = [b];
-  ownedDiplomacy(fixtureValue(state.civilizations[b])).atWarWith = [a];
+  ownedDiplomacy(owned(state.civilizations, a)).atWarWith = [b];
+  ownedDiplomacy(owned(state.civilizations, b)).atWarWith = [a];
 }
 
 /** A major-civ blockade of `cityId` by AI_A: two frigates, one adjacent. */

@@ -25,7 +25,7 @@ export interface HomeGuardWorld {
    *  cross the seam like every other world distance. (A structural field, not the `GameMap`
    *  contract, so this slice does not import the compatibility barrel.) */
   map: { width: number; wrapsHorizontally: boolean };
-  civilizations: Record<string, { cities: string[]; units: string[] } | undefined>;
+  civilizations: Record<string, { readonly cities: readonly string[]; readonly units: readonly string[] } | undefined>;
   cities: Record<string, { id: string; owner: string; position: HexCoord } | undefined>;
   units: Record<string, {
     type: GuardUnitType;

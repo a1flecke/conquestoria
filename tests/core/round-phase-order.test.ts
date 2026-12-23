@@ -519,7 +519,7 @@ describe('per-civ diplomacy steps (#1976)', () => {
     const state = createNewGame('rome', 'per-civ-vassalage-peaks', 'small');
     // Another step replaced the civ's record mid-visit, so the snapshot and the live record are different objects.
     const snapshot = deepFreeze(structuredClone(fixtureValue(state.civilizations.player)));
-    fixtureValue(state.civilizations.player).cities = ['city-a', 'city-b'];
+    owned(state.civilizations, 'player').cities = ['city-a', 'city-b'];
     const turn: CivTurn = {
       civId: 'player',
       civ: snapshot,

@@ -142,7 +142,7 @@ describe('assessment digest persistence and timing (#1238)', () => {
 
   it('records nothing for an eliminated civ', () => {
     const state = twoCityWorld(true);
-    fixtureValue(state.civilizations[HUMAN_A]).isEliminated = true;
+    owned(state.civilizations, HUMAN_A).isEliminated = true;
 
     expect(recordAssessmentDigest(state, HUMAN_A)).toBe(state);
   });

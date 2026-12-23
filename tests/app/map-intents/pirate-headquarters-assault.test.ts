@@ -25,7 +25,7 @@ function fixture(): GameState {
       movementPointsLeft: 4, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     },
   };
-  fixtureValue(state.civilizations.player).units = ['attacker'];
+  owned(state.civilizations, 'player').units = ['attacker'];
   state.pirates = createEmptyPirateState();
   ownedPirates(state).factions['pirate-1'] = {
     id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding',
@@ -40,7 +40,7 @@ function fixture(): GameState {
 describe('pirate headquarters assault input flow', () => {
   it('offers an assault only from current viewer intel and an eligible adjacent unit', () => {
     const state = fixture();
-    owned(state.civilizations.player, 'visibility').tiles['5,5'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['5,5'] = 'visible';
     ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 1, lastUpdatedRound: 1,

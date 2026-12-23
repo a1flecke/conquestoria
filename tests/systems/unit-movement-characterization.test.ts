@@ -23,7 +23,7 @@ import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
 import { explainerState } from './helpers/movement-explainer-fixture';
-import { ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -308,7 +308,7 @@ describe('#1010 golden — blockers', () => {
     }
     expect(lookup.get('3,1')).toEqual({ reason: 'pirate-enclave', entityId: 'pirate-1' });
 
-    ownedDiplomacy(state.civilizations['civ-a']).treaties.push({
+    ownedDiplomacy(owned(state.civilizations, 'civ-a')).treaties.push({
       type: 'alliance', civA: 'civ-a', civB: 'civ-b', turnsRemaining: 5,
     });
     expect(getBlockingMapEntitiesByHex(state, mover).get('4,0')).toBeUndefined();
@@ -379,7 +379,7 @@ describe('#1010 golden — getMovementBlockerReason', () => {
     // #1002: the explainer reads the owner's own visibility; model the old option on the map.
     const state = explainerState(u, map);
     if (opts.visibilityState) {
-      state.civilizations.player!.visibility = {
+      owned(state.civilizations, 'player').visibility = {
         tiles: { ...state.civilizations.player!.visibility.tiles, [`${to.q},${to.r}`]: opts.visibilityState },
       };
     }

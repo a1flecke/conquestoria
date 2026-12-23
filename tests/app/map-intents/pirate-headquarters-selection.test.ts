@@ -20,7 +20,7 @@ function fixture() {
 describe('pirate headquarters selection', () => {
   it('opens a faction dossier only at an earned exact headquarters coordinate', () => {
     const state = fixture();
-    owned(state.civilizations.player, 'visibility').tiles['5,5'] = 'visible';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['5,5'] = 'visible';
     ownedPirates(state).intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 1, lastUpdatedRound: 1,

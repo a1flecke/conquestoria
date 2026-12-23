@@ -59,14 +59,14 @@ describe('Propagandist actions', () => {
   it('Digital Democracy makes Rally remove an additional five pressure without strengthening Undermine', () => {
     const state = stateWithCities();
     owned(state.cities, 'own').spyUnrestBonus = 20;
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = ['digital-democracy'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['digital-democracy'];
 
     const rally = usePropagandistAction(state, 'propagandist', 'rally', 'own');
 
     expect(rally).toMatchObject({ ok: true });
     expect(fixtureValue(rally.state.cities.own).spyUnrestBonus).toBe(5);
     const fresh = stateWithCities();
-    owned(fixtureValue(fresh.civilizations.player), 'techState').completed = ['digital-democracy'];
+    owned(owned(fresh.civilizations, 'player'), 'techState').completed = ['digital-democracy'];
     expect(fixtureValue(usePropagandistAction(fresh, 'propagandist', 'undermine', 'enemy').state.cities.enemy).spyUnrestBonus).toBe(10);
   });
 
@@ -79,14 +79,14 @@ describe('Propagandist actions', () => {
     expect(fixtureValue(result.state.cities.enemy).spyUnrestBonus).toBe(10);
     expect(fixtureValue(result.state.units.propagandist).hasActed).toBe(true);
 
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = [];
     expect(usePropagandistAction(state, 'propagandist', 'undermine', 'enemy')).toMatchObject({ ok: false, reason: 'not-at-war' });
   });
 
   it('Contemplative Technology reduces incoming Undermine pressure without blocking a legal action', () => {
     const state = stateWithCities();
-    owned(fixtureValue(state.civilizations['ai-1']), 'techState').completed = ['contemplative-technology'];
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['contemplative-technology'];
 
     const result = usePropagandistAction(state, 'propagandist', 'undermine', 'enemy');
 
@@ -184,7 +184,7 @@ describe("a Seize the Moment grant does not refresh the once-per-turn civic acti
   function seizedAfterUndermine() {
     const state = stateWithCities();
     state.units['gen-1'] = generalAt('player', { q: 0, r: 0 });
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'propagandist'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'propagandist'];
 
     const first = usePropagandistAction(state, 'propagandist', 'undermine', 'enemy');
     expect(first.ok).toBe(true);

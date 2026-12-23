@@ -15,7 +15,7 @@ import {
   type ViewerSurface,
   type WorldMutation,
 } from '../../helpers/viewer-safety';
-import { owned } from '../../helpers/owned-state';
+import { owned, ownedAll } from '../../helpers/owned-state';
 
 vi.mock('@/ui/espionage-panel', async () => {
   const actual = await vi.importActual<typeof import('@/ui/espionage-panel')>('@/ui/espionage-panel');
@@ -50,11 +50,11 @@ function makeCity(id: string, owner: string, name: string, position: { q: number
 
 function addCity(state: GameState, city: GameState['cities'][string]): void {
   state.cities[city.id] = city;
-  state.civilizations[city.owner]!.cities = [city.id, ...state.civilizations[city.owner]!.cities];
+  owned(state.civilizations, city.owner).cities = [city.id, ...state.civilizations[city.owner]!.cities];
 }
 
 function discover(state: GameState, viewer: string, cityId: string): void {
-  owned(state.civilizations[viewer], 'visibility').tiles[hexKey(state.cities[cityId]!.position)] = 'fog';
+  owned(owned(state.civilizations, viewer), 'visibility').tiles[hexKey(state.cities[cityId]!.position)] = 'fog';
 }
 
 function buildWorld(): GameState {
@@ -63,7 +63,7 @@ function buildWorld(): GameState {
   state.civilizations[STRANGER] = {
     ...structuredClone(state.civilizations[AI]!), id: STRANGER, name: 'Strangers', cities: [], units: [],
   };
-  for (const civ of Object.values(state.civilizations)) {
+  for (const civ of ownedAll(state.civilizations)) {
     civ.knownCivilizations = [];
     owned(civ, 'techState').completed = ['satellite-surveillance', 'cyber-intelligence'];
     for (const key of Object.keys(civ.visibility.tiles)) owned(civ, 'visibility').tiles[key] = 'unexplored';
@@ -148,12 +148,12 @@ describe('the espionage target picker is viewer-safe (differential)', () => {
       viewerId: 'player',
       hidden: [
         edit('an unmet empire grows another city', w => addCity(w, makeCity('stranger-two', STRANGER, 'Strangetown', { q: 9, r: 9 }))),
-        edit('an unmet empire is renamed', w => { w.civilizations[STRANGER]!.name = 'Outsiders'; }),
+        edit('an unmet empire is renamed', w => { owned(w.civilizations, STRANGER).name = 'Outsiders'; }),
         edit('a met empire founds a city the seat has not found', w => addCity(w, makeCity('late-city', AI, 'Aaa Latecity', { q: 6, r: 6 }))),
         edit('a met empire\'s unfound city is renamed', w => { owned(w.cities, 'unfound-city').name = 'Zzz Renamed'; }),
         edit('an unmet empire\'s city is seen by someone else', w => discover(w, AI, 'stranger-city')),
         edit('the seat sees an unmet empire\'s city without having met it', w => discover(w, 'player', 'stranger-city')),
-        edit('a met empire that has no found city is renamed', w => { w.civilizations[QUIET]!.name = 'Silent Folk'; }),
+        edit('a met empire that has no found city is renamed', w => { owned(w.civilizations, QUIET).name = 'Silent Folk'; }),
         edit('the seat\'s own city is renamed', w => { owned(w.cities, 'home-city').name = 'Zzz Homestead'; }),
       ],
       earned: [

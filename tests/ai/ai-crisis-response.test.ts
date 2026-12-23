@@ -120,9 +120,9 @@ describe('getCrisisDispatchCandidates', () => {
     // A visible herd alone is insufficient for the AI to infer its next move:
     // the committed route must also be earned-visible to the targeted civ.
     expect(getCrisisDispatchCandidates(state, 'ai-1')).toEqual([]);
-    owned(state.civilizations['ai-1'], 'visibility').tiles['3,1'] = 'visible';
-    owned(state.civilizations['ai-1'], 'visibility').tiles['2,2'] = 'visible';
-    owned(state.civilizations['ai-1'], 'visibility').tiles['3,2'] = 'visible';
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles['3,1'] = 'visible';
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles['2,2'] = 'visible';
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles['3,2'] = 'visible';
     const visibleCandidates = getCrisisDispatchCandidates(state, 'ai-1');
     expect(visibleCandidates).toEqual(expect.arrayContaining([
       expect.objectContaining({ kind: 'stampede', sourceId: 'stampede-ai-1-4', targetUnitId: 'herd' }),
@@ -140,7 +140,7 @@ describe('getCrisisDispatchCandidates', () => {
     expect(getCrisisDispatchCandidates(state, 'ai-1').find(candidate => 'targetUnitId' in candidate && candidate.targetUnitId === 'herd')!.score)
       .toBe(scoreBeforeHiddenUnit);
 
-    owned(state.civilizations['ai-1'], 'visibility').tiles = {};
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles = {};
     expect(getCrisisDispatchCandidates(state, 'ai-1')).toEqual([]);
   });
 
@@ -163,7 +163,7 @@ describe('getCrisisDispatchCandidates', () => {
     expect(getCrisisDispatchCandidates(state, 'ai-1')).toContainEqual(
       expect.objectContaining({ kind: 'rogue-elephant-host', sourceId: 'host', targetUnitId: 'elephant' }),
     );
-    owned(state.civilizations['ai-1'], 'visibility').tiles = {};
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles = {};
     expect(getCrisisDispatchCandidates(state, 'ai-1')).toEqual([]);
   });
 });
@@ -642,7 +642,7 @@ describe('getCrisisDispatchCandidates for hunt crises', () => {
   it('needs the foe to be visible now (no unearned exact targets)', () => {
     for (const [flavor, entity] of [['beast-awakening', 'beast'], ['corsair-armada', 'fleet'], ['bandit-uprising', 'camp']]) {
       const state = huntState(fixtureValue(flavor), fixtureValue(entity));
-      owned(state.civilizations['ai-1'], 'visibility').tiles = {};
+      owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles = {};
       expect(getCrisisDispatchCandidates(state, 'ai-1')).toEqual([]);
     }
   });

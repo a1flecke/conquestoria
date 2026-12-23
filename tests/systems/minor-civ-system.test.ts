@@ -32,7 +32,7 @@ function setNearbyPressureEra(state: ReturnType<typeof createNewGame>, minorCivI
   state.cities['pressure-source'] = {
     id: 'pressure-source', owner: 'player', position: { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r },
   } as never;
-  fixtureValue(state.civilizations.player).cities = ['pressure-source'];
+  owned(state.civilizations, 'player').cities = ['pressure-source'];
 }
 
 // #1724: an allied free-unit gift uses the same city-placement rule as every other
@@ -61,14 +61,14 @@ describe('allied free-unit city placement', () => {
     if (!land) throw new Error('fixture map has no land');
     const city = foundCity(civId, { ...land.coord }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations[civId]).cities = [city.id];
+    owned(state.civilizations, civId).cities = [city.id];
     mc.chainStatusByCiv[civId] = { status: 'allied' } as never;
     ownedDiplomacy(mc).relationships[civId] = 100;
     state.turn = allyBonus.everyNTurns;
     const foreignCivId = Object.keys(state.civilizations).find(id => id !== civId)!;
     const blocker = { ...createUnit('warrior', foreignCivId, city.position, state.idCounters), id: 'city-blocker' };
     state.units[blocker.id] = blocker;
-    fixtureValue(state.civilizations[foreignCivId]).units.push(blocker.id);
+    owned(state.civilizations, foreignCivId).units.push(blocker.id);
     const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
     const exit = mapNeighbors(state.map, city.position).find(coord =>
       Boolean(state.map.tiles[hexKey(coord)]) && !occupied.has(hexKey(coord)));
@@ -170,7 +170,7 @@ function oceanWorld(seed: string): GameState {
   owned(state, 'map').wrapsHorizontally = false;
   state.units = { settler: createUnit('settler', 'player', { q: 0, r: 5 }, state.idCounters) };
   state.cities = {};
-  fixtureValue(state.civilizations.player).cities = [];
+  owned(state.civilizations, 'player').cities = [];
   state.barbarianCamps = {};
   for (const tile of Object.values(owned(state, 'map').tiles)) {
     tile.terrain = 'ocean';
@@ -260,7 +260,7 @@ describe('minor civ placement', () => {
     const width = state.map.width;
     state.units = { settler: createUnit('settler', 'player', { q: 0, r: 5 }, state.idCounters) };
     state.cities = {};
-    fixtureValue(state.civilizations.player).cities = [];
+    owned(state.civilizations, 'player').cities = [];
     for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'ocean';
       tile.wonder = null;
@@ -340,7 +340,7 @@ describe('minor civ turn processing', () => {
     const mc = owned(state.minorCivs, mcId);
     mc.definitionId = 'alexandria'; // +3 science per turn to an ally
     mc.chainStatusByCiv = { ...mc.chainStatusByCiv, player: { ...(mc.chainStatusByCiv.player ?? {}), status: 'allied' } as never };
-    const techState = owned(state.civilizations.player, 'techState');
+    const techState = owned(owned(state.civilizations, 'player'), 'techState');
     const tech = TECH_TREE.find(candidate => candidate.id === 'gathering')!;
     techState.currentResearch = tech.id;
     techState.researchProgress = getEffectiveTechCost(tech, techState.completed) - 1;
@@ -535,12 +535,12 @@ describe('minor civ turn processing', () => {
     const playerUnit = owned(state.units, fixtureValue(fixtureValue(state.civilizations.player).units[0]));
     fixtureValue(playerUnit).position = { q: fixtureValue(city).position.q + 3, r: fixtureValue(city).position.r };
     ownedDiplomacy(fixtureValue(mc)).atWarWith.push('player');
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith.push(mcId);
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith.push(mcId);
     const wartime = planPurposefulMinorCivTurn(state, mcId);
     ownedOpponentAI(state).minorCivs[mcId] = draftOf(wartime.plan!);
 
     ownedDiplomacy(fixtureValue(mc)).atWarWith = [];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [];
     const peacetime = planPurposefulMinorCivTurn(state, mcId);
 
     expect(peacetime.plan?.target).toMatchObject({ kind: 'region' });
@@ -645,7 +645,7 @@ describe('minor civ turn processing', () => {
     const state = createNewGame(undefined, 'mc-turn-immutable', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     const city = state.cities[fixtureValue(state.minorCivs[fixtureValue(mcId)]).cityId];
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'fog';
     const before = structuredClone(state);
 
     const result = processMinorCivTurn(state, new EventBus());
@@ -688,9 +688,9 @@ describe('minor civ turn processing', () => {
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     owned(state.minorCivs, mcId).definitionId = 'carthage';
-    fixtureValue(state.civilizations.player).gold = 500;
+    owned(state.civilizations, 'player').gold = 500;
     const city = state.cities[fixtureValue(state.minorCivs[mcId]).cityId];
-    owned(state.civilizations.player, 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'fog';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'fog';
 
     let questIssued = false;
     const localBus = new EventBus();
@@ -721,7 +721,7 @@ describe('era advancement', () => {
         return techs.slice(0, Math.ceil(techs.length * (candidate <= 3 ? 0.5 : candidate <= 8 ? 0.6 : 0.55))).map(tech => tech.id);
       });
     for (const civId of activeCivIds.slice(0, required)) {
-      owned(fixtureValue(state.civilizations[civId]), 'techState').completed = [...completed];
+      owned(owned(state.civilizations, civId), 'techState').completed = [...completed];
     }
   }
 
@@ -737,7 +737,7 @@ describe('era advancement', () => {
     const state = createNewGame(undefined, 'era-single-tech', 'small');
     state.era = 1;
     const era2Techs = getEraAdvancementTechs(2);
-    owned(fixtureValue(state.civilizations.player), 'techState').completed = era2Techs.slice(0, Math.ceil(era2Techs.length * 0.5)).map(tech => tech.id);
+    owned(owned(state.civilizations, 'player'), 'techState').completed = era2Techs.slice(0, Math.ceil(era2Techs.length * 0.5)).map(tech => tech.id);
     const newEra = checkEraAdvancement(state);
     expect(newEra).toBe(1);
   });
@@ -875,7 +875,7 @@ describe('conquest mechanics', () => {
     }
     expect(plans[id]).toBeDefined();
     const { [id]: removed, ...remaining } = plans;
-    if (transition === 'conquest') ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [id];
+    if (transition === 'conquest') ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [id];
     const result = transition === 'conquest' ? conquestMinorCiv(state, id, 'player') : peacefullyAbsorbMinorCiv(state, id, 'player');
     expect(result.state.opponentAI?.minorCivs).toEqual(remaining);
     expect(plans[id]).toBe(removed);
@@ -885,7 +885,7 @@ describe('conquest mechanics', () => {
     const state = createNewGame(undefined, 'mc-conquer', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [mcId];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [mcId];
 
     const result = conquestMinorCiv(state, mcId, 'player');
     expect(fixtureValue(result.state.minorCivs[mcId]).isDestroyed).toBe(true);
@@ -897,7 +897,7 @@ describe('conquest mechanics', () => {
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     const mc = state.minorCivs[mcId];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [mcId];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [mcId];
 
     const result = conquestMinorCiv(state, mcId, 'player');
     expect(fixtureValue(result.state.cities[fixtureValue(mc).cityId]).owner).toBe('player');
@@ -907,8 +907,8 @@ describe('conquest mechanics', () => {
   it('ends the destroyed city-state’s wars for every opponent', () => {
     const state = createNewGame(undefined, 'mc-conquest-wars', 'small');
     const [mcId, otherMinorId] = Object.keys(state.minorCivs);
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [fixtureValue(mcId), fixtureValue(otherMinorId)];
-    ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = [fixtureValue(mcId)];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [fixtureValue(mcId), fixtureValue(otherMinorId)];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = [fixtureValue(mcId)];
     ownedDiplomacy(fixtureValue(state.minorCivs[fixtureValue(mcId)])).atWarWith = ['player', 'ai-1'];
     ownedDiplomacy(fixtureValue(state.minorCivs[fixtureValue(otherMinorId)])).atWarWith = ['player'];
 
@@ -927,7 +927,7 @@ describe('conquest mechanics', () => {
     const mc = ownedFirst(state.minorCivs);
     mc.isDestroyed = true;
     ownedDiplomacy(mc).atWarWith = ['player'];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [mc.id];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [mc.id];
 
     const next = processMinorCivTurn(state, bus);
 
@@ -944,7 +944,7 @@ describe('conquest mechanics', () => {
     const distant = state.minorCivs[fixtureValue(mcIds[2])];
     owned(state.cities, fixtureValue(nearby).cityId).position = { ...fixtureValue(state.cities[fixtureValue(conquered).cityId]).position, q: fixtureValue(state.cities[fixtureValue(conquered).cityId]).position.q + 11 };
     owned(state.cities, fixtureValue(distant).cityId).position = { ...fixtureValue(state.cities[fixtureValue(conquered).cityId]).position, q: fixtureValue(state.cities[fixtureValue(conquered).cityId]).position.q + 20 };
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [fixtureValue(conquered).id];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [fixtureValue(conquered).id];
 
     const result = conquestMinorCiv(state, fixtureValue(conquered).id, 'player');
 
@@ -965,7 +965,7 @@ describe('conquest mechanics', () => {
     const conquered = state.minorCivs[fixtureValue(mcIds[0])];
     const nearby = state.minorCivs[fixtureValue(mcIds[1])];
     owned(state.cities, fixtureValue(nearby).cityId).position = { ...fixtureValue(state.cities[fixtureValue(conquered).cityId]).position, q: fixtureValue(state.cities[fixtureValue(conquered).cityId]).position.q + 11 };
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [fixtureValue(conquered).id];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [fixtureValue(conquered).id];
 
     const result = conquestMinorCiv(state, fixtureValue(conquered).id, 'player');
 
@@ -981,7 +981,7 @@ describe('conquest mechanics', () => {
     const conquered = state.minorCivs[fixtureValue(mcIds[0])];
     const nearby = state.minorCivs[fixtureValue(mcIds[1])];
     owned(state.cities, fixtureValue(nearby).cityId).position = { ...fixtureValue(state.cities[fixtureValue(conquered).cityId]).position, q: fixtureValue(state.cities[fixtureValue(conquered).cityId]).position.q + 11 };
-    ownedDiplomacy(fixtureValue(state.civilizations[aiId])).atWarWith = [fixtureValue(conquered).id];
+    ownedDiplomacy(owned(state.civilizations, aiId)).atWarWith = [fixtureValue(conquered).id];
 
     const result = conquestMinorCiv(state, fixtureValue(conquered).id, aiId);
 
@@ -1017,7 +1017,7 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
   it('gives a transferred mounted garrison unit the new owner\'s movement bonus', () => {
     const state = createNewGame(undefined, 'mc-peaceful-absorb-bonus', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
-    fixtureValue(state.civilizations.player).civType = 'mongolia';
+    owned(state.civilizations, 'player').civType = 'mongolia';
     const horseman = createUnit('horseman', mcId, fixtureValue(state.cities[fixtureValue(state.minorCivs[mcId]).cityId]).position, state.idCounters);
     state.units[horseman.id] = horseman;
     owned(state.minorCivs, mcId).units.push(horseman.id);

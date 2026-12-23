@@ -12,7 +12,7 @@ function getFirstMinorCivId(state: GameState): string {
 
 function discoverMinorCiv(state: GameState, viewerCivId: string, minorCivId: string): void {
   const city = state.cities[fixtureValue(state.minorCivs[minorCivId]).cityId];
-  owned(state.civilizations[viewerCivId], 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'fog';
+  owned(owned(state.civilizations, viewerCivId), 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'fog';
 }
 
 describe('minor-civ-notifications', () => {

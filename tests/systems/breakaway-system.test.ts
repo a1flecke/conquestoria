@@ -112,7 +112,7 @@ describe('breakaway-system', () => {
 
   it('refuses an offer while at war with the breakaway', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12, gold: 1000, reunification: 80 });
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [breakawayId];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [breakawayId];
     expect(getReabsorbQuote(state, 'player', breakawayId)).toEqual({ ok: false, reason: 'at-war' });
   });
 
@@ -142,7 +142,7 @@ describe('breakaway-system', () => {
     const bus = new EventBus();
 
     // Plant a lastSeen snapshot on the player at tile '3,0' (plains in the fixture map)
-    owned(state.civilizations.player, 'visibility').lastSeen = {
+    owned(owned(state.civilizations, 'player'), 'visibility').lastSeen = {
       '3,0': {
         coord: { q: 3, r: 0 },
         terrain: 'plains',
@@ -185,8 +185,8 @@ describe('the reunification race', () => {
 
   it('falls during a war, and never below zero', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12, turn: 20, reunification: 15 });
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [breakawayId];
-    ownedDiplomacy(fixtureValue(state.civilizations[breakawayId])).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [breakawayId];
+    ownedDiplomacy(owned(state.civilizations, breakawayId)).atWarWith = ['player'];
 
     const once = processBreakawayTurn(state, new EventBus());
     expect(fixtureValue(once.civilizations[breakawayId]).breakaway?.reunification).toBe(15 - REUNIFICATION_WAR_LOSS);

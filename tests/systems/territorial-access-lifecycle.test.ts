@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #871 — the lifecycle of access: a treaty (or a war) lets units in, then ends while they are
@@ -79,7 +80,7 @@ describe('dynamic diplomacy movement parity', () => {
     const world = readyWorld();
     setVassal(world, 'player', 'rival');
     signBoth(world, 'player', 'rival', 'vassalage');
-    ownedDiplomacy(fixtureValue(world.state.civilizations.player)).vassalage.protectionScore = 0;
+    ownedDiplomacy(owned(world.state.civilizations, 'player')).vassalage.protectionScore = 0;
     assertParity(world, true);
     world.state.units['unit-army'] = { ...fixtureValue(world.state.units['unit-army']), position: { q: 4, r: 1 } };
     world.state = command === 'release'
@@ -95,8 +96,8 @@ describe('dynamic diplomacy movement parity', () => {
     const world = readyWorld();
     world.state = commitTreatyAgreement(world.state, 'player', 'rival', 'open_borders', new EventBus());
     for (const id of ['player', 'rival']) {
-      const civ = fixtureValue(world.state.civilizations[id]);
-      civ.diplomacy = tickTreaties({ ...civ.diplomacy, treaties: civ.diplomacy.treaties.map(t => ({ ...t, turnsRemaining: 1 })) });
+      const civ = owned(world.state.civilizations, id);
+      civ.diplomacy = draftOf(tickTreaties({ ...civ.diplomacy, treaties: civ.diplomacy.treaties.map(t => ({ ...t, turnsRemaining: 1 })) }));
     }
     assertParity(world, false);
     owned(world.state.units, 'unit-army').automation = { mode: 'journey', destination: { q: 7, r: 1 } };
@@ -268,7 +269,7 @@ describe('#871 the other ways passage ends', () => {
     const before = partyInside(() => {}).state; // no access: units placed illegally by the fixture
     const at = structuredClone(before);
     for (const id of ['player', 'rival']) {
-      const civ = at.civilizations[id]!;
+      const civ = owned(at.civilizations, id);
       civ.diplomacy = { ...civ.diplomacy, atWarWith: [id === 'player' ? 'rival' : 'player'] };
     }
     expect(findUnitsStrandedByAccessLoss(at, before)).toEqual(

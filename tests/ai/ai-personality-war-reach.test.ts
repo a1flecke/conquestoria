@@ -1,4 +1,4 @@
-import { owned } from '../helpers/owned-state';
+import { owned, ownedAll } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import {
@@ -127,14 +127,14 @@ describe('personality war reach (#1866)', () => {
         tile.improvement = 'none';
         tile.wonder = null;
       }
-      for (const civ of Object.values(state.civilizations)) { civ.units = []; civ.cities = []; }
+      for (const civ of ownedAll(state.civilizations)) { civ.units = []; civ.cities = []; }
       const captor = { ...createUnit('swordsman', AI, { q: 0, r: 0 }, state.idCounters), id: 'captor' };
       state.units.captor = captor;
-      fixtureValue(state.civilizations[AI]).units.push('captor');
+      owned(state.civilizations, AI).units.push('captor');
       const city = foundCity(RIVAL, { q: DISTANCE, r: 0 }, state.map, state.idCounters);
       city.id = 'rival-city';
       state.cities[city.id] = city;
-      fixtureValue(state.civilizations[RIVAL]).cities.push(city.id);
+      owned(state.civilizations, RIVAL).cities.push(city.id);
       fixtureValue(owned(state, 'map').tiles[hexKey(city.position)]).owner = RIVAL;
       const plan: AIStrategicPlan = {
         id: 'plan', actorId: AI, objective: 'capture',

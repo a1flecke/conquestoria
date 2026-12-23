@@ -99,7 +99,7 @@ export function checkSeatPrivacy(state: GameState, context: string) {
     // Isolate each treasury so changes to multiple civilizations cannot cancel each other out.
     const treasury = (id: string) => ({
       label: id + ' treasury',
-      apply(s: GameState) { fixtureValue(s.civilizations[id]).gold += 4321; },
+      apply(s: GameState) { owned(s.civilizations, id).gold += 4321; },
     });
     expectViewerSafety({
       name: label,
@@ -120,7 +120,7 @@ export function checkSeatPrivacy(state: GameState, context: string) {
       expect(changed[key], label + ' ' + key).toEqual(baseline[key]);
     }
     // Earned control: the same treasury change must be visible to its owner.
-    const own = fixtureValue(perturbed.civilizations[viewer]);
+    const own = owned(perturbed.civilizations, viewer);
     own.gold += 4321;
     expect(formatGoldHudText(calculateCivEconomy(perturbed, viewer), own.gold), label).not.toBe(baseline.hud.gold);
     // A seat can still be looking for a place to settle.

@@ -88,7 +88,7 @@ const REVIEW_TERRAINS = ['tundra', 'snow', 'jungle', 'swamp', 'volcanic'] as con
 function biomeReviewSave(): string {
   const fixture = join(__dirname, '..', 'fixtures', 'issue-365-crowded-map-save.json');
   const state = JSON.parse(readFileSync(fixture, 'utf8')) as GameState;
-  const viewer = state.civilizations[state.currentPlayer]!;
+  const viewer = owned(state.civilizations, state.currentPlayer);
   // The campaign centers on the warriors at (17, 4). Paint five neighboring
   // patches around them and Alexandria at (19, 4), with a road across the scene.
   for (const [index, terrain] of REVIEW_TERRAINS.entries()) {

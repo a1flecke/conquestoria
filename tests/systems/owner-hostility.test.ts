@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('isHostileOwnerTo', () => {
   it('uses world-actor and diplomacy hostility without treating neutral civs as hostile', () => {
@@ -12,7 +12,7 @@ describe('isHostileOwnerTo', () => {
     expect(isHostileOwnerTo(state, 'player', 'beasts')).toBe(true);
     expect(isHostileOwnerTo(state, 'player', 'ai-1')).toBe(false);
 
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
     expect(isHostileOwnerTo(state, 'player', 'ai-1')).toBe(true);
   });
 

@@ -58,7 +58,7 @@ describe('buildScenario', () => {
     const supplier = Object.values(state.cities).find(city => city.name === comparison?.coalSupplierName)!;
     expect(destinations().find(row => row.cityId === supplier.id)?.eligible).toBe(currentRounds !== undefined);
     const fog = structuredClone(state);
-    delete owned(fog.civilizations[viewer], 'visibility').tiles[gate];
+    delete owned(owned(fog.civilizations, viewer), 'visibility').tiles[gate];
     expect(getCapitalComparison(fog, viewer, site)?.passage).toBeUndefined();
     const offer = comparison!.passage!;
     const bus = new EventBus();

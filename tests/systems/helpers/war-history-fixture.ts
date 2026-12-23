@@ -28,7 +28,8 @@ export function makeWarHistoryFixture(): GameState {
   state.minorCivs = {};
 
   const allIds = ['attacker', 'defender', 'bystander', 'vassal'];
-  for (const [id, civ] of Object.entries(state.civilizations)) {
+  for (const id of Object.keys(state.civilizations)) {
+    const civ = owned(state.civilizations, id);
     const settler = state.units[fixtureValue(civ.units[0])];
     const city = foundCity(id, fixtureValue(settler).position, state.map, state.idCounters);
     city.buildings = [];
@@ -49,13 +50,13 @@ export function makeWarHistoryFixture(): GameState {
   const secondCity = foundCity('defender', { q: fixtureValue(defenderCapitalCity).position.q + 6, r: fixtureValue(defenderCapitalCity).position.r + 6 }, state.map, state.idCounters);
   secondCity.buildings = [];
   state.cities[secondCity.id] = secondCity;
-  fixtureValue(state.civilizations['defender']).cities.push(secondCity.id);
+  owned(state.civilizations, 'defender').cities.push(secondCity.id);
 
   // 'vassal' is already attacker's committed vassal.
-  ownedDiplomacy(fixtureValue(state.civilizations['vassal'])).vassalage.overlord = 'attacker';
-  ownedDiplomacy(fixtureValue(state.civilizations['attacker'])).vassalage.vassals = ['vassal'];
-  ownedDiplomacy(fixtureValue(state.civilizations['vassal'])).treaties = [{ type: 'vassalage', civA: 'vassal', civB: 'attacker', turnsRemaining: -1 }];
-  ownedDiplomacy(fixtureValue(state.civilizations['attacker'])).treaties = [{ type: 'vassalage', civA: 'vassal', civB: 'attacker', turnsRemaining: -1 }];
+  ownedDiplomacy(owned(state.civilizations, 'vassal')).vassalage.overlord = 'attacker';
+  ownedDiplomacy(owned(state.civilizations, 'attacker')).vassalage.vassals = ['vassal'];
+  ownedDiplomacy(owned(state.civilizations, 'vassal')).treaties = [{ type: 'vassalage', civA: 'vassal', civB: 'attacker', turnsRemaining: -1 }];
+  ownedDiplomacy(owned(state.civilizations, 'attacker')).treaties = [{ type: 'vassalage', civA: 'vassal', civB: 'attacker', turnsRemaining: -1 }];
 
   return state;
 }

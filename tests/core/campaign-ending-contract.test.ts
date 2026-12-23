@@ -1,4 +1,3 @@
-import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -84,7 +83,7 @@ function withScienceWinner(state: GameState, winnerCivId: string): GameState {
  */
 function withIndependencePetition(state: GameState): GameState {
   const next = structuredClone(state);
-  const vassal = next.civilizations.vassal!;
+  const vassal = owned(next.civilizations, 'vassal');
   const anchor = next.units[vassal.units[0]!]!;
   for (let i = 0; i < 2; i += 1) {
     const unit = createUnit('warrior', 'vassal', { ...anchor.position }, next.idCounters);
@@ -108,7 +107,7 @@ function reload(state: GameState): GameState {
 }
 
 function ensureCity(state: GameState, civId: string): string {
-  const civ = state.civilizations[civId]!;
+  const civ = owned(state.civilizations, civId);
   if (civ.cities[0]) return civ.cities[0];
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   const city = foundCity(civId, settler.position, state.map, state.idCounters);
@@ -221,7 +220,7 @@ describe('campaign ending: when the race result and the terminal result are publ
   it('announces the race win in the round it is built, then the victory with the advanced turn, then the new turn', () => {
     const state = createNewGame('rome', 'campaign-ending-timing');
     const cityId = ensureCity(state, 'player');
-    owned(state.civilizations.player, 'techState').completed = ['mars-mission-architecture'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['mars-mission-architecture'];
     owned(state.cities, cityId).buildings = [...state.cities[cityId]!.buildings, 'interstellar_launch_program'];
     state.builtNationalProjects = { 'player:interstellar_launch_program': { civId: 'player', cityId, eraBuilt: 13 } };
     const bus = new EventBus();
@@ -276,8 +275,8 @@ describe('campaign ending: the all-humans-eliminated path and solo elimination (
 
   it('writes a winnerless defeat only when no human seat remains', () => {
     const state = twoHumans();
-    state.civilizations.vassal!.isEliminated = true;
-    state.civilizations.overlord!.isEliminated = true;
+    owned(state.civilizations, 'vassal').isEliminated = true;
+    owned(state.civilizations, 'overlord').isEliminated = true;
     const result = resolveHotSeatPostSimulation(state, 'overlord');
 
     expect(result.state).toMatchObject({ gameOver: true, winner: null, gameOverReason: 'all-humans-eliminated' });
@@ -285,8 +284,8 @@ describe('campaign ending: the all-humans-eliminated path and solo elimination (
 
   it('never overwrites a Science result that was already resolved', () => {
     const state = twoHumans();
-    state.civilizations.vassal!.isEliminated = true;
-    state.civilizations.overlord!.isEliminated = true;
+    owned(state.civilizations, 'vassal').isEliminated = true;
+    owned(state.civilizations, 'overlord').isEliminated = true;
     state.gameOver = true;
     state.winner = 'third';
     state.gameOverReason = 'science';
@@ -317,7 +316,7 @@ describe('campaign ending: the all-humans-eliminated path and solo elimination (
       const founder = Object.values(created.units).find(unit => unit.owner === civId)!;
       const city = foundCity(civId, founder.position, created.map, created.idCounters);
       created.cities[city.id] = city;
-      fixtureValue(created.civilizations[civId]).cities.push(city.id);
+      owned(created.civilizations, civId).cities.push(city.id);
     }
     const state = withoutOwnedAssets(created, 'player');
 

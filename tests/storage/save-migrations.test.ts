@@ -263,7 +263,7 @@ describe('save migrations', () => {
 
   it.each(['legacy', 'current'] as const)('preserves an upgraded damaged veteran through %s save normalization', schema => {
     const save = createNewGame('rome', `upgrade-${schema}-round-trip`, 'small');
-    const civ = fixtureValue(save.civilizations.player);
+    const civ = owned(save.civilizations, 'player');
     const source = owned(save.units, civ.units.find(id => save.units[id])!);
     const city = foundCity(civ.id, source.position, save.map, save.idCounters);
     save.cities[city.id] = city;
@@ -376,8 +376,8 @@ describe('save migrations', () => {
     const city = foundCity('player', source.position, savedGame.map, savedGame.idCounters);
     city.productionQueue = ['warrior', 'biplane', 'archer'];
     savedGame.cities = { [city.id]: city };
-    fixtureValue(savedGame.civilizations.player).cities = [city.id];
-    owned(fixtureValue(savedGame.civilizations.player), 'techState').completed = ['aviation', 'air-superiority'];
+    owned(savedGame.civilizations, 'player').cities = [city.id];
+    owned(owned(savedGame.civilizations, 'player'), 'techState').completed = ['aviation', 'air-superiority'];
 
     const migrated = migrateSaveToCurrent(savedGame);
     expect(migrated.cities[city.id]?.productionQueue).toEqual(['warrior', 'wwii_fighter', 'archer']);
@@ -395,13 +395,13 @@ describe('save migrations', () => {
       unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
     };
     legacySave.cities = { ...legacySave.cities, [playerCityId]: playerCity };
-    fixtureValue(legacySave.civilizations.player).cities = [playerCityId];
+    owned(legacySave.civilizations, 'player').cities = [playerCityId];
     const aircraft: Draft<Unit> = {
       id: 'legacy-biplane', type: 'biplane', owner: 'player', position: { q: playerCity.position.q + 2, r: playerCity.position.r },
       movementPointsLeft: 4, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     };
     legacySave.units = { ...legacySave.units, [aircraft.id]: aircraft };
-    fixtureValue(legacySave.civilizations.player).units = [...fixtureValue(legacySave.civilizations.player).units, aircraft.id];
+    owned(legacySave.civilizations, 'player').units = [...fixtureValue(legacySave.civilizations.player).units, aircraft.id];
 
     const migrated = migrateSaveToCurrent(legacySave);
 
@@ -424,13 +424,13 @@ describe('save migrations', () => {
         unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
       },
     };
-    fixtureValue(legacySave.civilizations.player).cities = [cityId];
+    owned(legacySave.civilizations, 'player').cities = [cityId];
     for (const id of ['air-1', 'air-2', 'air-3', 'air-4']) {
       legacySave.units[id] = {
         id, type: 'biplane', owner: 'player', position: { q: 4, r: 3 }, movementPointsLeft: 4,
         health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       };
-      fixtureValue(legacySave.civilizations.player).units.push(id);
+      owned(legacySave.civilizations, 'player').units.push(id);
     }
 
     const migrated = migrateSaveToCurrent(legacySave);
@@ -451,7 +451,7 @@ describe('save migrations', () => {
       hasActed: false, hasMoved: false, skippedTurn: false, isResting: false,
     } as Unit;
     legacySave.units = { ...legacySave.units, [caravan.id]: caravan };
-    fixtureValue(legacySave.civilizations.player).units = [...fixtureValue(legacySave.civilizations.player).units, caravan.id];
+    owned(legacySave.civilizations, 'player').units = [...fixtureValue(legacySave.civilizations.player).units, caravan.id];
 
     const migrated = migrateSaveToCurrent(legacySave);
     const migratedCaravan = migrated.units[caravan.id];
@@ -475,7 +475,7 @@ describe('save migrations', () => {
       hasActed: false, hasMoved: false, skippedTurn: false, isResting: false,
     } as Unit;
     legacySave.units = { ...legacySave.units, [wagon.id]: wagon };
-    fixtureValue(legacySave.civilizations.player).units = [...fixtureValue(legacySave.civilizations.player).units, wagon.id];
+    owned(legacySave.civilizations, 'player').units = [...fixtureValue(legacySave.civilizations.player).units, wagon.id];
 
     const migrated = migrateSaveToCurrent(legacySave);
     const migratedWagon = migrated.units[wagon.id];
@@ -497,7 +497,7 @@ describe('save migrations', () => {
       hasActed: false, hasMoved: false, skippedTurn: false, isResting: false,
     } as Unit;
     legacySave.units = { ...legacySave.units, [freighter.id]: freighter };
-    fixtureValue(legacySave.civilizations.player).units = [...fixtureValue(legacySave.civilizations.player).units, freighter.id];
+    owned(legacySave.civilizations, 'player').units = [...fixtureValue(legacySave.civilizations.player).units, freighter.id];
 
     const migrated = migrateSaveToCurrent(legacySave);
     const migratedFreighter = migrated.units[freighter.id];
@@ -523,16 +523,16 @@ describe('save migrations', () => {
     // createNewGame now stamps the current schema (#1004); force this fixture
     // back to a pre-migration version so the tech-ID rename chain actually runs.
     legacySave.saveSchemaVersion = 0;
-    fixtureValue(legacySave.civilizations.player).techState = {
+    owned(legacySave.civilizations, 'player').techState = draftOf({
       ...fixtureValue(legacySave.civilizations.player).techState,
       currentResearch: 'quantum-computing',
       researchQueue: ['quantum-computing', 'genomics', 'quantum-computing'],
       researchProgress: 420,
-    };
-    fixtureValue(legacySave.civilizations['ai-1']).techState = {
+    });
+    owned(legacySave.civilizations, 'ai-1').techState = draftOf({
       ...fixtureValue(legacySave.civilizations['ai-1']).techState,
       completed: ['quantum-computing'],
-    };
+    });
     legacySave.opponentAI = {
       ...legacySave.opponentAI!,
       majorCivs: {
@@ -579,7 +579,7 @@ describe('save migrations', () => {
 
   it('tolerates incomplete legacy technology state before later normalization', () => {
     const legacySave = createNewGame('rome', 'partial-tech-state', 'small');
-    Reflect.deleteProperty(owned(legacySave.civilizations.player, 'techState'), 'researchQueue');
+    Reflect.deleteProperty(owned(owned(legacySave.civilizations, 'player'), 'techState'), 'researchQueue');
 
     expect(() => migrateSaveToCurrent(legacySave)).not.toThrow();
   });
@@ -783,7 +783,7 @@ describe('save migrations', () => {
   it('#545 MR4 preserves an existing strategicStrikesReceivedFrom value through migration', () => {
     const save = createNewGame('rome', 'strategic-strikes-received-preserved', 'small');
     save.saveSchemaVersion = 19;
-    ownedDiplomacy(fixtureValue(save.civilizations.player)).strategicStrikesReceivedFrom = ['ai-1'];
+    ownedDiplomacy(owned(save.civilizations, 'player')).strategicStrikesReceivedFrom = ['ai-1'];
 
     const migrated = migrateSaveToCurrent(save);
 
@@ -952,7 +952,7 @@ describe('#751 — migrateCoastalHullsOffOcean (schema 9)', () => {
   it('relocates a coastal-only hull stranded on ocean to the nearest coast tile', () => {
     const save = createNewGame('rome', 'naval-migration-relocate', 'small');
     save.saveSchemaVersion = 8;
-    const civ = save.civilizations.player;
+    const civ = owned(save.civilizations, 'player');
 
     const coastEntry = Object.entries(save.map.tiles).find(([, tile]) => tile.terrain === 'coast');
     if (!coastEntry) throw new Error('fixture map has no coast tile — regenerate with a different seed');
@@ -981,7 +981,7 @@ describe('#751 — migrateCoastalHullsOffOcean (schema 9)', () => {
   it('moves loaded cargo along with a relocated Transport', () => {
     const save = createNewGame('rome', 'naval-migration-cargo', 'small');
     save.saveSchemaVersion = 8;
-    const civ = save.civilizations.player;
+    const civ = owned(save.civilizations, 'player');
 
     const coastEntry = Object.entries(save.map.tiles).find(([, tile]) => tile.terrain === 'coast');
     if (!coastEntry) throw new Error('fixture map has no coast tile — regenerate with a different seed');
@@ -1010,7 +1010,7 @@ describe('#751 — migrateCoastalHullsOffOcean (schema 9)', () => {
   it('removes a coastal-only unit with no reachable coast (deletion fallback)', () => {
     const save = createNewGame('rome', 'naval-migration-no-coast', 'small');
     save.saveSchemaVersion = 8;
-    const civ = save.civilizations.player;
+    const civ = owned(save.civilizations, 'player');
 
     const oceanTiles: Draft<GameState['map']['tiles']> = {};
     for (let q = 0; q < 3; q += 1) {
@@ -1042,7 +1042,7 @@ describe('#751 — migrateCoastalHullsOffOcean (schema 9)', () => {
   it('logs a per-owner notification and does not leak it to other civs (hot-seat privacy)', () => {
     const save = createNewGame('rome', 'naval-migration-notify', 'small');
     save.saveSchemaVersion = 8;
-    const civ = save.civilizations.player;
+    const civ = owned(save.civilizations, 'player');
     const otherCivId = Object.keys(save.civilizations).find(id => id !== fixtureValue(civ).id)!;
 
     const coastEntry = Object.entries(save.map.tiles).find(([, tile]) => tile.terrain === 'coast');
@@ -1072,7 +1072,7 @@ describe('#751 — migrateCoastalHullsOffOcean (schema 9)', () => {
   it('never relocates two stranded units (even different owners) onto the same tile', () => {
     const save = createNewGame('rome', 'naval-migration-no-stack', 'small');
     save.saveSchemaVersion = 8;
-    const civ = save.civilizations.player;
+    const civ = owned(save.civilizations, 'player');
     const otherCivId = Object.keys(save.civilizations).find(id => id !== fixtureValue(civ).id)!;
 
     const coastEntry = Object.entries(save.map.tiles).find(([, tile]) => tile.terrain === 'coast');
@@ -1094,7 +1094,7 @@ describe('#751 — migrateCoastalHullsOffOcean (schema 9)', () => {
     const galleyB = { ...Object.values(save.units)[0]!, id: 'stranded-galley-b', type: 'galley' as const, owner: otherCivId, position: { ...oceanTile.coord } };
     save.units = { [galleyA.id]: galleyA, [galleyB.id]: galleyB };
     fixtureValue(civ).units = [galleyA.id];
-    save.civilizations[otherCivId]!.units = [galleyB.id];
+    owned(save.civilizations, otherCivId).units = [galleyB.id];
 
     const migrated = migrateSaveToCurrent(save);
     const posA = migrated.units[galleyA.id]!.position;
@@ -1107,7 +1107,7 @@ describe('#544 MR4 — legacy save load with no General heroic-command fields', 
   function makeLegacyGeneralSave(): GameState {
     const save = createNewGame('rome', 'mr4-legacy-general-save', 'small');
     save.saveSchemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
-    const civ = save.civilizations.player!;
+    const civ = owned(save.civilizations, 'player');
     const general = {
       ...Object.values(save.units)[0]!,
       id: 'legacy-general', type: 'great_general' as const, owner: civ.id,
@@ -1167,7 +1167,7 @@ describe('#544 MR4 — legacy save load with no General heroic-command fields', 
     // some of them (superweapons: 'on') for a brand-new game.
     delete owned(save, 'settings').superweapons;
     const civId = Object.keys(save.civilizations)[0]!;
-    delete (save.civilizations[civId] as Partial<GameState['civilizations'][string]>).strategicArsenal;
+    delete owned(save.civilizations, civId).strategicArsenal;
     delete (save as Partial<GameState>).builtNationalProjects;
     // Treaty.arsenalCap's optionality is already covered directly by MR6's
     // own 'arsenalCap is set only for arms_control_pact...' test
@@ -1314,8 +1314,8 @@ describe('#888 — generated General identity persistence', () => {
     (save as GameState).generatedGenerals = { [id]: makeGeneratedIdentity(id, { name: 'Servius Longinus' }) as never };
     const general = { ...Object.values(save.units)[0]!, id: 'g-1', type: 'great_general' as const, owner: 'player', generalDefinitionId: id };
     save.units = { 'g-1': general };
-    save.civilizations.player!.units = ['g-1'];
-    save.civilizations.player!.generalHistory = [{ unitId: 'g-1', generalDefinitionId: id, spawnedTurn: 4 }];
+    owned(save.civilizations, 'player').units = ['g-1'];
+    owned(save.civilizations, 'player').generalHistory = [{ unitId: 'g-1', generalDefinitionId: id, spawnedTurn: 4 }];
 
     const migrated = migrateSaveToCurrent(structuredClone(save));
     expect(migrated.units['g-1']!.generalDefinitionId).toBe(id);
@@ -1332,7 +1332,7 @@ describe('#887 MR1 — migration 24: General career ledger normalization', () =>
   it('backfills careerEvents: [] on a legacy generalHistory entry without fabricating any history', () => {
     const save = createNewGame('rome', '887-legacy-career-ledger', 'small');
     save.saveSchemaVersion = 22; // one step behind current
-    save.civilizations.player!.generalHistory = [
+    owned(save.civilizations, 'player').generalHistory = [
       { unitId: 'g-1', generalDefinitionId: 'gen_caesar', spawnedTurn: 2, outcome: 'died', diedTurn: 9 },
     ];
 
@@ -1352,7 +1352,7 @@ describe('#887 MR1 — migration 24: General career ledger normalization', () =>
       { type: 'rally-used', turn: 4, unitsAffected: 3, totalHpRestored: 12 },
       { type: 'city-captured', turn: 8, cityId: 'c1', cityName: 'Athens' },
     ];
-    save.civilizations.player!.generalHistory = [
+    owned(save.civilizations, 'player').generalHistory = [
       { unitId: 'g-1', generalDefinitionId: 'gen_caesar', spawnedTurn: 1, careerEvents: structuredClone(careerEvents) as never },
     ];
 
@@ -1364,7 +1364,7 @@ describe('#887 MR1 — migration 24: General career ledger normalization', () =>
   it('drops structurally-malformed career events (not an object, missing/NaN turn, unknown type)', () => {
     const save = createNewGame('rome', '887-malformed-career-ledger', 'small');
     save.saveSchemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
-    save.civilizations.player!.generalHistory = [
+    owned(save.civilizations, 'player').generalHistory = [
       {
         unitId: 'g-1', generalDefinitionId: 'gen_caesar', spawnedTurn: 1,
         careerEvents: [
@@ -1390,7 +1390,7 @@ describe('#887 MR1 — migration 24: General career ledger normalization', () =>
   it('normalizes a non-array careerEvents to []', () => {
     const save = createNewGame('rome', '887-nonarray-career-ledger', 'small');
     save.saveSchemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
-    save.civilizations.player!.generalHistory = [
+    owned(save.civilizations, 'player').generalHistory = [
       { unitId: 'g-1', generalDefinitionId: 'gen_caesar', spawnedTurn: 1, careerEvents: { bogus: true } as never },
     ];
 
@@ -1413,7 +1413,7 @@ describe('#887 MR1 — migration 24: General career ledger normalization', () =>
     const save = createNewGame('rome', '887-generated-career-ledger', 'small');
     save.saveSchemaVersion = 22;
     const id = 'generated:rome:3:abcd1234';
-    save.civilizations.player!.generalHistory = [
+    owned(save.civilizations, 'player').generalHistory = [
       { unitId: 'g-1', generalDefinitionId: id, spawnedTurn: 3 },
     ];
 
@@ -1429,8 +1429,8 @@ describe('#927 Rung 6 — migration 25: Federal Autonomy defaults', () => {
   it('leaves a legacy save (no federalism fields at all) with both fields undefined', () => {
     const save = createNewGame('rome', '927-legacy-no-federalism', 'small');
     save.saveSchemaVersion = 24;
-    delete save.civilizations.player!.federalismEnabled;
-    delete save.civilizations.player!.federalismChangedTurn;
+    delete owned(save.civilizations, 'player').federalismEnabled;
+    delete owned(save.civilizations, 'player').federalismChangedTurn;
 
     const migrated = migrateSaveToCurrent(save);
 
@@ -1442,8 +1442,8 @@ describe('#927 Rung 6 — migration 25: Federal Autonomy defaults', () => {
   it('round-trips a valid enabled stance unchanged and is idempotent', () => {
     const save = createNewGame('rome', '927-valid-federalism', 'small');
     save.saveSchemaVersion = 24;
-    save.civilizations.player!.federalismEnabled = true;
-    save.civilizations.player!.federalismChangedTurn = 42;
+    owned(save.civilizations, 'player').federalismEnabled = true;
+    owned(save.civilizations, 'player').federalismChangedTurn = 42;
 
     const migrated = migrateSaveToCurrent(structuredClone(save));
     expect(migrated.civilizations.player!.federalismEnabled).toBe(true);
@@ -1463,20 +1463,20 @@ describe('#927 Rung 6 — migration 25: Federal Autonomy defaults', () => {
   it('scrubs a malformed federalismChangedTurn (negative or non-integer) rather than trusting it', () => {
     const negative = createNewGame('rome', '927-malformed-turn-negative', 'small');
     negative.saveSchemaVersion = 24;
-    negative.civilizations.player!.federalismChangedTurn = -5;
+    owned(negative.civilizations, 'player').federalismChangedTurn = -5;
     expect(migrateSaveToCurrent(negative).civilizations.player!.federalismChangedTurn).toBeUndefined();
 
     const fractional = createNewGame('rome', '927-malformed-turn-fractional', 'small');
     fractional.saveSchemaVersion = 24;
-    fractional.civilizations.player!.federalismChangedTurn = 3.5;
+    owned(fractional.civilizations, 'player').federalismChangedTurn = 3.5;
     expect(migrateSaveToCurrent(fractional).civilizations.player!.federalismChangedTurn).toBeUndefined();
   });
 
   it('produces no toggle event or revenue mutation on load', () => {
     const save = createNewGame('rome', '927-no-load-mutation', 'small');
     save.saveSchemaVersion = 24;
-    save.civilizations.player!.federalismEnabled = true;
-    save.civilizations.player!.federalismChangedTurn = 10;
+    owned(save.civilizations, 'player').federalismEnabled = true;
+    owned(save.civilizations, 'player').federalismChangedTurn = 10;
     const goldBefore = save.civilizations.player!.gold;
 
     const migrated = migrateSaveToCurrent(save);

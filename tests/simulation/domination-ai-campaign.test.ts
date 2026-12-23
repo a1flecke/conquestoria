@@ -26,7 +26,7 @@ import { assertBilateralWar } from '../helpers/save-state-invariants';
 import { withoutOwnedAssets } from '../systems/helpers/civilization-liveness-fixture';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { simTimeout } from '../helpers/sim-timeout';
-import { owned } from '../helpers/owned-state';
+import { owned, ownedAll } from '../helpers/owned-state';
 
 const SEED = 'domination-ai-campaign-standard-v1';
 const SAVE_ROUND = 3;
@@ -68,7 +68,7 @@ function lane(state: GameState): [HexCoord, HexCoord, HexCoord] {
 }
 
 function establishOccupiedCity(state: GameState, civId: string, position: HexCoord): void {
-  const civ = state.civilizations[civId];
+  const civ = owned(state.civilizations, civId);
   for (const unitId of fixtureValue(civ).units) delete state.units[unitId];
   fixtureValue(civ).units = [];
   const city = foundCity(civId, position, state.map, state.idCounters, { civType: fixtureValue(civ).civType });
@@ -80,7 +80,7 @@ function establishOccupiedCity(state: GameState, civId: string, position: HexCoo
 function addCampaignTank(state: GameState, position: HexCoord): void {
   const tank = createUnit('tank', 'ai-1', position, state.idCounters);
   state.units[tank.id] = tank;
-  fixtureValue(state.civilizations['ai-1']).units.push(tank.id);
+  owned(state.civilizations, 'ai-1').units.push(tank.id);
 }
 
 /**
@@ -106,7 +106,7 @@ function campaignStart(): GameState {
   establishOccupiedCity(state, 'player-2', right);
   state.turn = 6;
   state.era = 9;
-  for (const civ of Object.values(state.civilizations)) {
+  for (const civ of ownedAll(state.civilizations)) {
     owned(civ, 'techState').completed = TECH_TREE.map(tech => tech.id);
     owned(civ, 'techState').currentResearch = null;
     owned(civ, 'techState').researchQueue = [];
@@ -118,10 +118,10 @@ function campaignStart(): GameState {
   addCampaignTank(state, { q: center.q + 1, r: center.r });
   addCampaignTank(state, { q: center.q + 1, r: center.r });
 
-  const ai = state.civilizations['ai-1'];
+  const ai = owned(state.civilizations, 'ai-1');
   fixtureValue(ai).knownCivilizations = ['player-1', 'player-2'];
-  fixtureValue(state.civilizations['player-1']).knownCivilizations = ['ai-1'];
-  fixtureValue(state.civilizations['player-2']).knownCivilizations = ['ai-1'];
+  owned(state.civilizations, 'player-1').knownCivilizations = ['ai-1'];
+  owned(state.civilizations, 'player-2').knownCivilizations = ['ai-1'];
   state = updateAndRefreshVisibility(state, 'ai-1');
   let reported = recordDominationPoliticalReport(state, 'ai-1', 'player-1');
   reported = recordDominationPoliticalReport(reported, 'ai-1', 'player-2');

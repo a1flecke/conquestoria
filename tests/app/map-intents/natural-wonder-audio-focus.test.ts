@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -13,9 +14,9 @@ function stateWithWonder(): GameState {
   fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).wonder = 'great_volcano';
   state.discoveredWonders.great_volcano = 'player';
   state.wonderDiscoverers.great_volcano = ['player'];
-  fixtureValue(state.civilizations.player).visibility = {
+  owned(state.civilizations, 'player').visibility = draftOf({
     tiles: { [hexKey(coord)]: 'visible' },
-  } as VisibilityMap;
+  } as VisibilityMap);
   return state;
 }
 
@@ -30,7 +31,7 @@ describe('resolveNaturalWonderAudioFocus', () => {
 
   it('denies audio for discovered last-seen wonders that are not currently visible', () => {
     const state = stateWithWonder();
-    fixtureValue(state.civilizations.player).visibility = {
+    owned(state.civilizations, 'player').visibility = draftOf({
       tiles: { '0,0': 'fog' },
       lastSeen: {
         '0,0': {
@@ -45,7 +46,7 @@ describe('resolveNaturalWonderAudioFocus', () => {
           wonder: 'great_volcano',
         },
       },
-    } as VisibilityMap;
+    } as VisibilityMap);
 
     expect(resolveNaturalWonderAudioFocus(state, 'player', { q: 0, r: 0 })).toBeNull();
   });

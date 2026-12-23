@@ -1,4 +1,3 @@
-import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -24,10 +23,10 @@ function unit(id: string, overrides: Partial<Unit> = {}): Unit {
 function makeWorld(withNeighbour: boolean, generalOverrides: Partial<Unit> = {}): GameState {
   const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'cmd-general-1' });
   state.units['gen-1'] = unit('gen-1', { type: 'great_general', position: { q: 0, r: 0 }, health: 100, generalDefinitionId: 'gen_hannibal', ...generalOverrides });
-  fixtureValue(state.civilizations.player).units = ['gen-1'];
+  owned(state.civilizations, 'player').units = ['gen-1'];
   if (withNeighbour) {
     state.units['u1'] = unit('u1', { landSupply: { state: 'severe', hostileUnsupportedTurns: 6, suppliedTurnsSinceRecovery: 0 } } as Partial<Unit>);
-    fixtureValue(state.civilizations.player).units.push('u1');
+    owned(state.civilizations, 'player').units.push('u1');
   }
   return state;
 }
@@ -122,7 +121,7 @@ describe('general command controller (#889)', () => {
     const ids = positions.map((position, index) => {
       const id = `u${index + 1}`;
       world.units[id] = unit(id, { position, hasActed: true, hasMoved: true, movementPointsLeft: 0, landSupply: undefined });
-      fixtureValue(world.civilizations.player).units.push(id);
+      owned(world.civilizations, 'player').units.push(id);
       return id;
     });
     const { session, commands, moments } = setup(world);
@@ -153,10 +152,10 @@ describe('general command controller (#889)', () => {
     // u1 is spendable when the picker opens: an acted warrior with an enemy in range.
     world.units['u1'] = unit('u1', { hasActed: true, hasMoved: true, movementPointsLeft: 0, landSupply: undefined });
     world.units['enemy-1'] = unit('enemy-1', { owner: aiId, position: { q: 2, r: 0 } });
-    ownedDiplomacy(fixtureValue(world.civilizations.player)).atWarWith = [aiId];
-    ownedDiplomacy(world.civilizations[aiId]).atWarWith = ['player'];
-    world.civilizations[aiId]!.units = ['enemy-1'];
-    fixtureValue(world.civilizations.player).units.push('u1');
+    ownedDiplomacy(owned(world.civilizations, 'player')).atWarWith = [aiId];
+    ownedDiplomacy(owned(world.civilizations, aiId)).atWarWith = ['player'];
+    owned(world.civilizations, aiId).units = ['enemy-1'];
+    owned(world.civilizations, 'player').units.push('u1');
     const { session, commands, moments, showNotification } = setup(world);
     commands.onOpenSeize!('gen-1');
 
@@ -192,14 +191,14 @@ describe('general command controller (#889)', () => {
       const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'cmd-breach-1' });
       const city = { ...foundCity('ai-1', { q: 8, r: 8 }, state.map, { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 }), id: 'fort', hp: 100 };
       state.cities = { ...state.cities, fort: city };
-      state.civilizations['ai-1']!.cities = ['fort'];
+      owned(state.civilizations, 'ai-1').cities = ['fort'];
       state.units['gen-1'] = unit('gen-1', {
         type: 'great_general', position: { q: city.position.q + 2, r: city.position.r }, health: 100, generalDefinitionId: 'gen_mehmed',
       });
-      fixtureValue(state.civilizations.player).units = ['gen-1'];
-      ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-      ownedDiplomacy(state.civilizations['ai-1']).atWarWith = ['player'];
-      owned(state.civilizations.player, 'visibility').tiles[`${city.position.q},${city.position.r}`] = 'visible';
+      owned(state.civilizations, 'player').units = ['gen-1'];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
+      owned(owned(state.civilizations, 'player'), 'visibility').tiles[`${city.position.q},${city.position.r}`] = 'visible';
       return state;
     }
 

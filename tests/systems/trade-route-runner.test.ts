@@ -1,5 +1,4 @@
 import { draftOf } from '@/core/types/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
@@ -508,14 +507,14 @@ describe('a foreign route reaches its destination by real movement', () => {
     const state = makeState({ route: { foreignCivId: 'beta' } });
     // The destination belongs to a trading partner the trader is not allied with.
     state.cities['alpha-port'] = { ...state.cities['alpha-port']!, owner: 'beta' };
-    fixtureValue(state.civilizations.alpha).cities = ['alpha-city'];
-    fixtureValue(state.civilizations.beta).cities = ['alpha-port'];
+    owned(state.civilizations, 'alpha').cities = ['alpha-city'];
+    owned(state.civilizations, 'beta').cities = ['alpha-port'];
     for (const key of ['3,0', '4,0', '3,1', '4,1']) {
       owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]!), owner: 'beta' };
     }
     const agreement = { type: 'trade_agreement', civA: 'alpha', civB: 'beta', turnsRemaining: -1 } as never;
-    ownedDiplomacy(fixtureValue(state.civilizations.alpha)).treaties = [agreement];
-    ownedDiplomacy(fixtureValue(state.civilizations.beta)).treaties = [agreement];
+    ownedDiplomacy(owned(state.civilizations, 'alpha')).treaties = [agreement];
+    ownedDiplomacy(owned(state.civilizations, 'beta')).treaties = [agreement];
     return state;
   }
 

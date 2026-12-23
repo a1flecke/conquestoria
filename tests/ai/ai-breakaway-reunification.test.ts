@@ -22,8 +22,8 @@ function seceded(seed: string, reunification: number, gold: number): { state: Ga
   };
   state = createBreakawayFromCity(state, city.id, new EventBus());
   const breakawayId = `breakaway-${city.id}`;
-  owned(fixtureValue(state.civilizations[breakawayId]), 'breakaway').reunification = reunification;
-  fixtureValue(state.civilizations['ai-1']).gold = gold;
+  owned(owned(state.civilizations, breakawayId), 'breakaway').reunification = reunification;
+  owned(state.civilizations, 'ai-1').gold = gold;
   return { state, breakawayId, cityId: city.id };
 }
 
@@ -48,7 +48,7 @@ describe('AI reunifies its breakaway city', () => {
   it('does not spend its last reserve on it', () => {
     const { state, breakawayId, cityId } = seceded('ai-reunify-reserve', 80, 0);
     const cost = getReabsorbQuote({ ...state, civilizations: { ...state.civilizations, 'ai-1': { ...fixtureValue(state.civilizations['ai-1']), gold: 1e6 } } }, 'ai-1', breakawayId);
-    fixtureValue(state.civilizations['ai-1']).gold = (cost.ok ? cost.cost : 0) + AI_REUNIFICATION_GOLD_RESERVE - 1;
+    owned(state.civilizations, 'ai-1').gold = (cost.ok ? cost.cost : 0) + AI_REUNIFICATION_GOLD_RESERVE - 1;
     const after = processAITurn(state, 'ai-1', new EventBus());
     expect(fixtureValue(after.cities[cityId]).owner).toBe(breakawayId);
   });

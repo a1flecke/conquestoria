@@ -53,8 +53,8 @@ function makeCity(id: string, owner: string, overrides: Record<string, unknown> 
 }
 
 function makeMet(state: GameState, a: string, b: string): void {
-  (state.civilizations[a] as { knownCivilizations: string[] }).knownCivilizations.push(b);
-  (state.civilizations[b] as { knownCivilizations: string[] }).knownCivilizations.push(a);
+  owned(owned(state.civilizations, a), 'knownCivilizations').push(b);
+  owned(owned(state.civilizations, b), 'knownCivilizations').push(a);
 }
 
 function setIntelReport(
@@ -132,8 +132,8 @@ function ownComponentBuiltMutation() {
 describe('#992 world race viewer-safety matrix', () => {
   it('1. two unmet AI competitors: their progress is fully invisible, met or built or not', () => {
     const world = baseWorld();
-    world.civilizations['ai-1']!.knownCivilizations = []; // make ai-1 unmet too for this case
-    (world.civilizations.p1 as { knownCivilizations: string[] }).knownCivilizations = [];
+    owned(world.civilizations, 'ai-1').knownCivilizations = []; // make ai-1 unmet too for this case
+    owned(world.civilizations, 'p1').knownCivilizations = [];
 
     expectViewerSafety(surface, {
       world,
@@ -216,7 +216,7 @@ describe('#992 world race viewer-safety matrix', () => {
 
   it('5. first contact after the race already started does not retroactively leak history', () => {
     const world = baseWorld();
-    (world.civilizations.p1 as { knownCivilizations: string[] }).knownCivilizations = []; // p1 has NOT met ai-2
+    owned(world.civilizations, 'p1').knownCivilizations = []; // p1 has NOT met ai-2
     owned(world.cities, 'c-ai2').buildings = [COMPONENT];
     world.builtNationalProjects = { [`ai-2:${COMPONENT}`]: { civId: 'ai-2', cityId: 'c-ai2', eraBuilt: 11 } };
     owned(world.cities, 'c-ai2').productionQueue = [LAUNCH];
@@ -252,7 +252,7 @@ describe('#992 world race viewer-safety matrix', () => {
 
   it('7. an unseen civ wins: the completion is visible, but the winner\'s identity is redacted', () => {
     const world = baseWorld();
-    (world.civilizations.p1 as { knownCivilizations: string[] }).knownCivilizations = []; // p1 has not met ai-2
+    owned(world.civilizations, 'p1').knownCivilizations = []; // p1 has not met ai-2
     world.worldRaces = { [RACE]: { kind: RACE, winnerCivId: 'ai-2', completedTurn: 20 } };
 
     const presentation = getWorldRacePresentationForViewer(world, 'p1', RACE);
@@ -265,11 +265,11 @@ describe('#992 world race viewer-safety matrix', () => {
 
   it('8. a public milestone (race unlocked) is visible to every viewer, even one who has met nobody -- it names no civ', () => {
     const world = baseWorld();
-    (world.civilizations.p1 as { knownCivilizations: string[] }).knownCivilizations = [];
+    owned(world.civilizations, 'p1').knownCivilizations = [];
     expect(getWorldRacePresentationForViewer(world, 'p1', RACE).unlocked).toBe(false);
 
     // The unlocking civ (ai-2) is never named in the projection -- only the boolean flips.
-    owned(world.civilizations['ai-2'], 'techState').completed.push(UNLOCK_TECH);
+    owned(owned(world.civilizations, 'ai-2'), 'techState').completed.push(UNLOCK_TECH);
     const presentation = getWorldRacePresentationForViewer(world, 'p1', RACE);
     expect(presentation.unlocked).toBe(true);
     expect(JSON.stringify(presentation)).not.toContain('ai-2');
@@ -277,7 +277,7 @@ describe('#992 world race viewer-safety matrix', () => {
 
   it('9. a hidden (not-yet-public) milestone produces no observable effect', () => {
     const world = baseWorld();
-    (world.civilizations.p1 as { knownCivilizations: string[] }).knownCivilizations = [];
+    owned(world.civilizations, 'p1').knownCivilizations = [];
 
     expectViewerSafety(surface, {
       world,
@@ -315,7 +315,7 @@ describe('buildWorldRaceConclusionMomentItem', () => {
   it('redacts the winner\'s name when the viewer has not met them', () => {
     const world = baseWorld();
     world.currentPlayer = 'p1';
-    (world.civilizations.p1 as { knownCivilizations: string[] }).knownCivilizations = [];
+    owned(world.civilizations, 'p1').knownCivilizations = [];
     const item = buildWorldRaceConclusionMomentItem(world, completionEvent('ai-2'));
     expect(item.won).toBe(false);
     expect(item.winnerName).toBeNull();

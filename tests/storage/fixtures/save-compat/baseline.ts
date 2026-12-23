@@ -49,10 +49,10 @@ export function buildBaselineSave(seed = 'save-compat-baseline'): BaselineSave {
     if (!settler) throw new Error(`baseline: no settler for ${civId}`);
     const city = foundCity(civId, settler.position, state.map, ids, { civType: fixtureValue(state.civilizations[civId]).civType });
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations[civId]).cities.push(city.id);
+    owned(state.civilizations, civId).cities.push(city.id);
     // The settler is consumed by founding; drop it from state + roster.
     delete state.units[settler.id];
-    fixtureValue(state.civilizations[civId]).units = fixtureValue(state.civilizations[civId]).units.filter(id => id !== settler.id);
+    owned(state.civilizations, civId).units = fixtureValue(state.civilizations[civId]).units.filter(id => id !== settler.id);
     return city.id;
   };
 
@@ -60,10 +60,10 @@ export function buildBaselineSave(seed = 'save-compat-baseline'): BaselineSave {
   const aiCityId = foundFor('ai-1');
 
   // Live bilateral war: player <-> ai-1.
-  ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = ['ai-1'];
-  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).atWarWith = ['player'];
-  ownedDiplomacy(fixtureValue(state.civilizations.player)).relationships['ai-1'] = -80;
-  ownedDiplomacy(fixtureValue(state.civilizations['ai-1'])).relationships.player = -80;
+  ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+  ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
+  ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = -80;
+  ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = -80;
 
   // A trade route between the two founded cities (ai-1 is foreign to player).
   owned(state, 'marketplace').tradeRoutes = [{
@@ -82,8 +82,8 @@ export function buildBaselineSave(seed = 'save-compat-baseline'): BaselineSave {
   const eliminatedCivId = 'ai-2';
   const before = state;
   for (const unitId of [...fixtureValue(state.civilizations[eliminatedCivId]).units]) delete state.units[unitId];
-  fixtureValue(state.civilizations[eliminatedCivId]).units = [];
-  fixtureValue(state.civilizations[eliminatedCivId]).cities = [];
+  owned(state.civilizations, eliminatedCivId).units = [];
+  owned(state.civilizations, eliminatedCivId).cities = [];
   const eliminated = reconcileCivilizationLiveness(before, state).state;
 
   return { state: eliminated, playerCityId, aiCityId, eliminatedCivId };
@@ -115,17 +115,17 @@ export function buildHotSeatBaselineSave(seed = 'save-compat-hotseat'): Baseline
     if (!settler) throw new Error(`hot-seat baseline: no settler for ${civId}`);
     const city = foundCity(civId, settler.position, state.map, ids, { civType: fixtureValue(state.civilizations[civId]).civType });
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations[civId]).cities.push(city.id);
+    owned(state.civilizations, civId).cities.push(city.id);
     delete state.units[settler.id];
-    fixtureValue(state.civilizations[civId]).units = fixtureValue(state.civilizations[civId]).units.filter(id => id !== settler.id);
+    owned(state.civilizations, civId).units = fixtureValue(state.civilizations[civId]).units.filter(id => id !== settler.id);
     return city.id;
   };
 
   const playerCityId = foundFor(fixtureValue(civIds[0]));
   const aiCityId = foundFor(fixtureValue(civIds[1]));
 
-  ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(civIds[0])])).atWarWith = [fixtureValue(civIds[1])];
-  ownedDiplomacy(fixtureValue(state.civilizations[fixtureValue(civIds[1])])).atWarWith = [fixtureValue(civIds[0])];
+  ownedDiplomacy(owned(state.civilizations, fixtureValue(civIds[0]))).atWarWith = [fixtureValue(civIds[1])];
+  ownedDiplomacy(owned(state.civilizations, fixtureValue(civIds[1]))).atWarWith = [fixtureValue(civIds[0])];
 
   // A pending event queued for the non-active viewer — hot-seat-only state.
   state.pendingEvents = {

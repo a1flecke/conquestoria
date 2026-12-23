@@ -103,7 +103,7 @@ describe('AI vs beasts', () => {
       beastType: 'beast_boar',
       beastHealth: 20,
     });
-    owned(state.civilizations['ai-1'], 'visibility').tiles = {
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles = {
       '0,0': 'visible',
       '1,0': 'visible',
     };

@@ -5,7 +5,7 @@ import { migrateSaveToCurrent, CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/sav
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { applyDiplomaticAction, acceptDiplomaticRequest } from '@/systems/diplomacy-system';
 import { EventBus } from '@/core/event-bus';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('#910 vassalage save data', () => {
   it('defaults missing nested state and repairs malformed scalar/array fields without mutating input', () => {
@@ -33,14 +33,14 @@ describe('#910 vassalage save data', () => {
   it('preserves active roles and human independence requests, and removes expired or dangling requests', () => {
     const pending = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state;
     const active = acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, new EventBus()).state;
-    fixtureValue(active.civilizations.overlord).units = [];
+    owned(active.civilizations, 'overlord').units = [];
     const petition = applyDiplomaticAction(active, 'vassal', 'overlord', 'petition_independence', new EventBus()).state;
     expect(normalizeVassalage(petition).pendingDiplomacyRequests).toEqual(petition.pendingDiplomacyRequests);
     const expired = normalizeVassalage({ ...petition, turn: petition.turn + 10 });
     expect(expired.pendingDiplomacyRequests).toEqual([]);
     expect(fixtureValue(expired.civilizations.vassal).diplomacy.vassalage.overlord).toBe('overlord');
     const malformed = structuredClone(petition);
-    ownedDiplomacy(fixtureValue(malformed.civilizations.overlord)).vassalage.vassals = [];
+    ownedDiplomacy(owned(malformed.civilizations, 'overlord')).vassalage.vassals = [];
     const normalized = normalizeVassalage(malformed);
     expect(fixtureValue(normalized.civilizations.vassal).diplomacy.vassalage.overlord).toBeNull();
     expect(fixtureValue(normalized.civilizations.vassal).diplomacy.treaties.some(t => t.type === 'vassalage')).toBe(false);
@@ -52,7 +52,7 @@ describe('#910 vassalage save data', () => {
 it('does not restart malformed or expired protection timers during load', () => {
   const pending = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state;
   const active = acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, new EventBus()).state;
-  ownedDiplomacy(fixtureValue(active.civilizations.vassal)).atWarWith = ['third'];
+  ownedDiplomacy(owned(active.civilizations, 'vassal')).atWarWith = ['third'];
   for (const turnsRemaining of [NaN, -1, 0, 'bad']) {
     (fixtureValue(active.civilizations.vassal).diplomacy.vassalage as any).protectionTimers = [{attackerCivId: 'third', turnsRemaining}];
     expect(fixtureValue(normalizeVassalage(active).civilizations.vassal).diplomacy.vassalage.protectionTimers).toEqual([]);

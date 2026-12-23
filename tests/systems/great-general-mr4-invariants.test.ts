@@ -7,7 +7,7 @@ import {
 import { getPassiveStabilizationTargets } from '@/systems/great-general-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import type { Unit } from '@/core/types';
-import { ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function makeGeneral(overrides: Partial<Unit> = {}): Unit {
   return {
@@ -30,7 +30,7 @@ describe('#544 MR4 — difficulty invariance', () => {
       movementPointsLeft: 1, health: 60, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'degraded', hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
 
     const explorer = getPassiveStabilizationTargets({ ...state, opponentChallenge: 'explorer' }, 'player');
     const veteran = getPassiveStabilizationTargets({ ...state, opponentChallenge: 'veteran' }, 'player');
@@ -45,7 +45,7 @@ describe('#544 MR4 — difficulty invariance', () => {
       movementPointsLeft: 1, health: 40, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
 
     const explorerResult = issueRally({ ...state, opponentChallenge: 'explorer' }, 'gen-1');
     const veteranResult = issueRally({ ...state, opponentChallenge: 'veteran' }, 'gen-1');
@@ -86,7 +86,7 @@ describe('#544 MR4 — hot-seat privacy', () => {
       movementPointsLeft: 0, health: 40, experience: 0, hasMoved: true, hasActed: true, isResting: false,
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
     const aiCivBefore = state.civilizations[aiId];
 
     const rallied = issueRally(state, 'gen-1');
@@ -119,10 +119,10 @@ describe('#544 MR4 — movement bonus stacking policy (balance-movement.md)', ()
       id: 'enemy-1', type: 'warrior', owner: aiId, position: { q: 2, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
-    ownedDiplomacy(state.civilizations[aiId]).atWarWith = ['player'];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [aiId];
-    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
-    state.civilizations[aiId]!.units = ['enemy-1'];
+    ownedDiplomacy(owned(state.civilizations, aiId)).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiId];
+    owned(state.civilizations, 'player').units = ['gen-1', 'unit-1'];
+    owned(state.civilizations, aiId).units = ['enemy-1'];
 
     const result = issueSeizeTheMoment(state, 'gen-1', ['unit-1']);
     // §19's "no full movement refresh" now means exactly this: the bounded budget is

@@ -1,4 +1,5 @@
 import type { GameState } from '@/core/types';
+import { updateMajorCiv } from '@/systems/civilization-liveness';
 import type { EventBus } from '@/core/event-bus';
 import { settleTributeForCiv } from '@/systems/diplomacy-tribute';
 import { processVassalageTribute } from '@/systems/diplomacy-vassal-rules';
@@ -32,11 +33,12 @@ export function settleUpkeepAndRemittances(state: GameState, turn: CivTurn, inco
   }
 
   // #1334: standalone tribute. The payer's own copy pays (capped at its treasury, never debt) and a contract that is no
-  // longer live is removed from both civs. Written back in place: the rest of this civ's turn holds `turn.civ`.
+  // longer live is removed from both civs. Later steps read diplomacy from the live record.
   const standaloneTribute = settleTributeForCiv(state, civId, bus);
   for (const [id, updated] of Object.entries(standaloneTribute.state.civilizations)) {
-    const live = state.civilizations[id];
-    if (live && updated.diplomacy !== live.diplomacy) live.diplomacy = updated.diplomacy;
+    if (updated.diplomacy !== state.civilizations[id]?.diplomacy) {
+      updateMajorCiv(state.civilizations, id, live => ({ ...live, diplomacy: updated.diplomacy }));
+    }
   }
   for (const [id, delta] of Object.entries(standaloneTribute.goldDeltaByCiv)) {
     grossGoldByCiv[id] = (grossGoldByCiv[id] ?? 0) + delta;

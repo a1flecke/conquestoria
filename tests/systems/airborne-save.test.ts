@@ -12,7 +12,7 @@ import { hexKey } from '@/systems/hex-utils';
 describe('paradrop save/load round-trip (#543)', () => {
   it('preserves landed position and lockout through a same-turn save/load, then clears correctly next turn', () => {
     const state = createNewGame('rome', 'paradrop-save-round-trip');
-    const playerCiv = state.civilizations.player!;
+    const playerCiv = owned(state.civilizations, 'player');
     const startingUnitId = playerCiv.units[0]!;
     const startingPosition = state.units[startingUnitId]!.position;
 
@@ -56,7 +56,7 @@ describe('paradrop save/load round-trip (#543)', () => {
 describe('air assault save/load round-trip (#543 Phase 2)', () => {
   it('preserves landed passenger position + lockout AND helicopter lockout through a same-turn save/load, then both clear correctly next turn', () => {
     const state = createNewGame('rome', 'air-assault-save-round-trip');
-    const playerCiv = state.civilizations.player!;
+    const playerCiv = owned(state.civilizations, 'player');
     const startingUnitId = playerCiv.units[0]!;
     const startingPosition = state.units[startingUnitId]!.position;
 
@@ -111,7 +111,7 @@ describe('air assault save/load round-trip (#543 Phase 2)', () => {
 
   it('a save created as if before this feature existed (no airAssault/airAssaultPassengerEligible on any saved data -- these are UNIT_DEFINITIONS fields, not Unit instance fields) loads and works immediately with zero migration', () => {
     const state = createNewGame('rome', 'air-assault-pre-feature-save');
-    const playerCiv = state.civilizations.player!;
+    const playerCiv = owned(state.civilizations, 'player');
     const startingUnitId = playerCiv.units[0]!;
     const startingPosition = state.units[startingUnitId]!.position;
 

@@ -1,4 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
+import { updateMajorCiv } from '@/systems/civilization-liveness';
 import type {
   EspionageCivState,
   GameEvents,
@@ -318,7 +319,9 @@ function applySpyTurnEvents(
           let completedStolenTech = false;
           const thief = requireIndex(state.civilizations, civId);
           if (!thief.techState.completed.includes(stolenId)) {
-            thief.techState = { ...thief.techState, completed: [...thief.techState.completed, stolenId] };
+            updateMajorCiv(state.civilizations, civId, current => ({
+              ...current, techState: { ...current.techState, completed: [...current.techState.completed, stolenId] },
+            }));
             bus.emit('tech:completed', { civId, techId: stolenId });
             completedStolenTech = true;
           }
@@ -456,10 +459,9 @@ function applySpyTurnEvents(
           const originalSpy = civEspBefore.spies[evt.spyId];
           const targetCivId = originalSpy?.targetCivId;
           if (targetCivId && state.civilizations[civId]) {
-            state.civilizations[civId].satelliteSurveillanceTargets = {
-              ...state.civilizations[civId].satelliteSurveillanceTargets,
-              [targetCivId]: 3,
-            };
+            updateMajorCiv(state.civilizations, civId, current => ({
+              ...current, satelliteSurveillanceTargets: { ...current.satelliteSurveillanceTargets, [targetCivId]: 3 },
+            }));
             state = applySatelliteSurveillance(state, civId, targetCivId);
           }
         }
@@ -467,12 +469,14 @@ function applySpyTurnEvents(
         // assassinate_advisor: disable an advisor on the target civ
         if (evt.missionType === 'assassinate_advisor' && result.assassinatedAdvisor && result.disabledUntilTurn) {
           const originalSpy = civEspBefore.spies[evt.spyId];
-          const targetCiv = state.civilizations[originalSpy?.targetCivId ?? ''];
-          if (targetCiv) {
-            targetCiv.advisorDisabledUntil = {
-              ...targetCiv.advisorDisabledUntil,
+          const disabled = updateMajorCiv(state.civilizations, originalSpy?.targetCivId ?? '', current => ({
+            ...current,
+            advisorDisabledUntil: {
+              ...current.advisorDisabledUntil,
               [result.assassinatedAdvisor as AdvisorType]: result.disabledUntilTurn as number,
-            };
+            },
+          }));
+          if (disabled) {
             bus.emit('espionage:advisor-assassinated', {
               targetCivId: originalSpy?.targetCivId ?? '',
               advisorType: result.assassinatedAdvisor as AdvisorType,
@@ -487,14 +491,14 @@ function applySpyTurnEvents(
           const civA = result.forgeCivA as string;
           const civB = result.forgeCivB as string;
           if (state.civilizations[civA]) {
-            state.civilizations[civA].diplomacy = modifyRelationship(
-              state.civilizations[civA].diplomacy, civB, penalty,
-            );
+            updateMajorCiv(state.civilizations, civA, current => ({
+              ...current, diplomacy: modifyRelationship(current.diplomacy, civB, penalty),
+            }));
           }
           if (state.civilizations[civB]) {
-            state.civilizations[civB].diplomacy = modifyRelationship(
-              state.civilizations[civB].diplomacy, civA, penalty,
-            );
+            updateMajorCiv(state.civilizations, civB, current => ({
+              ...current, diplomacy: modifyRelationship(current.diplomacy, civA, penalty),
+            }));
           }
           bus.emit('espionage:documents-forged', {
             civA, civB, relationshipPenalty: penalty,
@@ -514,14 +518,14 @@ function applySpyTurnEvents(
           const flippedCityId = result.flippedCityId as string;
           if (state.cities[flippedCityId] && state.cities[flippedCityId].owner === victimCivId) {
             if (state.civilizations[civId]) {
-              state.civilizations[civId].diplomacy = modifyRelationship(
-                state.civilizations[civId].diplomacy, victimCivId, -30,
-              );
+              updateMajorCiv(state.civilizations, civId, current => ({
+                ...current, diplomacy: modifyRelationship(current.diplomacy, victimCivId, -30),
+              }));
             }
             if (state.civilizations[victimCivId]) {
-              state.civilizations[victimCivId].diplomacy = modifyRelationship(
-                state.civilizations[victimCivId].diplomacy, civId, -30,
-              );
+              updateMajorCiv(state.civilizations, victimCivId, current => ({
+                ...current, diplomacy: modifyRelationship(current.diplomacy, civId, -30),
+              }));
             }
             consequences.push({
               kind: 'transfer-city',
@@ -796,14 +800,14 @@ function applySpyTurnEvents(
         const targetCivId = originalSpy?.targetCivId;
         if (targetCivId && state.civilizations[targetCivId]) {
           // Bilateral update: target civ's view of spy owner
-          state.civilizations[targetCivId].diplomacy = handleSpyExpelled(
-            state.civilizations[targetCivId].diplomacy, civId, state.turn,
-          );
+          updateMajorCiv(state.civilizations, targetCivId, current => ({
+            ...current, diplomacy: handleSpyExpelled(current.diplomacy, civId, state.turn),
+          }));
           // Bilateral update: spy owner's view of target civ
           if (state.civilizations[civId]) {
-            state.civilizations[civId].diplomacy = modifyRelationship(
-              state.civilizations[civId].diplomacy, targetCivId, -5,
-            );
+            updateMajorCiv(state.civilizations, civId, current => ({
+              ...current, diplomacy: modifyRelationship(current.diplomacy, targetCivId, -5),
+            }));
           }
         }
         bus.emit('espionage:spy-expelled', {
@@ -827,14 +831,14 @@ function applySpyTurnEvents(
         const targetCivId = originalSpy?.targetCivId;
         if (targetCivId && state.civilizations[targetCivId]) {
           // Bilateral update: target civ's view of spy owner
-          state.civilizations[targetCivId].diplomacy = handleSpyCaptured(
-            state.civilizations[targetCivId].diplomacy, civId, state.turn,
-          );
+          updateMajorCiv(state.civilizations, targetCivId, current => ({
+            ...current, diplomacy: handleSpyCaptured(current.diplomacy, civId, state.turn),
+          }));
           // Bilateral update: spy owner's view of target civ
           if (state.civilizations[civId]) {
-            state.civilizations[civId].diplomacy = modifyRelationship(
-              state.civilizations[civId].diplomacy, targetCivId, -10,
-            );
+            updateMajorCiv(state.civilizations, civId, current => ({
+              ...current, diplomacy: modifyRelationship(current.diplomacy, targetCivId, -10),
+            }));
           }
         }
         // The owner is told of the capture, so it may know the spy could have been turned (the debrief cue).
@@ -966,13 +970,13 @@ function applyPassiveCaptureDetection(state: GameState, civId: string, bus: Even
       },
     };
     if (capturedById && state.civilizations[capturedById]) {
-      state.civilizations[capturedById].diplomacy = handleSpyCaptured(
-        state.civilizations[capturedById].diplomacy, civId, state.turn,
-      );
+      updateMajorCiv(state.civilizations, capturedById, current => ({
+        ...current, diplomacy: handleSpyCaptured(current.diplomacy, civId, state.turn),
+      }));
       if (state.civilizations[civId]) {
-        state.civilizations[civId].diplomacy = modifyRelationship(
-          state.civilizations[civId].diplomacy, capturedById, -10,
-        );
+        updateMajorCiv(state.civilizations, civId, current => ({
+          ...current, diplomacy: modifyRelationship(current.diplomacy, capturedById, -10),
+        }));
       }
     }
     bus.emit('espionage:spy-captured', { capturingCivId: capturedById ?? '', spyOwner: civId, spyId });

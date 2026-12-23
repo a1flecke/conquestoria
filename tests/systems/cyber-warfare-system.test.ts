@@ -1,3 +1,4 @@
+import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
@@ -115,7 +116,7 @@ describe('processCyberDrain', () => {
       cities: [makeCity({ id: 'city-p1', owner: 'p1', position: { q: 1, r: 0 } })],
       units: [makeCyberUnit({ id: 'cu1', owner: 'p2', position: { q: 2, r: 0 } })],
     });
-    fixtureValue(state.civilizations.p1).techState = { completed: ['quantum-computing'] } as any;
+    owned(state.civilizations, 'p1').techState = { completed: ['quantum-computing'] } as any;
 
     expect(processCyberDrain(state, 'p1', 10)).toEqual({ remainingGold: 10, creditsByOwner: {}, events: [] });
   });
