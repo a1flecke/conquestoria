@@ -704,7 +704,7 @@ describe('#1875 an unstaffed crisis response does not take over an invasion', ()
     expect(state.units['home-tank']!.position).toEqual({ q: 0, r: 0 });
   });
 
-  it('answers a crisis it can staff, and the convoy holds with its cargo aboard', () => {
+  it('answers a crisis it can staff while keeping the overseas convoy advancing in a secondary theater (#2254)', () => {
     const state = invasionAtSea(2);
     const prepared = prepareMajorCivStrategicPlan(state, AI);
     const primary = prepared.portfolio.primaryPlan!;
@@ -713,11 +713,15 @@ describe('#1875 an unstaffed crisis response does not take over an invasion', ()
     // City defense is filled first and keeps its two tanks.
     const defense = prepared.portfolio.defensePlansByCityId['ai-home']!;
     expect(prepared.assignments.assignmentsByPlanId[defense.id]).toHaveLength(2);
+    // Multi-theater portfolio retains the overseas amphibious capture plan in secondaryPlans.
+    expect(prepared.portfolio.secondaryPlans).toEqual(
+      expect.arrayContaining([expect.objectContaining({ objective: 'capture', target: expect.objectContaining({ id: CITY }) })]),
+    );
 
     const after = processAITurn(state, AI, new EventBus());
-    // Nobody sails an unplanned transport, and there is no friendly shore beside it: the invader stays aboard.
-    expect(after.units.ship!.position).toEqual(state.units.ship!.position);
-    expect(after.units.invader!.transportId).toBe('ship');
+    // The overseas convoy keeps sailing toward its target and disembarks on the target shore while home forces handle the crisis.
+    expect(after.units.ship!.position.q).toBeGreaterThan(state.units.ship!.position.q);
+    expect(after.units.invader!.position.q).toBeGreaterThan(state.units.ship!.position.q);
     assertCargoReciprocity(after);
   });
 

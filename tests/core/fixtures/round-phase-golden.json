@@ -2,14 +2,14 @@
   "turns": [
     {
       "state": {
-        "__whole": "a1e1d3d88467",
+        "__whole": "41c6b929b7cd",
         "activeEventChains": "e5c153358a49",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
         "barbarianCamps": "211ca2ca5320",
         "beasts": "4d880da60010",
         "borderConfrontations": "4f53cda18c2b",
-        "cities": "89ce783f273d",
+        "cities": "200ea484a43b",
         "cityFaith": "44136fa355b3",
         "civilizations": "379796f114fb",
         "commercePermissions": "b053f8ba4051",
@@ -76,14 +76,14 @@
     },
     {
       "state": {
-        "__whole": "698518ca2a31",
+        "__whole": "e8f1770be79f",
         "activeEventChains": "4ce55a23983b",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
         "barbarianCamps": "adee49305739",
         "beasts": "4d880da60010",
         "borderConfrontations": "4f53cda18c2b",
-        "cities": "8848667d5e2f",
+        "cities": "d1649d14e1cf",
         "cityFaith": "44136fa355b3",
         "civilizations": "377d7527ecf9",
         "commercePermissions": "b053f8ba4051",
@@ -150,14 +150,14 @@
     },
     {
       "state": {
-        "__whole": "1938a17cf6d0",
+        "__whole": "55e8b3362bbe",
         "activeEventChains": "6e262c6d14d8",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
         "barbarianCamps": "ba0efc6e3f85",
         "beasts": "4d880da60010",
         "borderConfrontations": "4f53cda18c2b",
-        "cities": "2325734b6ee8",
+        "cities": "941e9639fa39",
         "cityFaith": "44136fa355b3",
         "civilizations": "d2c2304a22d3",
         "commercePermissions": "b053f8ba4051",
