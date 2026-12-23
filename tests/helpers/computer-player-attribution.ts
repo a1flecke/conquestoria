@@ -69,7 +69,7 @@ export interface ComputerPlayerAttributionReport {
   readonly stalls: readonly ComputerActorStall[];
 }
 
-export function classifyComputerActorOwner(state: GameState, ownerId: string): ComputerActorKind | null {
+function classifyComputerActorOwner(state: GameState, ownerId: string): ComputerActorKind | null {
   const kind = classifyOwner(ownerId);
   if (kind === 'major') {
     return state.civilizations[ownerId]?.isHuman ? null : 'major-ai';
@@ -507,7 +507,7 @@ export function captureComputerPlayerAttribution<T>(
   }
 }
 
-export function formatComputerPlayerAttribution(report: ComputerPlayerAttributionReport): string {
+function formatComputerPlayerAttribution(report: ComputerPlayerAttributionReport): string {
   const topSources = Object.entries(report.unitCountsByDemandSource)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([source, count]) => `${source}=${count}`)
