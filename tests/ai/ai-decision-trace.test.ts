@@ -146,9 +146,9 @@ describe('AI decision traces', () => {
     expect(wurmStall?.actorKind).toBe('beast');
     expect(wurmStall?.stallReason).toBe('greedy-step-blocked-by-obstacle');
     const summary = formatComputerPlayerAttribution({
-      productionChoices: [],
-      rushPurchases: [],
+      enqueued: [],
       unitCountsByDemandSource: {},
+      purchased: [],
       executorRefusals: [],
       stalls,
     });
