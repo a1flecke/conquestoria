@@ -49,7 +49,7 @@ function isCombatWarship(unit: Unit): boolean {
 function moveWarshipToward(state: GameState, civId: string, unit: Unit, target: HexCoord, bus: EventBus): GameState {
   const routing = createOperationalRouting();
   const visibility = state.civilizations[civId]?.visibility;
-  const hasFog = Object.keys(visibility?.tiles ?? {}).length > 0;
+  const hasFog = getVisibility(visibility, unit.position) !== 'unexplored';
   const blocked = knownBlockedHexKeys(state, unit, routing).keys;
   const route = hasFog
     ? getOperationalRoute(state, unit, target, routing)
