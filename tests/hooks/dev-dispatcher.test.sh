@@ -77,6 +77,7 @@ verify-metrics|yarn verify:local:metrics
 verify-metrics-json|yarn verify:local:metrics:json
 durable|yarn test:durable
 durable-status|yarn test:durable:status
+ai-fast|bash scripts/run-ai-fast-probes.sh
 ai-playability|yarn test:ai-playability
 ai-playability-status|yarn test:ai-playability:status
 ai-long|yarn test:ai-long

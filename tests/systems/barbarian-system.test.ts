@@ -1601,3 +1601,88 @@ describe('barbarian raid pillage and withdrawal action contracts (#2251)', () =>
   });
 });
 
+describe('#2253 decoupled Barbarian situation puzzles', () => {
+  function puzzleBarbState() {
+    const state = createNewGame(undefined, 'barb-puzzle-2253', 'small');
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
+      tile.terrain = 'plains';
+      tile.elevation = 'lowland';
+      tile.resource = null;
+      tile.improvement = 'none';
+      tile.improvementTurnsLeft = 0;
+      tile.owner = null;
+    }
+    state.barbarianCamps = {
+      'camp-1': { id: 'camp-1', position: { q: 4, r: 5 }, strength: 6, spawnCooldown: 4 },
+    };
+    state.units = {};
+    state.cities = {};
+    fixtureValue(state.civilizations.player).cities = [];
+    fixtureValue(state.civilizations.player).units = [];
+    state.opponentAI = undefined;
+    return state;
+  }
+
+  it('puzzle 5 (mountain-detour raid & pillage-then-withdraw): detours around a mountain ridge, pillages an iron mine on arrival, and withdraws next turn', () => {
+    let state = puzzleBarbState();
+    state.opponentChallenge = 'veteran';
+    // Direct tile (5,5) is an impassable mountain; raider at (4,5) must detour via r=4 or r=6 toward mine at (6,5).
+    owned(state, 'map').tiles['5,5']!.terrain = 'mountain';
+    owned(state, 'map').tiles['6,5'] = {
+      ...draftOf(fixtureValue(state.map.tiles['6,5'])),
+      resource: 'iron',
+      improvement: 'mine',
+      improvementTurnsLeft: 0,
+      owner: 'player',
+    };
+    const raider = createUnit('warrior', 'barbarian', { q: 4, r: 5 }, state.idCounters);
+    raider.id = 'raider-detour';
+    state.units = { [raider.id]: raider };
+
+    const turn1 = processPurposefulBarbarians(state);
+    const step1 = turn1.moveOrders.find(order => order.unitId === raider.id);
+    expect(step1).toBeDefined();
+    expect(hexKey(step1!.toCoord)).not.toBe('5,5');
+    expect(state.map.tiles[hexKey(step1!.toCoord)]?.terrain).not.toBe('mountain');
+
+    // Place raider on the target resource tile on the next turn to verify pillage-first then withdrawal transition.
+    state = {
+      ...state,
+      turn: state.turn + 1,
+      opponentAI: turn1.opponentAI,
+      units: { [raider.id]: { ...raider, position: { q: 6, r: 5 }, movementPointsLeft: 2 } },
+    };
+    const turn2 = processPurposefulBarbarians(state);
+    expect(turn2.pillageOrders).toContainEqual({ unitId: raider.id, tileKey: '6,5' });
+    expect(turn2.opponentAI.barbarianCamps['camp-1']).toMatchObject({ phase: 'withdrawing' });
+    const pillaged = applyPillageToState(state, raider.id);
+    expect(pillaged.ok).toBe(true);
+    expect(fixtureValue(pillaged.state.map.tiles['6,5']).improvement).toBe('none');
+  });
+
+  it('puzzle 6 (predator hunt target selection): prioritizes a lucrative merchant wagon over a nearer worker and never targets beyond camp sensor radius', () => {
+    const state = puzzleBarbState();
+    const raider = createUnit('warrior', 'barbarian', { q: 4, r: 5 }, state.idCounters);
+    raider.id = 'predator-raider';
+    const nearWorker = createUnit('worker', 'player', { q: 5, r: 5 }, state.idCounters);
+    nearWorker.id = 'near-worker';
+    const prizeWagon = createUnit('merchant_wagon', 'player', { q: 7, r: 5 }, state.idCounters);
+    prizeWagon.id = 'prize-wagon';
+    const outOfRangeConvoy = createUnit('freight_convoy', 'player', { q: 16, r: 5 }, state.idCounters);
+    outOfRangeConvoy.id = 'out-of-range-convoy';
+    state.units = {
+      [raider.id]: raider,
+      [nearWorker.id]: nearWorker,
+      [prizeWagon.id]: prizeWagon,
+      [outOfRangeConvoy.id]: outOfRangeConvoy,
+    };
+    fixtureValue(state.civilizations.player).units = [nearWorker.id, prizeWagon.id, outOfRangeConvoy.id];
+
+    const result = processPurposefulBarbarians(state);
+    expect(result.opponentAI.barbarianCamps['camp-1']).toMatchObject({
+      objective: 'raid',
+      target: { kind: 'unit', id: prizeWagon.id },
+    });
+    expect(JSON.stringify(result.opponentAI)).not.toContain(outOfRangeConvoy.id);
+  });
+});

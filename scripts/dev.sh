@@ -44,6 +44,7 @@ tasks (output is saved to .verification/logs/<task>.log; the last 60 lines are p
   verify-metrics-json  yarn verify:local:metrics:json (read-only JSON local CI/CD metrics)
   durable           yarn test:durable
   durable-status    yarn test:durable:status
+  ai-fast           bash scripts/run-ai-fast-probes.sh (12 situation & feel puzzles + 20-turn Era 1/5/9 probes in < 25 s)
   ai-playability    yarn test:ai-playability
   ai-playability-status  yarn test:ai-playability:status
   ai-long           yarn test:ai-long
@@ -83,7 +84,7 @@ deny() {
 
 is_task() {
   case "$1" in
-    build|typecheck|check|test|test-all|test-regular|hooks|install|setup-hooks|verify-pr|verify-pr-status|verify-status|verify-status-json|verify-metrics|verify-metrics-json|durable|durable-status|ai-playability|ai-playability-status|ai-long|ai-long-status|web-smoke|web-smoke-cross-engine|macos-app|docs-lifecycle|verify-impact|yarn-parity|known-gap-owners|known-gap-owners-refresh|maintainability-check|maintainability-report|maintainability-baseline|file-size-check|file-size-refresh|strict-index|immutable-state|immutable-state-refresh|knip|knip-refresh|weak-assertions|weak-assertions-refresh|architecture|architecture-prune|src-rules|lint-src) return 0 ;;
+    build|typecheck|check|test|test-all|test-regular|hooks|install|setup-hooks|verify-pr|verify-pr-status|verify-status|verify-status-json|verify-metrics|verify-metrics-json|durable|durable-status|ai-fast|ai-playability|ai-playability-status|ai-long|ai-long-status|web-smoke|web-smoke-cross-engine|macos-app|docs-lifecycle|verify-impact|yarn-parity|known-gap-owners|known-gap-owners-refresh|maintainability-check|maintainability-report|maintainability-baseline|file-size-check|file-size-refresh|strict-index|immutable-state|immutable-state-refresh|knip|knip-refresh|weak-assertions|weak-assertions-refresh|architecture|architecture-prune|src-rules|lint-src) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -147,6 +148,7 @@ execute() {
     verify-metrics-json) bash "$MISE" yarn verify:local:metrics:json ;;
     durable) bash "$MISE" yarn test:durable ;;
     durable-status) bash "$MISE" yarn test:durable:status ;;
+    ai-fast) bash "$MISE" bash scripts/run-ai-fast-probes.sh ;;
     ai-playability) bash "$MISE" yarn test:ai-playability ;;
     ai-playability-status) bash "$MISE" yarn test:ai-playability:status ;;
     ai-long) bash "$MISE" yarn test:ai-long ;;

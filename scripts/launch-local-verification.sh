@@ -105,9 +105,18 @@ live_run_of() {
 # conflated with it. The reader enforces the rest: only `passed` for the current
 # HEAD and tree reuses (`failed` / `mismatched` / `abandoned` / `none`, and any
 # dirty tree, all fall through to a real launch). `--force` skips this entirely.
+case "$scope" in
+  full) canonical_scope_command='sh scripts/run-test-suite.sh full' ;;
+  ai-long) canonical_scope_command='bash scripts/run-ai-long-horizon.sh' ;;
+  ai-playability) canonical_scope_command='bash scripts/run-ai-playability-regressions.sh' ;;
+  perf) canonical_scope_command='bash scripts/run-perf-report.sh' ;;
+esac
+
 if [ "$force" -ne 1 ]; then
   durable_result="$(sh "$repo_root/scripts/read-durable-test-result.sh" "$scope" 2>/dev/null || true)"
-  if printf '%s\n' "$durable_result" | grep -q '^STATUS: passed'; then
+  recorded_scope_command="$(sed -n 's/^command=//p' "$artifact_dir/$scope-suite.status" 2>/dev/null | head -n 1)"
+  if printf '%s\n' "$durable_result" | grep -q '^STATUS: passed' \
+    && { [ -n "${LAUNCH_VERIFICATION_COMMAND:-}" ] || [ -z "$recorded_scope_command" ] || [ "$recorded_scope_command" = "$canonical_scope_command" ]; }; then
     short_head="$(git -C "$repo_root" rev-parse --short HEAD)"
     completed_at="$(sed -n 's/^completed_at=//p' "$artifact_dir/$scope-suite.status" 2>/dev/null | head -n 1)"
     echo "Reusing durable $scope evidence for $short_head (passed at ${completed_at:-unknown}); pass --force to re-run."

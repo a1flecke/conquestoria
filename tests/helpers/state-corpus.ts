@@ -36,12 +36,37 @@ function initialState({ seed, hotSeat, mapScript, enabled }: Scenario) {
   return runFuzzSession(game, seed, { steps: 4 }).finalState;
 }
 
-function fingerprint() {
+export const CORPUS_FINGERPRINT_GLOBS = [
+  'src/core/**/*.{ts,json}',
+  'src/systems/**/*.{ts,json}',
+  'src/ai/**/*.{ts,json}',
+  'src/storage/**/*.{ts,json}',
+  'src/testing/**/*.{ts,json}',
+  'tests/helpers/state-corpus.ts',
+  'tests/helpers/state-machine-fuzzer.ts',
+  'tests/helpers/fixture-value.ts',
+  'tests/helpers/game-state-invariants.ts',
+  'tests/helpers/deterministic-state.ts',
+  'yarn.lock',
+] as const;
+
+export function listCorpusFingerprintFiles(globs: readonly string[] = CORPUS_FINGERPRINT_GLOBS): string[] {
+  return [...new Set(globSync([...globs]))].sort();
+}
+
+export function computeCorpusFingerprint(
+  files: readonly string[] = listCorpusFingerprintFiles(),
+  readContent: (file: string) => Buffer | string = file => readFileSync(file),
+): string {
   const hash = createHash('sha256').update(process.versions.v8);
-  for (const file of globSync(['src/**/*.{ts,json}', 'tests/helpers/**/*.ts', 'yarn.lock']).sort()) {
-    hash.update(file).update(readFileSync(file));
+  for (const file of files) {
+    hash.update(file).update(readContent(file));
   }
   return hash.digest('hex');
+}
+
+function fingerprint(): string {
+  return computeCorpusFingerprint();
 }
 
 /** One completed round of the corpus campaign: improvements, every non-human major, then the world turn. */

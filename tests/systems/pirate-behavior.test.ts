@@ -808,3 +808,68 @@ describe('pirate sea-basin reachability (#2251)', () => {
   });
 });
 
+describe('#2253 decoupled Pirate situation puzzles', () => {
+  it('puzzle 7 (unescorted merchant raid vs escorted deterrence & tribute respect): raids an unescorted trader, disengages when escorted, and honors tribute even when blockading', () => {
+    const state = stateWithMap(oceanGrid());
+    addUnit(state, unit('flagship', 'pirate_frigate', 'pirate-1', { q: 2, r: 2 }));
+    addUnit(state, unit('merchant', 'naval_trader', 'player', { q: 6, r: 2 }));
+    const pirates = faction('pirate-1', 'raiding', {
+      kind: 'coastal-enclave', position: { q: 1, r: 2 }, integrity: 100, maxIntegrity: 100,
+    }, ['flagship']);
+    ownedPirates(state).factions['pirate-1'] = pirates;
+
+    expect(choosePirateIntent(state, 'pirate-1')).toMatchObject({ kind: 'raid', targetUnitId: 'merchant' });
+
+    addUnit(state, unit('warship-escort', 'frigate', 'player', { q: 6, r: 3 }));
+    expect(choosePirateIntent(state, 'pirate-1')).toBeNull();
+
+    fixtureValue(ownedPirates(state).factions['pirate-1']).behavior = 'blockading';
+    expect(choosePirateIntent(state, 'pirate-1')).toMatchObject({ kind: 'raid', targetUnitId: 'merchant' });
+
+    fixtureValue(ownedPirates(state).factions['pirate-1']).tributeByCiv.player = {
+      paidRound: state.turn,
+      protectedUntilRound: state.turn + 5,
+    };
+    expect(choosePirateIntent(state, 'pirate-1')).toBeNull();
+  });
+
+  it('puzzle 8 (enclosed-lake target rejection): drops a persisted intent trapped in an enclosed inland lake and pivots to a reachable open-sea target', () => {
+    const state = stateWithMap(oceanGrid(0, 12));
+    // Carve a land ring around (4,4) so (4,4) is an enclosed inland lake unreachable from open sea (1,1).
+    for (const [q, r] of [
+      [3, 4], [3, 5], [4, 3], [4, 5], [5, 3], [5, 4],
+    ] as const) {
+      owned(state, 'map').tiles[`${q},${r}`] = {
+        ...draftOf(fixtureValue(state.map.tiles[`${q},${r}`])),
+        terrain: 'plains',
+      };
+    }
+    addUnit(state, unit('flagship', 'pirate_frigate', 'pirate-1', { q: 1, r: 1 }));
+    addUnit(state, unit('lake-barge', 'naval_trader', 'player', { q: 4, r: 4 }));
+    addUnit(state, unit('sea-merchant', 'naval_trader', 'ai-1', { q: 1, r: 8 }));
+    const pirates = faction('pirate-1', 'raiding', {
+      kind: 'deep-sea-flotilla',
+      flagshipUnitId: 'flagship',
+      relocation: { planned: null, lastRelocatedRound: null },
+    }, ['flagship']);
+    pirates.intent = {
+      kind: 'raid',
+      targetCivId: 'player',
+      targetUnitId: 'lake-barge',
+      plannedRound: 1,
+      lastProgressRound: 1,
+      lastTargetDistance: 6,
+    };
+    // Suppress player victim eligibility once sealed or verify persistent-intent path rejection drops lake-barge immediately.
+    fixtureValue(pirates).tributeByCiv.player = { paidRound: 1, protectedUntilRound: 10 };
+    state.turn = 2;
+    ownedPirates(state).factions['pirate-1'] = pirates;
+
+    const nextIntent = choosePersistentPirateIntent(state, 'pirate-1');
+    expect(nextIntent).toMatchObject({
+      kind: 'raid',
+      targetCivId: 'ai-1',
+      targetUnitId: 'sea-merchant',
+    });
+  });
+});

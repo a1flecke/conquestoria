@@ -226,4 +226,32 @@ grep -q 'uncommitted changes' "$tmpdir/out12" || fail "12: dirty refusal not exp
 if grep -q 'Reusing' "$tmpdir/out12"; then fail "12: a dirty tree reported reuse"; fi
 echo "ok 12: a dirty tree never reuses a passing result"
 
+# --- 13. #2217: a filtered ai-long run is never reused as full-matrix proof --
+repo13="$(make_worktree thirteen)"
+cp "$ROOT/scripts/read-durable-test-result.sh" "$repo13/scripts/read-durable-test-result.sh"
+git -C "$repo13" commit -qam real-reader
+head13="$(git -C "$repo13" rev-parse HEAD)"
+state13="$(git -C "$repo13" status --porcelain=v1 --untracked-files=all | cksum | awk '{print $1 "-" $2}')"
+mkdir -p "$repo13/.verification"
+cat > "$repo13/.verification/ai-long-suite.status" <<EOF
+proof_format=1
+scope=ai-long
+worktree=$repo13
+head=$head13
+command=bash scripts/run-ai-long-horizon.sh -- -t lh-standard-medium|lh-veteran-large
+worktree_state=$state13
+completed_at=2026-01-01T00:00:00Z
+exit_code=0
+failure_kind=none
+EOF
+MARKER13="$tmpdir/runner13"
+LAUNCH_VERIFICATION_COMMAND="touch $MARKER13" \
+  sh "$repo13/scripts/launch-local-verification.sh" ai-long >"$tmpdir/out13" 2>&1 \
+  || { cat "$tmpdir/out13" >&2; fail "13: filtered-status launch failed"; }
+if grep -q 'Reusing' "$tmpdir/out13"; then fail "13: filtered ai-long status was reused as full-matrix evidence"; fi
+waited=0
+while [ ! -e "$MARKER13" ] && [ "$waited" -lt 100 ]; do sleep 0.1; waited=$((waited + 1)); done
+[ -e "$MARKER13" ] || fail "13: filtered ai-long status prevented launching the full run"
+echo "ok 13: filtered ai-long status is never reused by verify:launch (#2217)"
+
 echo "all launch-local-verification scenarios passed"
