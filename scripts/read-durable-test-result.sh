@@ -132,5 +132,41 @@ if [ "$exit_code" != '0' ]; then
   exit 1
 fi
 
+is_filtered_canonical_run=0
+canonical_command=''
+case "$scope" in
+  full)
+    canonical_command='sh scripts/run-test-suite.sh full'
+    case "$recorded_command" in
+      *scripts/run-test-suite.sh\ full\ *) is_filtered_canonical_run=1 ;;
+    esac
+    ;;
+  ai-long)
+    canonical_command='bash scripts/run-ai-long-horizon.sh'
+    case "$recorded_command" in
+      *scripts/run-ai-long-horizon.sh\ *) is_filtered_canonical_run=1 ;;
+    esac
+    ;;
+  ai-playability)
+    canonical_command='bash scripts/run-ai-playability-regressions.sh'
+    case "$recorded_command" in
+      *scripts/run-ai-playability-regressions.sh\ *) is_filtered_canonical_run=1 ;;
+    esac
+    ;;
+  perf)
+    canonical_command='bash scripts/run-perf-report.sh'
+    case "$recorded_command" in
+      *scripts/run-perf-report.sh\ *) is_filtered_canonical_run=1 ;;
+    esac
+    ;;
+esac
+
+if [ "$is_filtered_canonical_run" -eq 1 ]; then
+  echo 'STATUS: partial'
+  printf 'Durable %s test run passed only a filtered subset for %s%s; full %s evidence requires "%s".\n' \
+    "$scope" "$current_head" "$command_suffix" "$scope" "$canonical_command" >&2
+  exit 5
+fi
+
 echo 'STATUS: passed'
 printf 'Durable %s test run passed for %s%s.\n' "$scope" "$current_head" "$command_suffix"

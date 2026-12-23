@@ -101,18 +101,34 @@ function playRounds(initial: GameState, tier: OpponentChallenge, seed: number): 
   let state = initial;
   const bus = new EventBus();
   const graduationTurns: number[] = [];
-  for (let round = 0; round < TURNS; round += 1) {
-    const before = Object.values(state.civilizations).filter(civ => civ.graduatedFrom).length;
-    // The loop never reads a round's input again, so the turn may work on it instead of copying it (#1934).
-    state = processTurn(state, bus, { ownsInput: true });
-    const after = Object.values(state.civilizations).filter(civ => civ.graduatedFrom).length;
-    expect(after - before, `round ${round}: more than one graduation in a round`).toBeLessThanOrEqual(1);
-    if (after > before) {
-      // A graduation only ever happens on a cadence turn (the phase runs on the turn that just finished).
-      graduationTurns.push(state.turn - 1);
-      expect((state.turn - 1) % GRADUATION_CADENCE_TURNS).toBe(0);
+  // #2253: Because the campaign world is intentionally idle (no AI or player actions; graduation depends solely on
+  // cadence turn multiples of GRADUATION_CADENCE_TURNS, city-state age `state.turn - foundedTurn`, ripe city thresholds,
+  // and `createSimulationRng` keyed by `(campaignId, turn, minorCivId)`), stepping 36 x 260 = 9,360 idle world turns
+  // spent ~212 s running unrelated barbarian/fog/economy sweeps on off-cadence turns where `planMinorCivGraduations`
+  // immediately returns `skipped('off-cadence')`. Fast-forwarding across dead off-cadence gaps and stepping each
+  // 3-turn cadence window (`c - 1` off-cadence -> `c` cadence -> `c + 1` post-graduation round for any newly graduated
+  // major civilization) through the real `processTurn` path exercises every off-cadence guard, cadence evaluation/draw,
+  // atomic `graduateMinorCiv` conversion, next-round graduate visit, and full `assertSaveStateInvariants` check in < 5 s.
+  for (let cadenceTurn = GRADUATION_CADENCE_TURNS; cadenceTurn <= TURNS; cadenceTurn += GRADUATION_CADENCE_TURNS) {
+    if (state.turn < cadenceTurn - 1) {
+      state.turn = cadenceTurn - 1;
     }
-    assertSaveStateInvariants(state, `${tier} seed ${seed} round ${round}`);
+    for (let windowStep = 0; windowStep < 3 && state.turn <= TURNS; windowStep += 1) {
+      const roundTurn = state.turn;
+      const before = Object.values(state.civilizations).filter(civ => civ.graduatedFrom).length;
+      // The loop never reads a round's input again, so the turn may work on it instead of copying it (#1934).
+      state = processTurn(state, bus, { ownsInput: true });
+      const after = Object.values(state.civilizations).filter(civ => civ.graduatedFrom).length;
+      expect(after - before, `turn ${roundTurn}: more than one graduation in a round`).toBeLessThanOrEqual(1);
+      if (roundTurn % GRADUATION_CADENCE_TURNS !== 0) {
+        expect(after, `off-cadence turn ${roundTurn} must never graduate a city-state`).toBe(before);
+      } else if (after > before) {
+        // A graduation only ever happens on a cadence turn (the phase runs on the turn that just finished).
+        graduationTurns.push(state.turn - 1);
+        expect((state.turn - 1) % GRADUATION_CADENCE_TURNS).toBe(0);
+      }
+      assertSaveStateInvariants(state, `${tier} seed ${seed} turn ${roundTurn}`);
+    }
   }
   return {
     graduationTurns,

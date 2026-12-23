@@ -57,6 +57,11 @@
       "reason": "The per-turn check adds at most ten importer tests within 15 estimated seconds and uses at most two workers. Clean, covered publication changes can expand to 35 importers within 45 estimated seconds."
     },
     {
+      "route": "scripts/run-ai-fast-probes.sh",
+      "admission": "bounded",
+      "reason": "Six named AI puzzle and 20-turn epoch-probe test files filtered to #2253 probes and capped at VITEST_MAX_WORKERS=2 (< 25 s typical)."
+    },
+    {
       "route": "scripts/run-ai-long-horizon.sh",
       "admission": "lease",
       "reason": "Its own singleton mutex, then one background capacity slot per attempt."

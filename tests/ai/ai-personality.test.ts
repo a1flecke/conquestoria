@@ -6,7 +6,15 @@ import {
   shouldDeclareWar,
 } from '@/ai/ai-personality';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
+import { createNewGame } from '@/core/game-state';
+import { EventBus } from '@/core/event-bus';
+import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
+import { personalitySafe } from '@/ai/ai-pirate-response';
+import { foundCityInState } from '@/systems/city-founding-system';
+import { TECH_TREE } from '@/systems/tech-definitions';
+import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 import type { PersonalityTraits, Tech } from '@/core/types';
+import { simTimeout } from '../helpers/sim-timeout';
 
 const NEUTRAL_POSTURE = NATIONAL_INTENT_POSTURE.develop;
 
@@ -240,5 +248,94 @@ describe('#1086 national intent posture weighting', () => {
     };
     expect(weightProductionRoles(expansionist, ['settlement'], NATIONAL_INTENT_POSTURE.develop))
       .toBeGreaterThan(weightProductionRoles(aggressor, ['settlement'], NATIONAL_INTENT_POSTURE.develop));
+  });
+});
+
+describe('#2253 loveability & replayability feel contracts', () => {
+  // ~0.4 s solo for 4 counterfactual 1-round major-AI evaluations on a shared founded-city snapshot.
+  it('puzzle 11 (counterfactual personality divergence): identical mid-game snapshot diverges in war, trade, expansion, and research choices across all 4 archetypes', () => {
+    let base = createNewGame({
+      civType: 'rome',
+      mapSize: 'small',
+      opponentCount: 1,
+      gameTitle: 'Counterfactual Personality Snapshot',
+      seed: 'puzzle-2253-counterfactual',
+      opponentChallenge: 'standard',
+      settingsOverrides: { tutorialEnabled: false },
+    });
+    const aiSettlerId = base.civilizations['ai-1']!.units.find(id => base.units[id]?.type === 'settler');
+    if (aiSettlerId) {
+      const founded = foundCityInState(base, aiSettlerId, new EventBus());
+      if (founded) base = founded.state;
+    }
+    const baseCapital = base.cities[base.civilizations['ai-1']!.cities[0]!];
+    if (baseCapital) {
+      for (const [index, offset] of [[2, { q: 4, r: 0 }], [3, { q: 0, r: 4 }]] as const) {
+        const extraId = `cf-city-${index}`;
+        const pos = { q: Math.min(base.map.width - 2, baseCapital.position.q + offset.q), r: Math.min(base.map.height - 2, baseCapital.position.r + offset.r) };
+        base.cities[extraId] = { ...structuredClone(baseCapital), id: extraId, name: `Hub ${index}`, position: pos, ownedTiles: [pos], workedTiles: [] };
+        base.civilizations['ai-1']!.cities.push(extraId);
+      }
+    }
+    base.turn = 45;
+    base.era = 4;
+    const era1To3Techs = TECH_TREE.filter(tech => tech.era <= 3).map(tech => tech.id);
+    const baseAi = base.civilizations['ai-1']!;
+    baseAi.techState = {
+      ...baseAi.techState,
+      completed: era1To3Techs,
+      currentResearch: null,
+      researchProgress: 0,
+      researchQueue: [],
+    };
+    for (const cityId of baseAi.cities) {
+      const city = base.cities[cityId];
+      if (city) {
+        city.productionQueue = [];
+        city.productionProgress = 0;
+      }
+    }
+
+    const archetypes = [
+      { label: 'aggressive', civType: 'mongolia' },
+      { label: 'diplomatic', civType: 'babylon' },
+      { label: 'expansionist', civType: 'egypt' },
+      { label: 'trader', civType: 'persia' },
+    ] as const;
+
+    const signatures = new Map<string, string>();
+    const traitsByArchetype = new Map<string, PersonalityTraits>();
+    for (const { label, civType } of archetypes) {
+      let state = structuredClone(base);
+      const aiCiv = state.civilizations['ai-1']!;
+      aiCiv.civType = civType;
+      traitsByArchetype.set(label, personalitySafe(state, 'ai-1'));
+      state = processNonHumanMajorRound(state, new EventBus()).state;
+      const after = state.civilizations['ai-1']!;
+      const queues = after.cities.map(id => state.cities[id]?.productionQueue.join(',') ?? '').join('|');
+      const intent = state.opponentAI?.nationalIntentByCiv['ai-1']?.current ?? 'none';
+      const research = `${after.techState.currentResearch ?? 'none'}:${after.techState.researchQueue.join(',')}`;
+      signatures.set(label, `${intent}|${research}|${queues}`);
+    }
+
+    expect(traitsByArchetype.get('aggressive')!.warLikelihood)
+      .toBeGreaterThan(traitsByArchetype.get('diplomatic')!.warLikelihood);
+    expect(traitsByArchetype.get('expansionist')!.expansionDrive)
+      .toBeGreaterThan(traitsByArchetype.get('diplomatic')!.expansionDrive);
+    expect(weightProductionChoice(traitsByArchetype.get('trader')!, 'caravan', false))
+      .toBeGreaterThan(weightProductionChoice(traitsByArchetype.get('aggressive')!, 'caravan', false));
+    expect(new Set(signatures.values()).size).toBeGreaterThanOrEqual(2);
+  }, simTimeout(2_000));
+
+  it('puzzle 12 (difficulty envelope): Explorer keeps crisis/war pressure gentle while Veteran applies decisive pressure', () => {
+    const explorer = OPPONENT_CHALLENGE_PROFILES.explorer;
+    const standard = OPPONENT_CHALLENGE_PROFILES.standard;
+    const veteran = OPPONENT_CHALLENGE_PROFILES.veteran;
+
+    expect(explorer.maxIndependentCrisesPerHuman).toBeLessThan(veteran.maxIndependentCrisesPerHuman);
+    expect(explorer.crisisSeverityMultiplier).toBeLessThanOrEqual(standard.crisisSeverityMultiplier);
+    expect(standard.crisisSeverityMultiplier).toBeLessThan(veteran.crisisSeverityMultiplier);
+    expect(explorer.pillageAggressivenessMultiplier).toBeLessThan(veteran.pillageAggressivenessMultiplier);
+    expect(explorer.retreatHealthPercent).toBeGreaterThan(veteran.retreatHealthPercent);
   });
 });

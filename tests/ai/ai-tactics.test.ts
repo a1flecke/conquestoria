@@ -2869,3 +2869,100 @@ describe('tactical obstacle routing around peninsulas and water inlets (#2251)',
   });
 });
 
+describe('#2253 decoupled Major AI situation puzzles', () => {
+  it('puzzle 1 (encirclement vs single-file queue): assigns distinct assault ring tiles around a besieged city instead of stacking collisions', () => {
+    const state = makeState('veteran');
+    const city = addCity(state, 'besieged', HUMAN, { q: 5, r: 5 });
+    addUnit(state, 'garrison', 'warrior', HUMAN, city.position);
+    const a1 = addUnit(state, 'assault-1', 'swordsman', AI, { q: 3, r: 5 });
+    const a2 = addUnit(state, 'assault-2', 'swordsman', AI, { q: 3, r: 6 });
+    const a3 = addUnit(state, 'assault-3', 'swordsman', AI, { q: 4, r: 7 });
+    const plan = makePlan(
+      { kind: 'city', id: city.id, lastKnownPosition: city.position },
+      [a1.id, a2.id, a3.id],
+    );
+
+    const sequence = chooseTacticalSequence(context(state, plan));
+    const moveDests = sequence
+      .filter((act): act is Extract<typeof act, { kind: 'move' }> => act.kind === 'move')
+      .map(act => hexKey(act.destination));
+
+    expect(moveDests.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(moveDests).size).toBe(moveDests.length);
+    for (const act of sequence) {
+      if (act.kind === 'move') {
+        expect(hexDistance(act.destination, city.position)).toBeLessThan(
+          hexDistance(state.units[act.unitId]!.position, city.position),
+        );
+      }
+    }
+  });
+
+  it('puzzle 2 (peninsula settler detour): routes a settler around an impassable mountain choke to a valid founding site', () => {
+    const state = makeState('standard');
+    addCity(state, 'capital', AI, { q: 1, r: 5 });
+    // Choke wall blocking direct q=2..4, r=5 path; pass opens via r=3..4 northern corridor.
+    for (const blocked of [{ q: 3, r: 5 }, { q: 3, r: 6 }, { q: 3, r: 7 }]) {
+      owned(state, 'map').tiles[hexKey(blocked)]!.terrain = 'mountain';
+    }
+    const site = { q: 6, r: 5 };
+    expect(canFoundCityAt(state, site)).toBe(true);
+    const settler = addUnit(state, 'settler', 'settler', AI, { q: 2, r: 5 });
+    const route = getOperationalRoute(state, settler, site, createOperationalRouting());
+
+    expect(route).not.toBeNull();
+    expect(route!.some(coord => coord.r < 5)).toBe(true);
+    const plan = makePlan({ kind: 'region', id: 'settle-site', anchor: site }, [settler.id], { objective: 'expand' });
+    const action = chooseUnitTacticalAction(context(state, plan), settler.id);
+    expect(action.kind).toBe('move');
+    if (action.kind === 'move') {
+      expect(state.map.tiles[hexKey(action.destination)]?.terrain).not.toBe('mountain');
+    }
+  });
+
+  it('puzzle 3 (overseas embarkation): flags an island-bound army for naval transport and embarks onto an adjacent transport', () => {
+    const state = makeState('veteran');
+    // Separate home island (q<=2) from target island (q>=5) with ocean strait (q=3..4).
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
+      if (tile.coord.q === 3 || tile.coord.q === 4) {
+        tile.terrain = tile.coord.q === 3 ? 'coast' : 'ocean';
+      }
+    }
+    const targetCity = addCity(state, 'overseas-target', HUMAN, { q: 6, r: 4 });
+    const striker = addUnit(state, 'striker', 'swordsman', AI, { q: 2, r: 4 });
+    const transport = addUnit(state, 'fleet-transport', 'transport', AI, { q: 3, r: 4 }, { cargoUnitIds: [] });
+    const plan = makePlan(
+      { kind: 'city', id: targetCity.id, lastKnownPosition: targetCity.position },
+      [striker.id, transport.id],
+    );
+
+    expect(unitNeedsShipping(state, AI, plan, striker)).toBe(true);
+    const action = chooseUnitTacticalAction(context(state, plan), striker.id);
+    expect(action).toMatchObject({ kind: 'load', unitId: striker.id, transportId: transport.id });
+  });
+
+  it('puzzle 4 (headland blockade relief): routes a relief frigate around a coastal headland to contest a port blockade', () => {
+    const state = makeState('veteran');
+    const ownPort = addCity(state, 'own-port', AI, { q: 4, r: 4 });
+    // Sea lane wraps around a land headland at (6,3) and (6,4) via row r=2.
+    for (const sea of [
+      { q: 3, r: 4 }, { q: 4, r: 3 }, { q: 5, r: 3 }, { q: 5, r: 2 },
+      { q: 6, r: 2 }, { q: 7, r: 2 }, { q: 7, r: 3 }, { q: 8, r: 3 },
+    ]) {
+      owned(state, 'map').tiles[hexKey(sea)]!.terrain = 'ocean';
+    }
+    addUnit(state, 'blockader-1', 'frigate', HUMAN, { q: 3, r: 4 }, { movementPointsLeft: 0 });
+    addUnit(state, 'blockader-2', 'frigate', HUMAN, { q: 4, r: 3 }, { movementPointsLeft: 0 });
+    const relief = addUnit(state, 'relief-frigate', 'frigate', AI, { q: 8, r: 3 }, { movementPointsLeft: 4 });
+    const route = getOperationalRoute(state, relief, { q: 4, r: 3 }, createOperationalRouting());
+
+    expect(route).not.toBeNull();
+    expect(route!.some(step => step.r === 2)).toBe(true);
+    const plan = makePlan({ kind: 'city', id: ownPort.id, lastKnownPosition: ownPort.position }, [relief.id], { objective: 'defend' });
+    const action = chooseUnitTacticalAction(context(state, plan), relief.id);
+    expect(action.kind).toBe('move');
+    if (action.kind === 'move') {
+      expect(['ocean', 'coast']).toContain(state.map.tiles[hexKey(action.destination)]?.terrain);
+    }
+  });
+});

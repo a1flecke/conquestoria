@@ -714,3 +714,42 @@ describe('beast obstacle detour BFS (#2251)', () => {
   });
 });
 
+describe('#2253 decoupled Beast situation puzzles', () => {
+  it('puzzle 9 (obstacle detour pursuit inside leash): detours around an impassable mountain tile to close distance on an intruder inside the leash', () => {
+    const map = tinyMap({
+      '10,10': 'forest',
+      '11,10': 'mountain',
+      '11,9': 'plains',
+      '10,9': 'plains',
+      '12,9': 'plains',
+    });
+    const lair = makeLair({ position: { q: 10, r: 10 }, status: 'awake', unitIds: ['boar-detour'] });
+    const boar = makeUnit({ id: 'boar-detour', type: 'beast_boar', owner: 'beasts', position: { q: 10, r: 10 }, movementPointsLeft: 2 });
+    const intruder = makeUnit({ id: 'intruder', position: { q: 12, r: 9 } });
+
+    const result = processBeasts([lair], map, [intruder], [boar], 1, 'wild', 7);
+
+    expect(result.moveOrders).toEqual([{ unitId: 'boar-detour', toCoord: { q: 11, r: 9 } }]);
+    expect(hexDistance(result.moveOrders[0]!.toCoord, lair.position)).toBeLessThanOrEqual(BEAST_DEFINITIONS.giant_boar.leashRadius);
+  });
+
+  it('puzzle 10 (leash boundary return): disengages when the intruder leaves the leash and steps back toward its lair', () => {
+    const map = tinyMap({
+      '10,10': 'forest',
+      '11,10': 'plains',
+      '12,10': 'plains',
+      '13,10': 'plains',
+      '14,10': 'plains',
+      '15,10': 'plains',
+    });
+    const lair = makeLair({ position: { q: 10, r: 10 }, status: 'awake', unitIds: ['boar-edge'] });
+    const boar = makeUnit({ id: 'boar-edge', type: 'beast_boar', owner: 'beasts', position: { q: 13, r: 10 }, movementPointsLeft: 2 });
+    const outsideIntruder = makeUnit({ id: 'outside', position: { q: 15, r: 10 } });
+
+    const result = processBeasts([lair], map, [outsideIntruder], [boar], 1, 'wild', 7);
+
+    expect(result.attackOrders).toEqual([]);
+    expect(result.moveOrders).toEqual([{ unitId: 'boar-edge', toCoord: { q: 12, r: 10 } }]);
+    expect(hexDistance(result.moveOrders[0]!.toCoord, lair.position)).toBeLessThan(hexDistance(boar.position, lair.position));
+  });
+});

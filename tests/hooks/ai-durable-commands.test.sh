@@ -97,4 +97,29 @@ wait "$play_pid" || fail "4: concurrent ai-playability run failed"
 [ "$(read_status ai-playability)" = 'passed' ] || fail "4: ai-playability result was clobbered"
 echo "ok 4: the two scopes run concurrently and keep independent evidence"
 
-echo "all #1132 AI durable-command scenarios passed"
+# --- 5. #2217: a filtered ai-long run is reported as partial, not passed ----
+cat > "$repo/scripts/run-ai-long-horizon.sh" <<'FAKE_LONG'
+#!/usr/bin/env bash
+exit 0
+FAKE_LONG
+chmod +x "$repo/scripts/run-ai-long-horizon.sh"
+(
+  cd "$repo"
+  sh scripts/run-durable-test-suite.sh ai-long --no-lease -- \
+    bash scripts/run-ai-long-horizon.sh -- -t "lh-standard-medium|lh-veteran-large" >/dev/null 2>&1
+)
+set +e
+filtered_out="$(cd "$repo" && sh scripts/read-durable-test-result.sh ai-long 2>&1)"
+filtered_code=$?
+set -e
+[ "$filtered_code" -eq 5 ] || fail "5: filtered ai-long reader exited $filtered_code (want 5): $filtered_out"
+[ "$(read_status ai-long)" = 'partial' ] || fail "5: filtered ai-long read '$(read_status ai-long)' instead of 'partial'"
+(
+  cd "$repo"
+  sh scripts/run-durable-test-suite.sh ai-long --no-lease -- \
+    bash scripts/run-ai-long-horizon.sh >/dev/null 2>&1
+)
+[ "$(read_status ai-long)" = 'passed' ] || fail "5: unfiltered ai-long did not read 'passed'"
+echo "ok 5: filtered ai-long run reads partial (exit 5) while unfiltered reads passed (#2217)"
+
+echo "all #1132 / #2217 AI durable-command scenarios passed"
