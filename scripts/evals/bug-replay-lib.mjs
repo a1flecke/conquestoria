@@ -172,7 +172,9 @@ export function summarize(records) {
   let tokens = 0;
   let tokenCount = 0;
   let wallMs = 0;
+  let agentErrors = 0;
   for (const record of records) {
+    if (record.agentError) agentErrors += 1;
     const bucket = (byClass[record.bugClass] ??= { total: 0, passed: 0 });
     bucket.total += 1;
     if (record.passed) {
@@ -194,6 +196,8 @@ export function summarize(records) {
     total: records.length,
     passed,
     passRate: percent(passed, records.length),
+    // Runs where the agent command itself exited non-zero. Their "fail" says nothing about the agent's skill.
+    agentErrors,
     meanTokens: tokenCount === 0 ? null : Math.round(tokens / tokenCount),
     meanWallMs: records.length === 0 ? 0 : Math.round(wallMs / records.length),
     byClass: classes,

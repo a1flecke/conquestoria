@@ -285,6 +285,7 @@ describe('#2009 bug-replay: scoring and A/B comparison', () => {
       total: 3,
       passed: 2,
       passRate: 66.7,
+      agentErrors: 0,
       meanTokens: 200,
       meanWallMs: 2000,
       byClass: {
@@ -292,6 +293,15 @@ describe('#2009 bug-replay: scoring and A/B comparison', () => {
         'map-wrap': { total: 1, passed: 1, passRate: 100 },
       },
     });
+  });
+
+  it('counts runs where the agent command itself failed, so a broken agent is not read as a 0% score', () => {
+    const broken = [
+      { id: '1', bugClass: 'other', passed: false, agentError: true },
+      { id: '2', bugClass: 'other', passed: false, agentError: true },
+      { id: '3', bugClass: 'other', passed: false },
+    ];
+    expect(summarize(broken)).toMatchObject({ total: 3, passed: 0, agentErrors: 2 });
   });
 
   it('has no token mean when no run reported tokens, and a zero rate for an empty run', () => {
