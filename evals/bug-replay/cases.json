@@ -1,0 +1,1029 @@
+[
+  {
+    "id": "0b08ed5c-discover-research-techs-whose-prerequisi",
+    "bugClass": "ai-usage",
+    "fixSha": "0b08ed5c4367723a85da8784a01daccb17aa6763",
+    "fixSubject": "fix(ai): discover research techs whose prerequisites converge from independent branches (#1108)",
+    "introSha": "39d985c58706e8b4f0baa1954f98b9a457ac7f7e",
+    "introSubject": "feat(ai): research strategic technology paths",
+    "task": "feat(ai): research strategic technology paths\n\n",
+    "testFiles": [
+      "tests/ai/ai-research.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-research.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "0cf287cb-ask-for-a-second-spy-so-one-can-operate-",
+    "bugClass": "ai-usage",
+    "fixSha": "0cf287cbd77957fac63232d41a2a8128e4bdba5c",
+    "fixSubject": "fix(ai): ask for a second spy so one can operate (#1722)",
+    "introSha": "cdabf1eb58dc9f72632e444f763c5c727600734e",
+    "introSubject": "Restore bounded peacetime AI spy recruitment",
+    "task": "Restore bounded peacetime AI spy recruitment\n\n",
+    "testFiles": [
+      "tests/ai/ai-prepared-turn.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-prepared-turn.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "205af4e3-settle-every-captured-stack-mate-a-camp-",
+    "bugClass": "ai-usage",
+    "fixSha": "205af4e32ebfb3f518920cb0626be67ce2550378",
+    "fixSubject": "fix(ai): settle every captured stack-mate; a camp defending itself is not a bystander's threat (#1693)",
+    "introSha": "3fb7cd36c12e4601d879076e972f86f9c6244357",
+    "introSubject": "fix(combat): a civilian captured inside its own city steps out of it; per-city runaway bound (#1693)",
+    "task": "fix(combat): a civilian captured inside its own city steps out of it; per-city runaway bound (#1693)\n\nFound by the long-horizon matrix once AI wars formed: a worker captured on its own (now foreign) city tile stayed\nthere. settleCapturedStack moved the captured unit's stack-mates but never the unit itself; it now goes through\nthe canonical settleStrandedUnits like every other in-place handover (#1698).\n\nThe sharpened unit-count-runaway detector compared growth with a flat 25 units, which flagged ordinary five-city\narmies in long campaigns; the bound is now per city (25 for a one-city civ, as before).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/systems/combat-reward-system.test.ts",
+      "tests/systems/threat-pressure-system.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/combat-reward-system.ts",
+      "src/systems/threat-pressure-system.ts"
+    ],
+    "fixAppliesAtIntro": true
+  },
+  {
+    "id": "22399b9f-a-human-boxed-in-on-new-world-trades-sta",
+    "bugClass": "ai-usage",
+    "fixSha": "22399b9fbba0b94f3d3e445bce509ea78cd0d9e1",
+    "fixSubject": "fix(map): a human boxed in on New World trades starts for homeland room",
+    "introSha": "a668023e3b09bb5a6b734340f1c199c2a02947b3",
+    "introSubject": "feat(map): reserve homeland options at game creation (solo and hot seat)",
+    "task": "feat(map): reserve homeland options at game creation (solo and hot seat)\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/core/homeland-reservation.test.ts",
+      "tests/systems/homeland-options.test.ts",
+      "tests/systems/start-outcome-matrix.test.ts"
+    ],
+    "srcFiles": [
+      "src/core/game-state.ts",
+      "src/systems/homeland-options.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "286639bd-reject-impossible-capture-replenishment-",
+    "bugClass": "ai-usage",
+    "fixSha": "286639bdf3194a1165a80632114d9684e68e612e",
+    "fixSubject": "fix(ai): reject impossible capture replenishment (#1122)",
+    "introSha": "0252520f23ae0e11e4c7061c26835062468311c1",
+    "introSubject": "feat(pressure): ai-crisis-response.ts dispatch candidates for pirate fleets (#528 MR2 Task 2.3)",
+    "task": "feat(pressure): ai-crisis-response.ts dispatch candidates for pirate fleets (#528 MR2 Task 2.3)\n\ngetCrisisDispatchCandidates(state, civId) sources from state.pirates.factions\n(the live faction model), not the plan's originally-cited state.pirateFleets\n(dead code, see Task 2.2's commit). A faction whose intent.targetCivId matches\ncivId and has a live fleet-leader unit produces one 'pirate-fleet' candidate,\nbase score 100 (matches AICityThreat.captureRisk's ceiling) x\nprofile.crisisDispatchWeight.\n\nWired into ai-prepared-turn.ts: crisisDispatchPlanCandidates converts these into\nAIPlanCandidate ('repel' objective, naval-combat role) and merges them into the\nsame candidate list objectiveCandidates() produces, so a pirate threat competes\nfor primaryPlan through the existing selectPrimaryPlan scoring rather than a\nparallel decision path. Guarded by isPiratePressureEligible -- no effect while\naiPressure defaults off.",
+    "testFiles": [
+      "tests/ai/ai-prepared-turn.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-prepared-turn.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "2b264571-never-walk-a-based-aircraft-off-its-base",
+    "bugClass": "ai-usage",
+    "fixSha": "2b2645715b28b3793548744bf84b7f346f255f20",
+    "fixSubject": "fix(movement): never walk a based aircraft off its base (#1331)",
+    "introSha": "2af1cd5a5b7d519429e4d1ecd8e58b59c1a98272",
+    "introSubject": "refactor(unit-system): split the movement subsystem into four cohesive modules (#1010)",
+    "task": "refactor(unit-system): split the movement subsystem into four cohesive modules (#1010)\n\nVerbatim move of the movement block (getMovementCost … findPathToCity) out of\nthe 1790-line unit-system.ts into:\n\n- unit-movement-cost.ts     — the canonical step-cost model (pure map+mover\n                              function; never reads GameState)\n- unit-movement-legality.ts — the single source of truth for map-entity blockers\n                              (#843/#845/#965/#970); imports no pathfinding/cost/queries\n- unit-pathfinding.ts       — cost-aware A* (findPath/findPathToCity); imports cost only\n- unit-movement-queries.ts  — read-only derived answers (range, blocker explainer)\n                              composed from cost+legality+pathfinding\n\nunit-system.ts keeps unit lifecycle + healing + UNIT_DESCRIPTIONS and becomes an\nexplicit named re-export barrel (never `export *`) so the ~200 importers are\nunchanged and the public surface stays exactly the pre-split set — the four\nsibling-only cost helpers (terrainCostForParams, isPassableForParams,\nhasRoadMovementDiscount, isPassableForUnitInContext) are intentionally not\nre-exported.\n\nLayering: pathfinding→cost; queries→cost+legality+pathfinding; legality→nothing\nin the movement subsystem. No behaviour change — the characterization golden\n(landed first) plus unit/movement/pathfinding/AI/controller/pirate/transport\nsuites are all green.\n\ngetMovementBlockerReason moves to unit-movement-queries verbatim; it is a second\n(latent) derivation of movement legality and collapsing it onto\nresolveUnitMoveIntent is tracked as a #1025 follow-up (see the module docblock).\n\nRefs #1010\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/ai/ai-exploration.test.ts",
+      "tests/systems/air-unit-no-walk-1331.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-exploration.ts",
+      "src/systems/unit-movement-legality.ts",
+      "src/systems/unit-movement-queries.ts",
+      "src/systems/unit-movement-validation.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "33deef70-cap-capture-role-capability-credit-1122",
+    "bugClass": "ai-usage",
+    "fixSha": "33deef70d623710abbc1ff7268b5fcbf61d7d192",
+    "fixSubject": "fix(ai): cap capture role capability credit (#1122)",
+    "introSha": "a4d9548bc652df4189f54aae7fc4d61b0f34040d",
+    "introSubject": "fix(ai): unify capture role capacity accounting (#1122)",
+    "task": "fix(ai): unify capture role capacity accounting (#1122)\n\n",
+    "testFiles": [
+      "tests/ai/ai-unit-assignment.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-unit-assignment.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: tests fail with the fix applied (they depend on later changes)"
+  },
+  {
+    "id": "3667930f-close-the-zero-round-mobilization-deadli",
+    "bugClass": "ai-usage",
+    "fixSha": "3667930f4acafaa77bc91a392443fe35ab2a7cdb",
+    "fixSubject": "fix(ai): close the zero-round mobilization deadline bypass for veteran (#1124)",
+    "introSha": "8402bb32e92a5d483928ca938d99005685fbaf90",
+    "introSubject": "feat(ai): execute coordinated major plans",
+    "task": "feat(ai): execute coordinated major plans\n\n",
+    "testFiles": [
+      "tests/ai/ai-major-turn.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-major-turn.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: tests did not run"
+  },
+  {
+    "id": "04f80075-precompute-tactical-sort-keys-clean-city",
+    "bugClass": "hot-seat-leak",
+    "fixSha": "04f800757d4c141ec2960da10db00d5a9dece1db",
+    "fixSubject": "fix: precompute tactical sort keys, clean city-panel timer/famine era, fix hotseat back nav (Part of #1830)",
+    "introSha": "cccb9c9919c09c5fc98355ac76a47026125ee7c3",
+    "introSubject": "feat(ai): rank legal tactical actions",
+    "task": "feat(ai): rank legal tactical actions\n\n",
+    "testFiles": [
+      "tests/ai/ai-tactics.test.ts",
+      "tests/ui/city-panel.test.ts",
+      "tests/ui/hotseat-setup.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-tactics.ts",
+      "src/ui/city-panel.ts",
+      "src/ui/hotseat-setup.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "08425ba6-route-airborne-landing-and-transport-unl",
+    "bugClass": "hot-seat-leak",
+    "fixSha": "08425ba656bdae3cc410b4ae23a5d3f8a53b829b",
+    "fixSubject": "fix(movement): route airborne landing and transport unload through getBlockingMapEntityAt (#970)",
+    "introSha": "7e279ad79dd0b3813308384ad89d1a7d8a5895c2",
+    "introSubject": "feat(#543): add paradrop launch and target legality (airborne-system.ts)",
+    "task": "feat(#543): add paradrop launch and target legality (airborne-system.ts)\n\nTask 3 of the airborne-paratroopers plan. New canonical module:\ngetParadropLaunchState (unit eligibility, launch-base check reusing\ngetAirBaseKind), getParadropTargets (range + fog + terrain + occupancy +\nforeign-city legality, all in one pass), and canParadrop (single-tile\ncheck with a structured ParadropFailureReason, cross-checked against\ngetParadropTargets so the two can't silently drift apart).\n\nReuses isBlockingCityFor unchanged for the foreign-city rule -- the same\nrule ordinary movement already enforces, which closes the instant-capture\nexploit for free rather than needing new logic.\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/systems/airborne-system.test.ts",
+      "tests/systems/transport-system.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/airborne-system.ts",
+      "src/systems/transport-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "0a4a9473-remember-the-tiles-an-interrogation-reve",
+    "bugClass": "hot-seat-leak",
+    "fixSha": "0a4a9473a0a85479d9e222bda4f926684dad6e75",
+    "fixSubject": "fix(espionage): remember the tiles an interrogation reveals (#1934)",
+    "introSha": "c9f70258cb689c0fdcea7b9b8870810be1e657a4",
+    "introSubject": "refactor(turn): extract the espionage phase (#1240)",
+    "task": "refactor(turn): extract the espionage phase (#1240)\n\nMoved verbatim into src/core/round-phases/espionage.ts (136 lines). #1239's pin is green.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/systems/last-seen-presentation.test.ts"
+    ],
+    "srcFiles": [
+      "src/core/round-phases/espionage.ts",
+      "src/systems/last-seen-presentation.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: tests fail with the fix applied (they depend on later changes)"
+  },
+  {
+    "id": "14e4c111-warn-when-a-visible-force-is-already-adv",
+    "bugClass": "hot-seat-leak",
+    "fixSha": "14e4c111abc8a36773aca21ae21fd75944b2bae1",
+    "fixSubject": "fix(ai): warn when a visible force is already advancing on one of our cities (#1693)",
+    "introSha": "78b90e5d204f9901562c1cc6ecd5845d1d3eddf7",
+    "introSubject": "feat(ai): add viewer-safe strategic warnings",
+    "task": "feat(ai): add viewer-safe strategic warnings\n\n",
+    "testFiles": [
+      "tests/systems/strategic-warning-system.test.ts"
+    ],
+    "srcFiles": [
+      "src/core/types/events-session.ts",
+      "src/systems/strategic-warning-system.ts",
+      "src/ui/strategic-warning-presentation.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "1c348b63-a-scout-walks-to-unexplored-land-instead",
+    "bugClass": "hot-seat-leak",
+    "fixSha": "1c348b639f543c5572094b452bdd7d34bf306335",
+    "fixSubject": "fix(explore): a scout walks to unexplored land instead of pacing the shore (#2210)",
+    "introSha": "871f64aa515ffa677ba13b7923fcf6082f5806d8",
+    "introSubject": "fix(ai): give a stuck auto-explore unit real multi-hop lookahead instead of pure recency (#1066)",
+    "task": "fix(ai): give a stuck auto-explore unit real multi-hop lookahead instead of pure recency (#1066)\n\nlh-veteran-medium's ai-3 never rises above 1 city because a small,\nalready-explored local pocket (e.g. a city's own initial vision radius) can\npermanently trap a unit in a position cycle -- the old recency-penalty\nscoring only remembers the last 4 destinations, so any cycle of period 5+\nlooks fresh again by the time it recurs. Widening that memory only produces\na proportionally larger cycle (empirically confirmed at window sizes 4/8/12),\nso the fix is a bounded BFS toward the nearest known-unexplored tile instead,\ngiving the chooser real directional lookahead.\n\nThat fix alone broke a previously-passing test: an AI's idle-explorer\nmechanism (#1064) never reclaimed a unit once a plan needed it, and the\nimproved exploration also let a scattered force wander far enough that\nai-tactics.ts's cohesion rule could never let it regroup. Fixed by (1)\nclearing a unit's auto-explore automation the moment a plan assigns it, and\n(2) leashing only the AI's own administrative exploration to a sane radius\nof home (the player's own auto-explore button is unaffected).\n\nRunning the long-horizon acceptance suite after that surfaced a third,\nunrelated pre-existing bug: contact discovery ran before several late\nvision sources (mass surveillance, satellite surveillance, minor-civ shared\nvision, ally telegraph) in the same round, so a contact only revealed\nthrough one of those could never be caught live -- only a save/reload's\nunconditional resync would find it, a real save/reload determinism gap.\nFixed by moving the sync to the end of the per-civ vision block.\n\nFull root-cause analysis, disproven alternatives, and verification evidence:\ndocs/superpowers/specs/2026-09-17-issue-1066-auto-explore-recency-trap-design.md\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/systems/auto-explore-system.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/auto-explore-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "2b9ed887-keep-recovery-and-handoff-viewer-safe",
+    "bugClass": "hot-seat-leak",
+    "fixSha": "2b9ed8879603abc812b275cfdbe65f31ff91ffe4",
+    "fixSubject": "fix(liveness): keep recovery and handoff viewer-safe",
+    "introSha": "3de77d8077baa6f81071cad13a95dbddf3daf9f9",
+    "introSubject": "feat(ui): list defeated hot-seat players",
+    "task": "feat(ui): list defeated hot-seat players\n\n",
+    "testFiles": [
+      "tests/ui/turn-handoff.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-resettlement.ts",
+      "src/ui/turn-handoff.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "311827f3-give-the-expand-sticky-target-preference",
+    "bugClass": "hot-seat-leak",
+    "fixSha": "311827f3841b0ede81748b759457faa5f6104980",
+    "fixSubject": "fix(ai): give the expand sticky-target preference a switching margin",
+    "introSha": "fa6d970af5201f91de10c45259e99519ecac8d47",
+    "introSubject": "fix(ai): commit expand plans to a legal target, not a fresh one each round",
+    "task": "fix(ai): commit expand plans to a legal target, not a fresh one each round\n\nTwo related fixes to #1064's expand-site selection, found verifying\n#1107's coastal-recovery bias against a real 250-round campaign\n(ai-1 never founded its second city despite correctly targeting a\ncoastal site every round).\n\n1. getKnownExpansionSites gains an optional pinnedAnchor parameter:\n   the civ's currently in-progress expand target is guaranteed to\n   stay a candidate regardless of the limit-based shortlist\n   truncation, so a settler committed to a still-legal site can't\n   get pushed off it purely because other sites now score higher.\n\n2. objectiveCandidates' bestExpand selection prefers the current\n   plan's target when it's still among this round's candidates,\n   instead of always recomputing \"the single best reachable site\"\n   fresh -- site scores shift round to round as fog reveals more\n   terrain, so two close-scoring sites could trade the #1 spot and\n   discard all travel progress toward the previous one every few\n   rounds, via a fresh plan (matching #1064's own 3-round\n   reconsideration window). Reproduced and fixed against the real\n   campaign: the settler now advances steadily instead of\n   oscillating.\n\n3. The sticky preference itself is gated on canFoundCityAt, not just\n   belief-layer legality: if a committed target turns out to be\n   canonically illegal (e.g. another civ founded a real city nearby\n   in the meantime, never observed due to fog), it stops being\n   pinned/preferred immediately, rather than trapping an arrived\n   settler on a site it can never actually found on.\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/ai/ai-prepared-turn.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-prepared-turn.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: tests fail with the fix applied (they depend on later changes)"
+  },
+  {
+    "id": "32333092-the-scout-with-the-shortest-walk-takes-t",
+    "bugClass": "hot-seat-leak",
+    "fixSha": "32333092fd39fedf16c7dba6779779ef1af29498",
+    "fixSubject": "fix(ai): the scout with the shortest walk takes the errand (#2210)",
+    "introSha": "4e242e9927e75d9a5149bfbd12b4f67c886f66d1",
+    "introSubject": "refactor(ai): move the planner's scouting into ai-reconnaissance (#1934)",
+    "task": "refactor(ai): move the planner's scouting into ai-reconnaissance (#1934)\n\nThe land and sea scouting added for #1866 and #1934 grew\nai-prepared-turn.ts 80 lines past its #1978 size baseline. Which scouts a\nciv asks for, and where its free scouts journey, now live in\nprepareReconnaissance (src/ai/ai-reconnaissance.ts); the planner passes\nit the round's assignments and takes back demand seeds and journeys.\n\nNo behaviour change: the aiRound and round-phase goldens are unchanged\nby the move. The round-phase golden and the import baseline here are the\nregenerations owed by the rebase onto main (only `cities` and edge\ncounts moved, no new cycle).\n\nPart of #1934\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/ai/ai-prepared-turn.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-reconnaissance.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "1b0900b6-every-dev-and-e2e-scenario-starts-from-a",
+    "bugClass": "keyed-record",
+    "fixSha": "1b0900b6ed2b2c6dfe3536cc1f587875014e8f46",
+    "fixSubject": "fix(scenarios): every dev and e2e scenario starts from a state the game can reach (#1995)",
+    "introSha": "0f533aabc02538706452973d57d17b8dde0991c7",
+    "introSubject": "feat(sprites): ship chariot strip unit via Nano Banana (#1627)",
+    "task": "feat(sprites): ship chariot strip unit via Nano Banana (#1627)\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/testing/scenarios.test.ts"
+    ],
+    "srcFiles": [
+      "src/testing/scenario-steps/freight-coast.ts",
+      "src/testing/scenarios.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "4578e586-preserve-war-history-through-sovereignty",
+    "bugClass": "keyed-record",
+    "fixSha": "4578e5865acca5189d4bd6762e8a48a81d21f61c",
+    "fixSubject": "fix: preserve war history through sovereignty transitions",
+    "introSha": "0a825c4701fdff3a0b8602da5a37c87c4d86de10",
+    "introSubject": "feat(diplomacy): add persistent named war history records (#991)",
+    "task": "feat(diplomacy): add persistent named war history records (#991)\n\nEvery major-vs-major war now gets a persistent WarRecord: a deterministic\nname (chosen once via createSimulationRng, never re-rolled), participant\nroster with join/leave tracking (covering vassal/coalition drag-ins),\nand an append-only, capped event log (declared, joins/leaves,\neliminations, city captures, war-goal declarations, settlements signed,\nconclusion with outcome). Deliberately separate from #988's war-goal\nmechanics and the existing capped DiplomaticEvent rolling log.\n\nWired into every canonical war-state transition rather than a new\ncaller-specific path: addWarPair (declare/join), removeMajorWarPair\n(peace), resolveMajorCityCapture (city-captured events), eliminateCivilization\n(participant-eliminated + conclusion), declareWarGoal (goal-declared),\nexecuteSettlement (settlement-signed, ordered before makeMajorPeace so\nthe war concludes 'settled' rather than 'white-peace').\n\nViewer-safe presentation layer (getWarPresentationForViewer/getWarsForViewer)\nredacts unmet civs and undiscovered cities, and returns null entirely for a\nwar the viewer has no contact with at all -- covered by the #1002 viewer-safety\ndifferential harness (expectViewerSafety, expectHotSeatDifferential) as a new\nsurface.\n\nNew UI: a war conference panel (openWarConferencePanel) showing the war's\nname, goal status, participants, and event history, embedding the existing\n#988 settlement-offer builder as the actual way to end it. The diplomacy\npanel's settlement button becomes \"War Conference\" once a war record exists.\n\nSelf-review found and fixed one issue before merging: WarLeaveReason\ncarried an unreachable 'released' variant implying vassal release ends a\nwar -- #1054's own design keeps a released vassal in its inherited wars,\nso nothing could ever construct that value. Removed it and simplified\nrecordParticipantLeft accordingly. Also extracted the war-goal label\nrenderer (previously duplicated between diplomacy-panel.ts and the new\nwar-conference-panel.ts) into a single shared describeWarGoalLabel in\nwar-goal-system.ts.\n\nidCounters.nextWarId is additive-without-migration (ID_COUNTER_SPECS\nself-normalizes it); wars is classified historical in ELIMINATED_CIV_AREAS\nso a dead civ's wars remain a permanent chronicle.\n\nOut of scope: minor-civ/coalition wars (major-vs-major only, per design),\nleague drag-in wiring (pre-existing dead code, not this issue's job), and\n#993's \"big moment\" presentation hooks (that issue is still open).\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/systems/war-history-system.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/city-capture-system.ts",
+      "src/systems/diplomacy-vassalage.ts",
+      "src/systems/diplomacy-war.ts",
+      "src/systems/war-history-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "52c50288-a-destroyed-wonder-city-takes-its-wonder",
+    "bugClass": "keyed-record",
+    "fixSha": "52c502884315d188ebde0c17e5bb62573cdc7ebd",
+    "fixSubject": "fix: a destroyed wonder city takes its wonder with it (#1755 W1b)",
+    "introSha": "9784384d603450f47dfc8c76876910ff347556f9",
+    "introSubject": "fix(cities): a seceded or siege-destroyed city takes its national projects and records with it",
+    "task": "fix(cities): a seceded or siege-destroyed city takes its national projects and records with it\n\nA capture, cession, spy flip, religious defection or raze removes the\nnational projects a city hosts, so the former owner stops drawing their\nempire-wide bonus and may rebuild them. A secession and a siege that destroys\nthe city did not: the former owner kept the bonus from a city it no longer\nheld (or that no longer existed) and could never rebuild the project. The\nload-time normalizer drops such a record, so the game also played\ndifferently after a reload.\n\nA destroyed city also left its faith record, any wonder project under way\nthere and its material commitment. Raze and siege destruction now share\nreleaseRecordsOfRemovedCity; the project removal moves to\nnational-project-system as removeNationalProjectsHostedBy.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/systems/city-capture-system.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/city-removal-records.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: tests fail with the fix applied (they depend on later changes)"
+  },
+  {
+    "id": "5bce6260-razing-a-city-resolves-the-aircraft-at-i",
+    "bugClass": "keyed-record",
+    "fixSha": "5bce62607e67c9aed83f637bde4e1a1bb3fd587d",
+    "fixSubject": "fix(cities): razing a city resolves the aircraft at its airfield",
+    "introSha": "4dd8af716805d7fa20945e8119d7bd7c2e4fb5b0",
+    "introSubject": "fix(combat): resolve exposed city assaults",
+    "task": "fix(combat): resolve exposed city assaults\n\n",
+    "testFiles": [
+      "tests/systems/city-transfer-occupants.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/city-capture-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "63e35070-a-camp-counts-against-a-human-only-throu",
+    "bugClass": "keyed-record",
+    "fixSha": "63e350706a836e5e744d95a37d2fafcd44544fc1",
+    "fixSubject": "fix(pressure): a camp counts against a human only through the cap check (#1934)",
+    "introSha": "39e23bf8fb33a1548ce9d11334bacfdac764f019",
+    "introSubject": "feat(ai): govern pressure per human player",
+    "task": "feat(ai): govern pressure per human player\n\n",
+    "testFiles": [
+      "tests/core/round-phase-order.test.ts",
+      "tests/systems/barbarian-system.test.ts",
+      "tests/systems/threat-pressure-system.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/barbarian-system.ts",
+      "src/systems/threat-pressure-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "683f056e-an-eliminated-civ-is-no-crisis-witness-a",
+    "bugClass": "keyed-record",
+    "fixSha": "683f056e1d3e6eda2214419770617164c58e6106",
+    "fixSubject": "fix(crisis): an eliminated civ is no crisis witness and holds no relationship (#1934)",
+    "introSha": "bba6931804b944263e56f379ac910af736e87273",
+    "introSubject": "fix(pressure): MR7 inline review — dead UI data, AI mission leak, import cycle cleanup (#526)",
+    "task": "fix(pressure): MR7 inline review — dead UI data, AI mission leak, import cycle cleanup (#526)\n\nInline review of the MR7 diff (PR #584) across gameplay balance, UI/UX,\narchitecture, AI usage, and testing. Found and fixed:\n\n- **UX bug**: WorldPressureStatusLine.detail (exploit_weakness's severity +\n  infected-city intel) was computed but never rendered anywhere — the\n  diplomacy panel only read `.text`. Wired a detail line into\n  diplomacy-panel.ts's civ row template + setText pass, with panel\n  render tests covering both the gated-on and gated-off cases.\n- **UX bug (regression risk)**: city-panel.ts's crisis chip computed\n  \"cured in N turns\" from remedyCompletionByCity without knowing that\n  sabotage_relief now freezes that same field while active. Once the\n  frozen completion turn passed, the countdown would read \"cured in 0\n  turns\" forever with no explanation. Now shows an anonymous \"relief\n  efforts have been mysteriously disrupted\" while undiscovered, and\n  names the saboteur once crisis.sabotage.discovered flips true (a\n  previously-write-only field with zero consumers — also a dead-data\n  gap). This is status information about the player's own city, not a\n  reputation-gated reveal, so it doesn't leak the saboteur's identity\n  early.\n- **AI-parity bug**: chooseAiMission excludes sabotage_relief (human-\n  initiated only, per spec §Interactions), but a second, separate\n  mission-selection path in processAITurn — the \"stationed-inside\n  (infiltrationCityId) spies issue missions\" block — picks a random\n  mission from getAvailableMissions() directly and bypasses\n  chooseAiMission entirely. AI civs with an embedded spy and\n  covert-operations could have randomly self-initiated a sabotage\n  mission. Excluded there too, with a 60-turn-seed regression proving\n  the path fires but never selects it.\n- **Architecture**: espionage-system.ts's sabotage_relief handling\n  originally imported reputation/witness helpers from\n  crisis-interaction-system.ts, which closes a real 5-hop ESM cycle\n  (city-system.ts -> espionage-system.ts -> crisis-interaction-system.ts\n  -> faction-system.ts -> city-system.ts) — this is what broke 248 test\n  files in the first PR#584 push before being caught and inlined as a\n  stopgap. That stopgap duplicated the -25/-8 deltas and witness logic\n  as magic numbers, a latent single-source-of-truth risk. Extracted the\n  definition table, resolvers, and applyOpportunisticWarPenaltyIfCrisisStruck\n  into a new leaf module (crisis-interaction-definitions.ts) that only\n  depends on diplomacy-system.ts/discovery-system.ts/world-pressure-flags.ts\n  — none of which reach city-system.ts — so espionage-system.ts can import\n  it directly with zero duplication. crisis-interaction-system.ts now\n  re-exports everything from the leaf module and keeps only send_aid\n  (which genuinely needs faction-system.ts for gold cost).\n\nNo gameplay-balance, difficulty-mode, save-compatibility, or SFX issues\nfound — reputation deltas stay within existing modifyRelationship\nclamping, aiCrisisInteractions flag rollout matches the established\nMR5/MR6 precedent (no migration needed), and all new notifications route\nthrough the existing stinger-bearing delivery pipeline.\n\nTest plan:\n- bash scripts/run-with-mise.sh yarn build — green\n- bash scripts/run-with-mise.sh yarn test — green, full suite (396 files\n  / 6446 tests) + hook smoke tests\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/systems/crisis-interaction-system.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/crisis-interaction-definitions.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: tests did not run"
+  },
+  {
+    "id": "98e6db76-a-defeated-lone-great-general-dies-inste",
+    "bugClass": "keyed-record",
+    "fixSha": "98e6db762407f2d6eeb458863e52fd700d32371c",
+    "fixSubject": "fix(combat): a defeated lone Great General dies instead of joining the enemy army",
+    "introSha": "910d95e6a9cbaba5907fb76107fa5f10c36e9e80",
+    "introSubject": "fix(combat): critical civ-corruption bug + quest regression (second-pass review)",
+    "task": "fix(combat): critical civ-corruption bug + quest regression (second-pass review)\n\nTwo real bugs found on a second dimensional review pass:\n\n- CRITICAL: the capture branches wrote civilizations[newOwner] = {\n  ...civilizations[newOwner], units: [...] } unconditionally. Barbarians,\n  pirates, and minor civs are not keys in state.civilizations (they\n  track units in state.minorCivs / state.pirates instead), so a\n  barbarian, pirate, or minor-civ unit capturing a civilian injected a\n  malformed partial civ object -- missing cities, techState, diplomacy,\n  everything -- that crashes the next code to iterate\n  Object.values(state.civilizations) expecting complete civs (e.g.\n  getCrisisEligibleCivIds's civ.cities.length). Barbarians raiding\n  workers/caravans is their core raid behavior (barbarian-system.ts,\n  predates #541), so this was reachable on nearly every barbarian\n  civilian kill. Fixed by requiring the capturing side to be a major\n  civ (isMajorCivOwner); barbarians/pirates/minor civs still destroy\n  civilians, same as before this feature existed.\n\n- A \"Clear N units\" minor-civ quest (defeat_units) counts civilians as\n  valid targets (eligibleHostileUnits has no strength filter), but\n  capture doesn't set defenderActuallyDefeated, so quest progress\n  silently stopped whenever the player captured rather than killed.\n  Fixed by also firing the unit_defeated quest action on capture.\n\nAlso added the missing \"Our unit was captured!\" notification mirror\n(only \"destroyed\" existed) -- unreachable via civilian capture today\n(civilians can't be attackers, canUnitAttackTarget blocks 0-strength)\nbut becomes reachable once MR3's naval prize-crew capture lands, so\nfixing it here means MR3 inherits it correctly.",
+    "testFiles": [
+      "tests/systems/combat-reward-system.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/combat-reward-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "594d954f-meet-the-source-rules-that-now-see-the-o",
+    "bugClass": "map-wrap",
+    "fixSha": "594d954f3701e3fb4aca5fcd500e8440f41a9b09",
+    "fixSubject": "fix(invariants): meet the source rules that now see the oracle in src (#1995)",
+    "introSha": "ad651f85acf26eac10b077b5164f192f4c69b807",
+    "introSubject": "refactor(invariants): move the GameState invariant checks into src/systems/state-invariants (#1995)",
+    "task": "refactor(invariants): move the GameState invariant checks into src/systems/state-invariants (#1995)\n\nThe checks were test helpers, so the game could not run them. They move\nunchanged apart from imports and a split by area (no file over 1,000\nlines). Every check now throws through invariantViolated(name, problems),\nand collectGameStateViolations returns { invariant, problems }[] without\nthrowing. tests/helpers/ re-exports them, so no test import changes.\n\nThe oracle is exempt from no-unnecessary-condition and source-ownership:\nit inspects state that may break its own types, and its roster checks\nread owner fields to compare them with the rosters.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/helpers/save-state-invariants.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/state-invariants/eliminated-civ-areas.ts",
+      "src/systems/state-invariants/relationship-invariants.ts"
+    ],
+    "fixAppliesAtIntro": true
+  },
+  {
+    "id": "b36400c7-splash-damage-never-strikes-a-unit-conce",
+    "bugClass": "map-wrap",
+    "fixSha": "b36400c785b997679d2fcb768e07d7c38b73225f",
+    "fixSubject": "fix(combat): splash damage never strikes a unit concealed from the attacker",
+    "introSha": "71299dd54224f7b27710d3768981b8ff85999fbe",
+    "introSubject": "feat(combat): add Rocket Artillery saturation splash (#686)",
+    "task": "feat(combat): add Rocket Artillery saturation splash (#686)\n\n",
+    "testFiles": [
+      "tests/systems/combat-system.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/combat-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "d0864d19-gate-capture-frontline-readiness-on-offe",
+    "bugClass": "map-wrap",
+    "fixSha": "d0864d1944a07963e7a3c730e8ee4579288401c6",
+    "fixSubject": "fix(ai): gate capture/frontline readiness on offensive plans only",
+    "introSha": "8402bb32e92a5d483928ca938d99005685fbaf90",
+    "introSubject": "feat(ai): execute coordinated major plans",
+    "task": "feat(ai): execute coordinated major plans\n\n",
+    "testFiles": [
+      "tests/ai/ai-major-turn.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-major-turn.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: tests did not run"
+  },
+  {
+    "id": "267a2364-a-unit-that-changes-owner-in-place-never",
+    "bugClass": "mutation",
+    "fixSha": "267a23640ea267ff16713db0038c8bb400c0fa9a",
+    "fixSubject": "fix(units): a unit that changes owner in place never ends on a tile it may not hold (#1698)",
+    "introSha": "aba1945b4b11fe4f87e079ce9e4b3dd7ff20f299",
+    "introSubject": "fix(breakaway): a seceding city meets only the living, and its spies stay loyal",
+    "task": "fix(breakaway): a seceding city meets only the living, and its spies stay loyal\n\n- createBreakawayFromCity seeded the new civilization's relationships from\n  every civ id, eliminated ones included (eliminated-civ-entities fails), and\n  gave no other living civ an entry for the newcomer, which the diplomacy\n  lifecycle requires. It now meets only living civs, each getting a neutral\n  entry (the old owner keeps its -80).\n- Every unit of the old owner in the city's territory changed sides, spies\n  included, though a spy's espionage record stays with its owner: the old\n  owner kept a phantom spy that filled a spy slot and could never act. A spy\n  now stays loyal, and one on the seceding city steps out of it.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/app/architecture-boundaries.test.ts",
+      "tests/systems/breakaway-unit-records.test.ts",
+      "tests/systems/unit-spawn-placement.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/breakaway-system.ts",
+      "src/systems/city-capture-system.ts",
+      "src/systems/minor-civ-graduation-conversion.ts",
+      "src/systems/minor-civ-system.ts",
+      "src/systems/unit-spawn-placement.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "a707b5db-commit-viking-capture-spoils-instead-of-",
+    "bugClass": "mutation",
+    "fixSha": "a707b5dbb7e18f46a162f63d0d4a3be7063c093f",
+    "fixSubject": "fix(app): commit Viking capture spoils instead of mutating the live civ (#1199)",
+    "introSha": "1ec22a17fb212b478b73c06fa8c0f22bf69316bf",
+    "introSubject": "refactor(session): remove setStateWithoutRefresh; publication is the session's job (#1015)",
+    "task": "refactor(session): remove setStateWithoutRefresh; publication is the session's job (#1015)\n\nGameSession loses its silent write. Multi-step handlers use batch() (one\nsynchronous publication of the final state); everything else uses commit().\nThe four transitions that must stay silent go through a restricted\nUnpublishedStateWriter with a closed set of named reasons, pinned by owner and\ncount in the architecture test and enforced by the source-rule script and hook.\n\nFixes two stale-state defects: the pause-menu Superweapons toggle never refreshed\nthe HUD, and a solo round that ended the game never published before the victory\nceremony.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/app/controllers/turn-flow-controller.test.ts"
+    ],
+    "srcFiles": [
+      "src/app/controllers/turn-flow-controller.ts"
+    ],
+    "fixAppliesAtIntro": true
+  },
+  {
+    "id": "fdcbbc90-reading-council-memory-never-creates-the",
+    "bugClass": "mutation",
+    "fixSha": "fdcbbc9066b08a43dec7420fe593eba9b273654e",
+    "fixSubject": "fix(council): reading Council memory never creates the ledger in the published state (#1996)",
+    "introSha": "9eae2dcbc5418ff54c8ec4994cabd4f39b1dbd0a",
+    "introSubject": "feat(m4e): add council memory and custom civ foundations",
+    "task": "feat(m4e): add council memory and custom civ foundations\n\n",
+    "testFiles": [
+      "tests/systems/council-memory.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/council-memory.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "01da9926-an-expedition-s-outpost-keeps-its-tile-t",
+    "bugClass": "other",
+    "fixSha": "01da9926bed38c67ccf52f2058b8115a0c70a239",
+    "fixSubject": "fix(resources): an Expedition's outpost keeps its tile through the turn",
+    "introSha": "0a807ed26625084de345d896f4e4acabecb387d0",
+    "introSubject": "feat(expedition): canEstablishOutpost + performEstablishOutpost shared helper",
+    "task": "feat(expedition): canEstablishOutpost + performEstablishOutpost shared helper\n\nCo-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/core/turn-manager.test.ts",
+      "tests/systems/city-territory-system.test.ts",
+      "tests/systems/resource-acquisition-system.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/city-territory-system.ts",
+      "src/systems/resource-acquisition-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "03616c8f-observe-runtime-reduced-motion-canvas-si",
+    "bugClass": "other",
+    "fixSha": "03616c8f3bb07bd7a1538ffe000608645a2943e1",
+    "fixSubject": "fix(renderer): observe runtime reduced-motion, canvas-size and DPR changes (#1439)",
+    "introSha": "1c278ededc69e3fc1aefea729ac873180a17266f",
+    "introSubject": "fix(ui): resolve research, unit, and diplomacy regressions",
+    "task": "fix(ui): resolve research, unit, and diplomacy regressions\n\n",
+    "testFiles": [
+      "tests/renderer/render-loop.test.ts"
+    ],
+    "srcFiles": [
+      "src/renderer/render-loop.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "0a23ed62-discard-stale-pending-hoard-choices-inst",
+    "bugClass": "other",
+    "fixSha": "0a23ed62dbdb8e8655d94a5fe793f106982d526f",
+    "fixSubject": "fix(beasts): discard stale pending hoard choices instead of crashing beast-rewards (#1791)",
+    "introSha": "8f32fb7a1fcc749fdbcc65afd9258842a0172631",
+    "introSubject": "fix(beasts): leave a human's hoard choice for that human",
+    "task": "fix(beasts): leave a human's hoard choice for that human\n\nThe round settled every pending hoard choice except the current player's as\ngold. A unit can slay a beast while defending, outside its owner's turn, so\nin hot seat a human was told \"Choose your reward\" and the same round then\ntook the choice away and paid gold before that human's turn came.\n\nOnly an AI civ's choice is settled as gold now; a human's waits for them.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/core/round-phase-order.test.ts",
+      "tests/core/turn-manager-beasts.test.ts"
+    ],
+    "srcFiles": [
+      "src/core/round-phases/beast-rewards.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "0c5ec62f-resume-suspended-audiocontext-on-keydown",
+    "bugClass": "other",
+    "fixSha": "0c5ec62ff39320f3d19f3130a8ddba8dd4ad5741",
+    "fixSubject": "fix: resume suspended AudioContext on keydown as well as pointerdown (Part of #1830)",
+    "introSha": "e5734b6800c56263331be0f39f4c755ac362a720",
+    "introSubject": "fix(audio): retry suspended context recovery",
+    "task": "fix(audio): retry suspended context recovery\n\n",
+    "testFiles": [
+      "tests/audio/audio-system.integration.test.ts"
+    ],
+    "srcFiles": [
+      "src/audio/audio-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: tests did not run"
+  },
+  {
+    "id": "123db3de-put-a-cavalry-in-the-strip-units-showcas",
+    "bugClass": "other",
+    "fixSha": "123db3debc33cec83d3111b85c57d640715e2673",
+    "fixSubject": "fix(e2e): put a Cavalry in the strip-units showcase so the strip spec can find it (#1627)",
+    "introSha": "42f009582d2a380cdfbd2007ae3cad3b5694e872",
+    "introSubject": "art: Tank, Ironclad and Biplane play their painted strips in the game (#1627)",
+    "task": "art: Tank, Ironclad and Biplane play their painted strips in the game (#1627)\n\nExport the three previews, list them as strip units (the Ironclad's restHeight rises from 58 to 88 so the ship fills the hex like its puppet did), extend the showcase scenario and e2e spec with the switched units, count them in the asset ledger, and mark their provenance records shipped. The Horseman stays on its puppet until a chestnut redraw. The puppet rigs and sources are kept for rollback.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/testing/scenarios.test.ts"
+    ],
+    "srcFiles": [
+      "src/testing/scenarios.ts"
+    ],
+    "fixAppliesAtIntro": true
+  },
+  {
+    "id": "17af05c0-clarify-local-luxury-access-after-outpos",
+    "bugClass": "other",
+    "fixSha": "17af05c0d31cdf4a4486af632633e5d82e5ddd7c",
+    "fixSubject": "fix(trade): clarify local luxury access after outpost completion",
+    "introSha": "23f258cdbba375b27dd2091c82021276a789546f",
+    "introSubject": "feat(supply): add delivery-backed luxury service and access benefits (#1511)",
+    "task": "feat(supply): add delivery-backed luxury service and access benefits (#1511)\n\n",
+    "testFiles": [
+      "tests/ui/marketplace-panel.test.ts"
+    ],
+    "srcFiles": [
+      "src/ui/marketplace-panel.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: tests fail with the fix applied (they depend on later changes)"
+  },
+  {
+    "id": "1a5aac0e-retain-cityless-rivals-in-diplomacy",
+    "bugClass": "other",
+    "fixSha": "1a5aac0e82d52cc003b423b8047f6247345bd6d7",
+    "fixSubject": "fix(liveness): retain cityless rivals in diplomacy",
+    "introSha": "1c278ededc69e3fc1aefea729ac873180a17266f",
+    "introSubject": "fix(ui): resolve research, unit, and diplomacy regressions",
+    "task": "fix(ui): resolve research, unit, and diplomacy regressions\n\n",
+    "testFiles": [
+      "tests/ui/diplomacy-panel.test.ts"
+    ],
+    "srcFiles": [
+      "src/ui/diplomacy-panel.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: tests did not run"
+  },
+  {
+    "id": "2015aaa6-keep-sailing-s-inferred-pacing-scope-whe",
+    "bugClass": "other",
+    "fixSha": "2015aaa67020247f0dcbe1ee0d22fa6e67620d12",
+    "fixSubject": "fix(tech): keep Sailing's inferred pacing scope when rewording (#1303)",
+    "introSha": "ad0002c37a5b10f0d610349173d4f74d982f75ad",
+    "introSubject": "feat(tech): Eras 1-4 strategic-choice pass (#1303)",
+    "task": "feat(tech): Eras 1-4 strategic-choice pass (#1303)\n\nAdvanced Mining now yields +1 production per worked mine, Banking pays +1 gold on coastal trade routes (was an unimplemented +20%), Tactics applies only to full-health units, and Medicine/Early Empire/Sailing texts describe what they actually do. Irrigation verified as already true. No chain, save or RNG changes.\n\nRefs #420\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/systems/tech-strategic-eras-1-4.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/tech-definitions-eras1-4.ts"
+    ],
+    "fixAppliesAtIntro": true
+  },
+  {
+    "id": "2dd0ba74-a-breakaway-s-aircraft-leave-its-city-wh",
+    "bugClass": "other",
+    "fixSha": "2dd0ba74445ecd4c24700889c391011037f6a94b",
+    "fixSubject": "fix(cities): a breakaway's aircraft leave its city when the origin owner retakes it by force",
+    "introSha": "9784384d603450f47dfc8c76876910ff347556f9",
+    "introSubject": "fix(cities): a seceded or siege-destroyed city takes its national projects and records with it",
+    "task": "fix(cities): a seceded or siege-destroyed city takes its national projects and records with it\n\nA capture, cession, spy flip, religious defection or raze removes the\nnational projects a city hosts, so the former owner stops drawing their\nempire-wide bonus and may rebuild them. A secession and a siege that destroys\nthe city did not: the former owner kept the bonus from a city it no longer\nheld (or that no longer existed) and could never rebuild the project. The\nload-time normalizer drops such a record, so the game also played\ndifferently after a reload.\n\nA destroyed city also left its faith record, any wonder project under way\nthere and its material commitment. Raze and siege destruction now share\nreleaseRecordsOfRemovedCity; the project removal moves to\nnational-project-system as removeNationalProjectsHostedBy.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/systems/city-capture-system.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/city-capture-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "02ad30fd-refill-a-queue-the-ai-s-own-purchase-emp",
+    "bugClass": "preview-executor",
+    "fixSha": "02ad30fd41dd049742503e9e70a36de204f0ba83",
+    "fixSubject": "fix(ai): refill a queue the AI's own purchase emptied, and count carried progress in ETAs (#1688, #1426)",
+    "introSha": "6558f4c09f634ac2e069eda07a01a36a0bdbd968",
+    "introSubject": "feat(ai): produce to strategic force demand",
+    "task": "feat(ai): produce to strategic force demand\n\n",
+    "testFiles": [
+      "tests/ai/ai-production.test.ts",
+      "tests/ai/ai-purchase-queue-refill.test.ts",
+      "tests/app/simulation-determinism.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-production.ts",
+      "src/ai/basic-ai.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "08a5cd0b-no-journey-ends-on-a-tile-another-civ-s-",
+    "bugClass": "preview-executor",
+    "fixSha": "08a5cd0b1e480cb3a597255aba43afaa815328d5",
+    "fixSubject": "fix(ai): no journey ends on a tile another civ's unit stands on in sight (#1934)",
+    "introSha": "a1f8aca312d8cbf10d8bf69b1dff5e580e1a0a87",
+    "introSubject": "fix(ai): every AI journey walks only the part of its way its civ can see (#1934)",
+    "task": "fix(ai): every AI journey walks only the part of its way its civ can see (#1934)\n\nThe repeated-refusal guard found three more journeys in lh-standard-small that were\nrefused every round because their believed way had closed out of sight:\n\n- a war scout sent to a rival's far city,\n- a home guard (a scout hound) sent home across land remembered from fog,\n- a side settler sent from its city to a site behind a city or camp founded unseen.\n\nEach journey was refused before the unit moved, so it never saw why, and the AI\nordered it again the next round. The frontier scout already walked only its visible\nleg; the other writers did not.\n\n`lastStepInSight` (ai-path-knowledge) is now the one rule: a unit walks its believed\nroute up to the last step its civ can see and plans again from there. Nothing unseen\nstands on a visible tile, so that leg can be walked. Scouts, war scouts, home guards\nand side settlers all use it, and ai-standing-journeys.ts is the only AI module that\nwrites the journey order (pinned by a test), so a new writer cannot skip it.\n\nlh-standard-small now plays 300 rounds with no repeated refusal.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/ai/ai-path-knowledge.test.ts",
+      "tests/ai/ai-standing-journeys.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-home-guard.ts",
+      "src/ai/ai-path-knowledge.ts",
+      "src/ai/ai-reconnaissance.ts",
+      "src/ai/ai-standing-journeys.ts"
+    ],
+    "fixAppliesAtIntro": true
+  },
+  {
+    "id": "1c74af62-save-gold-for-an-outbreak-cure-instead-o",
+    "bugClass": "preview-executor",
+    "fixSha": "1c74af6256bd72eef723e863c1e768d199f19ae0",
+    "fixSubject": "fix(ai): save gold for an outbreak cure instead of rush-buying through it",
+    "introSha": "d16d4998cee6b13c7c5b71746105bfca1d6a69fc",
+    "introSubject": "feat(pressure): AI crisis response policy — quarantine + fund-remedy (#529 MR3 Task 2.2)",
+    "task": "feat(pressure): AI crisis response policy — quarantine + fund-remedy (#529 MR3 Task 2.2)\n\ngetCrisisResponseActions/applyCrisisResponses give AI civs a deterministic\npolicy for handling their own outbreak crises through the same\napplyQuarantine/applyRemedy helpers the human UI calls: quarantine the\nlowest-population infected city once age/spread thresholds are crossed,\nfund one remedy per turn for the most-populous infected city when treasury\nallows. Wired into turn-manager.ts right after processCrisisTurn, guarded\nby aiPressure === 'full'. Humans are never processed.",
+    "testFiles": [
+      "tests/ai/ai-crisis-response.test.ts",
+      "tests/ai/ai-treasury.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-crisis-response.ts",
+      "src/ai/ai-treasury.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "1f2efdb6-a-tech-finished-outside-the-research-ste",
+    "bugClass": "preview-executor",
+    "fixSha": "1f2efdb66cf5accd3e2dd8ad5ce5434693f70693",
+    "fixSubject": "fix(tech): a tech finished outside the research step is announced and settled like a researched one",
+    "introSha": "2482c70f495065e20bbba71d2777879c198d1608",
+    "introSubject": "feat(beasts): hoard choice queue, preview, and application",
+    "task": "feat(beasts): hoard choice queue, preview, and application\n\n",
+    "testFiles": [
+      "tests/systems/minor-civ-system.test.ts",
+      "tests/systems/movement-reward-tech-settlement.test.ts",
+      "tests/systems/quest-chain-system.test.ts"
+    ],
+    "srcFiles": [
+      "src/app/bootstrap.ts",
+      "src/systems/beast-system.ts",
+      "src/systems/combat-reward-system.ts",
+      "src/systems/minor-civ-system.ts",
+      "src/systems/quest-chain-system.ts",
+      "src/systems/tech-completion-system.ts",
+      "src/systems/unit-movement-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "31878dbd-end-stalemated-wars-and-staff-a-war-star",
+    "bugClass": "preview-executor",
+    "fixSha": "31878dbd37965c6c965d780b9815395b8a603ca3",
+    "fixSubject": "fix(ai): end stalemated wars, and staff a war-starting capture through the border it opens (#1693)",
+    "introSha": "2976fd940524308658b31dd347b42ff3757fc763",
+    "introSubject": "feat(diplomacy): war goals, claims, and negotiated peace settlements (#988)",
+    "task": "feat(diplomacy): war goals, claims, and negotiated peace settlements (#988)\n\nWars now carry a declared purpose and peace can carry executable terms:\n\n- src/systems/war-goal-system.ts: a civ's own WarGoal against a specific\n  opponent (conquer_city / liberate_city / force_vassalage), a pure\n  getWarGoalStatus (none/active/satisfied/exceeded/abandoned), and a bounded\n  one-time reputation cost for exceeding the declared goal, reusing the\n  existing treachery/relationship machinery rather than a new morality meter.\n- src/systems/settlement-system.ts: a canonical PeaceOffer model\n  (transfer_city, reparations, vassalize, release_vassal) built entirely on\n  existing canonical transitions (transferCapturedCityOwnership,\n  commitVassalageAgreement, releaseVassal). Validation and execution both\n  treat peace as already made before checking term legality, so a term like\n  vassalize is judged against the post-war world it will actually execute\n  into. The whole offer is validated before anything is applied -- no\n  partial settlement. Unconditional white peace remains available (an empty\n  term list).\n- AI: chooses a war goal from its own perception at the moment it declares\n  war (never omniscient), stops suing for peace on relationship alone while\n  an active goal is still being pursued, and converts a decisive advantage\n  on a force_vassalage goal into a real settlement offer -- ordinary combat\n  alone can never satisfy that goal. A cycle-free ai-settlement-consent.ts\n  values terms from the recipient's own side, matching the existing\n  ai-treaty-consent.ts pattern.\n- UI: a war-goal declaration panel and a settlement-offer builder, both\n  viewer-safe (only ever list cities the player has discovered), plus\n  incoming-offer accept/reject and status display in the diplomacy panel.\n- Closed two gaps found in self-review: goal redeclaration no longer resets\n  the overreach counter (was an exploit -- restate your goal right before\n  peace to launder unlimited overreach), and civilization elimination now\n  scrubs war-goal records on both the eliminated civ and everyone still\n  holding a goal against it (extended the compile-checked elimination scan).\n\nwarGoals and the new 'settlement' pending-request type are optional/additive\n-- no save migration, no SAVE_VERSION bump; every reader tolerates absence.\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/ai/ai-prepared-turn.test.ts",
+      "tests/systems/era-12.test.ts",
+      "tests/systems/war-stalemate.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-diplomacy.ts",
+      "src/ai/ai-prepared-turn.ts",
+      "src/ai/ai-treaty-consent.ts",
+      "src/systems/diplomacy-system.ts",
+      "src/systems/war-history-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "417d092a-an-overlord-cannot-declare-war-on-its-ow",
+    "bugClass": "preview-executor",
+    "fixSha": "417d092a6d98783e60280f51b7a0c3c5bcde92a5",
+    "fixSubject": "fix(diplomacy): an overlord cannot declare war on its own vassal (#2133)",
+    "introSha": "a796eb4d3d1fc7364704c3b445ea25391e750fbd",
+    "introSubject": "fix(ai): no city founded, or left unguarded, under an enemy's strike at war (#2133)",
+    "task": "fix(ai): no city founded, or left unguarded, under an enemy's strike at war (#2133)\n\nlh-late-era-medium, round 10: ai-3, at war with ai-1, founded a city on its\nsettler's site with an ai-1 tank in sight four tiles away (three moves plus a\none-tile shot). Its only soldier was seven tiles off, kept free as the home\nguard's roamer. The tank struck the city that round and razed it two rounds\nlater; ai-3 stayed at one city for 45 rounds and its tech froze.\n\n- ai-founding-safety.ts: visibleWarStrikers (units of civs at war with the\n  actor, in its sight and not concealed, that can take or bombard a city;\n  reach = full moves + shot) and isFoundingSiteExposed (struck, and no own\n  land soldier on the site). canThreatenCity moves here from\n  ai-prepared-turn.ts so cityThreats and this rule share one definition.\n- The founding loop and the tactical found-city action skip an exposed site;\n  site selection drops it before the shortlist cut (#1922), and an exposed\n  committed site is no longer pinned. Resettlement (a civ with no city) is\n  not gated.\n- Home guard: a city an enemy can strike this turn takes the unit otherwise\n  kept roaming, and a unit standing in one stays.\n\nBarbarians do not count: they roam from turn 1 and their camps are already\noff the site list.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/systems/diplomacy-action-contract.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-founding-safety.ts",
+      "src/systems/diplomacy-system.ts"
+    ],
+    "fixAppliesAtIntro": true
+  },
+  {
+    "id": "465fdaec-make-load-time-recompute-match-live-attr",
+    "bugClass": "preview-executor",
+    "fixSha": "465fdaec7168ee0687765db5cd311a64897a91ad",
+    "fixSubject": "fix(territory): make load-time recompute match live attrition (#1092)",
+    "introSha": "4d7e16ae3e276e8612b909b5f6e704a34dabc509",
+    "introSubject": "feat(territory): add canonical founding ownership",
+    "task": "feat(territory): add canonical founding ownership\n\n",
+    "testFiles": [
+      "tests/simulation/long-horizon/campaign-continuity.test.ts",
+      "tests/systems/city-territory-system.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/city-territory-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "5b9019ae-shortlist-sea-landings-that-can-reach-th",
+    "bugClass": "preview-executor",
+    "fixSha": "5b9019ae39394ef38dd12bace680d614e4b7626c",
+    "fixSubject": "fix(ai): shortlist sea landings that can reach the target over known land (#1866)",
+    "introSha": "c54126a7a0e054fc00e1716331535e232fa83aea",
+    "introSubject": "Fix scouting and readiness for overseas AI campaigns",
+    "task": "Fix scouting and readiness for overseas AI campaigns\n\n",
+    "testFiles": [
+      "tests/ai/ai-objective-scoring.test.ts"
+    ],
+    "srcFiles": [
+      "src/ai/ai-amphibious-routing.ts",
+      "src/ai/ai-objective-scoring.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "6164c226-seize-the-moment-no-longer-clears-hasmov",
+    "bugClass": "preview-executor",
+    "fixSha": "6164c22677c40f100362adb11e75617f11dbef06",
+    "fixSubject": "fix(generals): Seize the Moment no longer clears hasMoved",
+    "introSha": "31e5e75a960ad199d39a5e43148f548d979effb2",
+    "introSubject": "feat(#887): career events at spawn / Rally / Seize / Last Stand / Final Command",
+    "task": "feat(#887): career events at spawn / Rally / Seize / Last Stand / Final Command\n\nTasks 2-3: spawnGeneralForCiv seeds { spawned }. issueRally -> { rally-used }\n(unitsAffected, totalHpRestored). issueSeizeTheMoment -> { seize-used } + tags\nrefreshed units with seizeGrantedBy (recording-only, cleared by resetUnitTurn).\nissueLastStand -> { last-stand-issued } + stamps hold.generalDefinitionId.\nspendHeroicCommandCharge -> { final-command } on the charge that reaches the\nresolved lifetime max.\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/systems/great-general-abilities.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/great-general-abilities.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: tests fail with the fix applied (they depend on later changes)"
+  },
+  {
+    "id": "0649fde3-a-load-no-longer-finishes-an-outpost-und",
+    "bugClass": "save-reload",
+    "fixSha": "0649fde3c327fdc7663a748993af0c8811c56041",
+    "fixSubject": "fix(save): a load no longer finishes an outpost under construction (#1934)",
+    "introSha": "dcd3e0293dcbba0080c07694325980af0e8b7cc8",
+    "introSubject": "fix(combat): resource_outpost pillage gold + honest blocker reason (second-pass review)",
+    "task": "fix(combat): resource_outpost pillage gold + honest blocker reason (second-pass review)\n\nTwo real bugs found on a second dimensional review pass:\n- getPillageGoldReward('resource_outpost') was silently 0 -- that\n  improvement type has IMPROVEMENT_BUILD_TURNS: 0 because it's\n  Expedition-placed rather than worker-built, but pillaging one denies\n  a strategic resource outright and is arguably the most consequential\n  thing on the map to burn. Priced at the top of the existing flat\n  band (5 build-turns) via a documented override, not a new tier.\n- applyPillageToState reported 'own-tile' when the unit's own tile was\n  simply missing from state.map.tiles -- a different failure mode\n  mislabeled as the wrong one. Split into a proper 'missing-tile'\n  reason.\n- Cleaned up the confirm-dialog and notification copy so a 0-gold\n  road-only pillage doesn't read \"for 0 gold\".",
+    "testFiles": [
+      "tests/storage/save-migrations.test.ts",
+      "tests/systems/pillage-system.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/improvement-system.ts",
+      "src/systems/pillage-system.ts",
+      "src/systems/resource-acquisition-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "0bc148d0-world-actors-respect-blocking-structures",
+    "bugClass": "save-reload",
+    "fixSha": "0bc148d0097ebdeb77d4bae106a8639faf664843",
+    "fixSubject": "fix: world actors respect blocking structures; camps and pirate strongholds never share a tile (#1704 A3)",
+    "introSha": "91d7345c419e591a1738871e33aa323a047419a9",
+    "introSubject": "feat(minor-civs): defend territory and allies",
+    "task": "feat(minor-civs): defend territory and allies\n\n",
+    "testFiles": [
+      "tests/systems/minor-civ-system.test.ts",
+      "tests/systems/pirate-ecology.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/crisis-progression.ts",
+      "src/systems/minor-civ-system.ts",
+      "src/systems/pirate-ecology.ts",
+      "src/systems/threat-pressure-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "408580d6-run-the-autosave-invariant-journal-in-ev",
+    "bugClass": "save-reload",
+    "fixSha": "408580d6107e323610ae5ede594463c8dc99fb8d",
+    "fixSubject": "fix(save): run the autosave invariant journal in every build, without import.meta (#1995)",
+    "introSha": "dba986efb2662e9cce4cff12a4e7661ac6d236bd",
+    "introSubject": "feat(save): record invariant violations at production autosave, privacy-safe (#1995)",
+    "task": "feat(save): record invariant violations at production autosave, privacy-safe (#1995)\n\nAfter an autosave commits, a production build checks the state the game\nwas holding and appends what it breaks to a device-local journal\n(IndexedDB key diagnostics:invariants, last 20 entries). An entry holds\nonly invariant names, a count per invariant, the turn and the time: no\nproblem text, ids or player-typed names. The check never blocks or fails\nthe save. Development, tests and e2e skip it: there the round that broke\nthe state has already failed.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/storage/save-manager.test.ts"
+    ],
+    "srcFiles": [
+      "src/storage/save-manager.ts"
+    ],
+    "fixAppliesAtIntro": true
+  },
+  {
+    "id": "44734ab9-expire-diplomacy-requests-against-the-ne",
+    "bugClass": "save-reload",
+    "fixSha": "44734ab9bae9fa0a01cec3f0cb02111b8d53f781",
+    "fixSubject": "fix(core): expire diplomacy requests against the new turn; refresh the known-gap register",
+    "introSha": "8ab31a91fefcbd9b8a0aa5846c135ec75586bab6",
+    "introSubject": "refactor(turn): extract the post-civ-housekeeping phase (#1240)",
+    "task": "refactor(turn): extract the post-civ-housekeeping phase (#1240)\n\nMoved verbatim into src/core/round-phases/post-civ-housekeeping.ts. #1239's pin is green.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/core/pending-request-expiry.test.ts",
+      "tests/core/round-phase-order.test.ts"
+    ],
+    "srcFiles": [
+      "src/core/round-phases/finalization.ts",
+      "src/core/round-phases/post-civ-housekeeping.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "492c2b1f-add-final-state-blocking-occupancy-check",
+    "bugClass": "save-reload",
+    "fixSha": "492c2b1f83fc1561cd121d16e586aed5b5a8678e",
+    "fixSubject": "fix(invariants): add final-state blocking-occupancy check, fix beast/barbarian spawn bypass (#994)",
+    "introSha": "a3914f6bdedbe296de9d2eeefec7df6680a282cf",
+    "introSubject": "perf(movement): index detailed-query blockers",
+    "task": "perf(movement): index detailed-query blockers\n\n",
+    "testFiles": [
+      "tests/helpers/save-state-invariants.test.ts",
+      "tests/systems/barbarian-system.test.ts",
+      "tests/systems/beast-system.test.ts"
+    ],
+    "srcFiles": [
+      "src/core/turn-manager.ts",
+      "src/systems/barbarian-system.ts",
+      "src/systems/beast-system.ts",
+      "src/systems/unit-movement-legality.ts",
+      "src/systems/unit-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: tests fail with the fix applied (they depend on later changes)"
+  },
+  {
+    "id": "6a515eda-leave-a-live-corsair-hunt-s-fleet-alone-",
+    "bugClass": "save-reload",
+    "fixSha": "6a515eda13bf4121eb1c17988db0770871256b27",
+    "fixSubject": "fix(saves): leave a live corsair hunt's fleet alone on load (#1866)",
+    "introSha": "ccd81876c4868d26d854a42257e9db3dc7ce93bd",
+    "introSubject": "refactor(storage,renderer): decompose save-manager and render-loop hotspots (Part of #1879)",
+    "task": "refactor(storage,renderer): decompose save-manager and render-loop hotspots (Part of #1879)\n\n",
+    "testFiles": [
+      "tests/storage/save-manager.test.ts"
+    ],
+    "srcFiles": [
+      "src/storage/pirate-state-normalization.ts"
+    ],
+    "fixAppliesAtIntro": true
+  },
+  {
+    "id": "81fc65c8-an-upgraded-unit-gets-its-new-type-s-mov",
+    "bugClass": "save-reload",
+    "fixSha": "81fc65c825df78425c5d77262747a65bff90d2d3",
+    "fixSubject": "fix(upgrades): an upgraded unit gets its new type's movement bonus, and an aircraft upgrade keeps its own airfield slot",
+    "introSha": "89a2304a1f47b9bf79772b48c519df57e2963c25",
+    "introSubject": "refactor(units): one unit-production completion, generic lifecycle matrix (#1202)",
+    "task": "refactor(units): one unit-production completion, generic lifecycle matrix (#1202)\n\ncompleteUnitProduction (unit-production-completion.ts) is now the only place a finished trainable unit\nenters GameState; the turn path and the gold rush-buy both call it. The buy path used to be a partial\nsecond copy that skipped missionary charges, naval/air bonuses, gene therapy, barracks and wonder XP and\nair basing. tests/systems/unit-production-completion.test.ts drives every TRAINABLE_UNITS entry through\nit (derived lifecycle categories, companion contracts, a state-footprint guard), runs the removal matrix\nper category through removeUnits (#1198), and proves the guard is not vacuous. The end-to-end-wiring rule\nnow names the enforcer for each of its six items.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/systems/unit-upgrade.test.ts"
+    ],
+    "srcFiles": [
+      "src/app/controllers/map-long-press.ts",
+      "src/systems/air-operations-system.ts",
+      "src/systems/unit-lifecycle.ts",
+      "src/systems/unit-production-completion.ts",
+      "src/systems/unit-trained-movement-bonus.ts",
+      "src/systems/unit-upgrade-system.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: the fix does not apply to the introducing commit"
+  },
+  {
+    "id": "8af18eed-discard-the-localstorage-backup-when-a-n",
+    "bugClass": "save-reload",
+    "fixSha": "8af18eed3fd3f8c4fcb1395d26180751700862df",
+    "fixSubject": "fix(storage): discard the localStorage backup when a newer write fails so it is never restored as current (#1880)",
+    "introSha": "64c5f6349d12aa819015bb4c8043637ccccc35c8",
+    "introSubject": "fix(hotfix): add per-game autosave history",
+    "task": "fix(hotfix): add per-game autosave history\n\n",
+    "testFiles": [
+      "tests/storage/save-manager.test.ts"
+    ],
+    "srcFiles": [
+      "src/storage/save-manager.ts"
+    ],
+    "fixAppliesAtIntro": false,
+    "introCheck": "at-intro: tests fail with the fix applied (they depend on later changes)"
+  },
+  {
+    "id": "8d00619b-peace-is-made-between-blocs-and-covers-c",
+    "bugClass": "save-reload",
+    "fixSha": "8d00619beb17f7700b06a7b336fb2f9ea02f0549",
+    "fixSubject": "fix(diplomacy): peace is made between blocs, and covers city-state wars (#1054 review)",
+    "introSha": "e4a0cff8ac3c240575c424d0442100abb70c5e12",
+    "introSubject": "fix(diplomacy): an overlord's peace frees its vassals from the same war (#1054)",
+    "task": "fix(diplomacy): an overlord's peace frees its vassals from the same war (#1054)\n\nA vassal is blocked from both `declare_war` and `request_peace` — its\noverlord runs its foreign policy. But an overlord's peace did not reach\nits vassals: a vassal auto-dragged into O↔E war stayed at war with E\nforever after O and E made peace, with no way out until vassalage ended.\n\nDesign decision (escalated, Option A): bloc-wide peace, no persisted\nprovenance. `atWarWith` is a bare `string[]`; protection timers — the\nonly provenance signal — are transient (expire in 3 turns, and are\nactively removed once the overlord shares the war), so inherited vs\nindependent is unrecoverable at peace time. Under \"the overlord controls\nwar and peace\", a vassal war with the other peace party should end\nregardless of how the vassal got into it.\n\n- `makeMajorPeace(state, a, b, bus?)` now, after clearing the a↔b pair,\n  runs `reconcileVassalWarsAfterPeace` for each side: every active vassal\n  of that side at war with the other peace party makes bilateral peace\n  too. Mirrors the auto-join in `applyVassalageWarConsequences`.\n- `removeMajorWarPair` re-extracted as the internal bilateral-peace\n  primitive (mirror of `addWarPair`); `makeMajorPeace` = that + two\n  vassal reconciliations, exactly parallel to\n  `declareMajorWar` = `addWarPair` + `applyVassalageWarConsequences`.\n- Scoped to the peace pair: a vassal war with a *third* civ the overlord\n  is not making peace with is untouched. Bilateral throughout —\n  `assertBilateralWar` stays green.\n- New `diplomacy:vassal-auto-peace` event → `routeVassalAutoPeace`\n  (recipient-safe: only the freed vassal is notified), wired into\n  `register-diplomacy-presentation`. Symmetric with `diplomacy:vassal-auto-war`.\n- Both real peace commit paths (`proposeTreatyAgreement` AI-consent,\n  `acceptDiplomaticRequest` human-accept) now thread `bus` into\n  `makeMajorPeace`.\n\nNo persisted `GameState` shape change; no save migration. Forward-only:\na pre-#1054 save with an already-stuck vassal is not retroactively\nreconciled (benign, bilateral, not admissible to any save registry).\n\nTests: `tests/systems/vassal-war-exit.test.ts` (12) — both peace paths,\nother-side vassal, third-party/unrelated-overlord negatives, idempotent,\nsave/reload, hot-seat (reconciliation is currentPlayer-independent, notice\nreaches only the vassal seat), two-vassal. `routeVassalAutoPeace`\nrecipient-safety in `notification-routing.test.ts`. Every positive case\nfails on pre-fix main.\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>",
+    "testFiles": [
+      "tests/systems/vassal-war-exit.test.ts"
+    ],
+    "srcFiles": [
+      "src/systems/diplomacy-system.ts",
+      "src/systems/minor-civ-actions.ts",
+      "src/ui/notification-routing.ts"
+    ],
+    "fixAppliesAtIntro": true
+  }
+]
