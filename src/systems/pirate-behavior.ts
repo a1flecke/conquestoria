@@ -193,13 +193,12 @@ export function isTransportEscorted(state: GameState, transport: Unit): boolean 
 function reachablePirateWaterKeys(
   state: GameState,
   from: HexCoord,
-  canEnterOcean: boolean,
 ): Set<string> {
   const isNavigableWater = (coord: HexCoord): boolean => {
     const tile = state.map.tiles[hexKey(coord)];
     if (!tile) return false;
     return tile.terrain === 'coast'
-      || (tile.terrain === 'ocean' && canEnterOcean)
+      || tile.terrain === 'ocean'
       || Boolean(tile.freightPassage);
   };
   const maxRadius = PIRATE_BEHAVIOR_SEARCH_LIMITS.radius + 4;
@@ -237,17 +236,11 @@ export function choosePirateIntent(state: GameState, factionId: string): PirateI
   const merchantHulls: Unit[] = [];
   const combatNaval: Unit[] = [];
   const navalUnits: Unit[] = [];
-  let factionHasShips = false;
-  let fleetCanEnterOcean = false;
   for (const unit of allUnits) {
     // Read the candidate's type once: a suspiciously cheap getter (or an expensively resolved unit)
     // must not be read twice per faction, and the end-to-end budget test pins that.
     const type = unit.type;
     const definition = UNIT_DEFINITIONS[type];
-    if (unit.owner === factionId && definition.domain === 'naval') {
-      factionHasShips = true;
-      if (definition.waterAccess !== 'coastal') fleetCanEnterOcean = true;
-    }
     if (definition.domain !== 'naval') continue;
     navalUnits.push(unit);
     // #1503 MR06: prizes are troop transports (cargo capacity) *and* merchant trade hulls. The
@@ -258,11 +251,7 @@ export function choosePirateIntent(state: GameState, factionId: string): PirateI
     else if (isTradeUnitTypeInDomain(type, 'naval')) merchantHulls.push(unit);
     if (definition.strength > 0) combatNaval.push(unit);
   }
-  const reachableWater = reachablePirateWaterKeys(
-    state,
-    from,
-    !factionHasShips || fleetCanEnterOcean,
-  );
+  const reachableWater = reachablePirateWaterKeys(state, from);
   if (reachableWater.size === 0) return null;
   /** Everything a pirate may take as a prize: an unescorted transport or merchant hull. */
   const prizes = [...transports, ...merchantHulls];
