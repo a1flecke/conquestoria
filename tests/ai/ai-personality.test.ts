@@ -291,8 +291,7 @@ describe('#2253 loveability & replayability feel contracts', () => {
     for (const cityId of baseAi.cities) {
       const city = base.cities[cityId];
       if (city) {
-        city.productionQueue = [];
-        city.productionProgress = 0;
+        base.cities[cityId] = { ...city, productionQueue: [], productionProgress: 0 };
       }
     }
 
