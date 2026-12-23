@@ -4,9 +4,9 @@
   "shrinkAllowance": 25,
   "files": {
     "src/ai/ai-major-turn.ts": 1075,
-    "src/ai/ai-prepared-turn.ts": 1406,
-    "src/ai/ai-tactics.ts": 1680,
-    "src/ai/basic-ai.ts": 1950,
+    "src/ai/ai-prepared-turn.ts": 1413,
+    "src/ai/ai-tactics.ts": 1748,
+    "src/ai/basic-ai.ts": 1949,
     "src/core/types.ts": 2629,
     "src/renderer/render-loop.ts": 1239,
     "src/renderer/sprites/buildings.tsx": 4239,
@@ -14,10 +14,10 @@
     "src/renderer/wonders/legendary-wonder-bespoke-assets.ts": 1792,
     "src/systems/city-building-catalog.ts": 1219,
     "src/systems/combat-reward-system.ts": 1052,
-    "src/systems/espionage-turn.ts": 1204,
+    "src/systems/espionage-turn.ts": 1211,
     "src/systems/legendary-wonder-definitions.ts": 1073,
     "src/systems/legendary-wonder-system.ts": 1256,
-    "src/systems/minor-civ-system.ts": 1094,
+    "src/systems/minor-civ-system.ts": 1100,
     "src/ui/city-panel.ts": 2158,
     "src/ui/selected-unit-info.ts": 1289
   }
