@@ -507,7 +507,7 @@ export function captureComputerPlayerAttribution<T>(
   }
 }
 
-function formatComputerPlayerAttribution(report: ComputerPlayerAttributionReport): string {
+export function formatComputerPlayerAttribution(report: ComputerPlayerAttributionReport): string {
   const topSources = Object.entries(report.unitCountsByDemandSource)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([source, count]) => `${source}=${count}`)

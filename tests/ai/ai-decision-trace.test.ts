@@ -8,7 +8,10 @@ import { createRoundPhaseContext } from '@/core/round-phases/types';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { BEAST_OWNER } from '@/systems/beast-system';
 import { hexKey } from '@/systems/hex-utils';
-import { diagnoseComputerPlayerRoundStalls } from '../helpers/computer-player-attribution';
+import {
+  diagnoseComputerPlayerRoundStalls,
+  formatComputerPlayerAttribution,
+} from '../helpers/computer-player-attribution';
 import { owned } from '../helpers/owned-state';
 
 describe('AI decision traces', () => {
@@ -142,5 +145,13 @@ describe('AI decision traces', () => {
     expect(wurmStall).toBeDefined();
     expect(wurmStall?.actorKind).toBe('beast');
     expect(wurmStall?.stallReason).toBe('greedy-step-blocked-by-obstacle');
+    const summary = formatComputerPlayerAttribution({
+      productionChoices: [],
+      rushPurchases: [],
+      unitCountsByDemandSource: {},
+      executorRefusals: [],
+      stalls,
+    });
+    expect(summary).toContain('Stalls: 1');
   });
 });
