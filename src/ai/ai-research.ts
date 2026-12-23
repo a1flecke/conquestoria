@@ -22,6 +22,8 @@ import {
   activateNextQueuedResearch,
   enqueueResearch,
 } from '@/systems/planning-system';
+import type { AIStrategicRole } from '@/core/types/ai';
+import { techBlockedRoles } from './ai-blocked-needs';
 import type { AIForceDemand } from './ai-unit-assignment';
 import type { PreparedMajorCivPlan } from './ai-prepared-turn';
 import { evaluateAITechCapabilities, type AITechCapabilities } from './ai-tech-evaluation';
@@ -63,6 +65,8 @@ export interface AIResearchPlanningContext {
    */
   scienceDeficientCityCount?: number;
   techs?: readonly Tech[];
+  /** Whose units count as buildable when looking for needs only research can answer; omitted for a generic civ. */
+  civType?: string;
 }
 
 export interface AIResearchScoreComponents {
@@ -79,6 +83,7 @@ export interface AIResearchScoreComponents {
   situationalityPenalty: number;
   unrestReliefTechBonus: number;
   scienceStarvationTechBonus: number;
+  blockedNeedTechBonus: number;
 }
 
 // #919 MR2: pull toward a tech unlocking any UNREST_RELIEF_SOURCES building when the
@@ -138,6 +143,48 @@ function scienceStarvationTechBonus(
   );
 }
 
+/**
+ * #1934: pull toward a technology that lets the civ fill a role some plan is short of and nothing it knows can fill
+ * (`techBlockedRoles`). `activePlanFit` alone counts one more unit for the role, however many the civ could already
+ * train, and was applied only after the shortlist cut: Foraging was cut from 309 of 309 choices made while a plan was
+ * waiting for an expedition. The size is the ceiling the two bonuses above share, flat because a blocked role is
+ * blocked however many units are missing; the path's research time still counts against it, so a long detour can lose.
+ */
+const BLOCKED_NEED_TECH_AI_BONUS = 18;
+
+/** What the empire lacks that a technology can supply. */
+interface ResearchNeeds {
+  reliefCityIdsByBuildingId: Readonly<Record<string, readonly string[]>>;
+  scienceDeficientCityCount: number;
+  blockedRoles: ReadonlySet<AIStrategicRole>;
+}
+
+type ResearchNeedBonuses = Pick<AIResearchScoreComponents,
+  'unrestReliefTechBonus' | 'scienceStarvationTechBonus' | 'blockedNeedTechBonus'>;
+
+function needBonuses(tech: Tech, capabilities: AITechCapabilities, needs: ResearchNeeds): ResearchNeedBonuses {
+  return {
+    unrestReliefTechBonus: unrestReliefTechBonus(tech, needs.reliefCityIdsByBuildingId),
+    scienceStarvationTechBonus: scienceStarvationTechBonus(capabilities, needs.scienceDeficientCityCount),
+    blockedNeedTechBonus: [...needs.blockedRoles].some(role => (capabilities.rolesUnlocked[role] ?? 0) > 0)
+      ? BLOCKED_NEED_TECH_AI_BONUS
+      : 0,
+  };
+}
+
+/** The cheap value the shortlist is cut by. Every need counts here too, or a needed technology is never weighed. */
+function preliminaryValue(tech: Tech, capabilities: AITechCapabilities, needs: ResearchNeeds): number {
+  const bonuses = needBonuses(tech, capabilities, needs);
+  return capabilities.militaryPowerSpike
+    + capabilities.economicSupport
+    + capabilities.bespokeEffectValue
+    + capabilities.eraProgress
+    + Object.values(capabilities.rolesUnlocked).reduce((sum, value) => sum + (value ?? 0), 0)
+    + bonuses.unrestReliefTechBonus
+    + bonuses.scienceStarvationTechBonus
+    + bonuses.blockedNeedTechBonus;
+}
+
 export interface AIResearchDecision {
   frontierTechId: string;
   downstreamTargetTechId: string;
@@ -173,8 +220,7 @@ function descendantsWithinLimit(
   techs: readonly Tech[],
   completed: ReadonlySet<string>,
   knownTechIds: ReadonlySet<string>,
-  reliefCityIdsByBuildingId: Readonly<Record<string, readonly string[]>>,
-  scienceDeficientCityCount: number,
+  needs: ResearchNeeds,
   unlockIndex: TechUnlockIndex,
 ): SearchTarget[] {
   const byId = new Map(techs.map(tech => [tech.id, tech]));
@@ -195,14 +241,7 @@ function descendantsWithinLimit(
     bestDepth.set(current.tech.id, current.depth);
     const completedAfterPath = new Set([...completed, ...current.pathIds]);
     const capabilities = evaluateAITechCapabilities(current.tech, completedAfterPath, knownTechIds, unlockIndex);
-    const preliminary = capabilities.militaryPowerSpike
-      + capabilities.economicSupport
-      + capabilities.bespokeEffectValue
-      + capabilities.eraProgress
-      + Object.values(capabilities.rolesUnlocked)
-        .reduce((sum, value) => sum + (value ?? 0), 0)
-      + unrestReliefTechBonus(current.tech, reliefCityIdsByBuildingId)
-      + scienceStarvationTechBonus(capabilities, scienceDeficientCityCount);
+    const preliminary = preliminaryValue(current.tech, capabilities, needs);
     targets.push({
       frontier,
       target: current.tech,
@@ -262,9 +301,8 @@ function convergentTargets(
   techs: readonly Tech[],
   completed: ReadonlySet<string>,
   knownTechIds: ReadonlySet<string>,
-  reliefCityIdsByBuildingId: Readonly<Record<string, readonly string[]>>,
+  needs: ResearchNeeds,
   discovered: readonly SearchTarget[],
-  scienceDeficientCityCount: number,
   unlockIndex: TechUnlockIndex,
 ): SearchTarget[] {
   const bestById = new Map<string, SearchTarget>();
@@ -286,14 +324,7 @@ function convergentTargets(
     combinedPathIds.add(candidate.id);
     const completedAfterPath = new Set([...completed, ...combinedPathIds]);
     const capabilities = evaluateAITechCapabilities(candidate, completedAfterPath, knownTechIds, unlockIndex);
-    const preliminary = capabilities.militaryPowerSpike
-      + capabilities.economicSupport
-      + capabilities.bespokeEffectValue
-      + capabilities.eraProgress
-      + Object.values(capabilities.rolesUnlocked)
-        .reduce((sum, value) => sum + (value ?? 0), 0)
-      + unrestReliefTechBonus(candidate, reliefCityIdsByBuildingId)
-      + scienceStarvationTechBonus(capabilities, scienceDeficientCityCount);
+    const preliminary = preliminaryValue(candidate, capabilities, needs);
     const pathCost = sourceEntries.reduce((sum, entry) => sum + entry.pathCost, 0) + candidate.cost;
     const uniqueSources = [...new Map(sourceEntries.map(entry => [entry.frontier.id, entry])).values()];
     for (const ownSource of uniqueSources) {
@@ -384,19 +415,27 @@ export function planAIResearch(
       source.id,
       Array.from({ length: context.pressuredReliefCityCount ?? 0 }, (_, index) => `legacy-${index}`),
     ]));
-  const scienceDeficientCityCount = context.scienceDeficientCityCount ?? 0;
+  const needs: ResearchNeeds = {
+    reliefCityIdsByBuildingId,
+    scienceDeficientCityCount: context.scienceDeficientCityCount ?? 0,
+    // Research already chosen will answer its need; asking again would pull in a second technology for the same role.
+    blockedRoles: techBlockedRoles(context.forceDemands, [
+      ...completed,
+      ...(context.techState.currentResearch ? [context.techState.currentResearch] : []),
+      ...context.techState.researchQueue,
+    ], context.civType),
+  };
   // #1604: one reverse-index build per plan, reused by every candidate evaluation below (and by the search helpers).
   const unlockIndex = buildTechUnlockIndex();
 
   const directTargets = frontier
     .flatMap(tech => descendantsWithinLimit(
-      tech, techs, completed, knownTechIds, reliefCityIdsByBuildingId, scienceDeficientCityCount, unlockIndex,
+      tech, techs, completed, knownTechIds, needs, unlockIndex,
     ));
   const searchTargets = [
     ...directTargets,
     ...convergentTargets(
-      techs, completed, knownTechIds, reliefCityIdsByBuildingId, directTargets, scienceDeficientCityCount,
-      unlockIndex,
+      techs, completed, knownTechIds, needs, directTargets, unlockIndex,
     ),
   ]
     .sort((left, right) =>
@@ -446,8 +485,7 @@ export function planAIResearch(
         context.availableResources,
       ),
       situationalityPenalty: capabilities.situationality,
-      unrestReliefTechBonus: unrestReliefTechBonus(entry.target, reliefCityIdsByBuildingId),
-      scienceStarvationTechBonus: scienceStarvationTechBonus(capabilities, scienceDeficientCityCount),
+      ...needBonuses(entry.target, capabilities, needs),
     };
     const score = modernizationFit * 4
       + activePlanFit * 3
@@ -458,6 +496,7 @@ export function planAIResearch(
       + unlockBreadth
       + scoreComponents.unrestReliefTechBonus
       + scoreComponents.scienceStarvationTechBonus
+      + scoreComponents.blockedNeedTechBonus
       - estimatedResearchTurns * 0.75
       - scoreComponents.resourceMismatchPenalty
       - scoreComponents.situationalityPenalty;
@@ -472,6 +511,7 @@ export function planAIResearch(
         ...(capabilities.bespokeEffectValue > 0 ? ['bespoke-effect'] : []),
         ...(scoreComponents.unrestReliefTechBonus > 0 ? ['unrest-relief'] : []),
         ...(scoreComponents.scienceStarvationTechBonus > 0 ? ['science-starvation'] : []),
+        ...(scoreComponents.blockedNeedTechBonus > 0 ? ['blocked-need'] : []),
       ],
     };
   }).sort((left, right) =>
@@ -551,6 +591,7 @@ function buildResearchPlanningContext(
     sciencePerTurn,
     pressuredReliefCityIdsByBuildingId,
     scienceDeficientCityCount,
+    civType: civ.civType,
   };
 }
 
