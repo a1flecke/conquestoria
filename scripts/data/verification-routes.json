@@ -27,16 +27,6 @@
       "reason": "Benchmarks the scheduler by hand: real mode refuses to start while the host has active verification, runs its suites through the admitted runners, and calls Vitest itself only for one focused file (the ungated case it measures); synthetic mode uses fake work in a private lease root."
     },
     {
-      "route": "scripts/capture-issue-709-sprite-review.mjs",
-      "admission": "diagnostic",
-      "reason": "One headless Chromium that screenshots sprite art for a review, run by hand."
-    },
-    {
-      "route": "scripts/capture-issue-710-sprite-review.mjs",
-      "admission": "diagnostic",
-      "reason": "One headless Chromium that screenshots sprite art for a review, run by hand."
-    },
-    {
       "route": "scripts/capture-issue-711-remote-review.mjs",
       "admission": "diagnostic",
       "reason": "One headless Chromium that screenshots a remote review page, run by hand."
