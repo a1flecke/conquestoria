@@ -311,6 +311,11 @@ describe('analyzeCampaign — detectors fire on injected stalls', () => {
       healthyCiv('ai-1', round, { gold: 20 + round * 12, rushGoldSpent: round % 30 === 0 ? 100 : 0 }),
     ]);
     expect(codes(samples)).not.toContain('gold-hoard');
+
+    const contestSamples = series(160, round => [
+      healthyCiv('ai-1', round, { gold: 20 + round * 12, contestGoldSpent: round % 30 === 0 ? 500 : 0 }),
+    ]);
+    expect(codes(contestSamples)).not.toContain('gold-hoard');
   });
 
   it('reports a fully explained surplus and fails on even one missed or unobserved purchase window', () => {

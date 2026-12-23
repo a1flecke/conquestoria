@@ -124,6 +124,8 @@ export interface CampaignCivSample extends CampaignCivCounters {
   gold: number;
   /** Actual rush spending during this round, when the AI usage observer is installed. */
   rushGoldSpent?: number;
+  /** Actual Grand Contest donation spending during this round, when the AI usage observer is installed (#2276). */
+  contestGoldSpent?: number;
   /** One classification per owned city after planning and before any treasury command. */
   rushOptions?: Record<string, number>;
   citiesWithEmptyQueue: number;

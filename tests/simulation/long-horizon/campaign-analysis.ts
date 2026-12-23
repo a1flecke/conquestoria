@@ -434,7 +434,9 @@ function detectGoldHoard(
       const row = civ.rows[i];
       const prev = civ.rows[i - 1]!;
       if (row && activeAiRow(row) && activeAiRow(prev)
-        && row.gold >= prev.gold && (row.rushGoldSpent ?? 0) === 0) continue;
+        && row.gold >= prev.gold
+        && (row.rushGoldSpent ?? 0) === 0
+        && (row.contestGoldSpent ?? 0) === 0) continue;
 
       // Close the whole streak before comparing lengths. A longer flat or fully
       // explained run must not mask a shorter run containing a missed purchase.
