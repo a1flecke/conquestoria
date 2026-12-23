@@ -6,6 +6,7 @@ import {
   scoreAIQuality,
   summarizeScorecards,
 } from './ai-quality-scorecard';
+import { ownedAll } from '../helpers/owned-state';
 
 type CivSpec = Partial<CampaignCivSample> & { civId: string };
 
@@ -347,7 +348,7 @@ describe('#2253 shift-left 20-turn Era-Epoch probes & simulation-only corpus fin
       prepareState: initial => {
         const next = structuredClone(initial);
         next.era = 5;
-        for (const civ of Object.values(next.civilizations)) {
+        for (const civ of ownedAll(next.civilizations)) {
           civ.techState = {
             ...civ.techState,
             completed: [...new Set([...civ.techState.completed, ...era5TechIds])],

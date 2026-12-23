@@ -1765,7 +1765,7 @@ describe('land reconnaissance production (#1866)', () => {
 describe('peacetime force-lifecycle cap & retirement (#2254)', () => {
   it('withholds non-emergency military unit candidates once the peacetime soft army envelope is reached, while still offering settlers', () => {
     const state = setupState(['bronze_working', 'pottery']);
-    const civ = fixtureValue(state.civilizations['ai-1']);
+    const civ = owned(state.civilizations, 'ai-1');
     const city = fixtureValue(state.cities['city-a']);
     // 1 city -> soft envelope = 5 * 1 + 4 = 9 units (strictly below scorecard's 6 * 1 + 6 = 12).
     while (civ.units.filter(id => state.units[id]?.owner === 'ai-1').length < 9) {
@@ -1788,7 +1788,7 @@ describe('peacetime force-lifecycle cap & retirement (#2254)', () => {
     const { prepareMajorCivStrategicPlan } = await import('@/ai/ai-prepared-turn');
     const { retirePeacetimeSurplusUnits } = await import('@/ai/ai-force-lifecycle');
     const state = setupState(['bronze_working', 'iron_working']);
-    const civ = fixtureValue(state.civilizations['ai-1']);
+    const civ = owned(state.civilizations, 'ai-1');
     const city = fixtureValue(state.cities['city-a']);
     // Clear starting units and build a deterministic 12-unit roster (> soft envelope 9 for 1 city):
     // 1 modern swordsman garrisoning the city, 1 worker, 1 settler, and 9 extra warriors out in the field.
@@ -1845,7 +1845,7 @@ describe('self-diagnosing computer-player production & refusal attribution (#225
     const { EventBus } = await import('@/core/event-bus');
 
     const state = setupState(['bronze-working'], ['city-a', 'city-b']);
-    fixtureValue(state.civilizations['ai-1']).gold = 5_000;
+    owned(state.civilizations, 'ai-1').gold = 5_000;
     const demands: AIForceDemand[] = [
       demand('frontline', 1, 90, ['crisis-response-readiness']),
       demand('recon', 1, 45, ['land-reconnaissance']),
@@ -1885,7 +1885,7 @@ describe('self-diagnosing computer-player production & refusal attribution (#225
 
     // Also verify captureComputerPlayerAttribution intercepts a real processAITurn pass end-to-end.
     const liveTurnState = setupState(['bronze-working'], ['city-a']);
-    fixtureValue(liveTurnState.civilizations['ai-1']).gold = 5_000;
+    owned(liveTurnState.civilizations, 'ai-1').gold = 5_000;
     const { attribution } = captureComputerPlayerAttribution(() =>
       processAITurn(liveTurnState, 'ai-1', new EventBus()),
     );

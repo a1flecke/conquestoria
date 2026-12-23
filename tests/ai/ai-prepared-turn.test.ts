@@ -4094,7 +4094,7 @@ describe('demand saturation invariants (#2251)', () => {
       gameTitle: 'Demand saturation',
       seed: 'wave1-demand-saturation',
     });
-    const civ = fixtureValue(state.civilizations['ai-1']);
+    const civ = owned(state.civilizations, 'ai-1');
     owned(civ, 'techState').completed = ['sailing', 'shipbuilding'];
 
     // Clear existing units and place a coastal city with unimproved land + unexplored land & sea

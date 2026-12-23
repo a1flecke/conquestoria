@@ -130,7 +130,7 @@ describe('AI decision traces', () => {
     };
     const intruder = createUnit('warrior', 'player', intruderAt, state.idCounters);
     state.units[intruder.id] = intruder;
-    fixtureValue(state.civilizations.player).units.push(intruder.id);
+    owned(state.civilizations, 'player').units.push(intruder.id);
 
     const after = structuredClone(state);
     const stalls = diagnoseComputerPlayerRoundStalls(state, after);
