@@ -1641,7 +1641,7 @@ describe('#2253 decoupled Barbarian situation puzzles', () => {
 
     const turn1 = processPurposefulBarbarians(state);
     const step1 = turn1.moveOrders.find(order => order.unitId === raider.id);
-    expect(step1).toBeDefined();
+    expect(step1?.unitId).toBe(raider.id);
     expect(hexKey(step1!.toCoord)).not.toBe('5,5');
     expect(state.map.tiles[hexKey(step1!.toCoord)]?.terrain).not.toBe('mountain');
 
