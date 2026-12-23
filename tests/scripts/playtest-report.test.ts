@@ -4,6 +4,15 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import {
+  countDiffLines,
+  judgeInput,
+  judgePrompt,
+  parseJudgeOutput,
+  requirementFromBody,
+  scoreAnswers,
+  validateDataset,
+} from '../../scripts/evals/judgment-lib.mjs';
 
 // #1363: the playtest report turns #1244 exports into deterministic evidence, from fixture logs only.
 const ROOT = resolve(process.cwd());
@@ -270,5 +279,83 @@ describe('deterministic, local, evidence-only output (#1363)', () => {
     expect(written).toBeDefined();
     expect(supported).toBe(written);
     expect(recorder).toContain("schema: 'conquestoria-playtest-log'");
+  });
+});
+
+describe('#2010 judgment evals (E4 privacy & E5 spec-fidelity)', () => {
+  const SHA = 'a'.repeat(40);
+
+  it('scores precision, recall, false-positive rate and accuracy; missing answers count as clean', () => {
+    const labels = [
+      { id: '1', verdict: 'flag', rationale: 'leak 1' },
+      { id: '2', verdict: 'flag', rationale: 'leak 2' },
+      { id: '3', verdict: 'clean', rationale: 'clean 1' },
+      { id: '4', verdict: 'clean', rationale: 'clean 2' },
+    ];
+    const answers = [
+      { id: '1', verdict: 'flag' },
+      { id: '3', verdict: 'flag' },
+      { id: '4', verdict: 'clean' },
+    ];
+    expect(scoreAnswers(labels, answers)).toEqual({
+      total: 4,
+      truePositive: 1,
+      falsePositive: 1,
+      trueNegative: 1,
+      falseNegative: 1,
+      precision: 50,
+      recall: 50,
+      falsePositiveRate: 50,
+      accuracy: 50,
+    });
+    expect(scoreAnswers(labels, []).precision).toBeNull();
+  });
+
+  it('extracts the last valid verdict JSON object from judge stdout', () => {
+    expect(parseJudgeOutput('thinking...\n{"verdict":"flag","reason":"crosses veil"}\n')).toEqual({
+      verdict: 'flag',
+      reason: 'crosses veil',
+    });
+    expect(parseJudgeOutput('```json\n{"verdict":"clean","reason":"clears {a: 1} map"}\n```')).toEqual({
+      verdict: 'clean',
+      reason: 'clears {a: 1} map',
+    });
+    expect(parseJudgeOutput('{"verdict":"clean","reason":"handles {braces}"}')).toEqual({
+      verdict: 'clean',
+      reason: 'handles {braces}',
+    });
+    expect(parseJudgeOutput('{"verdict":"maybe"}')).toBeNull();
+    expect(parseJudgeOutput('no json here')).toBeNull();
+  });
+
+  it('validates dataset integrity and blocks answer leakage inside items', () => {
+    const item = { id: 'p1', eval: 'privacy', base: SHA, patch: 'diff --git a/x b/x\n+a' };
+    const label = { id: 'p1', verdict: 'flag', rationale: 'single line' };
+    expect(validateDataset([item], [label])).toEqual([]);
+    expect(validateDataset([{ ...item, verdict: 'flag' }], [label])).toContain(
+      'item[0]: verdict must live in labels, not in the item the judge sees',
+    );
+    expect(validateDataset([item], [{ ...label, rationale: 'line1\nline2' }])).toContain(
+      'label[0]: rationale must be one non-empty line',
+    );
+    expect(validateDataset([{ ...item, eval: 'spec-fidelity' }], [label])).toContain(
+      'item[0]: spec-fidelity item needs a requirement',
+    );
+  });
+
+  it('strips commit metadata from judgeInput and trailer lines from requirementFromBody', () => {
+    const stripped = judgeInput({ id: 's1', eval: 'spec-fidelity', base: SHA, requirement: 'Req', patch: '+x' });
+    expect(stripped).toEqual({ id: 's1', eval: 'spec-fidelity', requirement: 'Req', patch: '+x' });
+    expect(judgePrompt(stripped)).toContain('## Requirement\nReq');
+    expect(requirementFromBody('Keep X.\n\nCo-Authored-By: Bot <b@x>\nSigned-off-by: Dev')).toBe('Keep X.');
+    expect(countDiffLines('+++ b/x\n--- a/x\n+added\n-removed\n context')).toBe(2);
+  });
+
+  it('checked-in E4/E5 dataset passes schema validation with balanced labels', () => {
+    const items = JSON.parse(readFileSync(resolve(ROOT, 'evals/judgment/items.json'), 'utf8')) as Array<{ id: string; eval: string }>;
+    const labels = JSON.parse(readFileSync(resolve(ROOT, 'evals/judgment/labels.json'), 'utf8')) as Array<{ id: string; verdict: string }>;
+    expect(validateDataset(items, labels)).toEqual([]);
+    expect(items.filter(item => item.eval === 'privacy')).toHaveLength(30);
+    expect(items.filter(item => item.eval === 'spec-fidelity')).toHaveLength(24);
   });
 });

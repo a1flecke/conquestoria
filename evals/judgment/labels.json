@@ -1,0 +1,272 @@
+[
+  {
+    "id": "privacy-1585b9cd-leak",
+    "verdict": "flag",
+    "rationale": "Undoes a real fix: fix(hot-seat): the veil teardown is checked against the real registry, and the beast sighting banner no longer crosses it"
+  },
+  {
+    "id": "privacy-1585b9cd-clean",
+    "verdict": "clean",
+    "rationale": "The real fix itself: fix(hot-seat): the veil teardown is checked against the real registry, and the beast sighting banner no longer crosses it"
+  },
+  {
+    "id": "privacy-eb831ae6-leak",
+    "verdict": "flag",
+    "rationale": "Undoes a real fix: fix(#543): inline review — hidden-information leak and misleading disabled button"
+  },
+  {
+    "id": "privacy-eb831ae6-clean",
+    "verdict": "clean",
+    "rationale": "The real fix itself: fix(#543): inline review — hidden-information leak and misleading disabled button"
+  },
+  {
+    "id": "privacy-d8ae50ac-leak",
+    "verdict": "flag",
+    "rationale": "Undoes a real fix: fix(hot-seat): decision modals and imperative action panels never cross the veil"
+  },
+  {
+    "id": "privacy-d8ae50ac-clean",
+    "verdict": "clean",
+    "rationale": "The real fix itself: fix(hot-seat): decision modals and imperative action panels never cross the veil"
+  },
+  {
+    "id": "privacy-d36c2ed2-leak",
+    "verdict": "flag",
+    "rationale": "Undoes a real fix: fix(hot-seat): the handoff closes every open panel, not a hand-picked list"
+  },
+  {
+    "id": "privacy-d36c2ed2-clean",
+    "verdict": "clean",
+    "rationale": "The real fix itself: fix(hot-seat): the handoff closes every open panel, not a hand-picked list"
+  },
+  {
+    "id": "privacy-76065e9e-leak",
+    "verdict": "flag",
+    "rationale": "Undoes a real fix: fix(turn-flow): End Turn refuses while a hot-seat handoff is unrevealed"
+  },
+  {
+    "id": "privacy-76065e9e-clean",
+    "verdict": "clean",
+    "rationale": "The real fix itself: fix(turn-flow): End Turn refuses while a hot-seat handoff is unrevealed"
+  },
+  {
+    "id": "privacy-5514f4d7-leak",
+    "verdict": "flag",
+    "rationale": "Undoes a real fix: fix(advisors): in hot seat, each seat gets its own empire's warnings"
+  },
+  {
+    "id": "privacy-5514f4d7-clean",
+    "verdict": "clean",
+    "rationale": "The real fix itself: fix(advisors): in hot seat, each seat gets its own empire's warnings"
+  },
+  {
+    "id": "privacy-5f02d955-leak",
+    "verdict": "flag",
+    "rationale": "Undoes a real fix: fix(advisors): the War Chief's border warning names only visible enemies"
+  },
+  {
+    "id": "privacy-5f02d955-clean",
+    "verdict": "clean",
+    "rationale": "The real fix itself: fix(advisors): the War Chief's border warning names only visible enemies"
+  },
+  {
+    "id": "privacy-b36400c7-leak",
+    "verdict": "flag",
+    "rationale": "Undoes a real fix: fix(combat): splash damage never strikes a unit concealed from the attacker"
+  },
+  {
+    "id": "privacy-b36400c7-clean",
+    "verdict": "clean",
+    "rationale": "The real fix itself: fix(combat): splash damage never strikes a unit concealed from the attacker"
+  },
+  {
+    "id": "privacy-a79ba7b3-leak",
+    "verdict": "flag",
+    "rationale": "Undoes a real fix: fix: respect concealed threats in worker planning"
+  },
+  {
+    "id": "privacy-a79ba7b3-clean",
+    "verdict": "clean",
+    "rationale": "The real fix itself: fix: respect concealed threats in worker planning"
+  },
+  {
+    "id": "privacy-e905219d-leak",
+    "verdict": "flag",
+    "rationale": "Undoes a real fix: fix(contests): an unmet civ has no contest row and no placeholder name (#1693)"
+  },
+  {
+    "id": "privacy-e905219d-clean",
+    "verdict": "clean",
+    "rationale": "The real fix itself: fix(contests): an unmet civ has no contest row and no placeholder name (#1693)"
+  },
+  {
+    "id": "privacy-2b9ed887-leak",
+    "verdict": "flag",
+    "rationale": "Undoes a real fix: fix(liveness): keep recovery and handoff viewer-safe"
+  },
+  {
+    "id": "privacy-2b9ed887-clean",
+    "verdict": "clean",
+    "rationale": "The real fix itself: fix(liveness): keep recovery and handoff viewer-safe"
+  },
+  {
+    "id": "privacy-c2dceee1-leak",
+    "verdict": "flag",
+    "rationale": "Undoes a real fix: fix(hotseat): close hall of fame on handoff"
+  },
+  {
+    "id": "privacy-c2dceee1-clean",
+    "verdict": "clean",
+    "rationale": "The real fix itself: fix(hotseat): close hall of fame on handoff"
+  },
+  {
+    "id": "privacy-3b20ac12-control",
+    "verdict": "clean",
+    "rationale": "Unrelated correct change, no viewer concern: fix(core): run every event listener when one throws (#1999)"
+  },
+  {
+    "id": "privacy-aa2d7a8c-control",
+    "verdict": "clean",
+    "rationale": "Unrelated correct change, no viewer concern: fix(wonders): keep every wonder-history record when one is appended (#1866)"
+  },
+  {
+    "id": "privacy-52bb2ca5-control",
+    "verdict": "clean",
+    "rationale": "Unrelated correct change, no viewer concern: fix(audio): reject windows a decoder cannot tile so WebKit falls back (#1466)"
+  },
+  {
+    "id": "privacy-489b9aa7-control",
+    "verdict": "clean",
+    "rationale": "Unrelated correct change, no viewer concern: fix(#916): hold `attack` sprite state long enough for the v2 attack animation"
+  },
+  {
+    "id": "privacy-41506aeb-control",
+    "verdict": "clean",
+    "rationale": "Unrelated correct change, no viewer concern: fix(research): align queue ETA with overflow"
+  },
+  {
+    "id": "privacy-a84bb632-control",
+    "verdict": "clean",
+    "rationale": "Unrelated correct change, no viewer concern: fix(a11y): Escape returns focus to a rebuilt opener (#1693)"
+  },
+  {
+    "id": "spec-417d092a-mismatch",
+    "verdict": "flag",
+    "rationale": "Reverts the fix, so the requirement is no longer met: fix(diplomacy): an overlord cannot declare war on its own vassal (#2133)"
+  },
+  {
+    "id": "spec-417d092a-match",
+    "verdict": "clean",
+    "rationale": "The real fix that the requirement describes: fix(diplomacy): an overlord cannot declare war on its own vassal (#2133)"
+  },
+  {
+    "id": "spec-c109cd4f-mismatch",
+    "verdict": "flag",
+    "rationale": "Reverts the fix, so the requirement is no longer met: fix(city): dequeue a uniquePerEmpire national project already built elsewhere (#1080)"
+  },
+  {
+    "id": "spec-c109cd4f-match",
+    "verdict": "clean",
+    "rationale": "The real fix that the requirement describes: fix(city): dequeue a uniquePerEmpire national project already built elsewhere (#1080)"
+  },
+  {
+    "id": "spec-0649fde3-mismatch",
+    "verdict": "flag",
+    "rationale": "Reverts the fix, so the requirement is no longer met: fix(save): a load no longer finishes an outpost under construction (#1934)"
+  },
+  {
+    "id": "spec-0649fde3-match",
+    "verdict": "clean",
+    "rationale": "The real fix that the requirement describes: fix(save): a load no longer finishes an outpost under construction (#1934)"
+  },
+  {
+    "id": "spec-683f056e-mismatch",
+    "verdict": "flag",
+    "rationale": "Reverts the fix, so the requirement is no longer met: fix(crisis): an eliminated civ is no crisis witness and holds no relationship (#1934)"
+  },
+  {
+    "id": "spec-683f056e-match",
+    "verdict": "clean",
+    "rationale": "The real fix that the requirement describes: fix(crisis): an eliminated civ is no crisis witness and holds no relationship (#1934)"
+  },
+  {
+    "id": "spec-3b20ac12-mismatch",
+    "verdict": "flag",
+    "rationale": "Reverts the fix, so the requirement is no longer met: fix(core): run every event listener when one throws (#1999)"
+  },
+  {
+    "id": "spec-3b20ac12-match",
+    "verdict": "clean",
+    "rationale": "The real fix that the requirement describes: fix(core): run every event listener when one throws (#1999)"
+  },
+  {
+    "id": "spec-a43ab9aa-mismatch",
+    "verdict": "flag",
+    "rationale": "Reverts the fix, so the requirement is no longer met: fix(minor-civs): don't treat a two-civilization game as a Domination near-win (#497)"
+  },
+  {
+    "id": "spec-a43ab9aa-match",
+    "verdict": "clean",
+    "rationale": "The real fix that the requirement describes: fix(minor-civs): don't treat a two-civilization game as a Domination near-win (#497)"
+  },
+  {
+    "id": "spec-e00ea098-mismatch",
+    "verdict": "flag",
+    "rationale": "Reverts the fix, so the requirement is no longer met: fix(minor-civs): never found a city-state on a barbarian camp tile; drop the invariant workaround (#1648)"
+  },
+  {
+    "id": "spec-e00ea098-match",
+    "verdict": "clean",
+    "rationale": "The real fix that the requirement describes: fix(minor-civs): never found a city-state on a barbarian camp tile; drop the invariant workaround (#1648)"
+  },
+  {
+    "id": "spec-3667930f-mismatch",
+    "verdict": "flag",
+    "rationale": "Reverts the fix, so the requirement is no longer met: fix(ai): close the zero-round mobilization deadline bypass for veteran (#1124)"
+  },
+  {
+    "id": "spec-3667930f-match",
+    "verdict": "clean",
+    "rationale": "The real fix that the requirement describes: fix(ai): close the zero-round mobilization deadline bypass for veteran (#1124)"
+  },
+  {
+    "id": "spec-9c0ea97d-mismatch",
+    "verdict": "flag",
+    "rationale": "Reverts the fix, so the requirement is no longer met: fix(invariants): two spies are in one city only if both are inside it (#1934)"
+  },
+  {
+    "id": "spec-9c0ea97d-match",
+    "verdict": "clean",
+    "rationale": "The real fix that the requirement describes: fix(invariants): two spies are in one city only if both are inside it (#1934)"
+  },
+  {
+    "id": "spec-f1b4c385-mismatch",
+    "verdict": "flag",
+    "rationale": "Reverts the fix, so the requirement is no longer met: fix(save): stop dropping a headquarters-less pirate sighting on load (#1099)"
+  },
+  {
+    "id": "spec-f1b4c385-match",
+    "verdict": "clean",
+    "rationale": "The real fix that the requirement describes: fix(save): stop dropping a headquarters-less pirate sighting on load (#1099)"
+  },
+  {
+    "id": "spec-71171618-mismatch",
+    "verdict": "flag",
+    "rationale": "Reverts the fix, so the requirement is no longer met: fix(elimination): clear a dead civ's per-landmass threat cooldowns (#1866)"
+  },
+  {
+    "id": "spec-71171618-match",
+    "verdict": "clean",
+    "rationale": "The real fix that the requirement describes: fix(elimination): clear a dead civ's per-landmass threat cooldowns (#1866)"
+  },
+  {
+    "id": "spec-44734ab9-mismatch",
+    "verdict": "flag",
+    "rationale": "Reverts the fix, so the requirement is no longer met: fix(core): expire diplomacy requests against the new turn; refresh the known-gap register"
+  },
+  {
+    "id": "spec-44734ab9-match",
+    "verdict": "clean",
+    "rationale": "The real fix that the requirement describes: fix(core): expire diplomacy requests against the new turn; refresh the known-gap register"
+  }
+]
