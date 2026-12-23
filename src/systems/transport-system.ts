@@ -369,7 +369,7 @@ export function canUnloadUnitFromTransport(
  * 1 MP instead of ending the unit's turn; contested or hostile landings still
  * consume the rest of the turn.
  */
-export function isUncontestedFriendlyDisembark(
+function isUncontestedFriendlyDisembark(
   state: GameState,
   cargo: Unit,
   destination: HexCoord,
