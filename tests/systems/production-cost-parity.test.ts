@@ -145,7 +145,7 @@ describe('#984 — national-project discounts reach every production consumer', 
     city.productionProgress = 11;
 
     const result = processAIResourceMarketplace(state, LAGGARD);
-    expect(result.marketplace?.purchasedResources ?? []).toEqual([]);
+    expect((result.marketplace as { purchasedResources?: unknown } | undefined)?.purchasedResources ?? []).toEqual([]);
     expect(fixtureValue(result.civilizations[LAGGARD]).gold).toBe(fixtureValue(state.civilizations[LAGGARD]).gold);
   });
 
@@ -156,7 +156,7 @@ describe('#984 — national-project discounts reach every production consumer', 
     city.productionProgress = 0;
 
     const result = processAIResourceMarketplace(state, LAGGARD);
-    expect(result.marketplace?.purchasedResources ?? []).toEqual([]);
+    expect((result.marketplace as { purchasedResources?: unknown } | undefined)?.purchasedResources ?? []).toEqual([]);
     expect(fixtureValue(result.civilizations[LAGGARD]).gold).toBe(fixtureValue(state.civilizations[LAGGARD]).gold);
   });
 });

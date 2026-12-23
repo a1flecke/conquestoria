@@ -395,9 +395,12 @@ const MATERIAL_RESERVES_V35_CASE: SaveCompatCase = {
     stripResource('ai-1', 'iron');
     fixtureValue(aiCity).productionQueue = ['swordsman'];
     fixtureValue(aiCity).productionProgress = 0;
-    owned(state, 'marketplace').purchasedResources = [
-      { civId: 'ai-1', resource: 'iron', expiresOnTurn: state.turn + 5 },
-    ];
+    state.marketplace = {
+      ...(state.marketplace ?? { tradeRoutes: [] }),
+      purchasedResources: [
+        { civId: 'ai-1', resource: 'iron', expiresOnTurn: state.turn + 5 },
+      ],
+    } as GameState['marketplace'];
 
     // A second ai-1 city whose horse source is gone but whose horseman was already under way.
     const freeTile = Object.values(state.map.tiles).find(tile =>

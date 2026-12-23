@@ -11,14 +11,7 @@ import type { ReserveLedger } from '@/core/types/commerce';
 import type { GameState } from '@/core/types';
 
 function buildMarketState(overrides: Partial<NonNullable<GameState['marketplace']>> = {}): NonNullable<GameState['marketplace']> {
-  const prices: Record<string, number> = {};
-  const priceHistory: Record<string, number[]> = {};
-  // Derived from RESOURCE_DEFINITIONS so new resources are automatically included
-  for (const r of RESOURCE_DEFINITIONS) {
-    prices[r.id] = 5;
-    priceHistory[r.id] = [5];
-  }
-  return { prices, priceHistory, fashionable: null, fashionTurnsLeft: 0, tradeRoutes: [], ...overrides };
+  return { tradeRoutes: [], ...overrides };
 }
 
 function buildState(params: {
@@ -374,8 +367,11 @@ describe('createMarketplacePanel', () => {
 
   it('never advertises a global fashion cycle, even when the viewer knows the fashionable resource', () => {
     const state = buildState({ currentPlayer: 'p1', civTechs: ['irrigation'] }); // irrigation → silk known
-    owned(state, 'marketplace').fashionable = 'silk';
-    owned(state, 'marketplace').fashionTurnsLeft = 5;
+    state.marketplace = {
+      ...(state.marketplace ?? { tradeRoutes: [] }),
+      fashionable: 'silk',
+      fashionTurnsLeft: 5,
+    } as GameState['marketplace'];
 
     createMarketplacePanel(container, state, { onClose: vi.fn() });
     const text = document.getElementById('marketplace-panel')?.textContent ?? '';

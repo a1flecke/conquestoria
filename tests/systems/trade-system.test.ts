@@ -278,11 +278,8 @@ describe('trade-system', () => {
   describe('createMarketplaceState', () => {
     it('starts with the route roster and no retired world-price/fashion state', () => {
       const market = createMarketplaceState();
-      expect(market.tradeRoutes).toHaveLength(0);
-      expect(market.prices).toBeUndefined();
-      expect(market.priceHistory).toBeUndefined();
-      expect(market.fashionable).toBeUndefined();
-      expect(market.fashionTurnsLeft).toBeUndefined();
+      expect(market).toEqual({ tradeRoutes: [] });
+      expect(Object.keys(market)).toEqual(['tradeRoutes']);
     });
   });
 

@@ -1656,13 +1656,13 @@ describe('processTurn', () => {
     ];
 
     // state.turn starts at 1 for a new game
-    state.marketplace = { ...(state.marketplace ?? { tradeRoutes: [] }), purchasedResources: legacy };
+    state.marketplace = { ...(state.marketplace ?? { tradeRoutes: [] }), purchasedResources: legacy } as GameState['marketplace'];
 
     const result = processTurn(state, bus);
 
     // The retired per-turn cleanup branch is gone: `retired-market-access` consumes the list once on
     // load, so a turn phase must not reinterpret or drop entries behind the player's back.
-    expect(result.marketplace?.purchasedResources).toEqual(legacy);
+    expect((result.marketplace as { purchasedResources?: typeof legacy } | undefined)?.purchasedResources).toEqual(legacy);
   });
 
   // Adapted from the working `processPurposefulBarbarians` fixture in
@@ -2391,8 +2391,7 @@ describe('journey automation', () => {
       [`${civId}:manhattan_project`]: { civId, cityId: city.id, eraBuilt: 10 },
     };
     state.marketplace = {
-      ...(state.marketplace ?? { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0, tradeRoutes: [] }),
-      purchasedResources: [{ civId, resource: 'uranium', expiresOnTurn: state.turn + 10 }],
+      ...(state.marketplace ?? { tradeRoutes: [] }),
     };
     // #1506 MR09: a warhead now carries a hard uranium recipe. Give the civ the stock so the
     // commerce-resources phase can fund the active occurrence and completion can spend it.

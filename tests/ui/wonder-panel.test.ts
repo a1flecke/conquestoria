@@ -498,10 +498,6 @@ describe('wonder-panel', () => {
     state.legendaryWonderProjects = undefined;
     state.wonderDiscoverers = { 'natural-1': ['player'] };
     state.marketplace = {
-      prices: {} as any,
-      priceHistory: {} as any,
-      fashionable: null,
-      fashionTurnsLeft: 0,
       tradeRoutes: [
         {
           id: 'route-1',

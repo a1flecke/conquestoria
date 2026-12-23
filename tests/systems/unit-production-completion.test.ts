@@ -244,7 +244,6 @@ describe('removing a produced unit (#1202 × #1198) — one representative per l
       ...state,
       units: { ...state.units, [unit.id]: { ...unit, committedToRouteId: 'route-1' } },
       marketplace: {
-        prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
         tradeRoutes: [{ id: 'route-1', fromCityId: 'a', toCityId: 'b', goldPerTrip: 5, turnsPerTrip: 3 }],
       },
     };

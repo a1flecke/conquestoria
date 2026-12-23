@@ -45,7 +45,7 @@ describe('city-panel Trade Routes section', () => {
   it('shows "No active routes from this city" and capacity 0/1 when the city has no outgoing routes', () => {
     const { container, city, state } = makeWonderPanelFixture();
     owned(owned(state.civilizations, 'player'), 'techState').completed.push('trade-routes');
-    state.marketplace = { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0, tradeRoutes: [] };
+    state.marketplace = { tradeRoutes: [] };
 
     const panel = createCityPanel(container, city, state, baseCallbacks());
 
@@ -57,7 +57,7 @@ describe('city-panel Trade Routes section', () => {
   it('prompts to train Caravan for a land-only (non-coastal) city with tech but no idle trade unit', () => {
     const { container, city, state } = makeWonderPanelFixture();
     owned(owned(state.civilizations, 'player'), 'techState').completed.push('trade-routes');
-    state.marketplace = { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0, tradeRoutes: [] };
+    state.marketplace = { tradeRoutes: [] };
 
     const panel = createCityPanel(container, city, state, baseCallbacks());
 
@@ -69,7 +69,7 @@ describe('city-panel Trade Routes section', () => {
   it('prompts to train Naval Trader (in addition to Caravan) for a coastal city once colonial-trade is researched', () => {
     const { container, city, state } = makeWonderPanelFixture();
     owned(owned(state.civilizations, 'player'), 'techState').completed.push('trade-routes', 'colonial-trade');
-    state.marketplace = { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0, tradeRoutes: [] };
+    state.marketplace = { tradeRoutes: [] };
     // Make city's own tile coastal (city-river sits at 2,2 — neighbor 3,2 becomes ocean).
     const oceanCoord: HexCoord = { q: 3, r: 2 };
     owned(state, 'map').tiles['3,2'] = {
@@ -89,7 +89,6 @@ describe('city-panel Trade Routes section', () => {
     state.cities['city-rival'] = { ...state.cities['city-rival'], owner: 'player', name: 'Ostia' } as never;
     (state.cities[city.id] as { name: string }).name = 'Rome';
     state.marketplace = {
-      prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
       tradeRoutes: [{ id: 'route-1', fromCityId: city.id, toCityId: 'city-rival', goldPerTrip: 10, turnsPerTrip: 1 }],
     };
     state.units['caravan1'] = {
@@ -112,7 +111,6 @@ describe('city-panel Trade Routes section', () => {
     state.cities['city-rival'] = { ...state.cities['city-rival'], owner: 'player', name: 'Ostia' } as never;
     (state.cities[city.id] as { name: string }).name = 'Rome';
     state.marketplace = {
-      prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
       tradeRoutes: [{ id: 'route-1', fromCityId: city.id, toCityId: 'city-rival', goldPerTrip: 10, turnsPerTrip: 1 }],
     };
     state.units['caravan1'] = {
@@ -135,7 +133,6 @@ describe('city-panel Trade Routes section', () => {
     state.cities['city-rival'] = { ...state.cities['city-rival'], owner: 'player', name: 'Ostia' } as never;
     (state.cities[city.id] as { name: string }).name = 'Rome';
     state.marketplace = {
-      prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
       tradeRoutes: [{ id: 'route-1', fromCityId: city.id, toCityId: 'city-rival', goldPerTrip: 10, turnsPerTrip: 1 }],
     };
     state.units['caravan1'] = {
@@ -156,7 +153,7 @@ describe('city-panel Trade Routes section', () => {
   it('shows an idle trade unit with an Establish Route button, and clicking it calls the same onEstablishRoute callback path used by selected-unit-info', () => {
     const { container, city, state } = makeWonderPanelFixture();
     owned(owned(state.civilizations, 'player'), 'techState').completed.push('trade-routes');
-    state.marketplace = { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0, tradeRoutes: [] };
+    state.marketplace = { tradeRoutes: [] };
     state.units['caravan1'] = {
       id: 'caravan1', type: 'caravan', owner: 'player', position: { ...city.position },
       health: 100, movementPointsLeft: 3,
@@ -207,7 +204,6 @@ describe('city-panel Trade Routes section', () => {
     city.buildings.push('bank');
     state.cities['city-rival'] = { ...state.cities['city-rival'], owner: 'player', name: 'Ostia' } as never;
     state.marketplace = {
-      prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
       tradeRoutes: [{ id: 'route-1', fromCityId: city.id, toCityId: 'city-rival', goldPerTrip: 10, turnsPerTrip: 1 }],
     };
     state.units['caravan1'] = {
@@ -235,7 +231,6 @@ describe('city-panel Trade Routes section', () => {
     owned(owned(state.civilizations, 'player'), 'techState').completed.push('trade-routes');
     state.cities['city-rival'] = { ...state.cities['city-rival'], owner: 'player', name: 'Ostia' } as never;
     state.marketplace = {
-      prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
       tradeRoutes: [{ id: 'route-1', fromCityId: city.id, toCityId: 'city-rival', goldPerTrip: 10, turnsPerTrip: 1, paused: true }],
     };
     state.units['caravan1'] = {
@@ -254,7 +249,7 @@ describe('city-panel Trade Routes section', () => {
   it('does not offer an "Establish Route" button for an idle trade unit that resolves to a different (nearer) city — the panel must stay locally coherent, not empire-wide', () => {
     const { container, city, state } = makeWonderPanelFixture();
     owned(owned(state.civilizations, 'player'), 'techState').completed.push('trade-routes');
-    state.marketplace = { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0, tradeRoutes: [] };
+    state.marketplace = { tradeRoutes: [] };
     // Second player-owned city, far from city-river, with its own capacity.
     state.cities['city-far'] = {
       ...structuredClone(city),
@@ -313,7 +308,6 @@ describe('city-panel Trade Routes section', () => {
   function playerRoute(state: GameState, cityId: string, toCityId: string): void {
     owned(owned(state.civilizations, 'player'), 'techState').completed.push('trade-routes');
     state.marketplace = {
-      prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
       tradeRoutes: [{ id: 'route-1', fromCityId: cityId, toCityId, goldPerTrip: 10, turnsPerTrip: 1 }],
     };
     state.units['caravan1'] = {
@@ -361,7 +355,6 @@ describe('city-panel Trade Routes section', () => {
     owned(owned(state.civilizations, 'player'), 'techState').completed.push('trade-routes');
     owned(owned(state.civilizations, 'rival'), 'techState').completed.push('trade-routes');
     state.marketplace = {
-      prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
       tradeRoutes: [{ id: 'route-1', fromCityId: city.id, toCityId: 'city-rival', goldPerTrip: 10, turnsPerTrip: 1 }],
     };
 

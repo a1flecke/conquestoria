@@ -2,6 +2,7 @@ import type { GameState } from '@/core/types';
 import type { LuxuryServiceState } from '@/core/types/commerce';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { asLegacyMarketplace, withLegacyPurchasedResources } from '../legacy-save-shapes';
 
 /**
  * Schema 37 (#1516 MR19) — the instant access market is retired.
@@ -18,7 +19,8 @@ import { resourceGoodId } from '@/systems/trade-good-definitions';
  * The list is cleared so no runtime branch reads it again.
  */
 export function migrateRetiredMarketAccess(state: GameState): GameState {
-  const entries = state.marketplace?.purchasedResources ?? [];
+  const legacyMarketplace = asLegacyMarketplace(state.marketplace);
+  const entries = legacyMarketplace?.purchasedResources ?? [];
   if (entries.length === 0) return state;
 
   const coverageByCiv: Record<string, LuxuryServiceState> = { ...(state.luxuryServiceByCiv ?? {}) };
@@ -44,7 +46,7 @@ export function migrateRetiredMarketAccess(state: GameState): GameState {
 
   return {
     ...state,
-    marketplace: { ...state.marketplace!, purchasedResources: [] },
+    marketplace: withLegacyPurchasedResources(legacyMarketplace!, []),
     ...(Object.keys(coverageByCiv).length > 0 ? { luxuryServiceByCiv: coverageByCiv } : {}),
   };
 }

@@ -1,4 +1,3 @@
-import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { migrateRetiredMarketAccess } from '@/storage/migrations/steps/retired-market-access';
 import type { City, Civilization, GameState, TradeRoute } from '@/core/types';
@@ -324,11 +323,14 @@ describe('#1511 MR14 — luxury service delivery', () => {
 
   it('consumes legacy purchased access once into coverage that still expires', () => {
     const state = world();
-    owned(state, 'marketplace').purchasedResources = [{
-      civId: BUYER,
-      resource: 'spices',
-      expiresOnTurn: 11,
-    }];
+    state.marketplace = {
+      ...(state.marketplace ?? { tradeRoutes: [] }),
+      purchasedResources: [{
+        civId: BUYER,
+        resource: 'spices',
+        expiresOnTurn: 11,
+      }],
+    } as GameState['marketplace'];
     const migrated = migrateRetiredMarketAccess(state);
     expect(getLuxuryCoverage(migrated, BUYER, SPICES)).toEqual({
       goodId: SPICES,

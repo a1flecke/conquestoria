@@ -178,7 +178,6 @@ describe('unit-lifecycle-system', () => {
     state.units[caravan.id] = caravan;
     owned(state.civilizations, civId).units.push(caravan.id);
     state.marketplace = {
-      prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
       tradeRoutes: [{ id: 'route-1', fromCityId: 'a', toCityId: 'b', goldPerTrip: 5, turnsPerTrip: 3 }],
     };
     const bus = new EventBus();

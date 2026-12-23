@@ -1,7 +1,7 @@
 {
   "limit": 2000,
   "exceptions": {
-    "src/core/types.ts": 2629,
+    "src/core/types.ts": 2606,
     "src/renderer/sprites/buildings.tsx": 4239,
     "src/renderer/sprites/units.tsx": 3419,
     "src/ui/city-panel.ts": 2158

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { GameState } from '@/core/types';
+import type { GameState, MarketplaceState } from '@/core/types';
+import {
+  asLegacyMarketplace,
+  type PersistedLegacyMarketplaceState,
+  type PersistedLegacyPurchasedResourceEntry,
+} from '@/storage/migrations/legacy-save-shapes';
 import { migrateRetiredMarketAccess } from '@/storage/migrations/steps/retired-market-access';
 import { getLuxuryCoverage } from '@/systems/luxury-service-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
@@ -17,7 +22,8 @@ import { getReserveBalance } from '@/systems/resource-reserve-system';
 const SILK = resourceGoodId('silk');
 const IRON = resourceGoodId('iron');
 
-function world(entries: NonNullable<GameState['marketplace']>['purchasedResources']): GameState {
+function world(entries: readonly PersistedLegacyPurchasedResourceEntry[] | undefined): GameState {
+  const marketplace: PersistedLegacyMarketplaceState<MarketplaceState> = { tradeRoutes: [], purchasedResources: entries };
   return {
     turn: 10,
     cities: {},
@@ -27,7 +33,7 @@ function world(entries: NonNullable<GameState['marketplace']>['purchasedResource
     },
     units: {},
     map: { width: 4, height: 4, tiles: {}, wrapsHorizontally: false, rivers: [] },
-    marketplace: { tradeRoutes: [], purchasedResources: entries },
+    marketplace,
     materialReservesByCiv: {
       player: { balances: {}, reservations: [], incoming: [] },
     },
@@ -44,7 +50,7 @@ describe('#1516 MR19 — retired market access migration', () => {
       expiresOnTurn: 15,
       supplierCivIds: [],
     });
-    expect(migrated.marketplace!.purchasedResources).toEqual([]);
+    expect(asLegacyMarketplace(migrated.marketplace)?.purchasedResources).toEqual([]);
   });
 
   it('drops a strategic entry without inventing stock or gold', () => {
@@ -53,7 +59,7 @@ describe('#1516 MR19 — retired market access migration', () => {
     ]));
     expect(getReserveBalance(migrated.materialReservesByCiv!.player!, IRON).native).toBe(0);
     expect(getReserveBalance(migrated.materialReservesByCiv!.player!, IRON).imported).toBe(0);
-    expect(migrated.marketplace!.purchasedResources).toEqual([]);
+    expect(asLegacyMarketplace(migrated.marketplace)?.purchasedResources).toEqual([]);
   });
 
   it('ignores an entry that already expired and never extends a recorded expiry', () => {
@@ -78,5 +84,25 @@ describe('#1516 MR19 — retired market access migration', () => {
     ]));
     const twice = migrateRetiredMarketAccess(once);
     expect(twice).toEqual(once);
+  });
+
+  it('enforces the storage-migrations-only import boundary on legacy-save-shapes (#1977)', async () => {
+    const { MODULE_RULES } = await import('../../architecture/module-rules.mjs');
+    const { compileModuleRule } = await import('../../architecture/module-rule-compiler.mjs');
+    const rule = MODULE_RULES.find(r => r.id === 'legacy-save-shapes-storage-migrations-only');
+    expect(rule).toBeDefined();
+    const compiled = compileModuleRule(rule!) as {
+      from: { path: string; pathNot: string[] };
+      to: { path: string[] };
+    };
+    const isForbidden = (fromPath: string, toPath: string) =>
+      new RegExp(compiled.from.path).test(fromPath)
+      && !compiled.from.pathNot.some(p => new RegExp(p).test(fromPath))
+      && compiled.to.path.some(p => new RegExp(p).test(toPath));
+
+    const target = 'src/storage/migrations/legacy-save-shapes.ts';
+    expect(isForbidden('src/storage/migrations/steps/retired-market-access.ts', target)).toBe(false);
+    expect(isForbidden('src/systems/marketplace-system.ts', target)).toBe(true);
+    expect(isForbidden('src/ai/basic-ai.ts', target)).toBe(true);
   });
 });
