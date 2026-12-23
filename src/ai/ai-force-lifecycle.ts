@@ -27,8 +27,8 @@ export interface ForceLifecyclePlanInput {
  * full and gradually retiring obsolete/weakest unassigned units while preserving city garrisons,
  * civilians, cargo/air wings, and active plan detachments.
  */
-export const AI_PEACETIME_UNITS_PER_CITY = 5;
-export const AI_PEACETIME_UNIT_BASE = 4;
+const AI_PEACETIME_UNITS_PER_CITY = 5;
+const AI_PEACETIME_UNIT_BASE = 4;
 const MAX_RETIREMENTS_PER_TURN = 2;
 
 const OBSOLETED_BY_TECH = new Map(
@@ -37,7 +37,7 @@ const OBSOLETED_BY_TECH = new Map(
     .map(entry => [entry.type, entry.obsoletedByTech]),
 );
 
-export function getPeacetimeArmySoftEnvelope(ownedCityCount: number): number {
+function getPeacetimeArmySoftEnvelope(ownedCityCount: number): number {
   return AI_PEACETIME_UNITS_PER_CITY * Math.max(1, ownedCityCount) + AI_PEACETIME_UNIT_BASE;
 }
 

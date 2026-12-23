@@ -105,11 +105,11 @@ export function findPlanCandidate(
   return candidates.find(candidate => planMatchesCandidate(plan, candidate));
 }
 
-export const MAX_SECONDARY_PLANS = 2;
+const MAX_SECONDARY_PLANS = 2;
 
-export type AIOperationalSlotDomain = 'crisis-repel' | 'expansion' | 'resource' | 'military';
+type AIOperationalSlotDomain = 'crisis-repel' | 'expansion' | 'resource' | 'military';
 
-export function planSlotDomain(objective: AIStrategicObjective): AIOperationalSlotDomain {
+function planSlotDomain(objective: AIStrategicObjective): AIOperationalSlotDomain {
   if (objective === 'repel') return 'crisis-repel';
   if (objective === 'expand') return 'expansion';
   if (objective === 'secure-resource') return 'resource';
