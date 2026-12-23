@@ -105,12 +105,15 @@ function revalidatePreparedPlan(
     && !planTargetIsStale(state, prepared.civId, prepared.portfolio.primaryPlan)
     ? prepared.portfolio.primaryPlan
     : null;
+  const secondaryPlans = (prepared.portfolio.secondaryPlans ?? [])
+    .filter(plan => !planTargetIsStale(state, prepared.civId, plan));
   const defensePlansByCityId = Object.fromEntries(
     Object.entries(prepared.portfolio.defensePlansByCityId)
       .filter(([, plan]) => !planTargetIsStale(state, prepared.civId, plan)),
   );
   const validPlanIds = new Set([
     ...(primaryPlan ? [primaryPlan.id] : []),
+    ...secondaryPlans.map(plan => plan.id),
     ...Object.values(defensePlansByCityId).map(plan => plan.id),
   ]);
   const validUnitIds = new Set(
@@ -126,13 +129,6 @@ function revalidatePreparedPlan(
         unitIds.filter(unitId => validUnitIds.has(unitId)),
       ]),
   );
-  // #1116: a demand's sourcePlanIds can name either a real, potentially-stale
-  // AIStrategicPlan (checked against validPlanIds below) or a plan-agnostic standing
-  // demand recomputed fresh every round (PLAN_AGNOSTIC_DEMAND_SOURCE_IDS and its two
-  // per-target prefixes) -- those never go stale and must never be checked against
-  // validPlanIds. Before this, any plan-agnostic source missing from this allowlist
-  // (worker-infrastructure, observed-armor/-air, remembered-armor/-air) was silently
-  // dropped every round; see PLAN_AGNOSTIC_DEMAND_SOURCE_IDS's own doc comment.
   const forceDemands = prepared.forceDemands.flatMap(demand => {
     const sourcePlanIds = demand.sourcePlanIds.filter(sourceId => {
       if (PLAN_AGNOSTIC_DEMAND_SOURCE_IDS.has(sourceId)) return true;
@@ -145,8 +141,13 @@ function revalidatePreparedPlan(
     });
     return sourcePlanIds.length > 0 ? [{ ...demand, sourcePlanIds }] : [];
   });
+  const prunedSecondary = secondaryPlans.map(plan => ({
+    ...plan,
+    assignedUnitIds: plan.assignedUnitIds.filter(unitId => validUnitIds.has(unitId)),
+  }));
+  const { secondaryPlans: _oldSecondary, ...portfolioBase } = prepared.portfolio;
   const portfolio = {
-    ...prepared.portfolio,
+    ...portfolioBase,
     primaryPlan: primaryPlan
       ? {
           ...primaryPlan,
@@ -154,6 +155,7 @@ function revalidatePreparedPlan(
             .filter(unitId => validUnitIds.has(unitId)),
         }
       : null,
+    ...(prunedSecondary.length > 0 ? { secondaryPlans: prunedSecondary } : {}),
     defensePlansByCityId: Object.fromEntries(
       Object.entries(defensePlansByCityId).map(([cityId, plan]) => [
         cityId,

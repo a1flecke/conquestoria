@@ -1761,3 +1761,78 @@ describe('land reconnaissance production (#1866)', () => {
     expect(result.cities['city-a']!.productionQueue).toEqual(['scout']);
   });
 });
+
+describe('peacetime force-lifecycle cap & retirement (#2254)', () => {
+  it('withholds non-emergency military unit candidates once the peacetime soft army envelope is reached, while still offering settlers', () => {
+    const state = setupState(['bronze_working', 'pottery']);
+    const civ = fixtureValue(state.civilizations['ai-1']);
+    const city = fixtureValue(state.cities['city-a']);
+    // 1 city -> soft envelope = 5 * 1 + 4 = 9 units (strictly below scorecard's 6 * 1 + 6 = 12).
+    while (civ.units.filter(id => state.units[id]?.owner === 'ai-1').length < 9) {
+      const unit = createUnit('warrior', 'ai-1', city.position, state.idCounters);
+      state.units[unit.id] = unit;
+      civ.units.push(unit.id);
+    }
+    const candidates = generateAIProductionCandidates(
+      state,
+      'ai-1',
+      'city-a',
+      [demand('frontline', 2, 100), demand('settlement', 1, 95)],
+      aggressive,
+    );
+    expect(candidates.some(c => c.kind === 'unit' && c.fulfilledRole === 'frontline')).toBe(false);
+    expect(candidates.some(c => c.kind === 'unit' && c.fulfilledRole === 'settlement')).toBe(true);
+  });
+
+  it('retires obsolete/weakest unassigned units at peace while preserving city garrison, civilians, and plan units', async () => {
+    const { prepareMajorCivStrategicPlan } = await import('@/ai/ai-prepared-turn');
+    const { retirePeacetimeSurplusUnits } = await import('@/ai/ai-force-lifecycle');
+    const state = setupState(['bronze_working', 'iron_working']);
+    const civ = fixtureValue(state.civilizations['ai-1']);
+    const city = fixtureValue(state.cities['city-a']);
+    // Clear starting units and build a deterministic 12-unit roster (> soft envelope 9 for 1 city):
+    // 1 modern swordsman garrisoning the city, 1 worker, 1 settler, and 9 extra warriors out in the field.
+    for (const id of [...civ.units]) {
+      delete state.units[id];
+    }
+    civ.units = [];
+    const addOwned = (type: Parameters<typeof createUnit>[0], offsetQ: number) => {
+      const pos = { q: (city.position.q + offsetQ) % state.map.width, r: city.position.r };
+      const unit = createUnit(type, 'ai-1', pos, state.idCounters);
+      state.units[unit.id] = unit;
+      civ.units.push(unit.id);
+      return unit;
+    };
+    const garrison = addOwned('swordsman', 0);
+    const worker = addOwned('worker', 1);
+    const settler = addOwned('settler', 1);
+    const fieldWarriors = Array.from({ length: 9 }, (_, i) => addOwned('warrior', (i % 3) + 1));
+
+    const prepared = prepareMajorCivStrategicPlan(structuredClone(state), 'ai-1');
+    // Ensure pure peacetime test condition (no active offensive/defensive plan).
+    const peacefulPrepared = {
+      ...prepared,
+      portfolio: {
+        ...prepared.portfolio,
+        primaryPlan: null,
+        secondaryPlans: undefined,
+        defensePlansByCityId: {},
+      },
+      assignments: {
+        ...prepared.assignments,
+        assignmentsByPlanId: {},
+      },
+    };
+
+    const next = retirePeacetimeSurplusUnits(state, 'ai-1', peacefulPrepared);
+    const remainingIds = new Set(fixtureValue(next.civilizations['ai-1']).units);
+    // Retires at most 2 surplus warriors per turn (12 -> 10).
+    expect(remainingIds.size).toBe(10);
+    expect(remainingIds.has(garrison.id)).toBe(true);
+    expect(remainingIds.has(worker.id)).toBe(true);
+    expect(remainingIds.has(settler.id)).toBe(true);
+    const retiredWarriors = fieldWarriors.filter(w => !remainingIds.has(w.id));
+    expect(retiredWarriors).toHaveLength(2);
+  });
+});
+

@@ -614,3 +614,101 @@ describe('#1064 settle-plan stability', () => {
     expect(result.portfolio.primaryPlan?.target).toMatchObject({ id: 'settle:12,4' });
   });
 });
+
+describe('#2254 multi-theater operational slots & march-commitment hysteresis', () => {
+  it('runs concurrent non-colliding theaters (military capture + expansion + resource outpost) without starving civilian slots', () => {
+    const result = refreshMajorCivPortfolio(context({
+      portfolio: createEmptyMajorCivPortfolio(),
+      candidates: [
+        candidate('rival-capital', 82),
+        {
+          objective: 'expand',
+          target: { kind: 'region', id: 'settle:8,2', anchor: { q: 8, r: 2 } },
+          theaterId: 'local:8,2',
+          score: 54,
+          reasonCodes: ['nearby-opportunity'],
+          requiredRoles: { settlement: 1, transport: 1 },
+          commitment: 0.35,
+          targetValid: true,
+          reasonValid: true,
+          expectedLossRatio: 0,
+          progress: false,
+        },
+        {
+          objective: 'secure-resource',
+          target: { kind: 'resource', resource: 'iron', position: { q: 6, r: 5 } },
+          theaterId: 'local:6,5',
+          score: 48,
+          reasonCodes: ['critical-resource'],
+          requiredRoles: { 'resource-expedition': 1 },
+          commitment: 0.3,
+          targetValid: true,
+          reasonValid: true,
+          expectedLossRatio: 0,
+          progress: false,
+        },
+      ],
+    }));
+
+    expect(result.portfolio.primaryPlan?.objective).toBe('capture');
+    expect(result.portfolio.secondaryPlans?.map(entry => entry.objective)).toEqual([
+      'expand',
+      'secure-resource',
+    ]);
+  });
+
+  it('retains a marching capture expedition in secondaryPlans when an urgent crisis repel temporarily takes primaryPlan', () => {
+    const marchingCapture = plan('capture-close', {
+      phase: 'advancing',
+      commitment: 0.7,
+      lastProgressTurn: 9,
+    });
+    const result = refreshMajorCivPortfolio(context({
+      portfolio: { ...createEmptyMajorCivPortfolio(), primaryPlan: marchingCapture },
+      candidates: [
+        candidate('close', 52, { progress: true }),
+        {
+          objective: 'repel',
+          target: { kind: 'unit', id: 'stampede-beast', lastKnownPosition: { q: 1, r: 1 } },
+          theaterId: 'local:1,1',
+          score: 98,
+          reasonCodes: ['visible-stampede'],
+          requiredRoles: { frontline: 1 },
+          commitment: 0.4,
+          targetValid: true,
+          reasonValid: true,
+          expectedLossRatio: 0.2,
+          progress: false,
+        },
+      ],
+    }));
+
+    expect(result.portfolio.primaryPlan?.objective).toBe('repel');
+    expect(result.portfolio.secondaryPlans).toEqual([
+      expect.objectContaining({
+        id: 'capture-close',
+        objective: 'capture',
+        phase: 'advancing',
+        lastProgressTurn: 10,
+      }),
+    ]);
+  });
+
+  it('grants attacking-phase siege hysteresis so a mid-assault army is not displaced by a moderate distraction', () => {
+    const attackingSiege = plan('capture-close', {
+      phase: 'attacking',
+      commitment: 0.7,
+      lastProgressTurn: 9,
+    });
+    const result = refreshMajorCivPortfolio(context({
+      portfolio: { ...createEmptyMajorCivPortfolio(), primaryPlan: attackingSiege },
+      // 40 + (10 + 14 + 18 = 42) = 82 >= 75 -> attacking siege stays primary!
+      candidates: [candidate('close', 40, { progress: true }), candidate('distraction', 75)],
+    }));
+
+    expect(result.portfolio.primaryPlan).toMatchObject({
+      id: 'capture-close',
+      phase: 'attacking',
+    });
+  });
+});

@@ -211,6 +211,7 @@ export function buildCampaignRoundSample(
         ...(state.opponentAI?.majorCivs?.[civ.id]?.primaryPlan
           ? [state.opponentAI.majorCivs[civ.id]!.primaryPlan!]
           : []),
+        ...(state.opponentAI?.majorCivs?.[civ.id]?.secondaryPlans ?? []),
         ...Object.values(state.opponentAI?.majorCivs?.[civ.id]?.defensePlansByCityId ?? {}),
       ];
       const ownedUnits = ownedUnitIds

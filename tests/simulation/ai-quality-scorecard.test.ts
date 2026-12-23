@@ -188,6 +188,26 @@ describe('AI quality scorecard', () => {
     expect(card.categories['weak-civ-ignored']).toMatchObject({ mistakes: 14, opportunities: 20 });
   });
 
+  it('supports optional active-pressure weak-civ diagnostic without altering DEFAULT_SCORECARD_CONFIG (#2254)', () => {
+    const grace = DEFAULT_SCORECARD_CONFIG.weakCivGraceRounds;
+    // Paper war: ai-1 declares war on ai-2 at round `grace` and stalls for 25 rounds with zero attacks or captures.
+    const samples = Array.from({ length: grace + 25 }, (_, r) => round(r, [
+      civ({
+        civId: 'ai-1', completedTechs: r, cities: 4, units: 12,
+        atWarWith: r >= grace ? ['ai-2'] : [], attacksMade: 0, capturesMade: 0,
+      }),
+      civ({
+        civId: 'ai-2', completedTechs: r, cities: 1, units: 1,
+        atWarWith: r >= grace ? ['ai-1'] : [],
+      }),
+    ]));
+    // Default config keeps Phase 0 historical comparability (atWarWith counts as pressed).
+    expect(scoreAIQuality(samples).categories['weak-civ-ignored'].mistakes).toBe(0);
+    // Honest physical-pressure config flags a war once it exceeds 15 stalled rounds (rounds grace+15..grace+24 = 10).
+    const honest = scoreAIQuality(samples, { ...DEFAULT_SCORECARD_CONFIG, requireActivePressureForWeakCiv: true });
+    expect(honest.categories['weak-civ-ignored'].mistakes).toBe(10);
+  });
+
   it('ignores human seats, eliminated civs and rounds before a civ has a city', () => {
     const samples = Array.from({ length: 20 }, (_, r) => round(r, [
       civ({ civId: 'player', isHuman: true, gold: 99999, completedTechs: 0 }),

@@ -105,12 +105,26 @@ export function findPlanCandidate(
   return candidates.find(candidate => planMatchesCandidate(plan, candidate));
 }
 
+export const MAX_SECONDARY_PLANS = 2;
+
+export type AIOperationalSlotDomain = 'crisis-repel' | 'expansion' | 'resource' | 'military';
+
+export function planSlotDomain(objective: AIStrategicObjective): AIOperationalSlotDomain {
+  if (objective === 'repel') return 'crisis-repel';
+  if (objective === 'expand') return 'expansion';
+  if (objective === 'secure-resource') return 'resource';
+  return 'military';
+}
+
 /**
- * How far a challenger must outscore the primary plan to displace it: a small gap (fog noise, a minor reveal) must not
- * evict a committed plan, a large one must.
+ * How far a challenger must outscore a committed plan to displace it: a small gap (fog noise, a minor reveal) must not
+ * evict a committed plan, and an army actively assaulting its target (`phase === 'attacking'`) holds siege hysteresis (#2254).
  */
-export function primaryPlanSwitchingBonus(plan: Pick<AIStrategicPlan, 'commitment'>): number {
-  return 10 + 20 * clamp(plan.commitment, 0, 1);
+export function primaryPlanSwitchingBonus(
+  plan: Pick<AIStrategicPlan, 'commitment'> & { readonly phase?: AIStrategicPlan['phase'] },
+): number {
+  const siegeBonus = plan.phase === 'attacking' ? 18 : 0;
+  return 10 + 20 * clamp(plan.commitment, 0, 1) + siegeBonus;
 }
 
 function deterministicPlanId(
@@ -209,8 +223,36 @@ function currentPlanIsValid(
   return !stalledPastReconsideration;
 }
 
-function selectPrimaryPlan(context: AIPortfolioContext): AIStrategicPlan | null {
-  const ranked = [...context.candidates]
+function retainUpdatedPlan(
+  context: AIPortfolioContext,
+  current: AIStrategicPlan,
+  currentCandidate: AIPlanCandidate | undefined,
+): AIStrategicPlan {
+  return {
+    ...current,
+    target: currentCandidate ? structuredClone(currentCandidate.target) : current.target,
+    theaterId: currentCandidate
+      ? normalizedTheater(currentCandidate.theaterId, targetAnchor(currentCandidate.target))
+      : current.theaterId,
+    lastProgressTurn: currentCandidate?.progress ? context.turn : current.lastProgressTurn,
+    expiresAfterTurn: context.turn > current.expiresAfterTurn
+      ? context.turn + (current.expiresAfterTurn - current.createdTurn)
+      : current.expiresAfterTurn,
+    commitment: clamp(current.commitment, 0, 1),
+    reasonCodes: currentCandidate ? [...currentCandidate.reasonCodes] : [...current.reasonCodes],
+    requiredRoles: currentCandidate
+      ? { ...currentCandidate.requiredRoles }
+      : { ...current.requiredRoles },
+    ...(currentCandidate
+      ? (currentCandidate.supportRoles
+        ? { supportRoles: { ...currentCandidate.supportRoles } }
+        : { supportRoles: undefined })
+      : (current.supportRoles ? { supportRoles: { ...current.supportRoles } } : {})),
+  };
+}
+
+function rankValidCandidates(candidates: readonly AIPlanCandidate[]): AIPlanCandidate[] {
+  return [...candidates]
     .filter(candidate =>
       candidate.targetValid
       && candidate.reasonValid
@@ -218,6 +260,10 @@ function selectPrimaryPlan(context: AIPortfolioContext): AIStrategicPlan | null 
     .sort((left, right) =>
       right.score - left.score
       || targetStableKey(left.target).localeCompare(targetStableKey(right.target)));
+}
+
+function selectPrimaryPlan(context: AIPortfolioContext): AIStrategicPlan | null {
+  const ranked = rankValidCandidates(context.candidates);
   const best = ranked[0];
   const current = context.portfolio.primaryPlan;
   const currentCandidate = current
@@ -226,53 +272,73 @@ function selectPrimaryPlan(context: AIPortfolioContext): AIStrategicPlan | null 
 
   if (current && currentPlanIsValid(context, current, currentCandidate, context.turn)) {
     const switchingBonus = primaryPlanSwitchingBonus(current);
-    // #1088: a consolidating plan has no opportunity score to compare against `best`
-    // (it isn't chasing one) -- without this, the plain switching-bonus math below
-    // always favored ANY scored candidate over a scoreless retained plan, silently
-    // discarding a just-succeeded consolidation the instant any other opportunity
-    // existed, which defeated the currentPlanIsValid exemption above entirely.
     if (
       isConsolidatingAndStillOwned(context, current)
       || !best
       || (currentCandidate?.score ?? Number.NEGATIVE_INFINITY) + switchingBonus >= best.score
     ) {
-      return {
-        ...current,
-        // A matching candidate is regenerated fresh every round from live state
-        // (crisisDispatchPlanCandidates snapshots a MOVING unit's current position
-        // each time), so a retained plan must adopt its target/theaterId too --
-        // otherwise a repel plan against a moving unit keeps its plan-creation-time
-        // lastKnownPosition forever while the real unit walks away, eventually
-        // failing targetWasPerceived once the actor's fog forgets the stale tile.
-        target: currentCandidate ? structuredClone(currentCandidate.target) : current.target,
-        theaterId: currentCandidate
-          ? normalizedTheater(currentCandidate.theaterId, targetAnchor(currentCandidate.target))
-          : current.theaterId,
-        lastProgressTurn: currentCandidate?.progress ? context.turn : current.lastProgressTurn,
-        // #1934: kept past its expiry only because it is still progressing (`currentPlanIsValid`), so renewed for
-        // another span from now: reconsidered this round, it is not a plan that outlived its expiry.
-        expiresAfterTurn: context.turn > current.expiresAfterTurn
-          ? context.turn + (current.expiresAfterTurn - current.createdTurn)
-          : current.expiresAfterTurn,
-        commitment: clamp(current.commitment, 0, 1),
-        reasonCodes: currentCandidate ? [...currentCandidate.reasonCodes] : [...current.reasonCodes],
-        requiredRoles: currentCandidate
-          ? { ...currentCandidate.requiredRoles }
-          : { ...current.requiredRoles },
-        // Optional support is live target assessment, not a commitment made at
-        // plan creation. A matching candidate that no longer asks for it must
-        // clear the saved request; otherwise a weakened city keeps consuming
-        // siege production and assignments forever.
-        ...(currentCandidate
-          ? (currentCandidate.supportRoles
-            ? { supportRoles: { ...currentCandidate.supportRoles } }
-            : { supportRoles: undefined })
-          : (current.supportRoles ? { supportRoles: { ...current.supportRoles } } : {})),
-      };
+      return retainUpdatedPlan(context, current, currentCandidate);
     }
   }
 
   return best ? createPlan(context, best) : null;
+}
+
+/**
+ * #2254: selects up to `MAX_SECONDARY_PLANS` concurrent operational plans across non-colliding domains
+ * (`crisis-repel`, `expansion`, `resource`, `military`) so an active war or crisis response never starves
+ * civilian expansion/resource outposts and a displaced marching expedition retains its progress and phase.
+ */
+function selectSecondaryPlans(
+  context: AIPortfolioContext,
+  primaryPlan: AIStrategicPlan | null,
+): AIStrategicPlan[] {
+  if (!primaryPlan) return [];
+  const ranked = rankValidCandidates(context.candidates);
+  const usedDomains = new Set<AIOperationalSlotDomain>([planSlotDomain(primaryPlan.objective)]);
+  const usedTargets = new Set<string>([targetStableKey(primaryPlan.target)]);
+  const selected: AIStrategicPlan[] = [];
+
+  const incumbents = [
+    ...(context.portfolio.primaryPlan ? [context.portfolio.primaryPlan] : []),
+    ...(context.portfolio.secondaryPlans ?? []),
+  ];
+  for (const incumbent of incumbents) {
+    // shortlist-cut: capacity: bounded concurrent secondary theater slots per MajorCivPlanPortfolio
+    if (selected.length >= MAX_SECONDARY_PLANS) break;
+    if (incumbent.objective === 'defend' || incumbent.id === primaryPlan.id) continue;
+    const domain = planSlotDomain(incumbent.objective);
+    const targetKey = targetStableKey(incumbent.target);
+    if (usedDomains.has(domain) || usedTargets.has(targetKey)) continue;
+    const match = findPlanCandidate(incumbent, context.candidates);
+    if (!currentPlanIsValid(context, incumbent, match, context.turn)) continue;
+    const bestInDomain = ranked.find(candidate =>
+      planSlotDomain(candidate.objective) === domain
+      && !usedTargets.has(targetStableKey(candidate.target)));
+    if (
+      isConsolidatingAndStillOwned(context, incumbent)
+      || !bestInDomain
+      || (match?.score ?? Number.NEGATIVE_INFINITY) + primaryPlanSwitchingBonus(incumbent) >= bestInDomain.score
+    ) {
+      usedDomains.add(domain);
+      usedTargets.add(targetKey);
+      selected.push(retainUpdatedPlan(context, incumbent, match));
+    }
+  }
+
+  for (const candidate of ranked) {
+    // shortlist-cut: capacity: bounded concurrent secondary theater slots per MajorCivPlanPortfolio
+    if (selected.length >= MAX_SECONDARY_PLANS) break;
+    if (candidate.objective === 'defend') continue;
+    const domain = planSlotDomain(candidate.objective);
+    const targetKey = targetStableKey(candidate.target);
+    if (usedDomains.has(domain) || usedTargets.has(targetKey)) continue;
+    usedDomains.add(domain);
+    usedTargets.add(targetKey);
+    selected.push(createPlan(context, candidate));
+  }
+
+  return selected;
 }
 
 function createDefensePlan(
@@ -403,10 +469,14 @@ export function refreshMajorCivPortfolio(
     ];
   }));
 
+  const primaryPlan = selectPrimaryPlan(context);
+  const secondaryPlans = selectSecondaryPlans(context, primaryPlan);
+  const { secondaryPlans: _oldSecondary, ...portfolioBase } = context.portfolio;
   return {
     portfolio: {
-      ...context.portfolio,
-      primaryPlan: selectPrimaryPlan(context),
+      ...portfolioBase,
+      primaryPlan,
+      ...(secondaryPlans.length > 0 ? { secondaryPlans } : {}),
       defensePlansByCityId,
       upgradeRoutesByUnitId: { ...context.portfolio.upgradeRoutesByUnitId },
       modernizationDemand: calculateModernizationDemand(context.modernization),

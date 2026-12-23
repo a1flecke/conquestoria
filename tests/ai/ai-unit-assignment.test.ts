@@ -712,3 +712,73 @@ it('#1704 (B7b): commits surplus idle combat units to a capture plan up to maxPr
     expect.objectContaining({ role: 'capture', desired: 1, missing: 0 }),
   ]));
 });
+
+describe('#2254 multi-theater unit assignment & march-continuity affinity', () => {
+  it('partitions units strictly across defense, primary, and secondary plans with zero double-assignment', () => {
+    const defendPlan = plan('defend-home', 'defend', { frontline: 1 });
+    const capturePlan = plan('capture-war', 'capture', { frontline: 1, capture: 1 });
+    const expandPlan: AIStrategicPlan = {
+      ...plan('expand-island', 'expand', { settlement: 1, transport: 1 }),
+      target: { kind: 'region', id: 'settle:9,2', anchor: { q: 9, r: 2 } },
+    };
+    const resourcePlan: AIStrategicPlan = {
+      ...plan('resource-iron', 'secure-resource', { 'resource-expedition': 1 }),
+      target: { kind: 'resource', resource: 'iron', position: { q: 6, r: 4 } },
+    };
+
+    const result = assignUnitsToPortfolio({
+      portfolio: {
+        ...createEmptyMajorCivPortfolio(),
+        primaryPlan: capturePlan,
+        secondaryPlans: [expandPlan, resourcePlan],
+        defensePlansByCityId: { capital: defendPlan },
+      },
+      units: [
+        unit('guard-1', 'swordsman', { 'defend-home': 1, 'capture-war': 3 }),
+        unit('siege-1', 'swordsman', { 'defend-home': 4, 'capture-war': 1 }),
+        unit('hull-1', 'transport', { 'expand-island': 1 }),
+        unit('settler-1', 'settler', { 'expand-island': 1 }),
+      ],
+      profile: { maxPrimaryForce: 4, retreatHealthPercent: 30 },
+      defenseThreatScoreByPlanId: { 'defend-home': 40 },
+      eliminationDefensePlanIds: [],
+      onlyImmediateDefenderUnitIds: [],
+      requiresEmbarkationByPlanId: { 'expand-island': true },
+    });
+
+    expect(result.assignmentsByPlanId['defend-home']).toEqual(['guard-1']);
+    expect(result.assignmentsByPlanId['capture-war']).toEqual(['siege-1']);
+    expect(result.assignmentsByPlanId['expand-island']).toEqual(['hull-1', 'settler-1']);
+    expect(result.assignmentsByPlanId['resource-iron']).toEqual([]);
+    const allAssigned = Object.values(result.assignmentsByPlanId).flat();
+    expect(new Set(allAssigned).size).toBe(allAssigned.length);
+    // Unfilled secondary resource slot still emits its forceDemand at secondary priority.
+    expect(result.forceDemands).toContainEqual(expect.objectContaining({
+      role: 'resource-expedition',
+      desired: 1,
+      missing: 1,
+    }));
+  });
+
+  it('keeps an already-marching unit committed to its advancing expedition over a slightly closer newly idle unit', () => {
+    const capturePlan: AIStrategicPlan = {
+      ...plan('capture-march', 'capture', { frontline: 1, capture: 1 }),
+      phase: 'advancing',
+      assignedUnitIds: ['veteran-marcher'],
+    };
+    const result = assignUnitsToPortfolio({
+      portfolio: { ...createEmptyMajorCivPortfolio(), primaryPlan: capturePlan },
+      units: [
+        unit('veteran-marcher', 'swordsman', { 'capture-march': 3 }),
+        unit('home-distraction', 'swordsman', { 'capture-march': 2 }),
+      ],
+      profile: { maxPrimaryForce: 1, retreatHealthPercent: 30 },
+      defenseThreatScoreByPlanId: {},
+      eliminationDefensePlanIds: [],
+      onlyImmediateDefenderUnitIds: [],
+      requiresEmbarkationByPlanId: {},
+    });
+
+    expect(result.assignmentsByPlanId['capture-march']).toEqual(['veteran-marcher']);
+  });
+});

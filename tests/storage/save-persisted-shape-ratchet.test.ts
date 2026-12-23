@@ -184,6 +184,12 @@ const ADDITIVE_WITHOUT_MIGRATION: Readonly<Record<string, string>> = {
   // a mid-window contest through the real save-file path, and checks N+M continuity.
   'grandContests': '#1693 — additive optional contest calendar; absent means none yet; created on the first flag-on turn.',
   'settings.grandContests': '#1693 — additive optional feature flag; absent reads as off.',
+  // #2254 — multi-theater operational slots alongside `primaryPlan` on MajorCivPlanPortfolio.
+  // Optional and omitted when empty; every reader uses `?? []`, and `normalizeOpponentAIState`
+  // validates each entry with the identical `normalizePlan` rules as `primaryPlan`. An old save
+  // has no `secondaryPlans` key, loads unchanged, and populates concurrent theaters on its next
+  // AI planning round.
+  'opponentAI.majorCivs.*.secondaryPlans': '#2254 — additive optional concurrent theater plans; absent means single primaryPlan only; every reader uses ?? [].',
 };
 
 describe('#1023 persisted-save-shape ratchet', () => {

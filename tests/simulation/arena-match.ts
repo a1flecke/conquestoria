@@ -46,6 +46,8 @@ export interface ArenaGameConfig {
   rounds: number;
   /** One personality per non-first seat (`civCount - 1` entries); the first seat is Rome. */
   personalities: AIPersonality[];
+  /** Optional #2254 Epoch-Arena hook to seed starting tech era/state identically across all seated civs. */
+  prepareState?: (state: GameState) => GameState;
 }
 
 export interface ArenaSideResult {
@@ -207,12 +209,13 @@ export function runArenaGame(
     aiPlaysHumanSeats: true,
     stopOnGameOver: true,
     prepareState: state => {
-      const civIds = Object.keys(state.civilizations);
+      const next = config.prepareState ? config.prepareState(state) : state;
+      const civIds = Object.keys(next.civilizations);
       if (civIds.length !== config.civCount) {
         throw new Error(`arena ${config.seed}: a ${config.mapSize} map seated ${civIds.length} civs, not ${config.civCount}`);
       }
       seats = assignArenaSeats(civIds, swapped);
-      return state;
+      return next;
     },
     majorRoundOptions: arenaRoundOptions(() => seats, ais),
     observe: sample => samples.push(sample),

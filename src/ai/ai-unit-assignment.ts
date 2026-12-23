@@ -121,7 +121,16 @@ function orderedPlans(context: AIUnitAssignmentContext): AIStrategicPlan[] {
     ...elimination,
     ...ordinaryDefense,
     ...(context.portfolio.primaryPlan ? [context.portfolio.primaryPlan] : []),
+    ...(context.portfolio.secondaryPlans ?? []),
   ];
+}
+
+function isForceCappedPlan(plan: AIStrategicPlan, primaryId: string | undefined): boolean {
+  return plan.id === primaryId
+    || plan.objective === 'capture'
+    || plan.objective === 'raid'
+    || plan.objective === 'blockade'
+    || plan.objective === 'support-ally';
 }
 
 function planPriority(
@@ -132,7 +141,7 @@ function planPriority(
   if (plan.objective === 'defend') {
     return 500 + (context.defenseThreatScoreByPlanId[plan.id] ?? 0);
   }
-  return 100;
+  return plan.id === context.portfolio.primaryPlan?.id ? 100 : 85;
 }
 
 export function assignUnitsToPortfolio(
@@ -197,7 +206,13 @@ export function assignUnitsToPortfolio(
       requireIndex(assignedSlotsByPlanId, plan.id).push('transport');
       transportCapacity += UNIT_DEFINITIONS[spare.type].cargoCapacity ?? 0;
     };
-    let remainingPrimarySlots = plan.id === primaryId
+    const forceCapped = isForceCappedPlan(plan, primaryId);
+    const previouslyAssigned = new Set(plan.assignedUnitIds);
+    const marchContinuityBonus = (unitId: string) =>
+      (plan.phase === 'advancing' || plan.phase === 'attacking') && previouslyAssigned.has(unitId)
+        ? 15
+        : 0;
+    let remainingPrimarySlots = forceCapped
       ? Math.max(0, Math.floor(context.profile.maxPrimaryForce))
       : Number.POSITIVE_INFINITY;
     const criticalEntries = (Object.entries(plan.requiredRoles) as Array<[AIStrategicRole, number]>)
@@ -270,6 +285,7 @@ export function assignUnitsToPortfolio(
               unit,
               score: roleFit(unit.type, role) * 40
                 - travelTurns(unit) * 5
+                + marchContinuityBonus(unit.id)
                 + Math.max(0, Math.min(100, unit.health)) * 0.2
                 + veterancyTier(unit.experience) * 3
                 - (unit.activeOtherDuty ? 20 : 0),
@@ -301,7 +317,7 @@ export function assignUnitsToPortfolio(
     // travel with the operation, but it must not consume the force before capture can act.
     // The primary cap is physical units, not role entries: a unit may satisfy both
     // frontline and capture capability, leaving room for a support unit.
-    let remainingSupportSlots = plan.id === primaryId
+    let remainingSupportSlots = forceCapped
       ? Math.max(0, Math.floor(context.profile.maxPrimaryForce) - requireIndex(assignmentsByPlanId, plan.id).length)
       : Number.POSITIVE_INFINITY;
     const supportEntries = (Object.entries(plan.supportRoles ?? {}) as Array<[AIStrategicRole, number]>)
@@ -316,12 +332,7 @@ export function assignUnitsToPortfolio(
     }
     assignEntries(supportEntries);
 
-    // #1704 (B7b): a capture plan's requiredRoles are the minimum readiness bar (e.g. 2 frontline + 1 capture),
-    // not an upper bound on how much of an existing army can join the assault. Once the core required roles are
-    // filled, commit surplus idle combat units up to `maxPrimaryForce` without inflating `desiredSlotsByPlanId` /
-    // `forceDemands` (we never force cities to build extra units beyond required+support, we only stop stranding
-    // already-fielded combat units).
-    if (plan.id === primaryId && plan.objective === 'capture') {
+    if (forceCapped && plan.objective === 'capture') {
       const assignedUnits = requireIndex(assignmentsByPlanId, plan.id)
         .map(id => context.units.find(unit => unit.id === id))
         .filter((unit): unit is AIUnitAssignmentCandidate => Boolean(unit));
@@ -464,11 +475,16 @@ export function assignUnitsToPortfolio(
         assignmentsByPlanId[context.portfolio.primaryPlan.id] ?? [],
       )
     : null;
+  const secondaryPlans = (context.portfolio.secondaryPlans ?? []).map(plan =>
+    clonePlan(plan, assignmentsByPlanId[plan.id] ?? []),
+  );
+  const { secondaryPlans: _oldSecondary, ...portfolioBase } = context.portfolio;
 
   return {
     portfolio: {
-      ...context.portfolio,
+      ...portfolioBase,
       primaryPlan,
+      ...(secondaryPlans.length > 0 ? { secondaryPlans } : {}),
       defensePlansByCityId,
       upgradeRoutesByUnitId: { ...context.portfolio.upgradeRoutesByUnitId },
     },

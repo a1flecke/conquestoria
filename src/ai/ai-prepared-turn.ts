@@ -227,7 +227,9 @@ function objectiveCandidates(
   // being pinned/preferred: a settler that physically arrives at a
   // since-invalidated site has nothing else to do there, and stickiness would
   // otherwise keep re-proposing the same illegal anchor forever, trapping it.
-  const currentPlan = state.opponentAI?.majorCivs[civId]?.primaryPlan;
+  const savedPortfolio = state.opponentAI?.majorCivs[civId];
+  const currentPlan = [savedPortfolio?.primaryPlan, ...(savedPortfolio?.secondaryPlans ?? [])]
+    .find(plan => plan?.objective === 'expand') ?? savedPortfolio?.primaryPlan;
   const currentExpandTargetRaw = currentPlan?.objective === 'expand' && currentPlan.target.kind === 'region'
     ? currentPlan.target
     : undefined;
@@ -582,8 +584,10 @@ function objectiveCandidates(
   // Exactly ONE expand candidate reaches the caller, so the decision trace grows by at
   // most 1 unconditionally -- assertLegalChoices hard-throws above 12 candidates. The
   // shortlist exists only so an unreachable best site falls back to a reachable one.
-  // One is also the semantically correct number: a civ has one primaryPlan and, by the
-  // incremental settlement demand, at most one settler.
+  // One is also the semantically correct number: a civ fields at most one expand plan across
+  // primaryPlan and secondaryPlans (#2254 multi-theater portfolio), so an active military theater
+  // in primaryPlan can coexist with a dedicated settler detachment in secondaryPlans without
+  // fighting over the single primary slot or spawning duplicate concurrent expand plans.
   const rankedExpand = resolved
     .filter(candidate =>
       candidate.objective === 'expand' && Number.isFinite(candidate.travelTurns))
@@ -1067,10 +1071,8 @@ export function prepareMajorCivStrategicPlan(
     const plans = [
       ...Object.values(portfolio.defensePlansByCityId),
       ...(portfolio.primaryPlan ? [portfolio.primaryPlan] : []),
+      ...(portfolio.secondaryPlans ?? []),
     ];
-    // #1693: plans whose target the scorer reached only across water (it then required a transport). Recomputed from
-    // this turn's crossings rather than stored on the plan, so a plan whose target became reachable by land, or whose
-    // crossing closed, is costed by the direct route again.
     const amphibiousCrossingByPlanId = new Map<string, RegionCrossing>();
     for (const plan of plans) {
       if ((plan.requiredRoles.transport ?? 0) <= 0) continue;
@@ -1085,7 +1087,6 @@ export function prepareMajorCivStrategicPlan(
       if (!warTarget || !denied.has(warTarget)) return denied;
       return new Set([...denied].filter(owner => owner !== warTarget));
     };
-    // #1934: at war with a major civ, each city's garrison stays out of every plan but its own defence plan.
     const warGarrisons = majorCivWarOpponentIds(getMajorCiv(state.civilizations, civId)?.diplomacy.atWarWith ?? []).length > 0 ? chooseWarGarrisons(state, civId) : new Map<string, string>();
     const assignments = assignUnitsToPortfolio({
       portfolio,
@@ -1100,14 +1101,10 @@ export function prepareMajorCivStrategicPlan(
         ...(warGarrisons.has(unit.id) ? { garrisonCityId: warGarrisons.get(unit.id) } : {}),
         travelTurnsByPlanId: Object.fromEntries(plans.map(plan => {
           const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
-          // #871: travel estimates apply the executor's denied set over the actor's known tiles.
           const denied = state.units[unit.id] ? travelDeniedOwners(requireIndex(state.units, unit.id), plan) : undefined;
           const direct = pathTurns(unit, plan.rallyPoint ?? planTargetPosition(plan), denied);
           const crossing = amphibiousCrossingByPlanId.get(plan.id);
           if (Number.isFinite(direct) || !crossing) return [plan.id, direct];
-          // #1693: a plan the scorer routed across water is staffed along the same crossing: a land unit is costed
-          // to the embark tile, a transport to the water beside it. Costing both straight to the target (unreachable
-          // for either) meant no unit could ever be assigned, and the unfilled demand ordered more forever.
           if (domain === 'land') return [plan.id, pathTurns(unit, crossing.embarkTile, denied)];
           if (UNIT_DEFINITIONS[unit.type].cargoCapacity === undefined) return [plan.id, direct];
           return [plan.id, transportCrossingTurns(
@@ -1139,12 +1136,6 @@ export function prepareMajorCivStrategicPlan(
     });
     return { assignments, amphibiousCrossingByPlanId };
   };
-  // #1875: a `repel` is a plan only when the real assignment staffs it. `availableRoles` counts every unembarked unit
-  // with the role, but assignment hands units to city defense first (and skips recovering, busy and unreachable ones),
-  // so a crisis or camp `repel` could take the one primary slot with nobody assigned. It then displaced a staffed
-  // capture whose transport was already at sea: the convoy stopped, and its cargo was put ashore as unplanned.
-  // An empty `repel` is dropped and the slot re-chosen; its role asks production for one unit, unless a plan that
-  // kept the units already asks for that role (one shortage never orders two units).
   let portfolioCandidates: AIPlanCandidate[] = [
     ...planCandidates(candidates, choice, availableRoles, trainableInOwnedCities),
     ...crisisDispatch.candidates,
@@ -1154,10 +1145,14 @@ export function prepareMajorCivStrategicPlan(
   let portfolioResult = refreshPortfolio(portfolioCandidates);
   let { assignments, amphibiousCrossingByPlanId } = assignPortfolio(portfolioResult.portfolio);
   for (;;) {
-    const primary = portfolioResult.portfolio.primaryPlan;
-    if (!primary || primary.objective !== 'repel' || (assignments.assignmentsByPlanId[primary.id]?.length ?? 0) > 0) break;
+    const unstaffedRepel = [
+      portfolioResult.portfolio.primaryPlan,
+      ...(portfolioResult.portfolio.secondaryPlans ?? []),
+    ].find((plan): plan is AIStrategicPlan =>
+      Boolean(plan && plan.objective === 'repel' && (assignments.assignmentsByPlanId[plan.id]?.length ?? 0) === 0));
+    if (!unstaffedRepel) break;
     const empty = portfolioCandidates.filter(candidate => candidate.objective === 'repel'
-      && targetStableKey(candidate.target) === targetStableKey(primary.target));
+      && targetStableKey(candidate.target) === targetStableKey(unstaffedRepel.target));
     if (empty.length === 0) break;
     for (const candidate of empty) {
       const sourceId = crisisCandidates.has(candidate) ? 'crisis-response-readiness' : 'objective-readiness';
@@ -1169,8 +1164,6 @@ export function prepareMajorCivStrategicPlan(
     portfolioResult = refreshPortfolio(portfolioCandidates);
     ({ assignments, amphibiousCrossingByPlanId } = assignPortfolio(portfolioResult.portfolio));
   }
-  // #1866: a transport a plan asks for must come from a port that can make its crossing (`crossingHullProduction`).
-  // With no such port the request stands unfilled instead of training hulls that can never be assigned.
   {
     const crossings = amphibiousCrossingByPlanId;
     assignments = {
@@ -1188,9 +1181,11 @@ export function prepareMajorCivStrategicPlan(
         return { ...demand, eligibleUnitTypesByCity: eligible };
       }),
     };
-    // #1934: and a land unit only from a city it can march to the plan it would staff from (`ai-demand-reach`).
-    const planList = [...Object.values(portfolioResult.portfolio.defensePlansByCityId), portfolioResult.portfolio.primaryPlan]
-      .filter(plan => plan !== null);
+    const planList = [
+      ...Object.values(portfolioResult.portfolio.defensePlansByCityId),
+      portfolioResult.portfolio.primaryPlan,
+      ...(portfolioResult.portfolio.secondaryPlans ?? []),
+    ].filter((plan): plan is AIStrategicPlan => plan !== null);
     const warStarts = warStartingOwners(planList, perception.knownCities, civ.diplomacy.atWarWith);
     const closed = getTerritoryClosedToArmies(state, civId);
     const staging = new Map(planList.map(plan => [plan.id, [plan.rallyPoint ?? planTargetPosition(plan),
@@ -1199,24 +1194,23 @@ export function prepareMajorCivStrategicPlan(
       assignments.forceDemands, staging, perception.ownCities, knownMap,
       planId => new Set([...closed].filter(owner => owner !== warStarts.get(planId)))) };
   }
-  const primaryCaptureRequiredRoles = portfolioResult.portfolio.primaryPlan?.objective === 'capture'
-    ? portfolioResult.portfolio.primaryPlan.requiredRoles
-    : undefined;
+  const activeCapturePlan = [
+    portfolioResult.portfolio.primaryPlan,
+    ...(portfolioResult.portfolio.secondaryPlans ?? []),
+  ].find(plan => plan?.objective === 'capture');
+  const primaryCaptureRequiredRoles = activeCapturePlan?.requiredRoles;
   const spyDemand = blocksSpyProcurement(
     civ.diplomacy.atWarWith,
-    portfolioResult.portfolio.primaryPlan,
+    activeCapturePlan ?? portfolioResult.portfolio.primaryPlan,
     nationalIntent.current,
   ) ? [] : spyProcurementDemand(state, perception);
   const locatedRivals = new Set(perception.knownCities.filter(city => city.position).map(city => city.owner));
   const knownRivals = perception.knownCivIds.filter(owner => classifyOwner(owner) === 'major');
   const seekNavalReconnaissance = state.turn > 5
     && civ.diplomacy.atWarWith.length === 0
-    // A distant independent threat is commonly visible for dozens of rounds. Existing
-    // defense assignments and production priority get first refusal on units and queues.
     && (personality.warLikelihood >= 0.55 || personality.expansionDrive >= 0.65)
     && (knownRivals.length === 0 || knownRivals.some(owner => !locatedRivals.has(owner)));
   const crisisProduction = reachableCrisisProduction(state, perception, crisisDispatch.navalTargets, pathTurns);
-  // #1693: a land combat unit no plan claims this round is a reserve the overflow demand can draw on.
   const assignedOrRecovering = new Set([
     ...Object.values(assignments.assignmentsByPlanId).flat(),
     ...assignments.recoveryUnitIds,
@@ -1237,23 +1231,21 @@ export function prepareMajorCivStrategicPlan(
     && !unit.workerTask
     && !unit.committedToRouteId);
   const freeFrontlineUnits = countHomeGuardUnits(freeUnits);
-  // #1934: an expansion across water the slot's holder would keep out orders neither its settler nor its hull.
-  const readinessDemands = crossingExpansionOutranked(candidates.find(candidate => candidate.objective === 'expand'),
-    portfolioResult.portfolio.primaryPlan, portfolioCandidates)
+  const hasActiveExpandPlan = [
+    portfolioResult.portfolio.primaryPlan,
+    ...(portfolioResult.portfolio.secondaryPlans ?? []),
+  ].some(plan => plan?.objective === 'expand');
+  const readinessDemands = !hasActiveExpandPlan && crossingExpansionOutranked(
+    candidates.find(candidate => candidate.objective === 'expand'),
+    portfolioResult.portfolio.primaryPlan,
+    portfolioCandidates,
+  )
     ? choosePrimaryObjective({ actorId: civId, turn: state.turn, availableRoles,
       candidates: candidates.filter(candidate => candidate.objective !== 'expand') }).demands
     : choice.demands;
   const demandSeeds: PreparedForceDemandSeed[] = [
       ...reconnaissance.demandSeeds,
-      // #1064: a readiness demand means "I own ZERO units of role R, so I cannot even
-      // consider this objective". Owning one satisfies it. Before this it re-seeded
-      // desired:1/assigned:0 every turn, and residualDemands only discounts QUEUED
-      // units -- so a persistent readiness role produced one unit per turn forever.
       ...Object.entries(readinessDemands).flatMap(([role, desired]) => {
-        // An incomplete capture candidate is retained as a real mobilizing plan.
-        // Its assignment shortage already owns production for its critical roles;
-        // adding the generic pre-plan readiness seed here would count the same
-        // frontline/capture gap twice and queue an unnecessary second unit.
         if (
           primaryCaptureRequiredRoles
           && (primaryCaptureRequiredRoles[role as AIStrategicRole] ?? 0) > 0
@@ -1268,9 +1260,6 @@ export function prepareMajorCivStrategicPlan(
           desired ?? 0,
         );
       }),
-      // #1064: workers have the production gap but not the execution gap -- basic-ai's
-      // idle-worker loop already tasks them. Bounded by city count so a wide empire
-      // does not turn into a worker farm.
       ...incrementalDemandSeed(
         'worker',
         'worker-infrastructure',
@@ -1284,14 +1273,9 @@ export function prepareMajorCivStrategicPlan(
       ...droppedRepelDemandSeeds(droppedRepelRoles, {
         crisisNeedsFrontline: crisisDispatch.needsFrontline, forceDemands: assignments.forceDemands, freeUnits,
       }),
-      // #1480: the buyer half of the commerce pipeline needs a trader to exist before it can
-      // spend anything, and nothing else ever asked production for one. Same incremental,
-      // city-bounded shape as workers, and only while real work is material-blocked with at
-      // least one legally permitted partner.
       ...tradeProcurementDemand(state, perception),
       ...spyDemand,
       ...dominationCounterplayDemandSeeds(counterplay?.forceDemand ?? null, freeFrontlineUnits),
-      // Units the counterplay reserve already counts cannot also cover an overflow city.
       ...defenseOverflowDemandSeeds(
         portfolioResult.unplannedDefenseCityIds,
         Math.max(0, freeFrontlineUnits - (counterplay ? 1 : 0)),
@@ -1300,9 +1284,6 @@ export function prepareMajorCivStrategicPlan(
       ...observedAirDefenseDemand(state, perception),
   ];
   const plannedDemands = mergePreparedForceDemands(assignments.forceDemands, demandSeeds);
-  // #1704: a standing home guard, one unit at a time, so a civ at peace is not undefended. It is a
-  // floor, not an addition: while a plan or a threat is already short a frontline unit, that request
-  // stands alone, so one shortage never orders two units.
   const demandsWithHomeGuard = plannedDemands.some(demand => demand.role === 'frontline' && hasServiceableShortage(demand))
     ? plannedDemands
     : mergePreparedForceDemands(assignments.forceDemands, [
@@ -1311,9 +1292,10 @@ export function prepareMajorCivStrategicPlan(
         'frontline',
         HOME_GUARD_SOURCE_ID,
         HOME_GUARD_PRIORITY,
-        countHomeGuardUnits(homeGuardUnits(perception.ownUnits, [assignments.portfolio.primaryPlan],
-          assignments.assignmentsByPlanId, majorCivWarOpponentIds(civ.diplomacy.atWarWith).length > 0)),
-        // One per city plus the roamer that keeps exploring (`HOME_GUARD_ROAMERS`, ai-home-guard.ts).
+        countHomeGuardUnits(homeGuardUnits(perception.ownUnits, [
+          assignments.portfolio.primaryPlan,
+          ...(assignments.portfolio.secondaryPlans ?? []),
+        ], assignments.assignmentsByPlanId, majorCivWarOpponentIds(civ.diplomacy.atWarWith).length > 0)),
         Math.min(perception.ownCities.length + HOME_GUARD_ROAMERS, HOME_GUARD_SOFT_CAP),
       ),
     ]);
@@ -1340,22 +1322,12 @@ export function prepareMajorCivStrategicPlan(
     forceDemands,
   };
 
-  // #1086: one 'intent' trace per civ per round, alongside (not replacing) the existing
-  // 'objective' trace -- see design doc §8. The shared assertLegalChoices contract
-  // (tests/simulation/ai-playability-fixture.ts) requires selectedId to always resolve
-  // to an eligible candidate entry, so `recover` -- shock-forced, with no comparative
-  // score among the four ambition intents -- still gets its own entry (mandatory: no
-  // numeric score is fabricated, mirroring how mandatory tactical actions in
-  // ai-tactics.ts skip scoring entirely).
   const intentTrace: AIDecisionTrace = createAIDecisionTrace({
     actorId: civId,
     turn: state.turn,
     decision: 'intent',
     selectedId: nationalIntent.current,
     candidates: nationalIntent.current === 'recover'
-      // A finite sentinel, not Infinity -- traces must stay plain JSON-serializable
-      // data (JSON.stringify(Infinity) === 'null', which would corrupt any
-      // JSON-round-trip comparison of this trace).
       ? [{ id: 'recover', score: Number.MAX_SAFE_INTEGER, eligible: true, reasonCodes: nationalIntent.reasonCodes }]
       : Object.entries(scoreIntents({ perception, personality, doctrine, cityThreats: threats, atWarWith: civ.diplomacy.atWarWith }))
         .map(([id, score]) => ({
@@ -1365,6 +1337,11 @@ export function prepareMajorCivStrategicPlan(
           reasonCodes: nationalIntent.current === id ? nationalIntent.reasonCodes : [],
         })),
   });
+
+  const activeExpandPlan = [
+    preparedAssignments.portfolio.primaryPlan,
+    ...(preparedAssignments.portfolio.secondaryPlans ?? []),
+  ].find(plan => plan?.objective === 'expand') ?? null;
 
   return {
     civId,
@@ -1379,7 +1356,7 @@ export function prepareMajorCivStrategicPlan(
     primaryCrossing: preparedAssignments.portfolio.primaryPlan
       ? amphibiousCrossingByPlanId.get(preparedAssignments.portfolio.primaryPlan.id)
       : undefined,
-    settlementSite: sideSettlementSite([...candidates, ...settlementOnly], preparedAssignments.portfolio.primaryPlan,
+    settlementSite: sideSettlementSite([...candidates, ...settlementOnly], activeExpandPlan,
       settlerClosedKeys(state, civId)),
   };
 }

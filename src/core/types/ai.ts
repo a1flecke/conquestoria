@@ -99,6 +99,7 @@ export interface AIStrategicPlan {
 
 export interface MajorCivPlanPortfolio {
   readonly primaryPlan: AIStrategicPlan | null;
+  readonly secondaryPlans?: readonly AIStrategicPlan[];
   readonly defensePlansByCityId: Readonly<Record<string, AIStrategicPlan>>;
   readonly upgradeRoutesByUnitId: Readonly<Record<string, {
     readonly cityId: string;
