@@ -270,6 +270,7 @@ export const MODULE_RULES = [
     kind: 'allowed-imports',
     from: `${S}/barbarian-camp-placement`,
     allowed: ['src/core/types', 'src/core/types/ids', `${S}/hex-utils`],
+    pendingAllowed: ['src/kernel/ids', 'src/kernel/hex-utils'],
     why: 'Camp placement is a pure function of the map, cities, camps and a seed; game creation and the crisis hunt both call it, so it must depend on nothing but map geometry.',
   },
   {
@@ -284,6 +285,7 @@ export const MODULE_RULES = [
     kind: 'allowed-imports',
     from: `${S}/combat-defense-strength`,
     allowed: ['src/core/types', `${S}/hex-utils`, `${S}/unit-definitions`, `${S}/wonder-system`],
+    pendingAllowed: ['src/kernel/hex-utils'],
     why: 'Defender strength and defender selection are read by targeting, the renderer, input and the barbarian turn; the leaf may know units, tiles and wonders but never the resolver, rewards or any executor.',
   },
 
@@ -299,6 +301,7 @@ export const MODULE_RULES = [
     kind: 'allowed-imports',
     from: `${S}/world-actor-queries`,
     allowed: ['src/core/types', `${S}/hex-utils`],
+    pendingAllowed: ['src/kernel/hex-utils'],
     why: 'Read-only facts about the Rogue Elephant host and the Stampede (command bonus, discount eligibility) are asked by combat and production pricing; the leaf stays a function of GameState so neither has to import the world-actor turns.',
   },
   {
