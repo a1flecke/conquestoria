@@ -581,7 +581,7 @@ describe('purposeful AI administrative intel', () => {
     const { state, aiId, onFoot } = straitGame(start);
     expect(fixtureValue(processAITurn(structuredClone(state), aiId, new EventBus()).units.spy).automation).toBeUndefined();
 
-    fixtureValue(state.units.spy).automation = { mode: 'auto-explore', startedTurn: 1, lastTargets: [] };
+    owned(state.units, 'spy').automation = { mode: 'auto-explore', startedTurn: 1, lastTargets: [] };
     const result = processAITurn(state, aiId, new EventBus());
 
     expect(fixtureValue(result.units.spy).automation).toBeUndefined();
