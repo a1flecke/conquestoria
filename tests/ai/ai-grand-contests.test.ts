@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import { applyAIGrandContestDonations } from '@/ai/ai-grand-contests';
-import { processAITurn } from '@/ai/basic-ai';
+import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import * as contestActions from '@/systems/grand-contest-actions';
 import * as rushBuy from '@/systems/rush-buy-system';
 import { hexKey } from '@/systems/hex-utils';
@@ -163,7 +163,7 @@ describe('AI Grand Contest donations (#1693)', () => {
       return give(...args);
     });
     try {
-      processAITurn(state, AI, new EventBus());
+      processNonHumanMajorRound(state, new EventBus());
     } finally {
       buySpy.mockRestore();
       giveSpy.mockRestore();

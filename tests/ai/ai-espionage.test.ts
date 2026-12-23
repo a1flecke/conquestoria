@@ -9,8 +9,10 @@ import {
   chooseAiMission,
   rankAiMissions,
   AI_SWEEP_INTERVAL_TURNS,
-  processAITurn,
+  processPreparedAITurnInPlace,
 } from '@/ai/basic-ai';
+import { getLivingNonHumanMajorIds, processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
+import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
 import {
   getAiGrudgeBonuses,
   applyAiGoPublic,
@@ -28,6 +30,16 @@ import { completeUnitProduction } from '@/systems/unit-production-completion';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
+
+function runAiTurn(state: GameState, civId: string, bus: EventBus): GameState {
+  const living = getLivingNonHumanMajorIds(state);
+  if (living.length === 1 && living[0] === civId) {
+    return processNonHumanMajorRound(state, bus).state;
+  }
+  const working = structuredClone(state);
+  const prepared = prepareMajorCivStrategicPlan(structuredClone(working), civId);
+  return processPreparedAITurnInPlace(working, prepared, bus).state;
+}
 
 function makeAiTestState(): GameState {
   return {
@@ -390,7 +402,7 @@ describe('AI espionage decisions', () => {
 
         const bus = new EventBus();
         bus.on('espionage:mission-started', event => startedMissionTypes.push(event.missionType));
-        processAITurn(state, 'ai-egypt', bus);
+        runAiTurn(state, 'ai-egypt', bus);
       }
 
       expect(startedMissionTypes.length).toBeGreaterThan(0); // sanity: the path actually fired
@@ -442,7 +454,7 @@ describe('AI espionage decisions', () => {
       const bus = new EventBus();
       const started: string[] = [];
       bus.on('espionage:mission-started', event => started.push(event.missionType));
-      processAITurn(state, 'ai-egypt', bus);
+      runAiTurn(state, 'ai-egypt', bus);
       // #1693: every accepted AI start emits the event, so the event stream is the only
       // source needed. This helper used to read the resulting assignment too, because the
       // placed-spy and remote-capable paths omitted the event.
@@ -520,7 +532,7 @@ describe('AI espionage decisions', () => {
       const started: string[] = [];
       bus.on('espionage:mission-started', event => started.push(event.missionType));
 
-      const after = processAITurn(state, 'ai-egypt', bus);
+      const after = runAiTurn(state, 'ai-egypt', bus);
 
       expect(fixtureValue(fixtureValue(after.espionage!['ai-egypt']).spies['spy-mobile']).currentMission?.type).toBe('cyber_attack');
       expect(started).toEqual(['cyber_attack']);
@@ -534,7 +546,7 @@ describe('AI espionage decisions', () => {
       const bus = new EventBus();
       const started: string[] = [];
       bus.on('espionage:mission-started', event => started.push(event.missionType));
-      const after = processAITurn(state, 'ai-egypt', bus);
+      const after = runAiTurn(state, 'ai-egypt', bus);
 
       expect(fixtureValue(fixtureValue(after.espionage!['ai-egypt']).spies['spy-mobile']).currentMission).toBeNull();
       expect(started).toEqual([]);
@@ -544,7 +556,7 @@ describe('AI espionage decisions', () => {
       const state = remoteFallbackState();
       owned(owned(state.civilizations, 'ai-egypt'), 'visibility').tiles = {};
 
-      const after = processAITurn(state, 'ai-egypt', new EventBus());
+      const after = runAiTurn(state, 'ai-egypt', new EventBus());
 
       expect(fixtureValue(fixtureValue(after.espionage!['ai-egypt']).spies['spy-mobile']).currentMission).toBeNull();
     });
@@ -565,7 +577,7 @@ describe('AI espionage decisions', () => {
         },
       };
 
-      const after = processAITurn(state, 'ai-egypt', new EventBus());
+      const after = runAiTurn(state, 'ai-egypt', new EventBus());
 
       expect(fixtureValue(fixtureValue(after.espionage!['ai-egypt']).spies['spy-embedded']).status).toBe('embedded');
       expect(fixtureValue(fixtureValue(after.espionage!['ai-egypt']).spies['spy-embedded']).currentMission).toBeNull();
@@ -593,7 +605,7 @@ describe('AI mission start consumes the typed start-mission result (#1222)', () 
     const bus = new EventBus();
     bus.on('espionage:mission-started', event => started.push(event.missionType));
 
-    expect(() => processAITurn(state, 'ai-egypt', bus)).not.toThrow();
+    expect(() => runAiTurn(state, 'ai-egypt', bus)).not.toThrow();
 
     const spy = fixtureValue(state.espionage!['ai-egypt']).spies['spy-1'];
     expect(fixtureValue(spy).currentMission).toBeNull();
@@ -605,7 +617,7 @@ describe('AI mission start consumes the typed start-mission result (#1222)', () 
       status: 'stationed', targetCivId: 'player', targetCityId: 'city-player-1', infiltrationCityId: null,
     });
 
-    const result = processAITurn(state, 'ai-egypt', new EventBus());
+    const result = runAiTurn(state, 'ai-egypt', new EventBus());
 
     expect(fixtureValue(fixtureValue(result.espionage!['ai-egypt']).spies['spy-1']).currentMission).not.toBeNull();
   });
@@ -651,7 +663,7 @@ describe('AI mission start events (#1693)', () => {
     const bus = new EventBus();
     const events: MissionStartedEvent[] = [];
     bus.on('espionage:mission-started', event => events.push(event));
-    const after = processAITurn(state, 'ai-egypt', bus);
+    const after = runAiTurn(state, 'ai-egypt', bus);
     return { events, after };
   }
 
@@ -857,7 +869,7 @@ describe('AI capture verdict', () => {
     state.espionage = { ...state.espionage, player: playerEsp };
 
     const bus = new EventBus();
-    const result = processAITurn(state, 'ai-egypt', bus);
+    const result = runAiTurn(state, 'ai-egypt', bus);
 
     // After the AI verdict, the spy must not still be in 'captured' status
     const spyAfter = result.espionage?.['player']?.spies['spy-p1'];
@@ -890,7 +902,7 @@ describe('AI capture verdict', () => {
     state.espionage = { ...state.espionage, player: playerEsp };
 
     const bus = new EventBus();
-    const result = processAITurn(state, 'ai-egypt', bus);
+    const result = runAiTurn(state, 'ai-egypt', bus);
 
     // When expelled, the AI verdict block always picks 'expel' at rel >= 30
     // Both sides should have a modified relationship (penalty applied)
@@ -1014,7 +1026,7 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
         state.espionage = { ...state.espionage, 'ai-egypt': aiEsp };
         const bus = new EventBus();
         bus.on('espionage:mission-started', event => started.add(event.missionType));
-        processAITurn(state, 'ai-egypt', bus);
+        runAiTurn(state, 'ai-egypt', bus);
       }
       expect(started.size).toBe(1); // one best mission, not a different random one per seed
     });
@@ -1066,7 +1078,7 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
       const bus = new EventBus();
       let announced = 0;
       bus.on('espionage:went-public', () => { announced += 1; });
-      const after = processAITurn(goPublicState(), 'ai-egypt', bus);
+      const after = runAiTurn(goPublicState(), 'ai-egypt', bus);
       expect(announced).toBe(1);
       expect(fixtureValue(fixtureValue(after.espionage!['ai-egypt']).attributedIncidents!['inc-rival-14']).usedTurn).toBe(15);
     });
@@ -1110,7 +1122,7 @@ describe('AI infiltration from the adjacent tile', () => {
     let checked = 0;
     let succeeded = 0;
     for (let turn = 1; turn <= 80; turn++) {
-      const after = processAITurn(failedAttemptState(turn), 'ai-egypt', new EventBus());
+      const after = runAiTurn(failedAttemptState(turn), 'ai-egypt', new EventBus());
       const spy = after.espionage?.['ai-egypt']?.spies['spy-ai'];
       // A success embeds the spy off the map; the AI may start a mission at once.
       if ((spy?.status === 'stationed' || spy?.status === 'on_mission') && !after.units['spy-ai']) {
@@ -1165,7 +1177,7 @@ describe('AI counter-intelligence sweeps', () => {
 
   it('sweeps with a spy guarding its city', () => {
     const state = guardedCapital(20);
-    const after = processAITurn(state, 'ai-egypt', new EventBus());
+    const after = runAiTurn(state, 'ai-egypt', new EventBus());
     expect(fixtureValue(fixtureValue(after.espionage!['ai-egypt']).spies['spy-guard']).lastSweepTurn).toBe(20);
   });
 
@@ -1174,12 +1186,12 @@ describe('AI counter-intelligence sweeps', () => {
   it('waits AI_SWEEP_INTERVAL_TURNS between sweeps of the same city', () => {
     const state = guardedCapital(20);
     fixtureValue(owned(state.espionage, 'ai-egypt').spies['spy-guard']).lastSweepTurn = 20 - AI_SWEEP_INTERVAL_TURNS + 1;
-    const early = processAITurn(state, 'ai-egypt', new EventBus());
+    const early = runAiTurn(state, 'ai-egypt', new EventBus());
     expect(fixtureValue(fixtureValue(early.espionage!['ai-egypt']).spies['spy-guard']).lastSweepTurn).toBe(20 - AI_SWEEP_INTERVAL_TURNS + 1);
 
     const due = guardedCapital(20);
     fixtureValue(owned(due.espionage, 'ai-egypt').spies['spy-guard']).lastSweepTurn = 20 - AI_SWEEP_INTERVAL_TURNS;
-    expect(fixtureValue(fixtureValue(processAITurn(due, 'ai-egypt', new EventBus()).espionage!['ai-egypt']).spies['spy-guard']).lastSweepTurn).toBe(20);
+    expect(fixtureValue(fixtureValue(runAiTurn(due, 'ai-egypt', new EventBus()).espionage!['ai-egypt']).spies['spy-guard']).lastSweepTurn).toBe(20);
   });
 
   it('expels an infiltrator its sweep catches', () => {
@@ -1187,7 +1199,7 @@ describe('AI counter-intelligence sweeps', () => {
       const bus = new EventBus();
       const events: string[] = [];
       bus.on('espionage:spy-expelled', event => events.push(event.spyId));
-      processAITurn(guardedCapital(20 + index), 'ai-egypt', bus);
+      runAiTurn(guardedCapital(20 + index), 'ai-egypt', bus);
       return events;
     }).flat();
     expect(expelled).toContain('spy-in');
@@ -1222,7 +1234,7 @@ describe('AI debriefs a spy that came back from capture', () => {
     expect(rankAiMissions(state, 'ai-egypt').length).toBeGreaterThan(0);
     const start = vi.spyOn(missionExecutor, 'startMissionForCiv');
     try {
-      const after = processAITurn(state, 'ai-egypt', new EventBus());
+      const after = runAiTurn(state, 'ai-egypt', new EventBus());
       expect(fixtureValue(fixtureValue(after.espionage!['ai-egypt']).spies['spy-out']).debriefUntilTurn).toBeDefined();
       expect(start.mock.calls.map(args => args[2])).not.toContain('spy-out');
     } finally {
@@ -1231,12 +1243,12 @@ describe('AI debriefs a spy that came back from capture', () => {
   });
 
   it('does not debrief again once a debrief ran after the capture', () => {
-    const after = processAITurn(stationedAiSpy({ capturedOnTurn: 25, lastDebriefTurn: 28 }), 'ai-egypt', new EventBus());
+    const after = runAiTurn(stationedAiSpy({ capturedOnTurn: 25, lastDebriefTurn: 28 }), 'ai-egypt', new EventBus());
     expect(fixtureValue(fixtureValue(after.espionage!['ai-egypt']).spies['spy-out']).debriefUntilTurn).toBeUndefined();
   });
 
   it('does not debrief a turned spy it was never told was captured (it cannot know)', () => {
-    const after = processAITurn(stationedAiSpy({ turnedBy: 'player', feedsFalseIntel: true }), 'ai-egypt', new EventBus());
+    const after = runAiTurn(stationedAiSpy({ turnedBy: 'player', feedsFalseIntel: true }), 'ai-egypt', new EventBus());
     expect(fixtureValue(fixtureValue(after.espionage!['ai-egypt']).spies['spy-out']).debriefUntilTurn).toBeUndefined();
   });
 });
@@ -1280,7 +1292,7 @@ describe('AI spy movement skips a city it already covers (#1723)', () => {
   }
 
   it('heads for a rival city it has not covered instead of idling beside the covered one', () => {
-    const after = processAITurn(coveredState(), 'ai-egypt', new EventBus());
+    const after = runAiTurn(coveredState(), 'ai-egypt', new EventBus());
     const spy = after.units['spy-free'];
     expect(spy, 'the spy is still on the map').toBeDefined();
     expect(fixtureValue(spy).position.q).toBeGreaterThan(SPY_AT.q);
@@ -1293,7 +1305,7 @@ describe('AI spy movement skips a city it already covers (#1723)', () => {
       // processAITurn does not reset movement (the round does); refresh the spy as a new round would.
       const spy = current.units['spy-free'];
       const refreshed = spy ? { ...current.units, 'spy-free': { ...spy, hasMoved: false, hasActed: false, movementPointsLeft: 3 } } : current.units;
-      current = processAITurn({ ...current, turn: current.turn + 1, units: refreshed }, 'ai-egypt', bus);
+      current = runAiTurn({ ...current, turn: current.turn + 1, units: refreshed }, 'ai-egypt', bus);
     }
     const spies = Object.values(fixtureValue(current.espionage!['ai-egypt']).spies);
     const insideCovered = spies.filter(s => s.infiltrationCityId === 'city-player-1'

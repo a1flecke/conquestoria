@@ -1869,14 +1869,6 @@ function processAITurnInternal(
   return newState;
 }
 
-export function processAITurn(
-  state: GameState,
-  civId: string,
-  bus: EventBus,
-): GameState {
-  return processAITurnInternal(state, civId, bus);
-}
-
 /**
  * #1693: a city needs production to field defenders only while its defense plan is short of them. Before
  * this any defense plan set production focus, and a camp guard that never moved kept both of a civ's

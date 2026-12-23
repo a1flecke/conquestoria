@@ -4,7 +4,7 @@ import { createNewGame } from '@/core/game-state';
 import {
   chooseSaferAnchorage, getOwnHuntFoeUnitIds, isAIHostileOwner, isAIHostileUnit, isHullExposed,
 } from '@/ai/ai-hostility';
-import { processAITurn } from '@/ai/basic-ai';
+import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
@@ -157,7 +157,7 @@ describe('#1877 a transport no plan holds does not wait in reach of a known pira
     expect(anchorage).not.toBeNull();
     expect(isHullExposed(state, AI, ship, anchorage)).toBe(false);
 
-    const after = processAITurn(state, AI, new EventBus());
+    const after = processNonHumanMajorRound(state, new EventBus()).state;
 
     const moved = after.units.ship!;
     expect(moved.position).toEqual(anchorage);
@@ -172,7 +172,7 @@ describe('#1877 a transport no plan holds does not wait in reach of a known pira
     addUnit(state, 'passenger', 'warrior', AI, WAITING, { transportId: 'ship' });
     state.units.ship = { ...state.units.ship!, cargoUnitIds: ['passenger'] };
 
-    const after = processAITurn(state, AI, new EventBus());
+    const after = processNonHumanMajorRound(state, new EventBus()).state;
 
     expect(after.units.ship!.position).not.toEqual(WAITING);
     expect(after.units.passenger!.transportId).toBe('ship');
@@ -183,13 +183,13 @@ describe('#1877 a transport no plan holds does not wait in reach of a known pira
   it('stays put in safe water', () => {
     const state = harbor({ pirate: false });
     expect(isHullExposed(state, AI, state.units.ship!, WAITING)).toBe(false);
-    expect(processAITurn(state, AI, new EventBus()).units.ship!.position).toEqual(WAITING);
+    expect(processNonHumanMajorRound(state, new EventBus()).state.units.ship!.position).toEqual(WAITING);
   });
 
   it('does not react to a pirate it cannot see', () => {
     const state = harbor({ pirateVisible: false });
     expect(isHullExposed(state, AI, state.units.ship!, WAITING)).toBe(false);
-    expect(processAITurn(state, AI, new EventBus()).units.ship!.position).toEqual(WAITING);
+    expect(processNonHumanMajorRound(state, new EventBus()).state.units.ship!.position).toEqual(WAITING);
   });
 
   it('ignores a pirate just beyond its next-turn reach', () => {
@@ -197,7 +197,7 @@ describe('#1877 a transport no plan holds does not wait in reach of a known pira
     const beyond = { q: PIRATE_AT.q + 1, r: 0 };
     state.units['pirate-ship'] = { ...state.units['pirate-ship']!, position: beyond };
     expect(isHullExposed(state, AI, state.units.ship!, WAITING)).toBe(false);
-    expect(processAITurn(state, AI, new EventBus()).units.ship!.position).toEqual(WAITING);
+    expect(processNonHumanMajorRound(state, new EventBus()).state.units.ship!.position).toEqual(WAITING);
   });
 
   it('ignores a pirate fleet it pays tribute to', () => {
@@ -215,13 +215,13 @@ describe('#1877 a transport no plan holds does not wait in reach of a known pira
       },
     };
     expect(isHullExposed(state, AI, state.units.ship!, WAITING)).toBe(false);
-    expect(processAITurn(state, AI, new EventBus()).units.ship!.position).toEqual(WAITING);
+    expect(processNonHumanMajorRound(state, new EventBus()).state.units.ship!.position).toEqual(WAITING);
   });
 
   it('still withdraws when it has no port', () => {
     const state = harbor({ port: false });
     expect(isHullExposed(state, AI, state.units.ship!, WAITING)).toBe(true);
-    const after = processAITurn(state, AI, new EventBus());
+    const after = processNonHumanMajorRound(state, new EventBus()).state;
     expect(after.units.ship!.position).not.toEqual(WAITING);
     expect(isHullExposed(after, AI, after.units.ship!, after.units.ship!.position)).toBe(false);
   });
@@ -232,6 +232,6 @@ describe('#1877 a transport no plan holds does not wait in reach of a known pira
     state.units['pirate-ship'] = { ...state.units['pirate-ship']!, position: beside };
     expect(isHullExposed(state, AI, state.units.ship!, WAITING)).toBe(true);
     expect(chooseSaferAnchorage(state, AI, state.units.ship!)).toBeNull();
-    expect(processAITurn(state, AI, new EventBus()).units.ship!.position).toEqual(WAITING);
+    expect(processNonHumanMajorRound(state, new EventBus()).state.units.ship!.position).toEqual(WAITING);
   });
 });

@@ -9,9 +9,10 @@ import {
   chooseAiGovernorMove,
   fortifyIdleAIGarrisons,
   chooseAiSpyTarget,
-  processAITurn,
   processPreparedAITurn,
+  processPreparedAITurnInPlace,
 } from '@/ai/basic-ai';
+import { getLivingNonHumanMajorIds, processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { applyAiCityStateWar, wantsCityStateConquest } from '@/ai/ai-diplomacy';
 import { createOperationalRouting, getOperationalRoute } from '@/ai/ai-operational-routing';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
@@ -38,6 +39,16 @@ import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { tickLegendaryWonderProjects } from '@/systems/legendary-wonder-system';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { removeUnits } from '@/systems/unit-removal-system';
+
+function runAiTurn(state: GameState, civId: string, bus: EventBus): GameState {
+  const living = getLivingNonHumanMajorIds(state);
+  if (living.length === 1 && living[0] === civId) {
+    return processNonHumanMajorRound(state, bus).state;
+  }
+  const working = structuredClone(state);
+  const prepared = prepareMajorCivStrategicPlan(structuredClone(working), civId);
+  return processPreparedAITurnInPlace(working, prepared, bus).state;
+}
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import type { ResourceType } from '@/core/types';
@@ -57,7 +68,7 @@ describe('#1784 city-state conquest through the AI turn', () => {
     for (const unitId of fixtureValue(state.civilizations[aiId]).units) {
       state.units[unitId] = resetUnitTurn(fixtureValue(state.units[unitId]));
     }
-    return processAITurn(state, aiId, bus);
+    return runAiTurn(state, aiId, bus);
   }
 
   function setup(unreachable = false) {
@@ -103,14 +114,14 @@ describe('#1784 city-state conquest through the AI turn', () => {
   it('makes bilateral peace when the city-state is unreachable despite the same conquest preference', () => {
     const { state, minorId } = setup(true);
     const personality = resolveCivDefinition(state, 'zulu')!.personality;
-    const atPeace = processAITurn(state, aiId, new EventBus());
+    const atPeace = runAiTurn(state, aiId, new EventBus());
     expect(fixtureValue(atPeace.civilizations[aiId]).diplomacy.atWarWith).not.toContain(minorId);
     const war = setMinorCivWarState(state, aiId, minorId, true).state;
     expect(fixtureValue(war.civilizations[aiId]).diplomacy.atWarWith).toContain(minorId);
     expect(fixtureValue(war.minorCivs[minorId]).diplomacy.atWarWith).toContain(aiId);
     expect(wantsCityStateConquest(war, aiId, minorId, personality, NATIONAL_INTENT_POSTURE.develop)).toBe(true);
 
-    const next = processAITurn(war, aiId, new EventBus());
+    const next = runAiTurn(war, aiId, new EventBus());
 
     expect(fixtureValue(next.civilizations[aiId]).diplomacy.atWarWith).not.toContain(minorId);
     expect(fixtureValue(next.minorCivs[minorId]).diplomacy.atWarWith).not.toContain(aiId);
@@ -123,7 +134,7 @@ describe('#1784 city-state conquest through the AI turn', () => {
     const bus = new EventBus();
     const destroyed = vi.fn();
     bus.on('minor-civ:destroyed', destroyed);
-    const next = processAITurn(state, aiId, bus);
+    const next = runAiTurn(state, aiId, bus);
 
     expect(next.opponentAI?.majorCivs[aiId]?.primaryPlan).toMatchObject({
       objective: 'capture', target: { kind: 'city', id: fixtureValue(target).id },
@@ -141,7 +152,7 @@ describe('#1784 city-state conquest through the AI turn', () => {
 
   it('makes peace when the active target is dropped and gives the settlement time to hold', () => {
     const { state, minorId, target } = setup();
-    const atWar = processAITurn(state, aiId, new EventBus());
+    const atWar = runAiTurn(state, aiId, new EventBus());
     expect(atWar.opponentAI?.majorCivs[aiId]?.primaryPlan?.target).toMatchObject({ kind: 'city', id: fixtureValue(target).id });
     expect(fixtureValue(atWar.civilizations[aiId]).diplomacy.atWarWith).toContain(minorId);
 
@@ -167,7 +178,7 @@ describe('#1784 city-state conquest through the AI turn', () => {
     const atWar = setMinorCivWarState(state, aiId, minorId, true).state;
     atWar.turn += 20;
 
-    const next = processAITurn(atWar, aiId, new EventBus());
+    const next = runAiTurn(atWar, aiId, new EventBus());
 
     expect(next.opponentAI?.majorCivs[aiId]?.primaryPlan?.target).toMatchObject({ kind: 'city', id: fixtureValue(target).id });
     expect(fixtureValue(next.civilizations[aiId]).diplomacy.atWarWith).toContain(minorId);
@@ -177,7 +188,7 @@ describe('#1784 city-state conquest through the AI turn', () => {
   it('requires a staged capture force to renew a settled war after the cooldown', () => {
     const { state, minorId, target } = setup();
     const bus = new EventBus();
-    const atWar = processAITurn(state, aiId, bus);
+    const atWar = runAiTurn(state, aiId, bus);
     const plan = fixtureValue(atWar.opponentAI!.majorCivs[aiId]).primaryPlan!;
     expect(plan).toMatchObject({ phase: 'advancing', target: { kind: 'city', id: fixtureValue(target).id } });
     expect(fixtureValue(atWar.civilizations[aiId]).diplomacy.atWarWith).toContain(minorId);
@@ -483,7 +494,7 @@ describe('purposeful AI administrative intel', () => {
         confidence: 'remembered',
       }));
 
-    const result = processAITurn(state, aiId, new EventBus());
+    const result = runAiTurn(state, aiId, new EventBus());
 
     expect(fixtureValue(result.cities[city.id]).productionQueue[0]).toBe('expedition');
     expect(fixtureValue(result.civilizations[aiId]).techState.currentResearch).not.toBeNull();
@@ -520,7 +531,7 @@ describe('purposeful AI administrative intel', () => {
     state.espionage ??= {};
     state.espionage[aiId] = createEspionageCivState();
 
-    const result = processAITurn(state, aiId, new EventBus());
+    const result = runAiTurn(state, aiId, new EventBus());
 
     expect(fixtureValue(result.units['exhausted-spy']).position).toEqual(spyStart);
   });
@@ -664,7 +675,7 @@ describe('AI attack targeting', () => {
     const bus = new EventBus();
     bus.on('combat:resolved', payload => combatEvents.push(payload));
 
-    processAITurn(state, 'ai-1', bus);
+    runAiTurn(state, 'ai-1', bus);
 
     expect(combatEvents).toHaveLength(0);
     expect(state.units[attacker.id]).toBeDefined();
@@ -686,7 +697,7 @@ describe('AI attack targeting', () => {
     const bus = new EventBus();
     bus.on('combat:resolved', payload => combatEvents.push(payload));
 
-    processAITurn(state, 'ai-1', bus);
+    runAiTurn(state, 'ai-1', bus);
 
     expect(combatEvents).toHaveLength(0);
     expect(state.units[attacker.id]?.position).toEqual({ q: 0, r: 0 });
@@ -705,7 +716,7 @@ describe('AI attack targeting', () => {
       owner: 'player', improvement: 'farm', improvementTurnsLeft: 0,
     };
 
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
 
     expect(fixtureValue(result.units[raider.id]).hasActed).toBe(true);
     expect(fixtureValue(result.map.tiles['3,3']).improvement).toBe('none');
@@ -722,7 +733,7 @@ describe('AI attack targeting', () => {
       owner: 'player', improvement: 'farm', improvementTurnsLeft: 0,
     };
 
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
 
     expect(fixtureValue(result.map.tiles['3,3']).improvement).toBe('farm');
   });
@@ -742,7 +753,7 @@ describe('AI attack targeting', () => {
       owner: null, improvement: 'farm', improvementTurnsLeft: 0,
     };
 
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
 
     expect(fixtureValue(result.units[raider.id]).hasActed).toBe(true);
     expect(fixtureValue(result.map.tiles['3,3']).improvement).toBe('none');
@@ -760,7 +771,7 @@ describe('AI attack targeting', () => {
     const bus = new EventBus();
     bus.on('combat:resolved', payload => combatEvents.push(payload));
 
-    processAITurn(state, 'ai-1', bus);
+    runAiTurn(state, 'ai-1', bus);
 
     expect(combatEvents).toHaveLength(0);
     expect(state.units[defender.id]).toBeDefined();
@@ -1730,7 +1741,7 @@ function makeAiBarbarianCampAttackState(): GameState {
 describe('processAITurn', () => {
   it('does not auto-force peace on a human player', () => {
     const state = makeAiPeaceRequestState();
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
 
     expect(fixtureValue(result.civilizations.player).diplomacy.atWarWith).toContain('ai-1');
     expect(result.pendingDiplomacyRequests).toContainEqual(
@@ -1750,7 +1761,7 @@ describe('processAITurn', () => {
       },
     ];
 
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
 
     expect(result.pendingDiplomacyRequests).toHaveLength(1);
     expect(result.pendingDiplomacyRequests?.[0]?.fromCivId).toBe('player');
@@ -1775,13 +1786,13 @@ describe('processAITurn', () => {
       },
     };
 
-    const once = processAITurn(state, 'ai-1', new EventBus());
+    const once = runAiTurn(state, 'ai-1', new EventBus());
     expect(once.pendingDiplomacyRequests).toEqual([
       expect.objectContaining({ type: 'peace', fromCivId: 'ai-1', toCivId: 'player' }),
     ]);
     assertBilateralWar(once);
 
-    const twice = processAITurn(once, 'ai-1', new EventBus());
+    const twice = runAiTurn(once, 'ai-1', new EventBus());
     expect(twice.pendingDiplomacyRequests).toEqual(once.pendingDiplomacyRequests);
     assertBilateralWar(twice);
   });
@@ -1792,7 +1803,7 @@ describe('processAITurn', () => {
     const moves: GameEvents['unit:move'][] = [];
     bus.on('unit:move', event => moves.push(event));
 
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = runAiTurn(state, 'ai-1', bus);
 
     expect(fixtureValue(result.cities['city-player']).owner).toBe('player');
     expect(moves).toHaveLength(0);
@@ -1811,7 +1822,7 @@ describe('processAITurn', () => {
     const territoryEvents: GameEvents['territory:tile-flipped'][] = [];
     bus.on('territory:tile-flipped', event => territoryEvents.push(event));
 
-    processAITurn(state, 'ai-1', bus);
+    runAiTurn(state, 'ai-1', bus);
 
     expect(territoryEvents).toEqual([]);
   });
@@ -1819,13 +1830,13 @@ describe('processAITurn', () => {
   it('does not throw on a fresh game', () => {
     const state = createNewGame(undefined, 'ai-test');
     const bus = new EventBus();
-    expect(() => processAITurn(state, 'ai-1', bus)).not.toThrow();
+    expect(() => runAiTurn(state, 'ai-1', bus)).not.toThrow();
   });
 
   it('returns a modified game state', () => {
     const state = createNewGame(undefined, 'ai-test');
     const bus = new EventBus();
-    const newState = processAITurn(state, 'ai-1', bus);
+    const newState = runAiTurn(state, 'ai-1', bus);
     expect(newState).toBeDefined();
   });
 
@@ -1842,7 +1853,7 @@ describe('processAITurn', () => {
     }
 
     const bus = new EventBus();
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = runAiTurn(state, 'ai-1', bus);
 
     expect(fixtureValue(result.civilizations['ai-1']).diplomacy.atWarWith).not.toContain('player');
   });
@@ -1880,7 +1891,7 @@ describe('processAITurn', () => {
       if (state.units[id]) owned(state.units, id).movementPointsLeft = 0;
     }
 
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
 
     expect(fixtureValue(result.civilizations['ai-1']).diplomacy.atWarWith).not.toContain('player');
   });
@@ -1890,7 +1901,7 @@ describe('processAITurn', () => {
     const bus = new EventBus();
     const founded: GameEvents['city:founded'][] = [];
     bus.on('city:founded', event => founded.push(event));
-    const newState = processAITurn(state, 'ai-1', bus);
+    const newState = runAiTurn(state, 'ai-1', bus);
     const aiCiv = newState.civilizations['ai-1'];
     // AI should try to found a city with its settler
     expect(fixtureValue(aiCiv).cities.length + Object.values(newState.units).filter(
@@ -1937,7 +1948,7 @@ describe('processAITurn', () => {
       owner: null,
     };
 
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = runAiTurn(state, 'ai-1', bus);
 
     const foundedCities = Object.values(result.cities).filter(city => city.owner === 'ai-1');
     expect(foundedCities).toHaveLength(0);
@@ -1948,7 +1959,7 @@ describe('processAITurn', () => {
     const state = makeAiRebelState();
     const bus = new EventBus();
 
-    const newState = processAITurn(state, 'ai-1', bus);
+    const newState = runAiTurn(state, 'ai-1', bus);
 
     expect(newState.units['unit-rebel']).toBeDefined();
   });
@@ -1968,7 +1979,7 @@ describe('processAITurn', () => {
       const bus = new EventBus();
       bus.on('combat:resolved', event => events.push(event));
 
-      processAITurn(state, 'ai-1', bus);
+      runAiTurn(state, 'ai-1', bus);
 
       return events;
     };
@@ -1983,7 +1994,7 @@ describe('processAITurn', () => {
     state.units['unit-rebel'] = { ...fixtureValue(state.units['unit-rebel']), health: 1 };
     const bus = new EventBus();
 
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = runAiTurn(state, 'ai-1', bus);
 
     expect(result.units['unit-rebel']).toBeDefined();
     expect(fixtureValue(result.units['unit-ai']).experience).toBe(0);
@@ -2001,7 +2012,7 @@ describe('processAITurn', () => {
       fixtureValue(state.espionage!['ai-1']), 'unit-spy-ai', 'ai-1', 'spy_scout', 'seed-lone-operative',
     ).state;
 
-    const newState = processAITurn(state, 'ai-1', new EventBus());
+    const newState = runAiTurn(state, 'ai-1', new EventBus());
 
     const spies = Object.values(fixtureValue(newState.espionage!['ai-1']).spies);
     expect(spies).toHaveLength(1);
@@ -2026,7 +2037,7 @@ describe('processAITurn', () => {
     ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'unit-spy-ai-2', 'ai-1', 'spy_scout', 'seed-spare-2'));
     state.espionage!['ai-1'] = aiEsp;
 
-    const newState = processAITurn(state, 'ai-1', new EventBus());
+    const newState = runAiTurn(state, 'ai-1', new EventBus());
 
     const spies = Object.values(fixtureValue(newState.espionage!['ai-1']).spies);
     expect(spies).toHaveLength(2);
@@ -2042,7 +2053,7 @@ describe('processAITurn', () => {
     const state = makeAiBreakawayState();
     const bus = new EventBus();
 
-    const newState = processAITurn(state, 'ai-1', bus);
+    const newState = runAiTurn(state, 'ai-1', bus);
 
     expect(fixtureValue(newState.civilizations['ai-1']).diplomacy.atWarWith)
       .not.toContain('breakaway-city-border');
@@ -2057,7 +2068,7 @@ describe('processAITurn', () => {
     const lostEvents: Array<{ civId: string; cityId: string; wonderId: string; goldRefund: number; transferableProduction: number }> = [];
     bus.on('wonder:legendary-lost', event => lostEvents.push(event));
 
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = runAiTurn(state, 'ai-1', bus);
 
     expect(fixtureValue(result.legendaryWonderProjects!['grand-canal']).phase).toBe('lost_race');
     expect(fixtureValue(result.cities['city-ai']).productionQueue[0]).toBe('herbalist');
@@ -2070,7 +2081,7 @@ describe('processAITurn', () => {
     const withWalls = makeLegendaryWonderAiFixture();
     owned(withWalls.civilizations, 'ai-1').gold = 0;
     owned(owned(withWalls.civilizations, 'ai-1'), 'techState').completed.push('fortification');
-    const resultWithWalls = processAITurn(withWalls, 'ai-1', new EventBus());
+    const resultWithWalls = runAiTurn(withWalls, 'ai-1', new EventBus());
     expect(fixtureValue(resultWithWalls.cities['city-ai']).productionQueue[0]).toBe('walls');
     expect(fixtureValue(resultWithWalls.cities['city-ai']).productionProgress).toBeGreaterThan(0);
   });
@@ -2081,7 +2092,7 @@ describe('processAITurn', () => {
     const lostEvents: Array<{ wonderId: string; cityId: string }> = [];
     bus.on('wonder:legendary-lost', event => lostEvents.push(event));
 
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = runAiTurn(state, 'ai-1', bus);
 
     expect(fixtureValue(result.legendaryWonderProjects!['grand-canal']).phase)
       .toBe('lost_race');
@@ -2099,8 +2110,8 @@ describe('processAITurn', () => {
     const lostEvents: Array<{ civId: string; cityId: string; wonderId: string; goldRefund: number; transferableProduction: number }> = [];
     bus.on('wonder:legendary-lost', event => lostEvents.push(event));
 
-    const afterFirstTurn = processAITurn(state, 'ai-1', bus);
-    const afterSecondTurn = processAITurn(afterFirstTurn, 'ai-1', bus);
+    const afterFirstTurn = runAiTurn(state, 'ai-1', bus);
+    const afterSecondTurn = runAiTurn(afterFirstTurn, 'ai-1', bus);
 
     expect(fixtureValue(afterSecondTurn.legendaryWonderProjects!['grand-canal']).phase).toBe('lost_race');
     expect(lostEvents).toHaveLength(1);
@@ -2117,7 +2128,7 @@ describe('processAITurn', () => {
     const lostEvents: Array<{ wonderId: string; cityId: string }> = [];
     bus.on('wonder:legendary-lost', event => lostEvents.push(event));
 
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = runAiTurn(state, 'ai-1', bus);
     const lostProjects = Object.values(result.legendaryWonderProjects ?? {}).filter(project =>
       project.ownerId === 'ai-1' && project.phase === 'lost_race',
     );
@@ -2165,7 +2176,7 @@ describe('processAITurn', () => {
       counterIntelligence: { 'city-ai': 20 },
     };
 
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = runAiTurn(state, 'ai-1', bus);
 
     expect(fixtureValue(fixtureValue(result.espionage!['ai-1']).spies['spy-ai-1']).currentMission).toBeNull();
   });
@@ -2189,7 +2200,7 @@ describe('processAITurn', () => {
     owned(state.civilizations, 'ai-1').knownCivilizations = [];
     owned(state.civilizations, 'player').knownCivilizations = [];
 
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = runAiTurn(state, 'ai-1', bus);
 
     expect(fixtureValue(result.civilizations['ai-1']).knownCivilizations).toContain('player');
   });
@@ -2198,7 +2209,7 @@ describe('processAITurn', () => {
     const state = makeLegendaryWonderOpportunityFixture();
     const bus = new EventBus();
 
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = runAiTurn(state, 'ai-1', bus);
 
     const legendaryQueues = Object.values(result.cities)
       .filter(city => city.owner === 'ai-1')
@@ -2213,7 +2224,7 @@ describe('processAITurn', () => {
     const state = makeLegendaryWonderOpportunityFixture();
     const bus = new EventBus();
 
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = runAiTurn(state, 'ai-1', bus);
 
     const buildingProjects = Object.values(result.legendaryWonderProjects ?? {}).filter(project =>
       project.ownerId === 'ai-1' && project.phase === 'building',
@@ -2227,7 +2238,7 @@ describe('processAITurn', () => {
     const state = makeAiBarbarianCampAttackState();
     const bus = new EventBus();
 
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = runAiTurn(state, 'ai-1', bus);
 
     expect(result.legendaryWonderHistory?.destroyedStrongholds).toEqual([]);
     expect(result.barbarianCamps['camp-1']).toBeDefined();
@@ -2237,7 +2248,7 @@ describe('processAITurn', () => {
     const state = makeAiBarbarianCampAttackState();
     const bus = new EventBus();
 
-    const afterCombat = processAITurn(state, 'ai-1', bus);
+    const afterCombat = runAiTurn(state, 'ai-1', bus);
     const afterTick = tickLegendaryWonderProjects(afterCombat, new EventBus());
     const project = Object.values(afterTick.legendaryWonderProjects ?? {}).find(candidate =>
       candidate.ownerId === 'ai-1' && candidate.wonderId === 'sun-spire',
@@ -2328,7 +2339,7 @@ describe('S4b — AI resource-aware production', () => {
     // AI has stone-weapons but no copper — should not queue axeman
     const state = makeSingleCivState({ completedTechs: ['stone-weapons'] });
     const bus = new EventBus();
-    const newState = processAITurn(state, 'ai-1', bus);
+    const newState = runAiTurn(state, 'ai-1', bus);
     const city = Object.values(newState.cities).find(c => c.owner === 'ai-1')!;
     expect(city.productionQueue).not.toContain('axeman');
   });
@@ -2341,7 +2352,7 @@ describe('S4b — AI resource-aware production', () => {
       resources: ['copper'],
     });
     const bus = new EventBus();
-    const newState = processAITurn(state, 'ai-1', bus);
+    const newState = runAiTurn(state, 'ai-1', bus);
     // We just verify it doesn't crash and doesn't queue a blocked item
     const city = Object.values(newState.cities).find(c => c.owner === 'ai-1')!;
     if (city.productionQueue.includes('axeman')) {
@@ -2355,7 +2366,7 @@ describe('S4b — AI resource-aware production', () => {
     // AI has stone-weapons but no copper — should not queue bronze-workshop
     const state = makeSingleCivState({ completedTechs: ['stone-weapons'] });
     const bus = new EventBus();
-    const newState = processAITurn(state, 'ai-1', bus);
+    const newState = runAiTurn(state, 'ai-1', bus);
     const city = Object.values(newState.cities).find(c => c.owner === 'ai-1')!;
     expect(city.productionQueue).not.toContain('bronze-workshop');
   });
@@ -2447,7 +2458,7 @@ describe('Expedition AI parity', () => {
   it('does not queue an Expedition from a hidden resource tile', () => {
     const state = makeExpeditionAiState({ completedTechs: ['foraging'] });
     const bus = new EventBus();
-    const newState = processAITurn(state, 'ai-1', bus);
+    const newState = runAiTurn(state, 'ai-1', bus);
     const city = Object.values(newState.cities).find(c => c.owner === 'ai-1')!;
     expect(city.productionQueue).not.toContain('expedition');
   });
@@ -2459,7 +2470,7 @@ describe('Expedition AI parity', () => {
       expeditionUnit: { pos, resource: 'iron', techForResource: 'bronze-working' },
     });
     const bus = new EventBus();
-    const newState = processAITurn(state, 'ai-1', bus);
+    const newState = runAiTurn(state, 'ai-1', bus);
     // Unit should be consumed by outpost
     expect(newState.units['ai-exp-1']).toBeUndefined();
     // Tile should have an outpost
@@ -2542,7 +2553,7 @@ describe('#553 MR1-3/4 — idle trade-unit AI parity (caravan, Naval Trader, lan
     const executor = vi.spyOn(tradeExecutor, 'establishQuestAwareRoute');
     let newState: GameState;
     try {
-      newState = processAITurn(state, 'ai-1', bus);
+      newState = runAiTurn(state, 'ai-1', bus);
       expect(executor.mock.results.map(result => result.type === 'return' && result.value.ok)).toEqual([true]);
     } finally {
       executor.mockRestore();
@@ -2661,7 +2672,7 @@ describe('AI transport load/unload', () => {
     const state = makeTransportLoadState();
     const bus = new EventBus();
 
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = runAiTurn(state, 'ai-1', bus);
 
     expect(result.units['warrior-1']?.transportId).toBeUndefined();
     expect(result.units['transport-1']?.cargoUnitIds ?? []).toEqual([]);
@@ -2686,7 +2697,7 @@ describe('AI transport load/unload', () => {
     civ.units.push(ship.id);
     const before = mapDistance(state.map, ship.position, city.position);
 
-    const result = processAITurn(state, civ.id, new EventBus());
+    const result = runAiTurn(state, civ.id, new EventBus());
 
     expect(mapDistance(result.map, result.units[ship.id]!.position, city.position)).toBeLessThan(before);
   });
@@ -2695,7 +2706,7 @@ describe('AI transport load/unload', () => {
     const state = makeTransportUnloadState();
     const bus = new EventBus();
 
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = runAiTurn(state, 'ai-1', bus);
 
     expect(result.units['warrior-1']?.transportId).toBeUndefined();
     expect(result.units['warrior-1']?.position).toEqual({ q: 0, r: 0 });
@@ -2747,7 +2758,7 @@ describe('AI transport load/unload', () => {
       legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
     } as GameState;
 
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
 
     expect(result.units['warrior-1']?.transportId).toBeUndefined();
     expect(result.units['warrior-2']?.transportId).toBeUndefined();
@@ -2817,7 +2828,7 @@ describe('AI transport load/unload', () => {
       legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
     } as GameState;
 
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
 
     expect(result.units['warrior-1']?.transportId).toBeUndefined();
     expect(result.units['warrior-2']?.transportId).toBeUndefined();
@@ -2958,7 +2969,7 @@ describe('AI naval warship movement', () => {
     const state = makeNavalWarshipState();
     const bus = new EventBus();
 
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = runAiTurn(state, 'ai-1', bus);
 
     const galley = result.units['ai-galley'];
     const initialDist = hexDistance({ q: 2, r: 0 }, { q: 4, r: 0 }); // 2
@@ -2976,7 +2987,7 @@ describe('AI naval warship movement', () => {
     const combatEvents: unknown[] = [];
     bus.on('combat:resolved', payload => combatEvents.push(payload));
 
-    processAITurn(state, 'ai-1', bus);
+    runAiTurn(state, 'ai-1', bus);
 
     expect(combatEvents).toHaveLength(0);
   });
@@ -3008,14 +3019,14 @@ describe('AI grenadier production priority', () => {
   it('does not queue grenadier when grenade-warfare is not researched', () => {
     const state = makeGrenadierState();
     owned(owned(state.civilizations, 'ai-1'), 'techState').completed = [];
-    processAITurn(state, 'ai-1', new EventBus());
+    runAiTurn(state, 'ai-1', new EventBus());
     expect(fixtureValue(state.cities['city-ai']).productionQueue).not.toContain('grenadier');
   });
 
   it('uses catalog scoring instead of hardcoding grenadier as first priority', () => {
     const state = makeGrenadierState();
     owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['grenade-warfare', 'iron-forging', 'swords'];
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
     const updatedCity = result.cities['city-ai'];
     expect(fixtureValue(updatedCity).productionQueue[0]).not.toBe('grenadier');
   });
@@ -3027,7 +3038,7 @@ describe('AI grenadier production priority', () => {
     grenadier.id = 'unit-grenadier';
     state.units[grenadier.id] = grenadier;
     owned(state.civilizations, 'ai-1').units.push(grenadier.id);
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
     expect(fixtureValue(result.cities['city-ai']).productionQueue[0]).not.toBe('grenadier');
   });
 });
@@ -3041,7 +3052,8 @@ describe('#436 — AI appease uses the shared helper', () => {
   function makeSettledAiState(seed: string): { state: GameState; aiCityId: string } {
     const bus = new EventBus();
     let state = createNewGame(undefined, seed, 'small');
-    state = processAITurn(state, 'ai-1', bus);
+    state = runAiTurn(state, 'ai-1', bus);
+    state.turn += 1;
     const aiCityId = fixtureValue(state.civilizations['ai-1']).cities[0];
     expect(aiCityId).toBeDefined();
     return { state, aiCityId: fixtureValue(aiCityId) };
@@ -3061,7 +3073,7 @@ describe('#436 — AI appease uses the shared helper', () => {
     const expected = appeaseFaction(structuredClone(state), aiCityId, 'ai-1');
 
     const bus = new EventBus();
-    const afterAiTurn = processAITurn(state, 'ai-1', bus);
+    const afterAiTurn = runAiTurn(state, 'ai-1', bus);
 
     // Unrest-specific city fields are only ever touched by appease within a single
     // AI turn, so these compare exactly against a direct appeaseFaction call.
@@ -3080,7 +3092,7 @@ describe('#436 — AI appease uses the shared helper', () => {
     owned(state.civilizations, 'ai-1').gold = 0;
 
     const bus = new EventBus();
-    const afterAiTurn = processAITurn(state, 'ai-1', bus);
+    const afterAiTurn = runAiTurn(state, 'ai-1', bus);
 
     expect(fixtureValue(afterAiTurn.cities[aiCityId]).unrestLevel).toBe(2);
     expect(fixtureValue(afterAiTurn.civilizations['ai-1']).gold).toBe(0);
@@ -3090,7 +3102,8 @@ describe('#436 — AI appease uses the shared helper', () => {
 describe('#591 MR4 — AI boon choice', () => {
   function withPendingReligion(seed: string): { state: GameState; aiCityId: string; religionId: string } {
     let state = createNewGame(undefined, seed, 'small');
-    state = processAITurn(state, 'ai-1', new EventBus());
+    state = runAiTurn(state, 'ai-1', new EventBus());
+    state.turn += 1;
     const aiCityId = fixtureValue(state.civilizations['ai-1']).cities[0];
     if (!aiCityId) throw new Error('ai-1 has no city after its first turn');
     const religionId = 'religion-ai-1';
@@ -3101,27 +3114,27 @@ describe('#591 MR4 — AI boon choice', () => {
 
   it('AI never leaves its own religion pending -- chooses a boon within one turn', () => {
     const { state, religionId } = withPendingReligion('591-ai-boon-choose');
-    const next = processAITurn(state, 'ai-1', new EventBus());
+    const next = runAiTurn(state, 'ai-1', new EventBus());
     expect(fixtureValue(next.religions![religionId]).boon).toBeDefined();
   });
 
   it('picks serenity when the AI has unhappy cities', () => {
     const { state, aiCityId, religionId } = withPendingReligion('591-ai-boon-unhappy');
     state.cities[aiCityId] = { ...fixtureValue(state.cities[aiCityId]), unrestLevel: 2 };
-    const next = processAITurn(state, 'ai-1', new EventBus());
+    const next = runAiTurn(state, 'ai-1', new EventBus());
     expect(fixtureValue(next.religions![religionId]).boon).toBe('serenity');
   });
 
   it('picks fervor when at war and not unhappy', () => {
     const { state, religionId } = withPendingReligion('591-ai-boon-war');
     ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
-    const next = processAITurn(state, 'ai-1', new EventBus());
+    const next = runAiTurn(state, 'ai-1', new EventBus());
     expect(fixtureValue(next.religions![religionId]).boon).toBe('fervor');
   });
 
   it('picks tithes when neither unhappy nor at war', () => {
     const { state, religionId } = withPendingReligion('591-ai-boon-peace');
-    const next = processAITurn(state, 'ai-1', new EventBus());
+    const next = runAiTurn(state, 'ai-1', new EventBus());
     expect(fixtureValue(next.religions![religionId]).boon).toBe('tithes');
   });
 });
@@ -3129,7 +3142,8 @@ describe('#591 MR4 — AI boon choice', () => {
 describe('#592 MR5 — AI missionary dispatch', () => {
   function withMissionaryAndUnconvertedCity(seed: string): { state: GameState; unconvertedCityId: string; missionaryId: string } {
     let state = createNewGame(undefined, seed, 'small');
-    state = processAITurn(state, 'ai-1', new EventBus());
+    state = runAiTurn(state, 'ai-1', new EventBus());
+    state.turn += 1;
     const holyCityId = fixtureValue(state.civilizations['ai-1']).cities[0];
     if (!holyCityId) throw new Error('ai-1 has no city after its first turn');
     const religionId = 'religion-ai-1';
@@ -3160,15 +3174,15 @@ describe('#592 MR5 — AI missionary dispatch', () => {
   it('an idle AI missionary preaches its own unconverted city (own cities dispatched before minor civs)', () => {
     const { state, unconvertedCityId, missionaryId } = withMissionaryAndUnconvertedCity('592-ai-missionary-own-city');
     const before = state.units[missionaryId]!.chargesRemaining;
-    const next = processAITurn(state, 'ai-1', new EventBus());
+    const next = runAiTurn(state, 'ai-1', new EventBus());
     expect(next.units[missionaryId]?.chargesRemaining).toBeLessThan(before!);
     expect(next.cityFaith?.[unconvertedCityId]?.conversionProgress?.['religion-ai-1']).toBeGreaterThan(0);
   });
 
   it('is deterministic given the same seed/state (repeated runs produce identical cityFaith)', () => {
     const { state } = withMissionaryAndUnconvertedCity('592-ai-missionary-determinism');
-    const runA = processAITurn(structuredClone(state), 'ai-1', new EventBus());
-    const runB = processAITurn(structuredClone(state), 'ai-1', new EventBus());
+    const runA = runAiTurn(structuredClone(state), 'ai-1', new EventBus());
+    const runB = runAiTurn(structuredClone(state), 'ai-1', new EventBus());
     expect(runA.cityFaith).toEqual(runB.cityFaith);
   });
 
@@ -3199,7 +3213,7 @@ describe('#592 MR5 — AI missionary dispatch', () => {
       };
     }
 
-    const next = processAITurn(state, 'ai-1', new EventBus());
+    const next = runAiTurn(state, 'ai-1', new EventBus());
     const movedUnit = next.units[missionaryId];
     expect(movedUnit).toBeDefined();
     expect(movedUnit!.position).not.toEqual(farPos);
@@ -3217,7 +3231,7 @@ describe('#592 MR5 — AI missionary dispatch', () => {
       owned(state, 'map').tiles[hexKey(coord)] = { ...draftOf(state.map.tiles[hexKey(farPos)]!), coord, owner: null };
       owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles[hexKey(coord)] = 'visible';
     }
-    const detour = processAITurn(state, 'ai-1', new EventBus()).units[missionaryId]!;
+    const detour = runAiTurn(state, 'ai-1', new EventBus()).units[missionaryId]!;
     expect(detour.position).not.toEqual(farPos);
     expect(detour.position).not.toEqual(blocked);
   });
@@ -3243,7 +3257,7 @@ describe('#592 MR5 — AI missionary dispatch', () => {
     state.cities['a-cut-off'] = { ...structuredClone(target), id: 'a-cut-off', position: cutOff, ownedTiles: [cutOff] };
     owned(state.civilizations, 'ai-1').cities.push('a-cut-off');
 
-    const moved = processAITurn(state, 'ai-1', new EventBus()).units[missionaryId]!;
+    const moved = runAiTurn(state, 'ai-1', new EventBus()).units[missionaryId]!;
 
     expect(hexDistance(moved.position, target.position)).toBeLessThan(hexDistance(from, target.position));
   });
@@ -3271,7 +3285,7 @@ describe('#592 MR5 — AI missionary dispatch', () => {
     // turn if the dispatch logic incorrectly selected it as a target.
     state.units[missionaryId] = { ...missionary, position: minorCity.position };
 
-    const next = processAITurn(state, 'ai-1', new EventBus());
+    const next = runAiTurn(state, 'ai-1', new EventBus());
     // Charges must be unchanged -- confirms the missionary did not preach the
     // already-converted minor city (no conversionProgress bucket was opened there).
     expect(next.units[missionaryId]?.chargesRemaining).toBe(missionary.chargesRemaining);
@@ -3312,7 +3326,7 @@ describe('AI strategic launch doctrine (#545 MR5)', () => {
     const events: unknown[] = [];
     bus.on('city:strategic-strike', payload => events.push(payload));
 
-    const result = processAITurn(state, aiId, bus);
+    const result = runAiTurn(state, aiId, bus);
 
     expect(fixtureValue(result.cities['enemy-capital']).hp).toBe(1);
     expect(fixtureValue(result.civilizations[aiId]).strategicArsenal).toBe(0);
@@ -3364,7 +3378,7 @@ describe('AI arms-control-pact proposing (#545 MR6)', () => {
     addLivingCity(state, 'c1', aiId, { q: 1, r: 1 });
     addLivingCity(state, 'c2', neighborId, { q: 3, r: 1 });
 
-    const result = processAITurn(state, aiId, new EventBus());
+    const result = runAiTurn(state, aiId, new EventBus());
 
     expect(fixtureValue(result.civilizations[aiId]).diplomacy.treaties).toContainEqual(
       expect.objectContaining({ type: 'arms_control_pact', civA: aiId, civB: neighborId }),
@@ -3398,8 +3412,8 @@ describe('AI arms-control-pact proposing (#545 MR6)', () => {
     // second turn -- without the getAvailableActions not-already-signed
     // guard, evaluateDiplomacy would re-decide to propose and basic-ai.ts's
     // AI<->AI branch would immediately sign a second duplicate treaty entry.
-    const afterFirstTurn = processAITurn(state, aiId, new EventBus());
-    const afterSecondTurn = processAITurn({ ...afterFirstTurn, turn: afterFirstTurn.turn + 1 }, aiId, new EventBus());
+    const afterFirstTurn = runAiTurn(state, aiId, new EventBus());
+    const afterSecondTurn = runAiTurn({ ...afterFirstTurn, turn: afterFirstTurn.turn + 1 }, aiId, new EventBus());
 
     const armsControlTreaties = fixtureValue(afterSecondTurn.civilizations[aiId]).diplomacy.treaties
       .filter(t => t.type === 'arms_control_pact' && t.civB === neighborId);
@@ -3431,7 +3445,7 @@ describe('#927 Rung 6 — AI Federal Autonomy', () => {
     // 15 cities -> Empire overextension (15-6)*3 = 27 on every city, well
     // above the 2-pressured-city gate.
     const state = buildWideAiState(15, 'mr6-federalism-wide');
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
     expect(fixtureValue(result.civilizations['ai-1']).federalismEnabled).toBe(true);
     expect(fixtureValue(result.civilizations['ai-1']).federalismChangedTurn).toBe(state.turn);
   });
@@ -3439,7 +3453,7 @@ describe('#927 Rung 6 — AI Federal Autonomy', () => {
   it('does not enable Federal Autonomy for a compact, unpressured AI empire', () => {
     // 3 cities -> no Empire overextension row at all.
     const state = buildWideAiState(3, 'mr6-federalism-tall');
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
     expect(fixtureValue(result.civilizations['ai-1']).federalismEnabled).not.toBe(true);
   });
 
@@ -3450,13 +3464,13 @@ describe('#927 Rung 6 — AI Federal Autonomy', () => {
     // prior processTurn would have already stored, matching the shortcut
     // unrest-guidance.test.ts's own criticalEconomy fixture uses.
     state.economyStatusByCiv = { 'ai-1': { unpaidMaintenance: 999 } as never };
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
     expect(fixtureValue(result.civilizations['ai-1']).federalismEnabled).not.toBe(true);
   });
 
   it('never re-enables the same turn it was disabled (lock respected across AI turns)', () => {
     let state = buildWideAiState(15, 'mr6-federalism-lock');
-    state = processAITurn(state, 'ai-1', new EventBus());
+    state = runAiTurn(state, 'ai-1', new EventBus());
     expect(fixtureValue(state.civilizations['ai-1']).federalismEnabled).toBe(true);
 
     const disabled = setFederalismStance(state, 'ai-1', false);
@@ -3472,7 +3486,7 @@ describe('#927 Rung 6 — AI Federal Autonomy', () => {
     };
     const disabledLater = setFederalismStance(afterLockExpires, 'ai-1', false);
     expect(disabledLater.success).toBe(true);
-    const nextAiTurn = processAITurn(disabledLater.state, 'ai-1', new EventBus());
+    const nextAiTurn = runAiTurn(disabledLater.state, 'ai-1', new EventBus());
     // Re-enabling is immediately locked again by the same toggle, so the AI
     // cannot thrash it back on the very next turn.
     expect(fixtureValue(nextAiTurn.civilizations['ai-1']).federalismEnabled).toBe(false);
@@ -3503,7 +3517,7 @@ describe('#987 AI governance policies', () => {
     // stays low (all cities near the capital), so there is room to adopt both
     // policies that trade a small pressure cost for their intended benefit.
     const state = buildAiStateWithCities(2, 'mr987-compact');
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
     expect(fixtureValue(result.civilizations['ai-1']).governancePolicies?.['conscription-levy']).toBe(true);
     expect(fixtureValue(result.civilizations['ai-1']).governancePolicies?.['free-trade-charter']).toBe(true);
     expect(fixtureValue(result.civilizations['ai-1']).governancePolicies?.['local-autonomy-writ']).not.toBe(true);
@@ -3513,7 +3527,7 @@ describe('#987 AI governance policies', () => {
     // 15 cities -> Empire overextension pressure on every city, well above
     // the AI's pressured threshold (average >= 20).
     const state = buildAiStateWithCities(15, 'mr987-wide');
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
     expect(fixtureValue(result.civilizations['ai-1']).governancePolicies?.['local-autonomy-writ']).toBe(true);
     expect(fixtureValue(result.civilizations['ai-1']).governancePolicies?.['conscription-levy']).not.toBe(true);
     expect(fixtureValue(result.civilizations['ai-1']).governancePolicies?.['free-trade-charter']).not.toBe(true);
@@ -3521,12 +3535,12 @@ describe('#987 AI governance policies', () => {
 
   it('never toggles a locked policy twice in a row (no thrash across AI turns)', () => {
     let state = buildAiStateWithCities(2, 'mr987-lock');
-    state = processAITurn(state, 'ai-1', new EventBus());
+    state = runAiTurn(state, 'ai-1', new EventBus());
     const changedTurn = fixtureValue(state.civilizations['ai-1']).governancePolicyChangedTurn?.['conscription-levy'];
     expect(changedTurn).toBe(state.turn);
 
     const nextTurn = { ...state, turn: state.turn + 1 };
-    const secondPass = processAITurn(nextTurn, 'ai-1', new EventBus());
+    const secondPass = runAiTurn(nextTurn, 'ai-1', new EventBus());
     // Still locked -- the changed-turn stamp must not move again immediately.
     expect(fixtureValue(secondPass.civilizations['ai-1']).governancePolicyChangedTurn?.['conscription-levy']).toBe(changedTurn);
   });
@@ -3553,7 +3567,7 @@ describe('#928 AI governor assignment', () => {
 
   it('does not assign a governor for a compact, unpressured empire', () => {
     const state = buildAiStateWithCities(2, 'mr928-compact');
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
     expect(Object.keys(fixtureValue(result.civilizations['ai-1']).governorAssignments ?? {})).toHaveLength(0);
   });
 
@@ -3561,7 +3575,7 @@ describe('#928 AI governor assignment', () => {
     // 15 cities -> Empire overextension pressure on every city, well above
     // the AI's own 20-pressure threshold for both policies and governors.
     const state = buildAiStateWithCities(15, 'mr928-wide');
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
     const assignments = fixtureValue(result.civilizations['ai-1']).governorAssignments ?? {};
     expect(Object.keys(assignments).length).toBeGreaterThan(0);
     for (const cityId of Object.keys(assignments)) {
@@ -3571,12 +3585,12 @@ describe('#928 AI governor assignment', () => {
 
   it('never re-assigns a locked city twice in a row (no thrash across AI turns)', () => {
     let state = buildAiStateWithCities(15, 'mr928-lock');
-    state = processAITurn(state, 'ai-1', new EventBus());
+    state = runAiTurn(state, 'ai-1', new EventBus());
     const changedTurnByCity = { ...fixtureValue(state.civilizations['ai-1']).governorAssignmentChangedTurn };
     expect(Object.keys(changedTurnByCity).length).toBeGreaterThan(0);
 
     const nextTurn = { ...state, turn: state.turn + 1 };
-    const secondPass = processAITurn(nextTurn, 'ai-1', new EventBus());
+    const secondPass = runAiTurn(nextTurn, 'ai-1', new EventBus());
     // Every city touched on the first pass keeps its original changed-turn
     // stamp -- still locked, so no immediate reassignment.
     for (const [cityId, turn] of Object.entries(changedTurnByCity)) {
@@ -3693,7 +3707,7 @@ describe('#910 AI vassalage offer wiring', () => {
       owned(state.units, id).hasMoved = true;
       owned(state.units, id).hasActed = true;
     }
-    const result = processAITurn(state, 'vassal', new EventBus());
+    const result = runAiTurn(state, 'vassal', new EventBus());
     if (human) {
       expect(result.pendingDiplomacyRequests).toContainEqual(expect.objectContaining({
         treatyType: 'vassalage', fromCivId: 'vassal', toCivId: 'overlord',
@@ -3716,7 +3730,7 @@ describe('#910 AI vassalage offer wiring', () => {
       owned(state.units, id).hasActed = true;
     }
 
-    const result = processAITurn(state, 'vassal', new EventBus());
+    const result = runAiTurn(state, 'vassal', new EventBus());
 
     expect(fixtureValue(result.embargoes[0]).participants).toEqual(['overlord']);
     expect(fixtureValue(result.defensiveLeagues[0]).members).toEqual(['overlord']);
@@ -3732,7 +3746,7 @@ describe('#1064 idle-unit auto-explore', () => {
     const visibleBefore = Object.values(civ.visibility.tiles).filter(v => v === 'visible').length;
 
     const bus = new EventBus();
-    const after = processAITurn(state, 'ai-1', bus);
+    const after = runAiTurn(state, 'ai-1', bus);
     const warriorAfter = after.units[warriorId];
 
     // The warrior must have actually moved (or, on a fully-boxed fixture, at
@@ -3868,7 +3882,7 @@ describe('AI Imperial Levy policy (#1338)', () => {
     state.units = { [walker.id]: walker };
     owned(state.civilizations, aiId).units = [walker.id];
 
-    const result = processAITurn(state, aiId, new EventBus());
+    const result = runAiTurn(state, aiId, new EventBus());
 
     expect(result.units[walker.id]).toBeDefined();
     expect(Object.values(result.cities).filter(city => city.owner === aiId)).toHaveLength(1);
@@ -3982,7 +3996,7 @@ describe('AI fog-of-war discovery and diplomatic contact gates (#1903)', () => {
   it('does not dispatch a missionary toward an undiscovered minor civ city', () => {
     let state = createNewGame(undefined, '1903-missionary-undiscovered-minor', 'small');
     const aiId = 'ai-1';
-    state = processAITurn(state, aiId, new EventBus());
+    state = runAiTurn(state, aiId, new EventBus());
     const holyCityId = state.civilizations[aiId]!.cities[0]!;
     const holyCity = state.cities[holyCityId]!;
     const religionId = 'rel-ai-1';
@@ -4006,7 +4020,7 @@ describe('AI fog-of-war discovery and diplomatic contact gates (#1903)', () => {
     state.units[missionary.id] = missionary;
     owned(state.civilizations, aiId).units.push(missionary.id);
 
-    const next = processAITurn(state, aiId, new EventBus());
+    const next = runAiTurn(state, aiId, new EventBus());
 
     // Missionary must stay at holyCity rather than marching toward an undiscovered minor civ city.
     expect(next.units[missionary.id]?.position).toEqual(holyCity.position);
@@ -4039,7 +4053,7 @@ describe('AI fog-of-war discovery and diplomatic contact gates (#1903)', () => {
       owned(state.units, id).hasActed = true;
     }
 
-    const next = processAITurn(state, aiId, new EventBus());
+    const next = runAiTurn(state, aiId, new EventBus());
 
     expect(next.embargoes[0]!.participants).toEqual([otherId]);
     expect(next.defensiveLeagues[0]!.members).toEqual([otherId]);
@@ -4075,7 +4089,7 @@ describe('the land pathfinder scout (#1866)', () => {
 
   it('explores past the 8-tile leash from its nearest city', () => {
     const { state, city, scout } = scoutAlone(12);
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
     const moved = result.units[scout.id]!;
     expect(mapDistance(state.map, city.position, moved.position)).toBeGreaterThan(0);
     expect(moved.automation?.mode).toBe('auto-explore');
@@ -4089,7 +4103,7 @@ describe('the land pathfinder scout (#1866)', () => {
       coord => civ.visibility.tiles[hexKey(coord)] === undefined,
     );
     expect(frontier?.r).toBe(21);
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = runAiTurn(state, 'ai-1', new EventBus());
     expect(result.units[scout.id]!.automation).toEqual({ mode: 'journey', destination: frontier });
   });
 });

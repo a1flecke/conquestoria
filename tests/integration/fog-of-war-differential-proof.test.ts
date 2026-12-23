@@ -18,7 +18,7 @@ import { generateAIProductionCandidates } from '@/ai/ai-production';
 import { rankUnitTacticalActions } from '@/ai/ai-tactics';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { processAITurn } from '@/ai/basic-ai';
+import { processPreparedAITurnInPlace } from '@/ai/basic-ai';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
@@ -92,9 +92,14 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
         const knownB = buildKnownPathMap(perturbed, aiId);
         expect(JSON.stringify(knownB)).toBe(JSON.stringify(knownA));
 
-        // 2. Full AI turn must produce byte-identical decisions & own-civ state
-        const resA = processAITurn(structuredClone(midGame), aiId, new EventBus());
-        const resB = processAITurn(structuredClone(perturbed), aiId, new EventBus());
+        // 2. Full AI turn through the production prepare + execute path must produce byte-identical decisions & own-civ state
+        const runPrepared = (snapshot: typeof midGame) => {
+          const working = structuredClone(snapshot);
+          const prepared = prepareMajorCivStrategicPlan(structuredClone(working), aiId);
+          return processPreparedAITurnInPlace(working, prepared, new EventBus()).state;
+        };
+        const resA = runPrepared(midGame);
+        const resB = runPrepared(perturbed);
 
         expect(JSON.stringify(extractActorProjection(resB, aiId))).toBe(
           JSON.stringify(extractActorProjection(resA, aiId)),

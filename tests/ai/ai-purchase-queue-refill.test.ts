@@ -1,6 +1,6 @@
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it, vi } from 'vitest';
-import { processAITurn } from '@/ai/basic-ai';
+import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { refillAIQueuesEmptiedByPurchase } from '@/ai/ai-production';
 import { applyAIGoldSpending } from '@/ai/ai-treasury';
 import { createNewGame } from '@/core/game-state';
@@ -106,7 +106,7 @@ describe('AI refills a queue its own purchase emptied (#1688)', () => {
     });
     let after: GameState;
     try {
-      after = processAITurn(state, 'ai-1', new EventBus());
+      after = processNonHumanMajorRound(state, new EventBus()).state;
     } finally {
       spy.mockRestore();
     }

@@ -2,7 +2,9 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
-import { processAITurn } from '@/ai/basic-ai';
+import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
+import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
+import { processPreparedAITurnInPlace } from '@/ai/basic-ai';
 import { evaluateDiplomacy } from '@/ai/ai-diplomacy';
 import { TRADE_TECHS } from '@/systems/diplomacy-actions';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
@@ -36,7 +38,7 @@ describe('basic-ai treaty execution contact guard', () => {
     ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = 30;
     ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 30;
 
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = processNonHumanMajorRound(state, new EventBus()).state;
 
     expect(fixtureValue(result.civilizations['ai-1']).diplomacy.treaties).toEqual([]);
     expect(fixtureValue(result.civilizations.player).diplomacy.treaties).toEqual([]);
@@ -65,7 +67,7 @@ describe('basic-ai treaty consent (#554)', () => {
     // #1221: the mocked decision bypasses the AI's own tech gating, so grant the unlock the real one would have needed.
     owned(owned(state.civilizations, 'ai-1'), 'techState').completed = [...TRADE_TECHS];
 
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = processNonHumanMajorRound(state, new EventBus()).state;
 
     expect(fixtureValue(result.civilizations.player).diplomacy.treaties).toHaveLength(0);
     expect(fixtureValue(result.civilizations['ai-1']).diplomacy.treaties).toHaveLength(0);
@@ -97,7 +99,9 @@ describe('basic-ai treaty consent (#554)', () => {
       { action: 'trade_agreement', targetCiv: secondAiId },
     ]);
 
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const working = structuredClone(state);
+    const prepared = prepareMajorCivStrategicPlan(structuredClone(working), 'ai-1');
+    const result = processPreparedAITurnInPlace(working, prepared, new EventBus()).state;
 
     expect(fixtureValue(result.civilizations['ai-1']).diplomacy.treaties.some(t => t.type === 'trade_agreement')).toBe(true);
     expect(fixtureValue(result.civilizations[secondAiId]).diplomacy.treaties.some(t => t.type === 'trade_agreement')).toBe(true);

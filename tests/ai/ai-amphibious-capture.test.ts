@@ -5,8 +5,8 @@ import { getPersonalityWarTargets } from '@/ai/ai-diplomacy';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
-import { processMajorCivStrategicTurn } from '@/ai/ai-major-turn';
-import { canDeclareWarForPreparedPlan, processAITurn } from '@/ai/basic-ai';
+import { processMajorCivStrategicTurnInPlace } from '@/ai/ai-major-turn';
+import { canDeclareWarForPreparedPlan } from '@/ai/basic-ai';
 import { buildMajorCivPerception } from '@/ai/ai-perception';
 import { buildKnownPathMap, prepareMajorCivStrategicPlan, type PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
 import { getRendezvousGoal, rankUnitTacticalActions, type AITacticalAction } from '@/ai/ai-tactics';
@@ -159,7 +159,7 @@ function runOperation(start: { state: GameState; plan: AIStrategicPlan }, turns:
     const bus = new EventBus();
     let captured = 0;
     bus.on('city:captured', () => { captured += 1; });
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), bus);
+    const result = processMajorCivStrategicTurnInPlace(structuredClone(state), prepared(state, plan), bus);
     rounds.push({
       turn: state.turn,
       actions: result.actions,
@@ -509,7 +509,7 @@ describe('#1866 major-war crossing readiness', () => {
     expect(perception.knownCities.some(city => city.owner === HUMAN && city.position)).toBe(false);
     expect(civ.visibility.tiles[hexKey(rival.position)]).toBeUndefined();
 
-    const result = processAITurn(state, AI, new EventBus());
+    const result = processNonHumanMajorRound(state, new EventBus()).state;
 
     expect(result.units[ship!.id]?.position).not.toEqual(ship!.position);
     expect(result.civilizations[AI]!.diplomacy.atWarWith).not.toContain(HUMAN);
@@ -560,7 +560,7 @@ describe('#1866 major-war crossing readiness', () => {
     const bus = new EventBus();
     const declarations: string[] = [];
     bus.on('diplomacy:war-declared', event => declarations.push(event.defenderId));
-    const result = processAITurn(state, AI, bus);
+    const result = processNonHumanMajorRound(state, bus).state;
 
     expect(declarations).toEqual([]);
     expect(result.civilizations[AI]!.diplomacy.atWarWith).not.toContain(HUMAN);
@@ -572,7 +572,7 @@ describe('#1866 major-war crossing readiness', () => {
     expect(findPath(ship!.position, { q: 4, r: 0 }, state.map, 'naval', { unit: ship })).toHaveLength(4);
     let current = state;
     for (let round = 0; round < 10 && current.cities[rival.id]!.owner === HUMAN; round++) {
-      current = nextTurn(processAITurn(current, AI, new EventBus()));
+      current = nextTurn(processNonHumanMajorRound(current, new EventBus()).state);
     }
     expect(current.cities[rival.id]!.owner).toBe(AI);
   });
@@ -691,7 +691,7 @@ describe('#1875 an unstaffed crisis response does not take over an invasion', ()
       // The home tank never leaves its post for the invasion, and the invader is never pulled home.
       const homeDefense = prepared.portfolio.defensePlansByCityId['ai-home'];
       if (homeDefense) expect(prepared.assignments.assignmentsByPlanId[homeDefense.id]).toEqual(['home-tank']);
-      state = nextTurn(processAITurn(state, AI, new EventBus()));
+      state = nextTurn(processNonHumanMajorRound(state, new EventBus()).state);
       if (round === 0) {
         // The convoy sails on and its cargo goes ashore beside the target, not back home.
         expect(state.units.ship!.position).not.toEqual(shipStart);
@@ -718,7 +718,7 @@ describe('#1875 an unstaffed crisis response does not take over an invasion', ()
       expect.arrayContaining([expect.objectContaining({ objective: 'capture', target: expect.objectContaining({ id: CITY }) })]),
     );
 
-    const after = processAITurn(state, AI, new EventBus());
+    const after = processNonHumanMajorRound(state, new EventBus()).state;
     // The overseas convoy keeps sailing toward its target and disembarks on the target shore while home forces handle the crisis.
     expect(after.units.ship!.position.q).toBeGreaterThan(state.units.ship!.position.q);
     expect(after.units.invader!.position.q).toBeGreaterThan(state.units.ship!.position.q);

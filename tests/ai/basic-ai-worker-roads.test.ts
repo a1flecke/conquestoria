@@ -16,7 +16,8 @@ import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { getAvailableWorkerActions } from '@/systems/improvement-system';
-import { processAITurn } from '@/ai/basic-ai';
+import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
+import { processPreparedAITurnInPlace } from '@/ai/basic-ai';
 import { assignWorkerDevelopmentJobs, collectWorkerDevelopmentJobs, processWorkerDevelopment, processWorkerDevelopmentInPlace, WORKER_PATH_TRIALS } from '@/ai/ai-worker-development';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { removeUnits } from '@/systems/unit-removal-system';
@@ -195,7 +196,10 @@ function developmentRound(state: GameState, bus = new EventBus()): GameState {
       ...unit, movementPointsLeft: 2, hasActed: false, hasMoved: false,
     }])),
   };
-  return processAITurn(processImprovementTurns(reset, bus), 'ai-1', bus);
+  const improved = processImprovementTurns(reset, bus);
+  const working = structuredClone(improved);
+  const prepared = prepareMajorCivStrategicPlan(structuredClone(working), 'ai-1');
+  return processPreparedAITurnInPlace(working, prepared, bus).state;
 }
 
 function reportDevelopmentMeasurement(name: string, measurement: object): void {
@@ -216,7 +220,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
     const actions = getAvailableWorkerActions(tile, [definition.tech], 'ai-1');
     expect(actions).toContain('farm');
     expect(actions).toContain(definition.requiredImprovement);
-    let current = processAITurn(state, 'ai-1', new EventBus());
+    let current = processNonHumanMajorRound(state, new EventBus()).state;
     expect(current.map.tiles['2,0']!.improvement).toBe(definition.requiredImprovement);
     expect(getCivAvailableResources(current, 'ai-1').has(resource)).toBe(false);
     for (let round = 0; round < 6; round++) current = developmentRound(current);
@@ -680,7 +684,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
     owned(state.units, id).transportId = 'hull';
     expect(assignWorkerDevelopmentJobs(state, 'ai-1')).toEqual([]);
     owned(state.units, id).transportId = undefined;
-    let current = processAITurn(state, 'ai-1', new EventBus());
+    let current = processNonHumanMajorRound(state, new EventBus()).state;
     expect(current.units[id]).toBeUndefined();
     for (let round = 0; round < 5; round++) current = developmentRound(current);
     expect(current.map.tiles['2,0']!.improvementTurnsLeft).toBe(0);
