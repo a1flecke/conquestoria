@@ -109,7 +109,7 @@ const FORFEITURE_TOLERANCE = 10;
  * coverage than `basic-ai.ts`'s dispatch loop can keep busy, and the unit is consumed once its
  * charges run out, so the roster replenishes itself.
  */
-export const MISSIONARY_SOFT_CAP_PER_CITY = 1;
+const MISSIONARY_SOFT_CAP_PER_CITY = 1;
 
 /**
  * #1480: missionaries this civ already owns plus ones already queued in any of its cities.
