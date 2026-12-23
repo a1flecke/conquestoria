@@ -458,6 +458,7 @@ export function plannedSeizeAttack(state: GameState, prepared: PreparedMajorCivP
     ...Object.values(prepared.portfolio.defensePlansByCityId)
       .sort((left, right) => left.id.localeCompare(right.id)),
     ...(prepared.portfolio.primaryPlan ? [prepared.portfolio.primaryPlan] : []),
+    ...(prepared.portfolio.secondaryPlans ?? []),
   ];
   const plan = plans.find(candidate =>
     (prepared.assignments.assignmentsByPlanId[candidate.id] ?? candidate.assignedUnitIds).includes(unitId));
@@ -891,6 +892,24 @@ function writeUpdatedPlan(
       },
     };
   }
+  const secondaryIndex = (portfolio.secondaryPlans ?? []).findIndex(candidate => candidate.id === plan.id);
+  if (secondaryIndex >= 0) {
+    const nextSecondary = [...(portfolio.secondaryPlans ?? [])];
+    nextSecondary[secondaryIndex] = plan;
+    return {
+      ...state,
+      opponentAI: {
+        ...state.opponentAI!,
+        majorCivs: {
+          ...state.opponentAI!.majorCivs,
+          [plan.actorId]: {
+            ...portfolio,
+            secondaryPlans: nextSecondary,
+          },
+        },
+      },
+    };
+  }
   const defenseEntry = Object.entries(portfolio.defensePlansByCityId)
     .find(([, candidate]) => candidate.id === plan.id);
   if (!defenseEntry) return state;
@@ -921,12 +940,6 @@ export function processMajorCivStrategicTurn(
   return processMajorCivStrategicTurnInPlace(structuredClone(state), prepared, bus, options);
 }
 
-/**
- * #1330 — in-place variant for `processAITurnInternal`, which already owns the
- * per-civ deep clone (`basic-ai.ts:622`) that the public entry point used to
- * clone a second time. Mutates and returns `working`; the public
- * `processMajorCivStrategicTurn` keeps its non-mutating contract by cloning first.
- */
 export function processMajorCivStrategicTurnInPlace(
   working: GameState,
   prepared: PreparedMajorCivPlan,
@@ -937,6 +950,7 @@ export function processMajorCivStrategicTurnInPlace(
     ...(prepared.portfolio.primaryPlan
       ? [prepared.portfolio.primaryPlan]
       : []),
+    ...(prepared.portfolio.secondaryPlans ?? []),
     ...Object.values(prepared.portfolio.defensePlansByCityId),
   ];
   if (
@@ -956,11 +970,6 @@ export function processMajorCivStrategicTurnInPlace(
         ...working.opponentAI!.majorCivs,
         [prepared.civId]: structuredClone(prepared.portfolio),
       },
-      // #1086: mirrors the majorCivs write immediately above -- this function is the
-      // single write-back path for basic-ai.ts's direct per-civ execution (it never
-      // routes through ai-round-scheduler.ts's writePreparedPortfolios), so national
-      // intent must be persisted here too. Redundant-but-idempotent for the round-
-      // scheduler's own bulk path, which already commits the identical value.
       nationalIntentByCiv: {
         ...working.opponentAI!.nationalIntentByCiv,
         [prepared.civId]: structuredClone(prepared.nationalIntent),
@@ -980,6 +989,7 @@ export function processMajorCivStrategicTurnInPlace(
     ...(prepared.portfolio.primaryPlan
       ? [prepared.portfolio.primaryPlan]
       : []),
+    ...(prepared.portfolio.secondaryPlans ?? []),
   ];
   const appliedActions: AITacticalAction[] = [];
   const traces: AIDecisionTrace[] = [];

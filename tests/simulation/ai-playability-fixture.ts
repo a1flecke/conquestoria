@@ -104,6 +104,9 @@ function plansForState(state: GameState): Map<string, AIStrategicPlan> {
   const plans = new Map<string, AIStrategicPlan>();
   for (const portfolio of Object.values(state.opponentAI?.majorCivs ?? {})) {
     if (portfolio.primaryPlan) plans.set(portfolio.primaryPlan.id, portfolio.primaryPlan);
+    for (const plan of portfolio.secondaryPlans ?? []) {
+      plans.set(plan.id, plan);
+    }
     for (const plan of Object.values(portfolio.defensePlansByCityId)) {
       plans.set(plan.id, plan);
     }
@@ -309,6 +312,7 @@ function assertPlanInvariants(state: GameState, seed: string): void {
   for (const [actorId, portfolio] of Object.entries(state.opponentAI?.majorCivs ?? {})) {
     const plans = [
       ...(portfolio.primaryPlan ? [portfolio.primaryPlan] : []),
+      ...(portfolio.secondaryPlans ?? []),
       ...Object.values(portfolio.defensePlansByCityId),
     ];
     if (Object.keys(portfolio.defensePlansByCityId).length > 4) {

@@ -52,9 +52,14 @@ function scrubPortfolio(
   portfolio: MajorCivPlanPortfolio,
   removed: Set<string>,
 ): MajorCivPlanPortfolio {
+  const scrubbedSecondary = (portfolio.secondaryPlans ?? [])
+    .map(plan => removeAssignedUnits(plan, removed))
+    .filter((plan): plan is AIStrategicPlan => plan !== null);
+  const { secondaryPlans: _prevSecondary, ...rest } = portfolio;
   return {
-    ...portfolio,
+    ...rest,
     primaryPlan: removeAssignedUnits(portfolio.primaryPlan, removed),
+    ...(scrubbedSecondary.length > 0 ? { secondaryPlans: scrubbedSecondary } : {}),
     defensePlansByCityId: Object.fromEntries(
       Object.entries(portfolio.defensePlansByCityId).map(([id, plan]) => [
         id,

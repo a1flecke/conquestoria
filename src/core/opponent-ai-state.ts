@@ -250,6 +250,18 @@ function normalizePortfolio(
     }
   }
   const normalizedPrimary = normalizePlan(state, actorId, portfolio.primaryPlan);
+  const effectivePrimary = normalizedPrimary?.objective === 'defend' ? null : normalizedPrimary;
+  const seenPlanIds = new Set<string>(effectivePrimary ? [effectivePrimary.id] : []);
+  const secondaryPlans: Draft<AIStrategicPlan>[] = [];
+  if (Array.isArray(portfolio.secondaryPlans)) {
+    for (const entry of portfolio.secondaryPlans) {
+      if (secondaryPlans.length >= 2) break;
+      const plan = normalizePlan(state, actorId, entry);
+      if (!plan || plan.objective === 'defend' || seenPlanIds.has(plan.id)) continue;
+      seenPlanIds.add(plan.id);
+      secondaryPlans.push(plan);
+    }
+  }
 
   const upgradeRoutesByUnitId: Draft<MajorCivPlanPortfolio['upgradeRoutesByUnitId']> = {};
   for (const [unitId, route] of Object.entries(portfolio.upgradeRoutesByUnitId ?? {})) {
@@ -268,7 +280,8 @@ function normalizePortfolio(
   }
 
   return {
-    primaryPlan: normalizedPrimary?.objective === 'defend' ? null : normalizedPrimary,
+    primaryPlan: effectivePrimary,
+    ...(secondaryPlans.length > 0 ? { secondaryPlans } : {}),
     defensePlansByCityId,
     upgradeRoutesByUnitId,
     modernizationDemand: Math.max(

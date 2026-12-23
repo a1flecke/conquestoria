@@ -62,6 +62,9 @@ export interface ScorecardConfig {
   /** A living civ with at most this many cities AND at most this many units is weak. */
   weakCivMaxCities: number;
   weakCivMaxUnits: number;
+  /** Optional #2254 diagnostic: flags paper wars that stall past paperWarStallRounds with zero attacks or captures. */
+  requireActivePressureForWeakCiv?: boolean;
+  paperWarStallRounds?: number;
 }
 
 export const DEFAULT_SCORECARD_CONFIG: ScorecardConfig = {
@@ -185,16 +188,41 @@ function scoreCivRound(track: CivTrack, row: CampaignCivSample, roundIndex: numb
  * `weak-civ-ignored`: after the grace period, each weak civ that a strong AI could take is one opportunity per round,
  * and a mistake when no living AI is at war with it or collects tribute from it. Game-level, not attributed to any one AI.
  */
-function scoreWeakCivs(sample: CampaignRoundSample, roundIndex: number, config: ScorecardConfig, total: ScorecardCount): void {
+function scoreWeakCivs(
+  sample: CampaignRoundSample,
+  previousSample: CampaignRoundSample | null,
+  roundIndex: number,
+  config: ScorecardConfig,
+  stalledWarRoundsByHunter: Map<string, number>,
+  total: ScorecardCount,
+): void {
+  const prevByCiv = new Map((previousSample?.civs ?? []).map(c => [c.civId, c]));
+  for (const hunter of sample.civs) {
+    if (!activeAi(hunter)) continue;
+    const prev = prevByCiv.get(hunter.civId);
+    const madeProgress = prev !== undefined
+      && ((hunter.attacksMade ?? 0) > (prev.attacksMade ?? 0) || hunter.capturesMade > prev.capturesMade);
+    if (majorCivWarOpponentIds(hunter.atWarWith).length === 0 || madeProgress) {
+      stalledWarRoundsByHunter.set(hunter.civId, 0);
+    } else {
+      stalledWarRoundsByHunter.set(hunter.civId, (stalledWarRoundsByHunter.get(hunter.civId) ?? 0) + 1);
+    }
+  }
   if (roundIndex < config.weakCivGraceRounds) return;
+  const maxStall = config.paperWarStallRounds ?? 15;
   for (const target of sample.civs) {
     if (!isWeak(target, config)) continue;
     const hunters = sample.civs.filter(c => c.civId !== target.civId && activeAi(c) && !isWeak(c, config));
     if (hunters.length === 0) continue;
     total.opportunities += 1;
     // At war with it, or collecting tribute from it: either way an AI is pressing the weak civ (#1934).
-    const pressed = sample.civs.some(c => activeAi(c)
-      && (c.atWarWith.includes(target.civId) || (target.paysTributeTo ?? []).includes(c.civId)));
+    const pressed = sample.civs.some(c => {
+      if (!activeAi(c)) return false;
+      if ((target.paysTributeTo ?? []).includes(c.civId)) return true;
+      if (!c.atWarWith.includes(target.civId)) return false;
+      if (!config.requireActivePressureForWeakCiv) return true;
+      return (stalledWarRoundsByHunter.get(c.civId) ?? 0) <= maxStall;
+    });
     if (!pressed) total.mistakes += 1;
   }
 }
@@ -205,6 +233,8 @@ export function scoreAIQuality(
 ): AIQualityScorecard {
   const tracks = new Map<string, CivTrack>();
   const weak: ScorecardCount = { mistakes: 0, opportunities: 0 };
+  const stalledWarRoundsByHunter = new Map<string, number>();
+  let previousSample: CampaignRoundSample | null = null;
   let aiCivRounds = 0;
 
   samples.forEach((sample, roundIndex) => {
@@ -221,7 +251,8 @@ export function scoreAIQuality(
       }
       track.previous = row;
     }
-    scoreWeakCivs(sample, roundIndex, config, weak);
+    scoreWeakCivs(sample, previousSample, roundIndex, config, stalledWarRoundsByHunter, weak);
+    previousSample = sample;
   });
 
   const totals = emptyCounts();

@@ -30,24 +30,62 @@ import {
  * `ARENA_ROUNDS=<n>` shortens every game for a quick look; the checked-in matrix below is the measure.
  */
 
+import type { GameState } from '@/core/types';
+import { TECH_TREE } from '@/systems/tech-definitions';
+
 const ROOT = process.cwd();
 const BASELINE_DIR = resolve(ROOT, '.verification/arena-baseline');
 const REPORT_DIR = resolve(ROOT, '.verification/arena');
-const ROUNDS = Number(process.env.ARENA_ROUNDS ?? 150);
+const EPOCH_MODE = process.env.ARENA_MODE === 'epoch';
+const ROUNDS = Number(process.env.ARENA_ROUNDS ?? (EPOCH_MODE ? 25 : 150));
+
+function seedEraTechs(targetEra: number): ((state: GameState) => GameState) | undefined {
+  if (targetEra <= 1) return undefined;
+  const prerequisiteTechIds = Object.values(TECH_TREE)
+    .filter(tech => tech.era < targetEra)
+    .map(tech => tech.id);
+  return state => {
+    const civilizations = Object.fromEntries(
+      Object.entries(state.civilizations).map(([civId, civ]) => [
+        civId,
+        {
+          ...civ,
+          gold: civ.gold + (targetEra - 1) * 150,
+          techState: {
+            ...civ.techState,
+            completed: [...new Set([...civ.techState.completed, ...prerequisiteTechIds])],
+          },
+        },
+      ]),
+    );
+    return { ...state, civilizations };
+  };
+}
 
 /**
- * Medium maps, four civs (two a side; a small map holds at most three), 150 rounds: long enough for expansion, wars
- * and conquest to separate the sides.
+ * Default: medium maps, four civs (two a side), 150 rounds.
+ * `ARENA_MODE=epoch` (#2254): 25-round Era 1, Era 5, and Era 9 fast Epoch Arena probes across standard & veteran.
  */
-const ARENA_MATRIX: ArenaGameConfig[] = (['explorer', 'standard', 'veteran'] as const).flatMap(challenge =>
-  ['arena-a', 'arena-b'].map(seed => ({
-    seed: `${seed}-${challenge}`,
-    challenge,
-    mapSize: 'medium' as const,
-    civCount: 4,
-    rounds: ROUNDS,
-    personalities: ['aggressive', 'expansionist', 'trader'] as ArenaGameConfig['personalities'],
-  })));
+const ARENA_MATRIX: ArenaGameConfig[] = EPOCH_MODE
+  ? (['standard', 'veteran'] as const).flatMap(challenge =>
+    ([1, 5, 9] as const).map(era => ({
+      seed: `epoch-era${era}-${challenge}`,
+      challenge,
+      mapSize: 'medium' as const,
+      civCount: 4,
+      rounds: ROUNDS,
+      personalities: ['aggressive', 'expansionist', 'trader'] as ArenaGameConfig['personalities'],
+      prepareState: seedEraTechs(era),
+    })))
+  : (['explorer', 'standard', 'veteran'] as const).flatMap(challenge =>
+    ['arena-a', 'arena-b'].map(seed => ({
+      seed: `${seed}-${challenge}`,
+      challenge,
+      mapSize: 'medium' as const,
+      civCount: 4,
+      rounds: ROUNDS,
+      personalities: ['aggressive', 'expansionist', 'trader'] as ArenaGameConfig['personalities'],
+    })));
 
 // Measured (2026-12-05): 12 games of 150 rounds, four civs, medium map, averaged 5.8 minutes each (4168 s) with an
 // ai-long run sharing the host, so 6 minutes is a generous solo worst case.

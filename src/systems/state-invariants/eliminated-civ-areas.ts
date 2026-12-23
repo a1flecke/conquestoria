@@ -79,7 +79,11 @@ export function scanOpponentAIPortfolioDanglingUnitRefs(
     return null;
   };
 
-  const plans = [portfolio.primaryPlan, ...Object.values(portfolio.defensePlansByCityId ?? {})].filter(Boolean);
+  const plans = [
+    portfolio.primaryPlan,
+    ...(portfolio.secondaryPlans ?? []),
+    ...Object.values(portfolio.defensePlansByCityId ?? {}),
+  ].filter(Boolean);
   for (const plan of plans) {
     for (const unitId of plan!.assignedUnitIds ?? []) {
       const reason = describeInvalid(unitId);

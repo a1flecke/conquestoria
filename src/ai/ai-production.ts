@@ -41,6 +41,7 @@ import type { ResearchScoringBaseline } from '@/systems/research-output-system';
 import { getOwnedCities } from '@/systems/city-ownership';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { missionaryTargets } from './ai-missionaries';
+import { hasPeacetimeSurplusCapReached } from './ai-force-lifecycle';
 
 export const ESPIONAGE_PROCUREMENT_SOURCE_ID = 'espionage-procurement';
 
@@ -443,6 +444,7 @@ function generateWithResidual(
       const roles = getAIStrategicRoles(unit.type);
       return roles.includes('frontline') && supportDemandAllows(roles) && recipeFundableNow(state, civId, unit.type);
     });
+  const peacetimeCapReached = hasPeacetimeSurplusCapReached(state, civId);
   for (const unit of offered.units) {
     if (UNIT_DEFINITIONS[unit.type].airOperation
       && !canCompleteAirUnitProduction(state, cityId, unit.type).ok) continue;
@@ -467,6 +469,7 @@ function generateWithResidual(
     }
     if (!supportDemandAllows(roles)) continue;
     const emergency = isEmergencyDemand(fulfilled, cityId);
+    if (peacetimeCapReached && !emergency && fulfilled.role !== 'settlement' && fulfilled.role !== 'trade') continue;
     const maintenanceImpact = projectedUnitMaintenanceImpact(
       state,
       civId,

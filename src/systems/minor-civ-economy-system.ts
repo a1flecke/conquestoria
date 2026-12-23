@@ -500,17 +500,10 @@ function scoreUnit(
   currentUnits: number,
   cap: number,
 ): number {
-  if (currentUnits >= cap) {
-    return -1;
-  }
-
-  let score = posture === 'mobilizing' ? 90 : posture === 'fortifying' ? 60 : 15;
-  if (archetype === 'militaristic') {
-    score += 20;
-  }
-  if (unit.type === 'scout') {
-    score -= 20;
-  }
+  if (currentUnits >= cap) return -1;
+  let score = posture === 'mobilizing' ? 90 : posture === 'fortifying' ? 60 : unit.type !== 'scout' ? 29 : 15;
+  if (archetype === 'militaristic') score += 20;
+  score += unit.type === 'scout' ? -20 : Math.min(18, Math.round(UNIT_DEFINITIONS[unit.type].strength * 0.4));
   return score;
 }
 

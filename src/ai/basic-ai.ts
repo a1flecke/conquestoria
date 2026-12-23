@@ -116,6 +116,7 @@ import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength'
 import { processMajorCivStrategicTurnInPlace } from './ai-major-turn';
 import { chooseIdleDepletedShipReturn } from './ai-tactics';
 import { restWoundedIdleUnits } from './ai-idle-rest';
+import { retirePeacetimeSurplusUnits } from './ai-force-lifecycle';
 import { processAIResettlement } from './ai-resettlement';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import {
@@ -444,13 +445,8 @@ export function canDeclareWarForPreparedPlan(
   prepared: PreparedMajorCivPlan,
   targetCivId: string,
 ): boolean {
-  const plan = state.opponentAI?.majorCivs[prepared.civId]?.primaryPlan
-    ?? prepared.portfolio.primaryPlan;
   if (
-    !plan
-    || !['capture', 'repel', 'raid'].includes(plan.objective)
-    || !['advancing', 'attacking'].includes(plan.phase)
-    || (state.opponentAI?.migrationGraceRoundsRemaining ?? 0) > 0
+    (state.opponentAI?.migrationGraceRoundsRemaining ?? 0) > 0
     || !prepared.perception.knownCivIds.includes(targetCivId)
   ) {
     return false;
@@ -458,29 +454,48 @@ export function canDeclareWarForPreparedPlan(
   // Another civilization can sign peace after this round's plans were prepared.
   if (state.civilizations[prepared.civId]?.diplomacy.events.some(event =>
     event.type === 'peace_made' && event.otherCiv === targetCivId && event.turn === state.turn)) return false;
-  if (
-    plan.reasonCodes.includes('domination-pursuit')
-    && !isKnownIndependentDominationTarget(
-      buildDominationKnowledge(state, prepared.civId),
-      targetCivId,
-    )
-  ) {
-    return false;
-  }
-  const target = plan.target;
-  if (target.kind === 'city') {
-    if (state.cities[target.id]?.owner !== targetCivId
-      || !prepared.perception.knownCities.some(city => city.id === target.id && city.owner === targetCivId)) return false;
-    if (plan.objective === 'capture' && (plan.requiredRoles.transport ?? 0) > 0) {
-      return plan.id === prepared.portfolio.primaryPlan?.id && Boolean(prepared.primaryCrossing
-        && hasReadyAmphibiousCapture(state, buildKnownPathMap(state, prepared.civId), plan, targetCivId, prepared.primaryCrossing));
+
+  const livePortfolio = state.opponentAI?.majorCivs[prepared.civId];
+  const candidatePlans = livePortfolio
+    ? [livePortfolio.primaryPlan, ...(livePortfolio.secondaryPlans ?? [])]
+    : [prepared.portfolio.primaryPlan, ...(prepared.portfolio.secondaryPlans ?? [])];
+
+  for (const plan of candidatePlans) {
+    if (
+      !plan
+      || !['capture', 'repel', 'raid'].includes(plan.objective)
+      || !['advancing', 'attacking'].includes(plan.phase)
+    ) {
+      continue;
     }
-    return true;
-  }
-  if (target.kind === 'unit') {
-    return state.units[target.id]?.owner === targetCivId
-      && prepared.perception.units.some(unit =>
-      unit.id === target.id && unit.owner === targetCivId);
+    if (
+      plan.reasonCodes.includes('domination-pursuit')
+      && !isKnownIndependentDominationTarget(
+        buildDominationKnowledge(state, prepared.civId),
+        targetCivId,
+      )
+    ) {
+      continue;
+    }
+    const target = plan.target;
+    if (target.kind === 'city') {
+      if (state.cities[target.id]?.owner !== targetCivId
+        || !prepared.perception.knownCities.some(city => city.id === target.id && city.owner === targetCivId)) continue;
+      if (plan.objective === 'capture' && (plan.requiredRoles.transport ?? 0) > 0) {
+        if (plan.id === prepared.portfolio.primaryPlan?.id && Boolean(prepared.primaryCrossing
+          && hasReadyAmphibiousCapture(state, buildKnownPathMap(state, prepared.civId), plan, targetCivId, prepared.primaryCrossing))) {
+          return true;
+        }
+        continue;
+      }
+      return true;
+    }
+    if (target.kind === 'unit') {
+      if (state.units[target.id]?.owner === targetCivId
+        && prepared.perception.units.some(unit => unit.id === target.id && unit.owner === targetCivId)) {
+        return true;
+      }
+    }
   }
   return false;
 }
@@ -654,14 +669,10 @@ function processAITurnInternal(
   // administrative action using the canonical mutation helper.
   // Skip settlers that are assigned to an active expand plan or en route on a journey to a
   // planned site so they don't settle prematurely at the first legal tile 4 hexes from home (#1901).
-  const expandPlan = preparedForTurn.portfolio.primaryPlan?.objective === 'expand'
-    ? preparedForTurn.portfolio.primaryPlan
-    : null;
-  const expandAssignedIds = new Set(
-    expandPlan
-      ? (preparedForTurn.assignments.assignmentsByPlanId[expandPlan.id] ?? expandPlan.assignedUnitIds)
-      : [],
-  );
+  const expandPlans = [
+    preparedForTurn.portfolio.primaryPlan,
+    ...(preparedForTurn.portfolio.secondaryPlans ?? []),
+  ].filter((plan): plan is NonNullable<typeof plan> => plan?.objective === 'expand');
   const settlers = Object.values(newState.units)
     .filter((unit): unit is Unit => unit.owner === civId
       && unit.type === 'settler'
@@ -674,9 +685,10 @@ function processAITurnInternal(
   for (const settler of settlers) {
     const enRouteJourney = settler.automation?.mode === 'journey'
       && hexKey(settler.position) !== hexKey(settler.automation.destination);
-    const assignedToExpand = expandAssignedIds.has(settler.id)
-      && expandPlan?.target.kind === 'region'
-      && hexKey(settler.position) !== hexKey(expandPlan.target.anchor);
+    const assignedExpandPlan = expandPlans.find(plan =>
+      (preparedForTurn.assignments.assignmentsByPlanId[plan.id] ?? plan.assignedUnitIds).includes(settler.id));
+    const assignedToExpand = assignedExpandPlan?.target.kind === 'region'
+      && hexKey(settler.position) !== hexKey(assignedExpandPlan.target.anchor);
     if (enRouteJourney || assignedToExpand) continue;
     if (!canFoundCityAt(newState, settler.position)) continue;
     // #2133: at war, not where an enemy in sight would strike the city before a defender stands in it.
@@ -1845,6 +1857,7 @@ function processAITurnInternal(
     }
   }
 
+  newState = retirePeacetimeSurplusUnits(newState, civId, preparedForTurn, bus);
   newState = fortifyIdleAIGarrisons(newState, civId);
 
   // Update AI visibility

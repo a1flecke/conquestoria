@@ -560,6 +560,9 @@ describe('#948 — production-backed modernization remains authoritative', () =>
     ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [fixtureValue(minorCiv).id];
     const chosen = chooseMinorCivQueueItem(state, fixtureValue(minorCiv).id);
     expect(eraThreeCandidates.units.map(unit => unit.type)).toContain(chosen);
+    // #2254: era-scaled strength differentiation prevents alphabetical tie-breaking from picking Era 1 'archer' forever.
+    expect(['pikeman', 'knight']).toContain(chosen);
+    expect(UNIT_DEFINITIONS[chosen as keyof typeof UNIT_DEFINITIONS].strength).toBeGreaterThan(UNIT_DEFINITIONS.warrior.strength);
   });
 });
 
