@@ -31,7 +31,6 @@ import { PERSONALITY_WAR_MAX_TRAVEL_TURNS } from '@/ai/ai-amphibious-routing';
 import { acceptTributeDemand, demandTribute, getTributeDemandEligibility, refuseTributeDemand } from '@/systems/diplomacy-tribute';
 import { createEmptyMajorCivPortfolio } from '@/ai/ai-plan-portfolio';
 import { buildMajorCivPerception, refreshMajorCivIntel } from '@/ai/ai-perception';
-import { processAITurn } from '@/ai/basic-ai';
 import { chooseWarScoutTarget } from '@/ai/ai-tribute';
 import { isOvermatchedWar, rememberOvermatchedWar } from '@/ai/ai-overmatched-war';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
@@ -688,7 +687,7 @@ describe('prepared major-civilization planning', () => {
         const portfolio = prepareMajorCivStrategicPlan(state, civ.id).portfolio;
         const ready: GameState = { ...state, opponentAI: { ...fixtureValue(state.opponentAI), majorCivs: {
           ...fixtureValue(state.opponentAI).majorCivs, [civ.id]: { ...portfolio, primaryPlan: { ...portfolio.primaryPlan!, phase: 'advancing' } } } } };
-        const after = processAITurn(ready, civ.id, new EventBus());
+        const after = processNonHumanMajorRound(ready, new EventBus()).state;
         expect(fixtureValue(after.civilizations[civ.id]).diplomacy.atWarWith).toContain('player');
         expect(isOvermatchedWar(after, civ.id, 'player')).toBe(true);
       });

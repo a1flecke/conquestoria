@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
-import { processAITurn } from '@/ai/basic-ai';
+import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { isFoundingSiteExposed } from '@/ai/ai-founding-safety';
 import { declareMajorWar } from '@/systems/diplomacy-war';
 import { canFoundCityAt } from '@/systems/city-territory-system';
@@ -89,14 +89,14 @@ describe('an AI settler at war (#2133)', () => {
   it('does not found a city where a visible enemy tank can strike it this turn', () => {
     const { state, settlerId, site } = withCapital('founding-turn-war');
     expect(canFoundCityAt(state, site)).toBe(true);
-    const result = processAITurn(declareMajorWar(state, 'ai-1', 'player'), 'ai-1', new EventBus());
+    const result = processNonHumanMajorRound(declareMajorWar(state, 'ai-1', 'player'), new EventBus()).state;
     expect(Object.values(result.cities).filter(city => city.owner === 'ai-1').map(city => city.position)).not.toContainEqual(site);
     expect(result.units[settlerId]).toBeDefined();
   });
 
   it('founds on the same site at peace', () => {
     const { state, site } = withCapital('founding-turn-war');
-    const result = processAITurn(state, 'ai-1', new EventBus());
+    const result = processNonHumanMajorRound(state, new EventBus()).state;
     expect(Object.values(result.cities).filter(city => city.owner === 'ai-1').map(city => city.position)).toContainEqual(site);
   });
 });

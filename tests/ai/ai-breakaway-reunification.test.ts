@@ -1,6 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { processAITurn, AI_REUNIFICATION_GOLD_RESERVE } from '@/ai/basic-ai';
+import { AI_REUNIFICATION_GOLD_RESERVE, processPreparedAITurnInPlace } from '@/ai/basic-ai';
+import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
@@ -27,13 +28,19 @@ function seceded(seed: string, reunification: number, gold: number): { state: Ga
   return { state, breakawayId, cityId: city.id };
 }
 
+function runAi1Turn(state: GameState): GameState {
+  const working = structuredClone(state);
+  const prepared = prepareMajorCivStrategicPlan(structuredClone(working), 'ai-1');
+  return processPreparedAITurnInPlace(working, prepared, new EventBus()).state;
+}
+
 describe('AI reunifies its breakaway city', () => {
   it('pays the quoted price once the city is ready and the civ can keep a reserve', () => {
     const { state, breakawayId, cityId } = seceded('ai-reunify-pays', 80, 1000);
     const quote = getReabsorbQuote(state, 'ai-1', breakawayId);
     expect(quote.ok).toBe(true);
 
-    const after = processAITurn(state, 'ai-1', new EventBus());
+    const after = runAi1Turn(state);
 
     expect(fixtureValue(after.cities[cityId]).owner).toBe('ai-1');
     expect(after.civilizations[breakawayId]).toBeUndefined();
@@ -41,7 +48,7 @@ describe('AI reunifies its breakaway city', () => {
 
   it('waits while the city is not yet ready to talk', () => {
     const { state, breakawayId, cityId } = seceded('ai-reunify-waits', 20, 1000);
-    const after = processAITurn(state, 'ai-1', new EventBus());
+    const after = runAi1Turn(state);
     expect(fixtureValue(after.cities[cityId]).owner).toBe(breakawayId);
   });
 
@@ -49,7 +56,7 @@ describe('AI reunifies its breakaway city', () => {
     const { state, breakawayId, cityId } = seceded('ai-reunify-reserve', 80, 0);
     const cost = getReabsorbQuote({ ...state, civilizations: { ...state.civilizations, 'ai-1': { ...fixtureValue(state.civilizations['ai-1']), gold: 1e6 } } }, 'ai-1', breakawayId);
     owned(state.civilizations, 'ai-1').gold = (cost.ok ? cost.cost : 0) + AI_REUNIFICATION_GOLD_RESERVE - 1;
-    const after = processAITurn(state, 'ai-1', new EventBus());
+    const after = runAi1Turn(state);
     expect(fixtureValue(after.cities[cityId]).owner).toBe(breakawayId);
   });
 });

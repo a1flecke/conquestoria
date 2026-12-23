@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { nextPlanPhase, processMajorCivStrategicTurn } from '@/ai/ai-major-turn';
+import { nextPlanPhase, processMajorCivStrategicTurnInPlace } from '@/ai/ai-major-turn';
 import { buildMajorCivPerception } from '@/ai/ai-perception';
 import type { PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
 import { EventBus } from '@/core/event-bus';
@@ -51,6 +51,15 @@ import { owned, ownedAll, ownedDiplomacy, ownedFirst, ownedOpponentAI } from '..
 
 const AI = 'ai-1';
 const HUMAN = 'player';
+
+function runStrategicTurn(
+  state: GameState,
+  preparedPlan: PreparedMajorCivPlan,
+  bus: EventBus,
+  options?: { excludedUnitIds?: ReadonlySet<string> },
+) {
+  return processMajorCivStrategicTurnInPlace(structuredClone(state), preparedPlan, bus, options);
+}
 
 function writeOperationalEvidence(name: string, trajectory: unknown): void {
   mkdirSync('.verification/operational-warfare', { recursive: true });
@@ -242,7 +251,7 @@ describe('processMajorCivStrategicTurn', () => {
     addUnit(state, 'contested-captor', 'swordsman', AI, { q: 3, r: 0 });
     state = refreshLastSeenPresentationsForCiv(state, AI);
     const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, ['contested-siege', 'contested-captor'], { supportRoles: { siege: 1 } });
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
     expect(result.actions[0]).toEqual({ kind: 'bombard-city', unitId: 'contested-siege', cityId: city.id });
     expect(result.actions.some(action => action.kind === 'capture-city')).toBe(true);
     expect(result.state.opponentAI!.majorCivs[AI]!.primaryPlan!.lastProgressTurn).toBe(state.turn);
@@ -279,7 +288,7 @@ describe('processMajorCivStrategicTurn', () => {
     turn.portfolio = turn.assignments.portfolio;
     expect(turn.assignments.assignmentsByPlanId.emergency).toContain('emergency-defender');
     expect(turn.assignments.assignmentsByPlanId[invasion.id]).not.toContain('emergency-defender');
-    const defended = processMajorCivStrategicTurn(state, turn, new EventBus());
+    const defended = runStrategicTurn(state, turn, new EventBus());
     expect(defended.actions[0]).toMatchObject({ kind: 'attack', unitId: 'emergency-defender' });
     expect(defended.state.units['imminent-attacker']).toBeUndefined();
     expect(defended.state.cities[home.id]!.owner).toBe(AI);
@@ -299,7 +308,7 @@ describe('processMajorCivStrategicTurn', () => {
         const route = getOperationalRoute(state, unit, target.position, routing);
         return { unit, route, range: getKnownOperationalRange(state, unit, routing), ranked: rankUnitTacticalActions({ state, actorId: AI, plan: resumedTurn.portfolio.primaryPlan!, assignedUnitIds: resumedTurn.assignments.assignmentsByPlanId[invasion.id]!, routing }, id) };
       }) });
-      const advancing = processMajorCivStrategicTurn(state, resumedTurn, new EventBus());
+      const advancing = runStrategicTurn(state, resumedTurn, new EventBus());
       trace.push({ actions: advancing.actions });
       moved ||= advancing.actions.some(action => action.kind === 'move' && action.unitId === 'emergency-defender');
       assertBilateralWar(advancing.state);
@@ -328,7 +337,7 @@ describe('processMajorCivStrategicTurn', () => {
     state = refreshLastSeenPresentationsForCiv(state, AI);
     if (condition === 'concealed-threat') expect(isUnitConcealedFrom(state, state.units['regroup-threat']!, AI)).toBe(true);
     const plan = makePlan({ kind: 'city', id: target.id, lastKnownPosition: target.position }, [rear.id, front.id], { phase: 'advancing', requiredRoles: { capture: 2 }, lastProgressTurn: 19 });
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
     const action = result.actions.find(action => action.unitId === rear.id);
     expect(action).toEqual({ kind: 'move', unitId: rear.id, destination: condition === 'threatened' ? { q: 0, r: 1 } : { q: 0, r: 2 } });
     const moved = result.state.units[rear.id]!;
@@ -349,7 +358,7 @@ describe('processMajorCivStrategicTurn', () => {
       addUnit(state, 'lane-threat', 'archer', HUMAN, { q: 1, r: 4 });
     }
     const plan = { ...fixture.plan, assignedUnitIds: [fixture.unitId, 'blocked-support'], supportRoles: { siege: 1 } };
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
     expect(result.state.units[fixture.unitId]!.position).toEqual({ q: 0, r: 2 });
   });
 
@@ -362,7 +371,7 @@ describe('processMajorCivStrategicTurn', () => {
     addUnit(state, 'observing-scout', 'scout', AI, { q: 4, r: 1 }, { hasActed: true, movementPointsLeft: 0 });
     state = refreshLastSeenPresentationsForCiv(state, AI);
     const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, ['outmatched'], { phase: 'withdrawing' });
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
     expect(hexDistance(result.state.units.outmatched!.position, { q: 0, r: 0 })).toBeLessThan(2);
     expect(result.state.opponentAI!.majorCivs[AI]!.primaryPlan!.phase).toBe('withdrawing');
     expect(result.state.units.outmatched!.health).toBe(100);
@@ -375,7 +384,7 @@ describe('processMajorCivStrategicTurn', () => {
     addUnit(state, 'seam-captor', 'swordsman', AI, { q: 0, r: 0 });
     state = refreshLastSeenPresentationsForCiv(state, AI);
     const plan = makePlan({ kind: 'city', id: target.id, lastKnownPosition: target.position }, ['seam-captor'], { phase: 'advancing' });
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
     const move = result.actions.find(action => action.kind === 'move');
     expect(move?.kind).toBe('move');
     if (move?.kind !== 'move') throw new Error('missing wrapped approach');
@@ -399,7 +408,7 @@ describe('processMajorCivStrategicTurn', () => {
       let plan = initialPlan;
       const actions = [];
       for (let round = 0; round < 8; round += 1) {
-        const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+        const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
         actions.push(result.actions);
         state = nextOperationalTurn(result.state);
         if (reload && round === 2) {
@@ -430,7 +439,7 @@ describe('processMajorCivStrategicTurn', () => {
       health: 20, landSupply: { state: 'severe', hostileUnsupportedTurns: 7, suppliedTurnsSinceRecovery: 0 },
     });
     const plan = makePlan({ kind: 'city', id: home.id, lastKnownPosition: home.position }, ['sole-defender'], { objective: 'defend', phase: 'advancing' });
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
     expect(result.actions.every(action => action.kind !== 'withdraw')).toBe(true);
     expect(result.state.units['sole-defender']!.position).toEqual(home.position);
     expect(result.state.opponentAI!.majorCivs[AI]!.primaryPlan!.phase).not.toBe('withdrawing');
@@ -459,7 +468,7 @@ describe('processMajorCivStrategicTurn', () => {
     bus.on('city:captured', capture);
     const trajectory = [];
     for (let round = 0; round < 20; round += 1) {
-      const result = processMajorCivStrategicTurn(state, prepared(state, plan), bus);
+      const result = runStrategicTurn(state, prepared(state, plan), bus);
       state = result.state;
       plan = state.opponentAI!.majorCivs[AI]!.primaryPlan!;
       trajectory.push({ turn: state.turn, phase: plan.phase, actions: result.actions.map(action => action.kind), hp: state.cities[target.id]!.hp, owner: state.cities[target.id]!.owner });
@@ -491,10 +500,10 @@ describe('processMajorCivStrategicTurn', () => {
     addUnit(hidden, 'unobserved', 'tank', HUMAN, { q: 2, r: 0 });
     const execute = vi.spyOn(movementSystem, 'executeUnitMove');
     try {
-      processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+      runStrategicTurn(state, prepared(state, plan), new EventBus());
       const original = execute.mock.calls[0]?.[2];
       execute.mockClear();
-      processMajorCivStrategicTurn(hidden, prepared(hidden, plan), new EventBus());
+      runStrategicTurn(hidden, prepared(hidden, plan), new EventBus());
       expect(execute.mock.calls[0]?.[2]).toEqual(original);
       expect(original).toEqual({ q: 2, r: 0 });
     } finally {
@@ -511,18 +520,18 @@ describe('processMajorCivStrategicTurn', () => {
     const target = addCity(state, 'supply-target', HUMAN, { q: 6, r: 0 });
     let plan = makePlan({ kind: 'city', id: target.id, lastKnownPosition: target.position }, ['depleted'], { phase: 'advancing' });
     state = refreshLastSeenPresentationsForCiv(state, AI);
-    const withdrawing = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const withdrawing = runStrategicTurn(state, prepared(state, plan), new EventBus());
     expect(withdrawing.actions[0]?.kind).toBe('withdraw');
     expect(withdrawing.state.opponentAI!.majorCivs[AI]!.primaryPlan!.phase).toBe('withdrawing');
     state = resolveLandSupplyForCiv(withdrawing.state, AI);
     expect(state.units.depleted!.landSupply!.state).toBe('full');
     state = nextOperationalTurn(state);
     plan = state.opponentAI!.majorCivs[AI]!.primaryPlan!;
-    const recovered = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const recovered = runStrategicTurn(state, prepared(state, plan), new EventBus());
     expect(recovered.state.opponentAI!.majorCivs[AI]!.primaryPlan!.phase).toBe('mobilizing');
     state = nextOperationalTurn(recovered.state);
     plan = state.opponentAI!.majorCivs[AI]!.primaryPlan!;
-    const reentered = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const reentered = runStrategicTurn(state, prepared(state, plan), new EventBus());
     expect(reentered.state.opponentAI!.majorCivs[AI]!.primaryPlan!.phase).toBe('advancing');
     expect(reentered.actions.some(action => action.kind === 'move')).toBe(true);
   });
@@ -542,7 +551,7 @@ describe('processMajorCivStrategicTurn', () => {
       { phase: 'advancing' },
     );
     state = refreshLastSeenPresentationsForCiv(state, AI);
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
     expect(result.actions.some(action => action.kind === 'withdraw' && action.unitId === 'straggler')).toBe(true);
     expect(result.state.opponentAI!.majorCivs[AI]!.primaryPlan!.phase).toBe('advancing');
   });
@@ -562,7 +571,7 @@ describe('processMajorCivStrategicTurn', () => {
       ['stuck-captor', 'unrelated-worker'],
       { phase: 'advancing' },
     );
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
     expect(result.actions).toContainEqual(expect.objectContaining({ kind: 'worker-action', unitId: 'unrelated-worker' }));
     expect(result.state.units['stuck-captor']!.position).toEqual({ q: 1, r: 1 });
     expect(result.state.cities[target.id]!.owner).toBe(HUMAN);
@@ -580,7 +589,7 @@ describe('processMajorCivStrategicTurn', () => {
     expect(resolveUnitMoveIntent(state, unit.id, path![1]!, { actor: 'ai', civId: AI }).ok).toBe(true);
 
     const before = structuredClone(state);
-    const firstProbe = withPerfProbe(() => processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus()));
+    const firstProbe = withPerfProbe(() => runStrategicTurn(state, prepared(state, plan), new EventBus()));
     const first = firstProbe.result;
     expect(state).toEqual(before);
     expect(first.actions).toContainEqual(expect.objectContaining({ kind: 'move', unitId: unit.id }));
@@ -591,7 +600,7 @@ describe('processMajorCivStrategicTurn', () => {
     for (let round = 0; round < 8 && state.cities[city.id]!.owner !== AI; round += 1) {
       state = nextOperationalTurn(state);
       plan = state.opponentAI!.majorCivs[AI]!.primaryPlan!;
-      const probe = withPerfProbe(() => processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus()));
+      const probe = withPerfProbe(() => runStrategicTurn(state, prepared(state, plan), new EventBus()));
       const result = probe.result;
       trajectory.push({ turn: state.turn, actions: result.actions, position: result.state.units[unit.id]?.position, work: probe.counts });
       state = result.state;
@@ -611,7 +620,7 @@ describe('processMajorCivStrategicTurn', () => {
     state = refreshLastSeenPresentationsForCiv(state, AI);
     for (let round = 0; round < 6; round += 1) {
       const before = structuredClone(state);
-      const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+      const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
       expect(result.actions).toEqual([{ kind: 'hold', unitId: fixture.unitId }]);
       expect(result.state.units[fixture.unitId]!.position).toEqual(before.units[fixture.unitId]!.position);
       expect(result.state.opponentAI!.majorCivs[AI]!.primaryPlan!.lastProgressTurn).toBe(19);
@@ -634,7 +643,7 @@ describe('processMajorCivStrategicTurn', () => {
     });
     const plan = { ...fixture.plan, assignedUnitIds: [fixture.unitId, 'spent-fighter'] };
 
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
     expect(result.state.units['spent-fighter']!.hasActed).toBe(false);
     expect(resolveAirReadinessForCiv(result.state, AI).units['spent-fighter']!.airStrain).toBe(4);
   });
@@ -648,7 +657,7 @@ describe('processMajorCivStrategicTurn', () => {
     let moves = 0;
     const trajectory = [];
     for (let round = 0; round < 8 && state.cities[fixture.cityId]!.owner !== AI; round += 1) {
-      const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+      const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
       moves += result.actions.filter(action => action.kind === 'move').length;
       const front = result.state.units[fixture.unitId];
       const support = result.state.units['slow-support'];
@@ -679,7 +688,7 @@ describe('processMajorCivStrategicTurn', () => {
       },
     );
 
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
 
     expect(fixtureValue(result.state.opponentAI?.majorCivs[AI]).primaryPlan?.phase).toBe('advancing');
   });
@@ -695,7 +704,7 @@ describe('processMajorCivStrategicTurn', () => {
     const prep = prepared(state, plan);
     const before = structuredClone(state);
 
-    processMajorCivStrategicTurn(state, prep, new EventBus());
+    runStrategicTurn(state, prep, new EventBus());
 
     expect(state).toEqual(before);
   });
@@ -711,7 +720,7 @@ describe('processMajorCivStrategicTurn', () => {
     ]);
     const occupy = vi.spyOn(attackExecution, 'occupyMajorCity');
     try {
-      processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+      runStrategicTurn(state, prepared(state, plan), new EventBus());
       expect(prediction).toHaveBeenCalled();
       expect(occupy.mock.calls.length).toBe(0);
     } finally {
@@ -738,7 +747,7 @@ describe('processMajorCivStrategicTurn', () => {
       state.era,
     );
 
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
 
     expect(result.state.units[defender.id]?.health)
       .toBe(Math.max(0, defender.health - expected.defenderDamage));
@@ -759,7 +768,7 @@ describe('processMajorCivStrategicTurn', () => {
       { objective: 'raid', phase: 'advancing', requiredRoles: { 'naval-combat': 1 } },
     );
 
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
 
     expect(result.state.units[attacker.id]?.revealedThisTurn).toBe(true);
   });
@@ -781,7 +790,7 @@ describe('processMajorCivStrategicTurn', () => {
       ['obsolete'],
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -802,7 +811,7 @@ describe('processMajorCivStrategicTurn', () => {
       { actorId: HUMAN },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -827,7 +836,7 @@ describe('processMajorCivStrategicTurn', () => {
       },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -857,7 +866,7 @@ describe('processMajorCivStrategicTurn', () => {
     const combat = vi.fn();
     bus.on('combat:resolved', combat);
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       bus,
@@ -885,7 +894,7 @@ describe('processMajorCivStrategicTurn', () => {
       },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -914,7 +923,7 @@ describe('processMajorCivStrategicTurn', () => {
         ? { ...city, confidence: 'rumored' as const }
         : city);
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       preparedTurn,
       new EventBus(),
@@ -943,7 +952,7 @@ describe('processMajorCivStrategicTurn', () => {
       },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -973,7 +982,7 @@ describe('processMajorCivStrategicTurn', () => {
     bus.on('territory:tile-flipped', flipped);
     bus.on('unit:move', moved);
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       bus,
@@ -1002,7 +1011,7 @@ describe('processMajorCivStrategicTurn', () => {
       { requiredRoles: { capture: 1 } },
     );
 
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
 
     expect(fixtureValue(result.state.cities[target.id]).owner).toBe(AI);
     expect(fixtureValue(fixtureValue(result.state.civilizations[AI]).generalHistory?.[0]).careerEvents).toContainEqual({
@@ -1033,7 +1042,7 @@ describe('processMajorCivStrategicTurn', () => {
     bus.on('combat:resolved', combat);
     bus.on('barbarian:camp-destroyed', destroyed);
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       bus,
@@ -1075,7 +1084,7 @@ describe('processMajorCivStrategicTurn', () => {
     bus.on('barbarian:camp-destroyed', destroyed);
     const goldBefore = fixtureValue(state.civilizations[AI]).gold;
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       bus,
@@ -1104,7 +1113,7 @@ describe('processMajorCivStrategicTurn', () => {
     const founded = vi.fn();
     bus.on('city:founded', founded);
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       bus,
@@ -1129,7 +1138,7 @@ describe('processMajorCivStrategicTurn', () => {
       { requiredRoles: { capture: 1 } },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -1154,7 +1163,7 @@ describe('processMajorCivStrategicTurn', () => {
       { requiredRoles: { capture: 1 } },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -1187,7 +1196,7 @@ describe('processMajorCivStrategicTurn', () => {
       { requiredRoles: { capture: 1 } },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -1224,7 +1233,7 @@ describe('processMajorCivStrategicTurn', () => {
     const started = vi.fn();
     bus.on('improvement:started', started);
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       bus,
@@ -1249,7 +1258,7 @@ describe('processMajorCivStrategicTurn', () => {
       },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -1275,7 +1284,7 @@ describe('processMajorCivStrategicTurn', () => {
       },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -1307,7 +1316,7 @@ describe('processMajorCivStrategicTurn', () => {
       },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -1330,7 +1339,7 @@ describe('processMajorCivStrategicTurn', () => {
       { requiredRoles: { capture: 1 } },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -1353,7 +1362,7 @@ describe('processMajorCivStrategicTurn', () => {
       { phase: 'attacking', requiredRoles: { capture: 1 } },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -1376,7 +1385,7 @@ describe('processMajorCivStrategicTurn', () => {
       { objective: 'repel', requiredRoles: { frontline: 1 } },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -1406,7 +1415,7 @@ describe('processMajorCivStrategicTurn', () => {
     bus.on('combat:resolved', report);
     expect(projectUnitForPlayer(attacker, state, HUMAN)?.type).toBe('archer');
 
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), bus);
+    const result = runStrategicTurn(state, prepared(state, plan), bus);
 
     expect(result.actions[0]).toMatchObject({ kind: 'attack', unitId: attacker.id, targetUnitId: defender.id });
     expect(result.state.units[attacker.id]?.owner).toBe(AI);
@@ -1436,7 +1445,7 @@ describe('processMajorCivStrategicTurn', () => {
     const destroyed = vi.fn();
     bus.on('minor-civ:destroyed', destroyed);
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       bus,
@@ -1462,7 +1471,7 @@ describe('processMajorCivStrategicTurn', () => {
       { requiredRoles: { capture: 1 } },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -1490,7 +1499,7 @@ describe('processMajorCivStrategicTurn', () => {
       { objective: 'repel', requiredRoles: { frontline: 1 } },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -1533,7 +1542,7 @@ describe('processMajorCivStrategicTurn', () => {
     preparedTurn.assignments.portfolio = preparedTurn.portfolio;
     preparedTurn.assignments.assignmentsByPlanId.defense = ['defender'];
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       preparedTurn,
       new EventBus(),
@@ -1558,7 +1567,7 @@ describe('processMajorCivStrategicTurn', () => {
       { phase: 'advancing', requiredRoles: { frontline: 1 } },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -1599,7 +1608,7 @@ describe('processMajorCivStrategicTurn', () => {
       { phase: 'advancing', requiredRoles: { settlement: 1 } },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -1631,7 +1640,7 @@ describe('processMajorCivStrategicTurn', () => {
       },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -1662,7 +1671,7 @@ describe('processMajorCivStrategicTurn', () => {
       },
     );
 
-    const result = processMajorCivStrategicTurn(
+    const result = runStrategicTurn(
       state,
       prepared(state, plan),
       new EventBus(),
@@ -1981,7 +1990,7 @@ describe('a capture force gathers before it advances (#1934)', () => {
     addUnit(state, 'leader', 'warrior', AI, { q: 5, r: 2 });
     addUnit(state, 'straggler', 'warrior', AI, { q: 0, r: 3 });
 
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
 
     const leader = result.state.units.leader!;
     expect(hexDistance(leader.position, { q: 0, r: 2 })).toBeLessThan(5);

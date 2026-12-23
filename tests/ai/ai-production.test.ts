@@ -1841,7 +1841,7 @@ describe('self-diagnosing computer-player production & refusal attribution (#225
     const { captureComputerPlayerAttribution } = await import('../helpers/computer-player-attribution');
     const { applyAIGoldSpending } = await import('@/ai/ai-treasury');
     const { refillAIQueuesEmptiedByPurchaseWithReport } = await import('@/ai/ai-production');
-    const { processAITurn } = await import('@/ai/basic-ai');
+    const { processNonHumanMajorRound } = await import('@/ai/ai-round-scheduler');
     const { EventBus } = await import('@/core/event-bus');
 
     const state = setupState(['bronze-working'], ['city-a', 'city-b']);
@@ -1883,11 +1883,11 @@ describe('self-diagnosing computer-player production & refusal attribution (#225
       ]),
     );
 
-    // Also verify captureComputerPlayerAttribution intercepts a real processAITurn pass end-to-end.
+    // Also verify captureComputerPlayerAttribution intercepts a real round-scheduler pass end-to-end.
     const liveTurnState = setupState(['bronze-working'], ['city-a']);
     owned(liveTurnState.civilizations, 'ai-1').gold = 5_000;
     const { attribution } = captureComputerPlayerAttribution(() =>
-      processAITurn(liveTurnState, 'ai-1', new EventBus()),
+      processNonHumanMajorRound(liveTurnState, new EventBus()).state,
     );
     expect(attribution.enqueued.length).toBeGreaterThan(0);
     expect(Object.keys(attribution.unitCountsByDemandSource).length).toBeGreaterThan(0);

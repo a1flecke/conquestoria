@@ -931,15 +931,6 @@ function writeUpdatedPlan(
   };
 }
 
-export function processMajorCivStrategicTurn(
-  state: GameState,
-  prepared: PreparedMajorCivPlan,
-  bus: EventBus,
-  options: { excludedUnitIds?: ReadonlySet<string> } = {},
-): ProcessMajorCivStrategicTurnResult {
-  return processMajorCivStrategicTurnInPlace(structuredClone(state), prepared, bus, options);
-}
-
 export function processMajorCivStrategicTurnInPlace(
   working: GameState,
   prepared: PreparedMajorCivPlan,

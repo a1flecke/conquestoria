@@ -5,7 +5,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { BUILDINGS, TRAINABLE_UNITS, foundCity } from '@/systems/city-system';
 import { LEGENDARY_WONDER_DEFINITIONS } from '@/systems/legendary-wonder-definitions';
-import { processAITurn } from '@/ai/basic-ai';
+import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 
@@ -237,7 +237,7 @@ describe('era 10 AI queuing', () => {
   it('uses catalog scoring instead of a hardcoded jet-fighter priority', () => {
     const state = makeAiState({ completedTechs: ['jet-aviation'] });
     const bus = new EventBus();
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = processNonHumanMajorRound(state, bus).state;
     const city = Object.values(result.cities).find(c => c.owner === 'ai-1')!;
     expect(city.productionQueue.length).toBeGreaterThan(0);
   });
@@ -245,7 +245,7 @@ describe('era 10 AI queuing', () => {
   it('AI does not queue a second jet_fighter when one already exists', () => {
     const state = makeAiState({ completedTechs: ['jet-aviation'], existingUnitTypes: ['jet_fighter'] });
     const bus = new EventBus();
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = processNonHumanMajorRound(state, bus).state;
     const city = Object.values(result.cities).find(c => c.owner === 'ai-1')!;
     expect(city.productionQueue).not.toContain('jet_fighter');
   });
@@ -253,7 +253,7 @@ describe('era 10 AI queuing', () => {
   it('uses catalog scoring instead of a hardcoded carrier priority', () => {
     const state = makeAiState({ completedTechs: ['carrier-warfare'], coastal: true });
     const bus = new EventBus();
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = processNonHumanMajorRound(state, bus).state;
     const city = Object.values(result.cities).find(c => c.owner === 'ai-1')!;
     expect(city.productionQueue.length).toBeGreaterThan(0);
   });
@@ -261,7 +261,7 @@ describe('era 10 AI queuing', () => {
   it('AI does not queue a second carrier when one already exists', () => {
     const state = makeAiState({ completedTechs: ['carrier-warfare'], existingUnitTypes: ['carrier'], coastal: true });
     const bus = new EventBus();
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = processNonHumanMajorRound(state, bus).state;
     const city = Object.values(result.cities).find(c => c.owner === 'ai-1')!;
     expect(city.productionQueue).not.toContain('carrier');
   });
@@ -308,7 +308,7 @@ describe('era 10 AI queuing', () => {
     } as unknown as GameState;
 
     const bus = new EventBus();
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = processNonHumanMajorRound(state, bus).state;
     const carrierCities = Object.values(result.cities).filter(c => c.owner === 'ai-1' && c.productionQueue.includes('carrier'));
     expect(carrierCities.length).toBeLessThanOrEqual(1);
   });

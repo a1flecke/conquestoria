@@ -5,7 +5,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { BUILDINGS, TRAINABLE_UNITS, foundCity } from '@/systems/city-system';
 import { LEGENDARY_WONDER_DEFINITIONS } from '@/systems/legendary-wonder-definitions';
-import { processAITurn } from '@/ai/basic-ai';
+import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 
@@ -232,7 +232,7 @@ describe('era 11 AI queuing', () => {
   it('uses catalog scoring instead of a hardcoded attack-helicopter priority', () => {
     const state = makeAi11State({ completedTechs: ['helicopter-warfare'] });
     const bus = new EventBus();
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = processNonHumanMajorRound(state, bus).state;
     const city = Object.values(result.cities).find(c => c.owner === 'ai-1')!;
     expect(city.productionQueue.length).toBeGreaterThan(0);
   });
@@ -240,7 +240,7 @@ describe('era 11 AI queuing', () => {
   it('AI does not queue a second attack_helicopter when one already exists', () => {
     const state = makeAi11State({ completedTechs: ['helicopter-warfare'], existingUnitTypes: ['attack_helicopter'] });
     const bus = new EventBus();
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = processNonHumanMajorRound(state, bus).state;
     const city = Object.values(result.cities).find(c => c.owner === 'ai-1')!;
     expect(city.productionQueue).not.toContain('attack_helicopter');
   });
@@ -284,7 +284,7 @@ describe('era 11 AI queuing', () => {
       espionage: {},
     } as unknown as GameState;
     const bus = new EventBus();
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = processNonHumanMajorRound(state, bus).state;
     const helicopterCities = Object.values(result.cities).filter(
       c => c.owner === 'ai-1' && c.productionQueue.includes('attack_helicopter')
     );
@@ -294,7 +294,7 @@ describe('era 11 AI queuing', () => {
   it('uses catalog scoring instead of a hardcoded missile-submarine priority', () => {
     const state = makeAi11State({ completedTechs: ['nuclear-submarines'], coastal: true });
     const bus = new EventBus();
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = processNonHumanMajorRound(state, bus).state;
     const city = Object.values(result.cities).find(c => c.owner === 'ai-1')!;
     expect(city.productionQueue.length).toBeGreaterThan(0);
   });
@@ -302,7 +302,7 @@ describe('era 11 AI queuing', () => {
   it('AI does not queue a second missile_submarine when one already exists', () => {
     const state = makeAi11State({ completedTechs: ['nuclear-submarines'], existingUnitTypes: ['missile_submarine'], coastal: true });
     const bus = new EventBus();
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = processNonHumanMajorRound(state, bus).state;
     const city = Object.values(result.cities).find(c => c.owner === 'ai-1')!;
     expect(city.productionQueue).not.toContain('missile_submarine');
   });

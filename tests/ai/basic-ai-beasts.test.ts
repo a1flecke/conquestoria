@@ -1,6 +1,6 @@
 import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
-import { processAITurn } from '@/ai/basic-ai';
+import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 
@@ -91,7 +91,7 @@ describe('AI vs beasts', () => {
     const bus = new EventBus();
     bus.on('combat:resolved', p => combatEvents.push(p));
 
-    processAITurn(state, 'ai-1', bus);
+    processNonHumanMajorRound(state, bus).state;
 
     expect(combatEvents).toHaveLength(0);
     expect(state.units['beast-1']).toBeDefined();
@@ -111,7 +111,7 @@ describe('AI vs beasts', () => {
     const bus = new EventBus();
     bus.on('combat:resolved', payload => combatEvents.push(payload));
 
-    const result = processAITurn(state, 'ai-1', bus);
+    const result = processNonHumanMajorRound(state, bus).state;
 
     expect(combatEvents).toHaveLength(0);
     expect(result.units['beast-1']).toBeDefined();
@@ -132,7 +132,7 @@ describe('AI vs beasts', () => {
     const bus = new EventBus();
     bus.on('combat:resolved', p => combatEvents.push(p));
 
-    processAITurn(state, 'ai-1', bus);
+    processNonHumanMajorRound(state, bus).state;
 
     expect(combatEvents).toHaveLength(0);
   });
@@ -149,7 +149,7 @@ describe('AI vs beasts', () => {
     const bus = new EventBus();
     bus.on('combat:resolved', p => combatEvents.push(p));
 
-    processAITurn(state, 'ai-1', bus);
+    processNonHumanMajorRound(state, bus).state;
 
     expect(combatEvents).toHaveLength(0);
   });

@@ -147,3 +147,45 @@ describe('#1977 — issue-scoped one-off scripts lifecycle guard', () => {
     }
   });
 });
+
+describe('AI production reachability guard (#1977)', () => {
+  it('verifies every production-unreferenced src/ai export is explicitly designated', async () => {
+    const { findAiReachabilityProblems } = await import('../../scripts/ai-production-reachability.mjs');
+    expect(findAiReachabilityProblems()).toEqual([]);
+  });
+
+  it('catches a deliberately introduced test-only AI export and rejects stale designations', async () => {
+    const { findAiReachabilityProblems } = await import('../../scripts/ai-production-reachability.mjs');
+    const sandbox = mkdtempSync(join(tmpdir(), 'cq-ai-reach-'));
+    try {
+      mkdirSync(join(sandbox, 'src', 'ai'), { recursive: true });
+      writeFileSync(
+        join(sandbox, 'src', 'ai', 'sample.ts'),
+        [
+          'export function productionEntry() { return 1; }',
+          'export function plantedTestOnlyEntryPoint() { return productionEntry(); }',
+        ].join('\n') + '\n',
+      );
+      writeFileSync(
+        join(sandbox, 'src', 'main.ts'),
+        "import { productionEntry } from './ai/sample';\nconsole.log(productionEntry());\n",
+      );
+
+      expect(findAiReachabilityProblems(sandbox, {})).toEqual([
+        'production-unreferenced AI export without explicit designation: src/ai/sample.ts:plantedTestOnlyEntryPoint',
+      ]);
+
+      expect(
+        findAiReachabilityProblems(sandbox, {
+          'src/ai/sample.ts:plantedTestOnlyEntryPoint': 'explicitly designated',
+          'src/ai/sample.ts:productionEntry': 'now used in production',
+        }),
+      ).toEqual([
+        'stale test-only AI export designation (now referenced in src/ or removed): src/ai/sample.ts:productionEntry',
+      ]);
+    } finally {
+      rmSync(sandbox, { recursive: true, force: true });
+    }
+  });
+});
+
