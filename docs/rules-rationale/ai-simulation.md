@@ -106,3 +106,9 @@ all three enter the shortlist value and the score, so a new kind of need cannot 
 
 Lifting the cut alone would not have been enough: Foraging would have won 27 of the 309. The score counted one more unit
 for the role, whether or not the civ could already train one.
+
+Paired seeds (29, one left out for a crash both revisions have) show no scorecard measure that changed for certain. AI
+captures fell from 3.3 to 1.8 a game, a hint. Listed city by city in the six games that differed most, 56 changes of
+hands became 24, while the cities that stayed conquered went from 12 to 14: cities went
+back and forth less, and lasting conquest did not fall. Asking for siege units instead of any ranged unit in a stalled assault did not bring the captures
+back (24 of 29 games unchanged) and was dropped.
