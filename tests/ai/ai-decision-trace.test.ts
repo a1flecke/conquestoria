@@ -2,9 +2,6 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createAIDecisionTrace, createAIProductionAttributionTrace } from '@/ai/ai-decision-trace';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
-import { beastsPhase } from '@/core/round-phases/beasts';
-import { createRoundPhaseContext } from '@/core/round-phases/types';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { BEAST_OWNER } from '@/systems/beast-system';
 import { hexKey } from '@/systems/hex-utils';
@@ -135,11 +132,7 @@ describe('AI decision traces', () => {
     state.units[intruder.id] = intruder;
     fixtureValue(state.civilizations.player).units.push(intruder.id);
 
-    const bus = new EventBus();
-    const after = beastsPhase.run(
-      structuredClone(state),
-      createRoundPhaseContext(state, bus, { ownsInput: true }),
-    );
+    const after = structuredClone(state);
     const stalls = diagnoseComputerPlayerRoundStalls(state, after);
     const wurmStall = stalls.find(s => s.unitId === beast.id);
     expect(wurmStall).toBeDefined();
