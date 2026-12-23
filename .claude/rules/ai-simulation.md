@@ -32,8 +32,7 @@ CI. Never loosen that guard. Running, reading and extending the suite: `.claude/
 suite or its wrapper (`tests/simulation/long-horizon/**`, `scripts/run-ai-long-horizon.sh`). For `src/ai/**` it lists
 the suite as an **optional diagnostic**, never a merge gate: reach for it after a change that materially affects AI
 planning, production, diplomacy or movement, pathfinding, combat decisions, the economy, victory pursuit or turn
-orchestration. Skip it for docs, assets, CSS, copy and unrelated test refactors. The matrix takes well over an hour;
-run it in pieces when one invocation cannot finish (see the suite rule).
+orchestration. Skip it for docs, assets, CSS, copy and unrelated test refactors.
 
 ## AI expansion (#1064)
 
@@ -94,7 +93,8 @@ Expansion is a real strategic-plan objective, not an administrative side-channel
   gets a side-settlement site, never an expand objective, so no settler demand (#1934).
 - **A site behind a held tile waits (#1934).** `getKnownExpansionSites` skips a site the civ reaches over known land only
   through a tile where it sees another civ's unit (`visibleForeignUnitKeys`); it returns once the unit moves.
-- **Order only usable units (#1934):** `ai-demand-reach.ts`, `ai-missionaries.ts`.
+- **Order only usable units (#1934):** `ai-demand-reach.ts`, `ai-missionaries.ts`. A need no known unit fills pulls
+  its technology: `ai-blocked-needs.ts`.
 - **Difficulty invariance.** Challenge profiles tune scores and timing
   (`maxPrimaryForce`, `mobilizationRounds`), never expansion legality or site selection.
 

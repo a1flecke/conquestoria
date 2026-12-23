@@ -89,3 +89,20 @@ primary plan holds for anything but defence. The one-at-a-time request and `HOME
 
 Not addressed: allied city-states give a warrior or scout every few rounds without end, and the AI never moves a Great
 General, so one that is not beside a fight never spends its commands and never retires.
+
+## Needs only research can answer (#1934)
+
+A plan short of a unit asks production for it. When no technology the civ knows provides such a unit, production has
+nothing to offer and says nothing, and research is the only system that can help. It did not. Over five campaigns (5,004
+civ-rounds), 2,626 unmet demands stood on a missing technology, against 175 on a resource and 124 on a route. Two cheap
+technologies, one step away, explained all of them: Foraging (19 science, for the expedition) in 2,203, for up to 165
+rounds in a row, and Archery in 423.
+
+Research ranks its targets by a cheap value, keeps 24 and only then scores them against what plans need. Foraging was cut
+from 309 of 309 choices made while a plan waited for an expedition, Archery from 86 of 95. Unrest relief (#919) and
+science starvation (#1127) had met the same cut and each got its own bonus on both sides of it. `techBlockedRoles`
+(`ai-blocked-needs.ts`) names the needs only research can answer, and `needBonuses` (`ai-research.ts`) is now the one place
+all three enter the shortlist value and the score, so a new kind of need cannot be added to one and forgotten in the other.
+
+Lifting the cut alone would not have been enough: Foraging would have won 27 of the 309. The score counted one more unit
+for the role, whether or not the civ could already train one.
