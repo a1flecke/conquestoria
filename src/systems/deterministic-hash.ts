@@ -30,10 +30,10 @@ export function streamSource(fields: readonly (string | number)[]): string {
     : fields.join(':');
 }
 
-export const FNV32_OFFSET_BASIS = 2166136261;
-export const FNV32_PRIME = 16777619;
-export const LEHMER_MULTIPLIER = 48271;
-export const LEHMER_MODULUS = 2147483647;
+const FNV32_OFFSET_BASIS = 2166136261;
+const FNV32_PRIME = 16777619;
+const LEHMER_MULTIPLIER = 48271;
+const LEHMER_MODULUS = 2147483647;
 
 /**
  * Java-style rolling hash, start 0: `h = imul(31, h) + unit | 0`, UTF-16 units, signed int32 result.
