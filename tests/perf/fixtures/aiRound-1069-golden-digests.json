@@ -68,7 +68,7 @@
   },
   "e2": {
     "state": {
-      "__whole": "82cc77b81ad9",
+      "__whole": "a7b1729fd17a",
       "autonomyByCiv": "95313c912b48",
       "barbarianCampPressure": "44136fa355b3",
       "barbarianCamps": "2ba8cbcb88c7",
@@ -76,7 +76,7 @@
       "borderConfrontations": "4f53cda18c2b",
       "cities": "3071d3062ae1",
       "cityFaith": "44136fa355b3",
-      "civilizations": "94b90058b66d",
+      "civilizations": "0e780e23273a",
       "commerceMarket": "92123fa91fbb",
       "commercePermissions": "b053f8ba4051",
       "crisisForces": "44136fa355b3",
@@ -126,7 +126,7 @@
       "tribalVillages": "658fe2774a8e",
       "turn": "6b86b273ff34",
       "tutorial": "8036676ee8e5",
-      "units": "5d8eb6b6fdfd",
+      "units": "2a8d758407b8",
       "wars": "77b5821c1dcf",
       "winner": "74234e98afe7",
       "wonderDiscoverers": "28c561f24664"
