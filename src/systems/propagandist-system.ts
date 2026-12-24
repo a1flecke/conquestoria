@@ -36,7 +36,7 @@ export function usePropagandistAction(
 ): PropagandistActionResult {
   const unit = state.units[unitId];
   if (!unit) return { ok: false, state, reason: 'missing-unit' };
-  if (unit.type !== 'propagandist') return { ok: false, state, reason: 'invalid-unit' };
+  if (unit.type !== 'propagandist' || unit.transportId) return { ok: false, state, reason: 'invalid-unit' };
   if (unit.hasActed) return { ok: false, state, reason: 'already-acted' };
   // #544 contract §19 item 67: "no refresh of once-per-turn special abilities". Seize the
   // Moment grants its extra action by clearing `hasActed`, and this ability has no charge or

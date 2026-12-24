@@ -2501,6 +2501,85 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
     expect(eventsFor(applied.state, 'ai-1', 'gen_ramesses').filter(e => e.type === 'city-defended')).toHaveLength(0);
   });
 
+  it('does not credit city-defended to an attacking civ General when its boosted attacker dies assaulting a city', () => {
+    const state = makeRewardState();
+    state.units.attacker = { ...fixtureValue(state.units.attacker), seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 3 } };
+    state.units.defender = { ...fixtureValue(state.units.defender), lastStandHold: activeHold('gen_ramesses') };
+    state.cities['c1'] = {
+      id: 'c1', name: 'Thebes', owner: 'ai-1', position: { q: 1, r: 0 },
+    } as unknown as GameState['cities'][string];
+    owned(state.civilizations, 'player').generalHistory = [historyEntry('gen-p', 'gen_sun_tzu')];
+    owned(state.civilizations, 'ai-1').generalHistory = [historyEntry('gen-a', 'gen_ramesses')];
+    const result: CombatResult = {
+      attackerId: 'attacker', defenderId: 'defender', attackerDamage: 100, defenderDamage: 10,
+      attackerSurvived: false, defenderSurvived: true, attackerStrength: 20, defenderStrength: 20,
+      attackerPosition: { q: 0, r: 0 }, defenderPosition: { q: 1, r: 0 },
+    };
+
+    const applied = applyCombatOutcomeToState(state, result, 64);
+
+    expect(eventsFor(applied.state, 'ai-1', 'gen_ramesses').filter(e => e.type === 'city-defended')).toHaveLength(1);
+    expect(eventsFor(applied.state, 'player', 'gen_sun_tzu').filter(e => e.type === 'city-defended')).toHaveLength(0);
+  });
+
+  it('awards no kill rewards when a lethal hit is survived via Gene Therapy or Last Stand Hold, and awards them to a post-save sole survivor', () => {
+    const savedByLastStand = makeRewardState();
+    savedByLastStand.units.defender = { ...fixtureValue(savedByLastStand.units.defender), lastStandHold: activeHold('gen_ramesses') };
+    const lethalToDefender: CombatResult = {
+      attackerId: 'attacker', defenderId: 'defender', attackerDamage: 10, defenderDamage: 100,
+      attackerSurvived: true, defenderSurvived: false, attackerStrength: 30, defenderStrength: 20,
+      attackerPosition: { q: 0, r: 0 }, defenderPosition: { q: 1, r: 0 },
+    };
+    const afterSave = applyCombatOutcomeToState(savedByLastStand, lethalToDefender, 64);
+    expect(afterSave.defenderDefeated).toBe(false);
+    expect(afterSave.rewards).toEqual([]);
+    expect(fixtureValue(afterSave.state.units.attacker).experience).toBe(0);
+
+    const savedByGeneTherapy = makeRewardState();
+    savedByGeneTherapy.units.attacker = { ...fixtureValue(savedByGeneTherapy.units.attacker), geneTherapyReady: true };
+    const mutualLethal: CombatResult = {
+      attackerId: 'attacker', defenderId: 'defender', attackerDamage: 100, defenderDamage: 100,
+      attackerSurvived: false, defenderSurvived: false, attackerStrength: 20, defenderStrength: 20,
+      attackerPosition: { q: 0, r: 0 }, defenderPosition: { q: 1, r: 0 },
+    };
+    const afterMutualSave = applyCombatOutcomeToState(savedByGeneTherapy, mutualLethal, 64);
+    expect(afterMutualSave.attackerDefeated).toBe(false);
+    expect(afterMutualSave.defenderDefeated).toBe(true);
+    expect(afterMutualSave.rewards).toHaveLength(1);
+    expect(fixtureValue(afterMutualSave.rewards[0]).recipientUnitId).toBe('attacker');
+  });
+
+  it('does not kill a Great General embarked aboard a transport when an unrelated unit on the same tile dies', () => {
+    const state = makeRewardState();
+    state.units.transport = {
+      ...fixtureValue(state.units.defender),
+      id: 'transport',
+      type: 'transport',
+      position: { q: 1, r: 0 },
+      cargoUnitIds: ['embarked-gen'],
+    };
+    state.units['embarked-gen'] = {
+      ...fixtureValue(state.units.defender),
+      id: 'embarked-gen',
+      type: 'great_general',
+      position: { q: 1, r: 0 },
+      transportId: 'transport',
+      generalDefinitionId: 'gen_ramesses',
+    };
+    owned(state.civilizations, 'ai-1').units = ['defender', 'transport', 'embarked-gen'];
+    const result: CombatResult = {
+      attackerId: 'attacker', defenderId: 'defender', attackerDamage: 10, defenderDamage: 100,
+      attackerSurvived: true, defenderSurvived: false, attackerStrength: 30, defenderStrength: 20,
+      attackerPosition: { q: 0, r: 0 }, defenderPosition: { q: 1, r: 0 },
+    };
+
+    const applied = applyCombatOutcomeToState(state, result, 64);
+
+    expect(applied.state.units.defender).toBeUndefined();
+    expect(applied.state.units['embarked-gen']).toMatchObject({ id: 'embarked-gen', transportId: 'transport' });
+    expect(applied.state.units.transport).toMatchObject({ id: 'transport', cargoUnitIds: ['embarked-gen'] });
+  });
+
   it('credits two different Generals on opposite sides, each on their own civ ledger', () => {
     const state = makeRewardState();
     state.units.attacker = { ...fixtureValue(state.units.attacker), seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 3 } };

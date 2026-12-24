@@ -902,6 +902,19 @@ describe('appeaseFaction', () => {
     expect(result.state).toBe(state);
   });
 
+  it('fails and returns unchanged state when a civ that does not own the city tries to appease or concede', () => {
+    const state = makeState({ unrestLevel: 2, unrestTurns: 3 });
+    owned(state.cities, 'city-1').owner = 'ai-1';
+
+    const appease = appeaseFaction(state, 'city-1', 'player');
+    expect(appease.success).toBe(false);
+    expect(appease.state).toBe(state);
+
+    const concede = concedeToMovement(state, 'city-1', 'player');
+    expect(concede.success).toBe(false);
+    expect(concede.state).toBe(state);
+  });
+
   it('fails on a second call the same turn (spam-click guard) even though unrest and gold both still qualify', () => {
     const state = makeState({ unrestLevel: 2, unrestTurns: 5 });
     const first = appeaseFaction(state, 'city-1', 'player');

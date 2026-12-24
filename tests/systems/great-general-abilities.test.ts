@@ -1246,6 +1246,74 @@ describe('issueBreach (#939)', () => {
     expect(getHeroicCommandEligibility(cooling, cooling.units.gen!).eligible).toBe(false);
     expect(issueBreach(cooling, 'gen', 'fort')).toBe(cooling);
   });
+
+  it('refuses Heroic Commands from an embarked Great General and excludes embarked/based units from Rally and Last Stand', () => {
+    const state = makeBreachSiege();
+    const embarkedGen = { ...state.units.gen!, transportId: 'ship-1' };
+    expect(getHeroicCommandEligibility(state, embarkedGen).eligible).toBe(false);
+
+    const genPos = state.units.gen!.position;
+    const withOffMap: GameState = {
+      ...state,
+      map: {
+        ...state.map,
+        tiles: {
+          ...state.map.tiles,
+          [hexKey(genPos)]: {
+            coord: genPos,
+            terrain: 'plains',
+            elevation: 'flat',
+            features: [],
+            resource: null,
+            improvement: null,
+            owner: null,
+            cityId: null,
+            hasRoad: false,
+          } as unknown as GameState['map']['tiles'][string],
+        },
+      },
+      units: {
+        ...state.units,
+        cargo: {
+          ...state.units.gen!,
+          id: 'cargo',
+          type: 'warrior',
+          position: genPos,
+          health: 40,
+          transportId: 'ship-1',
+          generalDefinitionId: undefined,
+          landSupply: { state: 'severe', hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: 0 },
+        },
+        plane: {
+          ...state.units.gen!,
+          id: 'plane',
+          type: 'biplane',
+          position: genPos,
+          health: 50,
+          airBase: { kind: 'city', cityId: 'home' },
+          generalDefinitionId: undefined,
+          landSupply: { state: 'severe', hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: 0 },
+        },
+        ground: {
+          ...state.units.gen!,
+          id: 'ground',
+          type: 'warrior',
+          position: genPos,
+          health: 80,
+          generalDefinitionId: undefined,
+          landSupply: { state: 'grace', hostileUnsupportedTurns: 1, suppliedTurnsSinceRecovery: 0 },
+        },
+      },
+      civilizations: {
+        ...state.civilizations,
+        player: { ...state.civilizations.player!, units: [...state.civilizations.player!.units, 'cargo', 'plane', 'ground'] },
+      },
+    };
+    expect(getRallyPreview(withOffMap, 'gen').targets.map(t => t.unitId)).toEqual(['ground']);
+    expect(getLastStandPreview(withOffMap, 'gen', genPos).targets.map(t => t.unitId)).not.toContain('cargo');
+    expect(getLastStandPreview(withOffMap, 'gen', genPos).targets.map(t => t.unitId)).not.toContain('plane');
+    expect(getLastStandPreview(withOffMap, 'gen', genPos).targets.map(t => t.unitId)).toContain('ground');
+  });
 });
 
 describe('the Breach moment the player sees (#939)', () => {

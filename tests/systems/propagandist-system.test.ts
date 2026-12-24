@@ -170,6 +170,14 @@ describe('Propagandist action economy', () => {
     const after = resolveUnitMoveIntent(result.state, 'propagandist', pair.to, { actor: 'player', civId: 'player' });
     expect(after.ok).toBe(false);
   });
+
+  it('refuses Rally and Undermine while the propagandist is embarked aboard a transport', () => {
+    const state = stateWithCities();
+    owned(state.units, 'propagandist').transportId = 'ship-1';
+
+    expect(usePropagandistAction(state, 'propagandist', 'rally', 'own')).toMatchObject({ ok: false, reason: 'invalid-unit', state });
+    expect(usePropagandistAction(state, 'propagandist', 'undermine', 'enemy')).toMatchObject({ ok: false, reason: 'invalid-unit', state });
+  });
 });
 
 describe("a Seize the Moment grant does not refresh the once-per-turn civic action (#544 contract §19 item 67)", () => {

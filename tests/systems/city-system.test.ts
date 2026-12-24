@@ -1594,6 +1594,36 @@ describe('processCity — droppedProductionItems (issue #457)', () => {
     expect(result.city.productionQueue).toEqual([]);
   });
 
+  it('drops all consecutive invalid queue heads before accumulating production', () => {
+    const map = generateMap(30, 30, 'multi-drop-order-test');
+    const inlandTile = Object.values(map.tiles).find(t =>
+      t.terrain === 'grassland' &&
+      !Object.values(map.tiles).some(n =>
+        Math.abs(n.coord.q - t.coord.q) <= 1 &&
+        Math.abs(n.coord.r - t.coord.r) <= 1 &&
+        (n.terrain === 'ocean' || n.terrain === 'coast')
+      )
+    )!;
+    const city = {
+      ...foundCity('p1', inlandTile.coord, map, mkC()),
+      productionQueue: ['harbor', 'dock', 'transport', 'galley'],
+      productionProgress: 10,
+    };
+
+    const result = processCity(city, map, 2, 100, createProductionCostContext({ completedTechs: ['harbor-tech', 'galleys', 'sailing'] }));
+
+    expect(result.droppedProductionItems).toEqual([
+      { itemId: 'harbor', itemKind: 'building', reason: 'coastal-access-lost' },
+      { itemId: 'dock', itemKind: 'building', reason: 'coastal-access-lost' },
+      { itemId: 'transport', itemKind: 'unit', reason: 'coastal-access-lost' },
+      { itemId: 'galley', itemKind: 'unit', reason: 'coastal-access-lost' },
+    ]);
+    expect(result.city.productionQueue).toEqual([]);
+    expect(result.completedBuilding).toBeNull();
+    expect(result.completedUnit).toBeNull();
+    expect(result.city.productionProgress).toBe(0);
+  });
+
   it('never reports a legendary-wonder queue item as dropped by any filter (negative)', () => {
     const map = generateMap(30, 30, 'legendary-item-exclusion-test');
     const landTile = Object.values(map.tiles).find(t => t.terrain === 'grassland' || t.terrain === 'plains')!;

@@ -52,6 +52,7 @@ export function processCyberDrain(
     const enemyCyberUnits = Object.values(state.units)
       .filter(u =>
         u.type === 'cyber_unit'
+        && !u.transportId
         && u.owner !== civId
         && !isAutonomyActivated(state, u.owner)
         && isAtWar(civ.diplomacy, u.owner)

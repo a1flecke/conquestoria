@@ -179,6 +179,7 @@ function canUnitAttackTargetWith(
   options: AttackTargetOptions,
   lookup: AttackTileLookup,
 ): AttackTargetResult {
+  if (attacker.transportId || isBasedAirUnit(attacker)) return { ok: false, reason: 'no-action-points' };
   if (!canSpendUnitAction(attacker, state.turn)) return { ok: false, reason: 'no-action-points' };
   if (UNIT_DEFINITIONS[attacker.type].strength <= 0) return { ok: false, reason: 'no-combat-strength' };
 

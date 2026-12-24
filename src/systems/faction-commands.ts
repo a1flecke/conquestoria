@@ -50,7 +50,10 @@ export function concedeToMovement(
   civId: string,
 ): { success: boolean; state: GameState; message: string } {
   const city = state.cities[cityId];
-  if (!city || city.unrestLevel === 0) {
+  if (!city || city.owner !== civId) {
+    return { success: false, state, message: 'You do not own this city.' };
+  }
+  if (city.unrestLevel === 0) {
     return { success: false, state, message: 'This city has no unrest to concede to.' };
   }
   const cost = getConcessionCost(state, city);
@@ -87,7 +90,10 @@ export function appeaseFaction(
   civId: string,
 ): { success: boolean; state: GameState; message: string } {
   const city = state.cities[cityId];
-  if (!city || city.unrestLevel === 0) {
+  if (!city || city.owner !== civId) {
+    return { success: false, state, message: 'You do not own this city.' };
+  }
+  if (city.unrestLevel === 0) {
     return { success: false, state, message: 'This city has no unrest to appease.' };
   }
   if (city.appeasedOnTurn === state.turn) {

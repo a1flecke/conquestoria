@@ -125,4 +125,23 @@ describe('#974 Hold Siege', () => {
     expect(result.units.gun?.automation).toBeUndefined();
     expect(ended).toHaveBeenCalledWith(expect.objectContaining({ reason: expect.stringContaining('under fire') }));
   });
+
+  it('stops when a warship takes Coastal Battery fire from beyond wall counter-fire range', () => {
+    const state = siegeState({ cityBuildings: ['coastal_battery'], attackerPos: { q: 0, r: 0 } });
+    state.units.gun = {
+      ...createUnit('missile_cruiser', 'player', { q: 0, r: 0 }, mkC()),
+      id: 'gun',
+      movementPointsLeft: 4,
+      automation: { mode: 'hold-siege', cityId: 'target', startedTurn: 20 },
+    };
+    const bus = new EventBus();
+    const ended = vi.fn();
+    bus.on('unit:hold-siege-ended', ended);
+
+    const result = applyHoldSiegeOrder(state, 'gun', 'target', bus);
+
+    expect(fixtureValue(result.units.gun).health).toBeLessThan(100);
+    expect(result.units.gun?.automation).toBeUndefined();
+    expect(ended).toHaveBeenCalledWith(expect.objectContaining({ reason: expect.stringContaining('under fire') }));
+  });
 });

@@ -3,8 +3,9 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, UnitType } from '@/core/types';
-import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
+import { canUnitBombardCity, previewUnitCityBombardment, resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN } from '@/systems/city-siege-system';
+import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
 function makeState(options: {
   attackerType?: UnitType;
@@ -256,5 +257,53 @@ describe('resolveUnitCityBombardment', () => {
     if (!result.ok) return;
     expect(result.attackerDied).toBe(false);
     expect(result.state.units.cruiser).toMatchObject({ health: 1, geneTherapyReady: false });
+  });
+
+  it('reports attackerDied and skips wall counter-fire when Coastal Battery kills the bombarding ship', () => {
+    const state = makeState({ cityBuildings: ['walls', 'coastal_battery'], attackerPos: { q: 1, r: 0 } });
+    state.units.cruiser = { ...fixtureValue(state.units.cruiser), health: 2 };
+    const originalDef = UNIT_DEFINITIONS.missile_cruiser;
+    UNIT_DEFINITIONS.missile_cruiser = { ...originalDef, strength: 3000 };
+    try {
+      const result = resolveUnitCityBombardment(state, { attackerUnitId: 'cruiser', cityId: 'port', source: 'ai' });
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.batteryEvent?.attackerDied).toBe(true);
+      expect(result.attackerDied).toBe(true);
+      expect(result.counterFireDamage).toBe(0);
+      expect(result.state.units.cruiser).toBeUndefined();
+    } finally {
+      UNIT_DEFINITIONS.missile_cruiser = originalDef;
+    }
+  });
+
+  it('previewUnitCityBombardment matches resolveUnitCityBombardment counter-fire on a walled city-state', () => {
+    const state = makeState({ attackerType: 'catapult', attackerPos: { q: 1, r: 0 }, cityBuildings: ['walls'] });
+    state.cities.port = { ...fixtureValue(state.cities.port), owner: 'mc-1' };
+    state.minorCivs = {
+      'mc-1': { id: 'mc-1', diplomacy: { atWarWith: ['ai-1'] } },
+    } as unknown as GameState['minorCivs'];
+    owned(state.civilizations, 'ai-1').diplomacy.atWarWith = ['mc-1'];
+
+    const preview = previewUnitCityBombardment(state, fixtureValue(state.units.cruiser), fixtureValue(state.cities.port));
+    const resolved = resolveUnitCityBombardment(state, { attackerUnitId: 'cruiser', cityId: 'port', source: 'ai' });
+
+    expect(resolved.ok).toBe(true);
+    if (!resolved.ok) return;
+    expect(preview.counterFire).toBeGreaterThan(0);
+    expect(preview.counterFire).toBe(resolved.counterFireDamage);
+  });
+
+  it('rejects embarked cargo and based aircraft in canUnitBombardCity', () => {
+    const cargoState = makeState({ attackerType: 'catapult', attackerPos: { q: 2, r: 0 }, cityBuildings: [] });
+    cargoState.units.cruiser = { ...fixtureValue(cargoState.units.cruiser), transportId: 'hull-1' };
+    expect(canUnitBombardCity(cargoState, fixtureValue(cargoState.units.cruiser), fixtureValue(cargoState.cities.port)))
+      .toEqual({ ok: false, reason: 'not-bombard-capable' });
+
+    const airState = makeState({ attackerType: 'bomber', attackerPos: { q: 2, r: 0 }, cityBuildings: [] });
+    airState.units.cruiser = { ...fixtureValue(airState.units.cruiser), airBase: { kind: 'city', cityId: 'home' } };
+    expect(canUnitBombardCity(airState, fixtureValue(airState.units.cruiser), fixtureValue(airState.cities.port)))
+      .toEqual({ ok: false, reason: 'not-bombard-capable' });
   });
 });

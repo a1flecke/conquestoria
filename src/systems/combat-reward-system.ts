@@ -297,7 +297,7 @@ function findEscortedGeneralId(
   ownerId: string,
 ): string | undefined {
   return Object.values(units).find(
-    u => u.type === 'great_general' && u.owner === ownerId && hexKey(u.position) === hexKey(position),
+    u => u.type === 'great_general' && !u.transportId && u.owner === ownerId && hexKey(u.position) === hexKey(position),
   )?.id;
 }
 
@@ -413,6 +413,7 @@ function recordGeneralCareerCombatEvents(
     && out.units[result.defenderId] && !out.units[result.attackerId]
   ) {
     for (const [generalId, { civId }] of influence) {
+      if (civId !== defenderOwner) continue;
       out = appendGeneralCareerEvent(out, civId, generalId, {
         type: 'city-defended', turn, cityId: cityAtTile.id, cityName: cityAtTile.name,
       });
@@ -723,7 +724,12 @@ export function applyCombatOutcomeToState(
     destroyUnitAndEscort(hit.unitId, target.position, target.owner);
   }
 
-  const rewards = collectCombatRewards(result, attackerBefore, defenderBefore, seed);
+  const effectiveResult: CombatResult = {
+    ...result,
+    attackerSurvived: !attackerActuallyDefeated && !attackerCaptured,
+    defenderSurvived: !defenderActuallyDefeated && !defenderCaptured,
+  };
+  const rewards = collectCombatRewards(effectiveResult, attackerBefore, defenderBefore, seed);
   for (const reward of rewards) {
     const rewardedUnit = units[reward.recipientUnitId];
     if (rewardedUnit) {

@@ -111,6 +111,20 @@ describe('processCyberDrain', () => {
     expect(result.events).toEqual([]);
   });
 
+  it('does not drain when the cyber unit is embarked as cargo aboard a transport', () => {
+    const state = makeState({
+      turn: 1,
+      cities: [makeCity({ id: 'city-p1', owner: 'p1', position: { q: 1, r: 0 } })],
+      units: [makeCyberUnit({ id: 'cu1', owner: 'p2', position: { q: 2, r: 0 }, transportId: 'ship-1' })],
+    });
+
+    const result = processCyberDrain(state, 'p1', 10);
+
+    expect(result.remainingGold).toBe(10);
+    expect(result.creditsByOwner).toEqual({});
+    expect(result.events).toEqual([]);
+  });
+
   it('does not apply the Era 12 passive drain after the victim activates Autonomy', () => {
     const state = makeState({
       cities: [makeCity({ id: 'city-p1', owner: 'p1', position: { q: 1, r: 0 } })],
