@@ -82,8 +82,9 @@ Never call `dbGet<GameState>()` just to test whether a persisted save exists (`l
 Each rule below is pinned by the named test; how each optimisation works is in
 `docs/rules-rationale/performance-budgets.md`.
 
-- **No `structuredClone(state)` on a hot path.** `runCompletedRound` makes the round's only copy; every step under it
-  returns a new state around the records it did not change (`round-phases-structure.test.ts`, `algorithmic-budgets.test.ts`).
+- **No `structuredClone(state)` on a hot path.** A round makes none: `runCompletedRound` hands its frozen input to the first
+  step, and every step returns a new state around the records it did not change (`turn-round-replay.test.ts`,
+  `round-phases-structure.test.ts`, `algorithmic-budgets.test.ts`).
 - **A step never copies its input to be safe from its own writes:** it does not write it. The improvement turn, the AI
   round, the city-states' turn and the quest transitions each run on a frozen input with a `structuredClone` spy
   (`improvement-turn-system.test.ts`, `ai-round-scheduler.test.ts`, `minor-civ-turn-owns-input.test.ts`,
