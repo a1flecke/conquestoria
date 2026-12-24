@@ -11,6 +11,24 @@ import * as hexKernel from '@/kernel/hex';
 import * as binaryHeapKernel from '@/kernel/binary-heap';
 import * as hexPlaneKernel from '@/kernel/deterministic-hex-plane';
 import * as hexUtilsKernel from '@/kernel/hex-utils';
+import * as eventBusShim from '@/core/event-bus';
+import * as eventBusKernel from '@/kernel/event-bus';
+import * as idCountersShim from '@/core/id-counters';
+import * as idCountersKernel from '@/kernel/id-counters';
+import * as ownerKindShim from '@/core/owner-kind';
+import * as ownerKindKernel from '@/kernel/owner-kind';
+import * as htmlSafetyShim from '@/core/html-safety';
+import * as htmlSafetyKernel from '@/kernel/html-safety';
+import * as idsShim from '@/core/types/ids';
+import * as idsKernel from '@/kernel/ids';
+import * as immutabilityShim from '@/core/types/immutability';
+import * as immutabilityKernel from '@/kernel/immutability';
+import * as simulationRngShim from '@/systems/simulation-rng';
+import * as simulationRngKernel from '@/kernel/simulation-rng';
+import * as hashShim from '@/systems/deterministic-hash';
+import * as hashKernel from '@/kernel/deterministic-hash';
+import * as rngShim from '@/systems/deterministic-rng';
+import * as rngKernel from '@/kernel/deterministic-rng';
 import * as unitMovementSystem from '@/systems/unit-movement-system';
 import * as unitSystem from '@/systems/unit-system';
 import * as unitMovementExplainer from '@/systems/unit-movement-explainer';
@@ -56,6 +74,15 @@ describe('#2056 B1 re-export shims', () => {
     ['src/systems/binary-heap.ts', 'binary-heap', binaryHeapShim, binaryHeapKernel],
     ['src/systems/deterministic-hex-plane.ts', 'deterministic-hex-plane', hexPlaneShim, hexPlaneKernel],
     ['src/systems/hex-utils.ts', 'hex-utils', hexUtilsShim, hexUtilsKernel],
+    ['src/core/event-bus.ts', 'event-bus', eventBusShim, eventBusKernel],
+    ['src/core/id-counters.ts', 'id-counters', idCountersShim, idCountersKernel],
+    ['src/core/owner-kind.ts', 'owner-kind', ownerKindShim, ownerKindKernel],
+    ['src/core/html-safety.ts', 'html-safety', htmlSafetyShim, htmlSafetyKernel],
+    ['src/core/types/ids.ts', 'ids', idsShim, idsKernel],
+    ['src/core/types/immutability.ts', 'immutability', immutabilityShim, immutabilityKernel],
+    ['src/systems/simulation-rng.ts', 'simulation-rng', simulationRngShim, simulationRngKernel],
+    ['src/systems/deterministic-hash.ts', 'deterministic-hash', hashShim, hashKernel],
+    ['src/systems/deterministic-rng.ts', 'deterministic-rng', rngShim, rngKernel],
   ] as const;
 
   it.each(shims)('%s only re-exports its kernel module', (path, name, shim, kernel) => {
@@ -341,14 +368,14 @@ describe('#1010 — unit-system decomposition boundaries', () => {
     // Lifecycle depends on the catalog leaf and the naval-endurance leaf (#883: the depleted-fleet movement
     // penalty feeds the one per-turn allowance) and nothing else. `types/immutability` is imported for the `Draft`
     // type only: `createUnit` returns a unit its caller may still finish (#1976).
-    expect(importsOf('unit-lifecycle.ts').filter(s => !['@/core/types', '@/core/types/ids', '@/core/types/immutability', 'unit-definitions', 'naval-endurance'].includes(s))).toEqual([]);
+    expect(importsOf('unit-lifecycle.ts').filter(s => !['@/core/types', '@/kernel/ids', '@/kernel/immutability', 'unit-definitions', 'naval-endurance'].includes(s))).toEqual([]);
     // #883: the endurance leaf must stay light enough for lifecycle/combat to read.
     // #884: air readiness may read the naval leaf (a carrier's #883 state) and nothing heavier -- it must
     // never import the air-operations system (which imports it).
-    expect(importsOf('air-readiness.ts').filter(s => !['@/core/types', '@/core/types/ids', '@/core/owner-kind', 'unit-definitions', 'naval-endurance'].includes(s))).toEqual([]);
-    expect(importsOf('naval-endurance.ts').filter(s => !['@/core/types', '@/core/types/ids', '@/core/owner-kind', 'unit-definitions', 'unit-modifier-definitions'].includes(s))).toEqual([]);
+    expect(importsOf('air-readiness.ts').filter(s => !['@/core/types', '@/kernel/ids', '@/kernel/owner-kind', 'unit-definitions', 'naval-endurance'].includes(s))).toEqual([]);
+    expect(importsOf('naval-endurance.ts').filter(s => !['@/core/types', '@/kernel/ids', '@/kernel/owner-kind', 'unit-definitions', 'unit-modifier-definitions'].includes(s))).toEqual([]);
     // The guarded movers depend only on zone-of-control (for the ZoC stop) and types.
-    expect(importsOf('unit-low-level-move.ts').filter(s => !['@/core/types', '@/core/types/ids', 'zone-of-control-system'].includes(s))).toEqual([]);
+    expect(importsOf('unit-low-level-move.ts').filter(s => !['@/core/types', '@/kernel/ids', 'zone-of-control-system'].includes(s))).toEqual([]);
     for (const mod of ['unit-descriptions', 'unit-healing', 'unit-order-state', 'unit-lifecycle', 'unit-low-level-move']) {
       expect(importsOf(`${mod}.ts`), `${mod} must not import the facade`).not.toContain('unit-system');
     }
@@ -364,7 +391,7 @@ describe('#1010 — unit-system decomposition boundaries', () => {
     for (const gone of ['diplomacy-system', 'owner-hostility', './river-system', 'river-system']) {
       expect(imp, `unit-system.ts should no longer import ${gone}`).not.toContain(gone.replace('./', ''));
     }
-    expect(imp).not.toContain('@/core/owner-kind');
+    expect(imp).not.toContain('@/kernel/owner-kind');
   });
 
   it('exactly one implementation of the blocking predicate and the road-discount predicate', () => {
@@ -1027,7 +1054,7 @@ describe('#871 — territorial access is one peer rule, consumed everywhere move
   it('territorial-access.ts is a leaf: no movement-subsystem, integration-layer or UI import', () => {
     const imports = [...readSrc('systems/territorial-access.ts').matchAll(/from\s+'([^']+)'/g)].map(m => fixtureValue(m[1]));
     const allowed = new Set([
-      '@/core/types', '@/core/event-bus', '@/core/owner-kind', '@/kernel/hex-utils',
+      '@/core/types', '@/kernel/event-bus', '@/kernel/owner-kind', '@/kernel/hex-utils',
       '@/systems/diplomacy-queries', '@/systems/unit-definitions', '@/systems/unit-modifier-definitions',
     ]);
     expect(imports.filter(spec => !allowed.has(fixtureValue(spec))), 'unexpected import in territorial-access.ts').toEqual([]);
