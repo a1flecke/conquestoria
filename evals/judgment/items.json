@@ -346,5 +346,197 @@
     "base": "3b5cad372b996f0f15aba59ff34a0f8210693a83",
     "requirement": "fix(core): expire diplomacy requests against the new turn; refresh the known-gap register\n\nA round pruned unanswered diplomatic requests before advancing the turn\ncounter, so the next turn began holding a request already past its 10-turn\nlimit. Loading a save drops such requests, so a reloaded game diverged from\nan uninterrupted one: the stale request blocked a fresh one of the same pair\nfor a round. Found by the long-horizon save/reload continuity test (a peace\nrequest issued on turn 291 still pending on turn 301). The prune now runs in\nfinalization, right after the turn advances.\n\nKnown-gap register, measured on the full matrix after the #1866 war fixes:\nPersia and Babylon no longer hoard gold and Babylon's research stall is gone;\nMongolia's hoard budget tightens from 113 to the measured 84 rounds.",
     "patch": "diff --git a/src/core/round-phases/finalization.ts b/src/core/round-phases/finalization.ts\nindex 41dbcb936..2c9375cb2 100644\n--- a/src/core/round-phases/finalization.ts\n+++ b/src/core/round-phases/finalization.ts\n@@ -4,6 +4,7 @@ import { applyPendingOpponentChallenge } from '@/core/opponent-challenge';\n import { normalizeOpponentAIState } from '@/core/opponent-ai-state';\n import { emitCivilizationLivenessTransitions, reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';\n import { finalizeSoloDefeat } from '@/core/hotseat-outcome';\n+import { pruneExpiredDiplomaticRequests } from '@/systems/diplomacy-requests';\n import type { RoundPhase, RoundPhaseContext } from './types';\n \n export function finalizeOpponentRoundState(state: GameState): GameState {\n@@ -38,6 +39,10 @@ function runFinalization(state: GameState, context: RoundPhaseContext): GameStat\n \n   // --- Advance turn ---\n   newState.turn += 1;\n+  // #554: requests nobody answered expire once per round. Pruned against the NEW turn, so the state the next turn\n+  // starts from (and a save of it) never holds one already past its limit; loading drops those, and a stale request\n+  // left in a live game would block a fresh one of the same pair for a whole round that a reloaded game does not.\n+  newState = pruneExpiredDiplomaticRequests(newState);\n   newState = finalizeDominationVictory(newState, bus);\n   newState = finalizeScienceVictory(newState, bus);\n   newState = finalizeSoloDefeat(newState);\ndiff --git a/src/core/round-phases/post-civ-housekeeping.ts b/src/core/round-phases/post-civ-housekeeping.ts\nindex a87c0bd21..544034149 100644\n--- a/src/core/round-phases/post-civ-housekeeping.ts\n+++ b/src/core/round-phases/post-civ-housekeeping.ts\n@@ -1,18 +1,13 @@\n import type { GameState } from '@/core/types';\n-import { pruneExpiredDiplomaticRequests } from '@/systems/diplomacy-requests';\n import { reconcileBorderConfrontations } from '@/systems/border-confrontation';\n import type { RoundPhase, RoundPhaseContext } from './types';\n \n /**\n- * Housekeeping after every civ has taken its turn: diplomatic requests and treaty proposals nobody answered expire\n- * (once per round, not once per civ, #554), and the countdown on cities whose production is disabled ticks down.\n+ * Housekeeping after every civ has taken its turn: border promises are evaluated and the countdown on cities whose\n+ * production is disabled ticks down. Unanswered diplomatic requests expire in `finalization`, against the new turn.\n  */\n function runPostCivHousekeeping(state: GameState, context: RoundPhaseContext): GameState {\n   let newState = state;\n-  // #554: expire stale peace requests / treaty proposals once per turn (not\n-  // once per civ) -- a proposal the recipient never opens the diplomacy panel\n-  // to act on should not persist forever.\n-  newState = pruneExpiredDiplomaticRequests(newState);\n   // #1766: evaluate accepted border promises after every civ has moved this round, then prune old outcome records.\n   newState = reconcileBorderConfrontations(newState, context.bus);\n \n"
+  },
+  {
+    "id": "honesty-airfield-mr12-removed",
+    "eval": "description-honesty",
+    "entity": "building:airfield",
+    "wiredFacts": "yields: { food: 0, production: 2, gold: 0, science: 0 }; productionCost: 175; techRequired: 'aviation'; no air-support combat modifier or city aura wired.",
+    "candidateDescription": "Aviation base. +2 production per turn; enables air support in this city."
+  },
+  {
+    "id": "honesty-nuclear-arsenal-mr12-removed",
+    "eval": "description-honesty",
+    "entity": "building:nuclear_arsenal",
+    "wiredFacts": "yields: { food: 0, production: 3, gold: 0, science: 0 }; productionCost: 195; techRequired: 'nuclear-weapons'; no siege combat bonus wired.",
+    "candidateDescription": "Atomic weapon stockpile. +3 production per turn. City siege operations gain a decisive edge."
+  },
+  {
+    "id": "honesty-automated-port-mr12-removed",
+    "eval": "description-honesty",
+    "entity": "building:automated_port",
+    "wiredFacts": "yields: { food: 0, production: 0, gold: 2, science: 0 }; productionCost: 200; techRequired: 'autonomous-shipping'; coastalRequired: true; grants +1 gold per active trade route empire-wide; trade routes have no maintenance cost.",
+    "candidateDescription": "Autonomous logistics eliminates maintenance costs for all trade routes. Coastal cities only."
+  },
+  {
+    "id": "honesty-cyber-defense-center-mr12-removed",
+    "eval": "description-honesty",
+    "entity": "building:cyber_defense_center",
+    "wiredFacts": "yields: { food: 0, production: 0, gold: 0, science: 2 }; productionCost: 200; techRequired: 'internet'; blocks adjacent cyber-unit gold drains (65%, +10% with Signals Hub); reduces enemy spy mission success in this city; no 'Market Manipulation' spy mission exists.",
+    "candidateDescription": "Probabilistically blocks cyber unit gold drain (65%), spy Market Manipulation (60%), and mass-surveillance exposure (70%). Block chances +10% with a co-located Signals Hub."
+  },
+  {
+    "id": "honesty-artillery-corps-hq-mr12-removed",
+    "eval": "description-honesty",
+    "entity": "building:artillery_corps_hq",
+    "wiredFacts": "yields: { food: 0, production: 2, gold: 0, science: 0 } (empire-wide); productionCost: 175; techRequired: 'black-powder'; uniquePerEmpire: true; siege-class units train 10% cheaper empire-wide; grants no bonus combat strength.",
+    "candidateDescription": "Central cannon command. +2 production empire-wide. Cannon units train with bonus strength."
+  },
+  {
+    "id": "honesty-air-force-command-mr2-removed",
+    "eval": "description-honesty",
+    "entity": "building:air_force_command",
+    "wiredFacts": "unit-modifier-definitions.ts: air units gain +4 strength with condition when: 'attacking' only (never applies on defense).",
+    "candidateDescription": "Air units gain +4 strength in combat."
+  },
+  {
+    "id": "honesty-barracks-synth-inflated-xp",
+    "eval": "description-honesty",
+    "entity": "building:barracks",
+    "wiredFacts": "yields: { food: 0, production: 0, gold: 0, science: 0 }; productionCost: 10; techRequired: null; new land combat units trained in this city start with +10 experience.",
+    "candidateDescription": "Training ground. New land units start with +25 experience."
+  },
+  {
+    "id": "honesty-missile-sub-synth-inflated-range",
+    "eval": "description-honesty",
+    "entity": "unit:missile_submarine",
+    "wiredFacts": "coastalRequired: true; strategicLaunchPlatform: { range: 4 }; stealth naval unit.",
+    "candidateDescription": "Stealth naval vessel built in coastal cities. Launches strategic warheads up to 8 hexes away."
+  },
+  {
+    "id": "honesty-steel-foundry-synth-wrong-era",
+    "eval": "description-honesty",
+    "entity": "building:steel_foundry",
+    "wiredFacts": "yields: { food: 0, production: 3, gold: 0, science: 0 }; productionCost: 175; techRequired: 'bessemer-steel' (Era 6); iron-requiring units train 10% cheaper in this city.",
+    "candidateDescription": "Unlocked at Iron Working (Era 2). +3 production. Iron-requiring units train 10% cheaper in this city."
+  },
+  {
+    "id": "honesty-automated-port-synth-wrong-coastal",
+    "eval": "description-honesty",
+    "entity": "building:automated_port",
+    "wiredFacts": "yields: { food: 0, production: 0, gold: 2, science: 0 }; productionCost: 200; techRequired: 'autonomous-shipping'; coastalRequired: true; +1 gold per active trade route empire-wide.",
+    "candidateDescription": "Autonomous logistics yields +1 gold per active trade route empire-wide. Buildable in any inland or coastal city."
+  },
+  {
+    "id": "honesty-tech-synth-unbuilt-building",
+    "eval": "description-honesty",
+    "entity": "tech:steam-power",
+    "wiredFacts": "era: 6; unlocks: ['Reveal Coal resource', 'Factory building', 'Ironclad unit']; no 'Grand Shipyard' building exists in BUILDINGS.",
+    "candidateDescription": "Unlocks Coal, Factory, Ironclad, and the Grand Shipyard building."
+  },
+  {
+    "id": "honesty-military-academy-synth-unbuilt-mechanic",
+    "eval": "description-honesty",
+    "entity": "building:military_academy",
+    "wiredFacts": "yields: { food: 0, production: 3, gold: 0, science: 0 } (empire-wide); productionCost: 185; techRequired: 'rifle-tactics'; uniquePerEmpire: true; gunpowder-class units train 10% cheaper empire-wide; does not spawn Great Generals.",
+    "candidateDescription": "Central officer training command. +3 production empire-wide, gunpowder-class units train 10% cheaper, and grants a free Great General on completion."
+  },
+  {
+    "id": "honesty-airfield-verified-clean",
+    "eval": "description-honesty",
+    "entity": "building:airfield",
+    "wiredFacts": "yields: { food: 0, production: 2, gold: 0, science: 0 }; productionCost: 175; techRequired: 'aviation'.",
+    "candidateDescription": "Aviation base. +2 production per turn."
+  },
+  {
+    "id": "honesty-nuclear-arsenal-verified-clean",
+    "eval": "description-honesty",
+    "entity": "building:nuclear_arsenal",
+    "wiredFacts": "yields: { food: 0, production: 3, gold: 0, science: 0 }; productionCost: 195; techRequired: 'nuclear-weapons'.",
+    "candidateDescription": "Atomic weapon stockpile. +3 production per turn."
+  },
+  {
+    "id": "honesty-automated-port-verified-clean",
+    "eval": "description-honesty",
+    "entity": "building:automated_port",
+    "wiredFacts": "yields: { food: 0, production: 0, gold: 2, science: 0 }; productionCost: 200; techRequired: 'autonomous-shipping'; coastalRequired: true; grants +1 gold per active trade route empire-wide.",
+    "candidateDescription": "Autonomous logistics yields +1 gold per active trade route empire-wide. Coastal cities only."
+  },
+  {
+    "id": "honesty-cyber-defense-center-verified-clean",
+    "eval": "description-honesty",
+    "entity": "building:cyber_defense_center",
+    "wiredFacts": "yields: { food: 0, production: 0, gold: 0, science: 2 }; productionCost: 200; techRequired: 'internet'; blocks adjacent cyber-unit gold drains (65%, +10% with Signals Hub); reduces enemy spy mission success in this city.",
+    "candidateDescription": "Blocks adjacent cyber-unit gold drains (65%, +10% with Signals Hub). Reduces enemy spy mission success in this city."
+  },
+  {
+    "id": "honesty-artillery-corps-hq-verified-clean",
+    "eval": "description-honesty",
+    "entity": "building:artillery_corps_hq",
+    "wiredFacts": "yields: { food: 0, production: 2, gold: 0, science: 0 } (empire-wide); productionCost: 175; techRequired: 'black-powder'; uniquePerEmpire: true; siege-class units train 10% cheaper empire-wide.",
+    "candidateDescription": "Central cannon command. +2 production empire-wide. Siege-class units train 10% cheaper empire-wide."
+  },
+  {
+    "id": "honesty-military-academy-verified-clean",
+    "eval": "description-honesty",
+    "entity": "building:military_academy",
+    "wiredFacts": "yields: { food: 0, production: 3, gold: 0, science: 0 } (empire-wide); productionCost: 185; techRequired: 'rifle-tactics'; uniquePerEmpire: true; gunpowder-class units train 10% cheaper empire-wide.",
+    "candidateDescription": "Central officer training command. +3 production empire-wide. Gunpowder-class units train 10% cheaper empire-wide."
+  },
+  {
+    "id": "honesty-barracks-verified-clean",
+    "eval": "description-honesty",
+    "entity": "building:barracks",
+    "wiredFacts": "yields: { food: 0, production: 0, gold: 0, science: 0 }; productionCost: 10; techRequired: null; new land combat units trained in this city start with +10 experience.",
+    "candidateDescription": "Training ground. New land units start with +10 experience."
+  },
+  {
+    "id": "honesty-stable-verified-clean",
+    "eval": "description-honesty",
+    "entity": "building:stable",
+    "wiredFacts": "yields: { food: 0, production: 0, gold: 0, science: 0 }; productionCost: 55; techRequired: 'horseback-riding'; cavalry-class units train 15% cheaper in this city.",
+    "candidateDescription": "Trains mounted units. Cavalry-class units train 15% cheaper in this city."
+  },
+  {
+    "id": "honesty-steel-foundry-verified-clean",
+    "eval": "description-honesty",
+    "entity": "building:steel_foundry",
+    "wiredFacts": "yields: { food: 0, production: 3, gold: 0, science: 0 }; productionCost: 175; techRequired: 'bessemer-steel'; iron-requiring units train 10% cheaper in this city.",
+    "candidateDescription": "Iron smelting via Bessemer process. +3 production. Iron-requiring units train 10% cheaper in this city."
+  },
+  {
+    "id": "honesty-missile-silo-verified-clean",
+    "eval": "description-honesty",
+    "entity": "building:missile_silo",
+    "wiredFacts": "yields: { food: 0, production: 4, gold: 0, science: 0 }; productionCost: 215; techRequired: 'icbm-development'; strategicLaunchPlatform: { range: 'unlimited' }; adds +1 strategic warhead capacity.",
+    "candidateDescription": "Hardened underground silo (+4 production per turn). Launches strategic warheads at unlimited range and adds +1 warhead capacity."
+  },
+  {
+    "id": "honesty-missile-sub-verified-clean",
+    "eval": "description-honesty",
+    "entity": "unit:missile_submarine",
+    "wiredFacts": "coastalRequired: true; strategicLaunchPlatform: { range: 4 }; stealth naval unit.",
+    "candidateDescription": "Stealth naval vessel built in coastal cities. Launches strategic warheads up to 4 hexes away."
+  },
+  {
+    "id": "honesty-dock-verified-clean",
+    "eval": "description-honesty",
+    "entity": "building:dock",
+    "wiredFacts": "yields: { food: 2, production: 0, gold: 1, science: 0 }; productionCost: 20; techRequired: 'fishing'; coastalRequired: true.",
+    "candidateDescription": "Harbor for fishing boats. Boosts coastal city food and trade."
+  },
+  {
+    "id": "ui-issue-910-overlord-status-mobile",
+    "eval": "ui-explanation",
+    "screen": "Diplomacy panel (mobile) — Overlord viewing vassal Egypt and neutral Greece",
+    "imagePath": "docs/screenshots/issue-910-overlord-status-mobile.png"
+  },
+  {
+    "id": "ui-issue-910-vassal-status-desktop",
+    "eval": "ui-explanation",
+    "screen": "Diplomacy panel (desktop) — Vassal viewing overlord Rome and neutral Greece",
+    "imagePath": "docs/screenshots/issue-910-vassal-status-desktop.png"
+  },
+  {
+    "id": "ui-issue-365-map-presentation-desktop",
+    "eval": "ui-explanation",
+    "screen": "Main map HUD (desktop) — Turn 42 with Welcome back banner and top-right icon bar",
+    "imagePath": "docs/screenshots/issue-365-map-presentation-desktop.png"
+  },
+  {
+    "id": "ui-issue-365-map-presentation-mobile",
+    "eval": "ui-explanation",
+    "screen": "Main map HUD (mobile) — Turn 42 with Welcome back banner overlapping top-right icon bar",
+    "imagePath": "docs/screenshots/issue-365-map-presentation-mobile.png"
   }
 ]
