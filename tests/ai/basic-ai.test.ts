@@ -554,9 +554,9 @@ describe('purposeful AI administrative intel', () => {
     const acrossWater = foundCity('player', { q: 1, r: 1 }, state.map, state.idCounters);
     const onFoot = foundCity('player', { q: 8, r: 3 }, state.map, state.idCounters);
     state.cities = { [acrossWater.id]: acrossWater, [onFoot.id]: onFoot };
-    fixtureValue(state.civilizations.player).cities = [acrossWater.id, onFoot.id];
-    fixtureValue(state.civilizations.player).units = [];
-    const civ = fixtureValue(state.civilizations[aiId]);
+    owned(state.civilizations, 'player').cities = [acrossWater.id, onFoot.id];
+    owned(state.civilizations, 'player').units = [];
+    const civ = owned(state.civilizations, aiId);
     civ.knownCivilizations = ['player'];
     owned(civ, 'visibility').tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
     state.units = { spy: { ...createUnit('spy_scout', aiId, start, state.idCounters), id: 'spy' } };
@@ -570,7 +570,7 @@ describe('purposeful AI administrative intel', () => {
     const start = { q: 1, r: 3 };
     const { state, aiId, onFoot } = straitGame(start);
 
-    const result = processAITurn(state, aiId, new EventBus());
+    const result = runAiTurn(state, aiId, new EventBus());
 
     expect(mapDistance(state.map, fixtureValue(result.units.spy).position, onFoot.position))
       .toBeLessThan(mapDistance(state.map, start, onFoot.position));
@@ -579,10 +579,10 @@ describe('purposeful AI administrative intel', () => {
   it('never sends a spy exploring, and calls back one that an older save left exploring (#1934)', () => {
     const start = { q: 4, r: 3 };
     const { state, aiId, onFoot } = straitGame(start);
-    expect(fixtureValue(processAITurn(structuredClone(state), aiId, new EventBus()).units.spy).automation).toBeUndefined();
+    expect(fixtureValue(runAiTurn(structuredClone(state), aiId, new EventBus()).units.spy).automation).toBeUndefined();
 
     owned(state.units, 'spy').automation = { mode: 'auto-explore', startedTurn: 1, lastTargets: [] };
-    const result = processAITurn(state, aiId, new EventBus());
+    const result = runAiTurn(state, aiId, new EventBus());
 
     expect(fixtureValue(result.units.spy).automation).toBeUndefined();
     expect(mapDistance(state.map, fixtureValue(result.units.spy).position, onFoot.position))

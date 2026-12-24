@@ -198,7 +198,7 @@ function sortsByDistance(node: ts.Node): node is ts.CallExpression & { expressio
   if (!['sort', 'toSorted'].includes(node.expression.name.text) || !node.arguments[0]) return false;
   let found = false;
   const visit = (child: ts.Node): void => {
-    if (ts.isIdentifier(child) && /^distance$|Distance$/.test(child.text)) found = true;
+    if (ts.isIdentifier(child) && /^dist(?:ance)?$|Dist(?:ance)?$/.test(child.text)) found = true;
     if (!found) ts.forEachChild(child, visit);
   };
   visit(node.arguments[0]);

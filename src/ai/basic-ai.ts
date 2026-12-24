@@ -7,7 +7,7 @@ import type {
   UnitType,
 } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
-import { hexKey, mapDistance } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
 import { chooseMissionaryStep } from './ai-missionaries';
 import { preach } from '@/systems/religion-system';
 import { foundCityInState } from '@/systems/city-founding-system';
@@ -17,7 +17,6 @@ import { getOwnedCities, getOwnedCityCount } from '@/systems/city-ownership';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { moveIdleSpies } from './ai-spy-travel';
-import { createOperationalRouting, getOperationalRoute } from './ai-operational-routing';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { chooseNavalReconnaissanceOrder, getIdleExplorerUnitIds, computeAdministrativeExploreLeash } from './ai-exploration';
 import { startPathfinderJourneys, startRecoveryJourneys, startSideSettlerJourney, stationHomeGuards } from './ai-standing-journeys';
