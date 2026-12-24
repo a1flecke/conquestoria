@@ -93,7 +93,7 @@
   },
   {
    "pair": "core -> kernel",
-   "count": 27
+   "count": 20
   },
   {
    "pair": "core -> storage",
@@ -197,7 +197,7 @@
   },
   {
    "pair": "systems -> kernel",
-   "count": 261
+   "count": 255
   },
   {
    "pair": "testing -> core",
