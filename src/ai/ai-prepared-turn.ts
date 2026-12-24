@@ -374,10 +374,11 @@ function objectiveCandidates(
     completedTechs: actor.techState.completed,
     cityTerritoryKeys: getCityTerritoryKeys(state, actor.cities),
   };
+  const campKeys = knownCampKeys(state, civId); // #1934: no civ's unit may enter a camp's tile
   for (const resource of perception.knownResources.filter(entry => {
     const key = hexKey(entry.position);
     const known = knownMap.tiles[key];
-    return known !== undefined && getOutpostSiteDenial(known, outpostClaimant, key) === null;
+    return known !== undefined && !campKeys.has(key) && getOutpostSiteDenial(known, outpostClaimant, key) === null;
   })) {
     const anchor = nearestAnchor(resource.position);
     const travelTurns = Math.ceil(mapDistance(state.map, anchor, resource.position) / 3);
