@@ -3819,13 +3819,14 @@ describe('a unit with no plan, no safe tile to explore and an enemy beside it (#
   // corpus-rome: a cannon at full health stood beside one barbarian warrior for 28 rounds.
   function cornered(foe: Parameters<typeof createUnit>[0], foeCount: number) {
     const state = createNewGame(undefined, 'cornered-cannon', 'small');
-    const civ = fixtureValue(state.civilizations['ai-1']);
+    const civ = owned(state.civilizations, 'ai-1');
+    const seen = owned(owned(civ, 'visibility'), 'tiles');
     const home = fixtureValue(state.units[civ.units.find(id => state.units[id]?.type === 'settler')!]).position;
     for (const id of Object.keys(state.units)) delete state.units[id];
     state.barbarianCamps = {};
     for (const coord of mapHexesInRange(state.map, home, 9)) {
       Object.assign(fixtureValue(state.map.tiles[hexKey(coord)]), { terrain: 'plains', elevation: 'lowland', owner: null, regionKey: 'home', wonder: null });
-      civ.visibility.tiles[hexKey(coord)] = 'visible';
+      seen[hexKey(coord)] = 'visible';
     }
     const city = foundCity('ai-1', home, state.map, state.idCounters);
     state.cities[city.id] = city;
@@ -3854,7 +3855,7 @@ describe('a unit with no plan, no safe tile to explore and an enemy beside it (#
 
   it('heads home when they are not', () => {
     const { state, home } = cornered('tank', 2);
-    const after = processAITurn(state, 'ai-1', new EventBus());
+    const after = runAiTurn(state, 'ai-1', new EventBus());
     expect(after.units['foe-0']?.health).toBe(100);
     const cannon = fixtureValue(after.units['cannon']);
     expect(cannon.automation?.mode).toBe('journey');
