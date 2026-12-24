@@ -38,6 +38,7 @@ import { foundCity } from './city-system';
 import { replaceCity } from './city-ownership';
 import { collectUsedCityNames } from './city-name-system';
 import { generateQuest } from './quest-system';
+import { perceiveLocally, type MinorCivView } from './actor-perception';
 import { isMinorCivAtWar, isMinorCivHostileToOwner, withMinorCiv, retireMinorCiv } from './minor-civ-diplomacy';
 import { createDefaultMinorCivEconomyState, processMinorCivEconomyTurn } from './minor-civ-economy-system';
 import { deterministicCombatSeed, resolveCombat } from './combat-system';
@@ -414,6 +415,15 @@ function isAlliedDefenseTarget(state: GameState, mc: MinorCivState, unit: Unit):
   });
 }
 
+/** The units in the city-state's view it may fight, nearest to `from` first. */
+function nearestHostiles(state: GameState, view: MinorCivView, from: HexCoord): Unit[] {
+  return view.foreignUnits
+    .filter(unit => isMinorCivHostileToOwner(state, view.actorId, unit.owner))
+    .sort((a, b) =>
+      minorDistance(state, from, a.position) - minorDistance(state, from, b.position)
+      || a.id.localeCompare(b.id));
+}
+
 export function planPurposefulMinorCivTurn(
   state: GameState,
   minorCivId: string,
@@ -426,16 +436,13 @@ export function planPurposefulMinorCivTurn(
   const definition = MINOR_CIV_DEFINITIONS.find(candidate => candidate.id === mc.definitionId);
   if (!definition) return { plan: null, moveOrders: [], attackOrders: [] };
 
-  const localUnits = Object.values(state.units)
-    .filter(unit =>
-      unit.owner !== mc.id
-      && !unit.transportId
-      && minorDistance(state, city.position, unit.position) <= MINOR_OPERATIONAL_RADIUS)
-    .sort((a, b) =>
-      minorDistance(state, city.position, a.position) - minorDistance(state, city.position, b.position)
-      || a.id.localeCompare(b.id));
-  const legalHostiles = localUnits.filter(unit =>
-    isMinorCivHostileToOwner(state, mc.id, unit.owner));
+  const view = perceiveLocally('minor', state.map, Object.values(state.units), {
+    actorId: mc.id,
+    origins: [city.position],
+    radius: MINOR_OPERATIONAL_RADIUS,
+    isOwn: owner => owner === mc.id,
+  });
+  const legalHostiles = nearestHostiles(state, view, city.position);
   const immediateCityThreat = legalHostiles.find(unit =>
     minorDistance(state, city.position, unit.position) <= 2);
 

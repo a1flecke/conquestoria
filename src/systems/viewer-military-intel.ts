@@ -12,34 +12,12 @@ import type { City, GameState, HexCoord, LastSeenHealthBand, LastSeenTilePresent
 import { classifyOwner } from '@/kernel/owner-kind';
 import { getVisibility } from './fog-of-war';
 import { isTrustedObservedLastSeenTile } from './last-seen-presentation';
-import { decayRememberedConfidence } from './actor-perception';
+import { decayRememberedConfidence, type PerceivedCity, type PerceivedUnit } from './actor-perception';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getObservedUnitForViewer } from './viewer-intel';
 
 /** A last-seen snapshot that passed the trust check (observed, finite turn and coordinates). */
 export type TrustedLastSeenSnapshot = LastSeenTilePresentation & { observedTurn: number; source: 'observed' };
-
-export type PerceptionConfidence = 'visible' | 'remembered' | 'rumored';
-
-export interface PerceivedUnit {
-  id: string;
-  owner: string;
-  type: UnitType | null;
-  position: HexCoord | null;
-  lastSeenTurn: number | null;
-  confidence: PerceptionConfidence;
-  healthBand: LastSeenHealthBand | null;
-}
-
-export interface PerceivedCity {
-  id: string;
-  owner: string;
-  position: HexCoord | null;
-  confidence: PerceptionConfidence;
-  observedTurn: number | null;
-  defense?: 'open' | 'fortified';
-  hpBand?: LastSeenHealthBand;
-}
 
 export const HEALTH_BAND_MIDPOINTS: Record<LastSeenHealthBand, number> = {
   healthy: 85,

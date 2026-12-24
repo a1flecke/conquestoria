@@ -38,25 +38,24 @@ A second brand for any of these would be redundant.
 
 ## Adopted in this change
 
-### 1. `SensedUnits` — barbarian camp perception
+### 1. `ActorPerception<K>` — what each computer actor may know
 
 ```
-Concept:            the unit set a barbarian camp may sense this turn
-Current (was):      readonly Unit[]
-Confusable with:    a global unit scan (Object.values(state.units))
-Concrete risk:      passing a global scan silently makes camps omniscient --
-                    armor/air pressure recorded from anywhere on the map, and
-                    findPredatorHuntTarget sees escorts it cannot actually sense.
-                    A prose contract existed in two files saying "must never pass
-                    a global unit scan"; #1014 deferred the real fix to #1022.
-Current protection: a docblock contract in barbarian-pressure.ts and
-                    barbarian-archetype.ts (prose compensation).
-Proposed action:    brand + one sanctioned constructor, campSensedUnits(...)
-Why:                AI-omniscience trust boundary; construction is confined to
-                    one boundary (barbarian-system.ts's per-camp loop), so cast
-                    pressure is ~1 site. The brand erases at runtime.
+Concept:            the view one actor decides from (a major civ, city-state, camp, pirate faction, beast lair, rebel band)
+Current (was):      GameState, GameMap or readonly Unit[]
+Confusable with:    the whole world (state, state.map, Object.values(state.units))
+Concrete risk:      an evaluator handed the world decides from what its actor cannot see. #1022 closed this for
+                    barbarian camps only, with the `SensedUnits` brand; #2299 replaces that brand with one for all six.
+Proposed action:    one un-nameable brand (`PerceivedBy<K, Shape>`, src/systems/actor-perception.ts), one
+                    constructor per kind of knowledge
+Constructors:       perceiveLocally (camps, city-states, pirates, beasts, rebels), buildMajorCivPerception,
+                    buildKnownPathMap (KnownMap), seenHostileUnits (SeenHostileUnits)
 Runtime/save effect: none (compile-time only).
 ```
+
+The brand says who perceived the value, not how well. A pirate's view still holds every ship in its raid radius, and no
+local actor's view drops concealed units yet; #2311 and #2312 narrow the constructors without touching the evaluators.
+Rebels have no evaluator of their own until #2312.
 
 ### 2. `EspionageModifierQuery` — named acting/target roles
 
@@ -106,15 +105,15 @@ Runtime/save effect: none.
 
 ## Cast/construction audit
 
-- `SensedUnits`: exactly one construction site, inside `campSensedUnits` in
-  `barbarian-pressure.ts` (`as SensedUnits`). No other `as SensedUnits` in `src`.
+- `ActorPerception<K>` and its relatives: the cast to a brand appears once in each constructor above and nowhere else
+  in `src`. Test fixtures cast in `tests/helpers/known-map.ts`.
 - `EspionageModifierQuery` / `TurnCapturedSpyCommand`: no casts; they are
   structural object types. Construction happens only at real call sites.
 
 ## Enforcement
 
 - Compile-time negative fixtures (`@ts-expect-error`) live in
-  `tests/systems/barbarian-pressure.test.ts` and `tests/systems/espionage-system.test.ts`;
+  `tests/ai/ai-perception.test.ts` and `tests/systems/espionage-system.test.ts`;
   they are enforced by `tsc` in `yarn build` (the tsconfig includes `tests/**`).
 - The API-design rule that this audit's method generalizes lives in
   [`.claude/rules/caller-discipline.md`](../.claude/rules/caller-discipline.md)

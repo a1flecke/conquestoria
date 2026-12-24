@@ -6,7 +6,7 @@ import { createNewGame } from '@/core/game-state';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 import type { HexCoord } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
-import type { PerceivedCity, PerceivedUnit } from '@/systems/viewer-military-intel';
+import type { PerceivedCity, PerceivedUnit } from '@/systems/actor-perception';
 
 const AI = 'ai-1';
 const HUMAN = 'player';

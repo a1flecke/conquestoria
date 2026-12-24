@@ -1,4 +1,5 @@
 import type { GameMap, HexCoord } from '@/core/types';
+import type { KnownMap } from '@/systems/actor-perception';
 import type { AIObjectiveTarget, AIPlanReason, AIStrategicObjective, AIStrategicRole, AITarget } from '@/core/types/ai';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { copyObjectiveTarget } from '@/systems/ai-objective-target';
@@ -161,7 +162,7 @@ function targetPosition(target: AITarget): { q: number; r: number } {
 const AMPHIBIOUS_EMBARK_OVERHEAD_TURNS = 1;
 
 export function resolveObjectiveTravelCandidates(
-  map: GameMap,
+  map: KnownMap,
   candidates: readonly AIObjectiveTravelCandidate[],
   getLandfalls?: (candidate: AIObjectiveTravelCandidate, regionKey: string) => readonly RegionCrossing[],
   pathfinder: typeof findPath = findPath,

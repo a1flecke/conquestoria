@@ -24,7 +24,7 @@ import {
   concurrentExpansionDemandSeeds,
   homeGuardDemandSeeds,
 } from '@/ai/ai-demand-seeds';
-import type { MajorCivPerception } from '@/ai/ai-perception';
+import type { MajorCivView } from '@/systems/actor-perception';
 import { EXPANSION_SEARCH_RADIUS } from '@/ai/ai-expansion-sites';
 import { PERSONALITY_WAR_MAX_TRAVEL_TURNS } from '@/ai/ai-amphibious-routing';
 import { acceptTributeDemand, demandTribute, getTributeDemandEligibility, refuseTributeDemand } from '@/systems/diplomacy-tribute';
@@ -2979,7 +2979,7 @@ describe('#1064 expand objective candidates', () => {
 
     it('excludes a site too close to a visible minor civ (city-state), not just visible major-civ cities', () => {
       // Found investigating #1107's own Task 7 verification against the real
-      // long-horizon campaign: MajorCivPerception.knownCities is built ONLY
+      // long-horizon campaign: MajorCivView.knownCities is built ONLY
       // from contacted MAJOR civs (buildMajorCivPerception's remembered-city
       // and contacted-civ loops never touch minor-civ cities at all), so
       // knownCityPositions could never correctly avoid a real, currently
@@ -4117,7 +4117,7 @@ describe('challenge-scaled concurrent expansion and wartime garrison demands (#1
         { id: 'u-1', type: 'warrior', position: { q: 10, r: 0 } },
         { id: 'u-2', type: 'warrior', position: { q: 11, r: 0 } },
       ],
-    } as unknown as MajorCivPerception;
+    } as unknown as MajorCivView;
 
     expect(homeGuardDemandSeeds({ challenge: 'explorer', atMajorWar: true, perception })).toEqual([
       { role: 'frontline', source: demandSource('home-guard'), priority: HOME_GUARD_PRIORITY, desired: 3, assigned: 3 },

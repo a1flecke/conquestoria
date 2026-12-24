@@ -13,7 +13,8 @@
  * differ in exactly one dimension: which cities the civ knows about. Visible claimed territory
  * stands in for a city the civ cannot see (a claimed tile is always too close to its city).
  */
-import type { GameMap, HexCoord } from '@/core/types';
+import type { HexCoord } from '@/kernel/hex';
+import type { KnownMap } from '@/systems/actor-perception';
 import {
   MIN_CITY_CENTER_DISTANCE,
   cityDistance,
@@ -73,7 +74,7 @@ export function getExpansionCitySoftCap(
 }
 
 /** The known tiles a land unit reaches from `starts` without entering `avoid`. */
-function landReach(knownMap: GameMap, starts: readonly HexCoord[], avoid: ReadonlySet<string>): Set<string> {
+function landReach(knownMap: KnownMap, starts: readonly HexCoord[], avoid: ReadonlySet<string>): Set<string> {
   const params = movementStepCostParamsForType(undefined, 'land');
   const reached = new Set(starts.map(hexKey));
   const queue = [...starts];
@@ -98,7 +99,7 @@ function landReach(knownMap: GameMap, starts: readonly HexCoord[], avoid: Readon
  * the scout, so measured from its cities the site still counted as reachable. Undefined when nothing is held.
  */
 function heldWalledTiles(
-  knownMap: GameMap,
+  knownMap: KnownMap,
   walkFrom: readonly HexCoord[],
   heldHexKeys: ReadonlySet<string>,
 ): ((key: string) => boolean) | undefined {
@@ -112,7 +113,7 @@ function heldWalledTiles(
   };
 }
 
-function scoreNeighbourhood(knownMap: GameMap, centre: HexCoord): number {
+function scoreNeighbourhood(knownMap: KnownMap, centre: HexCoord): number {
   const terrainCounts: Record<string, number> = {};
   for (const coord of mapHexesInRange(knownMap, centre, EXPANSION_NEIGHBOURHOOD_RADIUS)) {
     const tile = knownMap.tiles[hexKey(coord)];
@@ -143,7 +144,7 @@ function scoreNeighbourhood(knownMap: GameMap, centre: HexCoord): number {
  * not rank into the shortlist on its own.
  */
 export function getKnownExpansionSites(
-  knownMap: GameMap,
+  knownMap: KnownMap,
   knownCityPositions: readonly HexCoord[],
   anchors: readonly HexCoord[],
   limit: number,

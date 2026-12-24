@@ -1,3 +1,5 @@
+import { draftOf } from '@/kernel/immutability';
+import { fullyKnown } from '../helpers/known-map';
 import { demandSource, shortOf } from '../helpers/force-demand';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -18,7 +20,7 @@ function islandMap() {
   for (const [coord, regionKey] of [[MAINLAND, 'continent-0'], [ISLAND, 'island-1'], [ISLAND_TARGET, 'island-1']] as const) {
     map.tiles[hexKey(coord)] = { ...map.tiles[hexKey(coord)]!, terrain: 'plains', regionKey };
   }
-  return map;
+  return draftOf(fullyKnown(map));
 }
 
 function rangedDemand(missingByPlanId: Record<string, number>): AIForceDemand {
@@ -86,7 +88,7 @@ function corridorMap(borderOwner: string | null) {
     tile.regionKey = 'corridor';
   }
   map.tiles['5,5']!.owner = borderOwner;
-  return map;
+  return draftOf(fullyKnown(map));
 }
 const HOME = { id: 'home', position: { q: 2, r: 5 } };
 const FRONT = { id: 'front', position: { q: 7, r: 5 } };

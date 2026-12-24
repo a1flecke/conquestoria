@@ -2,7 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { BarbarianRoleSlot, GameState, Unit } from '@/core/types';
 import { createStableIdentityRng } from '@/kernel/simulation-rng';
 import { mapDistance } from '@/kernel/hex-utils';
-import type { SensedUnits } from './barbarian-pressure';
+import type { BarbarianCampView } from './actor-perception';
 
 /**
  * #1089: bounded, legible behavioral identities for barbarian camps. Each archetype changes
@@ -89,18 +89,17 @@ const PREDATOR_ISOLATION_RADIUS = 2;
  * Predator's proactive hunt target: any sensed hostile combat unit (any type with positive
  * strength -- reuses the same `UNIT_DEFINITIONS[type].strength > 0` combat-capability test the
  * orchestrator's own camp-defense branch already applies) that is either wounded or has no
- * other sensed unit of the same owner within `PREDATOR_ISOLATION_RADIUS`. `sensedUnits` is the
- * typed camp-local perception set (#1022, `SensedUnits`), so this function cannot be handed a
- * global unit scan -- "isolated" correctly means "the camp cannot sense an escort," not "no
+ * other sensed unit of the same owner within `PREDATOR_ISOLATION_RADIUS`. It takes the camp's own
+ * view (#1022, `BarbarianCampView`), so it cannot be handed a global unit scan -- "isolated" correctly means "the camp cannot sense an escort," not "no
  * escort exists anywhere in the world."
  */
 export function findPredatorHuntTarget(
   state: Pick<GameState, 'map'>,
   campPosition: { q: number; r: number },
-  sensedUnits: SensedUnits,
+  view: BarbarianCampView,
   isCombatCapable: (unit: Unit) => boolean,
 ): Unit | undefined {
-  const candidates = sensedUnits.filter(isCombatCapable);
+  const candidates = view.foreignUnits.filter(isCombatCapable);
   const wounded = (unit: Unit) => unit.health < PREDATOR_WOUNDED_HEALTH_THRESHOLD;
   const isolated = (unit: Unit) => !candidates.some(other =>
     other.id !== unit.id

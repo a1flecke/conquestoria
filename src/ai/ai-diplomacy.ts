@@ -30,7 +30,7 @@ import { hasKnownStrategicCapability } from '@/systems/strategic-arsenal-system'
 import { getKnownSharedBorderOwners } from './ai-known-borders';
 import { getTributeDemandStanding } from '@/systems/diplomacy-tribute';
 import { isWarStalemated, WAR_STALEMATE_ROUNDS } from '@/systems/war-history-system';
-import type { MajorCivPerception } from './ai-perception';
+import type { MajorCivView } from '@/systems/actor-perception';
 
 export interface DiplomaticDecision {
   action: DiplomaticAction;
@@ -578,7 +578,7 @@ const BORDER_PRESSURE_RADIUS = 3;
 export function buildDiplomacyContexts(
   state: GameState,
   civId: string,
-  perception: MajorCivPerception,
+  perception: MajorCivView,
 ): Record<string, Required<DiplomaticContext>> {
   const civ = state.civilizations[civId];
   if (!civ) return {};
@@ -619,7 +619,7 @@ export function buildDiplomacyContexts(
 export function getPersonalityWarTargets(
   state: GameState,
   civId: string,
-  perception: MajorCivPerception,
+  perception: MajorCivView,
   personality: PersonalityTraits,
   posture: NationalIntentPosture,
 ): ReadonlySet<string> {

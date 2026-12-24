@@ -24,7 +24,8 @@ import { recordHuntCampKillerIfApplicable } from './hunt-crisis-linkage';
 import { resolveCivilizationEra } from './tech-definitions';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { resolveNeutralPressureEra } from './era-resolution';
-import { campSensedUnits, getActiveCampPressure, observeCampPressureFromSensedUnits } from './barbarian-pressure';
+import { perceiveLocally } from './actor-perception';
+import { getActiveCampPressure, observeCampPressure } from './barbarian-pressure';
 import { selectBarbarianReinforcement } from './barbarian-force-composer';
 import { lcg } from './barbarian-camp-placement';
 import { createSimulationRng } from '@/kernel/simulation-rng';
@@ -179,13 +180,18 @@ function isPassableBarbarianTile(state: GameState, coord: HexCoord): boolean {
   return Boolean(terrain && terrain !== 'ocean' && terrain !== 'coast' && terrain !== 'mountain');
 }
 
+/** A camp senses from its own tile and from each of its raiders. */
+function campSenseOrigins(camp: BarbarianCamp, assignedUnits: readonly Unit[]): HexCoord[] {
+  return [camp.position, ...assignedUnits.map(unit => unit.position)];
+}
+
 function sensedByCamp(
   state: GameState,
   camp: BarbarianCamp,
   assignedUnits: Unit[],
   coord: HexCoord,
 ): boolean {
-  return [camp.position, ...assignedUnits.map(unit => unit.position)]
+  return campSenseOrigins(camp, assignedUnits)
     .some(origin => barbarianDistance(state, origin, coord) <= BARBARIAN_SENSE_RADIUS);
 }
 
@@ -389,14 +395,16 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
     // barbarian-archetype.ts and the #1089 design doc for the full rationale.
     const archetype = resolveBarbarianArchetype(state, camp.id);
     const archetypeDef = getBarbarianArchetypeDefinition(archetype);
-    const sensedUnits = campSensedUnits(
-      nonBarbarianUnits
-        .filter(unit => sensedByCamp(state, camp, assigned, unit.position))
-        .sort((a, b) =>
-          barbarianDistance(state, camp.position, a.position) - barbarianDistance(state, camp.position, b.position)
-          || a.id.localeCompare(b.id)),
-    );
-    observationState = observeCampPressureFromSensedUnits(observationState, camp.id, sensedUnits);
+    const view = perceiveLocally('barbarian', state.map, nonBarbarianUnits, {
+      actorId: camp.id,
+      origins: campSenseOrigins(camp, assigned),
+      radius: BARBARIAN_SENSE_RADIUS,
+      isOwn: owner => owner === 'barbarian',
+    });
+    const sensedUnits = [...view.foreignUnits].sort((a, b) =>
+      barbarianDistance(state, camp.position, a.position) - barbarianDistance(state, camp.position, b.position)
+      || a.id.localeCompare(b.id));
+    observationState = observeCampPressure(observationState, view);
     const spawn = campTick.spawnedUnits.find(candidate => candidate.campId === camp.id);
     if (spawn && assigned.length < Math.min(camp.strength, MAX_BARBARIAN_CAMP_STRENGTH)) {
       const spawnPosition = [spawn.position, ...mapNeighbors(state.map, spawn.position)]
@@ -532,7 +540,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
       const target = findPredatorHuntTarget(
         state,
         camp.position,
-        sensedUnits,
+        view,
         unit => UNIT_DEFINITIONS[unit.type].strength > 0 && mayTurnOn(unit.owner),
       );
       return target

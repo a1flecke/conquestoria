@@ -1,6 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
-import type { EspionageCivState, GameState, HexCoord, MajorCivPerception, PersonalityTraits, SpyMissionType } from './ai-perception';
+import type { EspionageCivState, GameState, HexCoord, PersonalityTraits, SpyMissionType } from './ai-perception';
+import type { MajorCivView } from '@/systems/actor-perception';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { getAvailableMissions } from '@/systems/espionage-catalog';
 import { getCapitalCity, getCapitalCityId } from '@/systems/capital-system';
@@ -87,7 +88,7 @@ export function shouldAiRecruitSpy(state: GameState, aiCivId: string): boolean {
 export function chooseAiSpyTarget(
   state: GameState,
   aiCivId: string,
-  perception?: MajorCivPerception,
+  perception?: MajorCivView,
 ): { civId: string; cityId: string; position: HexCoord } | null {
   const aiDip = state.civilizations[aiCivId]?.diplomacy;
   if (!aiDip) return null;

@@ -2,6 +2,8 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexCoord, TerrainType } from '@/core/types';
+import type { KnownMap } from '@/systems/actor-perception';
+import { fullyKnown } from '../helpers/known-map';
 import {
   EXPANSION_SEARCH_RADIUS,
   getExpansionCitySoftCap,
@@ -14,8 +16,8 @@ import { MAX_CULTURAL_TERRITORY_RADIUS, MIN_CITY_CENTER_DISTANCE } from '@/syste
 function knownMap(
   tiles: Array<{ q: number; r: number; terrain: TerrainType }>,
   options: { wrapsHorizontally?: boolean; width?: number } = {},
-): Draft<GameMap> {
-  return draftOf({
+): Draft<KnownMap> {
+  return draftOf(fullyKnown({
     width: options.width ?? 40,
     height: 40,
     wrapsHorizontally: options.wrapsHorizontally ?? false,
@@ -31,7 +33,7 @@ function knownMap(
         hasRiver: false,
       },
     ])),
-  } as unknown as GameMap);
+  } as unknown as GameMap));
 }
 
 /** A square-ish patch of one terrain, centred on (cq, cr). */
@@ -191,7 +193,7 @@ describe('getKnownExpansionSites', () => {
     // Site B (-6,0): plains radius-2 neighbourhood but its OWN immediate ring
     // includes one ocean tile, making it isPositionCoastal. 18 tiles * plains
     // (+2.5) + 1 tile * ocean(-2) = 43. So A outscores B on raw terrain alone.
-    function biasMap(): Draft<GameMap> {
+    function biasMap(): Draft<KnownMap> {
       return knownMap([
         ...patch(0, 0, 8, 'desert'),
         ...patch(6, 0, 2, 'grassland'),
@@ -282,7 +284,7 @@ describe('getKnownExpansionSites', () => {
 // at two cities for the whole game beside dozens of legal sites on its own continent.
 describe('getKnownExpansionSites ranks a site on its own landmass before one across water (#1922)', () => {
   /** A desert home landmass around ORIGIN and a richer grassland island to the east, each tagged with its landmass. */
-  function twoLandmasses(homeSites = true): Draft<GameMap> {
+  function twoLandmasses(homeSites = true): Draft<KnownMap> {
     const home = [...patch(0, 0, 1, 'desert'), ...(homeSites ? patch(-5, 0, 1, 'desert') : [])];
     const island = patch(6, 0, 1, 'grassland');
     const map = knownMap([...home, ...island]);

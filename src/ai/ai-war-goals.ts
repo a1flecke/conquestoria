@@ -3,7 +3,7 @@ import { requireIndex } from '@/systems/record-entry';
  * #988: AI selection of a war goal at the moment war is declared. Deliberately
  * cheap and belief-only -- like `ai-expansion-sites.ts`, this reads only what
  * the acting civ has actually perceived (`knownEnemyCities`, matching
- * `MajorCivPerception.knownCities` filtered to the target civ) plus its own
+ * `MajorCivView.knownCities` filtered to the target civ) plus its own
  * public diplomatic knowledge of the opponent (`opponentHasOverlord` -- an
  * existing overlord relationship is visible diplomatic state, not hidden
  * military intelligence). Legality is re-validated for real by

@@ -26,6 +26,18 @@ import {
   setDisguise,
 } from '@/systems/espionage-system';
 import { owned } from '../helpers/owned-state';
+import type { GameMap, PersonalityTraits, Unit } from '@/core/types';
+import type { BarbarianCampView, BeastLairView, KnownMap, LocalActorKind, MajorCivView, MinorCivView, PirateFactionView, RebelBandView } from '@/systems/actor-perception';
+import type { AIObjectiveTarget, AIStrategicPlan, DemandSource, StandingDemandId } from '@/core/types/ai';
+import type { NationalIntentPosture } from '@/ai/ai-national-intent-posture';
+import { STANDING_DEMANDS } from '@/ai/ai-demand-sources';
+import { getPersonalityWarTargets } from '@/ai/ai-diplomacy';
+import { getKnownExpansionSites } from '@/ai/ai-expansion-sites';
+import { resolveObjectiveTravelCandidates } from '@/ai/ai-objective-scoring';
+import { hasArmorWithin, isUnderStrikeAircraft } from '@/ai/ai-seen-hostiles';
+import { perceiveLocally } from '@/systems/actor-perception';
+import { findPredatorHuntTarget } from '@/systems/barbarian-archetype';
+import { observeCampPressure } from '@/systems/barbarian-pressure';
 
 const ACTOR = 'ai-1';
 const RIVAL = 'player';
@@ -599,5 +611,113 @@ describe('perception parts built on their own (#1934)', () => {
     expect(full.cityStateIntel.cities.length).toBeGreaterThan(0);
     expect(buildMajorCivKnownCities(seen, ACTOR)).toEqual(full.knownCities);
     expect(() => buildMajorCivKnownCities(seen, 'nobody')).toThrow();
+  });
+});
+
+/**
+ * Compile-time contracts of the AI layer (#2299). Each `@ts-expect-error` below is the assertion: if the types stop
+ * refusing that line, `tsc` reports the directive as unused and the build fails. The calls sit in functions nothing
+ * runs; the `it` blocks check what a type cannot say.
+ */
+declare const state: GameState;
+declare const units: readonly Unit[];
+declare const map: GameMap;
+declare const plan: AIStrategicPlan;
+declare const personality: PersonalityTraits;
+declare const posture: NationalIntentPosture;
+
+const CITY = { kind: 'city', id: 'city-1', lastKnownPosition: { q: 0, r: 0 } } as const;
+const REGION = { kind: 'region', id: 'region-1', anchor: { q: 0, r: 0 } } as const;
+
+export function plansPairAnObjectiveWithATargetItCanHave(): AIObjectiveTarget[] {
+  // @ts-expect-error nobody captures a region
+  const captureRegion: AIObjectiveTarget = { objective: 'capture', target: REGION };
+  // @ts-expect-error a civ expands to a region, never to a city
+  const expandToCity: AIObjectiveTarget = { objective: 'expand', target: CITY };
+  if (plan.objective === 'capture') {
+    // The target is a city without a check of its kind.
+    const cityId: string = plan.target.id;
+    void cityId;
+  }
+  return [{ objective: 'capture', target: CITY }, { objective: 'expand', target: REGION }, captureRegion, expandToCity];
+}
+
+export function everyStandingDemandIsRegistered(): unknown[] {
+  const { 'home-guard': homeGuard, ...withoutHomeGuard } = STANDING_DEMANDS;
+  // @ts-expect-error a StandingDemandId with no entry has no cap
+  const missingOne: typeof STANDING_DEMANDS = withoutHomeGuard;
+  // @ts-expect-error an id outside StandingDemandId is not a demand
+  const unregistered: DemandSource = { kind: 'standing', id: 'more-chariots' };
+  return [homeGuard, missingOne, unregistered];
+}
+
+export function noEvaluatorTakesTheRawWorld(): void {
+  // @ts-expect-error major civilization: diplomacy decides from what the civ perceives
+  getPersonalityWarTargets(state, 'ai-1', state, personality, posture);
+  // @ts-expect-error major civilization: objectives are routed over the map the civ knows
+  resolveObjectiveTravelCandidates(state.map, []);
+  // @ts-expect-error major civilization: settlers look for sites on the map the civ knows
+  getKnownExpansionSites(state.map, [], [], 3);
+  // @ts-expect-error major civilization: a scan of the world is not what the civ sees
+  hasArmorWithin(map, units, { q: 0, r: 0 }, 3);
+  // @ts-expect-error major civilization: a scan of the world is not what the civ sees
+  isUnderStrikeAircraft(map, units, { q: 0, r: 0 });
+  // @ts-expect-error barbarian camp: pressure comes from what the camp senses
+  observeCampPressure(state, state);
+  // @ts-expect-error barbarian camp: a predator hunts what the camp senses
+  findPredatorHuntTarget(state, { q: 0, r: 0 }, state, () => true);
+}
+
+/** The views themselves, for the actors whose evaluators are private to their system. */
+export function noViewIsMadeWithoutItsConstructor(): unknown[] {
+  const lookalike = { actorId: 'someone', foreignUnits: units };
+  // @ts-expect-error raw world
+  const major: MajorCivView = state;
+  // @ts-expect-error raw world
+  const minor: MinorCivView = state;
+  // @ts-expect-error raw world
+  const barbarian: BarbarianCampView = state;
+  // @ts-expect-error raw world
+  const pirate: PirateFactionView = state;
+  // @ts-expect-error raw world
+  const beast: BeastLairView = state;
+  // @ts-expect-error raw world
+  const rebel: RebelBandView = state;
+  // @ts-expect-error the right shape, but nobody checked what the actor senses
+  const forged: PirateFactionView = lookalike;
+  // @ts-expect-error one actor's view is not another's
+  const borrowed: BeastLairView = perceiveLocally('pirate', map, units, { actorId: '', origins: [], radius: 0, isOwn: () => false });
+  // @ts-expect-error the whole map is not a known map
+  const known: KnownMap = map;
+  return [major, minor, barbarian, pirate, beast, rebel, forged, borrowed, known];
+}
+
+describe('AI type contracts (#2299)', () => {
+  it('gives every standing demand a finite cap', () => {
+    const caps = Object.entries(STANDING_DEMANDS).map(([id, demand]) => [id as StandingDemandId, demand.cap({ cityCount: 4, asked: 1 })] as const);
+    expect(caps.length).toBeGreaterThan(0);
+    for (const [id, cap] of caps) expect(Number.isFinite(cap), id).toBe(true);
+  });
+
+  it('builds a view for every local actor that holds nothing out of its reach', () => {
+    const world = createNewGame(undefined, 'type-contracts', 'small');
+    const everyUnit = Object.values(world.units);
+    const origin = everyUnit[0]!.position;
+    const kinds: Record<LocalActorKind, true> = { minor: true, barbarian: true, pirate: true, beast: true, rebel: true };
+    for (const kind of Object.keys(kinds) as LocalActorKind[]) {
+      const sense = (radius: number) => perceiveLocally(kind, world.map, everyUnit, {
+        actorId: 'actor', origins: [origin], radius, isOwn: () => false,
+      }).foreignUnits;
+      expect(sense(0).every(unit => unit.position.q === origin.q && unit.position.r === origin.r), kind).toBe(true);
+      expect(sense(Infinity), kind).toHaveLength(everyUnit.length);
+    }
+  });
+
+  it('gives a major civilization no unit of a civ it cannot see', () => {
+    const world = createNewGame(undefined, 'type-contracts', 'small');
+    const [actor, rival] = Object.keys(world.civilizations);
+    const view = buildMajorCivPerception(world, actor!);
+    expect(view.ownUnits.length).toBeGreaterThan(0);
+    expect(view.units.filter(unit => unit.owner === rival)).toEqual([]);
   });
 });

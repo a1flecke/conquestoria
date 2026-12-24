@@ -1,3 +1,4 @@
+import type { KnownMap } from '@/systems/actor-perception';
 import type { HexCoord } from '@/kernel/hex';
 import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations } from './ai-home-guard';
@@ -15,7 +16,6 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { mapDistance } from '@/kernel/hex-utils';
 
 type GameState = Parameters<typeof advanceJourney>[0];
-type GameMap = ReturnType<typeof buildKnownPathMap>;
 type EventBus = Parameters<typeof advanceJourney>[5];
 
 /**
@@ -36,7 +36,7 @@ function withJourney(state: GameState, unitId: string, destination: HexCoord): G
  * #1934: the believed land route of `unitId` to `destination` over this civ's known map, around the territory it may
  * not enter and the cities and camps it knows it may not walk through. Fog-safe. Null when the civ knows no way.
  */
-function knownRoute(state: GameState, civId: string, unitId: string, destination: HexCoord, knownMap: GameMap): HexCoord[] | null {
+function knownRoute(state: GameState, civId: string, unitId: string, destination: HexCoord, knownMap: KnownMap): HexCoord[] | null {
   const unit = entryOf(state.units, unitId);
   if (!unit) return null;
   return findPath(unit.position, destination, knownMap, 'land', {
@@ -83,7 +83,7 @@ export function stationHomeGuards(
 ): { state: GameState; guardUnitIds: Set<string> } {
   // #1934: a guard is sent only where it has a way: over this civ's known map, around the territory it may not enter
   // and the cities and camps it knows it may not walk through. Fog-safe; the known map is built once, if needed.
-  let knownMap: GameMap | undefined;
+  let knownMap: KnownMap | undefined;
   const routes = new Map<string, HexCoord[] | null>();
   const routeTo = (unitId: string, destination: HexCoord): HexCoord[] | null => {
     const key = `${unitId}>${hexKey(destination)}`;
@@ -135,7 +135,7 @@ export function startPathfinderJourneys(
 }
 
 /** The leg in sight of the way to the civ's nearest city `unitId` knows a way to; null when there is none. */
-function legHome(state: GameState, civId: string, unitId: string, knownMap: () => GameMap): HexCoord | null {
+function legHome(state: GameState, civId: string, unitId: string, knownMap: () => KnownMap): HexCoord | null {
   const unit = entryOf(state.units, unitId);
   if (!unit) return null;
   const nearestFirst = Object.values(state.cities).filter(city => city.owner === civId)
@@ -166,7 +166,7 @@ export function startRecoveryJourneys(
   civId: string,
   recoveryUnitIds: ReadonlySet<string>,
 ): { state: GameState; journeyingUnitIds: Set<string> } {
-  let knownMap: GameMap | undefined;
+  let knownMap: KnownMap | undefined;
   let next = state;
   const journeyingUnitIds = new Set<string>();
   for (const unitId of [...recoveryUnitIds].sort()) {

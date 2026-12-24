@@ -1,4 +1,5 @@
 import type { GameMap, GameState, HexCoord, HexTile, UnitType } from '@/core/types';
+import type { KnownMap } from '@/systems/actor-perception';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getMovementCost, getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -8,9 +9,9 @@ import { entryOf, requireIndex } from '@/systems/record-entry';
 import { getSeenForeignOccupiedKeys } from '@/systems/unit-movement-validation';
 
 /** Terrain and ownership actually observed by this actor, shared by planning and tactics. */
-export function buildKnownPathMap(state: Readonly<GameState>, civId: string): GameMap {
+export function buildKnownPathMap(state: Readonly<GameState>, civId: string): KnownMap {
   const actor = state.civilizations[civId];
-  if (!actor) return { ...state.map, tiles: {}, rivers: [] };
+  if (!actor) return { ...state.map, tiles: {}, rivers: [] } as GameMap as KnownMap;
   // Last-seen tiles remember the presence of a river, not its exact edge. Never
   // consult a hidden live edge to optimize a belief route.
   const rivers = state.map.rivers.filter(edge =>
@@ -51,7 +52,7 @@ export function buildKnownPathMap(state: Readonly<GameState>, civId: string): Ga
       regionKey: tile.regionKey,
     };
   }
-  return { ...state.map, tiles: known, rivers };
+  return { ...state.map, tiles: known, rivers } as GameMap as KnownMap;
 }
 
 /**
@@ -79,7 +80,7 @@ function copyPlainValue(value: unknown): unknown {
  * beside such a city to an auto-explore that had no move.
  */
 export function findLandFrontier(
-  knownMap: GameMap,
+  knownMap: KnownMap,
   origins: readonly HexCoord[],
   isUnexplored: (coord: HexCoord) => boolean,
   isBlocked: (key: string) => boolean = () => false,
@@ -118,7 +119,7 @@ export function lastStepInSight(
  * the world: a civ alone on its landmass meets no one any other way. The port itself is never the answer.
  */
 export function findSeaFrontier(
-  knownMap: GameMap,
+  knownMap: KnownMap,
   origins: readonly HexCoord[],
   isUnexplored: (coord: HexCoord) => boolean,
   hull: UnitType,
@@ -133,7 +134,7 @@ export function findSeaFrontier(
  * ever the answer.
  */
 function findFrontier(
-  knownMap: GameMap,
+  knownMap: KnownMap,
   origins: readonly HexCoord[],
   isUnexplored: (coord: HexCoord) => boolean,
   canEnter: (tile: HexTile) => boolean,

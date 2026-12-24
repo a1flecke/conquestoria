@@ -35,6 +35,7 @@ import { findFortificationCandidate } from '@/systems/fortification-system';
 import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { canAmphibiousForceAct } from './ai-amphibious-routing';
 import { isAIHostileOwner, isAIHostileUnit } from './ai-hostility';
+import { hasArmorWithin, hasExploredVisibility, isUnderStrikeAircraft, seenHostileUnits } from './ai-seen-hostiles';
 import { AIR_COVER_INTERCEPT_SCORE, AIR_COVER_REBASE_SCORE, airCoverRebaseDestination, defendRebaseDestination, observedInterceptThreat } from './ai-air-cover';
 import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
 import { getNavalPorts } from '@/systems/naval-operations';
@@ -42,7 +43,6 @@ import { AIR_RECOVERY_PER_ROUND, getAirBaseSupport, getAirMissionDenial, getAirR
 import { getObservedAirStrikeUnit, getLegalRebaseDestinations, predictAirStrikeCityDamage, getLegalAirMissionTargets, getAirBaseRoster } from '@/systems/air-operations-system';
 import { getParadropTargets, getAirAssaultLaunchState, getAirAssaultTargets } from '@/systems/airborne-system';
 import { getKnownHostileAirDefenseThreat } from '@/systems/air-defense-system';
-import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { estimateCombatEraForViewer } from '@/systems/era-resolution';
 import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
@@ -159,11 +159,6 @@ function visibleThreatCount(context: AITacticalContext, unit: Unit, position: He
       && canAttackByProfileOnMap(candidate, predictedUnit, context.state.map)) count += 1;
   }
   return count;
-}
-
-function hasExploredVisibility(state: GameState, actorId: string): boolean {
-  const tiles = state.civilizations[actorId]?.visibility.tiles;
-  return tiles !== undefined && Object.keys(tiles).length > 0;
 }
 
 function movementRange(
@@ -714,18 +709,8 @@ function rankAirAssault(
   const roster = getAirBaseRoster(context.state, helicopter.airBase!);
   const isOnlyHelicopter = roster.filter(candidate => UNIT_DEFINITIONS[candidate.type].airAssault !== undefined).length <= 1;
   const range = helicopterDef.airOperation!.operationalRange;
-  const actorVisibility = context.state.civilizations[context.actorId]?.visibility;
-  // Visibility-scoped, matching every other AI threat-awareness scan in this
-  // file (e.g. getKnownHostileAirDefenseThreat below) -- an unseen enemy
-  // tank must never discount this score, or the AI would be reasoning from
-  // information its civ doesn't actually have.
-  const nearbyKnownArmorThreat = isOnlyHelicopter && Object.values(context.state.units).some(candidate =>
-    UNIT_CLASS_BY_TYPE[candidate.type].includes('armor')
-    && isAIHostileOwner(context.state, context.actorId, candidate.owner)
-    && mapDistance(context.state.map, candidate.position, helicopter.position) <= range
-    && (!hasExploredVisibility(context.state, context.actorId)
-      || getVisibility(actorVisibility, candidate.position) === 'visible')
-    && !isUnitConcealedFrom(context.state, candidate, context.actorId));
+  const nearbyKnownArmorThreat = isOnlyHelicopter
+    && hasArmorWithin(context.state.map, seenHostileUnits(context.state, context.actorId), helicopter.position, range);
   const opportunityCostPenalty = nearbyKnownArmorThreat ? 150 : 0;
 
   return targets.map(destination => {
@@ -1452,22 +1437,13 @@ function rankMobileAirDefenseEscortMoves(
 ): RankedAITacticalAction[] {
   const capability = UNIT_DEFINITIONS[unit.type].airDefenseProvider;
   if (!capability || unit.hasActed || unit.movementPointsLeft <= 0 || unit.transportId) return [];
-  const visibility = requireIndex(context.state.civilizations, context.actorId).visibility;
-  const visibleAircraft = Object.values(context.state.units).filter(candidate =>
-    candidate.owner !== context.actorId
-      && isAIHostileOwner(context.state, context.actorId, candidate.owner)
-      && (!hasExploredVisibility(context.state, context.actorId)
-        || getVisibility(visibility, candidate.position) === 'visible')
-      && !isUnitConcealedFrom(context.state, candidate, context.actorId)
-      && UNIT_DEFINITIONS[candidate.type].domain === 'air'
-      && UNIT_DEFINITIONS[candidate.type].airOperation?.missions.includes('strike'));
-  if (visibleAircraft.length === 0) return [];
+  const hostiles = seenHostileUnits(context.state, context.actorId);
+  if (hostiles.length === 0) return [];
   const targets = Object.values(context.state.units).filter(candidate => candidate.owner === context.actorId
     && !candidate.transportId && candidate.id !== unit.id
     && (capability.protectedDomains === undefined
       || capability.protectedDomains.includes(UNIT_DEFINITIONS[candidate.type].domain ?? 'land'))
-    && visibleAircraft.some(aircraft => mapDistance(context.state.map, aircraft.position, candidate.position)
-      <= (UNIT_DEFINITIONS[aircraft.type].airOperation?.operationalRange ?? 0)));
+    && isUnderStrikeAircraft(context.state.map, hostiles, candidate.position));
   if (targets.length === 0) return [];
   return movementRange(context.state, context.actorId, unit, context.routing).flatMap(destination => {
     const target = targets.filter(candidate => mapDistance(context.state.map, destination, candidate.position) <= capability.radius)

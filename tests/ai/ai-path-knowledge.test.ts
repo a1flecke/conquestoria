@@ -1,3 +1,5 @@
+import type { KnownMap } from '@/systems/actor-perception';
+import { fullyKnown } from '../helpers/known-map';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -116,7 +118,7 @@ describe('buildKnownPathMap (#1934)', () => {
 });
 
 /** A known map from rows of terrain letters: g grassland, o ocean, . unknown (absent). Row r, column q. */
-function knownMap(rows: string[], wraps = false): { map: GameMap; unexplored: (coord: HexCoord) => boolean } {
+function knownMap(rows: string[], wraps = false): { map: KnownMap; unexplored: (coord: HexCoord) => boolean } {
     const tiles: Draft<GameMap['tiles']> = {};
     const width = rows[0]!.length;
     rows.forEach((row, r) => [...row].forEach((cell, q) => {
@@ -127,7 +129,7 @@ function knownMap(rows: string[], wraps = false): { map: GameMap; unexplored: (c
       };
     }));
     const map = { width, height: rows.length, wrapsHorizontally: wraps, tiles, rivers: [] } as unknown as GameMap;
-    return { map, unexplored: coord => tiles[hexKey(coord)] === undefined };
+    return { map: fullyKnown(map), unexplored: coord => tiles[hexKey(coord)] === undefined };
 }
 
 describe('findLandFrontier (#1866)', () => {

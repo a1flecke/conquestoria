@@ -10,7 +10,7 @@
  * At most one demand is chosen per civ per round: the target the civ believes it outmatches the most (ratio of its own
  * strength to the target's upper uncertainty bound), ties broken by civ id for determinism.
  */
-import type { GameMap, GameState, HexCoord } from '@/core/types';
+import type { GameState, HexCoord } from '@/core/types';
 import { getTributeDemandEligibility, getTributeDemandStanding, getTributeStrengthDenial } from '@/systems/diplomacy-tribute';
 import { estimatePerceivedCivStrength, type ViewerMilitaryIntel } from '@/systems/diplomatic-strength';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
@@ -19,7 +19,7 @@ import { getMovementCost } from '@/systems/unit-movement-cost';
 import { findPath } from '@/systems/unit-pathfinding';
 import { tilesReachingByLand } from './ai-amphibious-routing';
 import { takeFeasible } from './ai-feasible-shortlist';
-import type { MajorCivPerception } from './ai-perception';
+import type { KnownMap, MajorCivView } from '@/systems/actor-perception';
 import { entryOf, requireIndex } from '@/systems/record-entry';
 
 export function chooseTributeDemandTarget(
@@ -71,8 +71,8 @@ export interface WarScoutTarget {
 export function chooseWarScoutTarget(
   state: GameState,
   civId: string,
-  perception: MajorCivPerception,
-  knownMap: GameMap,
+  perception: MajorCivView,
+  knownMap: KnownMap,
   warTargetIds: ReadonlySet<string>,
   scoutPositions: readonly HexCoord[],
 ): WarScoutTarget | null {

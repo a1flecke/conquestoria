@@ -1,4 +1,4 @@
-import type { GameMap, GameState, Unit } from '@/core/types';
+import type { GameState, Unit } from '@/core/types';
 import type { HexCoord } from '@/kernel/hex';
 import { hasPotentiallyConcealableForeignUnit, isUnitConcealedFrom } from '@/systems/concealment';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -14,7 +14,7 @@ import { removeUnits } from '@/systems/unit-removal-system';
 import { getTransportCapacity } from '@/systems/transport-system';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { buildKnownPathMap } from './ai-path-knowledge';
-import type { PerceivedUnit as AIPerceivedUnit } from '@/systems/viewer-military-intel';
+import type { KnownMap, PerceivedUnit } from '@/systems/actor-perception';
 import { findNearestDockingShore, waterNavigableBy, waterReachingLandmass } from './ai-amphibious-routing';
 import { entryOf } from '@/systems/record-entry';
 
@@ -28,7 +28,7 @@ export interface UnitRecordLookaheadStep {
 
 export interface AIOperationalRouting {
   remainingQueries: number;
-  maps: WeakMap<GameState, Map<string, { map: GameMap; id: number }>>;
+  maps: WeakMap<GameState, Map<string, { map: KnownMap; id: number }>>;
   mapIds: Map<string, number>;
   routes: Map<string, HexCoord[] | null>;
   pickupShores: Map<string, HexCoord | null>;
@@ -43,7 +43,7 @@ export interface AIOperationalRouting {
   /** #1934: per state and owner, the state as that owner perceives it (`knownPerception`). */
   perception: WeakMap<GameState, Map<string, KnownPerception>>;
   /** #2252: per state and owner, perceived foreign/hostile units (`buildMajorCivPerceivedUnits`). */
-  perceivedUnits: WeakMap<GameState, Map<string, readonly AIPerceivedUnit[]>>;
+  perceivedUnits: WeakMap<GameState, Map<string, readonly PerceivedUnit[]>>;
   /** #2252: per state and owner, whether any foreign unit could change concealment when friendly units move. */
   concealableForeign: WeakMap<GameState, Map<string, boolean>>;
   /** #2252: per `state.units` record, spatial occupancy built once across tactical queries on that record. */
@@ -67,7 +67,7 @@ interface KnownPerception {
 
 interface KnownMapSession {
   owner: string;
-  maps: WeakMap<GameState, GameMap>;
+  maps: WeakMap<GameState, KnownMap>;
 }
 
 function blockerCacheKey(owner: string, isSpy: boolean): string {
@@ -83,7 +83,7 @@ function blockerCacheKey(owner: string, isSpy: boolean): string {
 export function withKnownMapSession<T>(
   routing: AIOperationalRouting,
   owner: string,
-  read: (source: (state: GameState) => GameMap) => T,
+  read: (source: (state: GameState) => KnownMap) => T,
 ): T {
   const outer = routing.session;
   const session: KnownMapSession = { owner, maps: new WeakMap() };
@@ -95,7 +95,7 @@ export function withKnownMapSession<T>(
   }
 }
 
-function sessionKnownMap(session: KnownMapSession, state: GameState, owner: string): GameMap {
+function sessionKnownMap(session: KnownMapSession, state: GameState, owner: string): KnownMap {
   let map = session.maps.get(state);
   if (!map) {
     map = buildKnownPathMap(state, owner);
@@ -105,7 +105,7 @@ function sessionKnownMap(session: KnownMapSession, state: GameState, owner: stri
 }
 
 /** A fresh known map, taken from the open session when it is for this owner. */
-function freshKnownMap(routing: AIOperationalRouting, state: GameState, owner: string): GameMap {
+function freshKnownMap(routing: AIOperationalRouting, state: GameState, owner: string): KnownMap {
   const session = routing.session;
   return session && session.owner === owner ? sessionKnownMap(session, state, owner) : buildKnownPathMap(state, owner);
 }
@@ -146,9 +146,9 @@ export function getCachedUnitOccupancy(
 export function getKnownPerceivedUnits(
   state: GameState,
   owner: string,
-  compute: (state: GameState, owner: string) => readonly AIPerceivedUnit[],
+  compute: (state: GameState, owner: string) => readonly PerceivedUnit[],
   routing?: AIOperationalRouting,
-): readonly AIPerceivedUnit[] {
+): readonly PerceivedUnit[] {
   if (!routing) return compute(state, owner);
   let byOwner = routing.perceivedUnits.get(state);
   if (!byOwner) {
@@ -264,7 +264,7 @@ function buildKnownPerception(state: GameState, owner: string, routing: AIOperat
   return { known, occupancy };
 }
 
-export function getKnownPathMap(state: GameState, owner: string, routing: AIOperationalRouting): GameMap {
+export function getKnownPathMap(state: GameState, owner: string, routing: AIOperationalRouting): KnownMap {
   return knownMapFor(state, owner, routing).map;
 }
 
@@ -373,7 +373,7 @@ export function carryKnownPathMaps(
   }
 }
 
-function knownMapSignature(owner: string, map: GameMap): string {
+function knownMapSignature(owner: string, map: KnownMap): string {
   let sig = owner;
   for (const key in map.tiles) {
     const tile = map.tiles[key];
@@ -386,7 +386,7 @@ function knownMapSignature(owner: string, map: GameMap): string {
   return sig;
 }
 
-function knownMapFor(state: GameState, owner: string, routing: AIOperationalRouting): { map: GameMap; id: number } {
+function knownMapFor(state: GameState, owner: string, routing: AIOperationalRouting): { map: KnownMap; id: number } {
   let actorMaps = routing.maps.get(state);
   if (!actorMaps) {
     actorMaps = new Map();
