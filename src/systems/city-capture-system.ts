@@ -268,7 +268,7 @@ export function beginMajorCityAssault(
   if (!civilization || !isAtWar(civilization.diplomacy, city.owner)) {
     return assaultFailure(state, 'not-at-war');
   }
-  if (!canUnitOccupyCity(attacker)) {
+  if (attacker.transportId || attacker.airBase || !canUnitOccupyCity(attacker)) {
     return assaultFailure(state, 'cannot-capture');
   }
   if (mapDistance(state.map, attacker.position, city.position) !== 1) {

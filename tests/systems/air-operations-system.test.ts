@@ -445,6 +445,66 @@ describe('air bases', () => {
     expect(result.state.units.interceptor?.interceptedTurn).toBe(9);
   });
 
+  it('ignores embarked cargo when resolving air strike targets and targets the transport hull instead', () => {
+    const missionState = {
+      ...state,
+      gameId: 'air-cargo-test', turn: 9,
+      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
+      units: {
+        striker: { ...biplane, id: 'striker', type: 'bomber', position: { q: 2, r: 2 } },
+        cargo: { ...biplane, id: 'cargo', type: 'warrior', owner: 'enemy', position: { q: 4, r: 2 }, airBase: undefined, transportId: 'hull' },
+        hull: { ...biplane, id: 'hull', type: 'transport', owner: 'enemy', position: { q: 4, r: 2 }, airBase: undefined, cargoUnitIds: ['cargo'] },
+      },
+      cities: {
+        ...state.cities,
+        'enemy-city': { id: 'enemy-city', owner: 'enemy', position: { q: 8, r: 8 }, buildings: [] },
+      },
+      civilizations: {
+        player: { cities: ['city-1'], units: ['striker'], techState: { completed: [] }, diplomacy: { atWarWith: ['enemy'], treaties: [], events: [] } },
+        enemy: { cities: ['enemy-city'], units: ['cargo', 'hull'], techState: { completed: [] }, diplomacy: { atWarWith: ['player'], treaties: [], events: [] } },
+      },
+    } as unknown as WorkingState;
+
+    const result = resolveAirStrike(missionState, 'striker', { q: 4, r: 2 });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.targetResult?.defenderId).toBe('hull');
+  });
+
+  it('resolves air strikes against hostile city-states instead of failing with missing-target', () => {
+    const missionState = {
+      ...state,
+      gameId: 'air-city-state-test', turn: 9,
+      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
+      units: {
+        striker: { ...biplane, id: 'striker', type: 'bomber', position: { q: 2, r: 2 } },
+      },
+      cities: {
+        ...state.cities,
+        'cs-city': {
+          id: 'cs-city', name: 'Minor Port', owner: 'mc-1', position: { q: 4, r: 2 },
+          population: 2, hp: 100, buildings: [], productionQueue: [], productionProgress: 0,
+          ownedTiles: [], workedTiles: [], focus: 'balanced', maturity: 'city', unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0,
+        },
+      },
+      minorCivs: {
+        'mc-1': { id: 'mc-1', diplomacy: { atWarWith: ['player'] } },
+      },
+      civilizations: {
+        player: { units: ['striker'], techState: { completed: [] }, diplomacy: { atWarWith: ['mc-1'], events: [] } },
+      },
+    } as unknown as WorkingState;
+
+    const result = resolveAirStrike(missionState, 'striker', { q: 4, r: 2 });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.cityResult?.cityId).toBe('cs-city');
+    expect(result.cityResult?.result.hpLost).toBeGreaterThan(0);
+    expect(result.state.units.striker?.hasActed).toBe(true);
+  });
+
   it('records a successful interception only after the interceptor survives and destroys the striker', () => {
     const missionState = {
       ...state,

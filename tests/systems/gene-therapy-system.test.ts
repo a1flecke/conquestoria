@@ -229,4 +229,17 @@ describe('applyGeneTherapyRecharge', () => {
     expect(fixtureValue(result.units.warrior1).geneTherapyReady).toBe(true);
     expect(fixtureValue(result.units.warrior2).geneTherapyReady).toBe(false);
   });
+
+  it('does not recharge an embarked unit aboard a transport in a friendly city', () => {
+    const state = makeState(
+      {
+        cargo1: makeUnit({ id: 'cargo1', type: 'warrior', owner: 'p1', geneTherapyReady: false, transportId: 'ship-1' }),
+      },
+      ['cargo1'],
+    );
+
+    const result = applyGeneTherapyRecharge(state, 'p1');
+
+    expect(fixtureValue(result.units.cargo1).geneTherapyReady).toBe(false);
+  });
 });

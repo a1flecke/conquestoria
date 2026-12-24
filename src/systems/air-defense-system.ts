@@ -125,11 +125,9 @@ export function getKnownHostileAirDefenseThreat(
   position: HexCoord,
   viewerId: string,
 ): AirDefenseCoverageResult {
-  const result = getHostileAirDefenseThreat(state, unit, position);
-  const visible = new Set(result.providers.filter(provider => known(state, provider, viewerId)).map(provider => provider.id));
-  return {
-    flatDefenseModifier: result.providers.filter(p => visible.has(p.id)).reduce((total, p) => total + p.defenseModifier, 0),
-    facts: result.facts.filter(fact => visible.has(fact.key.slice('air-defense:'.length))),
-    providers: result.providers.filter(provider => visible.has(provider.id)).map(provider => ({ ...provider, position: { ...provider.position } })),
-  };
+  const visibleProviders = getHostileAirDefenseThreat(state, unit, position)
+    .providers
+    .filter(provider => known(state, provider, viewerId))
+    .map(provider => ({ ...provider, position: { ...provider.position } }));
+  return selectStrongestAirDefenseProviders(visibleProviders);
 }

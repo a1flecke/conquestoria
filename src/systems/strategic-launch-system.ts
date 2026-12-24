@@ -68,7 +68,7 @@ export function getStrategicLaunchLegality(
   targetCityId: string,
 ): StrategicLaunchLegalityResult {
   const targetCity = state.cities[targetCityId];
-  if (!targetCity) return { ok: false, reason: 'unknown-target-city' };
+  if (!targetCity || !state.civilizations[targetCity.owner]) return { ok: false, reason: 'unknown-target-city' };
 
   const actorCiv = state.civilizations[actorCivId];
   if (!actorCiv || getStrategicArsenal(actorCiv) < 1) return { ok: false, reason: 'no-arsenal' };

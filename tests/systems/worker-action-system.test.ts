@@ -425,6 +425,19 @@ describe('worker action system', () => {
     expect(result.reason).toBe('invalid-action');
   });
 
+  it('rejects actions from an embarked worker aboard a transport', () => {
+    const start = state();
+    start.units['worker-1'] = worker({ transportId: 'ship-1' });
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'hills', devastatedUntilTurn: 50 }));
+
+    const result = applyWorkerAction(start, 'worker-1', 'restore_land');
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.reason).toBe('invalid-action');
+    expect(fixtureValue(result.state.map.tiles['0,0']).devastatedUntilTurn).toBe(50);
+  });
+
   it('getAvailableWorkerActions surfaces restore_land only on a devastated tile', () => {
     const devastated = tile({ terrain: 'hills', devastatedUntilTurn: 50 });
     expect(getAvailableWorkerActions(devastated, [], 'player', { currentTurn: 40 })).toContain('restore_land');
