@@ -16,11 +16,16 @@ function seceded(seed: string, reunification: number, gold: number): { state: Ga
   let state = createNewGame(undefined, seed, 'small');
   const settlerId = fixtureValue(state.civilizations['ai-1']).units.find(id => state.units[id]?.type === 'settler')!;
   const city = foundCity('ai-1', fixtureValue(state.units[settlerId]).position, state.map, state.idCounters);
+  const capitalTile = Object.values(state.map.tiles).find(
+    tile => tile.terrain !== 'ocean' && tile.terrain !== 'coast' && tile.terrain !== 'mountain'
+      && !city.ownedTiles.some(ownedTile => ownedTile.q === tile.coord.q && ownedTile.r === tile.coord.r),
+  )!;
+  const capital = foundCity('ai-1', capitalTile.coord, state.map, state.idCounters);
   state = {
     ...state,
     turn: 20,
-    cities: { ...state.cities, [city.id]: city },
-    civilizations: { ...state.civilizations, 'ai-1': { ...fixtureValue(state.civilizations['ai-1']), cities: [city.id] } },
+    cities: { ...state.cities, [capital.id]: capital, [city.id]: city },
+    civilizations: { ...state.civilizations, 'ai-1': { ...fixtureValue(state.civilizations['ai-1']), cities: [capital.id, city.id] } },
   };
   state = workingStateOf(createBreakawayFromCity(state, city.id, new EventBus()));
   const breakawayId = `breakaway-${city.id}`;
