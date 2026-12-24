@@ -64,9 +64,9 @@ export function applyHoldSiegeOrder(
   if (result.cityEvent) bus.emit('city:bombarded', result.cityEvent);
   if (result.batteryEvent) bus.emit('city:coastal-battery-fired', result.batteryEvent);
 
-  // Taking return fire ends the order: a standing order must not quietly grind a unit to
-  // death while the player is looking elsewhere.
-  if (result.counterFireDamage > 0 && nextState.units[unitId]) {
+  // Taking return fire (walls or Coastal Battery) ends the order: a standing order must not
+  // quietly grind a unit to death while the player is looking elsewhere.
+  if ((result.counterFireDamage > 0 || (result.batteryEvent?.damage ?? 0) > 0) && nextState.units[unitId]) {
     clear(`Your unit is under fire at ${city.name}.`);
   }
   return nextState;

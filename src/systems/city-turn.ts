@@ -320,31 +320,36 @@ export function processCity(
     }
   }
 
-  // Coastal guard: drop the queue head BEFORE accumulating production so no yield is wasted.
-  // A building with coastalRequired cannot be built in an inland city; if this city
-  // lost coastal access (e.g. map-script edge case), remove the item silently.
-  if (newQueue.length > 0) {
-    const headBuildingId = newQueue.at(0);
-    if (headBuildingId !== undefined && Object.hasOwn(BUILDINGS, headBuildingId)
-      && getQueueHeadSiteDenial(headBuildingId, city, map) === 'coastal-access-lost') {
-      const dropped = newQueue.shift()!;
-      droppedProductionItems.push({ itemId: dropped, itemKind: 'building', reason: 'coastal-access-lost' });
+  // Coastal/site/blocker guard: drop any invalid queue heads BEFORE accumulating production so
+  // no yield is wasted on a building or unit that cannot be built at this city.
+  while (newQueue.length > 0) {
+    const headItemId = newQueue.at(0);
+    if (headItemId === undefined) break;
+    if (Object.hasOwn(BUILDINGS, headItemId)
+      && getQueueHeadSiteDenial(headItemId, city, map) === 'coastal-access-lost') {
+      newQueue.shift();
+      droppedProductionItems.push({ itemId: headItemId, itemKind: 'building', reason: 'coastal-access-lost' });
       newProgress = 0;
+      continue;
     }
-    const headUnit = TRAINABLE_UNITS.find(unit => unit.type === newQueue[0]);
-    const headUnitSiteDenial = headUnit ? getQueueHeadSiteDenial(headUnit.type, city, map) : null;
-    if (headUnitSiteDenial) {
-      const dropped = newQueue.shift() as UnitType;
-      droppedProductionItems.push({ itemId: dropped, itemKind: 'unit', reason: headUnitSiteDenial });
-      newProgress = 0;
-    } else if (headUnit) {
+    const headUnit = TRAINABLE_UNITS.find(unit => unit.type === headItemId);
+    if (headUnit) {
+      const headUnitSiteDenial = getQueueHeadSiteDenial(headUnit.type, city, map);
+      if (headUnitSiteDenial) {
+        newQueue.shift();
+        droppedProductionItems.push({ itemId: headUnit.type, itemKind: 'unit', reason: headUnitSiteDenial });
+        newProgress = 0;
+        continue;
+      }
       const blocker = unitCompletionBlocker?.(headUnit.type);
       if (blocker) {
-        const dropped = newQueue.shift() as UnitType;
-        droppedProductionItems.push({ itemId: dropped, itemKind: 'unit', reason: blocker });
+        newQueue.shift();
+        droppedProductionItems.push({ itemId: headUnit.type, itemKind: 'unit', reason: blocker });
         newProgress = 0;
+        continue;
       }
     }
+    break;
   }
 
   let appliedToBuild = 0;

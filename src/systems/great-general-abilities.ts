@@ -14,6 +14,7 @@ import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { createCityBreach, isCityBreachedBy } from '@/systems/city-breach';
+import { getEmbarkedAssaultTargets } from '@/systems/transport-system';
 
 export interface HeroicCommandEligibility {
   eligible: boolean;
@@ -32,7 +33,7 @@ export interface HeroicCommandEligibility {
  */
 export function getHeroicCommandEligibility(
   state: Pick<GameState, 'turn' | 'generatedGenerals'>,
-  general: Pick<Unit, 'generalDefinitionId' | 'generalNoCommandThisTurn' | 'generalCommandChargesUsed' | 'generalCommandCooldownUntilTurn'>,
+  general: Pick<Unit, 'generalDefinitionId' | 'generalNoCommandThisTurn' | 'generalCommandChargesUsed' | 'generalCommandCooldownUntilTurn' | 'transportId'>,
 ): HeroicCommandEligibility {
   const definition = resolveGeneralDefinition(state, general.generalDefinitionId);
   const maxCharges = definition ? resolveGeneralMechanics(definition).maxCommandCharges : 0;
@@ -41,6 +42,15 @@ export function getHeroicCommandEligibility(
   const cooldownUntil = general.generalCommandCooldownUntilTurn ?? 0;
   const cooldownTurnsRemaining = Math.max(0, cooldownUntil - state.turn);
 
+  if (general.transportId) {
+    return {
+      eligible: false,
+      reason: 'This General cannot issue commands while aboard a Transport.',
+      chargesRemaining,
+      isFinalCharge: false,
+      cooldownTurnsRemaining,
+    };
+  }
   if (general.generalNoCommandThisTurn) {
     return {
       eligible: false,
@@ -155,7 +165,7 @@ function getRallyEligibleTargets(state: GameState, general: Unit, definition: Ge
   const candidates = civ.units
     .map(id => state.units[id])
     .filter((u): u is Unit => Boolean(u))
-    .filter(u => u.id !== general.id && u.owner === general.owner)
+    .filter(u => u.id !== general.id && u.owner === general.owner && !u.transportId && !u.airBase)
     .filter(u => u.landSupply !== undefined
       && (u.landSupply.state === 'grace' || u.landSupply.state === 'degraded' || u.landSupply.state === 'severe'))
     .filter(u => mapDistance(state.map, general.position, u.position) <= commandRange)
@@ -286,7 +296,7 @@ export function getLastStandPreview(state: GameState, generalUnitId: string, tar
   const targets = civ.units
     .map(id => state.units[id])
     .filter((u): u is Unit => Boolean(u))
-    .filter(u => u.id !== general.id && u.owner === general.owner)
+    .filter(u => u.id !== general.id && u.owner === general.owner && !u.transportId && !u.airBase)
     .filter(u => isLastStandEligibleUnitType(u.type))
     .filter(u => areaKeys.has(`${u.position.q},${u.position.r}`))
     .sort((a, b) => mapDistance(state.map, targetHex, a.position) - mapDistance(state.map, targetHex, b.position) || a.id.localeCompare(b.id))
@@ -418,6 +428,16 @@ function canSeizeCandidateSpendGrant(
     movementPointsLeft: SEIZE_GRANT_MOVEMENT_POINTS,
     seizeGrantedBy: { generalDefinitionId: definition.id, turn: state.turn },
   };
+  const probeState: GameState = { ...state, units: { ...state.units, [unit.id]: probe } };
+  if (unit.transportId) {
+    if (getEmbarkedAssaultTargets(probeState, unit.id, { viewerId: unit.owner }).length > 0) {
+      return { spendable: true };
+    }
+    return { spendable: false, reason: SEIZE_UNSPENDABLE_GENERIC_REASON };
+  }
+  if (unit.airBase) {
+    return { spendable: false, reason: SEIZE_UNSPENDABLE_GENERIC_REASON };
+  }
   // Attack half. viewerId is the acting owner: the spendability decision must never
   // depend on enemies that owner cannot see (the #1807 review's privacy requirement —
   // same rule as every other player-facing offer surface). Unit targets first...
@@ -432,14 +452,7 @@ function canSeizeCandidateSpendGrant(
       && canUnitBombardCity(state, probe, city, { requireVisibility: true }).ok);
     if (hasBombardableCity) return { spendable: true };
   }
-  // Reposition half. Cargo and based aircraft never walk, so the grant buys them
-  // nothing here; otherwise the range preview the map highlights already draw from
-  // decides. Every tile it reports is either a genuine move or a hostile occupant the
-  // attack half already considered.
-  if (unit.transportId || unit.airBase) {
-    return { spendable: false, reason: SEIZE_UNSPENDABLE_GENERIC_REASON };
-  }
-  const probeState: GameState = { ...state, units: { ...state.units, [unit.id]: probe } };
+  // Reposition half: the range preview the map highlights already draw from decides.
   if (getMovementRangeDetails(probeState, unit.id).reachable.length > 0) {
     return { spendable: true };
   }

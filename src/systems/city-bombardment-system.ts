@@ -25,6 +25,7 @@ import { removeUnits } from '@/systems/unit-removal-system';
 import { isCityBreachedBy } from '@/systems/city-breach';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
+import { isBasedAirUnit } from '@/systems/air-base-state';
 
 export type CityBombardmentSource = 'player' | 'ai';
 
@@ -102,7 +103,9 @@ export function canUnitBombardCity(
   city: { owner: string; position: { q: number; r: number } },
   options: { requireVisibility?: boolean } = {},
 ): CityBombardmentLegality {
-  if (!isCityBombardmentCapable(attacker)) return { ok: false, reason: 'not-bombard-capable' };
+  if (attacker.transportId || isBasedAirUnit(attacker) || !isCityBombardmentCapable(attacker)) {
+    return { ok: false, reason: 'not-bombard-capable' };
+  }
   if (!canSpendUnitAction(attacker, state.turn)) return { ok: false, reason: 'no-action-points' };
   if (!isHostileOwnerTo(state, attacker.owner, city.owner)) return { ok: false, reason: 'not-hostile' };
 
@@ -169,7 +172,6 @@ export function previewUnitCityBombardment(
   attacker: Unit,
   city: GameState['cities'][string],
 ): CityBombardmentPreview {
-  const ownerCiv = state.civilizations[city.owner];
   const siegeOwner = resolveCitySiegeOwner(state, city.owner) ?? MINOR_CIV_SIEGE_OWNER;
   const domain = UNIT_DEFINITIONS[attacker.type].domain ?? 'land';
   const hasGarrison = getCityGarrisonUnit(state.units, city) !== undefined;
@@ -199,8 +201,8 @@ export function previewUnitCityBombardment(
   // player sees matches what actually lands. Was `turn*7919` alone -- no
   // gameId, no attacker/city identity, shared by every bombardment in the
   // game on a given turn.
-  const counterFire = distance <= CITY_COUNTERFIRE_RANGE && ownerCiv && !isCityBreachedBy(city, attacker.owner)
-    ? getCityCounterFireDamage(city, ownerCiv, domain, UNIT_DEFINITIONS[attacker.type].strength, false, Math.floor(createSimulationRng(state, { domain: 'city-counter-fire', actorId: attacker.id, targetId: city.id })() * 2147483647))
+  const counterFire = distance <= CITY_COUNTERFIRE_RANGE && !isCityBreachedBy(city, attacker.owner)
+    ? getCityCounterFireDamage(city, siegeOwner, domain, UNIT_DEFINITIONS[attacker.type].strength, false, Math.floor(createSimulationRng(state, { domain: 'city-counter-fire', actorId: attacker.id, targetId: city.id })() * 2147483647))
     : 0;
 
   return {
@@ -289,9 +291,10 @@ export function resolveUnitCityBombardment(
   // passed deliberately so standing next to a walled city is risky whether or not it is
   // defended, while standing off at range 2-3 stays safe.
   let counterFireDamage = 0;
-  let attackerDied = false;
+  let attackerDied = Boolean(battery.event?.attackerDied);
   // #939: open walls (a Siegemaster's Breach) do not answer the breaching civ's guns.
-  if (legality.distance <= CITY_COUNTERFIRE_RANGE && !isCityBreachedBy(city, attacker.owner)) {
+  // Skip wall counter-fire if the Coastal Battery already destroyed the attacker.
+  if (!attackerDied && legality.distance <= CITY_COUNTERFIRE_RANGE && !isCityBreachedBy(city, attacker.owner)) {
     // #982: same domain tag as the preview above -- what was previewed
     // matches what lands, given the same state.
     counterFireDamage = getCityCounterFireDamage(

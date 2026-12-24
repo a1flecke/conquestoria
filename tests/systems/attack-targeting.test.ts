@@ -587,6 +587,18 @@ describe('a loaded transport is defended by its hull, never by its cargo', () =>
     expect(canUnitAttackTarget(state, attacker, { q: 1, r: 0 }, { viewerId: 'player' })).toEqual({ ok: false, reason: 'unsupported-target' });
     expect(getAttackTargets(state, attacker, { viewerId: 'player' })).toEqual([]);
   });
+
+  it('embarked cargo and based aircraft cannot attack directly via canUnitAttackTarget or getAttackTargets', () => {
+    const cargo = { ...unit('cargo', 'archer', 'player', { q: 0, r: 0 }), transportId: 'hull-p' };
+    const aircraft = { ...unit('plane', 'biplane', 'player', { q: 0, r: 0 }), airBase: { kind: 'city' as const, cityId: 'home' } };
+    const target = unit('enemy', 'warrior', 'ai-1', { q: 1, r: 0 });
+    const state = stateWithUnits({ cargo, aircraft, target }, { '1,0': 'visible' });
+
+    expect(canUnitAttackTarget(state, cargo, { q: 1, r: 0 }, { viewerId: 'player' })).toEqual({ ok: false, reason: 'no-action-points' });
+    expect(getAttackTargets(state, cargo, { viewerId: 'player' })).toEqual([]);
+    expect(canUnitAttackTarget(state, aircraft, { q: 1, r: 0 }, { viewerId: 'player' })).toEqual({ ok: false, reason: 'no-action-points' });
+    expect(getAttackTargets(state, aircraft, { viewerId: 'player' })).toEqual([]);
+  });
 });
 
 describe('#1934 getAttackTargets indexes the tiles once and agrees with canUnitAttackTarget on every tile', () => {
