@@ -883,8 +883,20 @@ describe('#871 cargo unload obeys closed borders', () => {
     });
     expect(canClaimTile(ready.map.tiles['1,0'])).toBe(true);
     if (access === 'revoked') {
-      owned(ready.civilizations, 'player').knownCivilizations = ['ai-1'];
-      owned(ready.civilizations, 'ai-1').knownCivilizations = ['player'];
+      const baseUnit = fixtureValue(ready.units['warrior-1']);
+      ready = {
+        ...ready,
+        units: {
+          ...ready.units,
+          'player-settler': { ...baseUnit, id: 'player-settler', type: 'settler', owner: 'player', transportId: undefined, position: { q: 99, r: 99 } },
+          'ai-settler': { ...baseUnit, id: 'ai-settler', type: 'settler', owner: 'ai-1', transportId: undefined, position: { q: 98, r: 99 } },
+        },
+        civilizations: {
+          ...ready.civilizations,
+          player: { ...fixtureValue(ready.civilizations.player), knownCivilizations: ['ai-1'], units: [...fixtureValue(ready.civilizations.player).units, 'player-settler'] },
+          'ai-1': { ...fixtureValue(ready.civilizations['ai-1']), knownCivilizations: ['player'], units: [...fixtureValue(ready.civilizations['ai-1']).units, 'ai-settler'] },
+        },
+      };
       ready = commitTreatyAgreement(ready, 'player', 'ai-1', 'open_borders', new EventBus());
       expect(canUnloadUnitFromTransport(ready, 'transport-1', 'warrior-1', { q: 1, r: -1 }).ok).toBe(true);
       ready = { ...ready, civilizations: Object.fromEntries(Object.entries(ready.civilizations).map(([id, civ]) => [id, {

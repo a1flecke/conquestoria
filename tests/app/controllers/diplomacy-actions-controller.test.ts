@@ -196,9 +196,13 @@ describe('DiplomacyActionsController', () => {
     it('#901 review: a bilateral treaty an AI ACCEPTS this turn shows no generic controller toast (the treaty-accepted event owns that feedback)', () => {
       const { state } = makeFixture('diplomatic-action-treaty-accepted');
       // egypt has personality.diplomacyFocus 0.7 > 0.5, so an alliance at rel > 40 is accepted
+      const baseAi = fixtureValue(state.civilizations[Object.keys(state.civilizations).find(id => id !== 'player')!]);
+      const baseSettler = fixtureValue(state.units[fixtureValue(baseAi.units.find(id => state.units[id]?.type === 'settler'))]);
+      state.units['ai-egypt-settler'] = { ...baseSettler, id: 'ai-egypt-settler', owner: 'ai-egypt' };
       state.civilizations['ai-egypt'] = {
-        ...fixtureValue(state.civilizations[Object.keys(state.civilizations).find(id => id !== 'player')!]),
+        ...baseAi,
         id: 'ai-egypt', civType: 'egypt', isHuman: false,
+        cities: [], units: ['ai-egypt-settler'],
         knownCivilizations: ['player'],
         diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, relationships: { player: 50 }, atWarWith: [], treaties: [], events: [] },
       };
