@@ -259,7 +259,7 @@ function findHandRolledStringHashes(files: Array<{ path: string; source: string 
 describe('every former hash copy delegates to the leaf (#1234)', () => {
   it.each(SITES)('%s calls the canonical function(s) and keeps no loop of its own', (path, uses) => {
     const source = SOURCES.find(file => file.path === path)?.source;
-    expect(source, `${path} not found`).toBeDefined();
+    expect(source, `${path} not found`).toEqual(expect.any(String));
     expect(source).toMatch(/from '(@\/systems|\.)\/deterministic-hash'/);
     for (const name of uses) expect(source, `${path} must call ${name}(`).toContain(`${name}(`);
     expect(findHandRolledStringHashes(SOURCES.filter(file => file.path === path))).toEqual([]);

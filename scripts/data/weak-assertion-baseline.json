@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "total": 526,
+  "total": 524,
   "files": {
     "tests/systems/air-mission-failure-contract.test.ts": 1,
     "tests/systems/air-operations-system.test.ts": 2,
@@ -47,7 +47,6 @@
     "tests/systems/crisis-interaction-system.test.ts": 1,
     "tests/systems/crisis-outbreak.test.ts": 1,
     "tests/systems/detection-system.test.ts": 2,
-    "tests/systems/deterministic-hash.test.ts": 1,
     "tests/systems/diplomacy-action-contract.test.ts": 1,
     "tests/systems/diplomacy-era-parity.test.ts": 1,
     "tests/systems/diplomacy-tribute-integration.test.ts": 3,
@@ -78,7 +77,6 @@
     "tests/systems/great-general-presentation.test.ts": 3,
     "tests/systems/great-general-profiles.test.ts": 3,
     "tests/systems/great-general-system.test.ts": 7,
-    "tests/systems/id-counters.test.ts": 1,
     "tests/systems/invariant.test.ts": 4,
     "tests/systems/last-seen-presentation.test.ts": 4,
     "tests/systems/legendary-wonder-definitions.test.ts": 3,
