@@ -11,6 +11,8 @@ import numpy as np
 
 RATE = 44100
 CROSSFADE_S = 0.5
+LONG_CROSSFADE_S = 3.5  # for music that never repeats closely enough; must stay below MATCH_WINDOW_S
+WEAK_SEAM = 0.6
 TRUE_PEAK_MAX_DB = -1.0
 SAMPLE_PEAK_TARGET_DB = -1.5
 MATCH_WINDOW_S = 4.0
@@ -28,6 +30,10 @@ class Loop:
     start: int  # first sample of the loop
     end: int  # one past its last sample
     similarity: float
+
+    @property
+    def crossfade_s(self) -> float:
+        return LONG_CROSSFADE_S if self.similarity < WEAK_SEAM else CROSSFADE_S
 
 
 def _ffmpeg(args: list[str], stdin: bytes | None = None) -> subprocess.CompletedProcess:
@@ -135,9 +141,9 @@ def find_loop(samples: np.ndarray, minimum_s: float) -> Loop:
     return Loop(a, b, similarity)
 
 
-def render_loop(samples: np.ndarray, a: int, b: int) -> np.ndarray:
-    """The loop from sample `a` to `b`, its first half second crossfaded from the music that followed `b`."""
-    fade = int(CROSSFADE_S * RATE)
+def render_loop(samples: np.ndarray, a: int, b: int, crossfade_s: float) -> np.ndarray:
+    """The loop from sample `a` to `b`, its opening crossfaded from the music that followed `b`."""
+    fade = int(crossfade_s * RATE)
     ramp = np.linspace(0, np.pi / 2, fade, dtype=np.float32)[:, None]
     loop = samples[a:b].copy()
     loop[:fade] = samples[a:a + fade] * np.sin(ramp) + samples[b:b + fade] * np.cos(ramp)

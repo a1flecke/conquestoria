@@ -2,11 +2,11 @@
   "id": "era6_war",
   "kind": "war",
   "title": "Era 6 war",
-  "setting": "an Industrial age battlefield: massed artillery, charging infantry, smoke and iron",
-  "key": "D minor",
-  "mood": "violent, urgent, grim",
-  "instruments": "massed field snares, bass drums and timpani, anvils and struck iron on the beat, low trombones and tuba, snarling horns, savage staccato cellos and basses",
-  "bpm": 138,
+  "setting": "the worst hour of an Industrial age battle, cavalry and infantry colliding in smoke",
+  "key": "E-flat minor, harshly dissonant, with shifting metres",
+  "mood": "violent, chaotic, desperate",
+  "instruments": "full orchestra: snarling stopped horns, trombone clusters, shrieking high woodwinds, surging tremolo strings, crashing timpani and bass drum in irregular accents, struck iron",
+  "bpm": 96,
   "seconds": 150,
-  "lufs": -15
+  "lufs": -16
 }

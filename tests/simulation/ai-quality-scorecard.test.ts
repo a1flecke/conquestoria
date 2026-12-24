@@ -7,6 +7,7 @@ import {
   summarizeScorecards,
 } from './ai-quality-scorecard';
 import { ownedAll } from '../helpers/owned-state';
+import { simTimeout } from '../helpers/sim-timeout';
 
 type CivSpec = Partial<CampaignCivSample> & { civId: string };
 
@@ -314,8 +315,6 @@ describe('#2253 shift-left 20-turn Era-Epoch probes & simulation-only corpus fin
   it('runs Era 1, Era 5, and Era 9 20-turn Epoch probes through AIQualityScorecard with zero repeated journey refusals', async () => {
     const { runAICampaign } = await import('./ai-playability-fixture');
     const { TECH_TREE } = await import('@/systems/tech-definitions');
-    const { simTimeout } = await import('../helpers/sim-timeout');
-    void simTimeout;
 
     // Era 1 probe: early expansion, founding, research selection, and barbarian pressure (20 rounds).
     const era1Samples: CampaignRoundSample[] = [];
@@ -381,5 +380,5 @@ describe('#2253 shift-left 20-turn Era-Epoch probes & simulation-only corpus fin
     expect(era9.metrics.repeatedJourneyRefusals).toEqual([]);
     expect(era9Card.categories['research-stall'].mistakes).toBe(0);
     expect(era9Card.outcomes.aiCivRounds).toBeGreaterThan(0);
-  }, 45_000);
+  }, simTimeout(8925)); // 17.8 s in the default-suite profile on a loaded host
 });

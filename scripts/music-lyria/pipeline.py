@@ -31,7 +31,6 @@ from lyria_client import BACKENDS, PRICE_USD, LyriaAuthError, LyriaClient, Lyria
 REPO = Path(__file__).resolve().parents[2]
 CUES = Path(__file__).resolve().parent / 'cues'
 MAX_TAKES = 4
-WEAK_SEAM = 0.6
 
 
 class UsageError(ValueError):
@@ -80,14 +79,14 @@ def cut_take(cue: dict, samples: np.ndarray) -> tuple[np.ndarray, dict]:
     if cue['kind'] == 'stinger':
         return audio.trim_stinger(samples, cue['seconds']), {'trim_s': cue['seconds']}
     loop = audio.find_loop(samples, cue['seconds'] * 0.6)
-    return audio.render_loop(samples, loop.start, loop.end), {
-        'loop_samples': [loop.start, loop.end], 'seam_similarity': round(loop.similarity, 2)}
+    return audio.render_loop(samples, loop.start, loop.end, loop.crossfade_s), {
+        'loop_samples': [loop.start, loop.end], 'crossfade_s': loop.crossfade_s, 'seam_similarity': round(loop.similarity, 2)}
 
 
 def repeat_cut(record: dict, samples: np.ndarray) -> np.ndarray:
     if 'trim_s' in record:
         return audio.trim_stinger(samples, record['trim_s'])
-    return audio.render_loop(samples, *record['loop_samples'])
+    return audio.render_loop(samples, *record['loop_samples'], record['crossfade_s'])
 
 
 def process_take(cue: dict, raw: Path, folder: Path, stem: str) -> dict:
@@ -100,8 +99,8 @@ def process_take(cue: dict, raw: Path, folder: Path, stem: str) -> dict:
         seam = folder / 'review' / f'{stem}-seam.mp3'
         audio.encode(audio.seam_preview(final), seam, cue['lufs'])
         result['files'].append(str(seam))
-        if cut['seam_similarity'] < WEAK_SEAM:
-            result['warnings'] = ['weak loop match: listen to the seam preview']
+        if cut['seam_similarity'] < audio.WEAK_SEAM:
+            result['warnings'] = ['weak loop match, so a long crossfade was used: listen to the seam preview']
     result['seconds'] = round(len(final) / audio.RATE, 3)
     result.update(audio.encode(final, review, cue['lufs']))
     return result

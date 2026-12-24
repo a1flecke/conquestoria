@@ -134,7 +134,9 @@ raw.write_bytes(base64.b64decode(sys.stdin.read()))
 samples = audio.decode(raw)
 loop = audio.find_loop(samples, 40)
 ogg = raw.with_suffix('.ogg')
-measured = audio.encode(audio.render_loop(samples, loop.start, loop.end), ogg, -15)
+measured = audio.encode(audio.render_loop(samples, loop.start, loop.end, loop.crossfade_s), ogg, -15)
+weak = audio.Loop(0, 1, audio.WEAK_SEAM - 0.01)
+assert loop.crossfade_s < weak.crossfade_s < audio.MATCH_WINDOW_S
 print(json.dumps({'length': (loop.end - loop.start) / audio.RATE, 'similarity': loop.similarity, **measured}))
 `], { input: songWav, encoding: 'utf8' });
     expect(result.stderr).toBe('');
@@ -197,7 +199,7 @@ print(json.dumps({'length': (loop.end - loop.start) / audio.RATE, 'similarity': 
     const { calls, run } = await setup(() => audioReply());
     const dry = await run('produce', 'era6_war', '--dry-run');
     expect(dry.code).toBe(0);
-    expect(dry.out.prompt).toMatch(/Battle music[\s\S]*drums[\s\S]*138 BPM/);
+    expect(dry.out.prompt).toMatch(/worst hour of a battle[\s\S]*never a groove[\s\S]*96 BPM/);
     const inside = await run('produce', 'era6_war', '--originals', join(REPO, 'public/audio'));
     expect(inside.code).toBe(2);
     expect(inside.out.error).toContain('outside the repository');
