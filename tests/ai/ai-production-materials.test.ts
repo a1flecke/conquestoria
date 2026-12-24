@@ -1,3 +1,4 @@
+import { shortOf } from '../helpers/force-demand';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -31,7 +32,7 @@ const iron = resourceGoodId('iron');
 const calm = { traits: [] as never[], warLikelihood: 0.2, diplomacyFocus: 0.4, expansionDrive: 0.2 };
 
 function demand(role: AIForceDemand['role'], missing = 2): AIForceDemand {
-  return { role, desired: missing, assigned: 0, missing, priority: 100, sourcePlanIds: ['primary'] };
+  return { role, desired: missing, assigned: 0, missing, priority: 100, shortfallBySource: shortOf(['primary']) };
 }
 
 function setupState(cityIds = ['city-a']): WorkingState {

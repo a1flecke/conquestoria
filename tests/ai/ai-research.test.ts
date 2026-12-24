@@ -1,3 +1,4 @@
+import { shortOf } from '../helpers/force-demand';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import * as researchOutput from '@/systems/research-output-system';
@@ -92,7 +93,7 @@ describe('AI strategic research planning', () => {
       ], {
         techState: { ...createTechState(), completed: ['archery'] },
         forceDemands: [{
-          role: 'ranged', desired: 1, assigned: 0, missing: 1, priority: 100, sourcePlanIds: ['primary'],
+          role: 'ranged', desired: 1, assigned: 0, missing: 1, priority: 100, shortfallBySource: shortOf(['primary']),
         }],
       }));
 
@@ -133,7 +134,7 @@ describe('AI strategic research planning', () => {
       techState: { ...createTechState(), completed: ['naval-armor', 'bessemer-steel'] },
       coastalEmpire: true,
       forceDemands: [{
-        role: 'naval-combat', desired: 1, assigned: 0, missing: 1, priority: 100, sourcePlanIds: ['fleet'],
+        role: 'naval-combat', desired: 1, assigned: 0, missing: 1, priority: 100, shortfallBySource: shortOf(['fleet']),
       }],
     }));
 
@@ -153,7 +154,7 @@ describe('AI strategic research planning', () => {
         assigned: 0,
         missing: 1,
         priority: 100,
-        sourcePlanIds: ['primary'],
+        shortfallBySource: shortOf(['primary']),
       }],
     }));
 
@@ -168,7 +169,7 @@ describe('AI strategic research planning', () => {
     ], {
       availableResources: new Set(['horses']),
       forceDemands: [{
-        role: 'mobile', desired: 1, assigned: 0, missing: 1, priority: 100, sourcePlanIds: ['primary'],
+        role: 'mobile', desired: 1, assigned: 0, missing: 1, priority: 100, shortfallBySource: shortOf(['primary']),
       }],
     }));
 
@@ -797,7 +798,7 @@ describe('AI research planning discovers converging multi-branch prerequisites (
     const result = planAIResearch(context(techs, {
       coastalEmpire: true,
       forceDemands: [{
-        role: 'naval-combat', desired: 1, assigned: 0, missing: 1, priority: 100, sourcePlanIds: ['fleet'],
+        role: 'naval-combat', desired: 1, assigned: 0, missing: 1, priority: 100, shortfallBySource: shortOf(['fleet']),
       }],
     }));
 
@@ -816,7 +817,7 @@ describe('AI research planning discovers converging multi-branch prerequisites (
     const result = planAIResearch(context(techs, {
       coastalEmpire: true,
       forceDemands: [{
-        role: 'naval-combat', desired: 1, assigned: 0, missing: 1, priority: 100, sourcePlanIds: ['fleet'],
+        role: 'naval-combat', desired: 1, assigned: 0, missing: 1, priority: 100, shortfallBySource: shortOf(['fleet']),
       }],
     }));
 
@@ -835,7 +836,7 @@ describe('AI research planning discovers converging multi-branch prerequisites (
     const result = planAIResearch(context(techs, {
       coastalEmpire: true,
       forceDemands: [{
-        role: 'naval-combat', desired: 3, assigned: 0, missing: 3, priority: 580, sourcePlanIds: ['fleet'],
+        role: 'naval-combat', desired: 3, assigned: 0, missing: 3, priority: 580, shortfallBySource: shortOf(['fleet']),
       }],
     }));
 

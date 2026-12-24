@@ -1,3 +1,4 @@
+import { demandSourceKeys } from '@/ai/ai-demand-sources';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { draftOf } from '@/kernel/immutability';
@@ -531,7 +532,7 @@ describe('#1866 major-war crossing readiness', () => {
     // #1866: unexplored home land would ask for a cheaper land scout first; owning one isolates the ocean scout.
     addUnit(state, 'land-scout', 'scout', AI, city.position);
     const demand = () => prepareMajorCivStrategicPlan(state, AI).forceDemands.find(entry =>
-      entry.sourcePlanIds.includes('naval-reconnaissance'));
+      demandSourceKeys(entry).includes('naval-reconnaissance'));
     // A reported hostile more than three travel turns inland should not cancel port scouting.
     const distant = { q: 0, r: 10 };
     owned(state, 'map').tiles[hexKey(distant)]!.terrain = 'grassland';

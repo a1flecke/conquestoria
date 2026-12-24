@@ -15,7 +15,7 @@ import { chooseWarScoutTarget, WAR_SCOUT_SIGHT_RANGE } from './ai-tribute';
 import { incrementalDemandSeed, type PreparedForceDemandSeed } from './ai-demand-seeds';
 import type { MajorCivPerception } from './ai-perception';
 import {
-  isLandPathfinderHull, isNavalReconnaissanceHull, LAND_RECONNAISSANCE_SOURCE_ID, NAVAL_RECONNAISSANCE_SOURCE_ID,
+  isLandPathfinderHull, isNavalReconnaissanceHull,
 } from '@/systems/unit-strategic-roles';
 import { entryOf, requireIndex } from '@/systems/record-entry';
 
@@ -67,7 +67,7 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
     && !queues(isNavalReconnaissanceHull)
     && (input.seekNavalReconnaissance
       || findSeaFrontier(knownMap, cityPositions, isUnexploredByCiv, navalScoutHull) !== null)
-    ? incrementalDemandSeed('naval-combat', NAVAL_RECONNAISSANCE_SOURCE_ID, 45, ownedNavalRecon, 1)
+    ? incrementalDemandSeed('naval-combat', 'naval-reconnaissance', 45, ownedNavalRecon, { cityCount: perception.ownCities.length })
     : [];
 
   // #1866: one scout at a time, for every personality and difficulty, while the civ's own known map still shows land it
@@ -84,7 +84,7 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
     && ownedLandRecon === 0
     && !queues(isLandPathfinderHull)
     && (warScout !== null || findLandFrontier(knownMap, cityPositions, isUnexploredByCiv) !== null)
-    ? incrementalDemandSeed('recon', LAND_RECONNAISSANCE_SOURCE_ID, 45, ownedLandRecon, 1)
+    ? incrementalDemandSeed('recon', 'land-reconnaissance', 45, ownedLandRecon, { cityCount: perception.ownCities.length })
     : [];
 
   // #1934: a scout with no land left to explore went nowhere: it stood wherever its last frontier had been, often

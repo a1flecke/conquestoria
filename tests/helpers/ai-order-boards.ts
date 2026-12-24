@@ -1,9 +1,9 @@
 import { EXPANSION_SEARCH_RADIUS } from '@/ai/ai-expansion-sites';
-import { DEFENSE_OVERFLOW_SOURCE_PREFIX, DOMINATION_THREAT_SOURCE_PREFIX } from '@/ai/ai-demand-seeds';
 import { refreshMajorCivIntel } from '@/ai/ai-perception';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import { createNewGame } from '@/core/game-state';
 import type { HexCoord, UnitType } from '@/core/types';
+import type { DemandSource, StandingDemandId } from '@/core/types/ai';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { foundCity } from '@/systems/city-system';
 import { cityDistance, isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/systems/city-territory-system';
@@ -252,9 +252,12 @@ export function overflowGame(spareWarriors = 0) {
   return { state, civ };
 }
 
+/** Every source of an order but a plan. One that names a city or a contender is its prefix. */
+export type OrderBoardSource = StandingDemandId | `${Exclude<DemandSource['kind'], 'plan' | 'standing'>}:`;
+
 /** #1934: one position per standing order source, in which that source orders a unit. The ordering civ is `ai-1`. */
 export interface OrderBoard {
-  source: string;
+  source: OrderBoardSource;
   /** Units the order may take before it must stop: its own cap, plus what a source sharing its role may absorb. */
   maxFills: number;
   build(): WorkingState;
@@ -394,53 +397,49 @@ export function giveEligibleShip(state: WorkingState, civId: string, order: AIFo
   giveUnit(state, civId, types[0]!, state.cities[cityId]!.position);
 }
 
-export const ORDER_BOARDS: readonly OrderBoard[] = [
-  { source: 'objective-readiness', maxFills: 1, build: unclaimedIron, fill: giveRole },
-  { source: 'home-guard', maxFills: 2, build: unguardedCity, fill: give('warrior') },
-  { source: 'crisis-response-readiness', maxFills: 1, build: unreachableHunt, fill: give('warrior') },
-  { source: 'worker-infrastructure', maxFills: 1, build: noWorker, fill: give('worker') },
-  { source: 'trade-procurement', maxFills: 1, build: () => tradeNeedFixture('trade-demand-need'), fill: give('merchant_wagon') },
-  {
-    source: 'espionage-procurement', maxFills: 2, build: () => spyProcurementGame().state,
+/** A source with no board yet names the issue that will bring one. */
+type BoardEntry = Omit<OrderBoard, 'source'> | { deferred: `#${number}` };
+
+/** A `Record`, so a new source with neither a board nor an issue does not compile (#2299). */
+const BOARD_BY_SOURCE: Readonly<Record<OrderBoardSource, BoardEntry>> = {
+  'objective-readiness': { maxFills: 1, build: unclaimedIron, fill: giveRole },
+  'home-guard': { maxFills: 2, build: unguardedCity, fill: give('warrior') },
+  'crisis-response-readiness': { maxFills: 1, build: unreachableHunt, fill: give('warrior') },
+  'worker-infrastructure': { maxFills: 1, build: noWorker, fill: give('worker') },
+  'trade-procurement': { maxFills: 1, build: () => tradeNeedFixture('trade-demand-need'), fill: give('merchant_wagon') },
+  'espionage-procurement': {
+    maxFills: 2, build: () => spyProcurementGame().state,
     fill: state => giveSpy(state, 'ai-1'),
   },
-  {
-    source: 'naval-reconnaissance', maxFills: 1, build: () => islandPort().state,
+  'naval-reconnaissance': {
+    maxFills: 1, build: () => islandPort().state,
     fill: state => {
       const sea = mapHexesInRange(state.map, homePosition(state), 1)
         .find(coord => state.map.tiles[hexKey(coord)]?.terrain === 'ocean')!;
       giveUnit(state, 'ai-1', 'trireme', sea);
     },
   },
-  { source: 'land-reconnaissance', maxFills: 1, build: () => civWithFrontier().state, fill: give('scout') },
-  {
-    source: 'naval-crisis-readiness', maxFills: 1, build: () => undefendedPiratePort().state,
+  'land-reconnaissance': { maxFills: 1, build: () => civWithFrontier().state, fill: give('scout') },
+  'naval-crisis-readiness': {
+    maxFills: 1, build: () => undefendedPiratePort().state,
     fill: (state, order) => giveEligibleShip(state, 'ai-1', order),
   },
-  { source: 'observed-armor', maxFills: 2, build: () => hostileSighting('tank', 3, false), fill: giveRole },
-  { source: 'remembered-armor', maxFills: 1, build: () => hostileSighting('tank', 3, true), fill: giveRole },
-  { source: 'observed-air', maxFills: 1, build: () => hostileSighting('biplane', 1, false), fill: giveRole },
-  { source: 'remembered-air', maxFills: 1, build: () => hostileSighting('biplane', 1, true), fill: giveRole },
-  {
-    source: DEFENSE_OVERFLOW_SOURCE_PREFIX, maxFills: 15, build: () => overflowGame().state,
+  'observed-armor': { maxFills: 2, build: () => hostileSighting('tank', 3, false), fill: giveRole },
+  'remembered-armor': { maxFills: 1, build: () => hostileSighting('tank', 3, true), fill: giveRole },
+  'observed-air': { maxFills: 1, build: () => hostileSighting('biplane', 1, false), fill: giveRole },
+  'remembered-air': { maxFills: 1, build: () => hostileSighting('biplane', 1, true), fill: giveRole },
+  'defense-overflow:': {
+    maxFills: 15, build: () => overflowGame().state,
     fill: state => {
       const civ = orderingCiv(state);
       giveUnit(state, 'ai-1', 'warrior', state.cities[civ.cities[civ.units.length % civ.cities.length]!]!.position);
     },
   },
-  { source: DOMINATION_THREAT_SOURCE_PREFIX, maxFills: 2, build: dominationThreat, fill: give('warrior') },
-];
-
-/** Sources with no board yet, each with the issue that will bring one. */
-const DEFERRED_ORDER_SOURCES: Readonly<Record<string, `#${number}`>> = {
+  'domination-threat:': { maxFills: 2, build: dominationThreat, fill: give('warrior') },
   // No position makes it order anything: a site a settler can walk to either has a settler, or already raises
   // `objective-readiness`, which turns this source off; at the city soft cap it is off as well.
-  'concurrent-expansion': '#1956',
+  'concurrent-expansion': { deferred: '#1956' },
 };
 
-export function missingOrderBoards(
-  sources: Iterable<string>, boards: readonly OrderBoard[] = ORDER_BOARDS,
-): string[] {
-  const covered = new Set([...boards.map(board => board.source), ...Object.keys(DEFERRED_ORDER_SOURCES)]);
-  return [...sources].filter(source => !covered.has(source));
-}
+export const ORDER_BOARDS: readonly OrderBoard[] = (Object.entries(BOARD_BY_SOURCE) as Array<[OrderBoardSource, BoardEntry]>)
+  .flatMap(([source, entry]) => 'deferred' in entry ? [] : [{ source, ...entry }]);

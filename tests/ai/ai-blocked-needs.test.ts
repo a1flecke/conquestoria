@@ -1,3 +1,4 @@
+import { shortOf } from '../helpers/force-demand';
 import { describe, expect, it } from 'vitest';
 import { techBlockedRoles } from '@/ai/ai-blocked-needs';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
@@ -7,7 +8,7 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { createTechState } from '@/systems/tech-system';
 
 function demand(role: AIForceDemand['role'], overrides: Partial<AIForceDemand> = {}): AIForceDemand {
-  return { role, desired: 1, assigned: 0, missing: 1, priority: 90, sourcePlanIds: ['objective-readiness'], ...overrides };
+  return { role, desired: 1, assigned: 0, missing: 1, priority: 90, shortfallBySource: shortOf(['objective-readiness']), ...overrides };
 }
 
 /** The cheapest `count` technologies that can be researched without `without`, as a civ that skipped it would hold. */

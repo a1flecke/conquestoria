@@ -1,3 +1,4 @@
+import { demandSourceKeys } from '@/ai/ai-demand-sources';
 import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
@@ -24,7 +25,7 @@ export function unmetOrders(
   state: GameState, civId: string, source: string, plan: Planner = prepareMajorCivStrategicPlan,
 ): AIForceDemand[] {
   return plan(state, civId).forceDemands.filter(demand => demand.missing > 0
-    && demand.sourcePlanIds.some(id => source.endsWith(':') ? id.startsWith(source) : id === source));
+    && demandSourceKeys(demand).some(id => source.endsWith(':') ? id.startsWith(source) : id === source));
 }
 
 /** Plan, give one unit per `fill`, and plan again, on a copy of `state`, until `source` stops asking. */

@@ -13,9 +13,6 @@ import type {
   PreparedMajorCivPlan,
 } from './ai-prepared-turn';
 import {
-  DEFENSE_OVERFLOW_SOURCE_PREFIX,
-  DOMINATION_THREAT_SOURCE_PREFIX,
-  PLAN_AGNOSTIC_DEMAND_SOURCE_IDS,
   prepareMajorCivStrategicPlan,
 } from './ai-prepared-turn';
 import type { AIDecisionTrace } from './ai-decision-trace';
@@ -125,16 +122,12 @@ function revalidatePreparedPlan(
       ]),
   );
   const forceDemands = prepared.forceDemands.flatMap(demand => {
-    const sourcePlanIds = demand.sourcePlanIds.filter(sourceId => {
-      if (PLAN_AGNOSTIC_DEMAND_SOURCE_IDS.has(sourceId)) return true;
-      if (sourceId.startsWith(DEFENSE_OVERFLOW_SOURCE_PREFIX)) {
-        const cityId = sourceId.slice(DEFENSE_OVERFLOW_SOURCE_PREFIX.length);
-        return state.cities[cityId]?.owner === prepared.civId;
-      }
-      if (sourceId.startsWith(DOMINATION_THREAT_SOURCE_PREFIX)) return true;
-      return validPlanIds.has(sourceId);
-    });
-    return sourcePlanIds.length > 0 ? [{ ...demand, sourcePlanIds }] : [];
+    // Only a plan or a city can be gone since planning: a standing need and a contender are read from the world each round.
+    const shortfallBySource = demand.shortfallBySource.filter(({ source }) =>
+      source.kind === 'plan' ? validPlanIds.has(source.planId)
+        : source.kind === 'defense-overflow' ? state.cities[source.cityId]?.owner === prepared.civId
+          : true);
+    return shortfallBySource.length > 0 ? [{ ...demand, shortfallBySource }] : [];
   });
   const prunedSecondary = secondaryPlans.map(plan => ({
     ...plan,

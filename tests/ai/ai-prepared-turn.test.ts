@@ -1,3 +1,6 @@
+import { demandSourceKeys, TRADE_ROUTES_PER_CITIES, WORKER_SOFT_CAP } from '@/ai/ai-demand-sources';
+import { HOME_GUARD_SOFT_CAP } from '@/ai/ai-home-guard';
+import { demandSource, shortOf } from '../helpers/force-demand';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -12,18 +15,12 @@ import {
   dominationCounterplayDemandSeeds,
   countHomeGuardUnits,
   HOME_GUARD_PRIORITY,
-  HOME_GUARD_SOFT_CAP,
-  HOME_GUARD_SOURCE_ID,
-  WORKER_SOFT_CAP,
-  TRADE_ROUTES_PER_CITIES,
   buildKnownPathMap,
   sideSettlementSite,
   availableRoleCounts,
 } from '@/ai/ai-prepared-turn';
 import {
   CONCURRENT_EXPANSION_MAX_TRAVEL_TURNS,
-  CONCURRENT_EXPANSION_SOURCE_ID,
-  PLAN_AGNOSTIC_DEMAND_SOURCE_IDS,
   concurrentExpansionDemandSeeds,
   homeGuardDemandSeeds,
 } from '@/ai/ai-demand-seeds';
@@ -289,7 +286,7 @@ describe('prepared major-civilization planning', () => {
       assigned: 0,
       missing: expected,
       priority: 180,
-      sourcePlanIds: ['observed-armor'],
+      shortfallBySource: shortOf(['observed-armor'], expected),
     });
   });
 
@@ -308,7 +305,7 @@ describe('prepared major-civilization planning', () => {
       }
     }
     const guard = () => prepareMajorCivStrategicPlan(state, civ.id).forceDemands
-      .find(entry => entry.sourcePlanIds.includes(HOME_GUARD_SOURCE_ID));
+      .find(entry => demandSourceKeys(entry).includes('home-guard'));
     expect(guard()).toMatchObject({ role: 'frontline', missing: 1, priority: HOME_GUARD_PRIORITY });
 
     // One guard for the city plus one roamer that keeps exploring, then it stops asking.
@@ -359,7 +356,7 @@ describe('prepared major-civilization planning', () => {
     owned(civ, 'visibility').tiles[hexKey(reconTile!.coord)] = 'visible';
 
     expect(prepareMajorCivStrategicPlan(state, civ.id).forceDemands).toContainEqual(expect.objectContaining({
-      role: 'air-defense', desired: 1, missing: 1, sourcePlanIds: ['observed-air'],
+      role: 'air-defense', desired: 1, missing: 1, shortfallBySource: shortOf(['observed-air']),
     }));
 
     delete state.units[fighter.id];
@@ -436,7 +433,7 @@ describe('prepared major-civilization planning', () => {
       desired: 1,
       assigned: 0,
       missing: 1,
-      sourcePlanIds: ['objective-readiness'],
+      shortfallBySource: shortOf(['objective-readiness']),
     }));
   });
 
@@ -921,10 +918,10 @@ describe('prepared major-civilization planning', () => {
         return {
           objective: plan?.objective,
           planShort: prepared.forceDemands.some(demand => demand.role === 'frontline' && demand.missing > 0
-            && !demand.sourcePlanIds.includes(HOME_GUARD_SOURCE_ID)),
+            && !demandSourceKeys(demand).includes('home-guard')),
           away: guards.filter(unit => away.has(unit.id)).length,
           atHome: guards.filter(unit => !away.has(unit.id)).length,
-          asks: prepared.forceDemands.some(demand => demand.sourcePlanIds.includes(HOME_GUARD_SOURCE_ID) && demand.missing > 0),
+          asks: prepared.forceDemands.some(demand => demandSourceKeys(demand).includes('home-guard') && demand.missing > 0),
         };
       };
       const wanted = warCiv.cities.length + 1;
@@ -987,7 +984,7 @@ describe('prepared major-civilization planning', () => {
         expect(candidate?.eligible ?? false).toBe(false);
         expect(prepared.portfolio.primaryPlan).not.toMatchObject({ objective: 'capture', target: { id: targetCity.id } });
         expect(prepared.forceDemands.filter(demand => demand.missing > 0
-          && demand.sourcePlanIds.some(id => id.includes(`capture:city:${targetCity.id}`)))).toEqual([]);
+          && demandSourceKeys(demand).some(id => id.includes(`capture:city:${targetCity.id}`)))).toEqual([]);
       });
 
       it('is an eligible objective once the wall grants passage', () => {
@@ -1164,31 +1161,31 @@ describe('prepared major-civilization planning', () => {
 
   it('merges overflow defense and objective readiness into actionable demand', () => {
     const demands = mergePreparedForceDemands([], [
-      { role: 'resource-expedition', sourceId: 'objective-readiness', priority: 90 },
-      { role: 'frontline', sourceId: 'defense-overflow:city-4', priority: 600 },
-      { role: 'frontline', sourceId: 'defense-overflow:city-5', priority: 600 },
+      { role: 'resource-expedition', source: demandSource('objective-readiness'), priority: 90 },
+      { role: 'frontline', source: demandSource('defense-overflow:city-4'), priority: 600 },
+      { role: 'frontline', source: demandSource('defense-overflow:city-5'), priority: 600 },
     ]);
 
     expect(demands).toContainEqual(expect.objectContaining({
       role: 'resource-expedition',
       desired: 1,
       missing: 1,
-      sourcePlanIds: ['objective-readiness'],
+      shortfallBySource: shortOf(['objective-readiness']),
     }));
     expect(demands).toContainEqual(expect.objectContaining({
       role: 'frontline',
       desired: 2,
       missing: 2,
       priority: 600,
-      sourcePlanIds: ['defense-overflow:city-4', 'defense-overflow:city-5'],
+      shortfallBySource: shortOf(['defense-overflow:city-4', 'defense-overflow:city-5']),
     }));
   });
 
   it('lifts a plan demand’s city restriction once a seed adds to it: any city may serve the seed (#1934)', () => {
     const [frontline] = mergePreparedForceDemands([{
       role: 'frontline', desired: 1, assigned: 0, missing: 1, priority: 560,
-      sourcePlanIds: ['defend-island'], missingByPlanId: { 'defend-island': 1 }, landUnitExcludedCityIds: ['mainland'],
-    }], [{ role: 'frontline', sourceId: 'defense-overflow:city-4', priority: 600 }]);
+      shortfallBySource: shortOf(['defend-island']), landUnitExcludedCityIds: ['mainland'],
+    }], [{ role: 'frontline', source: demandSource('defense-overflow:city-4'), priority: 600 }]);
 
     expect(frontline).toMatchObject({ missing: 2 });
     expect(fixtureValue(frontline).landUnitExcludedCityIds).toBeUndefined();
@@ -1196,8 +1193,8 @@ describe('prepared major-civilization planning', () => {
 
   it('counts a free combat unit against an overflow defense city (#1693)', () => {
     expect(defenseOverflowDemandSeeds(['city-4', 'city-5'], 1)).toEqual([
-      { role: 'frontline', sourceId: 'defense-overflow:city-4', priority: 600, desired: 1, assigned: 1 },
-      { role: 'frontline', sourceId: 'defense-overflow:city-5', priority: 600, desired: 1, assigned: 0 },
+      { role: 'frontline', source: demandSource('defense-overflow:city-4'), priority: 600, desired: 1, assigned: 1 },
+      { role: 'frontline', source: demandSource('defense-overflow:city-5'), priority: 600, desired: 1, assigned: 0 },
     ]);
     expect(mergePreparedForceDemands([], defenseOverflowDemandSeeds(['city-4', 'city-5'], 5)))
       .toContainEqual(expect.objectContaining({ role: 'frontline', desired: 2, missing: 0 }));
@@ -1208,7 +1205,7 @@ describe('prepared major-civilization planning', () => {
       const { state, civ } = overflowGame(spareWarriors);
       const prepared = prepareMajorCivStrategicPlan(state, civ.id);
       const overflow = prepared.forceDemands.find(demand =>
-        demand.sourcePlanIds.some(id => id.startsWith('defense-overflow:')));
+        demandSourceKeys(demand).some(id => id.startsWith('defense-overflow:')));
       return { prepared, overflow };
     };
 
@@ -1219,7 +1216,7 @@ describe('prepared major-civilization planning', () => {
     const reserved = build(15);
     expect(Object.keys(reserved.prepared.portfolio.defensePlansByCityId)).toHaveLength(4);
     expect(reserved.overflow).toMatchObject({ role: 'frontline', missing: 0 });
-    expect(reserved.overflow!.sourcePlanIds.some(id => id.startsWith('defense-overflow:'))).toBe(true);
+    expect(demandSourceKeys(reserved.overflow!).some(id => id.startsWith('defense-overflow:'))).toBe(true);
   });
 
   it('ignores malformed observed tile snapshots when building its known path map', () => {
@@ -1746,7 +1743,7 @@ describe('prepared major-civilization planning', () => {
       missing: 1, eligibleUnitTypesByCity: { [port.id]: ['galley'] },
     });
     // #1866: like port scouting, the land scout waits while a reachable crisis needs this civ's production.
-    expect(prepared.forceDemands.some(demand => demand.sourcePlanIds.includes('land-reconnaissance'))).toBe(false);
+    expect(prepared.forceDemands.some(demand => demandSourceKeys(demand).includes('land-reconnaissance'))).toBe(false);
 
     // The pirate adds the galley request and nothing on land: frontline demand, the warrior's value and the
     // queue are exactly what the same port asks for with no pirate at all (it owns no land combat unit yet).
@@ -1889,8 +1886,8 @@ describe('prepared major-civilization planning', () => {
     expect(frontlineDemand).toMatchObject({ role: 'frontline' });
     expect(frontlineDemand!.desired).toBeGreaterThanOrEqual(2);
     expect(frontlineDemand!.missing).toBeGreaterThanOrEqual(1);
-    expect(frontlineDemand!.sourcePlanIds).toContain(capturePlanId);
-    expect(captureDemand?.sourcePlanIds).toContain(capturePlanId);
+    expect(demandSourceKeys(frontlineDemand!)).toContain(capturePlanId);
+    expect(demandSourceKeys(captureDemand!)).toContain(capturePlanId);
     expect(prepared.portfolio.primaryPlan?.supportRoles).toBeUndefined();
   });
 
@@ -1920,7 +1917,7 @@ describe('prepared major-civilization planning', () => {
     expect(rangedDemand).toBeDefined();
     expect(rangedDemand!.desired).toBeGreaterThanOrEqual(1);
     expect(rangedDemand!.missing).toBeGreaterThanOrEqual(1);
-    expect(rangedDemand!.sourcePlanIds).toContain(prepared.portfolio.primaryPlan!.id);
+    expect(demandSourceKeys(rangedDemand!)).toContain(prepared.portfolio.primaryPlan!.id);
   });
 
   it('carries a fortified capture shortage into the real production queue', () => {
@@ -2027,13 +2024,13 @@ describe('prepared major-civilization planning', () => {
     };
 
     const demand = prepareMajorCivStrategicPlan(state, civ.id).forceDemands
-      .find(candidate => candidate.sourcePlanIds.includes('domination-threat:ai-2'));
+      .find(candidate => demandSourceKeys(candidate).includes('domination-threat:ai-2'));
 
     expect(demand).toMatchObject({ role: 'frontline', priority: 220 });
-    expect(demand?.sourcePlanIds).toContain('domination-threat:ai-2');
+    expect(demandSourceKeys(demand!)).toContain('domination-threat:ai-2');
 
     // #1693: the reserve is one free frontline unit, not one more every round.
-    const seed = { role: 'frontline' as const, sourceId: 'domination-threat:ai-2', priority: 220 };
+    const seed = { role: 'frontline' as const, source: demandSource('domination-threat:ai-2'), priority: 220 };
     expect(dominationCounterplayDemandSeeds(seed, 0)).toEqual([{ ...seed, desired: 1, assigned: 0 }]);
     expect(dominationCounterplayDemandSeeds(seed, 3)).toEqual([{ ...seed, desired: 1, assigned: 1 }]);
     expect(dominationCounterplayDemandSeeds(null, 3)).toEqual([]);
@@ -2042,10 +2039,10 @@ describe('prepared major-civilization planning', () => {
 
 describe('incrementalDemandSeed', () => {
   it('asks for one when the civilization owns none', () => {
-    expect(incrementalDemandSeed('worker', 'worker-infrastructure', 40, 0, 4))
+    expect(incrementalDemandSeed('worker', 'worker-infrastructure', 40, 0, { cityCount: 4 }))
       .toEqual([{
         role: 'worker',
-        sourceId: 'worker-infrastructure',
+        source: demandSource('worker-infrastructure'),
         priority: 40,
         desired: 1,
         assigned: 0,
@@ -2053,10 +2050,10 @@ describe('incrementalDemandSeed', () => {
   });
 
   it('asks for exactly one MORE, never the whole gap', () => {
-    expect(incrementalDemandSeed('worker', 'worker-infrastructure', 40, 1, 4))
+    expect(incrementalDemandSeed('worker', 'worker-infrastructure', 40, 1, { cityCount: 4 }))
       .toEqual([{
         role: 'worker',
-        sourceId: 'worker-infrastructure',
+        source: demandSource('worker-infrastructure'),
         priority: 40,
         desired: 2,
         assigned: 1,
@@ -2064,12 +2061,12 @@ describe('incrementalDemandSeed', () => {
   });
 
   it('is satisfied at the cap', () => {
-    const [seed] = incrementalDemandSeed('settlement', 'objective-readiness', 90, 1, 1);
+    const [seed] = incrementalDemandSeed('settlement', 'objective-readiness', 90, 1, { cityCount: 1, asked: 1 });
     expect(seed).toMatchObject({ desired: 1, assigned: 1 });
   });
 
   it('returns nothing when already over cap, never a negative shortfall', () => {
-    expect(incrementalDemandSeed('worker', 'worker-infrastructure', 40, 3, 2)).toEqual([]);
+    expect(incrementalDemandSeed('worker', 'worker-infrastructure', 40, 3, { cityCount: 2 })).toEqual([]);
   });
 
   it('always merges to a missing of 0 or 1, for every owned/cap pair', () => {
@@ -2077,7 +2074,7 @@ describe('incrementalDemandSeed', () => {
       for (let cap = 0; cap <= 6; cap++) {
         const merged = mergePreparedForceDemands(
           [],
-          incrementalDemandSeed('worker', 'worker-infrastructure', 40, owned, cap),
+          incrementalDemandSeed('worker', 'worker-infrastructure', 40, owned, { cityCount: cap }),
         );
         const missing = merged.find(entry => entry.role === 'worker')?.missing ?? 0;
         expect(missing, `owned=${owned} cap=${cap}`).toBeGreaterThanOrEqual(0);
@@ -2244,7 +2241,7 @@ describe('#1064 bounded force demands', () => {
 
     const readiness = (demands: ReturnType<typeof prepareMajorCivStrategicPlan>['forceDemands']) =>
       demands.find(entry =>
-        entry.role === 'capture' && entry.sourcePlanIds.includes('objective-readiness'));
+        entry.role === 'capture' && demandSourceKeys(entry).includes('objective-readiness'));
 
     const before = readiness(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).forceDemands);
     // Fails loudly rather than vacuously if the fixture produced no candidate.
@@ -2331,7 +2328,7 @@ describe('#1064 expand objective candidates', () => {
       .find(entry => entry.role === 'settlement');
 
     expect(demand).toMatchObject({ missing: 1, priority: 90 });
-    expect(demand?.sourcePlanIds).toContain('objective-readiness');
+    expect(demandSourceKeys(demand!)).toContain('objective-readiness');
   });
 
   it('stops demanding a settler once one is alive', () => {
@@ -3664,7 +3661,7 @@ describe('clearing a barbarian camp near an own city', () => {
     expect(campCandidateIds(state)).toEqual(['repel:camp:near-camp']);
     expect(prepared.forceDemands).toContainEqual(expect.objectContaining({
       role: 'frontline',
-      sourcePlanIds: expect.arrayContaining(['objective-readiness']),
+      shortfallBySource: expect.arrayContaining(shortOf(['objective-readiness'])),
     }));
   });
 
@@ -3762,7 +3759,7 @@ describe('a plan starts from the city that can walk to its target (#1934)', () =
 
 describe('sea reconnaissance for contact (#1934)', () => {
   const demand = (state: GameState) => prepareMajorCivStrategicPlan(state, 'ai-1').forceDemands
-    .find(entry => entry.sourcePlanIds.includes('naval-reconnaissance'));
+    .find(entry => demandSourceKeys(entry).includes('naval-reconnaissance'));
   const addShip = (state: WorkingState, position: HexCoord) => {
     const ship = { ...createUnit('trireme', 'ai-1', position, state.idCounters), id: 'sea-scout' };
     state.units[ship.id] = ship;
@@ -3803,7 +3800,7 @@ describe('sea reconnaissance for contact (#1934)', () => {
 
 describe('land reconnaissance demand (#1866)', () => {
   const demand = (state: GameState) => prepareMajorCivStrategicPlan(state, 'ai-1').forceDemands
-    .find(entry => entry.sourcePlanIds.includes('land-reconnaissance'));
+    .find(entry => demandSourceKeys(entry).includes('land-reconnaissance'));
 
   it('asks for one scout while unexplored land it can walk to remains', () => {
     const { state } = civWithFrontier();
@@ -4041,9 +4038,9 @@ describe('demand saturation invariants (#2251)', () => {
       prepared.forceDemands
         .filter(
           entry =>
-            entry.sourcePlanIds.includes('crisis-response-readiness')
-            || entry.sourcePlanIds.includes('naval-crisis-readiness')
-            || entry.sourcePlanIds.includes('naval-reconnaissance'),
+            demandSourceKeys(entry).includes('crisis-response-readiness')
+            || demandSourceKeys(entry).includes('naval-crisis-readiness')
+            || demandSourceKeys(entry).includes('naval-reconnaissance'),
         )
         .every(entry => entry.missing === 0),
     ).toBe(true);
@@ -4089,17 +4086,13 @@ describe('challenge-scaled concurrent expansion and wartime garrison demands (#1
     availableSettlers: 0,
   });
 
-  it('registers CONCURRENT_EXPANSION_SOURCE_ID as a plan-agnostic demand source', () => {
-    expect(PLAN_AGNOSTIC_DEMAND_SOURCE_IDS.has(CONCURRENT_EXPANSION_SOURCE_ID)).toBe(true);
-  });
-
   it('keeps concurrent expansion off on explorer and emits incremental demand on standard and veteran', () => {
     expect(concurrentExpansionDemandSeeds({ ...baseParams(), challenge: 'explorer' })).toEqual([]);
     expect(concurrentExpansionDemandSeeds(baseParams())).toEqual([
-      { role: 'settlement', sourceId: CONCURRENT_EXPANSION_SOURCE_ID, priority: 65, desired: 1, assigned: 0 },
+      { role: 'settlement', source: demandSource('concurrent-expansion'), priority: 65, desired: 1, assigned: 0 },
     ]);
     expect(concurrentExpansionDemandSeeds({ ...baseParams(), challenge: 'veteran' })).toEqual([
-      { role: 'settlement', sourceId: CONCURRENT_EXPANSION_SOURCE_ID, priority: 68, desired: 1, assigned: 0 },
+      { role: 'settlement', source: demandSource('concurrent-expansion'), priority: 68, desired: 1, assigned: 0 },
     ]);
   });
 
@@ -4127,13 +4120,13 @@ describe('challenge-scaled concurrent expansion and wartime garrison demands (#1
     } as unknown as MajorCivPerception;
 
     expect(homeGuardDemandSeeds({ challenge: 'explorer', atMajorWar: true, perception })).toEqual([
-      { role: 'frontline', sourceId: HOME_GUARD_SOURCE_ID, priority: HOME_GUARD_PRIORITY, desired: 3, assigned: 3 },
+      { role: 'frontline', source: demandSource('home-guard'), priority: HOME_GUARD_PRIORITY, desired: 3, assigned: 3 },
     ]);
     expect(homeGuardDemandSeeds({ challenge: 'standard', atMajorWar: true, perception })).toEqual([
-      { role: 'frontline', sourceId: HOME_GUARD_SOURCE_ID, priority: 85, desired: 2, assigned: 1 },
+      { role: 'frontline', source: demandSource('home-guard'), priority: 85, desired: 2, assigned: 1 },
     ]);
     expect(homeGuardDemandSeeds({ challenge: 'veteran', atMajorWar: true, perception })).toEqual([
-      { role: 'frontline', sourceId: HOME_GUARD_SOURCE_ID, priority: 85, desired: 2, assigned: 1 },
+      { role: 'frontline', source: demandSource('home-guard'), priority: 85, desired: 2, assigned: 1 },
     ]);
   });
 });

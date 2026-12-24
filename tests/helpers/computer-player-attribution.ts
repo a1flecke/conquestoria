@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import * as aiProduction from '@/ai/ai-production';
-import type { AIEnqueuedProductionAttribution } from '@/ai/ai-decision-trace';
+import { orderCauseKeys, type AIEnqueuedProductionAttribution } from '@/ai/ai-decision-trace';
 import * as tacticsPrediction from '@/ai/ai-tactics-prediction';
 import * as mobility from '@/systems/unit-movement-system';
 import * as pillage from '@/systems/pillage-system';
@@ -324,7 +324,8 @@ export function captureComputerPlayerAttribution<T>(
 
   const bumpDemandSources = (entry: AIEnqueuedProductionAttribution) => {
     if (entry.kind !== 'unit') return;
-    const sources = entry.demandSourceIds.length > 0 ? entry.demandSourceIds : ['unattributed-unit'];
+    const keys = orderCauseKeys(entry.cause);
+    const sources = keys.length > 0 ? keys : ['unattributed-unit'];
     for (const sourceId of sources) {
       unitCountsByDemandSource[sourceId] = (unitCountsByDemandSource[sourceId] ?? 0) + 1;
     }
@@ -333,7 +334,7 @@ export function captureComputerPlayerAttribution<T>(
   const recordEnqueued = (civId: string, turn: number, items: readonly AIEnqueuedProductionAttribution[]) => {
     for (const item of items) {
       enqueued.push({ ...item, civId, turn });
-      latestSourcesByCityKey.set(`${civId}:${item.cityId}:${item.itemId}`, item.demandSourceIds);
+      latestSourcesByCityKey.set(`${civId}:${item.cityId}:${item.itemId}`, orderCauseKeys(item.cause));
       bumpDemandSources(item);
     }
   };

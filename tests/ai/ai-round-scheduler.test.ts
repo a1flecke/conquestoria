@@ -1,3 +1,5 @@
+import { demandSourceKeys } from '@/ai/ai-demand-sources';
+import { shortOf } from '../helpers/force-demand';
 import type { GameState } from '@/core/types';
 import { isWholeState } from '../helpers/whole-state';
 import { deepFreeze } from '@/systems/published-state-freeze';
@@ -348,7 +350,7 @@ describe('AI round scheduler', () => {
           assigned: 0,
           missing: 1,
           priority: 100,
-          sourcePlanIds: [`plan-${civId}`],
+          shortfallBySource: shortOf([`plan-${civId}`]),
         }];
         return value;
       },
@@ -362,7 +364,7 @@ describe('AI round scheduler', () => {
     for (const value of seen) {
       expect(value.perception.actorId).toBe(value.civId);
       expect(value.assignments.portfolio).toBe(value.portfolio);
-      expect(fixtureValue(value.forceDemands[0]).sourcePlanIds).toEqual([`plan-${value.civId}`]);
+      expect(demandSourceKeys(fixtureValue(value.forceDemands[0]))).toEqual([`plan-${value.civId}`]);
     }
   });
 
@@ -674,14 +676,14 @@ describe('AI round scheduler', () => {
             assigned: 0,
             missing: 2,
             priority: 600,
-            sourcePlanIds: ['defend-stale', 'expand-valid'],
+            shortfallBySource: shortOf(['defend-stale', 'expand-valid']),
           }, {
             role: 'recon',
             desired: 1,
             assigned: 0,
             missing: 1,
             priority: 600,
-            sourcePlanIds: ['defend-stale'],
+            shortfallBySource: shortOf(['defend-stale']),
           }];
           value.assignments.forceDemands = value.forceDemands;
         }
@@ -703,7 +705,7 @@ describe('AI round scheduler', () => {
     expect(executedAiTwo!.forceDemands).toEqual([
       expect.objectContaining({
         role: 'frontline',
-        sourcePlanIds: ['expand-valid'],
+        shortfallBySource: shortOf(['expand-valid']),
       }),
     ]);
     expect(result.state.opponentAI?.majorCivs['ai-2']?.defensePlansByCityId).toEqual({});
@@ -735,7 +737,7 @@ describe('AI round scheduler', () => {
               assigned: 0,
               missing: 1,
               priority: 40,
-              sourcePlanIds: ['worker-infrastructure'],
+              shortfallBySource: shortOf(['worker-infrastructure']),
             },
             {
               role: 'anti-armor',
@@ -743,7 +745,7 @@ describe('AI round scheduler', () => {
               assigned: 0,
               missing: 1,
               priority: 180,
-              sourcePlanIds: ['observed-armor'],
+              shortfallBySource: shortOf(['observed-armor']),
             },
             {
               role: 'air-defense',
@@ -751,7 +753,7 @@ describe('AI round scheduler', () => {
               assigned: 0,
               missing: 1,
               priority: 80,
-              sourcePlanIds: ['remembered-air'],
+              shortfallBySource: shortOf(['remembered-air']),
             },
             {
               role: 'frontline',
@@ -759,7 +761,7 @@ describe('AI round scheduler', () => {
               assigned: 0,
               missing: 1,
               priority: 220,
-              sourcePlanIds: ['domination-threat:ai-2'],
+              shortfallBySource: shortOf(['domination-threat:ai-2']),
             },
             // #1874: the standing home guard and a crisis response nobody could carry out
             // were both dropped here, so neither ever reached production in a real round.
@@ -769,7 +771,7 @@ describe('AI round scheduler', () => {
               assigned: 0,
               missing: 1,
               priority: 60,
-              sourcePlanIds: ['home-guard'],
+              shortfallBySource: shortOf(['home-guard']),
             },
             {
               role: 'naval-combat',
@@ -777,17 +779,16 @@ describe('AI round scheduler', () => {
               assigned: 0,
               missing: 1,
               priority: 90,
-              sourcePlanIds: ['crisis-response-readiness'],
+              shortfallBySource: shortOf(['crisis-response-readiness']),
             },
-            // A genuinely unknown, non-plan source id must still be dropped -- the
-            // fix allowlists a specific known taxonomy, not "anything not a plan".
+            // An order whose only source is a plan that is gone must still be dropped.
             {
               role: 'recon',
               desired: 1,
               assigned: 0,
               missing: 1,
               priority: 50,
-              sourcePlanIds: ['not-a-real-source'],
+              shortfallBySource: shortOf(['plan-that-is-gone']),
             },
           ];
         }

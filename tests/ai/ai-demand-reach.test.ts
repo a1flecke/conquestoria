@@ -1,3 +1,4 @@
+import { demandSource, shortOf } from '../helpers/force-demand';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -24,7 +25,7 @@ function rangedDemand(missingByPlanId: Record<string, number>): AIForceDemand {
   const missing = Object.values(missingByPlanId).reduce((sum, value) => sum + value, 0);
   return {
     role: 'ranged', desired: 2, assigned: 2 - missing, missing, priority: 560,
-    sourcePlanIds: Object.keys(missingByPlanId), missingByPlanId,
+    shortfallBySource: Object.entries(missingByPlanId).flatMap(([planId, short]) => shortOf([planId], short)),
   };
 }
 
@@ -55,7 +56,7 @@ describe('restrictLandDemandsToReach (#1934)', () => {
 
   it('leaves a demand with no recorded per-plan shortfall unrestricted', () => {
     const seeded: AIForceDemand = {
-      role: 'frontline', desired: 1, assigned: 0, missing: 1, priority: 60, sourcePlanIds: ['home-guard'],
+      role: 'frontline', desired: 1, assigned: 0, missing: 1, priority: 60, shortfallBySource: shortOf(['home-guard']),
     };
 
     expect(restrictLandDemandsToReach([seeded], new Map(), cities, islandMap())).toEqual([seeded]);
@@ -142,7 +143,7 @@ describe('restrictLandDemandsToReach across closed borders (#1934)', () => {
   it('keeps the restriction when a satisfied seed joins it, and asks only for the seed when a short one does', () => {
     const [restricted] = restrictLandDemandsToReach(
       [demandFor('frontline', { capture: 1 })], staging, [HOME], corridorMap('neighbour'), closed);
-    const seed = { role: 'frontline' as const, sourceId: 'home-guard', priority: 60 };
+    const seed = { role: 'frontline' as const, source: demandSource('home-guard'), priority: 60 };
 
     const [satisfied] = mergePreparedForceDemands([fixtureValue(restricted)], [{ ...seed, desired: 3, assigned: 3 }]);
     expect(fixtureValue(satisfied).landUnitExcludedCityIds).toEqual(['home']);

@@ -48,8 +48,9 @@ export function restrictLandDemandsToReach(
     return reach;
   };
   return demands.map(demand => {
-    if (!demand.missingByPlanId) return demand;
-    const short = Object.entries(demand.missingByPlanId).filter(([, missing]) => missing > 0);
+    // A plan short of room aboard is not short of a soldier, so it says nothing about where one may be trained.
+    const short = demand.shortfallBySource.flatMap(({ source, cause, missing }): Array<readonly [string, number]> =>
+      source.kind === 'plan' && cause === 'role' && missing > 0 ? [[source.planId, missing]] : []);
     if (short.length === 0 || short.some(([planId]) => !stagingByPlanId.has(planId))) return demand;
     const army = ARMY_ROLES.has(demand.role);
     const serves = (city: { position: HexCoord }, planId: string) => stagingByPlanId.get(planId)!.some(tile => {

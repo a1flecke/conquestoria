@@ -81,7 +81,7 @@ export type AITarget =
 /**
  * #2299: what each objective may aim at. This is the one statement of a legal `(objective, target.kind)` pair:
  * `AIObjectiveTarget`, candidates and plans are derived from it, and a loaded save is checked against
- * `AI_OBJECTIVE_TARGET_KINDS` (`opponent-ai-state.ts`), which must list exactly these pairs to compile.
+ * `AI_OBJECTIVE_TARGET_KINDS` (`ai-objective-target.ts`), which must list exactly these pairs to compile.
  */
 export interface AIObjectiveTargetKinds {
   /** A city's defence plan; a camp's or city-state's stand against a unit, or the area it holds when nothing is near. */
@@ -205,4 +205,42 @@ export interface AiGameState {
   readonly opponentAI?: OpponentAIState;
   readonly autonomyByCiv?: Readonly<Record<string, AutonomyCivState>>;
   readonly networkCivicPressureByCity?: Readonly<Record<string, number>>;
+}
+
+/**
+ * A standing need for units, worked out afresh from the world every round, that no plan asked for. Each is registered
+ * once with its cap and the units that meet it (`STANDING_DEMANDS`) and once with the board that proves its order
+ * stops (`ORDER_BOARDS`, tests/helpers), so an id added here alone does not compile (#2299).
+ */
+export type StandingDemandId =
+  | 'objective-readiness'
+  | 'home-guard'
+  | 'concurrent-expansion'
+  | 'crisis-response-readiness'
+  | 'worker-infrastructure'
+  | 'trade-procurement'
+  | 'espionage-procurement'
+  | 'naval-reconnaissance'
+  | 'land-reconnaissance'
+  | 'naval-crisis-readiness'
+  | 'observed-armor'
+  | 'remembered-armor'
+  | 'observed-air'
+  | 'remembered-air';
+
+/** Who asked for a unit. */
+export type DemandSource =
+  | { readonly kind: 'plan'; readonly planId: string }
+  | { readonly kind: 'standing'; readonly id: StandingDemandId }
+  | { readonly kind: 'defense-overflow'; readonly cityId: string }
+  | { readonly kind: 'domination-threat'; readonly contenderId: string };
+
+/**
+ * What one source of a merged demand still lacks, and why: `role` is a slot nobody fills, `cargo-capacity` is an army
+ * that has no room aboard. A source whose part is met stays listed with `missing: 0`.
+ */
+export interface DemandShortfall {
+  readonly source: DemandSource;
+  readonly cause: 'role' | 'cargo-capacity';
+  readonly missing: number;
 }
