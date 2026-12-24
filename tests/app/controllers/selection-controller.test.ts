@@ -1,11 +1,11 @@
 import type { WorkingState } from '@/core/working-state';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { editSessionState } from '../../helpers/edit-session-state';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { createEspionageCivState } from '@/systems/espionage-system';
 import { AIR_MISSION_FAILURE_MESSAGES } from '@/systems/air-operations-system';

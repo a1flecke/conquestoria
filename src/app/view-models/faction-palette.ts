@@ -1,4 +1,4 @@
-import { isSafeHexColor } from '@/core/html-safety';
+import { isSafeHexColor } from '@/kernel/html-safety';
 
 /**
  * The four colours a civilization's art is drawn in, derived from its civ colour. The canvas sprites and the DOM

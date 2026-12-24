@@ -8,7 +8,7 @@ import {
   isMajorCivOwner,
   isPirateOwner,
   majorCivWarOpponentIds,
-} from '@/core/owner-kind';
+} from '@/kernel/owner-kind';
 
 describe('owner-kind', () => {
   it('classifies every owner namespace through one canonical boundary', () => {

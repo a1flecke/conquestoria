@@ -1,7 +1,7 @@
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createBreakawayFromCity, tryReabsorbBreakaway } from '@/systems/breakaway-system';
 import { foundCity } from '@/systems/city-lifecycle';
 import { createEspionageCivState, createSpyFromUnit } from '@/systems/espionage-system';

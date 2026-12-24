@@ -1,4 +1,4 @@
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
 import {
   emitCivilizationLivenessTransitions,

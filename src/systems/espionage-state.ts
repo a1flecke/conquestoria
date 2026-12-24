@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { EspionageCivState, GameState } from '@/core/types';
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { ESPIONAGE_TECH_MAX_SPIES } from './espionage-catalog';
 
 /**

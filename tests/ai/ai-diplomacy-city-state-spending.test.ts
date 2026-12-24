@@ -1,10 +1,10 @@
 import type { WorkingState } from '@/core/working-state';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { applyAiMinorCivGifts, applyAiMinorCivQuestPayments } from '@/ai/ai-diplomacy';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
 import type { GameState, PersonalityTraits, Quest } from '@/core/types';
 import { makeBreakawayFixture } from '../systems/helpers/breakaway-fixture';

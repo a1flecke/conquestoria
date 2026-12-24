@@ -1,7 +1,7 @@
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
 import { processVassalageTribute } from '@/systems/diplomacy-vassal-rules';
 import { makeVassalageFixture } from './helpers/vassalage-fixture';

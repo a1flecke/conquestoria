@@ -1,5 +1,5 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, HexTile, Unit } from '@/core/types';
@@ -18,7 +18,7 @@ import {
   unloadUnitFromTransport,
 } from '@/systems/transport-system';
 import { assertAirBaseIntegrity, assertCargoReciprocity } from '../helpers/save-state-invariants';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { commitTreatyAgreement, breakTreaty } from '@/systems/diplomacy-treaties';
 import { canClaimTile } from '@/systems/city-territory-system';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

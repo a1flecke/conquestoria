@@ -23,7 +23,7 @@
 //     safety in the name of premature generality.
 import type { ActiveCrisis, GameState } from '@/core/types';
 import type { CrisisOutcome } from '@/core/types/world';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { tickCrisisByArchetype } from './crisis-progression';
 import { runStagedLifecycleTurn } from './staged-lifecycle-engine';
 

@@ -4,7 +4,7 @@ import { getChallengeProfileForCiv, resolveChallengeForCiv } from '@/systems/opp
 import { getPirateFleetLeader } from '@/systems/pirate-behavior';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { isVisible } from '@/systems/fog-of-war';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/crisis-system';
 import { getCityAppeaseCost } from '@/systems/faction-commands';
 import { canRestoreLand } from '@/systems/improvement-system';

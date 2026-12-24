@@ -13,7 +13,7 @@ import { requireIndex } from '@/systems/record-entry';
 // (#1505) adds the one thing neither caller had: a source list deduplicated by coordinate, because a
 // tile contributes once even when several cities list it in `ownedTiles`.
 import type { GameState, HexCoord, ResourceType } from '@/core/types';
-import { isAlwaysHostilePair } from '@/core/owner-kind';
+import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { hexKey } from '@/kernel/hex-utils';
 import { mapResourceOutpostKeys, mapUnitsByHexKey } from './map-tile-keys';
 import { isAtWar } from './diplomacy-queries';

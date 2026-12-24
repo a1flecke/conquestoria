@@ -1,4 +1,4 @@
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameEvents } from '@/core/types';
 
 interface BufferedGameEvent<K extends keyof GameEvents = keyof GameEvents> {

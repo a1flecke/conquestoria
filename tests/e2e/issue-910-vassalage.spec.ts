@@ -3,7 +3,7 @@ import { expect, test, type ConsoleMessage, type Page, type TestInfo } from '@pl
 import type { GameState } from '@/core/types';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { applyDiplomaticAction } from '@/systems/diplomacy-system';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { getAvailableTechs } from '@/systems/tech-system';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { installAutosave } from './helpers/save-fixture';

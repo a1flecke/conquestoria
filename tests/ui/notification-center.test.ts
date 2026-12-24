@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createNotificationCenter, toastDurationMs } from '@/ui/notification-center';
 import type { GameState } from '@/core/types';
 import type { NotificationMapTarget } from '@/core/notification-log';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { registerFactionCrisisPresentation } from '@/presentation/register-faction-crisis-presentation';
 import { makePresentationContext } from '../helpers/presentation-context';
 

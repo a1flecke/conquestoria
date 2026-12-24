@@ -2,7 +2,7 @@ import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createEmptyAutonomyCivState } from '@/core/autonomy-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import {
   createBreakawayFromCity,
   getReabsorbQuote,

@@ -1,4 +1,4 @@
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexCoord, TerrainType } from '@/core/types';

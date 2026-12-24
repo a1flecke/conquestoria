@@ -7,7 +7,7 @@ import type {
   NationalIntentReason,
   NationalIntentState,
 } from '@/core/types/ai';
-import type { Draft } from './types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 

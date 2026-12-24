@@ -1,6 +1,6 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { applyAIGrandContestDonations } from '@/ai/ai-grand-contests';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';

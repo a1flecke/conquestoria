@@ -1,4 +1,4 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import type { GameState } from '@/core/types';
 import { resetUnitTurn, createUnit } from '@/systems/unit-lifecycle';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
@@ -12,7 +12,7 @@ import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { buildCombatPresentation } from '@/systems/viewer-event-presentation';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
-import { createSimulationRng } from '@/systems/simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveCombatEra } from '@/systems/era-resolution';
 import { resolveChallengeForCiv } from '@/systems/opponent-challenge';
 import {

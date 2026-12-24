@@ -129,7 +129,7 @@ const ADDITIVE_WITHOUT_MIGRATION: Readonly<Record<string, string>> = {
   // pattern of nextRouteId/nextPirateFactionId/nextNotificationId/
   // nextNetworkPlanId (all pre-date this ratchet, so none needed a written
   // exemption; this is the first NEW counter added since). ID_COUNTER_SPECS's
-  // own `scanMax`/`initial` entry (src/core/id-counters.ts) makes
+  // own `scanMax`/`initial` entry (src/kernel/id-counters.ts) makes
   // normalizeIdCounters -- the existing unconditional load-time pass every
   // counter already goes through -- backfill it for any pre-#991 save with no
   // reconstruction gap: no war record can exist on a save older than this

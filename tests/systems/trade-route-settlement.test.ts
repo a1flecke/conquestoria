@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { CombatResult, GameState } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { advanceRouteRunners } from '@/systems/unit-movement-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { settleTradeRouteForCiv, getRouteOperatingStatus } from '@/systems/trade-route-economy';

@@ -1,5 +1,5 @@
 import type { WorkingState } from '@/core/working-state';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { findFortificationCandidate, getFortificationPlacement, getFortificationTier, resolveFortificationDefense } from '@/systems/fortification-system';

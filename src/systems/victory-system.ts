@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
-import { isMajorCivOwner } from '@/core/owner-kind';
+import type { EventBus } from '@/kernel/event-bus';
+import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { isDiplomaticRequestLive } from './diplomacy-requests';
 import { canPetitionIndependence } from './diplomacy-vassal-rules';
 import { evaluateDominationFacts, type DominationProgress } from './domination-rules';

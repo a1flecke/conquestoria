@@ -1,4 +1,4 @@
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord } from '@/core/types';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { getUnmovedUnitsForEndTurn, removePlayerUnitFromState, skipUnitInState } from '@/systems/unit-lifecycle-system';

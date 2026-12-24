@@ -1,5 +1,5 @@
-import { rolling31Signed, streamSource } from './deterministic-hash';
-import { seededLcg } from './deterministic-rng';
+import { rolling31Signed, streamSource } from '@/kernel/deterministic-hash';
+import { seededLcg } from '@/kernel/deterministic-rng';
 
 export type SimulationRng = () => number;
 

@@ -1,5 +1,5 @@
 import type { GameState, Civilization } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { appendLegendaryWonderNetworkPlanResolutions } from '@/systems/legendary-wonder-history';
 import { resolveLandSupplyForCiv } from '@/systems/supply-system';
 import { resolveNavalOperationsForCiv } from '@/systems/naval-operations';

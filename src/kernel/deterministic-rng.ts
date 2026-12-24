@@ -2,7 +2,7 @@
  * The two seeded number generators, in the kernel so any layer may draw from them (#2056). Simulation code asks
  * `createSimulationRng` (`simulation-rng.ts`) for a stream instead of seeding one of these itself.
  */
-import { rolling31Signed } from './deterministic-hash';
+import { rolling31Signed } from '@/kernel/deterministic-hash';
 
 // Simple seeded PRNG (mulberry32)
 export function createRng(seed: string): () => number {

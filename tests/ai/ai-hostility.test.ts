@@ -6,7 +6,7 @@ import {
   chooseSaferAnchorage, getOwnHuntFoeUnitIds, isAIHostileOwner, isAIHostileUnit, isHullExposed,
 } from '@/ai/ai-hostility';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { foundCity } from '@/systems/city-system';

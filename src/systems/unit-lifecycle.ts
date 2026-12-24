@@ -1,6 +1,6 @@
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import type { UnitType, Unit, HexCoord, CivBonusEffect } from '@/core/types';
-import type { IdCounters } from '@/core/types/ids';
+import type { IdCounters } from '@/kernel/ids';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getNavalOperationsMovementPenalty } from './naval-endurance';
 

@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import {
   OPPONENT_CHALLENGE_PROFILES,
   resolveOpponentChallenge,
@@ -28,7 +28,7 @@ import type { PreparedMajorCivPlan } from './ai-prepared-turn';
 import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { isAIHostileOwner } from './ai-hostility';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 
 export interface ProcessAIUpgradesResult {
   state: GameState;

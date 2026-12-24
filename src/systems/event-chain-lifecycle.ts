@@ -23,7 +23,7 @@
 // one, following the same city-lost/civ-eliminated pattern rather than
 // inventing a third shape.
 import type { ActiveEventChain, EventChainCancellationReason, GameState } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { runStagedLifecycleTurn } from './staged-lifecycle-engine';
 import { tickEventChainByKind } from './event-chain-progression';
 

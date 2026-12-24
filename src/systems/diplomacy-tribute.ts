@@ -13,7 +13,7 @@
  * (`getTributeDemandStanding`) that lets an AI go to war from much further away (#1934). A war, a vassalage, or an elimination between the pair ends the contract; the
  * contract is always read through `isTributeContractLive`, so a stale mirror can never charge.
  */
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import type { PendingDiplomaticRequest, Treaty, TributeTerms } from '@/core/types/diplomacy';
 import { getCivilizationLiveness } from './civilization-liveness';

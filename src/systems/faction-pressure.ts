@@ -10,7 +10,7 @@ import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
 import { resolveCivilizationEra } from './tech-definitions';
 import { BUILDINGS } from './city-system';
 import { getForeignFaithPressure } from './religion-loyalty-system';
-import { majorCivWarOpponentIds } from '../core/owner-kind';
+import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { GOVERNANCE_POLICY_DEFINITIONS } from './governance-policy-definitions';
 import { GOVERNOR_UNREST_RELIEF } from './governor-system';
 import { getUnrestReliefRows } from './faction-relief';

@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/core/turn-manager';
 import { foundCity } from '@/systems/city-system';
 import { generateMap } from '@/systems/map-generator';

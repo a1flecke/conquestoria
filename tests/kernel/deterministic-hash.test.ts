@@ -10,8 +10,8 @@ import {
   lehmerFoldByCodePoint,
   rolling31Signed,
   rolling31UnsignedByCodePoint,
-} from '@/systems/deterministic-hash';
-import { createRng } from '@/systems/deterministic-rng';
+} from '@/kernel/deterministic-hash';
+import { createRng } from '@/kernel/deterministic-rng';
 import { deterministicCombatSeed } from '@/systems/combat-system';
 import { deriveGeneralCandidateSeed } from '@/core/turn-manager';
 import { hashCode } from '@/renderer/sprite-overlay';
@@ -189,7 +189,9 @@ describe('the sites that used to carry their own copy still produce the same out
 
 // ---- structure: every former copy delegates, and no new copy can appear ------------------------------------------
 const ROOT = resolve(__dirname, '../..');
-const LEAF = 'src/systems/deterministic-hash.ts';
+const LEAF = 'src/kernel/deterministic-hash.ts';
+/** #2056 B1 re-export at the old path; goes away with the other shims. */
+const SHIM = 'src/systems/deterministic-hash.ts';
 /** `src/storage/migrations/steps/**` is frozen history (a migration must keep reproducing what it shipped with). */
 const FROZEN_PREFIX = 'src/storage/migrations/steps/';
 
@@ -220,12 +222,12 @@ const SITES: Array<[path: string, uses: string[]]> = [
   ['src/systems/combat-reward-system.ts', ['lehmerFoldByCodePoint']],
   ['src/systems/combat-system.ts', ['fnv1a32']],
   ['src/systems/great-general-fallback-content.ts', ['fnv1a32']],
-  ['src/systems/deterministic-rng.ts', ['rolling31Signed']],
+  ['src/kernel/deterministic-rng.ts', ['rolling31Signed']],
   ['src/systems/pirate-actions.ts', ['fnv1a32CodePointLeadRaw']],
   ['src/systems/pirate-definitions.ts', ['fnv1a32Raw']],
   ['src/systems/river-system.ts', ['rolling31Signed']],
   ['src/systems/rogue-elephant-host-system.ts', ['fnv1a32']],
-  ['src/systems/simulation-rng.ts', ['rolling31Signed']],
+  ['src/kernel/simulation-rng.ts', ['rolling31Signed']],
   ['src/systems/stampede-route-system.ts', ['fnv1a32']],
   ['src/systems/stampede-system.ts', ['fnv1a32']],
   ['src/systems/start-placement-system.ts', ['fnv1a32']],
@@ -260,7 +262,7 @@ describe('every former hash copy delegates to the leaf (#1234)', () => {
   it.each(SITES)('%s calls the canonical function(s) and keeps no loop of its own', (path, uses) => {
     const source = SOURCES.find(file => file.path === path)?.source;
     expect(source, `${path} not found`).toEqual(expect.any(String));
-    expect(source).toMatch(/from '(@\/systems|\.)\/deterministic-hash'/);
+    expect(source).toMatch(/from '(@\/kernel|\.)\/deterministic-hash'/);
     for (const name of uses) expect(source, `${path} must call ${name}(`).toContain(`${name}(`);
     expect(findHandRolledStringHashes(SOURCES.filter(file => file.path === path))).toEqual([]);
   });
@@ -273,7 +275,7 @@ describe('every former hash copy delegates to the leaf (#1234)', () => {
 
   it('every source file that imports the leaf is a listed site (no silent extra consumer)', () => {
     const importers = SOURCES
-      .filter(file => file.path !== LEAF && /from '(@\/systems|\.)\/deterministic-hash'/.test(file.source))
+      .filter(file => file.path !== LEAF && file.path !== SHIM && /from '(@\/kernel|\.)\/deterministic-hash'/.test(file.source))
       .map(file => file.path)
       .sort();
     expect(importers).toEqual(SITES.map(([path]) => path).sort());

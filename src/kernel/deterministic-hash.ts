@@ -7,11 +7,11 @@
  * value is signed or unsigned, and in whether the string is walked by UTF-16 unit or by code point. A seed derived
  * from one variant lands somewhere else if a different variant is used, which would move every RNG stream, every
  * saved gameId and every deterministic combat roll that is keyed on it. So every function here reproduces exactly one
- * historical variant bit for bit, and `tests/systems/deterministic-hash.test.ts` pins each against a verbatim copy of
+ * historical variant bit for bit, and `tests/kernel/deterministic-hash.test.ts` pins each against a verbatim copy of
  * the old loop. **Never "normalise" one variant onto another, and never change one in place.** A genuinely new hash
  * is a new function with a new name and its own golden, and a change to simulation output needs its own issue.
  *
- * Do not hand-roll another copy: `tests/systems/deterministic-hash.test.ts` fails on a new string-hash loop outside
+ * Do not hand-roll another copy: `tests/kernel/deterministic-hash.test.ts` fails on a new string-hash loop outside
  * this file. New simulation randomness should still go through `createSimulationRng`
  * (`.claude/rules/game-systems.md`); that module's own seed hash is `rolling31Signed`.
  *

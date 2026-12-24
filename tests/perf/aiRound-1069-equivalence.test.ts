@@ -22,7 +22,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { digestMigratedState, describeDigestDrift, type MigrationDigest } from '../storage/fixtures/save-compat/migration-digest';
 import { buildCrowdedGame } from './fixtures/crowded-state';

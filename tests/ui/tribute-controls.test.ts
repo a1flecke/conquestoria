@@ -1,8 +1,8 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { TRIBUTE_DENIAL_MESSAGES } from '@/systems/diplomacy-tribute';

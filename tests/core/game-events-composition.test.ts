@@ -7,7 +7,7 @@ import type { DiplomacyEvents } from '@/core/types/events-diplomacy';
 import type { SessionEvents } from '@/core/types/events-session';
 import type { WorldEvents } from '@/core/types/events-world';
 import type { GameEvents } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 
 /**
  * #1361 — `GameEvents` is composed from domain event families (`types/events-*.ts`) plus the residual keys whose

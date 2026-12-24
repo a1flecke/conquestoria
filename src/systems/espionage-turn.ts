@@ -1,5 +1,5 @@
 import { withEspionageCiv } from '@/systems/espionage-record';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import { getMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
 import type {
@@ -13,8 +13,8 @@ import type {
   SpyPromotion,
 } from '@/core/types';
 import type { AdvisorType } from '@/core/types/council';
-import type { EventBus } from '@/core/event-bus';
-import { createRng } from './deterministic-rng';
+import type { EventBus } from '@/kernel/event-bus';
+import { createRng } from '@/kernel/deterministic-rng';
 import { mapDistance, parseHexKey } from '@/kernel/hex-utils';
 import { seeTilesWithOtherEyes } from './last-seen-presentation';
 import { modifyRelationship } from './diplomacy-state';
@@ -50,7 +50,7 @@ import {
   finishDebrief,
   recordFalseReport,
 } from './espionage-spy-lifecycle';
-import { createSimulationRng } from './simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 
 /**
  * Espionage turn orchestration (#1009): the per-civ spy tick (`processSpyTurn`)

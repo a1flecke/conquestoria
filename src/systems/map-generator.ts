@@ -1,6 +1,6 @@
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
-import { createRng } from './deterministic-rng';
+import { createRng } from '@/kernel/deterministic-rng';
 import type { GameMap, HexTile, HexCoord, TerrainType, Elevation, MapScript, ResourceType, LegendaryWonderDefinition } from '@/core/types';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { generateRivers, applyRiversToMap } from './river-system';

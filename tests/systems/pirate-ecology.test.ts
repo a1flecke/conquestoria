@@ -2,9 +2,9 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, HexCoord, Unit } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import { canPirateHullSail } from '@/systems/pirate-definitions';
 import {

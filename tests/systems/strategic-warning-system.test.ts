@@ -1,6 +1,6 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { withReportTurn } from '../helpers/domination-intel';
@@ -10,7 +10,7 @@ import {
   applyStrategicWarningTransitions,
   deriveStrategicWarningTransitions,
 } from '@/systems/strategic-warning-system';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { foundCity } from '@/systems/city-system';
 import { resolveBarbarianArchetype, type BarbarianArchetype } from '@/systems/barbarian-archetype';

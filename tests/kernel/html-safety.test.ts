@@ -4,7 +4,7 @@ import {
   escapeHtmlAttr,
   isSafeHexColor,
   sanitizeHexColor,
-} from '@/core/html-safety';
+} from '@/kernel/html-safety';
 
 describe('html-safety', () => {
   it('accepts valid 3, 4, 6, and 8-digit hex colors', () => {

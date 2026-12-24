@@ -1,4 +1,4 @@
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { CompletedRoundResult } from '@/core/completed-round-orchestrator';
 import type { GameState } from '@/core/types';
 

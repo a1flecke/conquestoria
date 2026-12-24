@@ -1,5 +1,5 @@
 import type { WorkingState } from '@/core/working-state';
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexTile } from '@/core/types';

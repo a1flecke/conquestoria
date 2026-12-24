@@ -3,13 +3,13 @@
 // selection, famine-fragility weighting, per-challenge caps), not the reusable staged
 // lifecycle machinery — see crisis-lifecycle.ts's header comment for that seam.
 import type { ActiveCrisis, City, GameState } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { getChallengeProfileForCiv, OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 import { computeThreatScore, deriveActiveIndependentThreatIds } from './threat-pressure-system';
 import { getCrisisEligibleCivIds } from './world-pressure-eligibility';
 import { CRISIS_FLAVORS } from './crisis-flavor-definitions';
 import { weightedPick } from './weighted-pick';
-import { createSimulationRng } from './simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { resolveCivDefinition } from './civ-registry';
 import { calculateProjectedCityYields } from './city-work-system';

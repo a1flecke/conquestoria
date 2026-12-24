@@ -2,7 +2,7 @@ import { workingStateOf } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
 import { createHotSeatGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 

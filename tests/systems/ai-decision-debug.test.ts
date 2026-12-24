@@ -6,7 +6,7 @@ import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import type { AIStrategicPlan } from '@/core/types';
 import { describeWarningTrace } from '@/systems/ai-decision-debug';
 import { ownedOpponentAI } from '../helpers/owned-state';
-import { type Draft } from '@/core/types/immutability';
+import { type Draft } from '@/kernel/immutability';
 
 function listSourceFiles(dir: string): string[] {
   const entries = readdirSync(dir, { withFileTypes: true });

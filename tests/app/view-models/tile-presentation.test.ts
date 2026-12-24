@@ -1,4 +1,4 @@
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, VisibilityMap } from '@/core/types';
 import { resolveTilePresentationForViewer, terrainTransitionEdges } from '@/app/view-models/tile-presentation';

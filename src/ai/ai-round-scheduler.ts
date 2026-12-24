@@ -1,5 +1,5 @@
 import { processPreparedAITurn } from '@/ai/basic-ai';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
 import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import type { GameState } from '@/core/types';

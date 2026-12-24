@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, HexCoord } from '@/core/types';
 import { getCapitalCityId } from '@/systems/capital-system';

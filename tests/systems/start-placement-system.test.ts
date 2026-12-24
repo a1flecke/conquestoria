@@ -1,4 +1,4 @@
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { simTimeout } from '../helpers/sim-timeout';

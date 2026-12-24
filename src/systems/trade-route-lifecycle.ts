@@ -3,7 +3,7 @@
 // the route diplomacy read that both establishment and the scrub consult (one rule, one source). The
 // scrubs and removals return a new GameState; they never mutate their input.
 import type { GameState } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { isAtWar, getRelationship } from '@/systems/diplomacy-queries';
 import { isMinorCivAtWar } from './minor-civ-diplomacy';
 import { getCommercialPassagePermission, hasRouteOnlyAllowance } from './commerce-permissions';

@@ -1,6 +1,6 @@
 import type { CombatModifierFact } from './types/combat';
 import type { HexCoord } from '@/kernel/hex';
-import type { IdCounters } from './types/ids';
+import type { IdCounters } from '@/kernel/ids';
 
 export interface NotificationMapTarget {
   readonly kind: 'map';

@@ -6,7 +6,7 @@ import type {
   NationalIntentState,
   OpponentChallenge,
 } from '@/core/types/ai';
-import { majorCivWarOpponentIds } from '@/core/owner-kind';
+import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import type { MajorCivPerception } from './ai-perception';
 import type { AICityThreat } from './ai-plan-portfolio';
 import type { DominationDoctrine } from './ai-domination';

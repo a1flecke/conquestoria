@@ -1,4 +1,4 @@
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
@@ -7,7 +7,7 @@ import {
   getUpgradeCost,
   evaluateUnitUpgrade,
 } from '@/systems/unit-upgrade-system';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/core/turn-manager';
 import type { GameState, ResourceType, Spy, Unit } from '@/core/types';
 import { createNewGame } from '@/core/game-state';

@@ -1,5 +1,5 @@
 import type { PirateAmbientStopReason } from '@/app/ports';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { isVisible } from '@/systems/fog-of-war';
 import type { AudioLoader } from './audio-loader';

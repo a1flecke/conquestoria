@@ -1,7 +1,7 @@
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { declareMajorWar, proposeTreatyAgreement } from '@/systems/diplomacy-system';
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { isWarStalemated, WAR_STALEMATE_ROUNDS } from '@/systems/war-history-system';

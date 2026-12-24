@@ -1,5 +1,5 @@
 import type { GameState, City } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { completeBuildingProduction } from '@/systems/building-production-completion';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { processCity } from '@/systems/city-system';

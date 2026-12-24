@@ -9,7 +9,7 @@
 // city-system.ts, so it is safe for both crisis-interaction-system.ts (which re-exports
 // everything below for existing callers) and espionage-system.ts to import directly.
 import type { ActiveCrisis, CrisisArchetype, GameState } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { modifyRelationship } from './diplomacy-state';
 import { hasMetCivilization } from './discovery-system';
 import { resolveWorldPressureFlags } from './world-pressure-flags';

@@ -3,8 +3,8 @@ import { callName, nameOf, someNode, sourcePath } from './source-ast.mjs';
 
 const multipliers = new Set([16807, 48271, 1664525, 104729, 92821, 99991, 73937, 65599, 7919, 31337]);
 const seedOwners = new Set([
-  'src/systems/map-generator.ts', 'src/systems/river-system.ts', 'src/systems/deterministic-rng.ts',
-  'src/systems/simulation-rng.ts', 'src/systems/deterministic-hash.ts',
+  'src/systems/map-generator.ts', 'src/systems/river-system.ts', 'src/kernel/deterministic-rng.ts',
+  'src/kernel/simulation-rng.ts', 'src/kernel/deterministic-hash.ts',
 ]);
 const legacySites = new Set(readFileSync(new URL('../../.claude/rng-legacy-baseline.txt', import.meta.url), 'utf8')
   .split('\n').map(line => line.split('#')[0].trim()).filter(Boolean));

@@ -15,7 +15,7 @@
  * the `PanelViews` port (#2056 B4); platform services and `showNotification`
  * are threaded through as deps.
  */
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { reportHandledFailure } from '@/app/diagnostics-journal';
 import type { GameState, MapScript } from '@/core/types';
 import { isGeographicMapScript, isGeoMapDataLoaded, loadGeoMapData } from '@/systems/geo-map-data';

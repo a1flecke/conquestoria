@@ -1,6 +1,6 @@
 import { workingStateOf } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
 import { foundCityInState } from '@/systems/city-founding-system';

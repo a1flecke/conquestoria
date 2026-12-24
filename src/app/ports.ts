@@ -13,7 +13,7 @@ import type { CombatResult, GameState, HexCoord, SaveSlotMeta, Unit } from '@/co
 import type { NormalizedGameState } from '@/storage/save-state-normalization';
 import type { NotificationEntry } from '@/core/notification-log';
 import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { NotificationSink } from '@/ui/notification-routes/notification-sink';
 import type { PendingCityCaptureChoice } from '@/app/city-assault-flow';
 import type { LandUnitWaterRecovery } from '@/systems/unit-water-recovery';

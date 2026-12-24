@@ -1,4 +1,4 @@
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { fc } from '@fast-check/vitest';
 import { resolveCompletionCarry } from '@/systems/city-turn';

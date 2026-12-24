@@ -2,7 +2,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { owned } from './owned-state';
 import { expect } from 'vitest';
 import type { AirBaseRef, GameState, Unit } from '@/core/types';
-import { isMajorCivOwner } from '@/core/owner-kind';
+import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { buildAirStrikeForecastView } from '@/app/view-models/air-strike-forecast-projection';
 import { getAirBasePosition, isSameAirBase } from '@/systems/air-base-loss';
 import {

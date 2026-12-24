@@ -1,9 +1,9 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { QUEST_TYPES } from '@/core/types';
-import { emptyIdCounters } from '@/core/id-counters';
+import { emptyIdCounters } from '@/kernel/id-counters';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey } from '@/kernel/hex-utils';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';

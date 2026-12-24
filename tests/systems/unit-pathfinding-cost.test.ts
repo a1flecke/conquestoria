@@ -6,8 +6,8 @@
  * range (`getMovementRangeDetails`) use — not a hex-count-first approximation.
  */
 import type { WorkingState } from '@/core/working-state';
-import { draftOf } from '@/core/types/immutability';
-import type { Draft } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { describe, it, expect, vi } from 'vitest';
 import { BinaryHeap } from '@/kernel/binary-heap';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -15,7 +15,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { getMovementStepCost, getMovementStepCostFor, maxFiniteMovementStepCost, movementStepCostParamsForType, type MovementStepCostParams, isPassableForParams, hasRoadMovementDiscount } from '@/systems/unit-movement-cost';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPath, findPathToCity, getPathMovementCost } from '@/systems/unit-pathfinding';
-import { seededLcg } from '@/systems/deterministic-rng';
+import { seededLcg } from '@/kernel/deterministic-rng';
 import type { GameMap, HexCoord, HexTile, UnitType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors, getWrappedHexNeighbors, hexDistance, wrappedHexDistance } from '@/kernel/deterministic-hex-plane';

@@ -5,7 +5,7 @@
  * (#1934). Each step is an ordinary validated move: resolved first, and executed only once the resolver accepts it.
  */
 import type { GameState, HexCoord, Unit } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { findPath } from './unit-pathfinding';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';

@@ -3,9 +3,9 @@ import type { GameState, GameEvent } from './types';
 import type { CouncilInterrupt } from '@/core/types/council';
 import { getOwnedCityCount } from '@/systems/city-ownership';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';
-import { majorCivWarOpponentIds } from './owner-kind';
+import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
-import { draftOf } from './types/immutability';
+import { draftOf } from '@/kernel/immutability';
 
 type PendingEvents = NonNullable<GameState['pendingEvents']>;
 

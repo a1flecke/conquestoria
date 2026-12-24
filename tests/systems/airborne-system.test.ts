@@ -1,12 +1,12 @@
-import { emptyIdCounters } from '@/core/id-counters';
+import { emptyIdCounters } from '@/kernel/id-counters';
 import type { WorkingState } from '@/core/working-state';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import { getParadropLaunchState, getParadropTargets, canParadrop, executeParadrop, getAirAssaultLaunchState, getAirAssaultTargets, canAirAssault, executeAirAssault, PARADROP_FAILURE_MESSAGES, AIR_ASSAULT_FAILURE_MESSAGES } from '@/systems/airborne-system';
 import { BLOCKING_MAP_ENTITY_MESSAGES } from '@/systems/unit-movement-legality';
 import { createNewGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import type { GameState, Unit } from '@/core/types';

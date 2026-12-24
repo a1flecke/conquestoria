@@ -2,7 +2,7 @@ import { workingStateOf } from '@/core/working-state';
 import { owned, withOwnedState } from '../helpers/owned-state';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { BORDER_WITHDRAWAL_PROMISE_TURNS, acceptWithdrawalDemand, demandWithdrawal } from '@/systems/border-confrontation';
 import { BORDER_CONFRONTATION_DENIAL_MESSAGES } from '@/systems/border-confrontation';

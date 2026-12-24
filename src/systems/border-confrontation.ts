@@ -20,7 +20,7 @@ import { requireIndex } from '@/systems/record-entry';
  * inside `BORDER_CONFRONTATION_COOLDOWN_TURNS`. Refusal or betrayal never declares war; that remains the actor's
  * separate decision through the ordinary war path.
  */
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
 import type { BorderConfrontation, PendingDiplomaticRequest } from '@/core/types/diplomacy';
 import { getCivilizationLiveness } from './civilization-liveness';

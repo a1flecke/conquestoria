@@ -1,4 +1,4 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 // #1012: archetype-specific per-turn behavior — "what happens to THIS crisis on THIS
 // tick, given its archetype." This is crisis-specific POLICY: outbreak/famine spread and
@@ -10,11 +10,11 @@ import { requireIndex } from '@/systems/record-entry';
 // stage handlers rather than the only kind that can exist.
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import type { ActiveCrisis, BeastLair, City, GameState, HexCoord } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
 import { createPirateFleetNear, pickBanditName } from './threat-pressure-system';
 import { getCrisisFlavor, type CrisisFlavor } from './crisis-flavor-definitions';
-import { createSimulationRng } from './simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { spawnBarbarianCamp } from './barbarian-camp-placement';
 import { BEAST_DEFINITIONS } from './beast-definitions';

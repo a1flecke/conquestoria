@@ -1,5 +1,5 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -18,7 +18,7 @@ import { getRouteThroughputBonus } from '@/systems/trade-route-economy';
 import { applyUnitUpgradeToState } from '@/systems/unit-upgrade-system';
 import { foundCity } from '@/systems/city-system';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
-import { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
+import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import { getHeroicCommandEligibility } from '@/systems/great-general-abilities';
 import { checkAndQueueGeneralCandidateChoice } from '@/systems/great-general-system';
 import { getStrategicArsenal, getStrategicArsenalCapacity } from '@/systems/strategic-arsenal-system';

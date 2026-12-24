@@ -1,6 +1,6 @@
 import type { ResourceType } from './resources';
 import type { HexCoord } from '@/kernel/hex';
-import type { Draft } from './immutability';
+import type { Draft } from '@/kernel/immutability';
 
 /** A commissioned short passage with two authored water approaches. */
 export interface FreightPassage {

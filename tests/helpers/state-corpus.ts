@@ -3,7 +3,7 @@ import { existsSync, globSync, mkdirSync, readFileSync, renameSync, writeFileSyn
 import { deserialize, serialize } from 'node:v8';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
 import { processTurn } from '@/core/turn-manager';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';

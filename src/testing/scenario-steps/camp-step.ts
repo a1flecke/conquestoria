@@ -1,4 +1,4 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import type { BarbarianCamp, GameState } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { ScenarioError, type CampStep } from '@/testing/scenario-types';

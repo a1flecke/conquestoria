@@ -194,7 +194,7 @@ const migratedCases = [
     'async function end() { renderLoop.setGameState(state); await replayAIMoves(moves); deps.updateHUD(); deps.updateHUD(); }'],
   [seeds, 'hand-rolled LCG multiplier', 'src/systems/tech-system.ts', 'const seed = 48271 * state.turn;', 'const rng = createSimulationRng(state, key);'],
   [seeds, 'truncated entity ID', 'src/systems/tech-system.ts', 'const seed = unit.id["charCodeAt"](0);', 'const seed = lehmerFoldByCodePoint(0, unit.id);'],
-  [seeds, 'canonical hash exemption', 'src/systems/deterministic-hash.ts', null, 'const seed = source.charCodeAt(0) * 48271;'],
+  [seeds, 'canonical hash exemption', 'src/kernel/deterministic-hash.ts', null, 'const seed = source.charCodeAt(0) * 48271;'],
   [seeds, 'campaign identity in turn seeds', 'src/ai/basic-ai.ts', 'const rng = createRng(`turn-${state["turn"]}`);', 'const rng = createRng(`turn-${state.gameId}-${state.turn}`);'],
   [presentation, 'raw color in HTML style', 'src/ui/diplomacy-panel.ts', 'const html = `<div style="background:${row["color"]}"></div>`;', 'const html = `<div style="background:${sanitizeHexColor(row.color)}"></div>`;'],
   [presentation, 'raw SVG fill color', 'src/ui/diplomacy-panel.ts', 'const svg = `<path fill="${civColor}"/>`;', 'const svg = `<path fill="${safeColor}"/>`;'],

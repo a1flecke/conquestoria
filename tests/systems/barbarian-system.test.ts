@@ -1,5 +1,5 @@
 import { workingStateOf } from '@/core/working-state';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { vi } from 'vitest';
 import { spawnBarbarianCamp } from '@/systems/barbarian-camp-placement';
@@ -20,7 +20,7 @@ import { hasCityGarrison } from '@/systems/city-siege-system';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { minorCivsPhase } from '@/core/round-phases/minor-civs';
 import { createRoundPhaseContext } from '@/core/round-phases';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { normalizeLoadedStateForTest } from '@/storage/save-manager';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
 import { createUnit } from '@/systems/unit-lifecycle';

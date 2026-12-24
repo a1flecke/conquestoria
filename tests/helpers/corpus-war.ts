@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState, SettlementTerm } from '@/core/types';
 import { applyDiplomaticAction, makeMajorPeace, resolveDiplomaticAction } from '@/systems/diplomacy-system';
 import { executeSettlement, validateSettlementOffer } from '@/systems/settlement-system';

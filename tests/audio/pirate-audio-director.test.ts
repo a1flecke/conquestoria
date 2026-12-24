@@ -5,7 +5,7 @@ import { PirateAudioDirector } from '@/audio/pirate-audio-director';
 import { PIRATE_HEADQUARTERS_SFX, PIRATE_STRATEGIC_SFX } from '@/audio/sfx-catalog';
 import type { AudioLoader } from '@/audio/audio-loader';
 import type { AudioMixer } from '@/audio/audio-mixer';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { PIRATE_AUDIO_FILES, PIRATE_AUDIO_SOURCES } from '@/audio/pirate-audio-sources';
 

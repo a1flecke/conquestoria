@@ -4,7 +4,7 @@ import { owned, ownedFirst } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';

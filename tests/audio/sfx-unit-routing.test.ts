@@ -8,7 +8,7 @@ import { UNIT_SFX, MOVEMENT_SFX, AIR_MOVEMENT_SFX, allSfxEntries } from '../../s
 import { UNIT_DEFINITIONS } from '../../src/systems/unit-definitions';
 import type { AudioMixer } from '../../src/audio/audio-mixer';
 import type { AudioLoader } from '../../src/audio/audio-loader';
-import type { EventBus } from '../../src/core/event-bus';
+import type { EventBus } from '../../src/kernel/event-bus';
 import type { CombatResult, Unit, UnitType } from '../../src/core/types';
 import { getUnitSfxRequirement } from './helpers/sfx-coverage-policy';
 

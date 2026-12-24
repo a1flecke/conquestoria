@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { computeAdministrativeExploreLeash } from '@/ai/ai-exploration';
 import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';

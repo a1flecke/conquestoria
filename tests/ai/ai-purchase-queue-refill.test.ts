@@ -4,7 +4,7 @@ import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { refillAIQueuesEmptiedByPurchase } from '@/ai/ai-production';
 import { applyAIGoldSpending } from '@/ai/ai-treasury';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';

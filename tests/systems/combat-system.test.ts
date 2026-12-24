@@ -1,5 +1,5 @@
 import { workingStateOf } from '@/core/working-state';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import {
   calculateCombatStrengths,
   deterministicCombatSeed,

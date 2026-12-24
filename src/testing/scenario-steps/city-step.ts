@@ -1,4 +1,4 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import type { City, GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { resolveCivDefinition } from '@/systems/civ-registry';

@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { isAlwaysHostilePair } from '@/core/owner-kind';
+import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { isMinorCivHostileToOwner } from '@/systems/minor-civ-diplomacy';
 
 export function isHostileOwnerTo(

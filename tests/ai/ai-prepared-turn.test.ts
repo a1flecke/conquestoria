@@ -1,6 +1,6 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import {
   getPreparedAssignmentProfile,
@@ -43,7 +43,7 @@ import { TECH_TREE, resolveCivilizationEra } from '@/systems/tech-definitions';
 import { applyAIProduction, generateAIProductionCandidates } from '@/ai/ai-production';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { processPreparedAITurn } from '@/ai/basic-ai';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { getWrappedHexNeighbors, hexDistance } from '@/kernel/deterministic-hex-plane';

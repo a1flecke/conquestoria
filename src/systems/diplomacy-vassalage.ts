@@ -6,9 +6,9 @@ import { requireIndex } from '@/systems/record-entry';
  */
 import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { evaluateVassalageConsent } from '@/systems/treaty-consent';
-import { majorCivWarOpponentIds } from '@/core/owner-kind';
+import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { withDiplomacy } from '@/systems/diplomacy-state';

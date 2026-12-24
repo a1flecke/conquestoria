@@ -13,7 +13,7 @@ import { createDefaultSettings } from '@/core/game-state';
 // Static imports prevent module compilation from eating into the 5000ms test timeout.
 // AdvisorSystem (796 lines) would otherwise be compiled inside each of the 3 advisor tests.
 import { AdvisorSystem } from '@/app/advisor-system';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 
 let storedSettings = createDefaultSettings('small');
 

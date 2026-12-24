@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { registerStampedePresentation } from '@/presentation/register-stampede-presentation';
 import { makePresentationContext } from '../helpers/presentation-context';
 import { make, makeState } from '../ui/helpers/notification-state';

@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import type { GameMap, Treaty, TreatyType, Unit, UnitType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';

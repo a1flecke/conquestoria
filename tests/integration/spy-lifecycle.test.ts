@@ -3,7 +3,7 @@ import type { EspionageCivState } from '@/core/types';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/integration/spy-lifecycle.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import {
   createEspionageCivState,
   createSpyFromUnit,

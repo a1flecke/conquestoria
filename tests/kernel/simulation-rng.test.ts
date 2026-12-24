@@ -4,7 +4,7 @@ import {
   createSimulationRng,
   createStableIdentityRng,
   type SimulationDomainKey,
-} from '@/systems/simulation-rng';
+} from '@/kernel/simulation-rng';
 import { createNewGame } from '@/core/game-state';
 
 function draw(rng: () => number, n: number): number[] {

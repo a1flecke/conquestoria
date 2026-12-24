@@ -7,7 +7,7 @@ import { requireIndex } from '@/systems/record-entry';
 // unit-production completion — which imports the air, espionage and world-actor systems — to answer an economy question.
 import { completeBuildingProduction } from './building-production-completion';
 import type { GameState } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { completeCityProductionItem } from './city-system';
 import { projectActiveProduction } from './production-decision';
 import { announceUnitProduction, completeUnitProduction } from './unit-production-completion';

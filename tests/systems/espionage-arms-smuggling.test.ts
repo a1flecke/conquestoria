@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord, TerrainType as Terrain } from '@/core/types';
 import { processEspionageTurn } from '@/systems/espionage-system';
 import { createDiplomacyState } from '@/systems/diplomacy-state';

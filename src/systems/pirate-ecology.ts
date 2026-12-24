@@ -1,6 +1,6 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import {
   createEmptyPirateState,
@@ -18,7 +18,7 @@ import {
 import { calculateProjectedCityYields } from './city-work-system';
 import { resolveCivDefinition } from './civ-registry';
 import { isVisible } from './fog-of-war';
-import { createRng } from './deterministic-rng';
+import { createRng } from '@/kernel/deterministic-rng';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { createUnit } from './unit-lifecycle';
 import { isPirateSuppressionInForce } from './pirate-lapse';

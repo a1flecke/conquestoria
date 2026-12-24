@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import { cityStub } from '../helpers/city-stub';
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import type { City, } from '@/core/types';
 import { createNewGame } from '@/core/game-state';

@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import type { ActiveGrandContest, GrandContestId } from '@/core/types/grand-contests';
 import { getGrandContestEligibility } from './grand-contest-eligibility';

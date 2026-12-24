@@ -5,7 +5,7 @@ import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { applyWorkerAction, clearCompletedWorkerTasksForRoad } from '@/systems/worker-action-system';
 import { canBuildRoad, getRoadBlockerReason, getRoadBuildTurns } from '@/systems/road-system';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getMovementStepCost } from '@/systems/unit-movement-cost';
 

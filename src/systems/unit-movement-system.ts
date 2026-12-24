@@ -1,6 +1,6 @@
 import { workingStateOf } from '@/core/working-state';
 import { requireIndex } from '@/systems/record-entry';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord, HexTile } from '@/core/types';
 import type { VillageOutcomeType } from '@/core/types/world';
 import { getCivCityVisionBonus, updateVisibility } from '@/systems/fog-of-war';
@@ -38,7 +38,7 @@ export {
   type ExecuteUnitMoveOptions,
 } from '@/systems/unit-movement-validation';
 import { visitVillage } from '@/systems/village-system';
-import { createSimulationRng } from '@/systems/simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import { processWonderDiscovery } from '@/systems/wonder-system';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { buildMovePresentationByViewer } from '@/systems/viewer-event-presentation';

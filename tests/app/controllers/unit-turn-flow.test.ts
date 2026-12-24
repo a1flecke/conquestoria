@@ -4,7 +4,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { createUnitTurnFlow, type UnitTurnFlowDeps } from '@/app/controllers/unit-turn-flow';

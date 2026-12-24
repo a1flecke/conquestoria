@@ -8,7 +8,7 @@
  * warhead never reached the arsenal. Both paths now call this, like `completeUnitProduction` (#1202)
  * does for units.
  */
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { chooseCircularManufacturingMaterial } from '@/systems/national-project-system';
 import { foundReligion } from '@/systems/religion-system';

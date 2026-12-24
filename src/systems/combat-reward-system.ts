@@ -1,5 +1,5 @@
-import { lehmerFoldByCodePoint } from './deterministic-hash';
-import type { EventBus } from '@/core/event-bus';
+import { lehmerFoldByCodePoint } from '@/kernel/deterministic-hash';
+import type { EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState, GeneralCareerEventReason, Unit, UnitType } from '@/core/types';
 import type { CaptureKind, CombatRewardNotification } from '@/core/types/combat';
 import { emitEndedTradeRoutes, releaseCapturedUnitCommitments, removeUnitsFromSlice, type EndedTradeRoute } from '@/systems/unit-removal-system';
@@ -7,7 +7,7 @@ import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { recordCombatForCiv } from '@/systems/threat-pressure-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { applyQuestGameplayAction, type ChainTransition } from '@/systems/quest-chain-system';
-import { canCaptureDefeatedUnits, canReceiveCivilizationCombatRewards, CRISIS_FORCE_OWNER, isMajorCivOwner, isPirateOwner } from '@/core/owner-kind';
+import { canCaptureDefeatedUnits, canReceiveCivilizationCombatRewards, CRISIS_FORCE_OWNER, isMajorCivOwner, isPirateOwner } from '@/kernel/owner-kind';
 import { getMajorCiv, requireMajorCiv } from './civilization-liveness';
 import { awardGeneralProgress, GENERAL_PROGRESS_AWARDS, GENERAL_PROGRESS_XP_RATIO, STRONGER_FORCE_MARGIN, describeGeneralCareerEnd } from '@/systems/great-general-system';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';

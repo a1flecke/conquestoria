@@ -1,6 +1,6 @@
 /** The blank opponent-AI records (#2056): plain data, so a game rule can start one without the engine's save normalizer. */
 import type { MajorCivPlanPortfolio, OpponentAIState } from '@/core/types/ai';
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 
 export function createEmptyOpponentAIState(): Draft<OpponentAIState> {
   return {

@@ -1,4 +1,4 @@
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 
 describe('EventBus', () => {
   let bus: EventBus;

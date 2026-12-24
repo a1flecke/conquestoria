@@ -5,7 +5,7 @@ import { civilizationEraFromNumber } from '@/systems/era-types';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
 import type { PersonalityTraits, MinorCivState, DiplomacyState } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
 import { foundCity } from '@/systems/city-system';

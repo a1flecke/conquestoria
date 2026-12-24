@@ -1,7 +1,7 @@
 // Deterministic AI-round hotspot profiler (#1956).
 // Lives under tests/perf/report/ so it runs only under vitest.perf.config.ts (never in yarn test / CI).
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { buildPerfFixtures } from '../perf-areas';
 import { withPerfProbe } from '../perf-probe';

@@ -5,8 +5,8 @@
 // dispatched to generically by event-chain-lifecycle.ts, the same seam
 // #1012 documented for crises.
 import type { ActiveEventChain, GameState } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
-import { majorCivWarOpponentIds } from '@/core/owner-kind';
+import type { EventBus } from '@/kernel/event-bus';
+import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { resolveCivilizationEra } from './tech-definitions';
 import {
   FINANCIAL_PANIC_DO_NOTHING_MIN_UNREST_LEVEL,

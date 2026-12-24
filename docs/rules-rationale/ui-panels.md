@@ -4,7 +4,7 @@ Moved out of `.claude/rules/ui-panels.md` (#2005). A snapshot: code and tests ar
 
 ## The state-derived markup bullet, in full
 
-- Any state-derived color or attribute interpolated into HTML or SVG markup (`civ.color`, `row.color`, `city.id`, `civId`, `crisis.id`, etc.) MUST pass through `sanitizeHexColor()` / `isSafeHexColor()` / `escapeHtmlAttr()` from `src/core/html-safety.ts` (#1830). Never interpolate raw `.color` into inline `style=`/`fill=` attributes, and never construct `querySelector('[data-...="..."]')` from unsanitized state IDs. Enforced by `scripts/check-src-rule-violations.sh` + `.claude/hooks/check-src-edit.sh` and tested in `tests/core/html-safety.test.ts`, `tests/renderer/sprite-overlay.test.ts`, `tests/ui/diplomacy-panel.test.ts`, and `tests/storage/save-file-transfer.test.ts`.
+- Any state-derived color or attribute interpolated into HTML or SVG markup (`civ.color`, `row.color`, `city.id`, `civId`, `crisis.id`, etc.) MUST pass through `sanitizeHexColor()` / `isSafeHexColor()` / `escapeHtmlAttr()` from `src/kernel/html-safety.ts` (#1830). Never interpolate raw `.color` into inline `style=`/`fill=` attributes, and never construct `querySelector('[data-...="..."]')` from unsanitized state IDs. Enforced by `scripts/check-src-rule-violations.sh` + `.claude/hooks/check-src-edit.sh` and tested in `tests/kernel/html-safety.test.ts`, `tests/renderer/sprite-overlay.test.ts`, `tests/ui/diplomacy-panel.test.ts`, and `tests/storage/save-file-transfer.test.ts`.
 
 ## Viewer Safety Contract (#1002), in full
 

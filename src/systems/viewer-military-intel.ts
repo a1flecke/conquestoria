@@ -9,7 +9,7 @@ import { requireIndex } from '@/systems/record-entry';
  * the confidence-decay window are all invisible here by construction.
  */
 import type { City, GameState, HexCoord, LastSeenHealthBand, LastSeenTilePresentation, Unit, UnitType } from '@/core/types';
-import { classifyOwner } from '@/core/owner-kind';
+import { classifyOwner } from '@/kernel/owner-kind';
 import { getVisibility } from './fog-of-war';
 import { isTrustedObservedLastSeenTile } from './last-seen-presentation';
 import { decayRememberedConfidence } from './actor-perception';

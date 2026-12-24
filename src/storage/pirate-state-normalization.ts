@@ -1,5 +1,5 @@
 import type { GameState } from './save-migrations';
-import { scanIdCounters } from '@/core/id-counters';
+import { scanIdCounters } from '@/kernel/id-counters';
 import {
   createEmptyPirateState,
   PIRATE_RELOCATION_DIRECTIONS,
@@ -12,7 +12,7 @@ import {
   type PirateRelocationDirection,
   type PirateState,
 } from '@/core/pirate-state';
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { getPirateStageDefinition, PIRATE_NOTORIETY, PIRATE_PRESSURE } from '@/systems/pirate-definitions';
 import { isPirateContractInForce, isPirateSuppressionInForce, isPirateTributeInForce } from '@/systems/pirate-lapse';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

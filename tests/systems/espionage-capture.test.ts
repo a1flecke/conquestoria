@@ -7,7 +7,7 @@ import {
   createEspionageCivState, createSpyFromUnit,
   embedSpy, unembedSpy, attemptSweep, processEspionageTurn,
 } from '@/systems/espionage-system';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 
 describe('relational penalty by distance', () => {

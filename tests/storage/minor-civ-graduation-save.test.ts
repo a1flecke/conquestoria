@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
 import { processTurn } from '@/core/turn-manager';
 import type { GameState } from '@/core/types';
@@ -17,7 +17,7 @@ import {
   planMinorCivGraduations,
   scoreGraduationSignals,
 } from '@/systems/minor-civ-graduation';
-import { createSimulationRng } from '@/systems/simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import { GRADUATION_CADENCE_TURNS } from '@/systems/minor-civ-graduation-rules';
 import { collectGameStateViolations, formatGameStateViolations } from '@/systems/state-invariants';
 import { exploreScripts, firstMismatch, formatCounterexample, minimalCounterexample, type Decide } from '../helpers/model-check';

@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { processTurn } from '@/core/turn-manager';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { chooseEventChainOption } from '@/systems/event-chain-choices';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';

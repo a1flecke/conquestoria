@@ -1,4 +1,4 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { requireIndex, withoutEntry } from '@/systems/record-entry';
 import { withMajorCiv } from '@/systems/civilization-liveness';
 import type {
@@ -10,7 +10,7 @@ import type {
   QuestReward,
   UnitType,
 } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { modifyRelationship } from './diplomacy-state';
 import { isMinorCivAtWar, withMinorCiv } from './minor-civ-diplomacy';
 import { findLegalSpawnTile, spawnNeighbours } from './unit-spawn-placement';

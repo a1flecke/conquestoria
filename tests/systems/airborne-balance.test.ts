@@ -1,4 +1,4 @@
-import { emptyIdCounters } from '@/core/id-counters';
+import { emptyIdCounters } from '@/kernel/id-counters';
 import { describe, expect, it } from 'vitest';
 import { executeParadrop, getParadropTargets, executeAirAssault, getAirAssaultTargets } from '@/systems/airborne-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

@@ -1,12 +1,12 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState, MinorCivState } from '@/core/types';
 import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
-import { isMajorCivOwner } from '@/core/owner-kind';
+import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { evaluateMinorCivEconomyPosture, getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
 import { getMinorCivLeagueForMember } from '@/systems/minor-civ-league-system';
-import { createSimulationRng } from '@/systems/simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveWorldAge } from '@/systems/tech-definitions';
 import { getDominationProgress } from '@/systems/victory-system';
 import {

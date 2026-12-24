@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, City, HexCoord } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { computeUnrestPressure } from '@/systems/faction-pressure';
 import { processFactionTurn } from '@/systems/faction-system';

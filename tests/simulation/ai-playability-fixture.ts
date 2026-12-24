@@ -3,7 +3,7 @@ import { processNonHumanMajorRound, type ProcessNonHumanRoundOptions } from '@/a
 import type { AIDecisionTrace } from '@/ai/ai-decision-trace';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { resolveHotSeatPostSimulation } from '@/core/hotseat-outcome';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
@@ -29,7 +29,7 @@ import { processTurn } from '@/core/turn-manager';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { baseNewAirUnit } from '@/systems/air-operations-system';
-import { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
+import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { assertAirBaseIntegrity, assertBeastLairIntegrity, assertBilateralWar, assertCargoReciprocity, assertCityRosters, assertEliminatedCivHasNoLiveEntities, assertNoIllegalBlockingOccupancy, assertUnitRosters } from '../helpers/save-state-invariants';

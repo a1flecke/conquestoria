@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
-import { classifyOwner } from '@/core/owner-kind';
+import { classifyOwner } from '@/kernel/owner-kind';
 import { BUILDINGS } from '@/systems/city-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';

@@ -6,7 +6,7 @@ import type {
   InterrogationIntelType,
   InterrogationRecord,
 } from '@/core/types';
-import { createRng } from './deterministic-rng';
+import { createRng } from '@/kernel/deterministic-rng';
 import { isVisible } from './fog-of-war';
 import { parseHexKey } from '@/kernel/hex-utils';
 

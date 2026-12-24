@@ -1,5 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
-import { type Draft } from '@/core/types/immutability';
+import { type Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import type { AIStrategicPlan, MajorCivPlanPortfolio, UnitType } from '@/core/types';
 import {

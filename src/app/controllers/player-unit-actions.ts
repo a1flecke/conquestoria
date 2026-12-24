@@ -9,7 +9,7 @@ import { applyWorkerAction } from '@/systems/worker-action-system';
 import { preach } from '@/systems/religion-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { applyRestOrder } from '@/systems/supply-combat';
-import { classifyOwner, isMajorCivOwner } from '@/core/owner-kind';
+import { classifyOwner, isMajorCivOwner } from '@/kernel/owner-kind';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { declareMajorWar } from '@/systems/diplomacy-system';

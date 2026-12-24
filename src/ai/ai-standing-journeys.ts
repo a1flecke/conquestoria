@@ -3,7 +3,7 @@ import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations } from './ai-home-guard';
 import { isStruckBy, visibleWarStrikers } from './ai-founding-safety';
 import { entryOf, requireIndex } from '@/systems/record-entry';
-import { majorCivWarOpponentIds } from '@/core/owner-kind';
+import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { findPath } from '@/systems/unit-pathfinding';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { buildKnownPathMap, lastStepInSight, visibleForeignUnitKeys } from './ai-path-knowledge';

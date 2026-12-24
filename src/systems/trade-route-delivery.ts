@@ -10,7 +10,7 @@
 // in the same round the route was settled, after blockades and suspended service have already been
 // decided by the operating-status authority.
 import type { GameState } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { applyResearchBonus } from '@/systems/tech-system';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
 

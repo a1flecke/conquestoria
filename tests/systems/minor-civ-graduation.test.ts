@@ -18,7 +18,7 @@ import {
   GRADUATION_MAX_LIVING_MAJORS,
   type MinorCivGraduationSignals,
 } from '@/systems/minor-civ-graduation-rules';
-import { createSimulationRng } from '@/systems/simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveWorldAge } from '@/systems/tech-definitions';
 import { normalizeLoadedStateForTest } from '@/storage/save-manager';
 import { advancePlayerCivToEra, fixturePeacefulIsolated } from './helpers/minor-civ-scenario-fixtures';

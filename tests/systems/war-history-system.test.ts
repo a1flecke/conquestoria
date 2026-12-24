@@ -22,7 +22,7 @@ import { resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { declareWarGoal } from '@/systems/war-goal-system';
 import { executeSettlement } from '@/systems/settlement-system';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { commitVassalageAgreement, releaseVassal, resolveIndependence } from '@/systems/diplomacy-vassalage';
 import { makeSovereigntyFixture } from '../helpers/sovereignty-fixture';
 import { assertSaveStateInvariants, assertActiveWarHistoryIntegrity } from '../helpers/save-state-invariants';

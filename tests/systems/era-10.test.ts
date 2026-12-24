@@ -6,7 +6,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { BUILDINGS, TRAINABLE_UNITS, foundCity } from '@/systems/city-system';
 import { LEGENDARY_WONDER_DEFINITIONS } from '@/systems/legendary-wonder-definitions';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 
 const era10Techs = TECH_TREE.filter(t => t.era === 10);

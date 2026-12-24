@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { MINOR_CIV_LEAGUE_CHARTERS } from './minor-civ-league-definitions';
 import { getMinorCivLeagueForMember, getMinorCivLeaguePreference } from './minor-civ-league-system';
 import { evaluateMinorCivEconomyPosture } from './minor-civ-economy-system';

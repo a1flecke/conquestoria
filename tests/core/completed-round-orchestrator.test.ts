@@ -2,7 +2,7 @@ import { workingStateOf } from '@/core/working-state';
 import type { GameState } from '@/core/types';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
 import { GameStateInvariantError } from '@/systems/state-invariants';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';

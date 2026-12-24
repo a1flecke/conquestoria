@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
@@ -10,7 +10,7 @@ import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-sy
 import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-migrations';
-import { createSimulationRng } from '@/systems/simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import {
   assertSimulationEquivalent,
   firstSimulationDivergence,
@@ -39,7 +39,7 @@ import { simTimeout } from '../helpers/sim-timeout';
  *      state, in-process and across a save boundary.
  *   4. Domain-stream independence: an out-of-band consumer draining its own
  *      `createSimulationRng` stream between rounds cannot perturb the
- *      pipeline. `tests/systems/simulation-rng.test.ts` proves this
+ *      pipeline. `tests/kernel/simulation-rng.test.ts` proves this
  *      structurally at the unit level (each factory call is an independent
  *      stream, not a shared cursor); this is the whole-simulation
  *      integration counterpart #1004 asks for.
@@ -54,7 +54,7 @@ import { simTimeout } from '../helpers/sim-timeout';
  *    tests/app/determinism-guard.test.ts.
  *  • per-subsystem "different seeds diverge / same seed reproduces / distinct
  *    actors draw independently" for every converted RNG stream —
- *    tests/systems/simulation-rng-migration-982.test.ts.
+ *    tests/kernel/simulation-rng-migration-982.test.ts.
  *  • the RNG source-rule gate firing on a new hand-rolled LCG —
  *    tests/scripts/check-src-rule-violations.test.ts and
  *    tests/app/determinism-contract-meta.test.ts.

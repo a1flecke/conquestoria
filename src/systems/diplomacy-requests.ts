@@ -6,7 +6,7 @@
  */
 import type { GameState } from '@/core/types';
 import type { PendingDiplomaticRequest, TreatyType } from '@/core/types/diplomacy';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 
 function buildPendingPeaceRequestId(fromCivId: string, toCivId: string, turn: number): string {
   return `peace:${fromCivId}:${toCivId}:${turn}`;

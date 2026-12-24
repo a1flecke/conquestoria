@@ -15,7 +15,7 @@ import type {
   WorkerActionType,
 } from '@/core/types';
 export type { AirBaseRef, City, EspionageCivState, GameMap, GameState, HexCoord, PersonalityTraits, SpyMissionType, TrainableUnitEntry, Unit, UnitType, WorkerActionType };
-import { classifyOwner } from '@/core/owner-kind';
+import { classifyOwner } from '@/kernel/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/kernel/hex-utils';
 import { mapResourceTileKeys, withMapTileKeyCache } from '@/systems/map-tile-keys';

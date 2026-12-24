@@ -1,4 +1,4 @@
-import { classifyOwner } from '@/core/owner-kind';
+import { classifyOwner } from '@/kernel/owner-kind';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { canAttackUnitDomain, getUnitAttackProfile } from '@/systems/attack-targeting';
 import { isUnitConcealedFrom } from '@/systems/concealment';

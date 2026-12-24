@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import { escapeHtmlAttr } from '@/core/html-safety';
+import { escapeHtmlAttr } from '@/kernel/html-safety';
 import {
   getAvailableBuildings,
   BUILDINGS,

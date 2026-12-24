@@ -1,4 +1,4 @@
-// Persisted per-game id counters (#1361). Leaf: imports nothing. The runtime scan/normalize logic lives in src/core/id-counters.ts.
+// Persisted per-game id counters (#1361). Leaf: imports nothing. The runtime scan/normalize logic lives in src/kernel/id-counters.ts.
 
 // --- ID Counters ---
 

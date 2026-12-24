@@ -19,7 +19,7 @@ import { requireIndex } from '@/systems/record-entry';
 // occupancy, hostility, territorial and zone-of-control rules as any other move.
 import type { GameState, HexCoord, TradeRoute, Unit } from '@/core/types';
 import type { TradeGoodDefinition } from '@/systems/trade-good-definitions';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { TradeRouteNonOperatingReason } from './trade-route-economy';
 import { getTradeRouteQuote } from './trade-route-economy';
 import { removeRouteById } from './trade-route-lifecycle';

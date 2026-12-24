@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { canFoundCityAt, isCityCenterTerrain } from '@/systems/city-territory-system';

@@ -50,7 +50,7 @@ Save normalization is a fourth, load-time catalog: each `UNCONDITIONAL_PASSES` e
 - **Check living civs too.** A reference that can dangle when a unit dies or changes owner (prize-crew capture) is
   asserted for every living civ, not only on elimination (`opponent-ai-portfolio-integrity`, `marketplace-references`).
 - **A table every new entry must extend** is compile-enforced with `satisfies Record<keyof X, …>` and everything derived
-  from it (`ID_COUNTER_SPECS` in `src/core/id-counters.ts` drives `emptyIdCounters`, `scanIdCounters` and
+  from it (`ID_COUNTER_SPECS` in `src/kernel/id-counters.ts` drives `emptyIdCounters`, `scanIdCounters` and
   `normalizeIdCounters`).
 - **A bug class that is a call shape** (one side of a two-sided write, a bypass of the single executor) gets a source
   rule plus an importer pin; see the decision table in `caller-discipline.md`.

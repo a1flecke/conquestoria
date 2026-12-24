@@ -1,4 +1,4 @@
-import { fnv1a32, streamSource } from './deterministic-hash';
+import { fnv1a32, streamSource } from '@/kernel/deterministic-hash';
 import type {
   Unit,
   CombatResult,

@@ -3,7 +3,7 @@ import type { PirateState } from '@/core/pirate-state';
 import type { OpponentAIState } from '@/core/types/ai';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { ActiveGrandContest, GrandContestState } from '@/core/types/grand-contests';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import type { GameState } from '@/core/types';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from './fixture-value';

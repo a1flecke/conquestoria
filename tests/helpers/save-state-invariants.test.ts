@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { CityProductionMaterials } from '@/core/types/commerce';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from './fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, Unit } from '@/core/types';

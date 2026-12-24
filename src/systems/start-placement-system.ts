@@ -1,6 +1,6 @@
 import { withMajorCiv } from '@/systems/civilization-liveness';
 import { requireIndex } from '@/systems/record-entry';
-import { fnv1a32 } from './deterministic-hash';
+import { fnv1a32 } from '@/kernel/deterministic-hash';
 import type {
   GameMap,
   GameState,
@@ -18,7 +18,7 @@ import { hasCurrentVisibleEvidence } from '@/systems/viewer-intel';
 import { isLegalSpawnTile } from '@/systems/unit-spawn-placement';
 import { solveMinCostAssignment } from '@/systems/min-cost-assignment';
 import { hexKey } from '@/kernel/hex-utils';
-import { createRng } from '@/systems/deterministic-rng';
+import { createRng } from '@/kernel/deterministic-rng';
 import { getGeographicStartAnchor } from '@/systems/geographic-start-anchors';
 import { getStartPositionDistance, MIN_MAJOR_CIV_START_DISTANCE } from '@/systems/start-spacing';
 import type { GeographicMapScript } from '@/systems/geo-map-data';

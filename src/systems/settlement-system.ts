@@ -1,4 +1,4 @@
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import type { PendingDiplomaticRequest, SettlementTerm } from '@/core/types/diplomacy';
 import { isAtWar } from '@/systems/diplomacy-queries';

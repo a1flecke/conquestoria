@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { EspionageCivState, GameState, HexCoord, MajorCivPerception, PersonalityTraits, SpyMissionType } from './ai-perception';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { getAvailableMissions } from '@/systems/espionage-catalog';

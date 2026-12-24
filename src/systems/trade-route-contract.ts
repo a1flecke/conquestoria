@@ -1,4 +1,4 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 /**
  * The trade-route family's single legality contract (#1500 MR03).
@@ -17,7 +17,7 @@ import { requireIndex } from '@/systems/record-entry';
  * `advanceRouteRunners` walks it there.
  */
 import type { City, GameState, TradeRoute, TradeRouteModeId, Unit, UnitType } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getRouteLegRounds, getRoutePathBetween, isAtRouteServicePoint } from '@/systems/trade-route-travel';
 import { hasDiscoveredCity, hasExploredCoord } from '@/systems/discovery-system';

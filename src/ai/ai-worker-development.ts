@@ -2,7 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { City, GameMap, GameState, ResourceYield, Unit } from '@/core/types';
 import type { HexCoord } from '@/kernel/hex';
 import type { ResourceType, WorkerActionType } from '@/core/types/resources';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { getWorkableTilesForCity } from '@/systems/city-work-system';
 import { getTileYield } from '@/systems/tile-yield';
 import { getAvailableWorkerActions, getKnownTileResourceForWorkerAction, IMPROVEMENT_DEFINITIONS } from '@/systems/improvement-system';

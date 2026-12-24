@@ -17,7 +17,7 @@
  *
  * Human seats are never scored. Opportunities count only rounds in which an AI civ is living and not eliminated.
  */
-import { majorCivWarOpponentIds } from '@/core/owner-kind';
+import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { noUsefulRush, type CampaignCivSample, type CampaignRoundSample } from './campaign-sample';
 
 export const SCORECARD_CATEGORY_IDS = [

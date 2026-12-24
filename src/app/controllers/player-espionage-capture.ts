@@ -1,4 +1,4 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 /**
  * Espionage capture choice dialog (#1243), split out of `player-action-controller.ts`:

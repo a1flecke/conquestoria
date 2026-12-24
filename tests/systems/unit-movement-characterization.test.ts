@@ -9,8 +9,8 @@
  * changes during the decomposition, a verbatim move became a behaviour change.
  */
 import type { WorkingState } from '@/core/working-state';
-import { draftOf } from '@/core/types/immutability';
-import type { Draft } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { describe, it, expect } from 'vitest';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';

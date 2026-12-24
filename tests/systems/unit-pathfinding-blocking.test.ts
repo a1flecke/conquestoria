@@ -13,7 +13,7 @@
  * passed in as plain data (`blockedHexKeys: ReadonlySet<string>`) by the one caller allowed to
  * know about both: `unit-movement-validation.ts`.
  */
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { describe, it, expect } from 'vitest';
 import type { GameMap, HexTile } from '@/core/types';
 import { findPath } from '@/systems/unit-pathfinding';

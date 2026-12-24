@@ -1,4 +1,4 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import type { GameState, TrainableUnitEntry } from './ai-perception';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
 import { getAllWorldRaceKinds, getWorldRaceDefinition } from '@/systems/world-race-definitions';
@@ -19,7 +19,7 @@ import { isAIHostileOwner } from './ai-hostility';
 import { buildMajorCivPerceivedUnits } from './ai-perception';
 import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
 import { getOwnedCities } from '@/systems/city-ownership';
-import { majorCivWarOpponentIds } from '@/core/owner-kind';
+import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 
 export function projectedUnitMaintenanceImpact(
   state: GameState,

@@ -1,7 +1,7 @@
 import { workingStateOf } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,7 +15,7 @@ import { enqueuePeaceRequest, enqueueTreatyProposal, CONSENT_TREATY_TYPES } from
 import { enqueueSettlementOffer } from '@/systems/settlement-system';
 import { demandTribute } from '@/systems/diplomacy-tribute';
 import { demandWithdrawal } from '@/systems/border-confrontation';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { makeWarGoalFixture } from '../systems/helpers/war-goal-fixture';
 import { makeTributeState, DEMANDER as TRIBUTE_DEMANDER, TARGET as TRIBUTE_TARGET } from '../systems/helpers/tribute-fixture';

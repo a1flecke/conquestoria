@@ -4,7 +4,7 @@
  * put a jet fighter on auto-explore and it left its base city.
  */
 import type { WorkingState } from '@/core/working-state';
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, } from '@/core/types';

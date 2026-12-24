@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { getCommercialPassagePermission } from '@/systems/commerce-permissions';
 import { hasDiscoveredCity, hasExploredCoord } from '@/systems/discovery-system';
 import { calculateCityBuildingMaintenance, getRushBuyQuote } from '@/systems/economy-system';

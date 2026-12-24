@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { processPreparedAITurn } from '@/ai/basic-ai';
 import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';

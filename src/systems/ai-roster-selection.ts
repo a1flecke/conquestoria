@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import { fnv1a32 } from './deterministic-hash';
+import { fnv1a32 } from '@/kernel/deterministic-hash';
 import type {
   CivDefinition,
   HexCoord,

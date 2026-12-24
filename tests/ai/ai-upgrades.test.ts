@@ -9,7 +9,7 @@ import { createNewGame } from '@/core/game-state';
 import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey } from '@/kernel/hex-utils';
 import * as pathfindingModule from '@/systems/unit-pathfinding';

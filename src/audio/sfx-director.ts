@@ -1,6 +1,6 @@
 import type { AudioMixer } from './audio-mixer';
 import type { AudioLoader } from './audio-loader';
-import type { EventBus } from '../core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { Unit, UnitType, CombatResult, HexCoord, GameState, ImprovementType } from '../core/types';
 import type { CaptureKind } from '../core/types/combat';
 import type { GeneralAbilityMoment } from '../core/types/general-presentation';

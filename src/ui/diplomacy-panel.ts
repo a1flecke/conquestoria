@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import { createVassalageControls } from '@/ui/vassalage-controls';
-import { escapeHtmlAttr, sanitizeHexColor } from '@/core/html-safety';
+import { escapeHtmlAttr, sanitizeHexColor } from '@/kernel/html-safety';
 import { createTributeControls } from '@/ui/tribute-controls';
 import { createBorderConfrontationControls } from '@/ui/border-confrontation-controls';
 import type { DiplomaticAction, SettlementTerm, TreatyType } from '@/core/types/diplomacy';

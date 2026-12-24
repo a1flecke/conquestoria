@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type {
   City,
   CombatResult,
@@ -37,7 +37,7 @@ import { reconcileCivilizationLiveness } from '@/systems/civilization-eliminatio
 import { handleCityLeftCiv } from '@/systems/crisis-system';
 import { handleCityLeftForEventChains } from '@/systems/event-chain-lifecycle';
 import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
-import { createSimulationRng } from '@/systems/simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import {
   calculateCityAssaultStrengths,
   getCityCounterFireDamage,

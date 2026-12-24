@@ -5,7 +5,7 @@
  * leak across a "new game from the pause menu" transition, since nothing
  * ever called the old handlers' individual unsubscribers.
  */
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { CombatResult } from '@/core/types';
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import type { NotificationEntry } from '@/core/notification-log';

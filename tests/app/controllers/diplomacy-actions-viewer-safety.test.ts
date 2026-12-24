@@ -4,7 +4,7 @@ import type { PendingDiplomaticRequest } from '@/core/types/diplomacy';
 import { describe, it, vi, afterEach } from 'vitest';
 import { panelViews } from '@/ui/panel-views';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/app/game-session';
 import { enqueuePeaceRequest, enqueueTreatyProposal } from '@/systems/diplomacy-requests';
 import { makeMet } from '../../helpers/viewer-knowledge-fixtures';

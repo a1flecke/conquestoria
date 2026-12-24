@@ -2,7 +2,7 @@ import type { GameState, Unit } from '@/core/types';
 import { resolveChallengeForCiv } from '@/systems/opponent-challenge';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { getVisibility } from '@/systems/fog-of-war';
-import { isPirateOwner } from '@/core/owner-kind';
+import { isPirateOwner } from '@/kernel/owner-kind';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { resolveCoastalBatteryCounterfire, type CoastalBatteryCounterfireEvent } from '@/systems/coastal-defense-system';
 import {
@@ -19,7 +19,7 @@ import {
 import { getOwnedCityCount } from '@/systems/city-ownership';
 import { mapDistance } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
-import { createSimulationRng } from '@/systems/simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { isCityBreachedBy } from '@/systems/city-breach';

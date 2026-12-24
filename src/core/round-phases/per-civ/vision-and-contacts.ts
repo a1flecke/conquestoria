@@ -1,6 +1,6 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { withMajorCiv } from '@/systems/civilization-liveness';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { getNetworkUnitVisionBonus } from '@/systems/network-infrastructure-plans';
 import {
   applyReconReveals,

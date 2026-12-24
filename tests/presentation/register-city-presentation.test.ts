@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { registerCityPresentation } from '@/presentation/register-city-presentation';
 import { makePresentationContext, timesCuePlayed } from '../helpers/presentation-context';
 

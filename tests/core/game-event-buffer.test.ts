@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { GameEventBuffer } from '@/core/game-event-buffer';
 import type { GameEvents, GameState } from '@/core/types';
 

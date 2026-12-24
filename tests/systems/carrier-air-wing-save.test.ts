@@ -4,7 +4,7 @@ import { resolvePatrolMission, getLegalAirMissionTargets, getAirBaseRoster, getA
 import { isSubmarineConcealedFrom } from '@/systems/concealment';
 import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
 import { processTurn } from '@/core/turn-manager';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';

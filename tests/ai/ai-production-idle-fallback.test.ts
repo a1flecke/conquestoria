@@ -7,7 +7,7 @@ import {
   chooseAIIdleProductionMode,
   generateAIProductionCandidates,
 } from '@/ai/ai-production';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/core/turn-manager';
 import { BUILDINGS } from '@/systems/city-system';
 import { TECH_TREE } from '@/systems/tech-definitions';

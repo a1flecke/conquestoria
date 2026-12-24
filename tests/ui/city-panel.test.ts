@@ -1,5 +1,5 @@
 import { workingStateOf } from '@/core/working-state';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -8,7 +8,7 @@ import { getProductionIconForItem, PRODUCTION_ICON_FALLBACK } from '@/systems/ci
 import { getUnpaintedBuildingId } from '../helpers/unpainted-buildings';
 import { SESSION_SHOWN_TIPS } from '@/app/advisor-system';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { ECONOMY_RULES, getRushBuyQuote } from '@/systems/economy-system';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { BUILDINGS, TRAINABLE_UNITS, processCity } from '@/systems/city-system';

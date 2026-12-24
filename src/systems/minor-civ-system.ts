@@ -1,6 +1,6 @@
-import type { IdCounters } from '@/core/types/ids';
+import type { IdCounters } from '@/kernel/ids';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import { updateMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
 import type { DiplomacyState } from '@/core/types/diplomacy';
@@ -14,13 +14,13 @@ import type {
   Unit,
 } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
-import { isAlwaysHostilePair } from '@/core/owner-kind';
+import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
-import { createSimulationRng } from './simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveWorldAge } from './tech-definitions';
 import type { WorldAge } from './era-types';
 import { resolveCombatEra, resolveNeutralPressureEra } from './era-resolution';

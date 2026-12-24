@@ -1,5 +1,5 @@
 import { withEspionageCiv } from '@/systems/espionage-record';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type {
   GameState,
@@ -8,7 +8,7 @@ import type {
   City,
   UnitType,
 } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
 import { chooseMissionaryStep } from './ai-missionaries';
 import { preach } from '@/systems/religion-system';
@@ -82,7 +82,7 @@ import {
 import { getRemoteMissionTargetDenial, startMissionForCiv } from '@/systems/espionage-remote-targets';
 import { applyAiGoPublic } from './ai-espionage-grudges';
 import { applyOpportunisticWarPenaltyIfCrisisStruck } from '@/systems/crisis-interaction-system';
-import { createSimulationRng } from '@/systems/simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import { appeaseFaction } from '@/systems/faction-commands';
 import { setFederalismStance, canToggleFederalism, FEDERALISM_TECH_ID } from '@/systems/faction-federalism';
 import { getUnrestPressureBreakdown, computeUnrestPressure } from '@/systems/faction-pressure';
@@ -113,7 +113,7 @@ import { getCivAvailableResources, canEstablishOutpost, performEstablishOutpost 
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { getCapitalCity, getCapitalCityId } from '@/systems/capital-system';
-import { classifyOwner, isAlwaysHostilePair } from '@/core/owner-kind';
+import { classifyOwner, isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
 import { processMajorCivStrategicTurn } from './ai-major-turn';
 import { chooseIdleDepletedShipReturn } from './ai-tactics';

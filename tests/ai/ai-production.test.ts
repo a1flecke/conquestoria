@@ -1843,7 +1843,7 @@ describe('self-diagnosing computer-player production & refusal attribution (#225
     const { applyAIGoldSpending } = await import('@/ai/ai-treasury');
     const { refillAIQueuesEmptiedByPurchaseWithReport } = await import('@/ai/ai-production');
     const { processNonHumanMajorRound } = await import('@/ai/ai-round-scheduler');
-    const { EventBus } = await import('@/core/event-bus');
+    const { EventBus } = await import('@/kernel/event-bus');
 
     const state = setupState(['bronze-working'], ['city-a', 'city-b']);
     owned(state.civilizations, 'ai-1').gold = 5_000;

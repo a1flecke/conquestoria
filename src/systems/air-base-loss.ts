@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { AirBaseRef, GameState, Unit } from '@/core/types';
 import { withNotification } from '@/core/notification-log';
-import { fnv1a32CodePointLead } from './deterministic-hash';
+import { fnv1a32CodePointLead } from '@/kernel/deterministic-hash';
 import { mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { withNewOwner } from './unit-trained-movement-bonus';

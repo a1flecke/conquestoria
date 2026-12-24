@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { createCityPanel } from '../helpers/city-panel';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { City, GameState } from '@/core/types';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { getProductionCostForCivItem } from '@/systems/production-cost-context';

@@ -2,7 +2,7 @@ import type { GameState } from '@/core/types';
 import { mapDistance } from '@/kernel/hex-utils';
 import { isAtWar } from './diplomacy-queries';
 import { isAutonomyActivated } from './network-plan-system';
-import { createSimulationRng } from './simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 
 export interface CyberDrainEvent {
   cityId: string;

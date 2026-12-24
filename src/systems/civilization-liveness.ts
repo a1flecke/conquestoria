@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { Civilization, GameState, Unit } from '@/core/types';
-import { isMajorCivOwner } from '@/core/owner-kind';
+import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { getOwnedUnits } from '@/systems/unit-ownership';
 
 export type CivilizationLivenessState = Pick<GameState, 'civilizations' | 'cities' | 'units'>;

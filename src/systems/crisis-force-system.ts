@@ -1,4 +1,4 @@
-import { CRISIS_FORCE_OWNER, isMajorCivOwner } from '@/core/owner-kind';
+import { CRISIS_FORCE_OWNER, isMajorCivOwner } from '@/kernel/owner-kind';
 import type { CrisisForce, GameState } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
@@ -6,7 +6,7 @@ import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import type { HerdRoute } from '@/core/types';
 import { removeUnits } from '@/systems/unit-removal-system';
 
-export { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
+export { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 
 export const CRISIS_FORCE_PRESENTATION = {
   label: 'Crisis Force',

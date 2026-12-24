@@ -1,8 +1,8 @@
 import { workingStateOf } from '@/core/working-state';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { owned } from './owned-state';
 import { expect } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { grantFreeTech } from '@/systems/tech-system';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';

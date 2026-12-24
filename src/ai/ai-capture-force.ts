@@ -1,4 +1,4 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { GameState, HexCoord, UnitType } from './ai-perception';
 import { forecastCombat } from '@/systems/battle-forecast';

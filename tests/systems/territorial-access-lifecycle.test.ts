@@ -1,5 +1,5 @@
 import { workingStateOf } from '@/core/working-state';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #871 — the lifecycle of access: a treaty (or a war) lets units in, then ends while they are
@@ -8,7 +8,7 @@ import { fixtureValue } from '../helpers/fixture-value';
  */
 import { describe, it, expect } from 'vitest';
 import type { GameEvents, GameState } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
 import { breakTreaty } from '@/systems/diplomacy-treaties';
 import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-war';

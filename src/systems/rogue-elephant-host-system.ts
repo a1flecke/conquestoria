@@ -1,11 +1,11 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import { hasActiveRecoveredHarnesses } from './world-actor-queries';
-import { fnv1a32 } from './deterministic-hash';
+import { fnv1a32 } from '@/kernel/deterministic-hash';
 import type { GameState, RogueElephantHostState, RogueHostTarget, UnitType } from '@/core/types';
 import type { RogueElephantHostOutcome } from '@/core/types/world';
 import type { OpponentChallenge } from '@/core/types/ai';
-import { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
+import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import { registerCrisisForce } from '@/systems/crisis-force-system';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';

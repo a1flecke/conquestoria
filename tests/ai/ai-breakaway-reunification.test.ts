@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { AI_REUNIFICATION_GOLD_RESERVE, processPreparedAITurn } from '@/ai/basic-ai';
 import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
 import { createBreakawayFromCity, getReabsorbQuote } from '@/systems/breakaway-system';

@@ -2,7 +2,7 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { AdvisorSystem } from '@/app/advisor-system';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { createEspionageCivState } from '@/systems/espionage-system';
 import { owned } from '../helpers/owned-state';

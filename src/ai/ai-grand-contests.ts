@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 // #1693 Grand Contests: how an AI civilization gives gold to the open contest.
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GrandContestEntrant } from '@/core/types/grand-contests';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { hasMetCivilization } from '@/systems/discovery-system';

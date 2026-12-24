@@ -1,9 +1,9 @@
 // src/systems/detection-system.ts
 import type { GameState, Unit } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { mapDistance } from '@/kernel/hex-utils';
-import { createSimulationRng } from './simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import { isSpyUnitType } from './spy-unit-types';
 
 export function getPassiveDetectionChance(cityPopulation: number): number {

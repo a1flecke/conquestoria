@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #982 — determinism-matrix regression for the converted simulation RNG call sites.
  *
- * `tests/systems/simulation-rng.test.ts` (#1021) already covers `createSimulationRng`
+ * `tests/kernel/simulation-rng.test.ts` (#1021) already covers `createSimulationRng`
  * itself in the abstract (the factory's own key-shape and hashing properties). This
  * file instead exercises REAL production call sites converted by #982, proving the
  * actual collision bugs are fixed end-to-end, not just that the factory works in
@@ -18,13 +18,13 @@ import { fixtureValue } from '../helpers/fixture-value';
  *    reproduces the same subsequent draw, since every input is a persisted field
  */
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import { computeCyberDrainRoll } from '@/systems/cyber-warfare-system';
 import { resolveMissionResult } from '@/systems/espionage-missions';
 import { placeMinorCivs } from '@/systems/minor-civ-system';
-import { createSimulationRng, type SimulationDomainKey } from '@/systems/simulation-rng';
+import { createSimulationRng, type SimulationDomainKey } from '@/kernel/simulation-rng';
 import { completeUnitProduction } from '@/systems/unit-production-completion';
 import { processDetection } from '@/systems/detection-system';
 import { owned } from '../helpers/owned-state';

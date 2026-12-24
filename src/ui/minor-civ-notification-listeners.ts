@@ -1,4 +1,4 @@
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { getMinorCivNotification } from '@/ui/minor-civ-notifications';
 import type { MinorCivNotificationEvent } from '@/ui/minor-civ-notifications';

@@ -19,8 +19,8 @@
  *     `Math.random`/`Date.now`.
  *   - Portraits reuse existing emoji only (no new assets — #889's scope).
  */
-import { fnv1a32 } from './deterministic-hash';
-import { seededLcg } from '@/systems/deterministic-rng';
+import { fnv1a32 } from '@/kernel/deterministic-hash';
+import { seededLcg } from '@/kernel/deterministic-rng';
 import { STANDARD_GENERAL_COMMAND_PROFILE, type GeneratedGeneralIdentity } from '@/systems/great-general-definitions';
 
 /** Broad culture registers. `generic` is the guaranteed fallback for any civ

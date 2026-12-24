@@ -3,7 +3,7 @@ import './freight-replay-panel.css';
 import type { DevPanelKit } from '@/app/dev-panel-kit';
 import type { VictoryProgressSection } from '@/app/panel-views-port';
 import type { GameSession, SaveRepository } from '@/app/ports';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { HexCoord } from '@/kernel/hex';
 import { normalizeLoadedState } from '@/storage/save-state-normalization';
 import { BUILDINGS } from '@/systems/city-building-catalog';

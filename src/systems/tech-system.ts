@@ -1,4 +1,4 @@
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import type { Tech, TechState } from '@/core/types';
 import { TECH_TREE } from './tech-definitions';
 

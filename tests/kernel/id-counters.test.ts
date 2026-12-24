@@ -1,10 +1,10 @@
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { describe, it, expect } from 'vitest';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-system';
 import { spawnBarbarianCamp } from '@/systems/barbarian-camp-placement';
 import { generateQuest } from '@/systems/quest-system';
-import { emptyIdCounters, scanIdCounters, ID_COUNTER_SPECS } from '@/core/id-counters';
+import { emptyIdCounters, scanIdCounters, ID_COUNTER_SPECS } from '@/kernel/id-counters';
 import type { IdCounters } from '@/core/types';
 
 // Minimal map fixture

@@ -1,11 +1,11 @@
 import { workingStateOf } from '@/core/working-state';
 import { requireIndex } from '@/systems/record-entry';
 import { updateMajorCiv } from '@/systems/civilization-liveness';
-import { rolling31UnsignedByCodePoint } from './deterministic-hash';
+import { rolling31UnsignedByCodePoint } from '@/kernel/deterministic-hash';
 import type { BarbarianCamp, GameMap, GameState, HexCoord, ResourceType, Unit, UnitType } from '@/core/types';
 import type { AIStrategicPlan, OpponentAIState } from '@/core/types/ai';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { OPPONENT_CHALLENGE_PROFILES, resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
 import { canAttackByProfileOnMap } from './attack-targeting';
 import {
@@ -22,12 +22,12 @@ import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import { barbarianPlanTurnedOn, canTurnIndependentThreatOn } from './threat-pressure-system';
 import { recordHuntCampKillerIfApplicable } from './hunt-crisis-linkage';
 import { resolveCivilizationEra } from './tech-definitions';
-import { classifyOwner } from '@/core/owner-kind';
+import { classifyOwner } from '@/kernel/owner-kind';
 import { resolveNeutralPressureEra } from './era-resolution';
 import { campSensedUnits, getActiveCampPressure, observeCampPressureFromSensedUnits } from './barbarian-pressure';
 import { selectBarbarianReinforcement } from './barbarian-force-composer';
 import { lcg } from './barbarian-camp-placement';
-import { createSimulationRng } from './simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import {
   findPredatorHuntTarget,
   getBarbarianArchetypeDefinition,

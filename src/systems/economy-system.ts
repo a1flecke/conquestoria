@@ -7,7 +7,7 @@ import type {
   Unit,
   UnitType,
 } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { BUILDINGS, isBuildingObsolete, TRAINABLE_UNITS } from './city-system';
 import { getTrainableUnit } from './city-unit-catalog';
 import { isSpyUnitType } from './spy-unit-types';
