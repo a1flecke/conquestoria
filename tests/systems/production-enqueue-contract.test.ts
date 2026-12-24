@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -40,9 +41,9 @@ function setTerrain(state: GameState, coord: HexCoord, terrain: TerrainType): vo
     });
 }
 
-function surround(state: GameState, terrain: TerrainType): GameState {
+function surround(state: GameState, terrain: TerrainType): WorkingState {
   for (const neighbour of hexNeighbors(fixtureValue(state.cities[CITY]).position)) setTerrain(state, neighbour, terrain);
-  return state;
+  return workingStateOf(state);
 }
 
 const SCENARIOS: Array<[string, () => GameState]> = [
@@ -156,7 +157,7 @@ describe('#1220 enqueueCityProduction revalidates the Build tab eligibility', { 
 
   it('a unique national project queued in one city is refused in another, and is a duplicate in the same one', () => {
     // The national-project window is era-bound, so look for the earliest tech cut-off that offers one.
-    let state!: GameState;
+    let state!: WorkingState;
     let project: { id: string } | undefined;
     for (let eraCutoff = 1; eraCutoff <= 6 && !project; eraCutoff += 1) {
       const techs = TECH_TREE.filter(tech => tech.era <= eraCutoff).map(tech => tech.id);

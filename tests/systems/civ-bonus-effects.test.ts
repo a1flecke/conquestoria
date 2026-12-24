@@ -1,3 +1,5 @@
+import { draftOf } from '@/core/types/immutability';
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -228,7 +230,7 @@ describe('newly wired civilization bonuses (#1692)', () => {
   it('England: warships are stronger attacking and defending; land units are not', () => {
     const { state } = gameWithCapital('england');
     const bonus: CivBonusEffect = { type: 'naval_bonus', visionBonus: 1, navalCombatBonus: 0.15 };
-    const counters = { nextUnitId: 900 } as GameState['idCounters'];
+    const counters = { nextUnitId: 900 } as WorkingState['idCounters'];
     const galley = createUnit('galley', 'player', { q: 0, r: 0 }, counters);
     const enemyGalley = createUnit('galley', 'ai-1', { q: 1, r: 0 }, counters);
     const warrior = createUnit('warrior', 'player', { q: 0, r: 0 }, counters);
@@ -253,7 +255,7 @@ describe('newly wired civilization bonuses (#1692)', () => {
     expect(getHealthStrengthFactor({ health: 49 }, undefined)).toBe(0.49);
 
     const { state } = gameWithCapital('japan');
-    const counters = { nextUnitId: 900 } as GameState['idCounters'];
+    const counters = { nextUnitId: 900 } as WorkingState['idCounters'];
     const wounded = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, counters), health: 30 };
     const enemy = createUnit('warrior', 'ai-1', { q: 1, r: 0 }, counters);
     const plain = calculateCombatStrengths(wounded, enemy, state.map, {});
@@ -284,7 +286,7 @@ describe('newly wired civilization bonuses (#1692)', () => {
     const { state, cityId } = gameWithCapital('gondor');
     const city = state.cities[cityId]!;
     const walled = { ...city, buildings: [...city.buildings, 'walls'] };
-    const counters = { nextUnitId: 900 } as GameState['idCounters'];
+    const counters = { nextUnitId: 900 } as WorkingState['idCounters'];
     const neighbour = hexNeighbors(city.position)[0]!;
     const attacker = createUnit('warrior', 'ai-1', neighbour, counters);
     const bonus = getCityOwnerBonus(state, city);
@@ -302,11 +304,11 @@ describe('newly wired civilization bonuses (#1692)', () => {
     const grass = Object.values(state.map.tiles).find(tile => tile.terrain === 'grassland' && tile.owner == null
       && !Object.values(state.units).some(unit => hexKey(unit.position) === hexKey(tile.coord)));
     expect(grass, 'the fixture map needs an unowned grassland tile').toBeDefined();
-    const counters = { ...state.idCounters };
+    const counters = draftOf(state.idCounters);
     const horse = { ...createUnit('horseman', 'player', grass!.coord, counters), health: 40 };
     const foot = { ...createUnit('warrior', 'player', grass!.coord, counters), health: 40 };
     const withUnits = (base: GameState): GameState => {
-      const next = structuredClone(base);
+      const next = workingStateOf(base);
       next.units[horse.id] = { ...horse };
       next.units[foot.id] = { ...foot };
       owned(next.civilizations, 'player').units.push(horse.id, foot.id);
@@ -315,8 +317,8 @@ describe('newly wired civilization bonuses (#1692)', () => {
     const heal = (base: GameState) => {
       const working = withUnits(base);
       const civ = working.civilizations.player;
-      healCivUnits(working, { civId: 'player', civ } as Parameters<typeof healCivUnits>[1], fixtureValue(civ).techState.completed);
-      return { horse: working.units[horse.id]!.health, foot: working.units[foot.id]!.health };
+      const healed = healCivUnits(working, { civId: 'player', civ } as Parameters<typeof healCivUnits>[1], fixtureValue(civ).techState.completed);
+      return { horse: healed.units[horse.id]!.health, foot: healed.units[foot.id]!.health };
     };
     const rohan = heal(state);
     const control = heal(asCiv(state, CONTROL_CIV));
@@ -328,7 +330,7 @@ describe('newly wired civilization bonuses (#1692)', () => {
     const { state, cityId } = gameWithCapital('aztec');
     const warriorId = fixtureValue(state.civilizations.player).units.find(id => state.units[id]?.type === 'warrior')!;
     const warrior = state.units[warriorId]!;
-    const counters = { ...state.idCounters };
+    const counters = draftOf(state.idCounters);
     const victim = createUnit('warrior', 'barbarian', hexNeighbors(warrior.position)[0]!, counters);
     const arena: GameState = { ...state, idCounters: counters, units: { ...state.units, [victim.id]: victim } };
     const result: CombatResult = {
@@ -416,7 +418,7 @@ describe('newly wired civilization bonuses (#1692)', () => {
     const { state, cityId } = gameWithCapital('isengard');
     const city = state.cities[cityId]!;
     const spot = city.ownedTiles.find(coord => hexKey(coord) !== hexKey(city.position))!;
-    const counters = { ...state.idCounters };
+    const counters = draftOf(state.idCounters);
     const worker = createUnit('worker', 'player', spot, counters);
     const tile = state.map.tiles[hexKey(spot)]!;
     const forested: GameState = {

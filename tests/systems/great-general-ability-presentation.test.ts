@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -16,7 +17,7 @@ function unit(id: string, overrides: Partial<Unit> = {}): Unit {
   } as Unit;
 }
 
-function world(seed: string, generalOverrides: Partial<Unit> = {}): GameState {
+function world(seed: string, generalOverrides: Partial<Unit> = {}): WorkingState {
   const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed });
   state.units['gen-1'] = unit('gen-1', {
     type: 'great_general', position: { q: 0, r: 0 }, health: 100, generalDefinitionId: 'gen_hannibal', ...generalOverrides,
@@ -25,7 +26,7 @@ function world(seed: string, generalOverrides: Partial<Unit> = {}): GameState {
   return state;
 }
 
-function addUnits(state: GameState, units: Unit[]): GameState {
+function addUnits(state: WorkingState, units: Unit[]): GameState {
   for (const u of units) state.units[u.id] = u;
   owned(state.civilizations, 'player').units = ['gen-1', ...units.map(u => u.id)];
   return state;

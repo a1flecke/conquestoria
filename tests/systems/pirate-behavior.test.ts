@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types';
@@ -48,7 +49,7 @@ function oceanGrid(min = 0, max = 14): Draft<GameMap> {
   return mapWith(entries, max + 1);
 }
 
-function stateWithMap(map: GameMap): GameState {
+function stateWithMap(map: GameMap): WorkingState {
   const state = createNewGame(undefined, 'pirate-behavior', 'large');
   state.map = map;
   state.units = {};
@@ -71,12 +72,12 @@ function unit(id: string, type: UnitType, owner: string, position: HexCoord): Dr
   };
 }
 
-function addUnit(state: GameState, value: Unit): void {
+function addUnit(state: WorkingState, value: Unit): void {
   state.units[value.id] = value;
   if (state.civilizations[value.owner]) owned(state.civilizations, value.owner).units.push(value.id);
 }
 
-function city(state: GameState, id: string, owner: string, position: HexCoord): City {
+function city(state: WorkingState, id: string, owner: string, position: HexCoord): City {
   const value: City = {
     id, owner, position, name: id, population: 2, food: 0, foodNeeded: 15,
     buildings: [], productionQueue: [], productionProgress: 0, ownedTiles: [position],
@@ -434,7 +435,7 @@ describe('pirate raids and blockades', () => {
 });
 
 describe('major-civ naval blockade (#1333)', () => {
-  function coastalPort(state: GameState): void {
+  function coastalPort(state: WorkingState): void {
     city(state, 'port', 'player', { q: 5, r: 5 });
     owned(state, 'map').tiles['5,5'] = { ...draftOf(fixtureValue(state.map.tiles['5,5'])), terrain: 'plains' };
   }

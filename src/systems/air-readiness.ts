@@ -169,7 +169,7 @@ export function getAirReadinessState(state: GameState, unit: Unit): AirReadiness
  * intercept stance gives no recovery. Immutable; returns the same state when nothing changed.
  */
 export function resolveAirReadinessForCiv(state: GameState, civId: string): GameState {
-  let units = state.units;
+  let units: Record<string, Unit> | null = null;
   for (const unit of Object.values(state.units)) {
     if (unit.owner !== civId || !unitParticipatesInAirReadiness(unit)) continue;
     const strain = readStrain(unit);
@@ -177,7 +177,7 @@ export function resolveAirReadinessForCiv(state: GameState, civId: string): Game
     if (unit.hasActed) continue;
     const next = Math.max(0, strain - getAirBaseSupport(state, unit).recoveryPerRound);
     if (next === strain && unit.airStrain === strain) continue;
-    units = units === state.units ? { ...state.units } : units;
+    units ??= { ...state.units };
     if (next === 0) {
       const { airStrain: _cleared, ...rest } = unit;
       units[unit.id] = rest as Unit;
@@ -185,5 +185,5 @@ export function resolveAirReadinessForCiv(state: GameState, civId: string): Game
       units[unit.id] = { ...unit, airStrain: next };
     }
   }
-  return units === state.units ? state : { ...state, units };
+  return units ? { ...state, units } : state;
 }

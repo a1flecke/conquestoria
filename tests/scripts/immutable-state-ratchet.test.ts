@@ -126,6 +126,11 @@ describe('#1976 immutable-state ratchet: casts to Draft', () => {
     expect(casts('const a = draftOf(state);\nconst b: Draft<Unit> = createUnit();\nconst c = x as Readonly<Unit>;\n')).toBe(0);
   });
 
+  it('counts a cast to `WorkingState`, the writable form of a whole game state', () => {
+    expect(casts('const a = state as WorkingState;\nconst b = value as unknown as WorkingState;\n')).toBe(2);
+    expect(casts('const a: WorkingState = workingStateOf(state);\n')).toBe(0);
+  });
+
   it('finds none in the repository', () => {
     expect(findDraftCasts()).toEqual({});
   });

@@ -17,7 +17,7 @@ import { dirname, join, normalize, resolve, sep } from 'node:path';
 
 /** Entry points that play an AI or world round: major civs, city-states, barbarians, pirates. */
 export const AI_ROUND_PATTERN = new RegExp([
-  'processNonHumanMajorRound', 'runAICampaign', 'ai-playability-fixture', 'processPreparedAITurn', 'processPreparedAITurnInPlace',
+  'processNonHumanMajorRound', 'runAICampaign', 'ai-playability-fixture', 'processPreparedAITurn',
   'runCompletedRound', String.raw`processTurn\b`, `from '@/ai/`,
 ].join('|'));
 

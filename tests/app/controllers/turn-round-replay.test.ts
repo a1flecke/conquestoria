@@ -1,5 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { workingStateOf } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -15,8 +14,8 @@ import { runCampaignRound } from '@/app/controllers/turn-round-replay';
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
 import { simTimeout } from '../../helpers/sim-timeout';
 
-/** The campaign round with every step copying its input, as each step does when called on its own. */
-function runCopyingRound(state: ReturnType<typeof createNewGame>, bus: EventBus) {
+/** The campaign round built from its steps by hand, one after the other, with no round runner around them. */
+function runPhasesRound(state: ReturnType<typeof createNewGame>, bus: EventBus) {
   return runCompletedRound(state, bus, {
     improvements: (current, eventBus) => processImprovementTurns(current, eventBus),
     majors: (current, eventBus) => processNonHumanMajorRound(current, eventBus).state,
@@ -45,38 +44,20 @@ function deliveredEvents(result: Extract<ReturnType<typeof runCompletedRound>, {
   return recorder.seen;
 }
 
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap(name => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return sourceFiles(path);
-    return /\.tsx?$/.test(name) ? [path] : [];
-  });
-}
-
 describe('campaign round (#1934)', () => {
-  it('works on the round\'s own copy in place, leaves the caller\'s state alone and plays the copying round', () => {
+  it('leaves the caller\'s state alone and plays the same round as its phases called one by one', () => {
     let state = createNewGame({
       civType: 'egypt', mapSize: 'small', opponentCount: 3, gameTitle: 'Owned round', seed: 'owned-campaign-round',
     });
     for (let round = 0; round < 8; round += 1) {
-      const expected = runCopyingRound(structuredClone(state), new EventBus());
+      const expected = runPhasesRound(structuredClone(state), new EventBus());
       const before = structuredClone(state);
       const result = runCampaignRound(state, new EventBus());
       if (!expected.ok || !result.ok) throw new Error(`round ${round} failed`);
       assertSimulationEquivalent(state, before, `round ${round}: caller's state untouched`);
       assertSimulationEquivalent(result.state, expected.state, `round ${round}: same result`);
       expect(deliveredEvents(result)).toEqual(deliveredEvents(expected));
-      state = result.state;
+      state = workingStateOf(result.state);
     }
   }, simTimeout(2_300));
-
-  it('is the only production code that tells a step it owns its input', () => {
-    // `runCompletedRound` hands its phases a state it copied itself, so only its phases may skip their own copy. Inside
-    // the world turn, the city-states' turn works on the round's working state (the prelude's copy, or the owned input).
-    const root = join(process.cwd(), 'src');
-    const owners = sourceFiles(root)
-      .filter(path => /ownsInput:\s*true/.test(readFileSync(path, 'utf8')))
-      .map(path => relative(process.cwd(), path));
-    expect(owners.sort()).toEqual(['src/app/controllers/turn-round-replay.ts', 'src/core/round-phases/minor-civs.ts']);
-  });
 });

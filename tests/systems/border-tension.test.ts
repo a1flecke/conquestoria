@@ -76,15 +76,15 @@ describe('relationship drift from border tension', () => {
 
   it('the approached civ loses opinion of the intruder; the intruder does not resent its victim', () => {
     const state = world({ unitAt: { q: 1, r: 2 } });
-    driftCivDiplomacy(state, turn(state, 'host'), {});
-    driftCivDiplomacy(state, turn(state, 'rival'), {});
-    expect(fixtureValue(state.civilizations.host).diplomacy.relationships.rival).toBe(-2);
-    expect(fixtureValue(state.civilizations.rival).diplomacy.relationships.host).toBe(1);
+    const approached = driftCivDiplomacy(state, turn(state, 'host'), {});
+    const next = driftCivDiplomacy(approached, turn(approached, 'rival'), {});
+    expect(fixtureValue(next.civilizations.host).diplomacy.relationships.rival).toBe(-2);
+    expect(fixtureValue(next.civilizations.rival).diplomacy.relationships.host).toBe(1);
   });
 
   it('troops far away let opinion recover on both sides', () => {
     const state = world({ unitAt: { q: 10, r: 2 } });
-    driftCivDiplomacy(state, turn(state, 'host'), {});
-    expect(fixtureValue(state.civilizations.host).diplomacy.relationships.rival).toBe(1);
+    const next = driftCivDiplomacy(state, turn(state, 'host'), {});
+    expect(fixtureValue(next.civilizations.host).diplomacy.relationships.rival).toBe(1);
   });
 });

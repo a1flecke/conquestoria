@@ -1,5 +1,5 @@
+import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
-import type { GameState } from '@/core/types';
 import {
   routeGrandContestClosed,
   routeGrandContestClosingSoon,
@@ -18,7 +18,7 @@ function sinkCalls() {
   return { sink, calls };
 }
 
-function setMet(state: GameState, a: string, b: string, met: boolean): void {
+function setMet(state: WorkingState, a: string, b: string, met: boolean): void {
   for (const [x, y] of [[a, b], [b, a]] as const) {
     const civ = state.civilizations[x]!;
     const known = (civ.knownCivilizations ?? []).filter(id => id !== y);

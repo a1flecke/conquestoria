@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -26,7 +27,7 @@ function faction(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function baseState(challenge: string): GameState {
+function baseState(challenge: string): WorkingState {
   return {
     opponentChallenge: challenge,
     civilizations: {
@@ -38,7 +39,7 @@ function baseState(challenge: string): GameState {
     map: { tiles: {} },
     units: { 'ship-1': { id: 'ship-1', type: 'pirate_frigate', owner: 'pirate-1', position: { q: 2, r: 1 } } },
     pirates: { factions: { 'pirate-1': faction() } },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('getCrisisDispatchCandidates', () => {
@@ -603,7 +604,7 @@ describe('getAiCrisisRemedyReserve', () => {
 
 // #hunt: a hunt crisis ends only when its foe dies, and the AI never went after one.
 describe('getCrisisDispatchCandidates for hunt crises', () => {
-  function huntState(flavorId: string, huntEntityId: string): GameState {
+  function huntState(flavorId: string, huntEntityId: string): WorkingState {
     const state = baseState('standard');
     state.pirates = { factions: {} } as GameState['pirates'];
     state.units = {

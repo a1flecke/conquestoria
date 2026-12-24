@@ -2,7 +2,7 @@ import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
-import type { GameMap, HexTile, MapScript } from '@/core/types';
+import type { GameMap, GameState, HexTile, MapScript } from '@/core/types';
 import { createHotSeatGame, createNewGame, MAP_DIMENSIONS } from '@/core/game-state';
 import { cityDistance, isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/systems/city-territory-system';
 import { findStartPositions, StartPlacementError } from '@/systems/map-generator';
@@ -315,7 +315,7 @@ describe('the original unrecoverable start from #1453', () => {
 });
 
 describe('determinism, save/reload and variety (#1453)', () => {
-  const settlerPositions = (state: ReturnType<typeof createNewGame>): string[] =>
+  const settlerPositions = (state: GameState): string[] =>
     Object.values(state.civilizations).map(civ =>
       hexKey(state.units[civ.units.find(id => state.units[id]?.type === 'settler')!]!.position));
 

@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { owned, ownedAll } from './owned-state';
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -17,7 +18,7 @@ import { fixtureValue } from './fixture-value';
 // Expeditions are consumed on success. Put one at a real researched resource
 // and a warrior on an abandoned road without changing ownership or technology.
 export function tileActionVariant(snapshot: GameState): GameState {
-  const state = structuredClone(snapshot);
+  const state = workingStateOf(snapshot);
   const tiles = Object.values(state.map.tiles).filter(t => !t.owner);
   for (const civ of ownedAll(state.civilizations)) {
     if (civ.isEliminated) continue;

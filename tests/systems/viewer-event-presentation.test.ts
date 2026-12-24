@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -24,7 +25,7 @@ function setTerrain(state: GameState, position: HexCoord, terrain: 'ocean' | 'pl
   fixtureValue(owned(state, 'map').tiles[hexKey(position)]).terrain = terrain;
 }
 
-function placeUnit(state: GameState, civId: string, type: UnitType, position: HexCoord): Draft<Unit> {
+function placeUnit(state: WorkingState, civId: string, type: UnitType, position: HexCoord): Draft<Unit> {
   const unit = createUnit(type, civId, position, state.idCounters);
   state.units[unit.id] = unit;
   owned(state.civilizations, civId).units.push(unit.id);
@@ -94,7 +95,7 @@ describe('viewer event presentation', () => {
 });
 
 describe('hot-seat submarine visibility isolation (#542)', () => {
-  function hotSeatStateWithThirdCivSubmarine(): { state: GameState; sub: Draft<Unit> } {
+  function hotSeatStateWithThirdCivSubmarine(): { state: WorkingState; sub: Draft<Unit> } {
     const state = createHotSeatGame(HOT_SEAT_CONFIG, 'hot-seat-submarine-vis');
     // Third civ: the submarine's owner, hostile-adjacent to both human seats -- hot-seat
     // configs only ever create the explicitly listed human players, so this is added

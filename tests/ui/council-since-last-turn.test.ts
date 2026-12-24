@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
@@ -30,14 +31,14 @@ describe('Council "Since your last turn" (#1238)', () => {
   });
 
   it('is hidden when nothing changed since the baseline', () => {
-    const state = recordAssessmentDigest(twoCityWorld(true), HUMAN_A);
+    const state = workingStateOf(recordAssessmentDigest(twoCityWorld(true), HUMAN_A));
     state.currentPlayer = HUMAN_A;
 
     expect(sinceSection(open(state))).toBeNull();
   });
 
   it('shows the change above Do Now, with a plain label and the reason', () => {
-    const state = recordAssessmentDigest(twoCityWorld(false), HUMAN_A);
+    const state = workingStateOf(recordAssessmentDigest(twoCityWorld(false), HUMAN_A));
     starveSecondCity(state);
     state.currentPlayer = HUMAN_A;
 
@@ -54,7 +55,7 @@ describe('Council "Since your last turn" (#1238)', () => {
   });
 
   it('shows at most three changes', () => {
-    const state = recordAssessmentDigest(twoCityWorld(false), HUMAN_A);
+    const state = workingStateOf(recordAssessmentDigest(twoCityWorld(false), HUMAN_A));
     starveSecondCity(state);
     owned(state.cities, 'city-a-first').unrestLevel = 2;
     owned(state.cities, 'city-a-first').unrestTurns = 1;
@@ -75,7 +76,7 @@ describe('Council "Since your last turn" (#1238)', () => {
   });
 
   it('hot seat: the section follows state.currentPlayer, and one seat\'s digest never reaches another', () => {
-    const state = recordAssessmentDigest(twoCityWorld(false), HUMAN_A);
+    const state = workingStateOf(recordAssessmentDigest(twoCityWorld(false), HUMAN_A));
     starveSecondCity(state);
 
     state.currentPlayer = HUMAN_B;
@@ -86,7 +87,7 @@ describe('Council "Since your last turn" (#1238)', () => {
   });
 
   it('renders game-supplied text as text, never as markup', () => {
-    const state = recordAssessmentDigest(twoCityWorld(false), HUMAN_A);
+    const state = workingStateOf(recordAssessmentDigest(twoCityWorld(false), HUMAN_A));
     owned(state.cities, 'city-b-second').name = '<img src=x onerror="alert(1)">';
     starveSecondCity(state);
     state.currentPlayer = HUMAN_A;
@@ -98,7 +99,7 @@ describe('Council "Since your last turn" (#1238)', () => {
   });
 
   it('shows the same section every time the Council is opened within a turn (opening never consumes it)', () => {
-    const state = recordAssessmentDigest(twoCityWorld(false), HUMAN_A);
+    const state = workingStateOf(recordAssessmentDigest(twoCityWorld(false), HUMAN_A));
     starveSecondCity(state);
     state.currentPlayer = HUMAN_A;
 

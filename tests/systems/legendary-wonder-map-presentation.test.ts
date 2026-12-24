@@ -240,7 +240,7 @@ describe('legendary-wonder-map-presentation', () => {
 
     expect(getLegendaryWonderMapEntries(state, 'player').some(entry => entry.relationship === 'known-rival')).toBe(false);
 
-    fixtureValue(state.legendaryWonderIntel.player).push({
+    owned(state.legendaryWonderIntel, 'player').push({
       kind: 'completed',
       eventId: 'completed:oracle-of-delphi:rival:70',
       wonderId: 'oracle-of-delphi',

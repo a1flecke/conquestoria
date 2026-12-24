@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -228,7 +229,7 @@ describe('Rogue Elephant Host definitions', () => {
       !mapNeighbors(state.map, city.position).some(position => hexKey(position) === hexKey(unit.position)),
     ));
     const warning = startRogueElephantHostWarning(state, targetCivId, 'standard');
-    const active = processRogueElephantHostTurn({ ...warning, turn: warning.turn + 1 }, targetCivId);
+    const active = workingStateOf(processRogueElephantHostTurn({ ...warning, turn: warning.turn + 1 }, targetCivId));
     const elephant = Object.values(active.units).find(unit => unit.type === 'rogue_elephant')!;
     const handler = Object.values(active.units).find(unit => unit.type === 'rogue_handler')!;
 

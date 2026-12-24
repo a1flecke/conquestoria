@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -33,7 +34,7 @@ function demand(role: AIForceDemand['role'], missing = 2): AIForceDemand {
   return { role, desired: missing, assigned: 0, missing, priority: 100, sourcePlanIds: ['primary'] };
 }
 
-function setupState(cityIds = ['city-a']): GameState {
+function setupState(cityIds = ['city-a']): WorkingState {
   const state = createNewGame(undefined, `ai-material-${cityIds.join('-')}`, 'small');
   const civ = owned(state.civilizations, 'ai-1');
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
@@ -68,7 +69,7 @@ function setupState(cityIds = ['city-a']): GameState {
 }
 
 /** One revealed, usable city-center iron source and the requested native stock. */
-function withIron(state: GameState, native: number, sourceCityId = 'city-a'): GameState {
+function withIron(state: WorkingState, native: number, sourceCityId = 'city-a'): WorkingState {
   const city = owned(state.cities, sourceCityId);
   const tile = owned(state, 'map').tiles[hexKey(fixtureValue(city).position)];
   if (tile) tile.resource = 'iron';
@@ -88,7 +89,7 @@ function withIron(state: GameState, native: number, sourceCityId = 'city-a'): Ga
 }
 
 /** Access without stock: bronze-working plus a purchased iron entry, exactly the legacy shortcut. */
-function withIronAccessOnly(state: GameState): GameState {
+function withIronAccessOnly(state: WorkingState): WorkingState {
   state.marketplace = {
     ...(state.marketplace ?? { tradeRoutes: [] }),
     purchasedResources: [{ civId: 'ai-1', resource: 'iron', expiresOnTurn: state.turn + 10 }],
@@ -96,7 +97,7 @@ function withIronAccessOnly(state: GameState): GameState {
   return state;
 }
 
-function queueHead(state: GameState, cityId: string, itemId: string, progress = 0): GameState {
+function queueHead(state: WorkingState, cityId: string, itemId: string, progress = 0): GameState {
   state.cities[cityId] = {
     ...fixtureValue(state.cities[cityId]),
     productionQueue: [itemId],
@@ -151,8 +152,8 @@ describe('#1506 MR09 task 10 — AI material-aware selection', () => {
 
   it('lets only the stable-order winner retain the shared next-phase stock', () => {
     let state = withIron(setupState(['city-a', 'city-b']), 8);
-    state = queueHead(state, 'city-a', 'swordsman');
-    state = queueHead(state, 'city-b', 'swordsman');
+    state = workingStateOf(queueHead(state, 'city-a', 'swordsman'));
+    state = workingStateOf(queueHead(state, 'city-b', 'swordsman'));
     const { state: after, report } = applyAIProductionWithReport(state, 'ai-1', [demand('frontline')], calm);
 
     expect(queued(after, 'city-a')).toEqual(['swordsman']);
@@ -209,7 +210,7 @@ describe('#1506 MR09 task 10 — AI material-aware selection', () => {
 
   it('does not count a waiting head as fulfilled force demand', () => {
     let state = withIron(setupState(['city-a', 'city-b']), 0);
-    state = queueHead(state, 'city-a', 'swordsman');
+    state = workingStateOf(queueHead(state, 'city-a', 'swordsman'));
     const after = applyAIProduction(state, 'ai-1', [demand('frontline', 1)], calm);
 
     expect(queued(after, 'city-b')).toHaveLength(1);
@@ -218,8 +219,8 @@ describe('#1506 MR09 task 10 — AI material-aware selection', () => {
 
   it('counts funded replacements against the same residual demand across waiting cities', () => {
     let state = withIron(setupState(['city-a', 'city-b']), 0);
-    state = queueHead(state, 'city-a', 'swordsman');
-    state = queueHead(state, 'city-b', 'swordsman');
+    state = workingStateOf(queueHead(state, 'city-a', 'swordsman'));
+    state = workingStateOf(queueHead(state, 'city-b', 'swordsman'));
 
     const { state: after, report } = applyAIProductionWithReport(state, 'ai-1', [demand('frontline', 1)], calm);
 

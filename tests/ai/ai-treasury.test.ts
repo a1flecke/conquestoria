@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
@@ -51,7 +52,7 @@ function countConnectivityChecks(fn: () => GameState): { result: GameState; call
 function setupState(
   cityIds = ['city-a'],
   options: { challenge?: OpponentChallenge } = {},
-): GameState {
+): WorkingState {
   const state = createNewGame({
     civType: 'generic',
     mapSize: 'small',
@@ -188,7 +189,7 @@ describe('applyAIGoldSpending saves for a pending crisis cure', () => {
   // A quarantined outbreak at standard difficulty halves every yield of its city until it is cured, and
   // the AI funds a cure only once it holds the remedy rule's reserve (getAiCrisisRemedyReserve). Rush-buys
   // spent the treasury down to the upkeep reserve every round, so the cure was never funded.
-  function withOutbreak(state: GameState): GameState {
+  function withOutbreak(state: WorkingState): GameState {
     state.activeCrises = {
       'crisis-1': {
         id: 'crisis-1', flavorId: 'plague', archetype: 'outbreak', targetCivId: 'ai-1',

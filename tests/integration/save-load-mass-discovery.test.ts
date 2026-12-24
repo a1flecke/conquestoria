@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -7,7 +8,7 @@ import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import type { GameState } from '@/core/types';
-import { hasMetCivilization, syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import { hasMetCivilization, withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { shouldListMajorCivForViewer } from '@/systems/viewer-intel';
 import { expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
 import {
@@ -27,7 +28,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 // signed instant bilateral trade agreements with every civ — and a treaty counts as
 // contact evidence in hasMetCivilizationByCurrentEvidence, so the next visibility
 // sync recorded contact with everyone and fired a "You have encountered X" burst.
-function runRealRound(state: GameState, contactEvents: Array<{ civA: string; civB: string }>): GameState {
+function runRealRound(state: GameState, contactEvents: Array<{ civA: string; civB: string }>): WorkingState {
   const result = runCompletedRound(state, new EventBus(), {
     improvements: (current, eventBus) => processImprovementTurns(current, eventBus),
     majors: (current, eventBus) => processNonHumanMajorRound(current, eventBus).state,
@@ -37,7 +38,7 @@ function runRealRound(state: GameState, contactEvents: Array<{ civA: string; civ
   const sink = new EventBus();
   sink.on('civilization:first-contact', contact => contactEvents.push(contact));
   result.events.commitTo(sink);
-  return result.state;
+  return workingStateOf(result.state);
 }
 
 function majorCivIds(state: GameState): string[] {
@@ -126,13 +127,12 @@ describe('issue #435 — loading an old save must not mass-discover civilization
 describe('issue #435 (reader side, #1002) — authoritative relationship state never grants acquaintance', () => {
   const viewerId = 'player';
 
-  const acquaintanceAfterLoad: ViewerSurface<GameState, unknown> = {
+  const acquaintanceAfterLoad: ViewerSurface<WorkingState, unknown> = {
     name: 'viewer acquaintance after save/load',
     project: (state, viewer) => {
       const loaded = normalizeLoadedState(JSON.parse(JSON.stringify(state)) as GameState);
       const others = Object.keys(loaded.civilizations).filter(id => id !== viewer).sort();
-      const synced = structuredClone(loaded);
-      const minted = syncCivilizationContactsFromVisibility(synced, viewer);
+      const { state: synced, contacts: minted } = withCivilizationContactsFromVisibility(loaded, viewer);
       return {
         known: [...(loaded.civilizations[viewer]!.knownCivilizations ?? [])].sort(),
         listable: others.filter(id => shouldListMajorCivForViewer(loaded, viewer, id)),
@@ -143,7 +143,7 @@ describe('issue #435 (reader side, #1002) — authoritative relationship state n
     },
   };
 
-  function unmetWorld(): GameState {
+  function unmetWorld(): WorkingState {
     const state = createNewGame({
       civType: 'egypt', mapSize: 'medium', opponentCount: 3, gameTitle: 'Issue 435 Reader Side', seed: 'issue-435-reader-side',
     });

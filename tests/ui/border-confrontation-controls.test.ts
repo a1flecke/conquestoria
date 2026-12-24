@@ -1,4 +1,5 @@
-import { owned } from '../helpers/owned-state';
+import { workingStateOf } from '@/core/working-state';
+import { owned, withOwnedState } from '../helpers/owned-state';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -34,7 +35,7 @@ function promisedState(viewerId: string): GameState {
   const state = viewerState(viewerId);
   const demand = demandWithdrawal(state, HOST, INTRUDER, new EventBus());
   if (!demand.ok) throw new Error(demand.reason);
-  const accepted = acceptWithdrawalDemand(demand.state, INTRUDER, demand.request.id, new EventBus());
+  const accepted = withOwnedState(acceptWithdrawalDemand(demand.state, INTRUDER, demand.request.id, new EventBus()));
   if (!accepted.ok) throw new Error(accepted.reason);
   accepted.state.currentPlayer = viewerId;
   return accepted.state;
@@ -64,7 +65,7 @@ describe('border-confrontation controls (#1766)', () => {
 
   it('gives the approached player a readable demand with the deadline consequence and both answers', () => {
     const state = viewerState(HOST);
-    const demand = demandWithdrawal(state, HOST, INTRUDER, new EventBus());
+    const demand = withOwnedState(demandWithdrawal(state, HOST, INTRUDER, new EventBus()));
     if (!demand.ok) throw new Error(demand.reason);
     demand.state.currentPlayer = INTRUDER;
     const { host, buttons, cbs } = mount(demand.state, HOST);
@@ -76,7 +77,7 @@ describe('border-confrontation controls (#1766)', () => {
     confirm.click();
     expect(cbs.onAcceptWithdrawalDemand).toHaveBeenCalledWith(demand.request.id);
 
-    const refuseState = demand.state;
+    const refuseState = workingStateOf(demand.state);
     refuseState.currentPlayer = INTRUDER;
     const refused = mount(refuseState, HOST);
     refused.buttons().find(b => b.textContent === 'Refuse')!.click();

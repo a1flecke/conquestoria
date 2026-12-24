@@ -1,6 +1,6 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import type { GameState } from '@/core/types';
 import {
   getResourceDefinition,
   getResourceSourceKindAt,
@@ -22,7 +22,7 @@ function makeState(overrides: {
   techs?: string[];
   mine?: 'none' | 'incomplete' | 'complete';
   outpost?: boolean;
-} = {}): GameState {
+} = {}): WorkingState {
   const { techs = ['bronze-working'], mine = 'complete', outpost = true } = overrides;
   const tile = (q: number, r: number, extra: Record<string, unknown> = {}) => ({
     coord: { q, r }, terrain: 'hills', elevation: 'lowland', resource: null,
@@ -72,7 +72,7 @@ function makeState(overrides: {
     },
     units: {}, minorCivs: {}, barbarianCamps: {},
     settings: { mapSize: 'small', opponentCount: 1, advisorsEnabled: {}, councilTalkLevel: 'normal' },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 const iron = () => getResourceDefinition('iron')!;

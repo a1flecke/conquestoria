@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { CityProductionMaterials } from '@/core/types/commerce';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from './fixture-value';
@@ -39,12 +40,12 @@ import { owned, ownedDiplomacy, ownedPirates } from './owned-state';
  * corruption shapes the migration matrix exists to guard against.
  */
 
-function freshState(seed: string): GameState {
+function freshState(seed: string): WorkingState {
   return createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 2, seed, gameTitle: seed });
 }
 
 /** A fresh game only has minor-civ cities; found one for `player` so major-civ roster checks have something to bite on. */
-function stateWithPlayerCity(seed: string): { state: GameState; cityId: string } {
+function stateWithPlayerCity(seed: string): { state: WorkingState; cityId: string } {
   const state = freshState(seed);
   const settler = Object.values(state.units).find(u => u.owner === 'player' && u.type === 'settler')!;
   const city = foundCity('player', settler.position, state.map, { nextUnitId: 999, nextCityId: 999, nextCampId: 999, nextQuestId: 999 });
@@ -249,7 +250,7 @@ describe('#1006 assertUnitRosters', () => {
  * Returns their ids so a test can then corrupt exactly one facet.
  */
 function loadedTransportState(seed: string): {
-  state: GameState; shipId: string; cargoId: string; cargo2Id: string; cargo3Id: string;
+  state: WorkingState; shipId: string; cargoId: string; cargo2Id: string; cargo3Id: string;
 } {
   const state = freshState(seed);
   const anchor = Object.values(state.units).find(u => u.owner === 'player')!;
@@ -351,7 +352,7 @@ describe('#1000 assertCargoReciprocity', () => {
  * Put `count` player biplanes onto a fresh `carrier` hull (deck capacity 2),
  * all on the carrier's tile. Returns the carrier id and the aircraft ids.
  */
-function carrierAirState(seed: string, count: number): { state: GameState; carrierId: string; aircraftIds: string[] } {
+function carrierAirState(seed: string, count: number): { state: WorkingState; carrierId: string; aircraftIds: string[] } {
   const state = freshState(seed);
   const playerUnits = Object.values(state.units).filter(u => u.owner === 'player');
   const carrier = playerUnits[0];

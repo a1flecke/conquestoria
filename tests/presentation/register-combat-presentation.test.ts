@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { describe, it, expect, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -58,7 +59,7 @@ describe('combat presentation', () => {
     const presentation = buildCombatPresentation(state, result, attacker, defender);
     expect(presentation.visibleToViewerIds).toContain(HUMAN_A);
     const applied = applyCombatOutcomeToState(state, result, seed, bus);
-    const after = applied.state;
+    const after = workingStateOf(applied.state);
     expect(after.units[spy.id]).toMatchObject({ owner: AI_A, type: 'spy_scout', health: expect.any(Number) });
     expect(after.units[spy.id]!.health).toBeGreaterThan(0);
     expect(result.defenderDamage).toBeGreaterThan(0);

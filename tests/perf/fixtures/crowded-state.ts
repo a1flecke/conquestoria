@@ -12,6 +12,7 @@
  * a separate concern (`pathfindingMaps()` below) because `findPath` cost scales
  * with map area, not entity count.
  */
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import type { GameMap, GameState, HexCoord, HotSeatConfig, UnitType } from '@/core/types';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { hexKey } from '@/systems/hex-utils';
@@ -64,7 +65,7 @@ export interface CrowdedGameOptions {
  * 6 camps }` placed on a strided free-land lattice, three civ pairs at war
  * (but no civ near a victory threshold — city counts stay even).
  */
-export function buildCrowdedGame({ entityScale }: CrowdedGameOptions): GameState {
+export function buildCrowdedGame({ entityScale }: CrowdedGameOptions): WorkingState {
   const config = hotSeatConfig();
   // A base probe built the SAME way buildScenario builds it — same seed, same
   // map, same starting cities/units — so the lattice excludes real occupancy.
@@ -115,7 +116,7 @@ export function buildCrowdedGame({ entityScale }: CrowdedGameOptions): GameState
     base: { kind: 'hotSeat', config },
     steps,
   };
-  return buildScenario(definition);
+  return workingStateOf(buildScenario(definition));
 }
 
 export interface PathfindingFixture {

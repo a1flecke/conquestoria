@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
@@ -20,7 +21,7 @@ function buildState(params: {
   civCities?: string[];
   cities?: Record<string, unknown>;
   tiles?: Record<string, unknown>;
-}): GameState {
+}): WorkingState {
   return {
     currentPlayer: params.currentPlayer,
     marketplace: buildMarketState(),
@@ -53,7 +54,7 @@ function buildState(params: {
       wrapsHorizontally: false,
       rivers: [],
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 // All unique techs needed to unlock all resources — derived from the catalog so it
@@ -603,7 +604,7 @@ describe('createMarketplacePanel', () => {
   // panel could reuse it. This proves the Marketplace panel still renders identically
   // through the shared helper, not a frozen inline copy.
   describe('route list (shared with city-panel via trade-route-presentation.ts)', () => {
-    function buildStateWithRoute(): GameState {
+    function buildStateWithRoute(): WorkingState {
       const state = buildState({
         currentPlayer: 'p1',
         civTechs: ['trade-routes'],
@@ -746,7 +747,7 @@ describe('createMarketplacePanel material reserves (#1506 MR09)', () => {
     document.body.innerHTML = '';
   });
 
-  function ironState(balances: ReserveLedger['balances'], extra: Partial<ReserveLedger> = {}): GameState {
+  function ironState(balances: ReserveLedger['balances'], extra: Partial<ReserveLedger> = {}): WorkingState {
     const state = buildState({
       currentPlayer: 'p1',
       civTechs: ['bronze-working', 'stone-weapons'],

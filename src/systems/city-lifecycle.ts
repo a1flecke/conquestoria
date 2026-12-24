@@ -23,7 +23,7 @@ export interface FoundCityOptions {
   foundingProductionBonus?: number;
 }
 
-export function foundCity(owner: string, position: HexCoord, map: GameMap, counters: IdCounters, options: FoundCityOptions = {}): Draft<City> {
+export function foundCity(owner: string, position: HexCoord, map: GameMap, counters: Draft<IdCounters>, options: FoundCityOptions = {}): Draft<City> {
   const canonicalPosition = map.wrapsHorizontally ? wrapHexCoord(position, map.width) : { ...position };
   const name = drawNextCityName(options.civType ?? owner, options.usedNames ?? new Set<string>(), {
     namingPool: options.namingPool,

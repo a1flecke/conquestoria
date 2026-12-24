@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 /**
  * #1934 Phase 0: the arena. The current AI plays a frozen earlier AI in the same game.
  *
@@ -47,7 +48,7 @@ export interface ArenaGameConfig {
   /** One personality per non-first seat (`civCount - 1` entries); the first seat is Rome. */
   personalities: AIPersonality[];
   /** Optional #2254 Epoch-Arena hook to seed starting tech era/state identically across all seated civs. */
-  prepareState?: (state: GameState) => GameState;
+  prepareState?: (state: WorkingState) => GameState;
 }
 
 export interface ArenaSideResult {

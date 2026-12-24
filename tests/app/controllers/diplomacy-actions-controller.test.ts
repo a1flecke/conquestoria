@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
@@ -23,7 +24,7 @@ import {
 // createNewGame only seeds a settler for major civs (minor civs start with an
 // already-founded city) -- tests exercising a real player/AI-owned city must
 // found one by hand. Field set matches faction-system.test.ts's makeCity.
-function placeCity(state: GameState, id: string, owner: string, position: HexCoord, overrides: Partial<City> = {}): City {
+function placeCity(state: WorkingState, id: string, owner: string, position: HexCoord, overrides: Partial<City> = {}): City {
   const city: City = {
     id, name: id, owner, position,
     population: 4, food: 0, foodNeeded: 20,
@@ -45,7 +46,7 @@ import { openEstablishRoutePanel } from '@/ui/establish-route-panel';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
-function makeFixture(seed = 'diplomacy-actions-controller'): { state: GameState; aiCivId: string; mcId: string } {
+function makeFixture(seed = 'diplomacy-actions-controller'): { state: WorkingState; aiCivId: string; mcId: string } {
   const state = createNewGame(undefined, seed, 'small');
   state.currentPlayer = 'player';
   state.pendingDiplomacyRequests = [];

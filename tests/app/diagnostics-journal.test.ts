@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { workingStateOf } from '@/core/working-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createDiagnosticsJournal,
@@ -366,7 +367,7 @@ describe('#1998 intent journal & deterministic replay from a diagnostics bundle'
       const intent = intentJournal.recordIntent(state, payload);
       const outcome = applyRecordedIntent(state, intent, bus);
       expect(outcome.applied).toBe(true);
-      state = outcome.state;
+      state = workingStateOf(outcome.state);
     };
 
     const playerCiv = fixtureValue(state.civilizations.player);
@@ -423,7 +424,7 @@ describe('#1998 intent journal & deterministic replay from a diagnostics bundle'
 
     for (let i = 0; i < 3; i++) {
       journal.recordIntent(state, { kind: 'end-turn' });
-      state = processTurn(state, bus);
+      state = workingStateOf(processTurn(state, bus));
       journal.captureRoundBase(state);
     }
 

@@ -140,7 +140,7 @@ function applyCityTurnResult(state: GameState, turn: CivTurn, cityId: string, re
   const { civId, civ } = turn;
 
     const maturityResult = applyCityMaturity(result.city, civ.techState.completed);
-    newState.cities[cityId] = maturityResult.city;
+    newState = { ...newState, cities: { ...newState.cities, [cityId]: maturityResult.city } };
 
     // cyberMarketDisruption tick: 1 gold penalty per turn remaining, then expire
     {
@@ -148,10 +148,8 @@ function applyCityTurnResult(state: GameState, turn: CivTurn, cityId: string, re
       if (disruptedCity?.cyberMarketDisruption && disruptedCity.cyberMarketDisruption.turnsRemaining > 0) {
         income.totalGold = Math.max(0, income.totalGold - 1);
         const remaining = disruptedCity.cyberMarketDisruption.turnsRemaining - 1;
-        newState.cities[cityId] = {
-          ...disruptedCity,
-          cyberMarketDisruption: remaining > 0 ? { turnsRemaining: remaining } : undefined,
-        };
+        const cyberMarketDisruption = remaining > 0 ? { turnsRemaining: remaining } : undefined;
+        newState = { ...newState, cities: { ...newState.cities, [cityId]: { ...disruptedCity, cyberMarketDisruption } } };
       }
     }
     if (maturityResult.changed && maturityResult.previous !== maturityResult.current) {

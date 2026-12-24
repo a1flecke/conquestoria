@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { owned } from './owned-state';
 import { createHotSeatGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
@@ -19,10 +20,10 @@ export function makeSovereigntyFixture() {
   for (const id of SOVEREIGN_IDS) {
     const settler = Object.values(state.units).find(u => u.owner === id && u.type === 'settler');
     if (!settler) throw new Error(`missing starting settler: ${id}`);
-    state = foundCityInState(state, settler.id, new EventBus()).state;
+    state = workingStateOf(foundCityInState(state, settler.id, new EventBus()).state);
     owned(state.civilizations, id).knownCivilizations = SOVEREIGN_IDS.filter(other => other !== id);
   }
-  state = normalizeLoadedState(state);
+  state = workingStateOf(normalizeLoadedState(state));
   assertSaveStateInvariants(state, 'sovereignty fixture');
   return state;
 }

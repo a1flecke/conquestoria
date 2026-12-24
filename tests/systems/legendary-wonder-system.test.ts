@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -773,7 +774,7 @@ describe('legendary-wonder-system', () => {
     };
     owned(state.civilizations, 'player').cities.push('city-second');
 
-    const seededState = initializeLegendaryWonderProjectsForCity(state, 'player', 'city-second');
+    const seededState = workingStateOf(initializeLegendaryWonderProjectsForCity(state, 'player', 'city-second'));
     const riverProject = Object.entries(seededState.legendaryWonderProjects ?? {}).find(([, project]) =>
       project.ownerId === 'player' && project.cityId === 'city-river' && project.wonderId === 'oracle-of-delphi',
     );
@@ -1293,11 +1294,11 @@ describe('legendary-wonder-system', () => {
     let sabotagedState = state;
     let sabotageSucceeded = false;
     for (let turn = 40; turn < 80; turn++) {
-      const attempt = structuredClone(state);
+      const attempt = workingStateOf(state);
       attempt.turn = turn;
       const result = processEspionageTurn(attempt, new EventBus());
       if (fixtureValue(result.cities['city-river']).productionProgress < 40) {
-        sabotagedState = result;
+        sabotagedState = workingStateOf(result);
         sabotageSucceeded = true;
         break;
       }
@@ -1662,7 +1663,7 @@ describe('legendary-wonder-system — research_count baselines', () => {
       completedTechs: [...PRE_QUESTING_SCIENCE, ...POST_QUESTING_SCIENCE.slice(0, 3)],
       resources: [],
     });
-    const seeded = initializeLegendaryWonderProjectsForCity(state, 'player', 'city-river');
+    const seeded = workingStateOf(initializeLegendaryWonderProjectsForCity(state, 'player', 'city-river'));
     const key = Object.keys(seeded.legendaryWonderProjects ?? {}).find(k => k.startsWith('codex-eternal:'))!;
     // Strip the baseline to emulate a legacy save loaded before MR10.
     seeded.legendaryWonderProjects![key] = {

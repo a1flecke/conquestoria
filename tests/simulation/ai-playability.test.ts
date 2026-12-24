@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { afterAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { captureAIUsage, emptyUsage, inventory, refusedByHiddenUnit, usageFailures } from './ai-action-usage';
@@ -27,7 +28,7 @@ import { owned, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';
  * Nothing here fabricates an event — the only thing seeded is state the AI could
  * have reached on its own, so the counters still come from the real AI turn.
  */
-function seedMissionReadyAiSpy(state: GameState): GameState {
+function seedMissionReadyAiSpy(state: WorkingState): GameState {
   const spyOwner = Object.values(state.civilizations)
     .filter(civ => !civ.isHuman)
     .map(civ => civ.id)
@@ -204,7 +205,7 @@ describe('purposeful AI playability simulation', () => {
       seed, challenge: 'veteran', turns: 1, mapSize: 'small', humanCount: 1, aiCount: 2,
       personalitySet: ['aggressive', 'trader'],
       prepareState(initial) {
-        let state = declareMajorWar(initial, 'ai-1', 'player');
+        let state = workingStateOf(declareMajorWar(initial, 'ai-1', 'player'));
         const civ = owned(state.civilizations, 'ai-1');
         const base = Object.values(state.cities)
           .filter(city => city.owner === civ.id)
@@ -290,8 +291,8 @@ describe('purposeful AI playability simulation', () => {
       seed, challenge: 'veteran', turns: 1, mapSize: 'small', humanCount: 1, aiCount: 2,
       personalitySet: ['aggressive', 'diplomatic'],
       prepareState(initial) {
-        let state = declareMajorWar(initial, 'ai-1', 'ai-2');
-        state = declareWarGoal(state, 'ai-1', 'ai-2', 'force_vassalage', undefined, state.turn);
+        let state = workingStateOf(declareMajorWar(initial, 'ai-1', 'ai-2'));
+        state = workingStateOf(declareWarGoal(state, 'ai-1', 'ai-2', 'force_vassalage', undefined, state.turn));
         expect(state.civilizations['ai-1']!.diplomacy.warGoals?.['ai-2']?.kind).toBe('force_vassalage');
         const civ = owned(state.civilizations, 'ai-1');
         const rival = owned(state.civilizations, 'ai-2');

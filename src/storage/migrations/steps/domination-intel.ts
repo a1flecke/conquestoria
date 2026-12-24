@@ -2,7 +2,6 @@ import type { GameState } from '@/core/types';
 import { isMajorCivOwner } from '@/core/owner-kind';
 import type {
   DominationDefeatFact,
-  DominationIntelState,
   DominationObserverIntel,
   DominationPoliticalReport,
 } from '@/systems/domination-types';
@@ -108,7 +107,7 @@ export function migrateDominationIntel(state: GameState): GameState {
 export function repairDominationIntel(state: GameState): GameState {
   if (!isRecord(state.dominationIntel)) return { ...state, dominationIntel: {} };
 
-  const dominationIntel: DominationIntelState = {};
+  const dominationIntel: Record<string, DominationObserverIntel> = {};
   for (const [observerId, observerIntel] of Object.entries(state.dominationIntel)) {
     if (!state.civilizations[observerId] || !isMajorCivOwner(observerId)) continue;
     const repaired = repairObserverIntel(observerIntel, state.turn);

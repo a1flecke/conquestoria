@@ -1,12 +1,13 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import type { GameEvents, GameState } from '@/core/types';
+import type { GameEvents, } from '@/core/types';
 import { buildWonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
 import { hexKey } from '@/systems/hex-utils';
 
-function makeState(): GameState {
+function makeState(): WorkingState {
   const state = createNewGame(undefined, 'wonder-discovery-reveal-test');
   for (const tile of Object.values(owned(state, 'map').tiles)) {
     tile.wonder = null;
@@ -125,7 +126,7 @@ describe('wonder-discovery-reveal', () => {
     const state = makeState();
     state.civilizations['player-2'] = { ...fixtureValue(state.civilizations.player), id: 'player-2', name: 'Second Human', isHuman: true };
     state.currentPlayer = 'player-2';
-    fixtureValue(state.wonderDiscoverers.great_volcano).push('player-2');
+    owned(state.wonderDiscoverers, 'great_volcano').push('player-2');
 
     const item = buildWonderDiscoveryRevealItem(state, 'player-2', event({ civId: 'player-2' }));
 

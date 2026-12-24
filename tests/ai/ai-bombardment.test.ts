@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -16,7 +17,7 @@ function siegeState(options: {
   siegeUnit?: UnitType;
   siegePos?: { q: number; r: number };
   followUp?: { type: UnitType; pos: { q: number; r: number } } | null;
-} = {}): GameState {
+} = {}): WorkingState {
   const state = createNewGame(undefined, 'ai-bombard', 'small');
   state.currentPlayer = 'ai-1';
   state.turn = 12;

@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -75,8 +76,7 @@ function runCampaign(fixture: MinorCivFixture, minorCivId: string): CadenceObser
   let state = fixture.state;
 
   for (let round = 0; round < TURNS; round += 1) {
-    // After the first round the loop holds the only reference to its state, so the turn may work on it (#1934).
-    state = processTurn(state, bus, { ownsInput: round > 0 });
+    state = workingStateOf(processTurn(state, bus));
     if (state.turn === MATURE_AT_TURN) matureWorld(state);
 
     const plan = planMinorCivGraduations(state);

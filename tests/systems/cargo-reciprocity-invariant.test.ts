@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -23,12 +24,12 @@ import { assertAirBaseIntegrity, assertCargoReciprocity, assertUnitRosters } fro
  * itself wrote and must leave the state passing both validators afterward.
  */
 
-function newGame(seed: string): GameState {
+function newGame(seed: string): WorkingState {
   return createNewGame({ civType: 'generic', seed, mapSize: 'small', opponentCount: 2, gameTitle: seed });
 }
 
 /** Add a fully-specified synthetic player unit, cloning a real one for the boilerplate fields. */
-function addUnit(state: GameState, id: string, overrides: Partial<Unit>): Unit {
+function addUnit(state: WorkingState, id: string, overrides: Partial<Unit>): Unit {
   const anchor = Object.values(state.units).find(u => u.owner === 'player')!;
   const u: Unit = {
     ...anchor, id, owner: 'player', transportId: undefined, cargoUnitIds: undefined, airBase: undefined,
@@ -40,7 +41,7 @@ function addUnit(state: GameState, id: string, overrides: Partial<Unit>): Unit {
 }
 
 /** transport `unit-ship` (cap 2) carrying `unit-cargo`; `unit-free` idle on the same tile. */
-function transportGroup(seed: string): { state: GameState; shipId: string; cargoId: string; freeId: string } {
+function transportGroup(seed: string): { state: WorkingState; shipId: string; cargoId: string; freeId: string } {
   const state = newGame(seed);
   addUnit(state, 'unit-ship', { type: 'transport', cargoUnitIds: ['unit-cargo'] });
   addUnit(state, 'unit-cargo', { type: 'warrior', transportId: 'unit-ship' });
@@ -49,7 +50,7 @@ function transportGroup(seed: string): { state: GameState; shipId: string; cargo
 }
 
 /** carrier `unit-cv` (deck 2) hosting `count` biplanes on its tile. */
-function carrierGroup(seed: string, count: number): { state: GameState; carrierId: string; airIds: string[] } {
+function carrierGroup(seed: string, count: number): { state: WorkingState; carrierId: string; airIds: string[] } {
   const state = newGame(seed);
   addUnit(state, 'unit-cv', { type: 'carrier' });
   const airIds: string[] = [];

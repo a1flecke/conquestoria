@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -240,7 +241,7 @@ describe('settlement system (#988)', () => {
       let state = makeWarGoalFixture(bus);
       const cityId = fixtureValue(state.civilizations['defender']).cities[0];
       const terms: SettlementTerm[] = [{ kind: 'transfer_city', cityId, fromCivId: 'defender', toCivId: 'attacker' }];
-      state = enqueueSettlementOffer(state, 'attacker', 'defender', terms, bus);
+      state = workingStateOf(enqueueSettlementOffer(state, 'attacker', 'defender', terms, bus));
       const request = getPendingSettlementOfferForPair(state, 'attacker', 'defender')!;
       const next = acceptSettlementOffer(state, 'defender', request.id, bus);
       expect(fixtureValue(next.cities[fixtureValue(cityId)]).owner).toBe('attacker');
@@ -250,7 +251,7 @@ describe('settlement system (#988)', () => {
     it('is a no-op if a non-recipient tries to accept', () => {
       const bus = new EventBus();
       let state = makeWarGoalFixture(bus);
-      state = enqueueSettlementOffer(state, 'attacker', 'defender', [], bus);
+      state = workingStateOf(enqueueSettlementOffer(state, 'attacker', 'defender', [], bus));
       const request = getPendingSettlementOfferForPair(state, 'attacker', 'defender')!;
       const next = acceptSettlementOffer(state, 'bystander', request.id, bus);
       expect(next).toBe(state);

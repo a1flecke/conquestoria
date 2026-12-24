@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -6,7 +7,6 @@ import { NetworkAudioDirector } from '@/audio/network-audio-director';
 import { NETWORK_STRATEGIC_SFX } from '@/audio/sfx-catalog';
 import { NETWORK_AUDIO_FILES, NETWORK_AUDIO_SOURCES } from '@/audio/network-audio-sources';
 import type { EventBus } from '@/core/event-bus';
-import type { GameState } from '@/core/types';
 
 function makeBus() {
   const listeners: Record<string, Array<(payload: any) => void>> = {};
@@ -20,12 +20,12 @@ function makeBus() {
 }
 
 describe('NetworkAudioDirector', () => {
-  let state: GameState;
+  let state: WorkingState;
   let bus: ReturnType<typeof makeBus>;
   let playStinger: ReturnType<typeof vi.fn<(path: string) => Promise<void>>>;
 
   beforeEach(() => {
-    state = { currentPlayer: 'player', turn: 40 } as GameState;
+    state = { currentPlayer: 'player', turn: 40 } as WorkingState;
     bus = makeBus();
     playStinger = vi.fn<(path: string) => Promise<void>>().mockResolvedValue(undefined);
   });

@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -39,7 +40,7 @@ describe('processAIResourceMarketplace — MR01 containment (#1498)', () => {
     sellerTile.improvementTurnsLeft = 0;
     ownedDiplomacy(fixtureValue(ai)).relationships[fixtureValue(player).id] = 10;
 
-    const result = processAIResourceMarketplace(state, fixtureValue(ai).id);
+    const result = workingStateOf(processAIResourceMarketplace(state, fixtureValue(ai).id));
 
     // #1509 MR12: the AI writes only a conservative standing procurement policy; it buys nothing
     // until a real trader loads at a permitted supplier.

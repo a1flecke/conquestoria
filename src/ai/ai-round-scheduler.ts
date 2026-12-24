@@ -1,4 +1,4 @@
-import { processPreparedAITurnInPlace } from '@/ai/basic-ai';
+import { processPreparedAITurn } from '@/ai/basic-ai';
 import type { EventBus } from '@/core/event-bus';
 import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
 import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
@@ -43,11 +43,6 @@ export function rotateIdsForRound(ids: readonly string[], turn: number): string[
 export interface ProcessNonHumanRoundOptions {
   prepare?: PrepareMajorCivPlan;
   executePrepared?: ExecutePreparedMajorCivPlan;
-  /**
-   * The caller hands over a state nobody else reads (a completed round's own working copy), so the execution pass
-   * runs on it instead of a copy (#1934). The planning snapshot is still a copy: plans may hold its objects.
-   */
-  ownsInput?: boolean;
 }
 
 export interface ProcessNonHumanRoundResult {
@@ -294,12 +289,7 @@ function processNonHumanMajorRoundInner(
     working = usePropagandistActionsForAI(working, civId);
   }
 
-  const executePrepared = options.executePrepared ?? processPreparedAITurnInPlace;
-  // #1934: one clone for the whole execution pass. `working` still shares objects with the caller's `state` (the
-  // intel refresh and portfolio writes above are shallow), so it is copied once here and every civilization's turn
-  // then runs in place on that copy, rather than each turn cloning the whole state again. A caller that owns its
-  // input needs no copy: nothing reads the objects `working` shares with it after this point.
-  if (actorIds.length > 0 && !options.ownsInput) working = structuredClone(working);
+  const executePrepared = options.executePrepared ?? processPreparedAITurn;
   for (const civId of actorIds) {
     const prepared = preparedByCiv.get(civId);
     const civ = working.civilizations[civId];
@@ -314,8 +304,7 @@ function processNonHumanMajorRoundInner(
       continue;
     }
     const revalidated = revalidatePreparedPlan(working, prepared);
-    // A copy, so a turn that changes its portfolio in place never reaches into the prepared plan it still reads.
-    working = withMajorPortfolio(working, civId, structuredClone(revalidated.portfolio));
+    working = withMajorPortfolio(working, civId, revalidated.portfolio);
     // #544 MR5: Rally/Last Stand should be active before this civ's own
     // tactical actions resolve (healing before combat, bracing before
     // incoming attacks); Seize the Moment needs hasActed units, which only

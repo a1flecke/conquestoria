@@ -5,6 +5,7 @@
  * SAME movement-cost model the executor (`getMovementStepCost`) and movement
  * range (`getMovementRangeDetails`) use — not a hex-count-first approximation.
  */
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import type { Draft } from '@/core/types/immutability';
 import { describe, it, expect, vi } from 'vitest';
@@ -15,7 +16,7 @@ import { getMovementStepCost, getMovementStepCostFor, maxFiniteMovementStepCost,
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPath, findPathToCity, getPathMovementCost } from '@/systems/unit-pathfinding';
 import { seededLcg } from '@/systems/deterministic-rng';
-import type { GameMap, GameState, HexCoord, HexTile, UnitType } from '@/core/types';
+import type { GameMap, HexCoord, HexTile, UnitType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { hexNeighbors, getWrappedHexNeighbors, hexDistance, wrappedHexDistance } from '@/systems/deterministic-hex-plane';
 import { simTimeout } from '../helpers/sim-timeout';
@@ -131,7 +132,7 @@ describe('#1042 — findPath optimises true movement cost', () => {
       barbarianCamps: {},
       map,
       civilizations: { player: { techState: { completed: [] }, diplomacy: { atWarWith: [], relationships: {} } } },
-    } as unknown as GameState;
+    } as unknown as WorkingState;
     const warrior = createUnit('warrior', 'player', { q: 0, r: 0 }, mkCtx());
     warrior.movementPointsLeft = 2;
     state.units = { [warrior.id]: warrior };

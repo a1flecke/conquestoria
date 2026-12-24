@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { requireIndex } from '@/systems/record-entry';
 import type { City, CivBonusEffect, GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { resolveCivDefinition } from '@/systems/civ-registry';
@@ -489,7 +490,7 @@ export function isCityHpRegenerating(state: GameState, city: City): boolean {
  * regeneration below; returns the same state when nothing expired. Presence of `city.breach` therefore means active.
  */
 export function expireCityBreaches(state: GameState): GameState {
-  let next: GameState['cities'] | null = null;
+  let next: WorkingState['cities'] | null = null;
   for (const city of Object.values(state.cities)) {
     if (!city.breach || !isCityBreachExpired(city.breach, state.turn)) continue;
     if (!next) next = { ...state.cities };
@@ -500,7 +501,7 @@ export function expireCityBreaches(state: GameState): GameState {
 }
 
 export function applyCityHpRegeneration(state: GameState): GameState {
-  let nextCities: GameState['cities'] | null = null;
+  let nextCities: WorkingState['cities'] | null = null;
 
   for (const city of Object.values(state.cities)) {
     const hp = city.hp ?? CITY_HP_MAX;

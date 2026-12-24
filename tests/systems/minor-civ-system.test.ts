@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { draftOf } from '@/core/types/immutability';
 import { describe, it, expect } from 'vitest';
@@ -165,7 +166,7 @@ function paintLandPatch(state: GameState, centre: { q: number; r: number }): voi
   }
 }
 
-function oceanWorld(seed: string): GameState {
+function oceanWorld(seed: string): WorkingState {
   const state = createNewGame(undefined, seed, 'small');
   owned(state, 'map').wrapsHorizontally = false;
   state.units = { settler: createUnit('settler', 'player', { q: 0, r: 5 }, state.idCounters) };
@@ -761,10 +762,10 @@ describe('minor civ era upgrades', () => {
     mc.lastEraUpgrade = 1;
     setNearbyPressureEra(state, mcId, 2);
 
-    processMinorCivEraUpgrade(state, mc);
-    const garrison = state.units[fixtureValue(mc.units[0])];
+    const next = processMinorCivEraUpgrade(state, mc);
+    const garrison = next.units[fixtureValue(mc.units[0])];
     expect(fixtureValue(garrison).type).toBe('warrior');
-    expect(fixtureValue(state.minorCivs[mcId]).lastEraUpgrade).toBe(2);
+    expect(fixtureValue(next.minorCivs[mcId]).lastEraUpgrade).toBe(2);
   });
 
   it('grants no free population when local pressure era advances', () => {
@@ -777,8 +778,8 @@ describe('minor civ era upgrades', () => {
     setNearbyPressureEra(state, mcId, 2);
     const popBefore = fixtureValue(state.cities[mc.cityId]).population;
 
-    processMinorCivEraUpgrade(state, mc);
-    expect(fixtureValue(state.cities[mc.cityId]).population).toBe(popBefore);
+    const next = processMinorCivEraUpgrade(state, mc);
+    expect(fixtureValue(next.cities[mc.cityId]).population).toBe(popBefore);
   });
 
   it('does not rewrite the garrison even after many eras of world progression', () => {
@@ -789,10 +790,10 @@ describe('minor civ era upgrades', () => {
     mc.lastEraUpgrade = 4;
     setNearbyPressureEra(state, mcId, 12);
 
-    processMinorCivEraUpgrade(state, mc);
+    const next = processMinorCivEraUpgrade(state, mc);
 
-    expect(fixtureValue(state.units[fixtureValue(mc.units[0])]).type).toBe('warrior');
-    expect(fixtureValue(state.minorCivs[mcId]).lastEraUpgrade).toBe(12);
+    expect(fixtureValue(next.units[fixtureValue(mc.units[0])]).type).toBe('warrior');
+    expect(fixtureValue(next.minorCivs[mcId]).lastEraUpgrade).toBe(12);
   });
 
   it('does not advance lastEraUpgrade beyond the nearby civilization pressure era', () => {
@@ -802,10 +803,10 @@ describe('minor civ era upgrades', () => {
     const mc = owned(state.minorCivs, mcId);
     mc.lastEraUpgrade = 1;
 
-    processMinorCivEraUpgrade(state, mc);
+    const next = processMinorCivEraUpgrade(state, mc);
 
-    expect(fixtureValue(state.units[fixtureValue(mc.units[0])]).type).toBe('warrior');
-    expect(fixtureValue(state.minorCivs[mcId]).lastEraUpgrade).toBe(1);
+    expect(fixtureValue(next.units[fixtureValue(mc.units[0])]).type).toBe('warrior');
+    expect(fixtureValue(next.minorCivs[mcId]).lastEraUpgrade).toBe(1);
   });
 
   it('does not rewrite a production-backed unit the economy just trained', () => {
@@ -819,10 +820,10 @@ describe('minor civ era upgrades', () => {
     fixtureValue(mc).lastEraUpgrade = 1;
     setNearbyPressureEra(state, mcId, 2);
 
-    processMinorCivEraUpgrade(state, fixtureValue(mc));
+    const next = processMinorCivEraUpgrade(state, fixtureValue(mc));
 
-    expect(fixtureValue(state.units[trainedUnit.id]).type).toBe('swordsman');
-    expect(fixtureValue(state.units[fixtureValue(fixtureValue(mc).units[0])]).type).toBe('warrior');
+    expect(fixtureValue(next.units[trainedUnit.id]).type).toBe('swordsman');
+    expect(fixtureValue(next.units[fixtureValue(fixtureValue(mc).units[0])]).type).toBe('warrior');
   });
 
   it('does not batch-rewrite multiple existing units at once', () => {
@@ -838,9 +839,9 @@ describe('minor civ era upgrades', () => {
     fixtureValue(mc).lastEraUpgrade = 1;
     setNearbyPressureEra(state, mcId, 2);
 
-    processMinorCivEraUpgrade(state, fixtureValue(mc));
+    const next = processMinorCivEraUpgrade(state, fixtureValue(mc));
 
-    const typesAfter = fixtureValue(mc).units.map(id => fixtureValue(state.units[id]).type);
+    const typesAfter = fixtureValue(mc).units.map(id => fixtureValue(next.units[id]).type);
     expect(typesAfter).toEqual(typesBefore);
   });
 });
@@ -1373,7 +1374,7 @@ describe('guerrilla behavior', () => {
     const mc = fixtureValue(state.minorCivs[mcId]);
     ownedDiplomacy(mc).atWarWith.push('player');
 
-    state = processGuerrilla(state, mc, bus);
+    state = workingStateOf(processGuerrilla(state, mc, bus));
     expect(fixtureValue(state.minorCivs[mcId]).units.length).toBeLessThanOrEqual(3);
   });
 
@@ -1384,7 +1385,7 @@ describe('guerrilla behavior', () => {
     const mc = fixtureValue(state.minorCivs[mcId]);
     const unitsBefore = mc.units.length;
 
-    state = processGuerrilla(state, mc, bus);
+    state = workingStateOf(processGuerrilla(state, mc, bus));
     expect(fixtureValue(state.minorCivs[mcId]).units.length).toBe(unitsBefore);
   });
 });
@@ -1392,8 +1393,7 @@ describe('guerrilla behavior', () => {
 describe('scuffles between minor civs', () => {
   it('does not crash on scuffle processing', () => {
     const state = createNewGame(undefined, 'mc-scuffle', 'medium');
-    processScuffles(state, bus);
-    expect(state).toBeDefined();
+    expect(processScuffles(state, bus)).toBeDefined();
   });
 
   it('does not resolve scuffle combat when minor-civ melee units are not adjacent', () => {
@@ -1450,11 +1450,11 @@ describe('scuffles between minor civs', () => {
     const localBus = new EventBus();
     localBus.on('minor-civ:scuffle', payload => scuffles.push(payload));
 
-    processScuffles(state, localBus);
+    const next = processScuffles(state, localBus);
 
     expect(scuffles).toHaveLength(0);
-    expect(fixtureValue(state.units['sparta-warrior']).health).toBe(100);
-    expect(fixtureValue(state.units['carthage-warrior']).health).toBe(100);
+    expect(fixtureValue(next.units['sparta-warrior']).health).toBe(100);
+    expect(fixtureValue(next.units['carthage-warrior']).health).toBe(100);
   });
 
   it('resolves scuffle combat between cities that are only far apart by raw distance, adjacent across the wrap seam (issue #520)', () => {

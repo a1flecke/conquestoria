@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
@@ -36,7 +37,7 @@ vi.mock('@/storage/save-manager', async () => {
   return { ...actual, autoSave: vi.fn().mockResolvedValue(undefined) };
 });
 
-function makeFixture(): GameState {
+function makeFixture(): WorkingState {
   const state = createNewGame(undefined, 'selection-controller-outpost', 'small');
   state.currentPlayer = 'player';
   state.units = {};
@@ -48,7 +49,7 @@ function makeFixture(): GameState {
 
 const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
 
-function placePlayerUnit(state: GameState, id: string, overrides: Partial<Unit> = {}): Unit {
+function placePlayerUnit(state: WorkingState, id: string, overrides: Partial<Unit> = {}): Unit {
   const template = createUnit('warrior', 'player', { q: 0, r: 0 }, idCounters);
   state.units[id] = { ...template, id, owner: 'player', position: { q: 0, r: 0 }, ...overrides };
   if (!owned(state.civilizations, 'player').units.includes(id)) owned(state.civilizations, 'player').units.push(id);

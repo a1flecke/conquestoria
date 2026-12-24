@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 /**
  * #1025 — the movement family's canonical validation/execution contract.
@@ -33,7 +34,7 @@ function grasslandMap(w: number, h: number): Draft<GameMap> {
   return { width: w, height: h, wrapsHorizontally: false, tiles, rivers: [] };
 }
 
-function makeState(opts: { movementPointsLeft?: number } = {}): { state: GameState; unitId: string } {
+function makeState(opts: { movementPointsLeft?: number } = {}): { state: WorkingState; unitId: string } {
   const map = grasslandMap(6, 4);
   const unit: Unit = {
     id: 'unit-w1', type: 'warrior', owner: 'player', position: { q: 0, r: 0 },
@@ -57,7 +58,7 @@ function makeState(opts: { movementPointsLeft?: number } = {}): { state: GameSta
     },
     barbarianCamps: {}, minorCivs: {}, tribalVillages: {},
     tutorial: { active: false, currentStep: 'complete', completedSteps: [] },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
   return { state, unitId: unit.id };
 }
 
@@ -153,7 +154,7 @@ describe('#1025 MR4 — impassable-terrain copy', () => {
           diplomacy: createDiplomacyState(['player'], 'player'),
         },
       },
-    } as unknown as GameState;
+    } as unknown as WorkingState;
 
     const res = resolveUnitMoveIntent(state, galley.id, { q: 1, r: 0 }, asPlayer);
     expect(res.ok).toBe(false);

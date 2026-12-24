@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { processTurn } from '@/core/turn-manager';
@@ -60,7 +61,7 @@ function runCase(testCase: SaveCompatCase): void {
   const raw = testCase.build();
 
   // 1. migrate
-  const migrated = migrateSaveToCurrent(raw);
+  const migrated = workingStateOf(migrateSaveToCurrent(raw));
   expect(migrated.saveSchemaVersion, `${testCase.label}: migrateSaveToCurrent must stamp CURRENT`)
     .toBe(CURRENT_SAVE_SCHEMA_VERSION);
   testCase.afterMigrate?.(migrated);

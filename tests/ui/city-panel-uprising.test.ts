@@ -130,7 +130,7 @@ describe('city-panel uprising contagion + concession (MR4)', () => {
   it('tapping Concede clears the unrest chip, deducts gold, and shows the immunity note', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const revolting = { ...city, unrestLevel: 2 as const, unrestTurns: 6 };
-    let withCity = { ...state, cities: { ...state.cities, [city.id]: revolting } };
+    let withCity: GameState = { ...state, cities: { ...state.cities, [city.id]: revolting } };
     owned(withCity.civilizations, city.owner).gold = 1000;
     const onConcedeToMovement = vi.fn((cityId: string) => {
       const result = concedeToMovement(withCity, cityId, city.owner);

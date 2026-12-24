@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import { hasActiveRecoveredHarnesses } from './world-actor-queries';
 import { fnv1a32 } from './deterministic-hash';
@@ -109,18 +110,19 @@ export function startRogueElephantHostWarning(
   const positions = findHostSpawnPositions(state, targetCivId, profile.elephantCount + 1);
   if (!positions) return state;
   const forceId = `rogue-elephant-host-${targetCivId}-${state.turn}`;
-  let next: GameState = { ...state, units: { ...state.units } };
-  const handler = createUnit('rogue_handler', CRISIS_FORCE_OWNER, requireIndex(positions, 0), next.idCounters);
+  const idCounters = draftOf(state.idCounters);
+  const units = { ...state.units };
+  const handler = createUnit('rogue_handler', CRISIS_FORCE_OWNER, requireIndex(positions, 0), idCounters);
   handler.combatStrengthOverride = getRogueHandlerStrength(era);
-  next.units[handler.id] = handler;
+  units[handler.id] = handler;
   const unitIds = [handler.id];
   for (const position of positions.slice(1, profile.elephantCount + 1)) {
-    const elephant = createUnit('rogue_elephant', CRISIS_FORCE_OWNER, position, next.idCounters);
+    const elephant = createUnit('rogue_elephant', CRISIS_FORCE_OWNER, position, idCounters);
     elephant.combatStrengthOverride = getRogueElephantStrength(era);
-    next.units[elephant.id] = elephant;
+    units[elephant.id] = elephant;
     unitIds.push(elephant.id);
   }
-  next = registerCrisisForce(next, { id: forceId, targetCivId, severity: target.isHuman ? severity : 'standard', createdTurn: state.turn, unitIds });
+  const next = registerCrisisForce({ ...state, idCounters, units }, { id: forceId, targetCivId, severity: target.isHuman ? severity : 'standard', createdTurn: state.turn, unitIds });
   return {
     ...next,
     rogueElephantHosts: {

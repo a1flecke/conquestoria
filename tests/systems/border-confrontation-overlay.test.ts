@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, HexTile, Unit } from '@/core/types';
@@ -17,7 +18,7 @@ interface Opts {
 }
 
 /** `player` owns a city at (4,4); `ai-1` owns a city at (16,4) and a warrior placed by the caller. */
-function world(opts: Opts): GameState {
+function world(opts: Opts): WorkingState {
   const tiles: Record<string, HexTile> = {};
   for (let r = 0; r < 9; r++) for (let q = 0; q < WIDTH; q++) {
     tiles[`${q},${r}`] = { coord: { q, r }, terrain: 'grassland', owner: null } as HexTile;
@@ -45,7 +46,7 @@ function world(opts: Opts): GameState {
       'c-a': { id: 'c-a', owner: 'ai-1', position: { q: 16, r: 4 } } as City,
     },
     units: { 'u-a': { id: 'u-a', owner: 'ai-1', type: 'warrior', position: rivalAt } as Unit },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 const keys = (state: GameState, viewer: string) =>

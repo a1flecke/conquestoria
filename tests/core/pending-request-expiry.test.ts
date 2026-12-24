@@ -1,8 +1,8 @@
+import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
-import type { GameState } from '@/core/types';
 import { PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/storage/save-manager';
@@ -13,7 +13,7 @@ import { normalizeLoadedState } from '@/storage/save-manager';
  * stale request still blocks a fresh one of the same pair for the whole next round. Found by the long-horizon
  * save/reload continuity test (a peace request issued on turn 291 still pending on turn 301).
  */
-function withRequestAboutToExpire(): GameState {
+function withRequestAboutToExpire(): WorkingState {
   const state = createNewGame({ civType: 'rome', seed: 'pending-request-expiry', mapSize: 'small', opponentCount: 2,
     gameTitle: 'pending-request-expiry', settingsOverrides: { tutorialEnabled: false },
   });

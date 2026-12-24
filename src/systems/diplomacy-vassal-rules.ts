@@ -91,7 +91,7 @@ export function acceptVassalage(
   vassalId: string,
   overlordId: string,
   turn: number,
-  leagues?: DefensiveLeague[],
+  leagues?: readonly DefensiveLeague[],
 ): { vassalState: DiplomacyState; overlordState: DiplomacyState; leagueUpdates?: DefensiveLeague[] } {
   const treaty: Treaty = {
     type: 'vassalage',

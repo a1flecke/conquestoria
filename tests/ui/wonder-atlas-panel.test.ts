@@ -1,10 +1,10 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import type { GameState } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { createWonderAtlasPanel } from '@/ui/wonder-atlas-panel';
 
@@ -13,7 +13,7 @@ function click(element: Element | null | undefined): void {
   element!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 }
 
-function makeState(): GameState {
+function makeState(): WorkingState {
   const state = createNewGame(undefined, 'wonder-atlas-ui-test');
   for (const tile of Object.values(owned(state, 'map').tiles)) {
     tile.wonder = null;

@@ -1,16 +1,17 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { Draft } from '@/core/types/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
-import type { GameState, Unit } from '@/core/types';
+import type { Unit } from '@/core/types';
 import {
   getPirateWatersPresentation,
   refreshPirateIntel,
 } from '@/systems/pirate-presentation';
 import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
-function fixture(): GameState {
+function fixture(): WorkingState {
   const state = createNewGame(undefined, 'pirate-presentation', 'small');
   state.turn = 20;
   state.pirates = createEmptyPirateState();

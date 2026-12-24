@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import {
@@ -25,7 +26,7 @@ import { owned } from '../helpers/owned-state';
 const calm: PersonalityTraits = { traits: [], warLikelihood: 0, diplomacyFocus: 0, expansionDrive: 0 };
 
 /** Real stone stock; #1506 selection needs the whole recipe funded, not just purchased access. */
-function grantStoneStock(state: GameState): void {
+function grantStoneStock(state: WorkingState): void {
   const ledger = state.materialReservesByCiv?.['ai-1'] ?? {
     balances: {}, reservations: [], incoming: [], lastAccruedTurn: -1,
   };
@@ -62,10 +63,10 @@ function setupState(completed: string[] = []): GameState {
 
 
 /** A mature city: every building already built, so ordinary selection has nothing to enqueue. */
-function setupMatureState(completed: string[] = []): GameState {
+function setupMatureState(completed: string[] = []): WorkingState {
   const state = setupState(completed);
   owned(state.cities, 'city-a').buildings = Object.keys(BUILDINGS);
-  return state;
+  return workingStateOf(state);
 }
 
 function demand(role: AIForceDemand['role'], priority = 100, sourcePlanIds = ['primary']): AIForceDemand {
@@ -73,7 +74,7 @@ function demand(role: AIForceDemand['role'], priority = 100, sourcePlanIds = ['p
 }
 
 /** Strain is derived from unpaid/total maintenance, so seed a status whose whole upkeep is unpaid. */
-function strain(state: GameState): void {
+function strain(state: WorkingState): void {
   state.economyStatusByCiv = {
     'ai-1': {
       turn: state.turn, grossGoldIncome: 0, buildingMaintenance: 10, unitMaintenance: 0,
@@ -187,9 +188,9 @@ describe('AI idle-production fallback', () => {
   it('a dormant idle mode earns nothing while a queue is active (no double credit)', () => {
     const state = setupMatureState();
     withResearch(state);
-    const dormant = structuredClone(state);
+    const dormant = workingStateOf(state);
     dormant.cities['city-a'] = { ...setIdleProduction(fixtureValue(dormant.cities['city-a']), 'gold'), productionQueue: ['library'] };
-    const plain = structuredClone(state);
+    const plain = workingStateOf(state);
     plain.cities['city-a'] = { ...fixtureValue(plain.cities['city-a']), productionQueue: ['library'] };
     expect(fixtureValue(processTurn(dormant, new EventBus()).civilizations['ai-1']).gold)
       .toBe(fixtureValue(processTurn(plain, new EventBus()).civilizations['ai-1']).gold);
@@ -210,7 +211,7 @@ describe('AI idle-production fallback', () => {
   it('re-chooses the mode when conditions change, and is idempotent otherwise', () => {
     const state = setupMatureState();
     withResearch(state);
-    const once = applyAIProduction(state, 'ai-1', [], calm);
+    const once = workingStateOf(applyAIProduction(state, 'ai-1', [], calm));
     expect(applyAIProduction(once, 'ai-1', [], calm)).toBe(once);
     strain(once);
     expect(fixtureValue(applyAIProduction(once, 'ai-1', [], calm).cities['city-a']).idleProduction).toBe('gold');

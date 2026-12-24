@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
 import type { ViewerSurface } from '../helpers/viewer-safety';
 import { expectViewerSafety, expectHotSeatDifferential } from '../helpers/viewer-safety';
@@ -25,7 +26,7 @@ function pendingChain(targetCivId: string, id = 'chain-1'): ActiveEventChain {
   };
 }
 
-const surface: ViewerSurface<GameState, CouncilCard[]> = {
+const surface: ViewerSurface<WorkingState, CouncilCard[]> = {
   name: 'event-chain drama cards',
   project: (state, viewerId) => getEventChainDramaCards(state, viewerId),
 };

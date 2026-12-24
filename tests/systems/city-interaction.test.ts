@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -25,7 +26,7 @@ function scenario(options: {
   cityHp?: number;
   cityOwner?: string;
   turn?: number;
-}): { state: GameState; unit: Unit } {
+}): { state: WorkingState; unit: Unit } {
   const state = createNewGame(undefined, `city-interaction-${options.attackerType}`, 'small');
   if (options.turn !== undefined) state.turn = options.turn;
   state.currentPlayer = 'player';

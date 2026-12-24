@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -17,7 +18,7 @@ import { owned, ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
-function makeFixture(): GameState {
+function makeFixture(): WorkingState {
   const state = createNewGame(undefined, 'tap-intent', 'small');
   state.currentPlayer = 'player';
   return state;
@@ -38,7 +39,7 @@ function snapshot(overrides: Partial<SelectionSnapshot> = {}): SelectionSnapshot
   };
 }
 
-function placePlayerUnit(state: GameState, id: string, overrides: Partial<GameState['units'][string]> = {}) {
+function placePlayerUnit(state: WorkingState, id: string, overrides: Partial<GameState['units'][string]> = {}) {
   const template = Object.values(state.units).find(u => u.owner === 'player' && u.type === 'warrior');
   if (!template) throw new Error('missing player warrior template');
   state.units[id] = { ...template, id, owner: 'player', position: { q: 0, r: 0 }, ...overrides };
@@ -46,7 +47,7 @@ function placePlayerUnit(state: GameState, id: string, overrides: Partial<GameSt
   return state.units[id];
 }
 
-function placeEnemyUnit(state: GameState, id: string, owner: string, overrides: Partial<GameState['units'][string]> = {}) {
+function placeEnemyUnit(state: WorkingState, id: string, owner: string, overrides: Partial<GameState['units'][string]> = {}) {
   const template = Object.values(state.units).find(u => u.type === 'warrior') ?? createUnit('warrior', owner, { q: 5, r: 5 }, mkC());
   state.units[id] = { ...template, id, owner, position: { q: 1, r: 0 }, ...overrides };
   if (state.civilizations[owner] && !state.civilizations[owner].units.includes(id)) {

@@ -4,6 +4,7 @@
 // (combat selection, quest transitions, pressure). Moved verbatim from barbarian-system.ts, including the
 // local Lehmer `lcg` (multiplier 48271, NOT seededLcg's different recurrence — swapping them would move every
 // camp), which barbarian-system.ts still draws from for its own turn.
+import type { Draft } from '@/core/types/immutability';
 import type { BarbarianCamp, GameMap, HexCoord } from '@/core/types';
 import type { IdCounters } from '@/core/types/ids';
 import { hexKey, mapDistance } from './hex-utils';
@@ -22,7 +23,7 @@ export function spawnBarbarianCamp(
   cityPositions: HexCoord[],
   existingCamps: BarbarianCamp[],
   seed: number,
-  counters: IdCounters,
+  counters: Draft<IdCounters>,
   // Mid-game callers (a live crisis-driven hunt) must exclude tiles a unit already
   // occupies -- a camp landing under an existing unit trips assertNoIllegalBlockingOccupancy
   // exactly like the reverse (a unit spawning onto an existing camp). Initial game-creation

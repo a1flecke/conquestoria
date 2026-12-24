@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { processTurn } from '@/core/turn-manager';
@@ -41,8 +42,8 @@ describe('#496 final arc — canonical compact integration', () => {
     const fixture = makeMinorCivLeagueAuditFixture('mc-496-integration-stress');
     const templateMinor = fixture.state.minorCivs[fixture.firstId]!;
     const templateCity = fixture.state.cities[templateMinor.cityId]!;
-    const minorCivs: typeof fixture.state.minorCivs = {};
-    const cities: typeof fixture.state.cities = {};
+    const minorCivs: WorkingState['minorCivs'] = {};
+    const cities: WorkingState['cities'] = {};
     for (let index = 0; index < 64; index++) {
       const minorCivId = `mc-audit-${index}`;
       const cityId = `city-audit-${index}`;

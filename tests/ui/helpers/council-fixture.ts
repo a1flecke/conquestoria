@@ -1,7 +1,8 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
-import type { City, GameState } from '@/core/types';
+import type { City, } from '@/core/types';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -36,7 +37,7 @@ function makeForeignCity(owner: string, name: string): City {
   };
 }
 
-export function makeCouncilFixture(options: CouncilFixtureOptions = {}): { state: GameState; container: HTMLDivElement } {
+export function makeCouncilFixture(options: CouncilFixtureOptions = {}): { state: WorkingState; container: HTMLDivElement } {
   const state = options.hotSeat
     ? createHotSeatGame({
       playerCount: 2,

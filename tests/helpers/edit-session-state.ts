@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import type { GameSession } from '@/app/ports';
 import type { GameState } from '@/core/types';
 
@@ -8,9 +9,9 @@ import type { GameState } from '@/core/types';
  */
 export function editSessionState(
   session: Pick<GameSession, 'getState' | 'commit'>,
-  edit: (draft: GameState) => void,
+  edit: (draft: WorkingState) => void,
 ): GameState {
-  const draft = structuredClone(session.getState());
+  const draft = workingStateOf(session.getState());
   edit(draft);
   session.commit(draft);
   return session.getState();

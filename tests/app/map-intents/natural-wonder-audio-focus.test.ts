@@ -1,13 +1,14 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '../../../src/core/game-state';
-import type { GameState, VisibilityMap } from '../../../src/core/types';
+import type { VisibilityMap } from '../../../src/core/types';
 import { resolveNaturalWonderAudioFocus } from '../../../src/app/map-intents/natural-wonder-audio-focus';
 import { hexKey } from '../../../src/systems/hex-utils';
 
-function stateWithWonder(): GameState {
+function stateWithWonder(): WorkingState {
   const state = createNewGame(undefined, 'natural-wonder-audio-focus-test');
   for (const tile of Object.values(owned(state, 'map').tiles)) tile.wonder = null;
   const coord = { q: 0, r: 0 };

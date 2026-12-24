@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord } from '@/core/types';
@@ -51,7 +52,7 @@ export function foundCityInState(
     throw new Error('City cannot be founded here');
   }
 
-  const nextIdCounters = { ...state.idCounters };
+  const nextIdCounters = draftOf(state.idCounters);
   let nextState: GameState = { ...state, idCounters: nextIdCounters };
   const nextCivilization = requireIndex(nextState.civilizations, settler.owner);
   const definition = resolveCivDefinition(nextState, nextCivilization.civType);
@@ -66,7 +67,7 @@ export function foundCityInState(
     settler.owner,
     settler.position,
     nextState.map,
-    nextState.idCounters,
+    nextIdCounters,
     {
       civType: nextCivilization.civType,
       namingPool: definition?.cityNames,

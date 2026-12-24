@@ -1,13 +1,13 @@
+import type { WorkingState } from '@/core/working-state';
 import type { EspionageCivState } from '@/core/types';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/systems/espionage-stealth.test.ts
 import { describe, it, expect } from 'vitest';
-import type { GameState } from '@/core/types';
 import { getVisibleUnitsForPlayer } from '@/systems/espionage-stealth';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 
-function makeStealthState(disguise?: string): GameState {
+function makeStealthState(disguise?: string): WorkingState {
   let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
   const { state: esp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'stealth-seed');
   civEsp = disguise
@@ -30,7 +30,7 @@ function makeStealthState(disguise?: string): GameState {
       player: { techState: { completed: ['espionage-scouting', 'disguise'] } },
       'ai-egypt': { techState: { completed: [] } },
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('getVisibleUnitsForPlayer', () => {

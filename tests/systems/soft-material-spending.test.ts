@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -28,7 +29,7 @@ import { owned } from '../helpers/owned-state';
 
 const coal = resourceGoodId('coal');
 
-function cityWorld(options: { coalStock?: number; queue: string[] }): { state: GameState; cityId: string } {
+function cityWorld(options: { coalStock?: number; queue: string[] }): { state: WorkingState; cityId: string } {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed: `soft-${options.queue.join('-')}`, gameTitle: 'soft' });
   const civ = owned(state.civilizations, 'player');
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler');
@@ -129,7 +130,7 @@ function state(options: {
         nationalProjectChoices: { 'player:circular_manufacturing_network': options.circularChoice ?? 'aluminum' },
       }
       : {}),
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 
   if (options.coalAccess) {
     world.cities = {

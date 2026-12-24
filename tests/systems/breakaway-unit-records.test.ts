@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -18,7 +19,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
  */
 function breakawayWithOwnedRecords(seed: string) {
   const baseline = buildBaselineSave(seed);
-  const state = baseline.state;
+  const state = workingStateOf(baseline.state);
   const cityId = baseline.aiCityId;
   const city = state.cities[cityId];
   // ai-1 keeps another city so the secession does not eliminate it.
@@ -104,7 +105,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
 
   it('an ally\'s unit inside a rejoining city steps out instead of being left in a foreign city', () => {
     const { state, cityId } = breakawayWithOwnedRecords('reabsorb-ally-inside');
-    const seceded = createBreakawayFromCity(state, cityId, new EventBus());
+    const seceded = workingStateOf(createBreakawayFromCity(state, cityId, new EventBus()));
     const breakawayId = `breakaway-${cityId}`;
     const third = Object.keys(seceded.civilizations).find(id =>
       id !== 'ai-1' && id !== breakawayId && !fixtureValue(seceded.civilizations[id]).isEliminated)!;

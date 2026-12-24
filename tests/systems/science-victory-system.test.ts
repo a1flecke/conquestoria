@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
@@ -79,7 +80,7 @@ describe('finalizeScienceVictory (#986)', () => {
   });
 });
 
-function ensureCity(state: GameState, civId: string): string {
+function ensureCity(state: WorkingState, civId: string): string {
   const civ = owned(state.civilizations, civId);
   const existing = civ.cities[0];
   if (existing) return existing;

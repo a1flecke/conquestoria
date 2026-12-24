@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -17,7 +18,7 @@ import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { withReportTurn } from '../helpers/domination-intel';
 import { owned, ownedOpponentAI } from '../helpers/owned-state';
 
-function candidateState(): GameState {
+function candidateState(): WorkingState {
   const bus = new EventBus();
   const pending = applyDiplomaticAction(
     makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus,
@@ -38,10 +39,10 @@ function runOneRealRound(state: GameState): GameState {
   return result.state;
 }
 
-function reload(state: GameState): GameState {
+function reload(state: GameState): WorkingState {
   const saved = parseSaveFile(serializeSaveFile(state));
   if (saved.status !== 'success') throw new Error(saved.message);
-  return normalizeLoadedState(saved.state);
+  return workingStateOf(normalizeLoadedState(saved.state));
 }
 
 describe('domination save continuity', () => {

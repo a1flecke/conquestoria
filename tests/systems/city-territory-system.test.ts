@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -29,7 +30,7 @@ import { owned, ownedAll } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
-function addCity(state: GameState, owner: string, q: number, r: number): Draft<City> {
+function addCity(state: WorkingState, owner: string, q: number, r: number): Draft<City> {
   const city = foundCity(owner, { q, r }, state.map, state.idCounters);
   state.cities[city.id] = city;
   if (state.civilizations[owner]) owned(state.civilizations, owner).cities.push(city.id);
@@ -727,7 +728,7 @@ describe('isCityCenterTerrain', () => {
 });
 
 describe('resource outposts hold their own tile', () => {
-  function emptyWorld(seed: string): GameState {
+  function emptyWorld(seed: string): WorkingState {
     const state = createNewGame(undefined, seed);
     state.cities = {};
     for (const civ of ownedAll(state.civilizations)) civ.cities = [];

@@ -1418,10 +1418,10 @@ export interface EspionageCivState {
   // identify_resources: city-territory resource snapshot, keyed by the surveyed city.
   readonly resourceReports?: Readonly<Record<string, { readonly turn: number; readonly targetCivId: string; readonly resources: readonly string[] }>>;
   // monitor_diplomacy: civ-wide relationship/trade-partner snapshot, keyed by target civ.
-  readonly diplomacyReports?: Readonly<Record<string, { readonly turn: number; readonly relationships: Record<string, number>; readonly tradePartners: readonly string[] }>>;
+  readonly diplomacyReports?: Readonly<Record<string, { readonly turn: number; readonly relationships: Readonly<Record<string, number>>; readonly tradePartners: readonly string[] }>>;
 }
 
-export type EspionageState = Record<string, EspionageCivState>;
+export type EspionageState = Readonly<Record<string, EspionageCivState>>;
 
 export interface TrainableUnitEntry {
   type: UnitType;
@@ -2046,12 +2046,12 @@ export interface TutorialState {
 // --- Game State (the whole thing) ---
 
 export interface GameState extends AiGameState, CouncilGameState, NotificationLogState {
-  turn: number;
-  era: number;
+  readonly turn: number;
+  readonly era: number;
   /** Incremented only by ordered, deterministic save migrations. */
-  saveSchemaVersion?: number;
+  readonly saveSchemaVersion?: number;
   /** Earned Domination observations; absent only until old saves migrate. */
-  dominationIntel?: DominationIntelState;
+  readonly dominationIntel?: DominationIntelState;
   /**
    * Pure function of the seed string (see createGameId in game-state.ts) --
    * the base for every deterministic combat/AI/pirate/crisis RNG seed in the
@@ -2060,7 +2060,7 @@ export interface GameState extends AiGameState, CouncilGameState, NotificationLo
    * from a seed is the point. Never use this for save-slot/autosave/epic
    * identity or cross-playthrough cache-key purposes; use playthroughId.
    */
-  gameId?: string;
+  readonly gameId?: string;
   /**
    * Unique per playthrough instance, even across two games sharing the same
    * seed (and therefore the same gameId above). Salted with the real
@@ -2070,114 +2070,114 @@ export interface GameState extends AiGameState, CouncilGameState, NotificationLo
    * cross-playthrough notification-suppression caches. Absent on saves
    * created before this field existed; callers must fall back to gameId.
    */
-  playthroughId?: string;
-  gameTitle?: string;
-  civilizations: Record<string, Civilization>;
-  map: GameMap;
-  units: Record<string, Unit>;
-  cities: Record<string, City>;
-  barbarianCamps: Record<string, BarbarianCamp>;
+  readonly playthroughId?: string;
+  readonly gameTitle?: string;
+  readonly civilizations: Readonly<Record<string, Civilization>>;
+  readonly map: GameMap;
+  readonly units: Readonly<Record<string, Unit>>;
+  readonly cities: Readonly<Record<string, City>>;
+  readonly barbarianCamps: Readonly<Record<string, BarbarianCamp>>;
   /** Coarse camp-owned observations; never stores live unit or viewer data. */
-  barbarianCampPressure?: Record<string, BarbarianCampPressure>;
-  minorCivs: Record<string, MinorCivState>;
+  readonly barbarianCampPressure?: Readonly<Record<string, BarbarianCampPressure>>;
+  readonly minorCivs: Readonly<Record<string, MinorCivState>>;
   /** Optional so legacy save fixtures remain loadable until normalization. */
-  minorCivLeagues?: MinorCivLeagueState;
-  minorCivCoalitions?: Record<string, MinorCivCoalitionRecord>;
-  minorCivRegionalCooldowns?: Record<string, MinorCivRegionalCooldown>;
-  tutorial: TutorialState;
-  currentPlayer: string;     // civ ID whose turn it is
-  gameOver: boolean;
-  winner: string | null;
+  readonly minorCivLeagues?: MinorCivLeagueState;
+  readonly minorCivCoalitions?: Readonly<Record<string, MinorCivCoalitionRecord>>;
+  readonly minorCivRegionalCooldowns?: Readonly<Record<string, MinorCivRegionalCooldown>>;
+  readonly tutorial: TutorialState;
+  readonly currentPlayer: string;     // civ ID whose turn it is
+  readonly gameOver: boolean;
+  readonly winner: string | null;
   /** #1125: equal co-winners when a Legacy Pact wins together; absent for solo victories. */
-  winners?: string[];
-  gameOverReason?: GameOverReason;
+  readonly winners?: readonly string[];
+  readonly gameOverReason?: GameOverReason;
   /** #1125: per-civ Legacy Victory milestone history; absent before any civ reaches Stage 1. */
-  legacyVictory?: LegacyVictoryState;
-  settings: GameSettings;
-  marketplace?: MarketplaceState;
+  readonly legacyVictory?: LegacyVictoryState;
+  readonly settings: GameSettings;
+  readonly marketplace?: MarketplaceState;
   /** #1499 MR02: directional resource-export grants and legacy route allowances. Absent on old saves. */
-  commercePermissions?: CommercePermissionsState;
+  readonly commercePermissions?: CommercePermissionsState;
   /** #1508 MR11: once-per-round posted-price offers, retained cursor and procurement policy. */
-  commerceMarket?: CommerceMarketState;
+  readonly commerceMarket?: CommerceMarketState;
   /** #1125: settled passage voyages keyed by manifest issuance. Absent before the first receipt. */
-  freightVoyageReceipts?: Readonly<Record<string, FreightVoyageReceipt>>;
-  freightProject?: FreightProject;
+  readonly freightVoyageReceipts?: Readonly<Record<string, FreightVoyageReceipt>>;
+  readonly freightProject?: FreightProject;
   /** #1511 MR14: delivered luxury-service coverage, separate from native resource access. */
-  luxuryServiceByCiv?: Record<string, LuxuryServiceState>;
+  readonly luxuryServiceByCiv?: Readonly<Record<string, LuxuryServiceState>>;
   /** #1512 MR15: national fuel-conservation posture; absent means balanced. */
-  fuelConservationByCiv?: Record<string, 'balanced' | 'conserve'>;
+  readonly fuelConservationByCiv?: Readonly<Record<string, 'balanced' | 'conserve'>>;
   /** #1512 MR15: one-time startup allowance marker; loading never grants twice. */
-  fuelStartupGrantedByCiv?: Record<string, boolean>;
+  readonly fuelStartupGrantedByCiv?: Readonly<Record<string, boolean>>;
   /** #1506 MR09: per-civ native/imported reserve ledgers. Absent before the migration; readers treat it as empty. */
-  materialReservesByCiv?: Record<string, ReserveLedger>;
-  economyStatusByCiv?: Record<string, EconomyStatus>;
-  hotSeat?: HotSeatConfig;
-  pendingEvents?: Record<string, GameEvent[]>;
-  tribalVillages: Record<string, TribalVillage>;
-  beasts?: BeastsState;       // optional: legacy saves have no beasts
-  pirateFleets?: Record<string, PirateFleet>;
-  pirateFleetCooldownByCivLandmass?: Record<string, number>; // key: '${civId}:${landmassId}'
-  resurgentCampCooldownByCivLandmass?: Record<string, number>; // key: '${civId}:${landmassId}'
-  discoveredWonders: Record<string, string>;       // wonderId -> first discoverer civId
-  wonderDiscoverers: Record<string, string[]>;     // wonderId -> all discoverer civIds
-  legendaryWonderProjects?: Record<string, LegendaryWonderProject>;
-  legendaryWonderAvailability?: Record<string, LegendaryWonderAvailabilityRecord>;
-  completedLegendaryWonders?: Record<string, CompletedLegendaryWonder>;
-  legendaryWonderTacticalEffects?: LegendaryWonderTacticalEffectState;
-  builtNationalProjects?: Record<string, BuiltNationalProjectRecord>; // key: `${civId}:${buildingId}`
+  readonly materialReservesByCiv?: Readonly<Record<string, ReserveLedger>>;
+  readonly economyStatusByCiv?: Readonly<Record<string, EconomyStatus>>;
+  readonly hotSeat?: HotSeatConfig;
+  readonly pendingEvents?: Readonly<Record<string, readonly GameEvent[]>>;
+  readonly tribalVillages: Readonly<Record<string, TribalVillage>>;
+  readonly beasts?: BeastsState;       // optional: legacy saves have no beasts
+  readonly pirateFleets?: Readonly<Record<string, PirateFleet>>;
+  readonly pirateFleetCooldownByCivLandmass?: Readonly<Record<string, number>>; // key: '${civId}:${landmassId}'
+  readonly resurgentCampCooldownByCivLandmass?: Readonly<Record<string, number>>; // key: '${civId}:${landmassId}'
+  readonly discoveredWonders: Readonly<Record<string, string>>;       // wonderId -> first discoverer civId
+  readonly wonderDiscoverers: Readonly<Record<string, readonly string[]>>;     // wonderId -> all discoverer civIds
+  readonly legendaryWonderProjects?: Readonly<Record<string, LegendaryWonderProject>>;
+  readonly legendaryWonderAvailability?: Readonly<Record<string, LegendaryWonderAvailabilityRecord>>;
+  readonly completedLegendaryWonders?: Readonly<Record<string, CompletedLegendaryWonder>>;
+  readonly legendaryWonderTacticalEffects?: LegendaryWonderTacticalEffectState;
+  readonly builtNationalProjects?: Readonly<Record<string, BuiltNationalProjectRecord>>; // key: `${civId}:${buildingId}`
   /** Player-authored, empire-scoped choices made by national projects. */
-  nationalProjectChoices?: Record<string, ResourceType>;
-  legendaryWonderHistory?: LegendaryWonderHistory;
-  legendaryWonderIntel?: Record<string, LegendaryWonderIntelEntry[]>;
-  espionage?: EspionageState;
-  pirates?: PirateState;       // normalized on load; absent on legacy saves
-  embargoes: Embargo[];
-  defensiveLeagues: DefensiveLeague[];
-  pendingDiplomacyRequests?: PendingDiplomaticRequest[];
+  readonly nationalProjectChoices?: Readonly<Record<string, ResourceType>>;
+  readonly legendaryWonderHistory?: LegendaryWonderHistory;
+  readonly legendaryWonderIntel?: Readonly<Record<string, readonly LegendaryWonderIntelEntry[]>>;
+  readonly espionage?: EspionageState;
+  readonly pirates?: PirateState;       // normalized on load; absent on legacy saves
+  readonly embargoes: readonly Embargo[];
+  readonly defensiveLeagues: readonly DefensiveLeague[];
+  readonly pendingDiplomacyRequests?: readonly PendingDiplomaticRequest[];
   /**
    * #1766: accepted/answered border confrontations. A pending demand lives in `pendingDiplomacyRequests`; this
    * records the promise and its resolution. Additive and optional: an absent value means no confrontation has ever
    * been answered, and every reader uses `?? []`.
    */
-  borderConfrontations?: BorderConfrontation[];
+  readonly borderConfrontations?: readonly BorderConfrontation[];
   /** #991: a persistent, named historical record per major-vs-major war,
    * keyed by `WarRecord.id`. Absent means no war has ever produced a record
    * yet (old saves, or a fresh game) -- additive, no migration needed; see
    * `war-history-system.ts`'s own header for why. Never deleted, including
    * for a war a now-eliminated civ fought (`historical` in
    * `ELIMINATED_CIV_AREAS`). */
-  wars?: Record<string, WarRecord>;
-  territoryFrontiers?: Record<string, TerritoryFrontierState>;
-  mapScript?: MapScript;  // undefined on old saves → treat as 'procedural'
-  startPlacementMode?: StartPlacementMode;
-  activeCrises?: Record<string, ActiveCrisis>;
+  readonly wars?: Readonly<Record<string, WarRecord>>;
+  readonly territoryFrontiers?: Readonly<Record<string, TerritoryFrontierState>>;
+  readonly mapScript?: MapScript;  // undefined on old saves → treat as 'procedural'
+  readonly startPlacementMode?: StartPlacementMode;
+  readonly activeCrises?: Readonly<Record<string, ActiveCrisis>>;
   /** #990: generalized multi-turn historical event chains — crises' sibling
    * consumer of the shared staged-lifecycle engine (`staged-lifecycle-engine.ts`),
    * not a parallel state machine. Absent-means-none; normalized on elimination
    * only (no dedicated load-time normalizer needed — there is no prior shape to
    * repair, this field never existed before this schema). */
-  activeEventChains?: Record<string, ActiveEventChain>;
-  worldRaces?: Partial<Record<WorldRaceKind, ActiveWorldRace>>;
+  readonly activeEventChains?: Readonly<Record<string, ActiveEventChain>>;
+  readonly worldRaces?: Readonly<Partial<Record<WorldRaceKind, ActiveWorldRace>>>;
   /** #1693 Grand Contests: the contest calendar, the open contest and every award. Absent means none yet. */
-  grandContests?: GrandContestState;
+  readonly grandContests?: GrandContestState;
   /** Non-diplomatic world-pressure actors; normalized on load. */
-  crisisForces?: Record<string, CrisisForce>;
+  readonly crisisForces?: Readonly<Record<string, CrisisForce>>;
   /** Target-scoped Beast Stampede recurrence and lifecycle state; normalized on load. */
-  stampedes?: Record<string, StampedeState>;
+  readonly stampedes?: Readonly<Record<string, StampedeState>>;
   /** Target-scoped Rogue Elephant Host state; normalized on load. */
-  rogueElephantHosts?: Record<string, RogueElephantHostState>;
-  reconReveals?: ReconReveal[];
-  patrolReveals?: PatrolReveal[];
+  readonly rogueElephantHosts?: Readonly<Record<string, RogueElephantHostState>>;
+  readonly reconReveals?: readonly ReconReveal[];
+  readonly patrolReveals?: readonly PatrolReveal[];
   // #591 MR4: religion core. Optional -- absent on legacy saves and the many minimal
   // literal-GameState test fixtures across this codebase (same convention as
   // activeCrises/pirates/espionage). Defaulted to {} in createNewGame for new games and
   // in migrateSaveToCurrent for old saves; every other reader must use `?? {}`.
-  religions?: Record<string, Religion>;
-  cityFaith?: Record<string, CityFaith>;
+  readonly religions?: Readonly<Record<string, Religion>>;
+  readonly cityFaith?: Readonly<Record<string, CityFaith>>;
   /** #544 MR3: queued General candidate choices, one per civ that has
    * crossed a threshold and not yet chosen. Mirrors BeastsState's
    * pendingHoardChoices shape/convention. */
-  pendingGeneralCandidateChoices?: PendingGeneralCandidateChoice[];
+  readonly pendingGeneralCandidateChoices?: readonly PendingGeneralCandidateChoice[];
   /** #888: registry of fallback-generated officer identities that have been
    * materialised this game (offered as a candidate and/or selected). Keyed by
    * the generated id. The persisted record is authoritative — `resolveGeneralDefinition`
@@ -2185,7 +2185,7 @@ export interface GameState extends AiGameState, CouncilGameState, NotificationLo
    * cannot rename an existing officer. Absent on legacy saves and minimal test
    * fixtures; defaulted to `{}` by migration 23 + `normalizeGeneratedGenerals`,
    * and every reader uses `?? {}` / `resolveGeneralDefinition`'s optional chain. */
-  generatedGenerals?: Record<string, GeneratedGeneralIdentity>;
+  readonly generatedGenerals?: Readonly<Record<string, GeneratedGeneralIdentity>>;
 }
 
 // --- Religion (#591 MR4) ---

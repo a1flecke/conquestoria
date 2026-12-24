@@ -1,9 +1,10 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createNewGame } from '@/core/game-state';
-import type { City, GameState, OpponentChallenge, PersonalityTraits } from '@/core/types';
+import type { City, OpponentChallenge, PersonalityTraits } from '@/core/types';
 import {
   TRAINABLE_UNITS,
   createProductionCostContext,
@@ -52,7 +53,7 @@ function techsThroughEra(era: number): string[] {
 function laggardWorldState(
   seed: string,
   opponentChallenge: OpponentChallenge = 'standard',
-): { state: GameState; city: City } {
+): { state: WorkingState; city: City } {
   const state = createNewGame({
     civType: 'rome',
     seed,

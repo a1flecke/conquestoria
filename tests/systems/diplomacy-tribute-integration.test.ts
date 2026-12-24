@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -31,7 +32,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 const bus = () => new EventBus();
 const demand = (state: GameState) => applyDiplomaticAction(state, DEMANDER, TARGET, 'demand_tribute', bus());
 
-function addTargetArmy(state: GameState, count: number): void {
+function addTargetArmy(state: WorkingState, count: number): void {
   for (let i = 0; i < count; i++) {
     const unit = addUnit(state, TARGET, 'swordsman', { q: 8, r: 5 }, `target-army-${i}`);
     owned(owned(state.civilizations, DEMANDER), 'visibility').tiles[hexKey(unit.position)] = 'visible';
@@ -167,7 +168,7 @@ describe('the AI demand candidate (#1334)', () => {
       const choice = chooseTributeDemandTarget(state, DEMANDER, buildViewerMilitaryIntel(state, DEMANDER));
       if (!choice) continue;
       const result = applyDiplomaticAction(state, DEMANDER, choice, 'demand_tribute', bus());
-      if (result.ok && result.state !== state) { state = result.state; demandTurns.push(turn); }
+      if (result.ok && result.state !== state) { state = workingStateOf(result.state); demandTurns.push(turn); }
     }
     expect(demandTurns.length).toBeGreaterThan(0);
     for (let i = 1; i < demandTurns.length; i++) expect(fixtureValue(demandTurns[i]) - fixtureValue(demandTurns[i - 1])).toBeGreaterThanOrEqual(TRIBUTE_COOLDOWN_ROUNDS);
@@ -184,7 +185,7 @@ describe('the AI does not ask again while a refusal stands (#1934)', () => {
     state = { ...state, turn: 20 };
     const refused = demand(state);
     expect(refused.ok).toBe(true);
-    state = refused.state;
+    state = workingStateOf(refused.state);
     expect(getTributeDemandStanding(state, DEMANDER, TARGET)).toBe('spurned');
 
     const asked = (turn: number) => {
@@ -199,7 +200,7 @@ describe('the AI does not ask again while a refusal stands (#1934)', () => {
 });
 
 describe('Council, notifications and hot-seat privacy (#1334)', () => {
-  function withThird(state: GameState): GameState {
+  function withThird(state: WorkingState): GameState {
     const third = draftOf(state.civilizations[TARGET]);
     fixtureValue(third).name = 'Third Realm';
     fixtureValue(third).units = [];

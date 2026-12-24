@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
@@ -22,7 +23,7 @@ import {
 import { createUnit } from '@/systems/unit-lifecycle';
 import { editSessionState } from '../helpers/edit-session-state';
 
-function makeFixture(seed = 'cross-cutting-helpers'): GameState {
+function makeFixture(seed = 'cross-cutting-helpers'): WorkingState {
   const state = createNewGame(undefined, seed, 'small');
   state.currentPlayer = 'player';
   return state;
@@ -169,7 +170,7 @@ describe('scanBeastSightings', () => {
 });
 
 describe('scanSubmarineSightings', () => {
-  function stateWithSubmarine(gameId: string): GameState {
+  function stateWithSubmarine(gameId: string): WorkingState {
     const state = createNewGame(undefined, `cross-cutting-submarine-${gameId}`, 'small');
     // scanSubmarineSightings keys its cross-test-persistent cache off
     // playthroughId (not gameId, which is now a pure seed hash) -- see the

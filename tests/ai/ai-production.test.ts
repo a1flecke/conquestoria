@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -80,7 +81,7 @@ function demand(
 function setupState(
   completed: string[] = [],
   cityIds = ['city-a'],
-): GameState {
+): WorkingState {
   const state = createNewGame(undefined, `ai-production-${cityIds.join('-')}`, 'small');
   const civ = owned(state.civilizations, 'ai-1');
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
@@ -111,7 +112,7 @@ function setupState(
   return state;
 }
 
-function matureCityState(): GameState {
+function matureCityState(): WorkingState {
   const reference = buildReferenceEconomyCity(9);
   const state = setupState(reference.completedTechs);
   state.map = reference.map;
@@ -126,7 +127,7 @@ function grantResources(state: GameState, resources: ResourceType[]): void {
 }
 
 /** Real native stock for a material good; #1506 selection needs the recipe funded, not just access. */
-function grantStock(state: GameState, resource: ResourceType, amount = 10): void {
+function grantStock(state: WorkingState, resource: ResourceType, amount = 10): void {
   const goodId = resourceGoodId(resource);
   const ledger = state.materialReservesByCiv?.['ai-1'] ?? {
     balances: {}, reservations: [], incoming: [], lastAccruedTurn: -1,
@@ -1338,7 +1339,7 @@ describe('#986 Science Victory (Interstellar Colony) AI production scoring', () 
 });
 
 describe('#592 MR5 — missionary production scoring', () => {
-  function withFoundedReligion(state: GameState, cityId: string, boon?: 'serenity' | 'tithes' | 'fervor'): GameState {
+  function withFoundedReligion(state: WorkingState, cityId: string, boon?: 'serenity' | 'tithes' | 'fervor'): GameState {
     const religionId = 'religion-ai-1';
     state.religions = { [religionId]: { id: religionId, name: 'Test Faith', ownerCivId: 'ai-1', foundedTurn: 1, boon } };
     state.cityFaith = { [cityId]: { religionId } };
@@ -1382,7 +1383,7 @@ describe('#592 MR5 — missionary production scoring', () => {
   // #1480: the candidate used to be unbounded -- one missionary per city per round, forever,
   // because its flat score never decreased and nothing counted what the civ already owned.
   describe('#1480 missionary supply cap', () => {
-    function withOwnFaith(cityIds: string[]): GameState {
+    function withOwnFaith(cityIds: string[]): WorkingState {
       const state = setupState(['philosophy'], cityIds);
       const religionId = 'religion-ai-1';
       state.religions = {
@@ -1396,7 +1397,7 @@ describe('#592 MR5 — missionary production scoring', () => {
       return state;
     }
 
-    function giveMissionary(state: GameState, cityId: string): void {
+    function giveMissionary(state: WorkingState, cityId: string): void {
       const civ = owned(state.civilizations, 'ai-1');
       const unit = createUnit('missionary', civ.id, state.cities[cityId]!.position, state.idCounters);
       state.units[unit.id] = unit;
@@ -1933,7 +1934,7 @@ describe('economyValue challenge scaling (#1956)', () => {
 });
 
 describe('foundational science building bootstrap (#2271)', () => {
-  function lateEraCapitalState(): GameState {
+  function lateEraCapitalState(): WorkingState {
     const era9Techs = Object.values(TECH_TREE)
       .filter(tech => tech.era <= 8)
       .map(tech => tech.id);

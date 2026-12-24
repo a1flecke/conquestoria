@@ -5,14 +5,12 @@ import { initializeLegendaryWonderProjectsForAllCities } from '@/systems/legenda
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**
- * Starts the round on a working clone of the INPUT state (the only whole-state `structuredClone` of a round), or on
- * the input itself when the caller owns it (`ownsInput`, a completed round's own working copy, #1934):
- * seeds legendary-wonder projects, reconciles civilization liveness, normalises the AI container, and announces
- * `turn:end` for the turn being closed. Every later phase mutates and returns this clone.
+ * Starts the round: seeds legendary-wonder projects, reconciles civilization liveness, normalises the AI container, and announces
+ * `turn:end` for the turn being closed.
  */
 function runPrelude(state: GameState, context: RoundPhaseContext): GameState {
   const { bus } = context;
-  let newState = initializeLegendaryWonderProjectsForAllCities(context.ownsInput ? state : structuredClone(state));
+  let newState = initializeLegendaryWonderProjectsForAllCities(state);
   const liveness = reconcileCivilizationLiveness(newState, newState);
   emitCivilizationLivenessTransitions(liveness, bus);
   newState = liveness.state;

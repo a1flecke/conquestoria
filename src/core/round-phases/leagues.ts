@@ -26,7 +26,7 @@ function runLeagues(state: GameState, context: RoundPhaseContext): GameState {
     for (const league of dissolved) {
       bus.emit('diplomacy:league-dissolved', { leagueId: league.id, reason: 'members_at_war' });
     }
-    newState.defensiveLeagues = checkLeagueDissolution(newState.defensiveLeagues, warPairs);
+    newState = { ...newState, defensiveLeagues: checkLeagueDissolution(newState.defensiveLeagues, warPairs) };
   }
   return newState;
 }

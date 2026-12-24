@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -381,11 +382,11 @@ describe('createTerritoryInspectionPanel — S2b acquisition status', () => {
     techs: string[];
     tile: import('@/core/types').HexTile;
     cityPosition?: import('@/core/types').HexCoord;
-  }): import('@/core/types').GameState {
+  }): WorkingState {
     const cityId = 'city1';
     const cityPos = params.cityPosition ?? makeCoord(99, 99); // default: tile is NOT the city center
     const tileKey = `${params.tile.coord.q},${params.tile.coord.r}`;
-    return {
+    return workingStateOf({
       civilizations: {
         [params.viewerId]: {
           id: params.viewerId,
@@ -417,7 +418,7 @@ describe('createTerritoryInspectionPanel — S2b acquisition status', () => {
         rivers: [],
       },
       territoryFrontiers: {},
-    } as unknown as import('@/core/types').GameState;
+    } as unknown as import('@/core/types').GameState);
   }
 
   it('shows ✓ Available — city tile when tile is viewer city center with tech', () => {

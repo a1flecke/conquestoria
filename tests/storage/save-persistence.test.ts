@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -231,7 +232,7 @@ describe('save persistence (#38)', () => {
 
   it('normalizes older saves without pending diplomacy requests', async () => {
     const state = createNewGame(undefined, 'legacy-pending-peace-save', 'small');
-    delete (state as Partial<GameState>).pendingDiplomacyRequests;
+    delete (state as Partial<WorkingState>).pendingDiplomacyRequests;
 
     await saveGame('slot-legacy-pending-peace', 'Legacy Pending Peace', state);
     const loaded = await loadGame('slot-legacy-pending-peace');
@@ -258,7 +259,7 @@ describe('save persistence (#38)', () => {
 
   it('loads a pre-#1766 save with no confrontation history', async () => {
     const state = createNewGame(undefined, 'legacy-border-save', 'small');
-    delete (state as Partial<GameState>).borderConfrontations;
+    delete (state as Partial<WorkingState>).borderConfrontations;
 
     await saveGame('slot-legacy-border', 'Legacy Border', state);
     const loaded = await loadGame('slot-legacy-border');

@@ -1,5 +1,5 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from './fixture-value';
-import type { GameState } from '@/core/types';
 import { getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
 import { planMinorCivGraduations } from '@/systems/minor-civ-graduation';
 import { MINOR_CIV_GRADUATION_TUNING } from '@/systems/minor-civ-graduation-rules';
@@ -15,7 +15,7 @@ const TUNING = MINOR_CIV_GRADUATION_TUNING.standard;
 const BUILDING_IDS = ['barracks', 'marketplace', 'library', 'granary', 'walls', 'temple', 'workshop', 'harbor'];
 export const GRADUATION_TURN = 400;
 
-export function ripeGraduationState(gameId: string): { state: GameState; minorCivId: string } {
+export function ripeGraduationState(gameId: string): { state: WorkingState; minorCivId: string } {
   const { state, minorCivId } = fixturePeacefulIsolated('graduation-phase');
   state.gameId = gameId;
   state.opponentChallenge = 'standard';
@@ -32,7 +32,7 @@ export function ripeGraduationState(gameId: string): { state: GameState; minorCi
 }
 
 /** A ripe state whose planner picks the city-state, found by trying campaign ids in order. */
-export function ripeAndSelectedGraduationState(enabled: boolean): { state: GameState; minorCivId: string } {
+export function ripeAndSelectedGraduationState(enabled: boolean): { state: WorkingState; minorCivId: string } {
   for (let attempt = 0; attempt < 300; attempt += 1) {
     const candidate = ripeGraduationState(`graduation-phase-${attempt}`);
     owned(candidate.state, 'settings').cityStateGraduation = enabled ? 'on' : 'off';

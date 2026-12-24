@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
@@ -595,7 +596,7 @@ describe('diplomacy-panel breakaway rows', () => {
     let state = baseState;
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider'];
     ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
-    state = enqueuePeaceRequest(state, 'player', 'outsider');
+    state = workingStateOf(enqueuePeaceRequest(state, 'player', 'outsider'));
 
     const panel = createDiplomacyPanel(container, state, {
       onAction: () => {},
@@ -614,7 +615,7 @@ describe('diplomacy-panel breakaway rows', () => {
     let state = baseState;
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider'];
     ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
-    state = enqueuePeaceRequest(state, 'outsider', 'player');
+    state = workingStateOf(enqueuePeaceRequest(state, 'outsider', 'player'));
 
     const panel = createDiplomacyPanel(container, state, {
       onAction: () => {},
@@ -1303,7 +1304,7 @@ describe('arms control pact (#545 MR6)', () => {
 // place for the #435 shape to leak: cross-civ treaties, drift-capped relationships, or an unmet
 // civ's own changes must not alter what the current player sees.
 describe('#1002 diplomacy panel through the shared viewer-safety harness', () => {
-  const renderedPanel: ViewerSurface<GameState, ReturnType<typeof domProjection>> = {
+  const renderedPanel: ViewerSurface<WorkingState, ReturnType<typeof domProjection>> = {
     name: 'diplomacy panel (rendered)',
     project: (state, viewerId) => {
       const viewing = { ...state, currentPlayer: viewerId };
@@ -1312,7 +1313,7 @@ describe('#1002 diplomacy panel through the shared viewer-safety harness', () =>
     },
   };
 
-  function world(): GameState {
+  function world(): WorkingState {
     const state = createTwoViewerWorld('viewer-safety-diplomacy');
     makeMet(state, HUMAN_A, AI_A);
     return state;
@@ -1387,7 +1388,7 @@ describe('#1002 diplomacy panel through the shared viewer-safety harness', () =>
 // output), so it needs its own differential coverage per
 // .claude/rules/ui-panels.md's Viewer Safety Contract.
 describe('#991 war conference panel through the shared viewer-safety harness', () => {
-  const conferencePanel: ViewerSurface<GameState, ReturnType<typeof domProjection>> = {
+  const conferencePanel: ViewerSurface<WorkingState, ReturnType<typeof domProjection>> = {
     name: 'war conference panel (rendered)',
     project: (state, viewerId) => {
       const viewing = { ...state, currentPlayer: viewerId };
@@ -1398,12 +1399,12 @@ describe('#991 war conference panel through the shared viewer-safety harness', (
     },
   };
 
-  function worldWithWar(): GameState {
+  function worldWithWar(): WorkingState {
     const state = createTwoViewerWorld('viewer-safety-war-conference');
     makeMet(state, HUMAN_A, AI_A);
     ownedDiplomacy(owned(state.civilizations, HUMAN_A)).atWarWith.push(AI_A);
     ownedDiplomacy(owned(state.civilizations, AI_A)).atWarWith.push(HUMAN_A);
-    return declareWarRecord(state, HUMAN_A, AI_A, state.turn);
+    return workingStateOf(declareWarRecord(state, HUMAN_A, AI_A, state.turn));
   }
 
   it('unmet-civ facts unrelated to this war never change the conference; meeting a third participant reveals it', () => {
@@ -1411,7 +1412,7 @@ describe('#991 war conference panel through the shared viewer-safety harness', (
     const warId = Object.keys(world.wars!)[0]!;
     // Drag AI_B into the SAME war record as an aggressor-side participant,
     // simulating a vassal/coalition join, without yet being known to HUMAN_A.
-    const withThirdParty = {
+    const withThirdParty = workingStateOf({
       ...world,
       wars: {
         ...world.wars,
@@ -1420,7 +1421,7 @@ describe('#991 war conference panel through the shared viewer-safety harness', (
           participants: [...world.wars![warId]!.participants, { civId: AI_B, side: 'aggressor' as const, joinedTurn: world.turn }],
         },
       },
-    };
+    });
     expectViewerSafety(conferencePanel, {
       world: withThirdParty,
       viewerId: HUMAN_A,
@@ -1445,7 +1446,7 @@ describe('#991 war conference panel through the shared viewer-safety harness', (
 
 /** Two concluded wars between `civId` and `opponentId`, the second with a
  * capital capture -- enough real history to cross the `'rival'` threshold. */
-function withQualifyingRivalry(state: GameState, civId: string, opponentId: string): GameState {
+function withQualifyingRivalry(state: GameState, civId: string, opponentId: string): WorkingState {
   const warA = {
     id: `war-${civId}-${opponentId}-1`, nameTemplateIndex: 0,
     originalAggressorId: civId, originalDefenderId: opponentId,
@@ -1469,7 +1470,7 @@ function withQualifyingRivalry(state: GameState, civId: string, opponentId: stri
       { type: 'city-captured' as const, turn: 5, cityId: 'capital-city', cityName: 'Their Capital', fromCivId: opponentId, toCivId: civId, wasCapital: true },
     ],
   };
-  return { ...state, wars: { ...state.wars, [warA.id]: warA, [warB.id]: warB } };
+  return workingStateOf({ ...state, wars: { ...state.wars, [warA.id]: warA, [warB.id]: warB } });
 }
 
 describe('diplomacy-panel rivalry rendering (#989)', () => {
@@ -1497,7 +1498,7 @@ describe('diplomacy-panel rivalry rendering (#989)', () => {
 // qualifying rivalry between the viewer and an opponent it derives from
 // state.wars -- so it needs its own coverage per the Viewer Safety Contract.
 describe('#989 rivalry through the shared diplomacy panel viewer-safety harness', () => {
-  const renderedPanel: ViewerSurface<GameState, ReturnType<typeof domProjection>> = {
+  const renderedPanel: ViewerSurface<WorkingState, ReturnType<typeof domProjection>> = {
     name: 'diplomacy panel (rendered)',
     project: (state, viewerId) => {
       const viewing = { ...state, currentPlayer: viewerId };

@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
@@ -30,7 +31,7 @@ import { createModuleBackedSaveRepository } from '../../helpers/module-backed-sa
 import { panelViews } from '@/ui/panel-views';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
-function makeFixture(): GameState {
+function makeFixture(): WorkingState {
   const state = createNewGame(undefined, 'selection-controller', 'small');
   state.currentPlayer = 'player';
   // Strip the settler/warrior createNewGame seeds by default so fixtures that
@@ -45,7 +46,7 @@ function makeFixture(): GameState {
 
 const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
 
-function placePlayerUnit(state: GameState, id: string, overrides: Partial<Unit> = {}): Unit {
+function placePlayerUnit(state: WorkingState, id: string, overrides: Partial<Unit> = {}): Unit {
   const template = createUnit('warrior', 'player', { q: 0, r: 0 }, idCounters);
   state.units[id] = { ...template, id, owner: 'player', position: { q: 0, r: 0 }, ...overrides };
   if (!owned(state.civilizations, 'player').units.includes(id)) owned(state.civilizations, 'player').units.push(id);

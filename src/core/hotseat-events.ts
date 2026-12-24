@@ -1,3 +1,4 @@
+import type { WorkingState } from './working-state';
 import type { GameState, GameEvent } from './types';
 import type { CouncilInterrupt } from '@/core/types/council';
 import { getOwnedCityCount } from '@/systems/city-ownership';
@@ -6,22 +7,24 @@ import { majorCivWarOpponentIds } from './owner-kind';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { draftOf } from './types/immutability';
 
+type PendingEvents = NonNullable<GameState['pendingEvents']>;
+
 /** `pending` with `event` queued for `civId`. Pure: `pending` and its lists are never written (#1996). */
 export function withCollectedEvent(
-  pending: Readonly<Record<string, GameEvent[]>>,
+  pending: PendingEvents,
   civId: string,
   event: GameEvent,
-): Record<string, GameEvent[]> {
+): PendingEvents {
   return { ...pending, [civId]: [...(pending[civId] ?? []), event] };
 }
 
 /** `pending` with a council interrupt queued for `civId` (pure, like `withCollectedEvent`). */
 export function withCollectedCouncilInterrupt(
-  pending: Readonly<Record<string, GameEvent[]>>,
+  pending: PendingEvents,
   civId: string,
   interrupt: CouncilInterrupt,
   turn: number,
-): Record<string, GameEvent[]> {
+): PendingEvents {
   return withCollectedEvent(pending, civId, {
     type: 'council:interrupt',
     message: interrupt.summary,
@@ -30,16 +33,16 @@ export function withCollectedCouncilInterrupt(
 }
 
 export function getEventsForPlayer(
-  pending: Record<string, GameEvent[]>,
+  pending: PendingEvents,
   civId: string,
-): GameEvent[] {
+): readonly GameEvent[] {
   return pending[civId] ?? [];
 }
 
 export function clearEventsForPlayer(
-  pending: Record<string, GameEvent[]>,
+  pending: PendingEvents,
   civId: string,
-): Record<string, GameEvent[]> {
+): PendingEvents {
   return {
     ...pending,
     [civId]: [],
@@ -51,7 +54,7 @@ export function clearEventsForPlayer(
 // unconditional first-contact/strategic-warning queueing) that would never
 // drain, since solo always toasts immediately instead of deferring. Mutates
 // state in place, matching migrateLegacySave's existing convention.
-export function clearStaleSoloPendingEvents(state: GameState): void {
+export function clearStaleSoloPendingEvents(state: WorkingState): void {
   if (state.hotSeat) return;
   if (!state.pendingEvents) return;
   if (Object.values(state.pendingEvents).some(list => list.length > 0)) {
@@ -69,7 +72,7 @@ export interface TurnSummary {
   researchProgress: number;
   atWarWith: string[];
   allies: string[];
-  events: GameEvent[];
+  events: readonly GameEvent[];
 }
 
 export function generateSummary(

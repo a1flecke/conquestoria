@@ -14,7 +14,7 @@ import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { resolveCombatEra } from '@/systems/era-resolution';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { getHostileAirDefenseThreat } from '@/systems/air-defense-system';
-import { appendNotification } from '@/core/notification-log';
+import { withNotification } from '@/core/notification-log';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
@@ -248,39 +248,31 @@ type ParadropOutcome = {
 // Records the drop's outcome for both sides. Lives here (not the UI
 // controller) so it fires identically for a human-triggered and an
 // AI-triggered drop -- see end-to-end-wiring.md's "shared state mutations
-// must be actor-complete" rule. Mirrors appendAirBaseLossNotifications's
-// exact pre-copy-then-mutate pattern in air-operations-system.ts:
-// appendNotification mutates its `state` argument in place, so build a
-// state with fresh notificationLog/idCounters copies once, then call it
-// per recipient.
+// must be actor-complete" rule.
 function notifyAirborneOutcome(state: GameState, droppedUnit: Unit, destination: HexCoord, outcome: ParadropOutcome, verb: string): GameState {
-  const nextState: GameState = {
-    ...state,
-    idCounters: { ...state.idCounters },
-    notificationLog: Object.fromEntries(Object.entries(state.notificationLog ?? {}).map(([civId, entries]) => [civId, [...entries]])),
-  };
+  let nextState = state;
   const name = UNIT_DEFINITIONS[droppedUnit.type].name;
   const parts: string[] = [];
   if (outcome.flak) parts.push(`${outcome.flak.damage} flak damage from ${outcome.flak.providerLabel}`);
   if (outcome.interception) parts.push('intercepted');
   const suffix = parts.length ? ` (${parts.join(', ')})` : '';
-  appendNotification(nextState, droppedUnit.owner, {
+  nextState = withNotification(nextState, droppedUnit.owner, {
     message: outcome.destroyed ? `${name} was destroyed during the landing${suffix}.` : `${name} ${verb}${suffix}. It cannot act again this turn.`,
     type: outcome.destroyed || outcome.flak || outcome.interception ? 'warning' : 'info',
     turn: state.turn,
     target: { kind: 'map', coord: { ...destination }, label: name },
-  });
+  }).state;
 
   for (const civId of Object.keys(nextState.civilizations)) {
     if (civId === droppedUnit.owner || !isHostileOwnerTo(nextState, droppedUnit.owner, civId)) continue;
     const visibility = nextState.civilizations[civId]?.visibility;
     if (!visibility || !isVisible(visibility, destination)) continue;
-    appendNotification(nextState, civId, {
+    nextState = withNotification(nextState, civId, {
       message: outcome.destroyed ? `An enemy ${name} was destroyed during landing.` : `An enemy ${name} has landed nearby.`,
       type: 'warning',
       turn: state.turn,
       target: { kind: 'map', coord: { ...destination }, label: name },
-    });
+    }).state;
   }
   return nextState;
 }

@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
@@ -77,13 +78,13 @@ vi.mock('@/ui/legacy-opponent-challenge-prompt', async () => {
   };
 });
 
-function makeFixture(): GameState {
+function makeFixture(): WorkingState {
   const state = createNewGame(undefined, 'campaign-entry-controller', 'small');
   state.currentPlayer = 'player';
   return state;
 }
 
-function makeHotSeatFixture(): GameState {
+function makeHotSeatFixture(): WorkingState {
   const state = makeFixture();
   const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
   owned(state.civilizations, 'player').isHuman = true;
@@ -234,7 +235,7 @@ describe('CampaignEntryController', () => {
         capturedOptions = options;
       });
       const loadedState = structuredClone(state);
-      delete (loadedState as Partial<GameState>).opponentChallenge;
+      delete (loadedState as Partial<WorkingState>).opponentChallenge;
       vi.mocked(saveManager.loadMostRecentAutoSaveEntry).mockResolvedValue({
         state: loadedState as never,
         source: { id: 'auto', kind: 'autosave' },
@@ -265,7 +266,7 @@ describe('CampaignEntryController', () => {
         capturedOptions = options;
       });
       const loadedState = structuredClone(state);
-      delete (loadedState as Partial<GameState>).opponentChallenge;
+      delete (loadedState as Partial<WorkingState>).opponentChallenge;
       vi.mocked(saveManager.loadSaveEntry).mockResolvedValue({
         state: loadedState as never,
         source: { id: 'slot-1', kind: 'manual' },

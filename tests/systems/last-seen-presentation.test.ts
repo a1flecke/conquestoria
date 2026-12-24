@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -238,11 +239,11 @@ describe('last-seen-presentation', () => {
       spyUnrestBonus: 0,
     };
     owned(owned(state.civilizations, 'player'), 'visibility').tiles = { '0,0': 'visible' };
-    let next = refreshLastSeenPresentationsForCiv(state, 'player');
+    let next = workingStateOf(refreshLastSeenPresentationsForCiv(state, 'player'));
 
     owned(owned(next.civilizations, 'player'), 'visibility').tiles = { '0,0': 'fog' };
     next.cities.enemyCity = { ...fixtureValue(next.cities.enemyCity), name: 'Live City', owner: 'player', population: 9 };
-    next = refreshLastSeenPresentationsForCiv(next, 'player');
+    next = workingStateOf(refreshLastSeenPresentationsForCiv(next, 'player'));
 
     expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['0,0']?.city).toEqual({
       id: 'enemyCity',
@@ -318,14 +319,14 @@ describe('reconstructLastSeenFromMap', () => {
     owned(owned(state.civilizations, 'player'), 'visibility').tiles['0,0'] = 'fog';
     owned(owned(state.civilizations, 'player'), 'visibility').lastSeen = {};
 
-    reconstructLastSeenFromMap(state, 'player');
+    const next = reconstructLastSeenFromMap(state, 'player');
 
-    expect(fixtureValue(state.civilizations.player).visibility.lastSeen?.['0,0']?.terrain).toBe('desert');
-    expect(fixtureValue(state.civilizations.player).visibility.lastSeen?.['0,0']).toMatchObject({
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['0,0']?.terrain).toBe('desert');
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['0,0']).toMatchObject({
       source: 'legacy-reconstructed',
     });
-    expect(fixtureValue(state.civilizations.player).visibility.lastSeen?.['0,0']?.observedTurn).toBeUndefined();
-    expect(fixtureValue(state.civilizations.player).visibility.lastSeen?.['0,0']?.units).toBeUndefined();
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['0,0']?.observedTurn).toBeUndefined();
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['0,0']?.units).toBeUndefined();
   });
 
   it('does not overwrite existing lastSeen entries or snapshot unexplored tiles', () => {
@@ -349,12 +350,12 @@ describe('reconstructLastSeenFromMap', () => {
     // Unexplored tile — must not get a snapshot
     owned(owned(state.civilizations, 'player'), 'visibility').tiles['1,0'] = 'unexplored';
 
-    reconstructLastSeenFromMap(state, 'player');
+    const next = reconstructLastSeenFromMap(state, 'player');
 
     // Existing snapshot must be unchanged
-    expect(fixtureValue(state.civilizations.player).visibility.lastSeen?.['0,0']?.terrain).toBe('forest');
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['0,0']?.terrain).toBe('forest');
     // Unexplored tile must remain absent
-    expect(fixtureValue(state.civilizations.player).visibility.lastSeen?.['1,0']).toBeUndefined();
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['1,0']).toBeUndefined();
   });
 });
 
@@ -399,7 +400,7 @@ describe('refreshLastSeenPresentationsForCiv with the visibility update (#1934)'
       const { walked, revealed } = walkAndRevealed(state, civId);
       expectSameMemory(walked, revealed, civId);
       newKeysSeen += Object.keys(walked.civilizations[civId]!.visibility.lastSeen ?? {}).length - before;
-      state = walked;
+      state = workingStateOf(walked);
     }
     expect(newKeysSeen).toBeGreaterThan(1);
   });
@@ -467,8 +468,7 @@ describe('rememberTilesLearnedSecondHand (#1934)', () => {
 
   it('leaves no fogged tile without a memory, so a load has nothing to reconstruct', () => {
     const next = rememberTilesLearnedSecondHand(setup(), 'player', [{ q: 0, r: 0 }]);
-    const reloaded = structuredClone(next);
-    reconstructLastSeenFromMap(reloaded, 'player');
+    const reloaded = reconstructLastSeenFromMap(structuredClone(next), 'player');
 
     expect(fixtureValue(reloaded.civilizations.player).visibility.lastSeen?.['0,0'])
       .toEqual(fixtureValue(next.civilizations.player).visibility.lastSeen?.['0,0']);
@@ -510,8 +510,7 @@ describe('seeTilesWithOtherEyes', () => {
       Object.values(seen.cities).filter(city => city.owner === 'player').map(city => city.position)).visibility;
     expect(faded.tiles[hexKey(coord)]).toBe('fog');
     const afterFade = { ...seen, civilizations: { ...seen.civilizations, player: { ...seen.civilizations.player!, visibility: faded } } };
-    const reconstructed = structuredClone(afterFade);
-    reconstructLastSeenFromMap(reconstructed, 'player');
+    const reconstructed = reconstructLastSeenFromMap(afterFade, 'player');
     expect(reconstructed.civilizations.player!.visibility.lastSeen).toEqual(afterFade.civilizations.player!.visibility.lastSeen);
   });
 

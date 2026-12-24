@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -9,7 +10,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
-function makeGameStateWithCity(): { state: GameState; cityId: string } {
+function makeGameStateWithCity(): { state: WorkingState; cityId: string } {
   const state = createNewGame(undefined, 'city-siege-test', 'small');
   const city = { ...foundCity('player', { q: 2, r: 2 }, state.map, mkC()), id: 'town', hp: 100 };
   state.cities = { town: city };

@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
@@ -57,7 +58,7 @@ function makePlan(
   };
 }
 
-function fixture(): { before: GameState; after: GameState; aiId: string; aiUnitId: string } {
+function fixture(): { before: WorkingState; after: WorkingState; aiId: string; aiUnitId: string } {
   const before = createNewGame({
     civType: 'rome',
     mapSize: 'small',
@@ -92,7 +93,7 @@ function setVisibility(state: GameState, viewerId: string, coord: HexCoord, valu
   owned(owned(state.civilizations, viewerId), 'visibility').tiles[`${coord.q},${coord.r}`] = value;
 }
 
-function dominationWarningFixture(): { before: GameState; after: GameState } {
+function dominationWarningFixture(): { before: WorkingState; after: WorkingState } {
   const before = createNewGame({
     civType: 'rome', mapSize: 'small', opponentCount: 4, gameTitle: 'Domination warning', seed: 'domination-warning',
   });
@@ -127,7 +128,7 @@ describe('strategic warning transition derivation', () => {
 
   it('emits a silent clear when earned intelligence no longer supports a Domination warning', () => {
     const { after: before } = dominationWarningFixture();
-    const after = structuredClone(before);
+    const after = workingStateOf(before);
     after.turn++;
     after.dominationIntel!.player = { ...fixtureValue(after.dominationIntel!.player), reportsByContenderId: {} };
 
@@ -195,7 +196,7 @@ describe('strategic warning transition derivation', () => {
       .toContain(`advancing on ${playerCity.name}`);
 
     // The next round the same visible advance (even re-planned under a new id) is old news.
-    const later = structuredClone(after);
+    const later = workingStateOf(after);
     later.turn += 1;
     fixtureValue(ownedOpponentAI(later).majorCivs[aiId]).primaryPlan = { ...makePlan(aiId, aiUnitId, target, 'attacking'), id: 'replanned' };
     expect(deriveStrategicWarningTransitions(after, later, 'player')).toEqual([]);
@@ -209,7 +210,7 @@ describe('strategic warning transition derivation', () => {
     const target = { kind: 'city' as const, id: playerCity.id, lastKnownPosition: playerCity.position };
     fixtureValue(ownedOpponentAI(before).majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, target, 'advancing');
     setVisibility(before, 'player', ship.position, 'unexplored');
-    const after = structuredClone(before);
+    const after = workingStateOf(before);
     after.turn += 1;
     setVisibility(after, 'player', ship.position, 'visible');
 
@@ -229,14 +230,14 @@ describe('strategic warning transition derivation', () => {
     setVisibility(after, 'player', fixtureValue(after.units[aiUnitId]).position, 'fog');
     const unseen = structuredClone(after);
 
-    const seen = structuredClone(after);
+    const seen = workingStateOf(after);
     seen.turn += 1;
     setVisibility(seen, 'player', fixtureValue(seen.units[aiUnitId]).position, 'visible');
     expect(deriveStrategicWarningTransitions(unseen, seen, 'player')).toEqual([
       expect.objectContaining({ kind: 'advancing', evidence: 'visible', targetLabel: playerCity.name }),
     ]);
 
-    const stillSeen = structuredClone(seen);
+    const stillSeen = workingStateOf(seen);
     stillSeen.turn += 1;
     expect(deriveStrategicWarningTransitions(seen, stillSeen, 'player')).toEqual([]);
   });
@@ -475,17 +476,17 @@ describe('strategic warning transition derivation', () => {
     ownedOpponentAI(after).barbarianCamps['camp-1'] = plan;
     setVisibility(after, 'player', after.units[raiderId].position, 'fog');
     // The plan already existed, unseen, last round.
-    const unseen = structuredClone(after);
+    const unseen = workingStateOf(after);
     unseen.turn = before.turn;
 
-    const seen = structuredClone(after);
+    const seen = workingStateOf(after);
     seen.turn = after.turn;
     setVisibility(seen, 'player', fixtureValue(seen.units[raiderId]).position, 'visible');
     expect(deriveStrategicWarningTransitions(unseen, seen, 'player')).toEqual([
       expect.objectContaining({ actorId: 'barbarian:camp-1', kind: 'raid', resource: 'iron' }),
     ]);
 
-    const stillSeen = structuredClone(seen);
+    const stillSeen = workingStateOf(seen);
     stillSeen.turn += 1;
     expect(deriveStrategicWarningTransitions(seen, stillSeen, 'player')).toEqual([]);
   });
@@ -528,7 +529,7 @@ describe('strategic warning transition derivation', () => {
     ]);
     expect(deriveStrategicWarningTransitions(after, after, 'player')).toEqual([]);
 
-    const restored = structuredClone(after);
+    const restored = workingStateOf(after);
     delete restored.units.raider;
     restored.turn++;
     expect(deriveStrategicWarningTransitions(after, restored, 'player')).toEqual([
@@ -571,7 +572,7 @@ describe('strategic warning transition derivation', () => {
     expect(deriveStrategicWarningTransitions(before, after, 'player')).toEqual([]);
 
     const deniedBefore = structuredClone(before);
-    const deniedAfter = structuredClone(after);
+    const deniedAfter = workingStateOf(after);
     delete deniedAfter.units.neutral;
     for (const state of [deniedBefore, deniedAfter]) {
       state.units.raider = {
@@ -814,7 +815,7 @@ describe('strategic warning transition derivation', () => {
 // #1002 — the shared viewer-safety harness over the LIVE presentation (copy, type, map-focus
 // target, audio flag), not just the derived DTO: a hidden fact must not reach any of them.
 describe('#1002 strategic warnings through the shared viewer-safety harness', () => {
-  interface RoundWorld { before: GameState; after: GameState }
+  interface RoundWorld { before: WorkingState; after: WorkingState }
   const presentedWarnings: ViewerSurface<RoundWorld, unknown[]> = {
     name: 'strategic warnings (presented)',
     project: ({ before, after }, viewerId) => deriveStrategicWarningTransitions(before, after, viewerId)
@@ -823,12 +824,12 @@ describe('#1002 strategic warnings through the shared viewer-safety harness', ()
 
   function roundWorld(): RoundWorld {
     const before = createTwoViewerWorld('viewer-safety-strategic');
-    const after = structuredClone(before);
+    const after = workingStateOf(before);
     after.turn = before.turn + 1;
     return { before, after };
   }
 
-  function assignPlan(after: GameState, id: string, barbarian = false): void {
+  function assignPlan(after: WorkingState, id: string, barbarian = false): void {
     const targetUnit = after.units[fixtureValue(fixtureValue(after.civilizations[HUMAN_A]).units[0])];
     const target = { kind: 'unit' as const, id: fixtureValue(targetUnit).id, lastKnownPosition: fixtureValue(targetUnit).position };
     if (barbarian) {

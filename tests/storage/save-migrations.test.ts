@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -276,7 +277,7 @@ describe('save migrations', () => {
     civ.units = [source.id];
     civ.gold = 100;
     owned(civ, 'techState').completed = ['espionage-scouting', 'espionage-informants'];
-    if (schema === 'legacy') delete (save as Partial<GameState>).saveSchemaVersion;
+    if (schema === 'legacy') delete (save as Partial<WorkingState>).saveSchemaVersion;
 
     const upgraded = applyUnitUpgradeToState(migrateSaveToCurrent(save), source.id, 'spy_informant');
     expect(upgraded.upgraded).toBe(true);
@@ -821,9 +822,9 @@ describe('save migrations', () => {
   });
 
   it('#721 normalizes owner-scoped tactical wonder effect state at schema 22', () => {
-    const save = createNewGame('rome', 'tactical-wonder-effect-schema-22', 'small') as GameState & {
+    const save = workingStateOf(createNewGame('rome', 'tactical-wonder-effect-schema-22', 'small') as GameState & {
       legendaryWonderTacticalEffects?: unknown;
-    };
+    });
     save.saveSchemaVersion = 21;
     save.legendaryWonderTacticalEffects = {
       trainingGrantsByCiv: {
@@ -1153,7 +1154,7 @@ describe('#544 MR4 — legacy save load with no General heroic-command fields', 
     // Deliberately no pendingGeneralCandidateChoices entry for any AI civ --
     // exactly what an MR4-era save looks like, since AI civs never queued one
     // before MR5.
-    delete (save as Partial<GameState>).pendingGeneralCandidateChoices;
+    delete (save as Partial<WorkingState>).pendingGeneralCandidateChoices;
     const aiCivId = Object.keys(save.civilizations).find(id => id !== 'player')!;
     save.civilizations[aiCivId] = {
       ...save.civilizations[aiCivId]!,
@@ -1176,7 +1177,7 @@ describe('#544 MR4 — legacy save load with no General heroic-command fields', 
     delete owned(save, 'settings').superweapons;
     const civId = Object.keys(save.civilizations)[0]!;
     delete owned(save.civilizations, civId).strategicArsenal;
-    delete (save as Partial<GameState>).builtNationalProjects;
+    delete (save as Partial<WorkingState>).builtNationalProjects;
     // Treaty.arsenalCap's optionality is already covered directly by MR6's
     // own 'arsenalCap is set only for arms_control_pact...' test
     // (diplomacy-system.test.ts) -- not re-tested here, since a freshly
@@ -1219,7 +1220,7 @@ describe('#888 — generated General identity persistence', () => {
   it('a legacy save with no generatedGenerals field migrates to an empty registry (idempotent)', () => {
     const save = createNewGame('rome', '888-legacy-generated', 'small');
     save.saveSchemaVersion = 1;
-    delete (save as Partial<GameState>).generatedGenerals;
+    delete (save as Partial<WorkingState>).generatedGenerals;
 
     const migrated = migrateSaveToCurrent(save);
     expect(migrated.saveSchemaVersion).toBe(CURRENT_SAVE_SCHEMA_VERSION);
@@ -1231,7 +1232,7 @@ describe('#888 — generated General identity persistence', () => {
     const save = createNewGame('rome', '888-roundtrip-registry', 'small');
     save.saveSchemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
     const id = 'generated:rome:3:deadbeef';
-    (save as GameState).generatedGenerals = { [id]: makeGeneratedIdentity(id) as never };
+    (save as WorkingState).generatedGenerals = { [id]: makeGeneratedIdentity(id) as never };
 
     const migrated = migrateSaveToCurrent(structuredClone(save));
     expect(migrated.generatedGenerals?.[id]).toEqual(makeGeneratedIdentity(id));
@@ -1242,7 +1243,7 @@ describe('#888 — generated General identity persistence', () => {
     const save = createNewGame('rome', '888-malformed-registry', 'small');
     save.saveSchemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
     const goodId = 'generated:rome:3:0000aaaa';
-    (save as GameState).generatedGenerals = {
+    (save as WorkingState).generatedGenerals = {
       [goodId]: makeGeneratedIdentity(goodId) as never,
       'generated:rome:3:bad-era': makeGeneratedIdentity('generated:rome:3:bad-era', { era: 99 }) as never,
       'generated:rome:3:no-name': makeGeneratedIdentity('generated:rome:3:no-name', { name: '' }) as never,
@@ -1283,7 +1284,7 @@ describe('#888 — generated General identity persistence', () => {
     save.saveSchemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
     const genA = 'generated:rome:3:aaaa1111';
     const genB = 'generated:rome:3:bbbb2222';
-    (save as GameState).generatedGenerals = {
+    (save as WorkingState).generatedGenerals = {
       [genA]: makeGeneratedIdentity(genA, { name: 'Titus Aurelius' }) as never,
       [genB]: makeGeneratedIdentity(genB, { name: 'Gaius Cornelius' }) as never,
     };
@@ -1301,7 +1302,7 @@ describe('#888 — generated General identity persistence', () => {
     const save = createNewGame('rome', '888-midchoice-allgen', 'small');
     save.saveSchemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
     const ids = ['generated:rome:3:11110000', 'generated:rome:3:22220000', 'generated:rome:3:33330000'];
-    (save as GameState).generatedGenerals = Object.fromEntries(
+    (save as WorkingState).generatedGenerals = Object.fromEntries(
       ids.map(id => [id, makeGeneratedIdentity(id, { name: `Officer ${id.slice(-4)}` })]),
     ) as never;
     save.pendingGeneralCandidateChoices = [
@@ -1319,7 +1320,7 @@ describe('#888 — generated General identity persistence', () => {
     const save = createNewGame('rome', '888-selected-survives', 'small');
     save.saveSchemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
     const id = 'generated:rome:3:5e1ec7ed';
-    (save as GameState).generatedGenerals = { [id]: makeGeneratedIdentity(id, { name: 'Servius Longinus' }) as never };
+    (save as WorkingState).generatedGenerals = { [id]: makeGeneratedIdentity(id, { name: 'Servius Longinus' }) as never };
     const general = { ...Object.values(save.units)[0]!, id: 'g-1', type: 'great_general' as const, owner: 'player', generalDefinitionId: id };
     save.units = { 'g-1': general };
     owned(save.civilizations, 'player').units = ['g-1'];
@@ -1535,7 +1536,7 @@ describe('#974 phase 2 — migration 26: City.bombardment scrubbing', () => {
 });
 
 describe('migration 38 — city-state founding turn (#497)', () => {
-  function saveWithFoundedTurns(turn: number, values: Record<string, unknown>): GameState {
+  function saveWithFoundedTurns(turn: number, values: Record<string, unknown>): WorkingState {
     const state = createNewGame(undefined, 'founded-turn-migration', 'small');
     state.turn = turn;
     const ids = Object.keys(state.minorCivs);

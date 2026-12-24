@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -7,7 +8,7 @@ import { createDiplomacyState } from '@/systems/diplomacy-state';
 
 // #526 MR7 Task 7.2 -- sabotage_relief mission gating and eligibility.
 
-function makeCrisisGameState(overrides: Partial<GameState> = {}): GameState {
+function makeCrisisGameState(overrides: Partial<GameState> = {}): WorkingState {
   const ids = ['player', 'rival'];
   const crisis: ActiveCrisis = {
     id: 'crisis-1', flavorId: 'plague', archetype: 'outbreak', targetCivId: 'rival',
@@ -46,9 +47,9 @@ function makeCrisisGameState(overrides: Partial<GameState> = {}): GameState {
       },
     },
     activeCrises: { [crisis.id]: crisis },
-    settings: {} as GameState['settings'],
+    settings: {} as WorkingState['settings'],
     ...overrides,
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('sabotage_relief mission availability', () => {

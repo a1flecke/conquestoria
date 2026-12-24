@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from './fixture-value';
 import type { DiplomaticAction, GameState, HexCoord } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
@@ -53,7 +54,7 @@ export interface FuzzRunOptions {
   /** Number of actions to generate and execute. Default: 20. */
   steps?: number;
   /** Optional custom invariant checker (defaults to `assertGameStateInvariants`). */
-  checkInvariants?: (state: GameState, context: string) => void;
+  checkInvariants?: (state: WorkingState, context: string) => void;
   /** Whether to automatically shrink any failing sequence. Default: true. */
   shrinkOnFailure?: boolean;
 }
@@ -381,13 +382,13 @@ export function generateFuzzAction(state: GameState, step: number): FuzzAction {
 export function replayActionSequence(
   initialState: GameState,
   actions: readonly FuzzAction[],
-  checkInvariants: (state: GameState, context: string) => void = (s, ctx) => assertGameStateInvariants(s, ctx),
+  checkInvariants: (state: WorkingState, context: string) => void = (s, ctx) => assertGameStateInvariants(s, ctx),
 ): { error: Error | null; failedAtIndex: number; finalState: GameState } {
   const bus = new EventBus();
-  let state = structuredClone(initialState);
+  let state = workingStateOf(initialState);
   for (let i = 0; i < actions.length; i += 1) {
     try {
-      state = applyFuzzAction(state, fixtureValue(actions[i]), bus);
+      state = workingStateOf(applyFuzzAction(state, fixtureValue(actions[i]), bus));
       checkInvariants(state, `replay step ${i} (${fixtureValue(actions[i]).kind})`);
     } catch (err) {
       return {
@@ -407,7 +408,7 @@ export function replayActionSequence(
 export function shrinkActionSequence(
   initialState: GameState,
   failingActions: readonly FuzzAction[],
-  checkInvariants: (state: GameState, context: string) => void = (s, ctx) => assertGameStateInvariants(s, ctx),
+  checkInvariants: (state: WorkingState, context: string) => void = (s, ctx) => assertGameStateInvariants(s, ctx),
 ): { minimalActions: FuzzAction[]; error: Error } {
   const initialReplay = replayActionSequence(initialState, failingActions, checkInvariants);
   if (!initialReplay.error) {
@@ -451,7 +452,7 @@ export function runFuzzSession(
   const shrinkOnFailure = options.shrinkOnFailure ?? true;
 
   const bus = new EventBus();
-  let state = structuredClone(initialState);
+  let state = workingStateOf(initialState);
   const executed: FuzzAction[] = [];
   let turnsAdvanced = 0;
 
@@ -461,7 +462,7 @@ export function runFuzzSession(
     const action = generateFuzzAction(state, step);
     executed.push(action);
     try {
-      state = applyFuzzAction(state, action, bus);
+      state = workingStateOf(applyFuzzAction(state, action, bus));
       if (action.kind === 'end_turn') turnsAdvanced += 1;
       check(state, `${label} step=${step} action=${action.kind}`);
     } catch (err) {

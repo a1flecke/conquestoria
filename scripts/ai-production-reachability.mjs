@@ -28,11 +28,8 @@ export const DESIGNATED_TEST_ONLY_AI_EXPORTS = {
   'src/ai/ai-strategy.ts:chooseTech': 'Focused unit-test entry for AI tech selection',
   'src/ai/ai-tactics.ts:chooseUnitTacticalAction': 'Focused unit-test entry for tactical action ranking',
   'src/ai/ai-tech-bespoke-value.ts:INTENTIONALLY_ZERO_VALUE_TECHS': 'Audit table verified by tech-evaluation coverage tests',
-  'src/ai/ai-upgrades.ts:processAIUpgrades': 'Cloning wrapper for focused unit tests of upgrade passes',
   'src/ai/ai-worker-development.ts:collectWorkerDevelopmentJobs': 'Focused unit-test entry for worker job collection',
-  'src/ai/ai-worker-development.ts:processWorkerDevelopment': 'Cloning wrapper for focused unit tests of worker development',
   'src/ai/basic-ai.ts:chooseAiMission': 'Compatibility re-export for espionage unit tests',
-  'src/ai/basic-ai.ts:processPreparedAITurn': 'Cloning wrapper used by AI Arena harness and round-scheduler parity tests',
   'src/ai/basic-ai.ts:shouldAiRecruitSpy': 'Compatibility re-export for espionage unit tests',
 };
 

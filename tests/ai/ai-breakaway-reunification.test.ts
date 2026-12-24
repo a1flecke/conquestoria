@@ -1,6 +1,7 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { AI_REUNIFICATION_GOLD_RESERVE, processPreparedAITurnInPlace } from '@/ai/basic-ai';
+import { AI_REUNIFICATION_GOLD_RESERVE, processPreparedAITurn } from '@/ai/basic-ai';
 import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -21,7 +22,7 @@ function seceded(seed: string, reunification: number, gold: number): { state: Ga
     cities: { ...state.cities, [city.id]: city },
     civilizations: { ...state.civilizations, 'ai-1': { ...fixtureValue(state.civilizations['ai-1']), cities: [city.id] } },
   };
-  state = createBreakawayFromCity(state, city.id, new EventBus());
+  state = workingStateOf(createBreakawayFromCity(state, city.id, new EventBus()));
   const breakawayId = `breakaway-${city.id}`;
   owned(owned(state.civilizations, breakawayId), 'breakaway').reunification = reunification;
   owned(state.civilizations, 'ai-1').gold = gold;
@@ -31,7 +32,7 @@ function seceded(seed: string, reunification: number, gold: number): { state: Ga
 function runAi1Turn(state: GameState): GameState {
   const working = structuredClone(state);
   const prepared = prepareMajorCivStrategicPlan(structuredClone(working), 'ai-1');
-  return processPreparedAITurnInPlace(working, prepared, new EventBus()).state;
+  return processPreparedAITurn(working, prepared, new EventBus()).state;
 }
 
 describe('AI reunifies its breakaway city', () => {

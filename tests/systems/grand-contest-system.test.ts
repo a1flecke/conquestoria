@@ -1,6 +1,6 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
-import type { GameState } from '@/core/types';
 import { calculateCivEconomy } from '@/systems/economy-system';
 import { donateToContest } from '@/systems/grand-contest-actions';
 import { getGrandContestPrizeStrength } from '@/systems/grand-contest-prizes';
@@ -13,7 +13,7 @@ import {
 
 const KEY = 'grand-exhibition#1';
 
-function exhibitionWith(state: GameState, closesAfterTurn: number, ...entries: Array<[string, number, number]>) {
+function exhibitionWith(state: WorkingState, closesAfterTurn: number, ...entries: Array<[string, number, number]>) {
   for (const [civId] of entries) setTechs(state, civId, EXHIBITION_ONLY_TECHS);
   return setActiveContest(state, 'grand-exhibition', {
     closesAfterTurn, entrants: entries.map(([civId, wealth, donated]) => entrant(civId, wealth, donated)),
@@ -69,7 +69,7 @@ describe('Grand Contest round phase (#1693)', () => {
     const seenAt: number[] = [];
     bus.on('grand-contest:closing-soon', () => seenAt.push(state.turn));
     for (let i = 0; i < 6; i++) {
-      state = processGrandContestsTurn(state, bus);
+      state = workingStateOf(processGrandContestsTurn(state, bus));
       state = { ...state, turn: state.turn + 1 };
     }
     expect(seenAt).toEqual([closesAfterTurn - 3]);
@@ -135,7 +135,7 @@ describe('Grand Contest round phase (#1693)', () => {
     };
     const start = state.turn;
     for (let i = 0; i < 5; i++) {
-      state = { ...processGrandContestsTurn(state, new EventBus()), turn: state.turn + 1 };
+      state = workingStateOf({ ...processGrandContestsTurn(state, new EventBus()), turn: state.turn + 1 });
       expect(state.grandContests!.awards[0]!.halfwayTurn).toBe(start + 100);
     }
   });
@@ -175,7 +175,7 @@ describe('Grand Contest round phase (#1693)', () => {
     const bus = new EventBus();
     const faded: Array<{ round: number; payload: unknown }> = [];
     bus.on('grand-contest:prize-faded', payload => faded.push({ round: state.turn, payload }));
-    for (let i = 0; i < 15; i++) state = { ...processGrandContestsTurn(state, bus), turn: state.turn + 1 };
+    for (let i = 0; i < 15; i++) state = workingStateOf({ ...processGrandContestsTurn(state, bus), turn: state.turn + 1 });
 
     // Announced in the round before the turn it takes effect: half from turn start+3, gone once edition 2 opens.
     expect(faded).toEqual([

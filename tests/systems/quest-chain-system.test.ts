@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameState, Quest } from '@/core/types';
@@ -10,7 +11,6 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
-import { withWritableQuestRecords } from '@/systems/quest-objective-system';
 import {
   applyQuestGameplayAction,
   emitMinorCivQuestTransitions,
@@ -115,9 +115,9 @@ describe('minor-civ quest-chain state machine', () => {
       pendingExpiresOnTurn: 20,
     };
 
-    let current = state;
+    let current = workingStateOf(state);
     for (let turn = 11; turn <= 21; turn++) {
-      current = reconcileMinorCivQuestTurn(current, fixtureValue(minorCivId), 'player', turn).state;
+      current = workingStateOf(reconcileMinorCivQuestTurn(current, fixtureValue(minorCivId), 'player', turn).state);
     }
 
     expect(fixtureValue(current.minorCivs[fixtureValue(minorCivId)]).chainStatusByCiv.player).toBeUndefined();
@@ -474,21 +474,5 @@ describe('quest transitions copy only the records they write (#1934)', () => {
       if (expected) expect(result.transitions.map(transition => transition.type), name).toEqual(expected);
       expect(result.state.map, name).toBe(fixture.state.map);
     }
-  });
-
-  it('never invents a quest record the city-state did not have', () => {
-    const { state, minorCivId } = chainState('quest-copy-absent');
-    const minorCiv: Partial<GameState['minorCivs'][string]> = owned(state.minorCivs, fixtureValue(minorCivId));
-    Reflect.deleteProperty(minorCiv, 'lastNotifiedStatusByCiv');
-
-    const copy = withWritableQuestRecords(state);
-
-    expect('lastNotifiedStatusByCiv' in fixtureValue(copy.minorCivs[fixtureValue(minorCivId)])).toBe(false);
-    expect(copy.minorCivs).not.toBe(state.minorCivs);
-    expect(copy.minorCivs[fixtureValue(minorCivId)]).toBe(state.minorCivs[fixtureValue(minorCivId)]);
-    expect(copy.civilizations).not.toBe(state.civilizations);
-    expect(copy.civilizations.player).toBe(state.civilizations.player);
-    expect(copy.idCounters).not.toBe(state.idCounters);
-    expect(copy.units).toBe(state.units);
   });
 });

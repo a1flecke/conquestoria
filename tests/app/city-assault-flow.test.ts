@@ -1,9 +1,9 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
-import type { GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -16,7 +16,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
-function makePlayerAssaultState({ population }: { population: number }): GameState {
+function makePlayerAssaultState({ population }: { population: number }): WorkingState {
   const state = createNewGame(undefined, 'player-assault', 'small');
   state.currentPlayer = 'player';
   const attacker = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'warrior');

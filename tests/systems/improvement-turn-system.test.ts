@@ -1,3 +1,5 @@
+import { isWholeState } from '../helpers/whole-state';
+import { deepFreeze } from '@/systems/published-state-freeze';
 import { owned, ownedFirst } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
@@ -33,7 +35,7 @@ describe('processImprovementTurns', () => {
     expect(completed).toHaveBeenCalledOnce();
   });
 
-  it('with an owned input, works on it in place and gives the same result as on a copy (#1934)', () => {
+  it('works on a frozen input without writing it or copying the whole state (#1934, #1976)', () => {
     const state = createNewGame(undefined, 'improvement-round-owned', 'small');
     const worker = ownedFirst(state.units);
     worker.type = 'worker';
@@ -44,15 +46,16 @@ describe('processImprovementTurns', () => {
     tile.roadTurnsLeft = 1;
     tile.roadOwner = worker.owner;
     worker.workerTask = { action: 'fort', coord: { ...tile.coord } };
-    const expected = processImprovementTurns(structuredClone(state), new EventBus());
+    const before = structuredClone(state);
+    deepFreeze(state);
 
     const clone = vi.spyOn(globalThis, 'structuredClone');
-    const next = processImprovementTurns(state, new EventBus(), { ownsInput: true });
-    const copiedInput = clone.mock.calls.some(([value]) => value === state);
+    const next = processImprovementTurns(state, new EventBus());
+    const wholeStateCopies = clone.mock.calls.filter(([value]) => isWholeState(value)).length;
     clone.mockRestore();
 
-    expect(copiedInput).toBe(false);
-    assertSimulationEquivalent(next, expected, 'same result');
+    expect(wholeStateCopies).toBe(0);
+    assertSimulationEquivalent(state, before, 'input untouched');
     expect(next.map.tiles[hexKey(tile.coord)]?.hasRoad).toBe(true);
   });
 

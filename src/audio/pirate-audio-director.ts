@@ -47,7 +47,7 @@ export class PirateAudioDirector {
     if (!faction || faction.headquarters.kind !== 'coastal-enclave') return this.rejectAmbience();
     const viewer = state.civilizations[state.currentPlayer];
     if (!viewer?.visibility || !isVisible(viewer.visibility, faction.headquarters.position)) return this.rejectAmbience();
-    if (!state.pirates?.intelByCiv[state.currentPlayer]?.[factionId]) return this.rejectAmbience();
+    if (!state.pirates.intelByCiv[state.currentPlayer]?.[factionId]) return this.rejectAmbience();
     if (this.activeFactionId === factionId) return true;
     const requestId = ++this.requestId;
     let buffer: AudioBuffer;

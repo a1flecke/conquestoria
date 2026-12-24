@@ -1,4 +1,5 @@
-import { owned, ownedFirst } from '../helpers/owned-state';
+import type { WorkingState } from '@/core/working-state';
+import { owned, ownedFirst, withOwnedState } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -13,14 +14,14 @@ import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-s
 
 const counters = (start: number) => ({ nextUnitId: start, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
-function fixture(seed: string): { state: GameState; civId: string; at: Unit['position'] } {
+function fixture(seed: string): { state: WorkingState; civId: string; at: Unit['position'] } {
   const state = createNewGame(undefined, seed, 'small');
   const civId = state.currentPlayer;
   const anchor = Object.values(state.units).find(unit => unit.owner === civId)!;
   return { state, civId, at: anchor.position };
 }
 
-function add(state: GameState, unit: Unit): Unit {
+function add(state: WorkingState, unit: Unit): Unit {
   state.units[unit.id] = unit;
   if (state.civilizations[unit.owner]) owned(state.civilizations, unit.owner).units.push(unit.id);
   else if (state.minorCivs[unit.owner]) owned(state.minorCivs, unit.owner).units.push(unit.id);
@@ -128,7 +129,7 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
     const founded = fixture('removal-carrier');
     const { civId } = founded;
     const settler = Object.values(founded.state.units).find(unit => unit.owner === civId && unit.type === 'settler')!;
-    const { state, cityId } = foundCityInState(founded.state, settler.id, new EventBus());
+    const { state, cityId } = withOwnedState(foundCityInState(founded.state, settler.id, new EventBus()));
     const city = state.cities[cityId]!;
     state.cities[cityId] = { ...city, buildings: [...city.buildings, 'airfield'] };
     const at = city.position;
@@ -239,7 +240,7 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
   // #1985: a pirate raid on a ship that sank kept naming it until the fleet's next turn; a reload ends such a raid,
   // so a reloaded game held a different world from a live one at the end of every round a raid's target was sunk.
   describe('pirate raids', () => {
-    function raid(state: GameState, factionId: PirateFactionState['id'], targetUnitId: string, targetCivId: string): void {
+    function raid(state: WorkingState, factionId: PirateFactionState['id'], targetUnitId: string, targetCivId: string): void {
       const faction: PirateFactionState = {
         id: factionId, name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding', maritimeStage: 1, notoriety: 2,
         shipIds: ['leader'], headquarters: { kind: 'coastal-enclave', position: { q: 0, r: 0 }, integrity: 100, maxIntegrity: 100 },

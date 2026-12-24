@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { Civilization, GameState, MinorCivState, Unit } from '@/core/types';
@@ -20,14 +21,14 @@ function unitFixture(id: string, owner: string, extra: Partial<Unit> = {}): Unit
   } as Unit;
 }
 
-function stateFixture(partial: Partial<GameState> = {}): GameState {
+function stateFixture(partial: Partial<GameState> = {}): WorkingState {
   return {
     units: {},
     civilizations: {},
     minorCivs: {},
     cities: {},
     ...partial,
-  } as GameState;
+  } as WorkingState;
 }
 
 describe('unit-ownership', () => {

@@ -1,8 +1,8 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import type { GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
@@ -11,7 +11,7 @@ import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
-function makeTapAssaultFixture(): GameState {
+function makeTapAssaultFixture(): WorkingState {
   const state = createNewGame(undefined, 'tap-assault', 'small');
   state.currentPlayer = 'player';
   const attacker = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'warrior');

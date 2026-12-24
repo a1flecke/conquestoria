@@ -2,24 +2,5 @@
   "issue": 1976,
   "root": "src/core/types.ts#GameState",
   "method": 2,
-  "files": {
-    "src/core/notification-log.ts#NotificationLogState": {
-      "writable": 2
-    },
-    "src/core/types.ts#EspionageCivState": {
-      "writable": 1
-    },
-    "src/core/types.ts#GameState": {
-      "writable": 126
-    },
-    "src/core/types/ai.ts#AiGameState": {
-      "writable": 7
-    },
-    "src/core/types/council.ts#CouncilGameState": {
-      "writable": 3
-    },
-    "src/core/types/ids.ts#IdCounters": {
-      "writable": 9
-    }
-  }
+  "files": {}
 }

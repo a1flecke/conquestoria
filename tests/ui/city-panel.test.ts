@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
@@ -1425,7 +1426,7 @@ describe('city-panel navigation', () => {
     let renderState = state;
     const onSetCityFocus = vi.fn((cityId, focus) => {
       const result = assignCityFocus(renderState, cityId, focus);
-      renderState = result.state;
+      renderState = workingStateOf(result.state);
       return renderState;
     });
     createCityPanel(container, city, renderState, {
@@ -1467,7 +1468,7 @@ describe('city-panel navigation', () => {
     let renderState = state;
     const onToggleWorkedTile = vi.fn((cityId, coord, worked) => {
       const result = setCityWorkedTile(renderState, cityId, coord, worked);
-      renderState = result.state;
+      renderState = workingStateOf(result.state);
       return renderState;
     });
     createCityPanel(container, city, renderState, {
@@ -1535,7 +1536,7 @@ describe('city-panel navigation', () => {
     let renderState = state;
     const onToggleWorkedTile = vi.fn((cityId, coord, worked) => {
       const result = setCityWorkedTile(renderState, cityId, coord, worked);
-      renderState = result.state;
+      renderState = workingStateOf(result.state);
       return renderState;
     });
 
@@ -1651,7 +1652,7 @@ describe('city-panel navigation', () => {
     let renderState = state;
     const onToggleWorkedTile = vi.fn((cityId, coord, worked) => {
       const result = setCityWorkedTile(renderState, cityId, coord, worked);
-      renderState = result.state;
+      renderState = workingStateOf(result.state);
       return renderState;
     });
 

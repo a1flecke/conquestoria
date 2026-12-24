@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -39,7 +40,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkCounters = () => ({ nextUnitId: 9000, nextCityId: 9000, nextCampId: 9000, nextQuestId: 9000 });
 
-function baseState(seed: string): GameState {
+function baseState(seed: string): WorkingState {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed, gameTitle: seed });
   ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 0;
   ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = 0;
@@ -57,7 +58,7 @@ function ownerRoster(state: GameState, owner: string): readonly string[] | undef
  * index it in the owner's roster (no roster for a rosterless actor).
  */
 function addUnit(
-  state: GameState,
+  state: WorkingState,
   id: string,
   type: Unit['type'],
   owner: string,

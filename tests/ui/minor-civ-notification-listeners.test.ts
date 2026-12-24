@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
@@ -18,7 +19,7 @@ function discoverMinorCiv(state: GameState, viewerCivId: string, minorCivId: str
   owned(owned(state.civilizations, viewerCivId), 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'fog';
 }
 
-function hotSeatState(seed: string): GameState {
+function hotSeatState(seed: string): WorkingState {
   const state = createHotSeatGame({
     playerCount: 2,
     mapSize: 'small',

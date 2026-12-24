@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord, Unit } from '@/core/types';
@@ -393,7 +394,7 @@ export function spawnPirateFaction(
   if (!isSpawnPlanStillLegal(state, plan)) return state;
   const headquartersPosition = canonicalCoord(state, plan.position);
   const unitPositions = plan.unitPositions.map(position => canonicalCoord(state, position));
-  const idCounters = { ...state.idCounters };
+  const idCounters = draftOf(state.idCounters);
   const factionNumber = idCounters.nextPirateFactionId ?? 1;
   idCounters.nextPirateFactionId = factionNumber + 1;
   const factionId = `pirate-${factionNumber}` as PirateFactionId;

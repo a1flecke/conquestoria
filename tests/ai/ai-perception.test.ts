@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -51,7 +52,7 @@ function makeSnapshot(
   };
 }
 
-function makePerceptionState(): GameState {
+function makePerceptionState(): WorkingState {
   const state = createNewGame(undefined, 'ai-perception', 'small');
   state.turn = 10;
   owned(state.civilizations, ACTOR).knownCivilizations = [RIVAL];
@@ -61,7 +62,7 @@ function makePerceptionState(): GameState {
   return state;
 }
 
-function addRivalUnit(state: GameState, type: UnitType, position = OBSERVED) {
+function addRivalUnit(state: WorkingState, type: UnitType, position = OBSERVED) {
   const unit = createUnit(type, RIVAL, position, state.idCounters);
   unit.id = `${RIVAL}-${type}`;
   state.units[unit.id] = unit;
@@ -420,7 +421,7 @@ describe('major-civilization perception', () => {
     const tank = addRivalUnit(state, 'tank');
     owned(owned(state.civilizations, ACTOR), 'visibility').tiles[hexKey(OBSERVED)] = 'visible';
 
-    const refreshed = refreshMajorCivIntel(state, ACTOR);
+    const refreshed = workingStateOf(refreshMajorCivIntel(state, ACTOR));
     expect(fixtureValue(state.civilizations[ACTOR]).visibility.lastSeen?.[hexKey(OBSERVED)]).toBeUndefined();
 
     refreshed.turn += 1;
@@ -446,7 +447,7 @@ describe('major-civilization perception', () => {
     const visibility = owned(owned(state.civilizations, ACTOR), 'visibility');
     const tank = addRivalUnit(state, 'tank');
     visibility.tiles[hexKey(OBSERVED)] = 'visible';
-    const remembered = refreshMajorCivIntel(state, ACTOR);
+    const remembered = workingStateOf(refreshMajorCivIntel(state, ACTOR));
     remembered.turn += 1;
     owned(owned(remembered.civilizations, ACTOR), 'visibility').tiles[hexKey(OBSERVED)] = 'fog';
     owned(remembered.units, tank.id).position = { q: 12, r: 4 };

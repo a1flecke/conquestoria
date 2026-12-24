@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import type { GameState } from '@/core/types';
 import { processWonderEffects } from '@/systems/wonder-system';
 import { createSimulationRng } from '@/systems/simulation-rng';
@@ -20,7 +21,8 @@ function runWondersMarket(state: GameState, context: RoundPhaseContext): GameSta
     domain: 'wonder-eruption',
     eventId: 'wonders-market',
   });
-  const eruptions = processWonderEffects(newState, wonderRng);
+  const affected = workingStateOf(newState);
+  const eruptions = processWonderEffects(affected, wonderRng);
   for (const eruption of eruptions) {
     bus.emit('wonder:eruption', {
       wonderId: eruption.wonderId,
@@ -28,7 +30,7 @@ function runWondersMarket(state: GameState, context: RoundPhaseContext): GameSta
       tilesAffected: eruption.tilesAffected,
     });
   }
-  return newState;
+  return affected;
 }
 
 export const wondersMarketPhase: RoundPhase = { id: 'wonders-market', run: runWondersMarket };

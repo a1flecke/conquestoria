@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { GameState, MinorCivState } from '@/core/types';
 import { isAlwaysHostilePair } from '@/core/owner-kind';
 import { requireIndex } from '@/systems/record-entry';
@@ -7,16 +8,24 @@ import { requireIndex } from '@/systems/record-entry';
  * written, so a reference taken earlier keeps the old values: read the city-state from `state` again afterwards.
  */
 export function replaceMinorCiv(
-  state: Pick<GameState, 'minorCivs'>,
+  state: WorkingState,
   minorCivId: string,
   changes: Partial<MinorCivState>,
 ): void {
   state.minorCivs[minorCivId] = { ...requireIndex(state.minorCivs, minorCivId), ...changes };
 }
 
+/** `state` with a changed record for one city-state. */
+export function withMinorCiv(state: GameState, minorCivId: string, changes: Partial<MinorCivState>): GameState {
+  return {
+    ...state,
+    minorCivs: { ...state.minorCivs, [minorCivId]: { ...requireIndex(state.minorCivs, minorCivId), ...changes } },
+  };
+}
+
 /** Retire active obligations and orders together on the transition's private copy.
  * Load normalization also discards plans for destroyed city-states. */
-export function retireMinorCiv(state: Pick<GameState, 'minorCivs' | 'opponentAI'>, minorCivId: string): void {
+export function retireMinorCiv(state: WorkingState, minorCivId: string): void {
   replaceMinorCiv(state, minorCivId, {
     isDestroyed: true,
     activeQuests: {},

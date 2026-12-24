@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { WorkingState } from '@/core/working-state';
 import { owned } from './owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -28,7 +29,7 @@ import {
  */
 
 // A correct surface: the names of civs the viewer may list, via the production predicate.
-const listedCivs: ViewerSurface<GameState, string[]> = {
+const listedCivs: ViewerSurface<WorkingState, string[]> = {
   name: 'listed civs (fixture surface)',
   project: (state, viewerId) => Object.values(state.civilizations)
     .filter(civ => civ.id !== viewerId && shouldListMajorCivForViewer(state, viewerId, civ.id))
@@ -37,16 +38,16 @@ const listedCivs: ViewerSurface<GameState, string[]> = {
 };
 
 // A leaky surface: "anonymised" copy that still reveals how many rivals exist (count leak).
-const leakyRivalCount: ViewerSurface<GameState, string> = {
+const leakyRivalCount: ViewerSurface<WorkingState, string> = {
   name: 'leaky rival count',
   project: state => `${Object.keys(state.civilizations).length - 1} rival empires`,
 };
 
 // An insensitive surface: renders nothing — would pass every hidden-change check vacuously.
-const constantSurface: ViewerSurface<GameState, string> = { name: 'constant', project: () => 'nothing to see' };
+const constantSurface: ViewerSurface<WorkingState, string> = { name: 'constant', project: () => 'nothing to see' };
 
 const renameUnmetAiB = { label: 'unmet AI_B renames itself', apply: (s: GameState) => { owned(s.civilizations, AI_B).name = 'Renamed'; } };
-const meetAiA = { label: `${HUMAN_A} meets ${AI_A}`, apply: (s: GameState) => makeMet(s, HUMAN_A, AI_A) };
+const meetAiA = { label: `${HUMAN_A} meets ${AI_A}`, apply: (s: WorkingState) => makeMet(s, HUMAN_A, AI_A) };
 
 describe('#1002 viewer-safety harness', () => {
   it('fixture world starts with every pair unmet', () => {
@@ -71,7 +72,7 @@ describe('#1002 viewer-safety harness', () => {
     const world = createTwoViewerWorld();
     const addCiv = {
       label: 'an unmet empire joins the world',
-      apply: (s: GameState) => {
+      apply: (s: WorkingState) => {
         s.civilizations['ai-9'] = { ...structuredClone(s.civilizations[AI_B]!), id: 'ai-9', knownCivilizations: [] };
       },
     };
@@ -108,7 +109,7 @@ describe('#1002 viewer-safety harness', () => {
       mutation: { label: `${HUMAN_B} meets ${AI_B}`, apply: s => makeMet(s, HUMAN_B, AI_B) },
     });
     // And a surface that ignores its viewer argument is caught.
-    const viewerBlind: ViewerSurface<GameState, string[]> = {
+    const viewerBlind: ViewerSurface<WorkingState, string[]> = {
       name: 'viewer-blind listing',
       project: state => Object.values(state.civilizations)
         .filter(civ => (civ.knownCivilizations ?? []).length > 0).map(civ => civ.name).sort(),

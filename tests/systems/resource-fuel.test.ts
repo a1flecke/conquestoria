@@ -1,5 +1,6 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
-import type { City, Civilization, GameState } from '@/core/types';
+import type { City, Civilization, } from '@/core/types';
 import {
   FUEL_STARTUP_ALLOWANCE,
   allocateFuelForRound,
@@ -75,7 +76,7 @@ function civ(id: string, cities: string[]): Civilization {
   } as unknown as Civilization;
 }
 
-function world(buildings: string[][], balances: Record<string, { native: number; imported: number }> = {}): GameState {
+function world(buildings: string[][], balances: Record<string, { native: number; imported: number }> = {}): WorkingState {
   const cities = Object.fromEntries(buildings.map((list, index) => [`c${index}`, city(`c${index}`, 'player', list)]));
   return {
     turn: 10,
@@ -89,7 +90,7 @@ function world(buildings: string[][], balances: Record<string, { native: number;
     },
     gameOver: false,
     winner: null,
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('#1512 MR15 — industrial fuel allocation', () => {
@@ -139,7 +140,7 @@ describe('#1512 MR15 — industrial fuel allocation', () => {
 
   it('funds the next round after an import arrives, never the round already produced', () => {
     const state = world([['factory']], { [COAL]: { native: 0, imported: 0 } });
-    const first = allocateFuelForRound(state);
+    const first = workingStateOf(allocateFuelForRound(state));
     expect(getCityFuelStatus(first, first.cities.c0!)[0]!.powered).toBe(false);
     first.materialReservesByCiv = {
       player: {

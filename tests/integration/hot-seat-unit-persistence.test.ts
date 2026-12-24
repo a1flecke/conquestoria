@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
 import { createHotSeatGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
@@ -59,7 +60,7 @@ describe('hot-seat warrior persistence (#87)', () => {
     };
 
     for (let i = 0; i < 3; i++) {
-      state = processTurn(state, bus);
+      state = workingStateOf(processTurn(state, bus));
       expect(state.units[p1Warrior.id], `p1 warrior vanished on turn ${i + 1}`).toBeDefined();
       expect(state.units[p2Warrior.id], `p2 warrior vanished on turn ${i + 1}`).toBeDefined();
     }

@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -58,7 +59,7 @@ function dominationOnly(): GameState {
 }
 
 /** Three-civ hot-seat fixture: `overlord` holds `vassal`, and `third` has been eliminated. */
-function overlordWithVassal(): GameState {
+function overlordWithVassal(): WorkingState {
   const bus = new EventBus();
   const pending = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus).state;
   const accepted = acceptDiplomaticRequest(pending, 'overlord', pending.pendingDiplomacyRequests![0]!.id, bus).state;
@@ -81,8 +82,8 @@ function withScienceWinner(state: GameState, winnerCivId: string): GameState {
  * its protection score is above the automatic-breakaway line, which would otherwise end the
  * vassalage in the vassalage tick before finalization ever looks.
  */
-function withIndependencePetition(state: GameState): GameState {
-  const next = structuredClone(state);
+function withIndependencePetition(state: GameState): WorkingState {
+  const next = workingStateOf(state);
   const vassal = owned(next.civilizations, 'vassal');
   const anchor = next.units[vassal.units[0]!]!;
   for (let i = 0; i < 2; i += 1) {
@@ -106,7 +107,7 @@ function reload(state: GameState): GameState {
   return normalizeLoadedState(parsed.state);
 }
 
-function ensureCity(state: GameState, civId: string): string {
+function ensureCity(state: WorkingState, civId: string): string {
   const civ = owned(state.civilizations, civId);
   if (civ.cities[0]) return civ.cities[0];
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
@@ -267,7 +268,7 @@ describe('campaign ending: save and reload around the terminal round (#1437)', (
 });
 
 describe('campaign ending: the all-humans-eliminated path and solo elimination (#1437)', () => {
-  function twoHumans(): GameState {
+  function twoHumans(): WorkingState {
     const state = makeVassalageFixture();
     state.hotSeat = { ...state.hotSeat!, players: state.hotSeat!.players.filter(player => player.slotId !== 'third') };
     return state;

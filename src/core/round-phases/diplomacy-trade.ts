@@ -24,7 +24,7 @@ function runDiplomacyTrade(state: GameState, context: RoundPhaseContext): GameSt
       if (!overlordId) continue;
       for (const embargo of newState.embargoes) {
         if (embargo.participants.includes(overlordId) && !embargo.participants.includes(civId)) {
-          newState.embargoes = joinEmbargo(newState.embargoes, embargo.id, civId);
+          newState = { ...newState, embargoes: joinEmbargo(newState.embargoes, embargo.id, civId) };
         }
       }
     }

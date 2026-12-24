@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import { createMarketplaceState } from '@/systems/marketplace-system';
@@ -47,7 +48,7 @@ function makeMinimalState(overrides: Partial<{
   tradeAgreement?: boolean;
   /** A signed military open-borders treaty, which confers no commercial permission. */
   openBorders?: boolean;
-}> = {}): GameState {
+}> = {}): WorkingState {
   const tiles: Record<string, any> = {};
   for (let q = 0; q < 5; q++) {
     for (let r = 0; r < 5; r++) {
@@ -971,7 +972,7 @@ describe('trade-system', () => {
       s = { ...s, cities: remainingCities as typeof s.cities };
       const events: string[] = [];
       bus.on('trade:route-ended', () => events.push('fired'));
-      s = scrubStaleForeignRoutes(s, bus);
+      s = workingStateOf(scrubStaleForeignRoutes(s, bus));
       // Route stays (can't determine owner, so skip rather than terminate)
       expect(s.marketplace!.tradeRoutes).toHaveLength(1);
       expect(events).toHaveLength(0);
@@ -1004,8 +1005,8 @@ describe('trade-system', () => {
       let s = state;
       const events: string[] = [];
       bus.on('trade:route-ended', () => events.push('fired'));
-      s = scrubStaleForeignRoutes(s, bus);  // removes route, fires event
-      s = scrubStaleForeignRoutes(s, bus);  // route already gone — no second event
+      s = workingStateOf(scrubStaleForeignRoutes(s, bus));  // removes route, fires event
+      s = workingStateOf(scrubStaleForeignRoutes(s, bus));  // route already gone — no second event
       expect(events).toHaveLength(1);
     });
 

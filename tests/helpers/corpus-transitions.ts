@@ -1,4 +1,5 @@
-import { owned } from './owned-state';
+import { workingStateOf } from '@/core/working-state';
+import { owned, withOwnedState } from './owned-state';
 import { expect } from 'vitest';
 import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { isMajorCivOwner } from '@/core/owner-kind';
@@ -32,10 +33,10 @@ export function airfieldAssault(snapshot: GameState): GameState | undefined {
     const position = mapNeighbors(snapshot.map, city.position).find(coord =>
       isLegalSpawnTile(snapshot, { ownerId: attacker.id, unitType: 'warrior', stacking: 'empty-only' }, coord));
     if (!position) continue;
-    const state = structuredClone(declareMajorWar(structuredClone(snapshot), attacker.id, city.owner));
+    const state = workingStateOf(declareMajorWar(structuredClone(snapshot), attacker.id, city.owner));
     owned(state.cities, city.id).buildings.push('airfield');
     const plane = createUnit('biplane', city.owner, city.position, state.idCounters);
-    const based = baseNewAirUnit(state, city.id, plane);
+    const based = withOwnedState(baseNewAirUnit(state, city.id, plane));
     if (!based.ok) throw new Error(based.reason);
     owned(based.state.civilizations, city.owner).units.push(plane.id);
     const unit = createUnit('warrior', attacker.id, position, state.idCounters);
@@ -71,7 +72,7 @@ export function graduatedCampaign(snapshot: GameState): GameState | undefined {
 // 910d95e6a: resolving the attack alone never touches owner rosters. Run
 // through the combat outcome with an actual non-major attacker and a lethal hit.
 export function checkCivilianRaid(snapshot: GameState, context: string): void {
-  const state = structuredClone(snapshot);
+  const state = workingStateOf(snapshot);
   const ownerId = state.currentPlayer;
   const raiders = buildSpawnPlacementIndex(state, 'barbarian');
   const workers = buildSpawnPlacementIndex(state, ownerId);

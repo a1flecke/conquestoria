@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
@@ -11,7 +12,7 @@ function makeStateWithSource(opts: {
   sourceKind: 'city' | 'fort';
   citadelTech?: boolean;
   ownerId?: string;
-}): GameState {
+}): WorkingState {
   const owner = opts.ownerId ?? 'rome';
   const map: Draft<GameMap> = { width: 20, height: 20, wrapsHorizontally: false, rivers: [], tiles: {} };
   for (let q = 0; q < 20; q++) {
@@ -23,7 +24,7 @@ function makeStateWithSource(opts: {
       };
     }
   }
-  const cities: GameState['cities'] = {};
+  const cities: WorkingState['cities'] = {};
   if (opts.sourceKind === 'city') {
     cities.c1 = { id: 'c1', owner, position: opts.sourceCoord } as City;
   } else {
@@ -39,7 +40,7 @@ function makeStateWithSource(opts: {
     // civ.units (a real, non-optional Civilization field) -- a bare
     // techState-only object satisfied the old code path but not this one.
     civilizations: { [owner]: { techState: { completed: opts.citadelTech ? ['fortification-engineering'] : [] }, units: [] } as any },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('resolveLandSupplyForCiv (integration)', () => {
@@ -97,7 +98,7 @@ describe('difficulty invariance (#544 contract §3.3/§25)', () => {
     owned(explorerState, 'map').tiles[hexKey({ q: 19, r: 19 })] = { ...draftOf(explorerState.map.tiles[hexKey({ q: 19, r: 19 })]!), owner: 'carthage' };
     explorerState.opponentChallenge = 'explorer';
 
-    const veteranState = structuredClone(explorerState);
+    const veteranState = workingStateOf(explorerState);
     veteranState.opponentChallenge = 'veteran';
 
     const explorerResult = resolveLandSupplyForCiv(explorerState, 'rome');
@@ -109,7 +110,7 @@ describe('difficulty invariance (#544 contract §3.3/§25)', () => {
 // #870 — what a territorial relationship SUPPORTS is a separate question from whether the unit
 // may be there (#871). Open Borders is passage, not logistics.
 describe('#870 relationship -> logistics (supply system integration)', () => {
-  function abroad(relate: (state: GameState) => void): GameState {
+  function abroad(relate: (state: WorkingState) => void): GameState {
     const state = makeStateWithSource({ sourceCoord: { q: 0, r: 0 }, sourceKind: 'city', ownerId: 'rome' });
     const ids = ['rome', 'carthage'];
     state.civilizations.rome = { ...state.civilizations.rome!, diplomacy: createDiplomacyState(ids, 'rome') } as any;

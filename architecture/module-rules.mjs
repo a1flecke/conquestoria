@@ -269,8 +269,8 @@ export const MODULE_RULES = [
     id: 'camp-placement-is-a-leaf',
     kind: 'allowed-imports',
     from: `${S}/barbarian-camp-placement`,
-    allowed: ['src/core/types', 'src/core/types/ids', `${S}/hex-utils`],
-    pendingAllowed: ['src/kernel/ids', 'src/kernel/hex-utils', 'src/core/types/immutability'],
+    allowed: ['src/core/types', 'src/core/types/ids', 'src/core/types/immutability', `${S}/hex-utils`],
+    pendingAllowed: ['src/kernel/ids', 'src/kernel/hex-utils'],
     why: 'Camp placement is a pure function of the map, cities, camps and a seed; game creation and the crisis hunt both call it, so it must depend on nothing but map geometry.',
   },
   {

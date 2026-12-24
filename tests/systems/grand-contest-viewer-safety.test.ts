@@ -1,5 +1,5 @@
+import type { WorkingState } from '@/core/working-state';
 import { describe, it } from 'vitest';
-import type { GameState } from '@/core/types';
 import { buildGrandContestPanelView } from '@/systems/grand-contest-presentation';
 import { expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
 import { ERA_8_TECHS, createContestGame, entrant, majorIds, setActiveContest } from '../helpers/grand-contest-fixture';
@@ -10,12 +10,12 @@ import { ownedContest } from '../helpers/owned-state';
  * round is not the seat's to see until round end publishes it.
  */
 
-const surface: ViewerSurface<GameState, ReturnType<typeof buildGrandContestPanelView>> = {
+const surface: ViewerSurface<WorkingState, ReturnType<typeof buildGrandContestPanelView>> = {
   name: 'grand contest panel',
   project: (state, viewerId) => buildGrandContestPanelView(state, viewerId),
 };
 
-function world(): { state: GameState; a: string; b: string; c: string } {
+function world(): { state: WorkingState; a: string; b: string; c: string } {
   const state = createContestGame('grand-contest-viewer-safety');
   const [a, b, c] = majorIds(state) as [string, string, string];
   for (const id of [a, b, c]) {
@@ -31,7 +31,7 @@ function world(): { state: GameState; a: string; b: string; c: string } {
   return { state, a, b, c };
 }
 
-function setTechs(state: GameState, civId: string): void {
+function setTechs(state: WorkingState, civId: string): void {
   const civ = state.civilizations[civId]!;
   state.civilizations[civId] = { ...civ, techState: { ...civ.techState, completed: [...ERA_8_TECHS] } };
 }

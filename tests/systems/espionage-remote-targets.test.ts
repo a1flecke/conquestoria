@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, Spy } from '@/core/types';
@@ -37,7 +38,7 @@ function landSites(state: GameState, count: number): Array<{ q: number; r: numbe
   return picked;
 }
 
-function addCity(state: GameState, owner: string, id: string, name: string, at: { q: number; r: number }): City {
+function addCity(state: WorkingState, owner: string, id: string, name: string, at: { q: number; r: number }): City {
   const city: City = { ...foundCity(owner, at, state.map, counters()), id, name };
   state.cities[id] = city;
   owned(state.civilizations, owner).cities.push(id);
@@ -53,7 +54,7 @@ function discover(state: GameState, viewerId: string, cityId: string): void {
  * AI_A: capital Alpha + second city Beta. AI_B: Gamma. HUMAN_B: Delta. Nobody has met anybody
  * and nothing is discovered; each test grants exactly what it needs.
  */
-function makeWorld(): GameState {
+function makeWorld(): WorkingState {
   const state = createTwoViewerWorld('espionage-remote-targets-1780');
   for (const civ of Object.values(state.civilizations)) {
     for (const key of Object.keys(civ.visibility.tiles)) owned(civ, 'visibility').tiles[key] = 'unexplored';
@@ -68,7 +69,7 @@ function makeWorld(): GameState {
   return state;
 }
 
-function withIdleSpy(state: GameState, owner: string, spyId = 'spy-1'): void {
+function withIdleSpy(state: WorkingState, owner: string, spyId = 'spy-1'): void {
   const spy: Spy = {
     id: spyId, owner, name: 'Agent', unitType: 'spy_scout',
     targetCivId: null, targetCityId: null, position: null,
@@ -142,7 +143,7 @@ describe('getRemoteMissionTargetsForViewer (#1780)', () => {
     expect(getRemoteMissionTargetsForViewer(state, HUMAN_A, 'cyber_attack')).toEqual([]);
   });
 
-  const surface: ViewerSurface<GameState, unknown> = {
+  const surface: ViewerSurface<WorkingState, unknown> = {
     name: 'remote espionage target picker',
     project: (world, viewerId) => ({
       empire: getRemoteMissionTargetsForViewer(world, viewerId, 'satellite_surveillance'),

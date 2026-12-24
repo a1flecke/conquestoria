@@ -22,7 +22,7 @@ export function createUnit(
   type: UnitType,
   owner: string,
   position: HexCoord,
-  counters: IdCounters,
+  counters: Draft<IdCounters>,
   bonusEffect?: CivBonusEffect,
 ): Draft<Unit> {
   const movementBonus = getCreationMovementBonus(type, bonusEffect);

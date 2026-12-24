@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { CombatResult, GameState, HexCoord, Unit } from '@/core/types';
@@ -571,7 +572,7 @@ function advanceStageAndReinforce(state: GameState, bus: EventBus): GameState {
     if (positions.length < additions.length) continue;
 
     const units = { ...removeUnits(nextState, retiredIds, { reason: 'consumed' }).state.units };
-    const idCounters = { ...nextState.idCounters };
+    const idCounters = draftOf(nextState.idCounters);
     const created = additions.map((type, index) => {
       const unit = createUnit(type, faction.id, requireIndex(positions, index), idCounters);
       units[unit.id] = unit;

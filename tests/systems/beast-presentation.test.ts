@@ -1,11 +1,12 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getBestiaryEntriesForPlayer, recordBeastSightings } from '@/systems/beast-presentation';
 import { createNewGame } from '@/core/game-state';
-import type { GameState, Unit } from '@/core/types';
+import type { Unit } from '@/core/types';
 
-function stateWithLair(): GameState {
+function stateWithLair(): WorkingState {
   const state = createNewGame('rome', 'bestiary-seed', 'small', 'Bestiary Test');
   state.beasts = {
     mode: 'wild',

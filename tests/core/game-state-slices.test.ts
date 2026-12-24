@@ -3,7 +3,7 @@ import type { GameState } from '@/core/types';
 import type { AiGameState } from '@/core/types/ai';
 import type { CouncilGameState } from '@/core/types/council';
 import type { NotificationLogState } from '@/core/notification-log';
-import { appendNotification } from '@/core/notification-log';
+import { withNotification } from '@/core/notification-log';
 import { createNewGame } from '@/core/game-state';
 import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 
@@ -36,7 +36,7 @@ describe('GameState slices (#1361)', () => {
     expect(resolveOpponentChallenge(ai)).toBe('veteran');
     expect(resolveOpponentChallenge({})).toBe('standard');
     const notification: NotificationLogState = state;
-    const entry = appendNotification(notification, state.currentPlayer, { type: 'test', message: 'hello', turn: 1 } as never);
+    const { entry } = withNotification(notification, state.currentPlayer, { type: 'test', message: 'hello', turn: 1 } as never);
     expect(entry.id).toBeDefined();
   });
 });

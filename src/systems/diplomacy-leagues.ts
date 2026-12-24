@@ -10,7 +10,7 @@ export const WRITING_TECHS = ['writing'];
 
 export function canProposeLeague(
   completedTechs: readonly string[],
-  _leagues: DefensiveLeague[],
+  _leagues: readonly DefensiveLeague[],
   currentLeague: DefensiveLeague | null,
   isVassal: boolean = false,
   relationships?: Record<string, number>,
@@ -24,7 +24,7 @@ export function canProposeLeague(
 }
 
 export function proposeLeague(
-  leagues: DefensiveLeague[],
+  leagues: readonly DefensiveLeague[],
   civA: string,
   civB: string,
   turn: number,
@@ -36,7 +36,7 @@ export function proposeLeague(
 }
 
 export function inviteToLeague(
-  leagues: DefensiveLeague[],
+  leagues: readonly DefensiveLeague[],
   leagueId: string,
   civId: string,
 ): DefensiveLeague[] {
@@ -56,17 +56,17 @@ export function votePetition(
 }
 
 export function petitionLeague(
-  leagues: DefensiveLeague[],
+  leagues: readonly DefensiveLeague[],
   leagueId: string,
   civId: string,
   accepted: boolean,
-): DefensiveLeague[] {
+): readonly DefensiveLeague[] {
   if (!accepted) return leagues;
   return inviteToLeague(leagues, leagueId, civId);
 }
 
 export function leaveLeague(
-  leagues: DefensiveLeague[],
+  leagues: readonly DefensiveLeague[],
   leagueId: string,
   civId: string,
 ): { leagues: DefensiveLeague[]; dissolvedLeagueIds: string[] } {
@@ -91,7 +91,7 @@ export function shouldApplyLeaveLeagueTreachery(
 }
 
 export function checkLeagueDissolution(
-  leagues: DefensiveLeague[],
+  leagues: readonly DefensiveLeague[],
   atWarPairs: Array<{ civA: string; civB: string }>,
 ): DefensiveLeague[] {
   return leagues.filter(league => {
@@ -105,14 +105,14 @@ export function checkLeagueDissolution(
 }
 
 export function getLeagueForCiv(
-  leagues: DefensiveLeague[],
+  leagues: readonly DefensiveLeague[],
   civId: string,
 ): DefensiveLeague | null {
   return leagues.find(l => l.members.includes(civId)) ?? null;
 }
 
 export function triggerLeagueDefense(
-  leagues: DefensiveLeague[],
+  leagues: readonly DefensiveLeague[],
   defenderId: string,
   attackerId: string,
 ): string[] {

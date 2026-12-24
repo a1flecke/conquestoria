@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
 import {
   weightTechChoice,
@@ -267,7 +268,7 @@ describe('#2253 loveability & replayability feel contracts', () => {
     const aiSettlerId = base.civilizations['ai-1']!.units.find(id => base.units[id]?.type === 'settler');
     if (aiSettlerId) {
       const founded = foundCityInState(base, aiSettlerId, new EventBus());
-      if (founded) base = founded.state;
+      if (founded) base = workingStateOf(founded.state);
     }
     const baseCapital = base.cities[base.civilizations['ai-1']!.cities[0]!];
     if (baseCapital) {
@@ -306,11 +307,11 @@ describe('#2253 loveability & replayability feel contracts', () => {
     const signatures = new Map<string, string>();
     const traitsByArchetype = new Map<string, PersonalityTraits>();
     for (const { label, civType } of archetypes) {
-      let state = structuredClone(base);
+      let state = workingStateOf(base);
       const aiCiv = owned(state.civilizations, 'ai-1');
       aiCiv.civType = civType;
       traitsByArchetype.set(label, personalitySafe(state, 'ai-1'));
-      state = processNonHumanMajorRound(state, new EventBus()).state;
+      state = workingStateOf(processNonHumanMajorRound(state, new EventBus()).state);
       const after = state.civilizations['ai-1']!;
       const queues = after.cities.map(id => state.cities[id]?.productionQueue.join(',') ?? '').join('|');
       const intent = state.opponentAI?.nationalIntentByCiv['ai-1']?.current ?? 'none';

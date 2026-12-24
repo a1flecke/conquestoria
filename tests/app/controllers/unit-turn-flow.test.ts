@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
@@ -18,7 +19,7 @@ function clickButtonWithText(container: ParentNode, text: string): void {
   button?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 }
 
-function makeState(): GameState {
+function makeState(): WorkingState {
   const scout = { ...createUnit('scout', 'player', { q: 2, r: 3 }, mkC()), id: 'unit-scout', health: 50 };
   const warrior = { ...createUnit('warrior', 'player', { q: 4, r: 3 }, mkC()), id: 'unit-warrior' };
   const playerSettler = { ...createUnit('settler', 'player', { q: 3, r: 3 }, mkC()), id: 'unit-player-settler' };
@@ -91,7 +92,7 @@ function makeState(): GameState {
       advisorsEnabled: {},
       councilTalkLevel: 'minimal',
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 function makeFlow(initialState: GameState, bus?: EventBus) {

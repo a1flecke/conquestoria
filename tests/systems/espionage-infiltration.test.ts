@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -27,7 +28,7 @@ function makeTestSpy(id: string, owner: string, overrides: Partial<Spy> = {}): S
   };
 }
 
-function makeMinimalGameState(overrides: Partial<GameState> = {}): GameState {
+function makeMinimalGameState(overrides: Partial<GameState> = {}): WorkingState {
   return {
     turn: 1,
     era: 1,
@@ -93,7 +94,7 @@ function makeMinimalGameState(overrides: Partial<GameState> = {}): GameState {
     embargoes: [],
     defensiveLeagues: [],
     ...overrides,
-  } as GameState;
+  } as WorkingState;
 }
 
 function spyFromUnit(civEsp: EspionageCivState, id: string, owner: string, type: Spy['unitType'] = 'spy_scout') {
@@ -256,7 +257,7 @@ describe('auto-exfiltrate on city capture', () => {
     });
     state.espionage!.player = { ...fixtureValue(state.espionage!.player), spies: { 'spy-1': spy } };
 
-    state = processEspionageTurn(state, bus);
+    state = workingStateOf(processEspionageTurn(state, bus));
     expect(events).toHaveLength(1);
     expect(fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).status).toBe('cooldown');
     expect(fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).infiltrationCityId).toBeNull();
@@ -276,7 +277,7 @@ describe('auto-exfiltrate on city capture', () => {
     });
     state.espionage!.player = { ...fixtureValue(state.espionage!.player), spies: { 'spy-1': spy } };
 
-    state = processEspionageTurn(state, bus);
+    state = workingStateOf(processEspionageTurn(state, bus));
     expect(events).toHaveLength(0);
     expect(fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).status).toBe('stationed');
   });
@@ -306,9 +307,9 @@ describe('auto-exfiltrate on city capture', () => {
     });
     state.espionage!.player = { ...fixtureValue(state.espionage!.player), spies: { 'spy-1': spy } };
 
-    state = processEspionageTurn(state, bus); // turn 1: capture detected → fires once
-    state = processEspionageTurn(state, bus); // turn 2: spy now cooldown, no city inside → no re-fire
-    state = processEspionageTurn(state, bus); // turn 3: same
+    state = workingStateOf(processEspionageTurn(state, bus)); // turn 1: capture detected → fires once
+    state = workingStateOf(processEspionageTurn(state, bus)); // turn 2: spy now cooldown, no city inside → no re-fire
+    state = workingStateOf(processEspionageTurn(state, bus)); // turn 3: same
 
     expect(events).toHaveLength(1);
   });

@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -323,7 +324,7 @@ describe('#871 access disappearing while units are inside (stateless egress)', (
     const moved = executeUnitMove(world.state, id, { q: 2, r: 1 }, asPlayer);
     expect(moved.ok).toBe(true);
     if (!moved.ok) return;
-    world.state = moved.state;
+    world.state = workingStateOf(moved.state);
     world.state.units[id] = { ...world.state.units[id]!, movementPointsLeft: 12, hasMoved: false };
     const back = resolveUnitMoveIntent(world.state, id, { q: 4, r: 1 }, asPlayer);
     expect(back.ok).toBe(false);
@@ -386,7 +387,7 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
     });
     const surface = {
       name: 'closed-border movement explanation',
-      project: (s: GameState) => getMovementBlockerReason(s, 'unit-walker', INTO_RIVAL),
+      project: (s: WorkingState) => getMovementBlockerReason(s, 'unit-walker', INTO_RIVAL),
     };
     expectViewerSafety(surface, {
       world: world.state, viewerId: 'player',
@@ -415,7 +416,7 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
     });
     expectHotSeatDifferential({
       name: 'independent border knowledge',
-      project: (s: GameState, viewer: string) => getMovementBlockerReason(s,
+      project: (s: WorkingState, viewer: string) => getMovementBlockerReason(s,
         viewer === 'player' ? 'unit-walker' : 'unit-rivalWalker', INTO_RIVAL),
     }, {
       world: world.state, viewers: ['player', 'rival'], knownOnlyTo: 'rival',

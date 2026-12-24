@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -230,11 +231,11 @@ describe("a Seize the Moment grant does not refresh the once-per-turn civic acti
     const reset = resetUnitTurn(fixtureValue(seized.units.propagandist));
     expect(reset.specialActionUsedTurn).toBeUndefined();
 
-    const nextRound: ReturnType<typeof createNewGame> = {
+    const nextRound = workingStateOf({
       ...seized,
       turn: seized.turn + 1,
       units: { ...seized.units, propagandist: reset },
-    };
+    });
     expect(usePropagandistAction(nextRound, 'propagandist', 'undermine', 'enemy')).toMatchObject({ ok: true });
   });
 });

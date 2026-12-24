@@ -9,8 +9,9 @@
 //   writable   members reachable from `GameState` that can still be written in place, per declaring type: a property
 //              without `readonly`, a mutable array, tuple, `Map` or `Set`, or an index signature without `readonly`.
 //              Any increase fails, so a converted type cannot slide back and a new field must be `readonly`.
-//   casts      `as Draft<…>` / `<Draft<…>>` anywhere in `src`. Always zero: a draft comes from `draftOf` or a
-//              constructor, never from asserting writable access onto state you do not own.
+//   casts      `as Draft<…>`, `as WorkingState` and their `<…>` forms anywhere in `src`. Always zero: a draft comes from
+//              `draftOf`, a working state from `workingStateOf`, or either from a constructor, never from asserting
+//              writable access onto state you do not own.
 //
 // Modes:
 //   check [--previous <baseline at the merge base>]
@@ -157,10 +158,10 @@ function readCompilerOptions(root) {
 }
 
 function isDraftType(node) {
-  return ts.isTypeReferenceNode(node) && ts.isIdentifier(node.typeName) && node.typeName.text === 'Draft';
+  return ts.isTypeReferenceNode(node) && ts.isIdentifier(node.typeName) && ['Draft', 'WorkingState'].includes(node.typeName.text);
 }
 
-/** `x as Draft<…>` and `<Draft<…>>x` in one source file. */
+/** Casts to a writable form (`x as Draft<…>`, `<Draft<…>>x`, `x as WorkingState`) in one source file. */
 export function countDraftCasts(sourceFile) {
   let count = 0;
   const visit = node => {
@@ -179,14 +180,14 @@ function* sourceFiles(dir) {
   }
 }
 
-/** Every cast to `Draft` under `src`, keyed by file; the draft module itself is exempt (it has none either). */
+/** Every cast to `Draft` or `WorkingState` under `src`, keyed by file; the draft module itself is exempt (it has none either). */
 export function findDraftCasts(root = ROOT) {
   const casts = {};
   for (const path of sourceFiles(resolve(root, 'src'))) {
     const key = toKey(root, path);
     if (key === DRAFT_MODULE) continue;
     const text = readFileSync(path, 'utf8');
-    if (!text.includes('Draft')) continue;
+    if (!/Draft|WorkingState/.test(text)) continue;
     const n = countDraftCasts(ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, path.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS));
     if (n) casts[key] = n;
   }
@@ -289,7 +290,7 @@ function main(argv) {
   const problems = stale ? [stale]
     : ratchetProblems(files, recorded.files, previous?.method === recorded.method ? previous.files : undefined);
   for (const [file, n] of Object.entries(findDraftCasts())) {
-    problems.push(`${file}: ${plural(n, 'cast', 'casts')} to Draft; take an owned copy with draftOf(value) instead of asserting writable access`);
+    problems.push(`${file}: ${plural(n, 'cast', 'casts')} to Draft or WorkingState; take an owned copy with draftOf(value) or workingStateOf(state) instead of asserting writable access`);
   }
   for (const problem of problems) {
     console.error(problem);
@@ -298,7 +299,7 @@ function main(argv) {
   }
   if (problems.length) return 1;
   const total = Object.values(files).reduce((n, f) => n + f.writable, 0);
-  console.log(`immutable-state: ${total} writable members in ${Object.keys(files).length} types reachable from ${ROOT_TYPE}, matching ${relative(ROOT, BASELINE)}; no casts to Draft`);
+  console.log(`immutable-state: ${total} writable members in ${Object.keys(files).length} types reachable from ${ROOT_TYPE}, matching ${relative(ROOT, BASELINE)}; no casts to Draft or WorkingState`);
   return 0;
 }
 

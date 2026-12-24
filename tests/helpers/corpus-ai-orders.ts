@@ -5,6 +5,7 @@ import {
 import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import type { GameState, UnitType } from '@/core/types';
+import type { WorkingState } from '@/core/working-state';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { canUnitFulfillAIStrategicRole, isNavalReconnaissanceHull } from '@/systems/unit-strategic-roles';
 import { giveEligibleShip, giveSpy } from './ai-order-boards';
@@ -20,7 +21,7 @@ const isStanding = (source: string): boolean => PLAN_AGNOSTIC_DEMAND_SOURCE_IDS.
   || source.startsWith(DOMINATION_THREAT_SOURCE_PREFIX);
 
 /** Give the civ one of what the order asks for, where production would have delivered it. */
-export function fillStandingOrder(state: GameState, civId: string, order: AIForceDemand): void {
+export function fillStandingOrder(state: WorkingState, civId: string, order: AIForceDemand): void {
   if (order.role === 'espionage') return giveSpy(state, civId);
   if (order.eligibleUnitTypesByCity) return giveEligibleShip(state, civId, order);
   const matches = order.sourcePlanIds.includes('naval-reconnaissance')
@@ -42,7 +43,7 @@ export function unfillableOrders(state: GameState, context: string): { failures:
     const plan = prepareMajorCivStrategicPlan(structuredClone(state), civ.id);
     for (const order of plan.forceDemands) {
       if (order.missing <= 0) continue;
-      const fill = (current: GameState, unmet: AIForceDemand) => fillStandingOrder(current, civ.id, unmet);
+      const fill = (current: WorkingState, unmet: AIForceDemand) => fillStandingOrder(current, civ.id, unmet);
       const stuck = order.sourcePlanIds.filter(source =>
         fillUntilSatisfied(state, civ.id, source, fill, MAX_FILLS).stillAsking.length > 0);
       if (stuck.length === 0) continue;

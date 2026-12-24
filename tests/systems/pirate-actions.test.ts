@@ -1,6 +1,7 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import type { City, GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types';
+import type { City, GameMap, HexCoord, Unit, UnitType } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { createEmptyPirateState, type PirateBehavior, type PirateFactionState } from '@/core/pirate-state';
@@ -42,7 +43,7 @@ function oceanAndEnclaveMap(): Draft<GameMap> {
   return mapWith(entries);
 }
 
-function stateFixture(): GameState {
+function stateFixture(): WorkingState {
   const state = createNewGame(undefined, 'pirate-actions', 'small');
   state.turn = 20;
   state.map = oceanAndEnclaveMap();
@@ -58,7 +59,7 @@ function stateFixture(): GameState {
   return state;
 }
 
-function addCity(state: GameState, id: string, owner: string, position: HexCoord): City {
+function addCity(state: WorkingState, id: string, owner: string, position: HexCoord): City {
   const value: City = {
     id, owner, position, name: id, population: 3, food: 0, foodNeeded: 15,
     buildings: ['marketplace'], productionQueue: [], productionProgress: 0,
@@ -71,7 +72,7 @@ function addCity(state: GameState, id: string, owner: string, position: HexCoord
 }
 
 function addUnit(
-  state: GameState,
+  state: WorkingState,
   id: string,
   type: UnitType,
   owner: string,
@@ -103,12 +104,12 @@ function faction(
   };
 }
 
-function addFaction(state: GameState, value = faction()): Draft<PirateFactionState> {
+function addFaction(state: WorkingState, value = faction()): Draft<PirateFactionState> {
   ownedPirates(state).factions[value.id] = value;
   return value;
 }
 
-function revealKnownCoastalTarget(state: GameState): void {
+function revealKnownCoastalTarget(state: WorkingState): void {
   ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 0;
   addCity(state, 'target-port', 'ai-1', { q: 8, r: 8 });
   owned(state, 'map').tiles['8,8'] = { ...draftOf(fixtureValue(state.map.tiles['8,8'])), terrain: 'plains' };
@@ -275,7 +276,7 @@ describe('pirate contracts', () => {
     let exposedResult: ReturnType<typeof recordPirateContractRaid> | undefined;
     for (let index = 0; index < 100 && !exposedResult?.exposed; index++) {
       const result = recordPirateContractRaid(state, current.id, `raid-${index}`);
-      state = result.state;
+      state = workingStateOf(result.state);
       if (result.exposed) exposedResult = result;
     }
     expect(exposedResult?.exposed).toBe(true);

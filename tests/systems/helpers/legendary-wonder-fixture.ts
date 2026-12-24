@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { City, GameState, HexCoord } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
@@ -52,7 +53,7 @@ export function makeLegendaryWonderFixture({
   oracleStepsCompleted?: number;
   hasRiver?: boolean;
   civType?: string;
-} = {}): GameState {
+} = {}): WorkingState {
   const playerId = 'player';
   const cityId = 'city-river';
   const rivalCityId = 'city-rival';
@@ -206,5 +207,5 @@ export function makeLegendaryWonderFixture({
         ],
       },
     },
-  } as GameState;
+  } as WorkingState;
 }

@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
 import { processTurn } from '@/core/turn-manager';
 import { EventBus } from '@/core/event-bus';
@@ -37,14 +38,14 @@ function simulatePressureExposure(seed: string): { humanExposure: number; aiExpo
   for (let round = 0; round < TURNS; round++) {
     // As in the campaign round (`runCampaignRound`): each step works on the copy `runCompletedRound` made (#1934).
     const completed = runCompletedRound(state, bus, {
-      improvements: (current, eventBus) => processImprovementTurns(current, eventBus, { ownsInput: true }),
-      majors: (current, eventBus) => processNonHumanMajorRound(current, eventBus, { ownsInput: true }).state,
-      world: (current, eventBus) => processTurn(current, eventBus, { ownsInput: true }),
+      improvements: (current, eventBus) => processImprovementTurns(current, eventBus),
+      majors: (current, eventBus) => processNonHumanMajorRound(current, eventBus).state,
+      world: (current, eventBus) => processTurn(current, eventBus),
     });
     if (!completed.ok) {
       throw new Error(`${seed}: round ${round + 1} failed`, { cause: completed.error });
     }
-    state = completed.state;
+    state = workingStateOf(completed.state);
     // #703 Stampedes deliberately pause ordinary onset while a civilization is already
     // under pressure. Event-start counts therefore no longer measure comparable burden:
     // a player who takes longer to contain one crisis would appear "safer" despite being

@@ -1,5 +1,6 @@
+import type { WorkingState } from '@/core/working-state';
 import { requireIndex } from '@/systems/record-entry';
-import { getMajorCiv, updateMajorCiv } from '@/systems/civilization-liveness';
+import { getMajorCiv } from '@/systems/civilization-liveness';
 import type {
   City,
   Civilization,
@@ -832,7 +833,7 @@ export function tickLegendaryWonderProjects(state: GameState, _bus: EventBus): G
   const updatedCities = { ...seededState.cities };
   const materialTransitionCityIds = new Set<string>();
   // #1934: the tick replaces the record of each civilization it pays, instead of deep-copying them all every round.
-  const updatedCivilizations: GameState['civilizations'] = { ...seededState.civilizations };
+  const updatedCivilizations: WorkingState['civilizations'] = { ...seededState.civilizations };
   const completedLegendaryWonders = { ...(seededState.completedLegendaryWonders ?? {}) };
   let legendaryWonderIntel = sanitizeLegendaryWonderIntel(seededState);
   const completedResearches: Array<{ civId: string; techId: string }> = [];
@@ -931,7 +932,8 @@ export function tickLegendaryWonderProjects(state: GameState, _bus: EventBus): G
             transferableProduction: 0,
           };
 
-          updateMajorCiv(updatedCivilizations, rivalProject.ownerId, rival => ({ ...rival, gold: rival.gold + goldRefund }));
+          const rival = getMajorCiv(updatedCivilizations, rivalProject.ownerId);
+          if (rival) updatedCivilizations[rivalProject.ownerId] = { ...rival, gold: rival.gold + goldRefund };
 
           if (rivalCity) {
             const wasActivelyBuilding = rivalCity.productionQueue[0] === `legendary:${rivalProject.wonderId}`;
@@ -1150,7 +1152,7 @@ export function getLegendaryWonderProjectDefinition(state: GameState, wonderId: 
 /** Pays a completed wonder's owner in `civilizations`, the tick's working copy; returns the tech it finished, if any. */
 function applyLegendaryWonderReward(
   state: GameState,
-  civilizations: GameState['civilizations'],
+  civilizations: WorkingState['civilizations'],
   ownerId: string,
   reward: NonNullable<ReturnType<typeof getLegendaryWonderDefinition>>['reward'],
 ): string | null {
@@ -1168,11 +1170,11 @@ function applyLegendaryWonderReward(
       // Same fallback as a natural-wonder discovery: with no active project the instant
       // research has nothing to speed up, so it pays its weight in gold instead of
       // banking progress no system can ever spend.
-      updateMajorCiv(civilizations, ownerId, owner => ({ ...owner, gold: owner.gold + amount }));
+      civilizations[ownerId] = { ...civilization, gold: civilization.gold + amount };
       return null;
     }
     const result = applyResearchBonus(civilization.techState, amount);
-    updateMajorCiv(civilizations, ownerId, owner => ({ ...owner, techState: result.state }));
+    civilizations[ownerId] = { ...civilization, techState: result.state };
     return result.completedTech;
   }
 

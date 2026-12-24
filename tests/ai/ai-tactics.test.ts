@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
@@ -98,7 +99,7 @@ describe('known operational routes', () => {
   it('ignores hidden troops and hidden changes to observed terrain, roads and ownership', () => {
     let state = makeState('veteran');
     const unit = addUnit(state, 'router', 'warrior', AI, { q: 0, r: 0 });
-    state = refreshLastSeenPresentationsForCiv(state, AI);
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
     for (const key of Object.keys(state.map.tiles)) owned(owned(state.civilizations, AI), 'visibility').tiles[key] = 'fog';
     owned(owned(state.civilizations, AI), 'visibility').tiles['0,0'] = 'visible';
     const hidden = structuredClone(state);
@@ -125,7 +126,7 @@ describe('known operational routes', () => {
   });
 });
 
-function makeState(challenge: OpponentChallenge = 'standard'): GameState {
+function makeState(challenge: OpponentChallenge = 'standard'): WorkingState {
   const state = createNewGame({
     civType: 'egypt',
     mapSize: 'small',
@@ -162,7 +163,7 @@ function makeState(challenge: OpponentChallenge = 'standard'): GameState {
 }
 
 function addUnit(
-  state: GameState,
+  state: WorkingState,
   id: string,
   type: UnitType,
   owner: string,
@@ -179,7 +180,7 @@ function addUnit(
   return unit;
 }
 
-function addCity(state: GameState, id: string, owner: string, position: HexCoord) {
+function addCity(state: WorkingState, id: string, owner: string, position: HexCoord) {
   const city = foundCity(owner, position, state.map, state.idCounters);
   city.id = id;
   state.cities[id] = city;
@@ -379,7 +380,7 @@ describe('AI tactical action ranking', () => {
       { objective: 'repel' },
     );
 
-    const stateB = structuredClone(stateA);
+    const stateB = workingStateOf(stateA);
     stateB.gameId = 'ev-seed-omega';
     expect(combatSystem.deterministicCombatSeed(stateA.gameId, stateA.turn, attackerA.id, defenderA.id))
       .not.toBe(combatSystem.deterministicCombatSeed(stateB.gameId, stateB.turn, attackerA.id, defenderA.id));
@@ -1968,7 +1969,7 @@ describe('#1123 engagement order: capture vs self-bombardment', () => {
   // A pop-20, no-building, ungarrisoned city gives a lone melee unit moderate
   // (well under 70%) capture odds -- the #1122 "contested" shape -- without needing a
   // defending unit at all. Reused across this whole block for a stable fixture.
-  function contestedCity(state: GameState) {
+  function contestedCity(state: WorkingState) {
     const city = addCity(state, 'target-city', HUMAN, { q: 4, r: 0 });
     state.cities['target-city'] = { ...city, population: 20, buildings: [], hp: 100 };
     owned(state.civilizations, HUMAN).units = [];
@@ -2584,7 +2585,7 @@ describe('tactical move rankers preserve distance priority over alphabetical tie
     const sameSea = addUnit(state, 'same-sea-transport', 'transport', AI, { q: 17, r: 0 });
     for (const [id, position] of Object.entries({ 'sub-1': { q: 5, r: 5 }, 'sub-2': { q: 19, r: 0 } })) {
       const sub = addUnit(state, id, 'submarine', HUMAN, position);
-      state = refreshLastSeenPresentationsForCiv(state, AI);
+      state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
       const key = hexKey(sub.position);
       const seen = fixtureValue(state.civilizations[AI]!.visibility.lastSeen)[key]!;
       owned(state.civilizations[AI], 'visibility').tiles[key] = 'fog';

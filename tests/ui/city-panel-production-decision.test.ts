@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
@@ -94,7 +95,7 @@ describe('city panel: rush-buy explanation (production-decision arc)', () => {
       ...cb(),
       onRushBuyActiveProduction: cityId => {
         const result = rushBuyActiveProduction(current, current.currentPlayer, cityId, new EventBus());
-        if (result.success) current = result.state;
+        if (result.success) current = workingStateOf(result.state);
         return current;
       },
     });

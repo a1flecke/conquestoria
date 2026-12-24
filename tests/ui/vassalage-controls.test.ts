@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
@@ -11,13 +12,13 @@ function harness() {
   let state = makeVassalageFixture();
   const container = document.createElement('div');
   const bus = new EventBus();
-  const action = vi.fn((target, choice) => { state = applyDiplomaticAction(state, state.currentPlayer, target, choice, bus).state; render(); });
+  const action = vi.fn((target, choice) => { state = workingStateOf(applyDiplomaticAction(state, state.currentPlayer, target, choice, bus).state); render(); });
   function render() {
     container.replaceChildren();
     createDiplomacyPanel(container, state, {
       onAction: action, onClose: () => {},
-      onAcceptTreatyProposal: id => { state = acceptDiplomaticRequest(state, state.currentPlayer, id, bus).state; render(); },
-      onDeclineTreatyProposal: id => { state = rejectDiplomaticRequest(state, state.currentPlayer, id, bus); render(); },
+      onAcceptTreatyProposal: id => { state = workingStateOf(acceptDiplomaticRequest(state, state.currentPlayer, id, bus).state); render(); },
+      onDeclineTreatyProposal: id => { state = workingStateOf(rejectDiplomaticRequest(state, state.currentPlayer, id, bus)); render(); },
     });
   }
   function click(label: string) {

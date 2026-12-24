@@ -1,10 +1,11 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { createCityOverviewPanel } from '@/ui/city-overview-panel';
 import { getCityAppeaseCost, getConcessionCost } from '@/systems/faction-commands';
 import { makeLegendaryWonderFixture } from '../systems/helpers/legendary-wonder-fixture';
-import type { City, GameState } from '@/core/types';
+import type { City, } from '@/core/types';
 
 interface FixtureCityInput extends Partial<City> {
   id: string;
@@ -21,7 +22,7 @@ function makeFixtureState({
   civGold?: number;
   currentPlayer?: string;
   atWarWith?: Record<string, string[]>;
-} = {}): GameState {
+} = {}): WorkingState {
   const base = makeLegendaryWonderFixture();
   const stateCities: Record<string, City> = {};
   const citiesByOwner: Record<string, string[]> = {};

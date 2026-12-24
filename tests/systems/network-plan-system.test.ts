@@ -1,8 +1,9 @@
+import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import type { City, GameState, Unit } from '@/core/types';
+import type { City, Unit } from '@/core/types';
 import {
   assignNetworkPlan,
   holdNetworkPlan,
@@ -13,7 +14,7 @@ import {
   resolveStableNetworkPlansForOwnerTurn,
   validateNetworkPlanAssignment,
 } from '@/systems/network-plan-system';
-import { owned, ownedAutonomy, ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedAutonomy, ownedDiplomacy, withOwnedState } from '../helpers/owned-state';
 
 function makeCity(id: string, owner: string, q: number): Draft<City> {
   return {
@@ -57,7 +58,7 @@ function makeDroneController(id: string, owner: string, q: number): Unit {
   return { ...makeCyberUnit(id, owner, q), type: 'drone_controller' };
 }
 
-function makeState(): GameState {
+function makeState(): WorkingState {
   const state = createNewGame('rome', 'network-plan-system', 'small');
   const playerCity = makeCity('city-player', 'player', 0);
   const enemyCity = makeCity('city-ai', 'ai-1', 2);
@@ -386,12 +387,12 @@ describe('network plan lifecycle', () => {
   });
 
   it('cancels an Exploit immediately when its source leaves range', () => {
-    const assigned = assignNetworkPlan(makeState(), {
+    const assigned = withOwnedState(assignNetworkPlan(makeState(), {
       ownerCivId: 'player',
       sourceUnitId: 'unit-cyber',
       definitionId: 'exploit',
       target: { kind: 'city', cityId: 'city-ai' },
-    });
+    }));
     assigned.state.units['unit-cyber'] = { ...fixtureValue(assigned.state.units['unit-cyber']), position: { q: 5, r: 0 } };
 
     const cleaned = cancelInvalidNetworkPlans(assigned.state);
@@ -415,10 +416,10 @@ describe('network plan lifecycle', () => {
   it('cancels Survey Grid when a linked unit is no longer a valid friendly recipient', () => {
     const state = makeState();
     owned(state.cities, 'city-player').buildings = ['space_center'];
-    const assigned = assignNetworkPlan(state, {
+    const assigned = withOwnedState(assignNetworkPlan(state, {
       ownerCivId: 'player', source: { kind: 'city', cityId: 'city-player' }, definitionId: 'survey-grid',
       target: { kind: 'city', cityId: 'city-player' }, linkedUnitIds: ['unit-cyber'],
-    });
+    }));
     delete assigned.state.units['unit-cyber'];
 
     expect(cancelInvalidNetworkPlans(assigned.state).cancelled).toEqual([{ planId: 'network-plan-1', reason: 'invalid-target' }]);

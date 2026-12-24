@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -15,7 +16,7 @@ const TARGET = 'player';
 const SEEN = { q: 8, r: 4 };
 const HIDDEN = { q: 12, r: 4 };
 
-function makeState(): GameState {
+function makeState(): WorkingState {
   const state = createNewGame(undefined, 'diplomatic-strength-privacy', 'small');
   state.turn = 10;
   owned(state.civilizations, VIEWER).knownCivilizations = [TARGET];
@@ -24,7 +25,7 @@ function makeState(): GameState {
   return state;
 }
 
-function addUnit(state: GameState, type: UnitType, position: { q: number; r: number }, id: string) {
+function addUnit(state: WorkingState, type: UnitType, position: { q: number; r: number }, id: string) {
   const unit = createUnit(type, TARGET, position, state.idCounters);
   unit.id = id;
   state.units[id] = unit;

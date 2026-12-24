@@ -2,7 +2,7 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { projectScienceVictoryOutcome } from '@/systems/science-victory-presentation';
-import { recordCivilizationContact } from '@/systems/discovery-system';
+import { makeMet } from '../helpers/viewer-knowledge-fixtures';
 import { makeLivenessGame } from './helpers/civilization-liveness-fixture';
 
 describe('projectScienceVictoryOutcome (#986)', () => {
@@ -36,7 +36,7 @@ describe('projectScienceVictoryOutcome (#986)', () => {
 
   it('names the winner for a viewer who has met them', () => {
     const state = makeLivenessGame();
-    recordCivilizationContact(state, 'player', 'ai-1');
+    makeMet(state, 'player', 'ai-1');
     state.gameOver = true;
     state.winner = 'ai-1';
     state.gameOverReason = 'science';

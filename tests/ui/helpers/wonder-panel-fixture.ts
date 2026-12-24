@@ -1,7 +1,8 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
 import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
-import type { City, GameState } from '@/core/types';
+import type { City, } from '@/core/types';
 import type { LegendaryWonderPresentationEntry } from '@/systems/legendary-wonder-presentation';
 import { makeLegendaryWonderFixture } from '../../systems/helpers/legendary-wonder-fixture';
 
@@ -114,7 +115,7 @@ export function collectText(node: unknown): string {
   return collectRawText(node).replace(/\s+/g, ' ').trim();
 }
 
-export function makeWonderPanelFixture(): { container: HTMLElement; city: Draft<City>; state: GameState } {
+export function makeWonderPanelFixture(): { container: HTMLElement; city: Draft<City>; state: WorkingState } {
   if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
     (globalThis as typeof globalThis & { document?: Document }).document = new MockDocument() as unknown as Document;
   }

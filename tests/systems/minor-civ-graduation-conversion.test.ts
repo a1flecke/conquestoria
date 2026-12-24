@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { createEmptyAutonomyCivState } from '@/core/autonomy-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -186,9 +187,9 @@ describe('graduateMinorCiv (#497)', () => {
   describe('refuses without writing anything', () => {
     it.each([
       ['an unknown city-state', () => 'mc-nobody', 'missing-minor-civ'],
-      ['a city-state too young to graduate', (s: GameState, id: string) => { owned(s.minorCivs, id).foundedTurn = s.turn - 1; return id; }, 'too-young'],
-      ['a city-state at war', (s: GameState, id: string) => { ownedDiplomacy(s.minorCivs[id]).atWarWith = ['player']; return id; }, 'at-war'],
-      ['an already conquered city-state', (s: GameState, id: string) => { owned(s.minorCivs, id).isDestroyed = true; return id; }, 'destroyed'],
+      ['a city-state too young to graduate', (s: WorkingState, id: string) => { owned(s.minorCivs, id).foundedTurn = s.turn - 1; return id; }, 'too-young'],
+      ['a city-state at war', (s: WorkingState, id: string) => { ownedDiplomacy(s.minorCivs[id]).atWarWith = ['player']; return id; }, 'at-war'],
+      ['an already conquered city-state', (s: WorkingState, id: string) => { owned(s.minorCivs, id).isDestroyed = true; return id; }, 'destroyed'],
     ])('%s', (_name, prepare, reason) => {
       const { state, minorCivId } = ripeFixture();
       const target = prepare(state, minorCivId);
@@ -239,7 +240,7 @@ describe('graduateMinorCiv (#497)', () => {
 
   it('keeps camp evolution from reusing a graduated or conquered definition (which would overwrite its record)', () => {
     const { state, minorCivId, minorCiv } = ripeFixture();
-    const { state: next } = ok(graduateMinorCiv(state, minorCivId));
+    const next = workingStateOf(ok(graduateMinorCiv(state, minorCivId)).state);
     // Every other definition is taken, so the graduated one is the only candidate left.
     for (const definition of MINOR_CIV_DEFINITIONS) {
       if (definition.id === minorCiv.definitionId) continue;
@@ -251,7 +252,7 @@ describe('graduateMinorCiv (#497)', () => {
     expect(checkCampEvolution(next, next.turn)).toBeNull();
 
     // A merely conquered (not graduated) historical record reserves its definition just as firmly (#1647).
-    const conquered = structuredClone(next);
+    const conquered = workingStateOf(next);
     conquered.minorCivs[minorCivId] = { ...conquered.minorCivs[minorCivId]!, graduation: undefined };
     expect(checkCampEvolution(conquered, conquered.turn)).toBeNull();
 
@@ -267,7 +268,7 @@ describe('minor-civ-graduation-integrity (#497)', () => {
   function graduated() {
     const { state, minorCivId } = ripeFixture();
     const result = ok(graduateMinorCiv(state, minorCivId));
-    return { state: result.state, minorCivId, civId: result.transition.civId };
+    return { state: workingStateOf(result.state), minorCivId, civId: result.transition.civId };
   }
 
   it('passes on a converted state', () => {
@@ -275,12 +276,12 @@ describe('minor-civ-graduation-integrity (#497)', () => {
   });
 
   it.each([
-    ['a record that is not destroyed', (s: GameState, id: string) => { owned(s.minorCivs, id).isDestroyed = false; }],
-    ['a record that still lists units', (s: GameState, id: string) => { owned(s.minorCivs, id).units = ['unit-x']; }],
-    ['a civilization that forgot where it came from', (s: GameState, _id: string, civId: string) => { delete owned(s.civilizations, civId).graduatedFrom; }],
-    ['a city the graduate does not own', (s: GameState, id: string) => { owned(s.cities, s.minorCivs[id]!.cityId).owner = 'player'; }],
-    ['a war list that still names the old id', (s: GameState, id: string) => { ownedDiplomacy(owned(s.civilizations, 'player')).atWarWith = [id]; }],
-    ['a coalition that still lists the old id', (s: GameState, id: string) => { s.minorCivCoalitions = { c: { id: 'c', targetCivId: 'player', memberIds: [id], status: 'forming', createdTurn: 1, updatedTurn: 1, cooldownUntilTurn: 0 } }; }],
+    ['a record that is not destroyed', (s: WorkingState, id: string) => { owned(s.minorCivs, id).isDestroyed = false; }],
+    ['a record that still lists units', (s: WorkingState, id: string) => { owned(s.minorCivs, id).units = ['unit-x']; }],
+    ['a civilization that forgot where it came from', (s: WorkingState, _id: string, civId: string) => { delete owned(s.civilizations, civId).graduatedFrom; }],
+    ['a city the graduate does not own', (s: WorkingState, id: string) => { owned(s.cities, s.minorCivs[id]!.cityId).owner = 'player'; }],
+    ['a war list that still names the old id', (s: WorkingState, id: string) => { ownedDiplomacy(owned(s.civilizations, 'player')).atWarWith = [id]; }],
+    ['a coalition that still lists the old id', (s: WorkingState, id: string) => { s.minorCivCoalitions = { c: { id: 'c', targetCivId: 'player', memberIds: [id], status: 'forming', createdTurn: 1, updatedTurn: 1, cooldownUntilTurn: 0 } }; }],
   ])('rejects %s', (_name, corrupt) => {
     const { state, minorCivId, civId } = graduated();
     corrupt(state, minorCivId, civId);

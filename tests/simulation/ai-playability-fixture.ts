@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { processNonHumanMajorRound, type ProcessNonHumanRoundOptions } from '@/ai/ai-round-scheduler';
 import type { AIDecisionTrace } from '@/ai/ai-decision-trace';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
@@ -117,7 +118,7 @@ function plansForState(state: GameState): Map<string, AIStrategicPlan> {
 // Exported for tests/systems/world-pressure-fairness.test.ts (#529 MR3 Task 3.3),
 // which needs a real founded-city, multi-round-capable scenario but wants its own
 // lightweight round loop rather than the full `simulate()` invariant suite below.
-export function initializeScenario(options: AISimulationOptions): GameState {
+export function initializeScenario(options: AISimulationOptions): WorkingState {
   if (options.personalitySet.length < options.aiCount) {
     throw new Error(`${options.seed}: personalitySet must cover every AI`);
   }
@@ -163,14 +164,14 @@ export function initializeScenario(options: AISimulationOptions): GameState {
   }
   state.gameId = `simulation:${options.seed}`;
 
-  let founded = state;
+  let founded = workingStateOf(state);
   const setupBus = new EventBus();
   for (const civId of Object.keys(founded.civilizations).sort()) {
     const settlerId = founded.civilizations[civId]!.units.find(
       unitId => founded.units[unitId]?.type === 'settler',
     );
     if (!settlerId) throw new Error(`${options.seed}: ${civId} has no starting settler`);
-    founded = foundCityInState(founded, settlerId, setupBus).state;
+    founded = workingStateOf(foundCityInState(founded, settlerId, setupBus).state);
   }
   return founded;
 }
@@ -521,7 +522,7 @@ export interface AICampaignOptions extends AISimulationOptions {
    * campaign an AI spy in a mission-ready position and observe the real counters. The
    * scenario matrix never sets it, so it cannot move a checked-in campaign artifact.
    */
-  prepareState?: (state: GameState) => GameState;
+  prepareState?: (state: WorkingState) => GameState;
   /**
    * #1934 arena only: the planner and turn executor the round scheduler uses for each civ. The arena passes a
    * dispatcher that plays some civs with a frozen earlier AI. Absent everywhere else, so no checked-in campaign
@@ -590,7 +591,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
         civ.units.push(support.id);
         const based = baseNewAirUnit(state, city.id, support);
         if (!based.ok) throw new Error(`late-era fixture: cannot base ${support.id} at ${city.id}: ${based.reason}`);
-        state = based.state;
+        state = workingStateOf(based.state);
       }
     }
   }
@@ -601,7 +602,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
         .map(([id, civ]) => [id, civ.isHuman ? { ...civ, isHuman: false } : civ])),
     };
   }
-  if (options.prepareState) state = options.prepareState(state);
+  if (options.prepareState) state = workingStateOf(options.prepareState(state));
   assertMissionAircraftBased(state, options.seed);
 
   const metrics: AISimulationMetrics = {
@@ -832,11 +833,10 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     let worldMs = 0;
     const gameRoundStart = performance.now();
     const completed = runCompletedRound(state, bus, {
-      // As in the campaign round (`runCampaignRound`): each phase owns the round's working copy (#1934).
-      improvements: (current, eventBus) => processImprovementTurns(current, eventBus, { ownsInput: true }),
+      improvements: (current, eventBus) => processImprovementTurns(current, eventBus),
       majors: (current, eventBus) => {
         const majorsStart = performance.now();
-        const result = processNonHumanMajorRound(current, eventBus, { ...options.majorRoundOptions, ownsInput: true });
+        const result = processNonHumanMajorRound(current, eventBus, options.majorRoundOptions);
         majorAIMs = performance.now() - majorsStart;
         traces = result.traces;
         planningErrors = result.planningErrors.map(error =>
@@ -845,7 +845,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
       },
       world: (current, eventBus) => {
         const worldStart = performance.now();
-        const next = processTurn(current, eventBus, { ownsInput: true });
+        const next = processTurn(current, eventBus);
         worldMs = performance.now() - worldStart;
         return next;
       },
@@ -862,7 +862,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
         cause: completed.error,
       });
     }
-    state = options.aiPlaysHumanSeats ? withLivingObserverSeat(completed.state) : withLivingHotSeat(completed.state);
+    state = workingStateOf(options.aiPlaysHumanSeats ? withLivingObserverSeat(completed.state) : withLivingHotSeat(completed.state));
     const commitErrors = completed.events.commitTo(bus);
     if (commitErrors.length > 0) {
       throw new Error(`${options.seed}: event commit failed`, { cause: commitErrors[0] });
@@ -1000,7 +1000,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     if (options.playOnAfterVictory && state.gameOver) {
       // The round's sample above already recorded the win; clear it so the next round plays on.
       const cleared = clearPlayOnVictory(state, round + 1);
-      state = cleared.state;
+      state = workingStateOf(cleared.state);
       playedOnAfterVictory ??= cleared.victory;
     }
     if (options.stopOnGameOver && state.gameOver) {
@@ -1015,7 +1015,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
       if (parsed.status !== 'success') {
         throw new Error(`${options.seed}: save/reload at round ${round + 1} failed: ${parsed.message}`);
       }
-      state = normalizeLoadedState(parsed.state);
+      state = workingStateOf(normalizeLoadedState(parsed.state));
       saveReloadRounds.push(round + 1);
     }
   }

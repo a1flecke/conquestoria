@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -18,7 +19,7 @@ import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 const counters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
 
-function world(): GameState {
+function world(): WorkingState {
   const state = createNewGame(undefined, 'battle-forecast', 'small');
   const [a, b] = Object.keys(state.civilizations);
   for (const q of [4, 5, 6, 7, 8]) {
@@ -47,7 +48,7 @@ function viewOf(state: GameState, viewerId: string): BattleForecastView {
   });
 }
 
-const surface: ViewerSurface<GameState, BattleForecastView> = { name: 'battle forecast', project: viewOf };
+const surface: ViewerSurface<WorkingState, BattleForecastView> = { name: 'battle forecast', project: viewOf };
 
 const eraTwoTechs = getEraAdvancementTechs(2).map(tech => tech.id);
 
@@ -106,7 +107,7 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
     const base = world();
     owned(owned(base.civilizations, A), 'visibility').tiles['6,5'] = 'visible';
     owned(owned(base.civilizations, A), 'visibility').tiles['7,5'] = visibility;
-    const addSupport = (state: GameState) => {
+    const addSupport = (state: WorkingState) => {
       state.units.sup = { ...fixtureValue(state.units.def), id: 'sup', position: { q: 7, r: 5 } };
       owned(state.civilizations, B).units.push('sup');
     };
@@ -191,7 +192,7 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
 import { buildAirStrikeForecastView, airForecastSignature } from '@/app/view-models/air-strike-forecast-projection';
 import { resolveAirStrike } from '@/systems/air-operations-system';
 
-function airWorld(opts: { target?: 'unit' | 'city'; visibleInterceptor?: boolean; garrison?: boolean; fighter?: boolean } = {}): GameState {
+function airWorld(opts: { target?: 'unit' | 'city'; visibleInterceptor?: boolean; garrison?: boolean; fighter?: boolean } = {}): WorkingState {
   const { target = 'unit', visibleInterceptor = false, garrison = false, fighter = true } = opts;
   const air = (id: string, type: Unit['type'], owner: string, pos: { q: number; r: number }, extra: Partial<Unit> = {}): Unit => ({
     id, type, owner, position: pos, movementPointsLeft: 4, health: 100, experience: 0,
@@ -220,7 +221,7 @@ function airWorld(opts: { target?: 'unit' | 'city'; visibleInterceptor?: boolean
       enemy: { id: 'enemy', name: 'Enemy', units: Object.keys(units).filter(id => id !== 'striker'), cities: ['enemy-base', ...(target === 'city' ? ['enemy-city'] : [])], techState: { completed: [] }, diplomacy: { atWarWith: ['player'], events: [] } },
     },
     minorCivs: {},
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 function airView(state: GameState, viewerId = 'player'): BattleForecastView {
@@ -229,7 +230,7 @@ function airView(state: GameState, viewerId = 'player'): BattleForecastView {
   return result.view;
 }
 
-const airSurface: ViewerSurface<GameState, BattleForecastView> = { name: 'air strike forecast', project: airView };
+const airSurface: ViewerSurface<WorkingState, BattleForecastView> = { name: 'air strike forecast', project: airView };
 
 describe('air-strike forecast (#1213)', () => {
   it('forecasts the apparent defender until a detector unmasks the spy', () => {
@@ -269,7 +270,7 @@ describe('air-strike forecast (#1213)', () => {
   it('conditional interception cannot count a flanker outside sight of the striker', () => {
     const state = airWorld({ visibleInterceptor: true });
     const position = { q: 2, r: 3 };
-    const add = (s: GameState) => { s.units.flanker = { ...fixtureValue(s.units.target), id: 'flanker', position }; };
+    const add = (s: WorkingState) => { s.units.flanker = { ...fixtureValue(s.units.target), id: 'flanker', position }; };
     expect(airView(state).interception).toBeDefined();
     expectViewerSafety(airSurface, {
       world: state, viewerId: 'player',
@@ -413,7 +414,7 @@ describe('air-strike forecast (#1213)', () => {
     owned(shared.civilizations, 'player').units.push('ptarget');
     (shared.civilizations.player!.visibility!.tiles as Record<string, string>)['1,2'] = 'visible';
     owned(shared.civilizations, 'enemy').visibility = { tiles: { '1,2': 'visible', '4,2': 'visible' }, lastSeen: {} } as never;
-    const seatSurface: ViewerSurface<GameState, BattleForecastView> = {
+    const seatSurface: ViewerSurface<WorkingState, BattleForecastView> = {
       name: 'air strike forecast (seat)',
       project: (state, viewer) => {
         const mine = viewer === 'player'

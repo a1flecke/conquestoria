@@ -1,3 +1,4 @@
+import { emptyIdCounters } from '@/core/id-counters';
 import { describe, expect, it } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
 import {
@@ -38,6 +39,7 @@ function makeState(extra: Partial<GameState> = {}): GameState {
       'city-2': { id: 'city-2', name: 'Brea', owner: 'player', position: { q: 3, r: 2 }, buildings: ['airfield'] },
     },
     builtNationalProjects: {},
+    idCounters: emptyIdCounters(),
     civilizations: {
       player: { units: ['striker'], cities: ['city-1', 'city-2'], techState: { completed: [] }, diplomacy: { atWarWith: ['enemy'], events: [], treaties: [], relationships: {} } },
       enemy: { units: ['target', 'reserve'], cities: [], techState: { completed: [] }, diplomacy: { atWarWith: ['player'], events: [], treaties: [], relationships: {} } },

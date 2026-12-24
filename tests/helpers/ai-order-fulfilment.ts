@@ -1,6 +1,8 @@
 import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
+import { draftOf } from '@/core/types/immutability';
+import type { WorkingState } from '@/core/working-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { owned } from './owned-state';
 
@@ -28,10 +30,10 @@ export function unmetOrders(
 /** Plan, give one unit per `fill`, and plan again, on a copy of `state`, until `source` stops asking. */
 export function fillUntilSatisfied(
   state: GameState, civId: string, source: string,
-  fill: (state: GameState, order: AIForceDemand) => void, maxFills: number,
+  fill: (state: WorkingState, order: AIForceDemand) => void, maxFills: number,
   plan: Planner = prepareMajorCivStrategicPlan,
 ): FillResult {
-  const current = structuredClone(state);
+  const current = draftOf(state);
   let unmet = unmetOrders(current, civId, source, plan);
   if (unmet.length === 0) return { asked: false, stoppedAfter: null, stillAsking: [] };
   for (let given = 1; given <= maxFills; given++) {
@@ -43,7 +45,7 @@ export function fillUntilSatisfied(
 }
 
 /** Create the unit and add it to both the world and the civ's roster. */
-export function giveUnit(state: GameState, civId: string, type: UnitType, at: HexCoord): Unit {
+export function giveUnit(state: WorkingState, civId: string, type: UnitType, at: HexCoord): Unit {
   const unit = createUnit(type, civId, { ...at }, state.idCounters);
   state.units[unit.id] = unit;
   owned(state.civilizations, civId).units.push(unit.id);

@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from './fixture-value';
 import type { City, GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
@@ -27,7 +28,7 @@ export function pickSites(state: GameState, count: number, minGap = 7): Array<{ 
 }
 
 export function addCity(
-  state: GameState,
+  state: WorkingState,
   owner: string,
   at: { q: number; r: number },
   id: string,
@@ -49,7 +50,7 @@ export function addCity(
 }
 
 /** The two-viewer world with every civ's city roster cleared and the first viewer's units removed. */
-export function emptyEmpire(owner = HUMAN_A): GameState {
+export function emptyEmpire(owner = HUMAN_A): WorkingState {
   const state = createTwoViewerWorld();
   for (const civ of ownedAll(state.civilizations)) civ.cities = [];
   state.cities = {};
@@ -57,7 +58,7 @@ export function emptyEmpire(owner = HUMAN_A): GameState {
   return state;
 }
 
-export function twoCityWorld(secondStarves: boolean): GameState {
+export function twoCityWorld(secondStarves: boolean): WorkingState {
   const state = emptyEmpire();
   const [first, second] = pickSites(state, 2);
   // A healthy baseline is researching: with no research chosen, science is discarded and the
@@ -66,5 +67,5 @@ export function twoCityWorld(secondStarves: boolean): GameState {
   // Ids are chosen so the HEALTHY city is first in every roster.
   addCity(state, HUMAN_A, fixtureValue(first), 'city-a-first', 'grassland');
   addCity(state, HUMAN_A, fixtureValue(second), 'city-b-second', secondStarves ? 'desert' : 'grassland');
-  return state;
+  return workingStateOf(state);
 }

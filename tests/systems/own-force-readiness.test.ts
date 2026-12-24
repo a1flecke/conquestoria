@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -11,7 +12,7 @@ import { makeWarGoalFixture } from './helpers/war-goal-fixture';
 
 const VIEWER = 'attacker';
 
-function base(): GameState {
+function base(): WorkingState {
   const state = makeWarGoalFixture(new EventBus());
   // The fixture seeds one warrior per civ; start each test from an empty roster so counts are exact.
   state.units = {};
@@ -19,7 +20,7 @@ function base(): GameState {
   return state;
 }
 
-function addUnit(state: GameState, type: UnitType, owner: string, patch: Partial<Unit> = {}): Unit {
+function addUnit(state: WorkingState, type: UnitType, owner: string, patch: Partial<Unit> = {}): Unit {
   const home = state.cities[fixtureValue(fixtureValue(state.civilizations[owner]).cities[0])];
   const unit = { ...createUnit(type, owner, { q: fixtureValue(home).position.q + 1, r: fixtureValue(home).position.r }, state.idCounters), ...patch };
   state.units[unit.id] = unit;
@@ -27,7 +28,7 @@ function addUnit(state: GameState, type: UnitType, owner: string, patch: Partial
   return unit;
 }
 
-function addAircraft(state: GameState, owner: string, patch: Partial<Unit> = {}): Unit {
+function addAircraft(state: WorkingState, owner: string, patch: Partial<Unit> = {}): Unit {
   const cityId = fixtureValue(state.civilizations[owner]).cities[0];
   const city = owned(state.cities, fixtureValue(cityId));
   city.buildings = [...city.buildings, 'airfield'];

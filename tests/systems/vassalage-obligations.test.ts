@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { resolveMajorCityCapture, emitMajorCityCaptureEvents } from '@/systems/city-capture-system';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
@@ -13,7 +14,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function active() {
   const pending = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state;
-  return acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, new EventBus()).state;
+  return workingStateOf(acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, new EventBus()).state);
 }
 
 describe('#910 protection and independence', () => {
@@ -123,7 +124,7 @@ describe('#910 protection transitions', () => {
   });
   it('expired independence never starts a war or ends the agreement', () => {
     const state = active(); owned(state.civilizations, 'overlord').units = [];
-    const pending = applyDiplomaticAction(state, 'vassal', 'overlord', 'petition_independence', new EventBus()).state;
+    const pending = workingStateOf(applyDiplomaticAction(state, 'vassal', 'overlord', 'petition_independence', new EventBus()).state);
     pending.turn += 10;
     const after = rejectDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, new EventBus());
     expect(fixtureValue(after.civilizations.vassal).diplomacy.vassalage.overlord).toBe('overlord');

@@ -1,9 +1,9 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/systems/detection-system.test.ts
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
-import type { GameState } from '@/core/types';
 import {
   getPassiveDetectionChance,
   processDetection,
@@ -13,8 +13,8 @@ import { getTrainableUnitsForCiv } from '@/systems/city-system';
 
 // Builds a state with a player spy unit adjacent to an enemy city.
 // If detectionUnit is set, ai-egypt gets that unit type at the spy's position.
-function buildDetectionState(seed: string, { scoutHound = false, detectionUnit }: { scoutHound?: boolean; detectionUnit?: import('@/core/types').UnitType } = {}): GameState {
-  const state: GameState = {
+function buildDetectionState(seed: string, { scoutHound = false, detectionUnit }: { scoutHound?: boolean; detectionUnit?: import('@/core/types').UnitType } = {}): WorkingState {
+  const state: WorkingState = {
     turn: 10,
     era: 2,
     currentPlayer: 'player',
@@ -83,7 +83,7 @@ function buildDetectionState(seed: string, { scoutHound = false, detectionUnit }
       player: { ...createEspionageCivState(), maxSpies: 2 },
       'ai-egypt': createEspionageCivState(),
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 
   // Add spy record
   const { state: espWithSpy } = createSpyFromUnit(
@@ -107,7 +107,7 @@ function buildDetectionState(seed: string, { scoutHound = false, detectionUnit }
     } as any;
   }
 
-  return state;
+  return workingStateOf(state);
 }
 
 describe('passive baseline detection', () => {

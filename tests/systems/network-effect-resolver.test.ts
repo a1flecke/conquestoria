@@ -1,7 +1,8 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import type { City, GameState, Unit } from '@/core/types';
+import type { City, Unit } from '@/core/types';
 import { assignNetworkPlan } from '@/systems/network-plan-system';
 import { resolveNetworkPlanAtTargetEnd } from '@/systems/network-effect-resolver';
 
@@ -21,7 +22,7 @@ function makeCyberUnit(id: string, owner: string, q: number): Unit {
   };
 }
 
-function makeExploitState(targetBuildings: string[] = []): GameState {
+function makeExploitState(targetBuildings: string[] = []): WorkingState {
   const state = createNewGame('rome', 'network-effect-resolver', 'small');
   const target = makeCity('city-ai', 'ai-1', 0, targetBuildings);
   const source = makeCyberUnit('unit-cyber', 'player', 1);
@@ -41,7 +42,7 @@ function makeExploitState(targetBuildings: string[] = []): GameState {
   const assigned = assignNetworkPlan(state, {
     ownerCivId: 'player', sourceUnitId: source.id, definitionId: 'exploit', target: { kind: 'city', cityId: target.id },
   });
-  return assigned.state;
+  return workingStateOf(assigned.state);
 }
 
 describe('network effect resolver', () => {

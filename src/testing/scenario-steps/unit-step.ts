@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import type { GameState, Unit } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { resolveCivDefinition } from '@/systems/civ-registry';
@@ -19,10 +20,12 @@ export function applyUnitStep(state: GameState, step: UnitStep): GameState {
   }
 
   const civDef = resolveCivDefinition(state, civ.civType);
-  const unit: Unit = { ...createUnit(step.type, step.civId, step.position, state.idCounters, civDef?.bonusEffect), ...step.overrides };
+  const idCounters = draftOf(state.idCounters);
+  const unit: Unit = { ...createUnit(step.type, step.civId, step.position, idCounters, civDef?.bonusEffect), ...step.overrides };
 
   return {
     ...state,
+    idCounters,
     units: { ...state.units, [unit.id]: unit },
     civilizations: {
       ...state.civilizations,

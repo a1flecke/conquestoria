@@ -103,7 +103,8 @@ const TURNS = 3;
 // The seams. Every one is a function `turn-manager.ts` already imports from the module named here (the barrel it
 // imports from, where it uses one), so spying the module's export intercepts exactly `processTurn`'s call.
 // ---------------------------------------------------------------------------------------------------------------
-type Seam = readonly [namespace: Record<string, unknown>, name: string];
+/** `recordedAs` keeps the name a seam had when the traces were pinned, so renaming a function moves no pinned digest. */
+type Seam = readonly [namespace: Record<string, unknown>, name: string, recordedAs?: string];
 const SEAMS: readonly Seam[] = [
   [legendary, 'initializeLegendaryWonderProjectsForAllCities'], [legendary, 'reconcileLegendaryWonderAvailability'],
   [legendary, 'tickLegendaryWonderProjects'], [elimination, 'reconcileCivilizationLiveness'],
@@ -120,7 +121,8 @@ const SEAMS: readonly Seam[] = [
   [tech, 'processResearch'], [healing, 'healUnit'], [geneTherapy, 'applyGeneTherapyRecharge'],
   [greatGeneral, 'retireGeneralsAtTurnEnd'], [greatGeneral, 'checkAndQueueGeneralCandidateChoice'],
   [unitLifecycle, 'resetUnitTurn'], [diplomacyState, 'processRelationshipDrift'], [fogOfWar, 'updateVisibility'],
-  [discovery, 'syncCivilizationContactsFromVisibility'], [lastSeen, 'refreshLastSeenPresentationsForCiv'],
+  [discovery, 'withCivilizationContactsFromVisibility', 'syncCivilizationContactsFromVisibility'],
+  [lastSeen, 'refreshLastSeenPresentationsForCiv'],
   [economy, 'applyEconomyTurn'], [diplomacyRequests, 'pruneExpiredDiplomaticRequests'],
   [borderConfrontation, 'reconcileBorderConfrontations'],
   [territory, 'recalculateTerritory'], [territory, 'applyTerritoryFrontierProgressWithEvents'],
@@ -169,12 +171,12 @@ function recordTurns(initial: GameState, turns: number): RecordedTurn[] {
     // internals, and pinning it would fail this test on unrelated changes inside those systems.
     let depth = 0;
     try {
-      for (const [namespace, name] of SEAMS) {
+      for (const [namespace, name, recordedAs = name] of SEAMS) {
         const target = namespace as Record<string, (...args: unknown[]) => unknown>;
         const original = target[name]!;
         const spy = vi.spyOn(target, name);
         spy.mockImplementation(function (this: unknown, ...args: unknown[]) {
-          if (depth === 0) calls.push(typeof args[1] === 'string' ? { name, civId: args[1] } : { name });
+          if (depth === 0) calls.push(typeof args[1] === 'string' ? { name: recordedAs, civId: args[1] } : { name: recordedAs });
           depth += 1;
           try {
             return original.apply(this, args);
@@ -459,12 +461,12 @@ describe('processTurn phase order and output are pinned before decomposition (#1
 
   it('the rich fixture enters every seam at least once across the three turns', () => {
     const seen = new Set(run.flatMap(turn => turn.calls.map(call => call.name)));
-    const never = SEAMS.map(([, name]) => name).filter(name => !seen.has(name));
+    const never = SEAMS.map(([, name, recordedAs = name]) => recordedAs).filter(name => !seen.has(name));
     expect(never).toEqual([]);
   });
 
   it('every pinned phase block is non-empty and names only seams that exist', () => {
-    const known = new Set(SEAMS.map(([, name]) => name));
+    const known = new Set(SEAMS.map(([, name, recordedAs = name]) => recordedAs));
     for (const [phase, calls] of [...EXPECTED_BEFORE, ...EXPECTED_AFTER]) {
       expect(calls.length, phase).toBeGreaterThan(0);
       for (const call of calls) expect(known.has(call.replace(/\*$/, '')), `${phase}: ${call}`).toBe(true);
@@ -529,10 +531,9 @@ describe('per-civ diplomacy steps (#1976)', () => {
     };
     expect(snapshot.diplomacy.vassalage.peakCities).toBe(0);
 
-    recordVassalagePeaks(state, turn);
-    driftCivDiplomacy(state, turn, {});
+    const next = driftCivDiplomacy(recordVassalagePeaks(state, turn), turn, {});
 
-    expect(fixtureValue(state.civilizations.player).diplomacy.vassalage.peakCities).toBe(2);
-    expect(fixtureValue(state.civilizations.player).diplomacy.vassalage.peakMilitary).toBeGreaterThan(0);
+    expect(fixtureValue(next.civilizations.player).diplomacy.vassalage.peakCities).toBe(2);
+    expect(fixtureValue(next.civilizations.player).diplomacy.vassalage.peakMilitary).toBeGreaterThan(0);
   });
 });

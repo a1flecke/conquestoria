@@ -1,3 +1,4 @@
+import type { GameState } from '@/core/types';
 import { describe, it, expect } from 'vitest';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import {
@@ -63,7 +64,7 @@ describe('deterministic seeded state-machine fuzzer (#1957)', () => {
       { kind: 'save_load_roundtrip' },
     ];
     // Synthetic oracle that fails as soon as turn >= 2
-    const syntheticOracle = (state: typeof initial) => {
+    const syntheticOracle = (state: GameState) => {
       if (state.turn >= 2) {
         throw new Error('synthetic turn >= 2 failure');
       }

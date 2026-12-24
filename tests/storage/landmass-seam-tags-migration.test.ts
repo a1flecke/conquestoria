@@ -1,6 +1,7 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import type { GameMap, GameState, HexTile } from '@/core/types';
+import type { GameMap, HexTile } from '@/core/types';
 import { migrateLandmassSeamTags } from '@/storage/migrations/steps/landmass-seam-tags';
 import { tagLandmassRegions } from '@/systems/landmass-tagger';
 
@@ -13,7 +14,7 @@ function tile(q: number, r: number, terrain: string, regionKey?: string): HexTil
 }
 
 /** A 10x3 map with an ocean channel at q 4-5, tagged the old seam-blind way: left and right edges are two tags. */
-function splitSeamState(wrapsHorizontally = true): GameState {
+function splitSeamState(wrapsHorizontally = true): WorkingState {
   const tiles: Record<string, HexTile> = {};
   for (let r = 0; r < 3; r++) {
     for (let q = 0; q < 10; q++) {
@@ -33,7 +34,7 @@ function splitSeamState(wrapsHorizontally = true): GameState {
     resurgentCampCooldownByCivLandmass: { 'p2:continent-1': 40 },
     councilMemory: { entries: [{ subjects: { regionKey: 'continent-1', cityId: 'c1' } }] },
     pirates: { pressure: { suppression: [{ regionKey: '3,1', amount: 8, expiresAfterRound: 22 }] } },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('schema 41 — landmass seam tags', () => {

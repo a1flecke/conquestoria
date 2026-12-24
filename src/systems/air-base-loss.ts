@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { AirBaseRef, GameState, Unit } from '@/core/types';
-import { appendNotification } from '@/core/notification-log';
+import { withNotification } from '@/core/notification-log';
 import { fnv1a32CodePointLead } from './deterministic-hash';
 import { mapDistance } from './hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';
@@ -191,11 +191,7 @@ function appendAirBaseLossNotifications(
   outcomes: AirBaseLossResult['outcomes'],
 ): GameState {
   if (outcomes.length === 0) return state;
-  const nextState: GameState = {
-    ...state,
-    idCounters: { ...state.idCounters },
-    notificationLog: Object.fromEntries(Object.entries(state.notificationLog ?? {}).map(([civId, entries]) => [civId, [...entries]])),
-  };
+  let nextState = state;
   for (const outcome of outcomes) {
     const aircraft = roster.find(unit => unit.id === outcome.aircraftId);
     if (!aircraft) continue;
@@ -205,12 +201,12 @@ function appendAirBaseLossNotifications(
       : outcome.outcome === 'captured'
         ? `${name} was captured when its air base fell.`
         : `${name} was destroyed when its air base was lost.`;
-    appendNotification(nextState, aircraft.owner, {
+    nextState = withNotification(nextState, aircraft.owner, {
       message,
       type: 'warning',
       turn: state.turn,
       target: { kind: 'map', coord: { ...aircraft.position }, label: name },
-    });
+    }).state;
   }
   return nextState;
 }

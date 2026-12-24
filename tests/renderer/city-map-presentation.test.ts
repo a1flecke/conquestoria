@@ -1,7 +1,8 @@
+import type { WorkingState } from '@/core/working-state';
 import { cityStub } from '../helpers/city-stub';
 import type { Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
-import type { City, GameState } from '@/core/types';
+import type { City, } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -20,7 +21,7 @@ import {
 } from '@/renderer/city-map-presentation';
 import { owned, ownedFirst } from '../helpers/owned-state';
 
-function makeCity(state: GameState): Draft<City> {
+function makeCity(state: WorkingState): Draft<City> {
   const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler')!;
   const city = foundCity('player', settler.position, state.map, state.idCounters);
   city.id = 'presentation-city';

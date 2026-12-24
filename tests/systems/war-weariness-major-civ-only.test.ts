@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -53,7 +54,7 @@ describe('#1041 war weariness counts major-civ wars only', () => {
     for (const mcId of threeMinorCivIds(state)) {
       const result = setMinorCivWarState(state, 'player', mcId, true);
       expect(result.ok).toBe(true);
-      state = result.state;
+      state = workingStateOf(result.state);
     }
 
     // three real city-state wars are now on player.diplomacy.atWarWith
@@ -66,7 +67,7 @@ describe('#1041 war weariness counts major-civ wars only', () => {
   it('unrest guidance does not tell the player they are at war with N empires for city-state wars', () => {
     let { state, cityId } = withPlayerCity(createNewGame(undefined, '1041-guidance', 'small'));
     for (const mcId of threeMinorCivIds(state)) {
-      state = setMinorCivWarState(state, 'player', mcId, true).state;
+      state = workingStateOf(setMinorCivWarState(state, 'player', mcId, true).state);
     }
 
     const recs = getUnrestRecommendations(cityId, state);
@@ -102,7 +103,7 @@ describe('#1041 war weariness counts major-civ wars only', () => {
   it('the hot-seat handoff summary omits city-state war ids', () => {
     let state = createNewGame(undefined, '1041-handoff', 'small');
     for (const mcId of threeMinorCivIds(state)) {
-      state = setMinorCivWarState(state, 'player', mcId, true).state;
+      state = workingStateOf(setMinorCivWarState(state, 'player', mcId, true).state);
     }
     expect(generateSummary(state, 'player').atWarWith).toEqual([]);
   });
@@ -113,9 +114,9 @@ describe('#1041 war weariness counts major-civ wars only', () => {
     if (!otherMajorId) throw new Error('need a second major civ');
 
     // mix a real major war with two city-state wars — only the major one counts
-    state = declareMajorWar(state, 'player', otherMajorId, new EventBus());
+    state = workingStateOf(declareMajorWar(state, 'player', otherMajorId, new EventBus()));
     for (const mcId of threeMinorCivIds(state).slice(0, 2)) {
-      state = setMinorCivWarState(state, 'player', mcId, true).state;
+      state = workingStateOf(setMinorCivWarState(state, 'player', mcId, true).state);
     }
 
     const rows = getUnrestPressureBreakdown(cityId, state);
@@ -131,7 +132,7 @@ describe('#1041 war weariness counts major-civ wars only', () => {
   it('save/load continuity: a save carrying mc- war ids computes no War weariness after reload', () => {
     let { state, cityId } = withPlayerCity(createNewGame(undefined, '1041-save-load', 'small'));
     for (const mcId of threeMinorCivIds(state)) {
-      state = setMinorCivWarState(state, 'player', mcId, true).state;
+      state = workingStateOf(setMinorCivWarState(state, 'player', mcId, true).state);
     }
     const reloaded = normalizeLoadedState(JSON.parse(JSON.stringify(state)) as GameState);
 

@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -64,7 +65,7 @@ describe('minor civ integration', () => {
     expect(initialMCCount).toBeGreaterThan(0);
 
     for (let i = 0; i < 5; i++) {
-      state = processTurn(state, bus);
+      state = workingStateOf(processTurn(state, bus));
     }
 
     // After 5 turns game state should be coherent

@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -391,7 +392,7 @@ describe('#1506 MR09 — release on capture and removal', () => {
     expect(fixtureValue(seceded.cities[base.a]).productionMaterials!.commitment).toBeNull();
     expect(() => materialReserves.check(seceded)).not.toThrow();
 
-    const ready: GameState = {
+    const ready = workingStateOf({
       ...seceded,
       civilizations: {
         ...seceded.civilizations,
@@ -404,7 +405,7 @@ describe('#1506 MR09 — release on capture and removal', () => {
           },
         },
       },
-    };
+    });
     ready.civilizations[breakawayId] = { ...fixtureValue(ready.civilizations[breakawayId]), breakaway: { ...fixtureValue(ready.civilizations[breakawayId]).breakaway!, reunification: 60 } };
     const reabsorbed = tryReabsorbBreakaway(ready, 'player', breakawayId);
     expect(fixtureValue(reabsorbed.cities[base.a]).owner).toBe('player');

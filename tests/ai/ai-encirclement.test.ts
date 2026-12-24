@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -15,7 +16,7 @@ const HUMAN = 'player';
 const CITY: HexCoord = { q: 6, r: 6 };
 
 /** #2210: a garrisoned city on open ground, reached from the west, with the AI at war with its owner. */
-function siege(): GameState {
+function siege(): WorkingState {
   const state = createNewGame({
     civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Encirclement', seed: 'ai-encirclement', opponentChallenge: 'veteran',
   });
@@ -42,7 +43,7 @@ function siege(): GameState {
   return state;
 }
 
-function place(state: GameState, id: string, owner: string, position: HexCoord): void {
+function place(state: WorkingState, id: string, owner: string, position: HexCoord): void {
   state.units[id] = { ...createUnit('warrior', owner, position, state.idCounters), id };
   owned(state.civilizations, owner).units.push(id);
 }

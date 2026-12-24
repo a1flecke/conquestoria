@@ -1,5 +1,5 @@
 import type { GameState, HexCoord } from '@/core/types';
-import { updateMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 import { EventBus } from '@/core/event-bus';
 import { getNetworkUnitVisionBonus } from '@/systems/network-infrastructure-plans';
 import {
@@ -13,7 +13,7 @@ import {
 } from '@/systems/fog-of-war';
 import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
 import { getVisionBonus } from '@/systems/unit-modifier-system';
-import { syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import type { CivTurn, CivRoster } from './types';
 
@@ -39,7 +39,7 @@ export function refreshCivVision(state: GameState, turn: CivTurn, roster: CivRos
       unit => getVisionBonus(unit.type, visionCompletedTechs, visionActiveNPs) + getNetworkUnitVisionBonus(newState, unit.id),
       getCivCityVisionBonus(newState, civId),
     );
-    updateMajorCiv(newState.civilizations, civId, current => ({ ...current, visibility: visionAfterUpdate }));
+    newState = withMajorCiv(newState, civId, current => ({ ...current, visibility: visionAfterUpdate }));
     newState = applyReconReveals(newState, civId);
   }
 
@@ -59,10 +59,10 @@ export function refreshCivVision(state: GameState, turn: CivTurn, roster: CivRos
 /**
  * Vision the civ is granted by others: minor-civ cities, friendly city-states, and allies under electric telegraph.
  */
-export function shareMinorAndAlliedVision(state: GameState, turn: CivTurn): void {
+export function shareMinorAndAlliedVision(state: GameState, turn: CivTurn): GameState {
   const { civId } = turn;
   const live = state.civilizations[civId];
-  if (!live) return;
+  if (!live) return state;
 
   // Reveal minor civ cities near explored tiles
   const mcCityPositions = Object.values(state.minorCivs)
@@ -100,7 +100,7 @@ export function shareMinorAndAlliedVision(state: GameState, turn: CivTurn): void
     }
   }
   const visibility = applySharedVision(beforeSharing, sharedPositions, state.map);
-  updateMajorCiv(state.civilizations, civId, current => ({ ...current, visibility }));
+  return withMajorCiv(state, civId, current => ({ ...current, visibility }));
 }
 
 /**
@@ -123,7 +123,9 @@ export function syncCivContacts(state: GameState, turn: CivTurn, bus: EventBus):
   let newState = state;
   const { civId } = turn;
 
-  for (const contact of syncCivilizationContactsFromVisibility(newState, civId)) {
+  const synced = withCivilizationContactsFromVisibility(newState, civId);
+  newState = synced.state;
+  for (const contact of synced.contacts) {
     bus.emit('civilization:first-contact', contact);
   }
   newState = refreshLastSeenPresentationsForCiv(newState, civId);

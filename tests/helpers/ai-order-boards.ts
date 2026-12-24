@@ -3,7 +3,8 @@ import { DEFENSE_OVERFLOW_SOURCE_PREFIX, DOMINATION_THREAT_SOURCE_PREFIX } from 
 import { refreshMajorCivIntel } from '@/ai/ai-perception';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import { createNewGame } from '@/core/game-state';
-import type { GameState, HexCoord, UnitType } from '@/core/types';
+import type { HexCoord, UnitType } from '@/core/types';
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { foundCity } from '@/systems/city-system';
 import { cityDistance, isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/systems/city-territory-system';
 import { hexDistance } from '@/systems/deterministic-hex-plane';
@@ -18,7 +19,7 @@ import { fixtureValue } from './fixture-value';
 import { owned, ownedDiplomacy } from './owned-state';
 
 /** Found `count` extra cities for `civId` on real, legally spaced land tiles. */
-export function addSpacedCities(state: GameState, civId: string, count: number): void {
+export function addSpacedCities(state: WorkingState, civId: string, count: number): void {
   const civ = owned(state.civilizations, civId);
   const taken = Object.values(state.cities).map(city => city.position);
   for (const tile of Object.values(owned(state, 'map').tiles)) {
@@ -67,7 +68,7 @@ export function spyProcurementGame() {
 
 // A hunt crisis ends only when its foe dies; before this the AI never went after one, and a beast hunt
 // (beasts are off-limits to the AI unless aiContestsBeasts is on) could never end at all.
-export function stageHunt(state: GameState, flavorId: string, huntEntityId: string): void {
+export function stageHunt(state: WorkingState, flavorId: string, huntEntityId: string): void {
   state.activeCrises = {
     hunt: {
       id: 'hunt', flavorId, archetype: 'hunt', targetCivId: 'ai-1', cityIds: [], tileKeys: [],
@@ -129,7 +130,7 @@ export function undefendedPiratePort(options: { landRaider?: boolean } = {}) {
 export function tradeNeedFixture(
   seed: string,
   options: { head?: string | null; partners?: readonly string[] } = {},
-): GameState {
+): WorkingState {
   const state = createNewGame(undefined, seed, 'small');
   const civ = owned(state.civilizations, 'ai-1');
   addSpacedCities(state, fixtureValue(civ).id, 0);       // exactly one AI city
@@ -256,28 +257,28 @@ export interface OrderBoard {
   source: string;
   /** Units the order may take before it must stop: its own cap, plus what a source sharing its role may absorb. */
   maxFills: number;
-  build(): GameState;
-  fill(state: GameState, order: AIForceDemand): void;
+  build(): WorkingState;
+  fill(state: WorkingState, order: AIForceDemand): void;
 }
 
-const orderingCiv = (state: GameState) => owned(state.civilizations, 'ai-1');
+const orderingCiv = (state: WorkingState) => owned(state.civilizations, 'ai-1');
 
-const homePosition = (state: GameState): HexCoord => {
+const homePosition = (state: WorkingState): HexCoord => {
   const civ = orderingCiv(state);
   return state.cities[civ.cities[0] ?? '']?.position ?? state.units[civ.units[0]!]!.position;
 };
 
-const give = (type: UnitType) => (state: GameState): void => {
+const give = (type: UnitType) => (state: WorkingState): void => {
   giveUnit(state, 'ai-1', type, homePosition(state));
 };
 
-const giveRole = (state: GameState, order: AIForceDemand): void => {
+const giveRole = (state: WorkingState, order: AIForceDemand): void => {
   const type = (Object.keys(UNIT_DEFINITIONS) as UnitType[])
     .find(candidate => canUnitFulfillAIStrategicRole(candidate, order.role))!;
   giveUnit(state, 'ai-1', type, homePosition(state));
 };
 
-function removeUnits(state: GameState, matches: (type: UnitType) => boolean): void {
+function removeUnits(state: WorkingState, matches: (type: UnitType) => boolean): void {
   const civ = orderingCiv(state);
   for (const id of [...civ.units]) {
     if (!matches(state.units[id]!.type)) continue;
@@ -288,13 +289,13 @@ function removeUnits(state: GameState, matches: (type: UnitType) => boolean): vo
 
 const isSoldier = (type: UnitType): boolean => (UNIT_DEFINITIONS[type].strength ?? 0) > 0;
 
-function homeCity(state: GameState): void {
+function homeCity(state: WorkingState): void {
   const city = foundCity('ai-1', homePosition(state), state.map, state.idCounters);
   state.cities[city.id] = city;
   orderingCiv(state).cities.push(city.id);
 }
 
-function unclaimedIron(): GameState {
+function unclaimedIron(): WorkingState {
   const state = createNewGame(undefined, 'prepared-objective-demand', 'small');
   const civ = orderingCiv(state);
   const anchor = homePosition(state);
@@ -308,7 +309,7 @@ function unclaimedIron(): GameState {
   return state;
 }
 
-function unguardedCity(): GameState {
+function unguardedCity(): WorkingState {
   const state = createNewGame(undefined, 'prepared-home-guard', 'small');
   homeCity(state);
   removeUnits(state, isSoldier);
@@ -316,7 +317,7 @@ function unguardedCity(): GameState {
 }
 
 /** #2221: a hunt camp no unit can reach, and nobody to send: one soldier answers the order, and no more may follow. */
-function unreachableHunt(): GameState {
+function unreachableHunt(): WorkingState {
   const state = createNewGame(undefined, 'prepared-camp-hunt', 'small');
   state.settings = { ...state.settings, aiPressure: 'full' };
   const civ = orderingCiv(state);
@@ -333,7 +334,7 @@ function unreachableHunt(): GameState {
   return state;
 }
 
-function noWorker(): GameState {
+function noWorker(): WorkingState {
   const state = createNewGame(undefined, 'demand-worker-none', 'small');
   addSpacedCities(state, 'ai-1', 0);
   removeUnits(state, type => type === 'worker');
@@ -341,7 +342,7 @@ function noWorker(): GameState {
 }
 
 /** `count` enemy units of `type` in sight, or, when `remembered`, seen once and now under fog. */
-function hostileSighting(type: UnitType, count: number, remembered: boolean): GameState {
+function hostileSighting(type: UnitType, count: number, remembered: boolean): WorkingState {
   let state = createNewGame(undefined, `order-sighting-${type}`, 'small');
   state.opponentChallenge = 'standard';
   const civ = orderingCiv(state);
@@ -353,12 +354,12 @@ function hostileSighting(type: UnitType, count: number, remembered: boolean): Ga
     owned(civ, 'visibility').tiles[hexKey(tile.coord)] = 'visible';
   }
   if (!remembered) return state;
-  state = refreshMajorCivIntel(state, 'ai-1');
+  state = workingStateOf(refreshMajorCivIntel(state, 'ai-1'));
   for (const tile of tiles) owned(orderingCiv(state), 'visibility').tiles[hexKey(tile.coord)] = 'fog';
   return state;
 }
 
-function dominationThreat(): GameState {
+function dominationThreat(): WorkingState {
   const state = createNewGame({
     civType: 'rome', mapSize: 'small', opponentCount: 4, gameTitle: 'Counterplay', seed: 'prepared-domination-counterplay',
   });
@@ -379,7 +380,7 @@ function dominationThreat(): GameState {
 }
 
 /** A spy leaves the map for the roster when it is trained, so the roster is what fills this order. */
-export function giveSpy(state: GameState, civId: string): void {
+export function giveSpy(state: WorkingState, civId: string): void {
   const roster = state.espionage![civId]!;
   const id = `ordered-spy-${Object.keys(roster.spies).length}`;
   const created = createSpyFromUnit(roster, id, civId, 'spy_informant', id);
@@ -388,7 +389,7 @@ export function giveSpy(state: GameState, civId: string): void {
 }
 
 /** A trained ship starts in its port. Only one from a city the order allows can sail to the pirates. */
-export function giveEligibleShip(state: GameState, civId: string, order: AIForceDemand): void {
+export function giveEligibleShip(state: WorkingState, civId: string, order: AIForceDemand): void {
   const [cityId, types] = Object.entries(order.eligibleUnitTypesByCity!).find(([, eligible]) => eligible.length > 0)!;
   giveUnit(state, civId, types[0]!, state.cities[cityId]!.position);
 }

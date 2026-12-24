@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, it, vi, afterEach } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
@@ -35,7 +36,7 @@ type Step =
   | { op: 'attack'; attackerId: string; targetKey: string };
 
 interface World {
-  state: GameState;
+  state: WorkingState;
   script: Step[];
 }
 
@@ -48,7 +49,7 @@ afterEach(() => {
 const surface: ViewerSurface<World, unknown> = {
   name: 'player action controller',
   project(world, viewerId) {
-    const state = structuredClone(world.state);
+    const state = workingStateOf(world.state);
     state.currentPlayer = viewerId;
     const bus = new EventBus();
     const events: unknown[] = [];
@@ -96,13 +97,13 @@ const surface: ViewerSurface<World, unknown> = {
 
 const edit = (label: string, apply: (world: World) => void): WorldMutation<World> => ({ label, apply });
 
-function placeUnit(state: GameState, type: Parameters<typeof createUnit>[0], owner: string, id: string, position: HexCoord): void {
+function placeUnit(state: WorkingState, type: Parameters<typeof createUnit>[0], owner: string, id: string, position: HexCoord): void {
   const counters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
   state.units[id] = { ...createUnit(type, owner, position, counters), id };
   owned(state.civilizations, owner).units.push(id);
 }
 
-function placeSpy(state: GameState, owner: string, id: string, overrides: Partial<Spy> = {}): void {
+function placeSpy(state: WorkingState, owner: string, id: string, overrides: Partial<Spy> = {}): void {
   const spy: Spy = {
     id, owner, name: `Agent ${id}`, unitType: 'spy_scout',
     targetCivId: null, targetCityId: null, position: null,
@@ -120,7 +121,7 @@ function bilateralWar(state: GameState, a: string, b: string): void {
   ownedDiplomacy(owned(state.civilizations, b)).atWarWith = [...new Set([...state.civilizations[b]!.diplomacy.atWarWith, a])];
 }
 
-function buildState(): GameState {
+function buildState(): WorkingState {
   const state = createNewGame(undefined, 'player-action-viewer-safety', 'small');
   state.currentPlayer = 'player';
   // A third civilization neither seat has anything to do with, so a fact about it is a fact the seat has not earned.

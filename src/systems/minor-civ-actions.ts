@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import { updateMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import { modifyRelationship } from './diplomacy-state';
@@ -8,7 +8,7 @@ import { getActiveVassalIds } from './diplomacy-vassal-rules';
 import { declareWar, makePeace } from './diplomacy-war';
 import { hasAccessibleLuxury } from './quest-objective-system';
 import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-system';
-import { isMinorCivAtWar, endMinorCivQuestForWar, replaceMinorCiv } from './minor-civ-diplomacy';
+import { isMinorCivAtWar, endMinorCivQuestForWar, withMinorCiv } from './minor-civ-diplomacy';
 import { resolveCivilizationEra } from './tech-definitions';
 import { reconcileMinorCivLeagues } from './minor-civ-league-system';
 
@@ -22,16 +22,6 @@ export interface MinorCivActionResult {
   ok: boolean;
   reason?: string;
   transitions: ChainTransition[];
-}
-
-/**
- * A copy of the state with its own tables of civilizations and city-states, in which `updateMajorCiv` and
- * `replaceMinorCiv` put changed records without touching the input. These actions run in the AI's round (gifts,
- * city-state war and peace), and a whole-state `structuredClone` per call made the round's cloning grow with the
- * number of entities.
- */
-function withOwnedCivTables(state: GameState): GameState {
-  return { ...state, civilizations: { ...state.civilizations }, minorCivs: { ...state.minorCivs } };
 }
 
 function validatePair(state: GameState, majorCivId: string, minorCivId: string): string | null {
@@ -62,9 +52,9 @@ export function performMinorCivGift(
     return { ...result, ok: true };
   }
 
-  const nextState = withOwnedCivTables(state);
-  updateMajorCiv(nextState.civilizations, majorCivId, current => ({ ...current, gold: current.gold - amount }));
-  replaceMinorCiv(nextState, minorCivId, {
+  let nextState = state;
+  nextState = withMajorCiv(nextState, majorCivId, current => ({ ...current, gold: current.gold - amount }));
+  nextState = withMinorCiv(nextState, minorCivId, {
     diplomacy: modifyRelationship(requireIndex(nextState.minorCivs, minorCivId).diplomacy, majorCivId, 10),
   });
   return { state: nextState, ok: true, transitions: [] };
@@ -120,8 +110,8 @@ export function performMinorCivReparations(
     return { state, ok: false, reason: `Requires ${cost} gold.`, transitions: [] };
   }
 
-  const nextState = withOwnedCivTables(state);
-  updateMajorCiv(nextState.civilizations, majorCivId, current => ({ ...current, gold: current.gold - cost }));
+  let nextState = state;
+  nextState = withMajorCiv(nextState, majorCivId, current => ({ ...current, gold: current.gold - cost }));
   const nextMinor = requireIndex(nextState.minorCivs, minorCivId);
   const nextPressure = Math.max(0, grievance.pressure - REPARATIONS_PRESSURE_REDUCTION);
   const reparationsCause = {
@@ -130,7 +120,7 @@ export function performMinorCivReparations(
     actorCivId: majorCivId,
     pressure: -REPARATIONS_PRESSURE_REDUCTION,
   };
-  replaceMinorCiv(nextState, minorCivId, {
+  nextState = withMinorCiv(nextState, minorCivId, {
     diplomacy: modifyRelationship(nextMinor.diplomacy, majorCivId, REPARATIONS_RELATIONSHIP_REPAIR),
     regionalGrievanceByCiv: {
       ...nextMinor.regionalGrievanceByCiv,
@@ -165,16 +155,16 @@ export function setMinorCivWarState(
     return { state, ok: true, transitions: [] };
   }
 
-  const nextState = withOwnedCivTables(state);
+  let nextState = state;
   let minorDiplomacy = requireIndex(nextState.minorCivs, minorCivId).diplomacy;
   if (atWar) {
     if (!majorAtWar) {
-      updateMajorCiv(nextState.civilizations, majorCivId, major => ({ ...major, diplomacy: declareWar(major.diplomacy, minorCivId, state.turn) }));
+      nextState = withMajorCiv(nextState, majorCivId, major => ({ ...major, diplomacy: declareWar(major.diplomacy, minorCivId, state.turn) }));
     }
     if (!minorAtWar) minorDiplomacy = declareWar(minorDiplomacy, majorCivId, state.turn);
   } else {
     if (majorAtWar) {
-      updateMajorCiv(nextState.civilizations, majorCivId, major => ({ ...major, diplomacy: makePeace(major.diplomacy, minorCivId, state.turn) }));
+      nextState = withMajorCiv(nextState, majorCivId, major => ({ ...major, diplomacy: makePeace(major.diplomacy, minorCivId, state.turn) }));
     }
     if (minorAtWar) minorDiplomacy = makePeace(minorDiplomacy, majorCivId, state.turn);
     // #1054: the war branch below runs applyVassalageWarConsequences, which drags
@@ -183,19 +173,19 @@ export function setMinorCivWarState(
     // too ("Your overlord controls war and peace"), so it can never sue itself.
     for (const vassalId of getActiveVassalIds(state, majorCivId)) {
       if (!nextState.civilizations[vassalId]?.diplomacy.atWarWith.includes(minorCivId)) continue;
-      updateMajorCiv(nextState.civilizations, vassalId, vassal => ({ ...vassal, diplomacy: makePeace(vassal.diplomacy, minorCivId, state.turn) }));
+      nextState = withMajorCiv(nextState, vassalId, vassal => ({ ...vassal, diplomacy: makePeace(vassal.diplomacy, minorCivId, state.turn) }));
       if (minorDiplomacy.atWarWith.includes(vassalId)) {
         minorDiplomacy = makePeace(minorDiplomacy, vassalId, state.turn);
       }
       bus?.emit('diplomacy:vassal-auto-peace', { vassalId, overlordId: majorCivId, targetCivId: minorCivId });
     }
-    replaceMinorCiv(nextState, minorCivId, { diplomacy: minorDiplomacy });
+    nextState = withMinorCiv(nextState, minorCivId, { diplomacy: minorDiplomacy });
     return { state: reconcileMinorCivLeagues(nextState), ok: true, transitions: [] };
   }
 
-  replaceMinorCiv(nextState, minorCivId, { diplomacy: minorDiplomacy });
+  nextState = withMinorCiv(nextState, minorCivId, { diplomacy: minorDiplomacy });
   const ended = endMinorCivQuestForWar(requireIndex(nextState.minorCivs, minorCivId), majorCivId, state.turn);
-  nextState.minorCivs[minorCivId] = ended.minor;
+  nextState = withMinorCiv(nextState, minorCivId, ended.minor);
   const transitions: ChainTransition[] = ended.brokenChainId
     ? [{ type: 'alliance-broken', majorCivId, minorCivId, chainId: ended.brokenChainId }] : [];
   return { state: reconcileMinorCivLeagues(applyVassalageWarConsequences(state, nextState, bus)), ok: true, transitions };

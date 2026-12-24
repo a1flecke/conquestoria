@@ -26,7 +26,7 @@ export function canProposeEmbargo(
 }
 
 export function enforceEmbargoes(
-  embargoes: Embargo[],
+  embargoes: readonly Embargo[],
   tradeRoutes: readonly TradeRoute[],
   cityOwners: Record<string, string>,
 ): TradeRoute[] {
@@ -47,11 +47,11 @@ export function enforceEmbargoes(
 }
 
 export function proposeEmbargo(
-  embargoes: Embargo[],
+  embargoes: readonly Embargo[],
   proposerId: string,
   targetCivId: string,
   turn: number,
-): Embargo[] {
+): readonly Embargo[] {
   const existing = embargoes.find(e => e.targetCivId === targetCivId);
   if (existing) {
     if (existing.participants.includes(proposerId)) return embargoes;
@@ -68,7 +68,7 @@ export function proposeEmbargo(
   ];
 }
 
-export function joinEmbargo(embargoes: Embargo[], embargoId: string, civId: string): Embargo[] {
+export function joinEmbargo(embargoes: readonly Embargo[], embargoId: string, civId: string): Embargo[] {
   return embargoes.map(e =>
     e.id === embargoId && !e.participants.includes(civId)
       ? { ...e, participants: [...e.participants, civId] }
@@ -76,7 +76,7 @@ export function joinEmbargo(embargoes: Embargo[], embargoId: string, civId: stri
   );
 }
 
-export function leaveEmbargo(embargoes: Embargo[], embargoId: string, civId: string): Embargo[] {
+export function leaveEmbargo(embargoes: readonly Embargo[], embargoId: string, civId: string): Embargo[] {
   return embargoes.map(e =>
     e.id === embargoId
       ? { ...e, participants: e.participants.filter(p => p !== civId) }
@@ -84,7 +84,7 @@ export function leaveEmbargo(embargoes: Embargo[], embargoId: string, civId: str
   );
 }
 
-export function cleanupEmbargoes(embargoes: Embargo[]): Embargo[] {
+export function cleanupEmbargoes(embargoes: readonly Embargo[]): Embargo[] {
   return embargoes.filter(e => e.participants.length > 0);
 }
 

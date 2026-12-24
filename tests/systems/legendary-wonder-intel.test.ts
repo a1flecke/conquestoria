@@ -1,7 +1,7 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import type { GameState } from '@/core/types';
 import { getLegendaryWonderRivalIntelSummariesForViewer } from '@/systems/legendary-wonder-intel-presentation';
 import { expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
 import {
@@ -146,7 +146,7 @@ describe('legendary-wonder-intel host-location records', () => {
 // renamed, lost from view, or its project racing ahead) — and those live changes must not leak
 // into the summary either. Only recording new intel for THIS viewer may change it.
 describe('#1002 legendary-wonder rival intel through the shared viewer-safety harness', () => {
-  const rivalIntelSummaries: ViewerSurface<GameState, unknown> = {
+  const rivalIntelSummaries: ViewerSurface<WorkingState, unknown> = {
     name: 'legendary-wonder rival intel summaries',
     project: (state, viewerId) => [...getLegendaryWonderRivalIntelSummariesForViewer(state, viewerId).entries()],
   };
@@ -163,7 +163,7 @@ describe('#1002 legendary-wonder rival intel through the shared viewer-safety ha
     });
   }
 
-  function world(): GameState {
+  function world(): WorkingState {
     const state = makeLegendaryWonderFixture();
     state.legendaryWonderIntel = recordLegendaryWonderIntel(state, 'player', started(41));
     return state;
@@ -204,7 +204,7 @@ describe('#1002 legendary-wonder rival intel through the shared viewer-safety ha
 describe('completion intel skips eliminated humans (#1934)', () => {
   const completion = { wonderId: 'oracle-of-delphi', civId: 'rival', completionTurn: 80, learnedTurn: 80 };
 
-  function knownToRival(eliminated: boolean): GameState {
+  function knownToRival(eliminated: boolean): WorkingState {
     const state = makeLegendaryWonderFixture();
     owned(state.civilizations, 'rival').knownCivilizations = ['player'];
     owned(state.civilizations, 'player').isEliminated = eliminated;

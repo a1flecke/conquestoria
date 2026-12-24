@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -40,7 +41,7 @@ function activeCoalition(seed: string): { state: GameState; members: string[] } 
       },
     },
   };
-  state = processMinorCivCoalitionsTurn(state);
+  state = workingStateOf(processMinorCivCoalitionsTurn(state));
   expect(fixtureValue(state.minorCivCoalitions?.['coalition-1']).status).toBe('active');
   return { state, members };
 }

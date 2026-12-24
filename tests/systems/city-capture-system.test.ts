@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
@@ -50,7 +51,7 @@ describe('city-capture-system', () => {
   }: {
     population: number;
     buildings: string[];
-  }): GameState {
+  }): WorkingState {
     const state = createNewGame(undefined, 'capture-empty-city', 'small');
     owned(state.civilizations, 'player').cities = [];
     owned(state.civilizations, 'ai-1').cities = [];
@@ -75,7 +76,7 @@ describe('city-capture-system', () => {
     return state;
   }
 
-  function addLegendaryProject(state: GameState, ownerId: string, cityId: string, wonderId = 'oracle-of-delphi'): void {
+  function addLegendaryProject(state: WorkingState, ownerId: string, cityId: string, wonderId = 'oracle-of-delphi'): void {
     state.legendaryWonderProjects = {
       ...(state.legendaryWonderProjects ?? {}),
       [`${wonderId}:${ownerId}:${cityId}`]: {
@@ -90,7 +91,7 @@ describe('city-capture-system', () => {
     };
   }
 
-  function makeMajorAssaultState(): GameState {
+  function makeMajorAssaultState(): WorkingState {
     // population 1 (not 4): with the new intrinsic-strength mechanic (#522), a
     // swordsman (strength 25) needs a comfortable margin over intrinsic strength
     // (CITY_BASE_STRENGTH + population*CITY_STRENGTH_PER_POPULATION, city-siege-system.ts)
@@ -279,7 +280,7 @@ describe('city-capture-system', () => {
     },
     {
       name: 'occupied destination',
-      mutate: (state: GameState) => {
+      mutate: (state: WorkingState) => {
         const defender = createUnit(
           'warrior',
           'ai-1',
@@ -809,7 +810,7 @@ describe('city-capture-system', () => {
       population: number;
       buildings: string[];
       attackerType?: 'warrior' | 'swordsman' | 'tank';
-    }): GameState {
+    }): WorkingState {
       const state = makeExposedCityCaptureState({ population, buildings });
       const attacker = createUnit(attackerType, 'player', { q: 0, r: 0 }, state.idCounters);
       attacker.id = 'attacker';
@@ -1008,7 +1009,7 @@ describe('#887 MR1 — recordCityCaptureCareerEvents (city-captured attribution)
   const eventsFor = (s: GameState, civId: string, defId: string): readonly GeneralCareerEvent[] =>
     fixtureValue(s.civilizations[civId]).generalHistory?.find(e => e.generalDefinitionId === defId)?.careerEvents ?? [];
 
-  const baseState = (): GameState => ({
+  const baseState = (): WorkingState => ({
     turn: 5,
     units: {
       captor: { id: 'captor', owner: 'player', type: 'swordsman', position: { q: 1, r: 0 } },
@@ -1018,7 +1019,7 @@ describe('#887 MR1 — recordCityCaptureCareerEvents (city-captured attribution)
       player: { id: 'player', generalHistory: [historyEntry('g-p', 'gen_sun_tzu')] },
       'ai-1': { id: 'ai-1', generalHistory: [historyEntry('g-a', 'gen_ramesses')] },
     },
-  } as unknown as GameState);
+  } as unknown as WorkingState);
 
   it('credits a General whose same-turn Seize grant is on the capturing unit', () => {
     const state = baseState();

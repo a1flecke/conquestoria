@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { fc } from '@fast-check/vitest';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
@@ -43,7 +44,7 @@ import {
   saveGame,
   saveSettings,
 } from '@/storage/save-manager';
-import { appendNotification } from '@/core/notification-log';
+import { withNotification } from '@/core/notification-log';
 import type { CustomCivDefinition } from '@/core/types';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { getUnitMovementBudget } from '@/systems/unit-movement-legality';
@@ -226,10 +227,10 @@ describe('save-manager autosave listing', () => {
   });
 
   it('round-trips pirate state, viewer notifications, and repaired counters through a manual save', async () => {
-    const state = createNewGame(undefined, 'pirate-save-round-trip', 'small');
-    ownedPirates(state).activatedTurn = 20;
-    ownedPirates(state).nextSpawnCheckTurn = 24;
-    appendNotification(state, 'player', {
+    const setup = createNewGame(undefined, 'pirate-save-round-trip', 'small');
+    ownedPirates(setup).activatedTurn = 20;
+    ownedPirates(setup).nextSpawnCheckTurn = 24;
+    const { state } = withNotification(setup, 'player', {
       message: 'Pirates sighted',
       type: 'warning',
       turn: 20,
@@ -589,7 +590,7 @@ describe('save-manager autosave listing', () => {
     const game = createNewGame(undefined, 'hunt-fleet-reload', 'small');
     const settlerId = fixtureValue(game.civilizations[game.currentPlayer]).units.find(id => game.units[id]?.type === 'settler')!;
     const founded = foundCityInState(game, settlerId, new EventBus());
-    const fresh = founded.state;
+    const fresh = workingStateOf(founded.state);
     const targetCity = fresh.cities[founded.cityId]!;
     const ocean = Object.values(fresh.map.tiles).find(tile => tile.terrain === 'ocean')!;
     const ship = createUnit('trireme', 'pirate', ocean.coord, fresh.idCounters);

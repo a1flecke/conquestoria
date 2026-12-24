@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { GameState } from '@/core/types';
 
 /**
@@ -27,7 +28,7 @@ export function withReligionDefaults(state: GameState): GameState {
 export function normalizeCityFaithConversionProgress(state: GameState): GameState {
   if (!state.cityFaith) return state;
   let changed = false;
-  const cityFaith: typeof state.cityFaith = { ...state.cityFaith };
+  const cityFaith: NonNullable<WorkingState['cityFaith']> = { ...state.cityFaith };
   for (const [cityId, faith] of Object.entries(cityFaith)) {
     const progress = faith?.conversionProgress as Record<string, unknown> | undefined;
     if (

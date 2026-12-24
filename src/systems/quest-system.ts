@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type { MinorCivArchetype, Quest, QuestReward, QuestTarget, QuestType, GameState } from '@/core/types';
 import type { IdCounters } from '@/core/types/ids';
@@ -29,7 +30,7 @@ export function generateQuest(
   currentTurn: number,
   state: GameState,
   rng: () => number,
-  counters: IdCounters,
+  counters: Draft<IdCounters>,
 ): Quest | null {
   const weights = QUEST_WEIGHTS[archetype];
   const candidates = (Object.entries(weights) as [QuestType, number][])
@@ -60,7 +61,7 @@ export function generateQuest(
   return makeQuest(fallback.type, fallback.target, currentTurn, counters);
 }
 
-function makeQuest(type: QuestType, target: QuestTarget, currentTurn: number, counters: IdCounters): Quest {
+function makeQuest(type: QuestType, target: QuestTarget, currentTurn: number, counters: Draft<IdCounters>): Quest {
   const reward = getRewardForType(type);
   return {
     id: `quest-${counters.nextQuestId++}`,

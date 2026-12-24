@@ -3,6 +3,7 @@
 // the Appease/Concede commands live in faction-pressure / faction-relief / faction-federalism /
 // faction-commands (callers import those directly); this module composes them once per round and owns
 // the unrest state machine. It is imported only by the round-phase that runs it.
+import { draftOf } from '@/core/types/immutability';
 import type { GameState, City, UnitType } from '../core/types';
 import type { EventBus } from '../core/event-bus';
 import { createSimulationRng } from './simulation-rng';
@@ -50,7 +51,7 @@ function spawnRebelUnits(city: City, state: GameState): Pick<GameState, 'units' 
   );
 
   let units = { ...state.units };
-  const idCounters = { ...state.idCounters };
+  const idCounters = draftOf(state.idCounters);
   for (let i = 0; i < spawnCount; i++) {
     if (available.length === 0) break;
     const index = Math.floor(rng() * available.length);

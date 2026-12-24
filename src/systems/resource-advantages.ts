@@ -1,4 +1,4 @@
-import type { ResourceType } from '@/core/types';
+import type { ResourceType } from '@/core/types/resources';
 import type { MaterialCostRow, ReserveLedger } from '@/core/types/commerce';
 import { getFreeQuantity } from './resource-reserve-system';
 import { aggregateMaterialRows } from './resource-material-costs';

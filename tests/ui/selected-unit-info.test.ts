@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import type { EspionageCivState } from '@/core/types';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -1123,7 +1124,7 @@ function makeSpyState(
   techs: string[],
   spyStatus: string = 'idle',
   spyType: 'spy_scout' | 'spy_informant' | 'spy_agent' | 'spy_operative' | 'spy_hacker' = 'spy_scout',
-): GameState {
+): WorkingState {
   let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
   const { state: esp } = createSpyFromUnit(civEsp, 'unit-1', 'player', spyType, 'seed');
   civEsp = { ...esp, spies: { ...esp.spies, 'unit-1': { ...fixtureValue(esp.spies['unit-1']), status: spyStatus as any } } };
@@ -1142,10 +1143,10 @@ function makeSpyState(
       player: { color: '#fff', techState: { completed: techs } },
     },
     espionage: { player: civEsp },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
-function makeWorkerState(tileOverrides: Record<string, unknown>, unitOverrides: Record<string, unknown> = {}): GameState {
+function makeWorkerState(tileOverrides: Record<string, unknown>, unitOverrides: Record<string, unknown> = {}): WorkingState {
   return {
     turn: 1,
     era: 1,
@@ -1192,7 +1193,7 @@ function makeWorkerState(tileOverrides: Record<string, unknown>, unitOverrides: 
     civilizations: {
       player: { color: '#fff', techState: { completed: [] } },
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 function makeMissionaryState(overrides: {
@@ -1390,10 +1391,10 @@ describe('renderSelectedUnitInfo — crisis-force label', () => {
     owned(state.civilizations, 'player').units = [survivalSettler.id];
     owned(owned(state.civilizations, 'player'), 'visibility').tiles['3,0'] = 'visible';
     owned(owned(state.civilizations, 'player'), 'visibility').tiles['4,0'] = 'visible';
-    state = registerCrisisForce(state, {
+    state = workingStateOf(registerCrisisForce(state, {
       id: 'stampede', targetCivId: 'player', severity: 'standard', createdTurn: state.turn, unitIds: ['crisis-1'],
       herdRoutes: { 'crisis-1': { unitId: 'crisis-1', committedTurn: state.turn, steps: [{ q: 4, r: 0 }] } },
-    });
+    }));
     const container = new MockElement('div');
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'crisis-1', {});
 
@@ -1408,9 +1409,9 @@ describe('renderSelectedUnitInfo — crisis-force label', () => {
     state.units = { [handler.id]: handler, [elephant.id]: elephant, [survivalSettler.id]: survivalSettler };
     owned(state.civilizations, 'player').units = [survivalSettler.id];
     owned(owned(state.civilizations, 'player'), 'visibility').tiles['4,0'] = 'visible';
-    state = registerCrisisForce(state, {
+    state = workingStateOf(registerCrisisForce(state, {
       id: 'rogue-host', targetCivId: 'player', severity: 'standard', createdTurn: state.turn, unitIds: [handler.id, elephant.id],
-    });
+    }));
     state.rogueElephantHosts = { player: { targetCivId: 'player', forceId: 'rogue-host', phase: 'active' } };
     const container = new MockElement('div');
 
@@ -1426,7 +1427,7 @@ describe('renderSelectedUnitInfo — crisis-force label', () => {
     const elephant = { ...createUnit('rogue_elephant', 'crisis-force', { q: 4, r: 0 }, state.idCounters), id: 'elephant-1' };
     state.units = { [handler.id]: handler, [elephant.id]: elephant };
     owned(owned(state.civilizations, 'player'), 'visibility').tiles['4,0'] = 'visible';
-    state = registerCrisisForce(state, { id: 'rogue-host', targetCivId: 'player', severity: 'standard', createdTurn: state.turn, unitIds: [handler.id, elephant.id] });
+    state = workingStateOf(registerCrisisForce(state, { id: 'rogue-host', targetCivId: 'player', severity: 'standard', createdTurn: state.turn, unitIds: [handler.id, elephant.id] }));
     state.rogueElephantHosts = { player: { targetCivId: 'player', forceId: 'rogue-host', phase: 'active' } };
     state.currentPlayer = 'player-2';
     const container = new MockElement('div');
@@ -2291,7 +2292,7 @@ describe('renderSelectedUnitInfo - found city button', () => {
   beforeEach(installMockDocument);
   afterEach(restoreMockDocument);
 
-  function makeSettlerState(cityOverrides: Record<string, unknown> = {}): GameState {
+  function makeSettlerState(cityOverrides: Record<string, unknown> = {}): WorkingState {
     return {
       turn: 1, era: 1, currentPlayer: 'player', gameOver: false, winner: null,
       map: {
@@ -2306,7 +2307,7 @@ describe('renderSelectedUnitInfo - found city button', () => {
       cities: { ...cityOverrides },
       civilizations: { player: { color: '#fff', techState: { completed: [] } } },
       espionage: undefined,
-    } as unknown as GameState;
+    } as unknown as WorkingState;
   }
 
   it('enables Found City button and fires callback when location is valid', () => {
@@ -2726,7 +2727,7 @@ describe('renderSelectedUnitInfo - upgrade button building gate', () => {
   beforeEach(installMockDocument);
   afterEach(restoreMockDocument);
 
-  function makeJetFighterState(cityBuildings: string[]): GameState {
+  function makeJetFighterState(cityBuildings: string[]): WorkingState {
     return {
       turn: 1, era: 12, currentPlayer: 'player', gameOver: false, winner: null,
       map: { width: 10, height: 10, tiles: {}, wrapsHorizontally: false, rivers: [] },
@@ -2739,7 +2740,7 @@ describe('renderSelectedUnitInfo - upgrade button building gate', () => {
       civilizations: {
         player: { color: '#fff', gold: 1000, cities: ['city-1'], techState: { completed: ['nuclear-weapons', 'stealth-technology'] } },
       },
-    } as unknown as GameState;
+    } as unknown as WorkingState;
   }
 
   it('renders the Upgrade button when the city has stealth_airbase', () => {
@@ -2800,7 +2801,7 @@ describe('renderSelectedUnitInfo - transport actions', () => {
   beforeEach(installMockDocument);
   afterEach(restoreMockDocument);
 
-  function makeTransportState(options: { loaded?: boolean } = {}): GameState {
+  function makeTransportState(options: { loaded?: boolean } = {}): WorkingState {
     const loaded = options.loaded ?? false;
     return {
       turn: 1,
@@ -2837,7 +2838,7 @@ describe('renderSelectedUnitInfo - transport actions', () => {
       },
       cities: {},
       civilizations: { player: { color: '#fff', techState: { completed: ['galleys'] } } },
-    } as unknown as GameState;
+    } as unknown as WorkingState;
   }
 
   it('shows empty cargo status for an empty Transport', () => {

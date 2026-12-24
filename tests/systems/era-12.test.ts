@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { TECH_TREE } from '@/systems/tech-definitions';
@@ -131,7 +132,7 @@ describe('ERA_NAMES', () => {
 // --- Combat behavior tests (Task 4) ---
 
 function makeCombatState(units: Record<string, Partial<Unit>>, civUnits: Record<string, string[]>): GameState {
-  const civilizations: GameState['civilizations'] = {};
+  const civilizations: WorkingState['civilizations'] = {};
   const cities: Record<string, Partial<City>> = {};
   for (const [civId, unitIds] of Object.entries(civUnits)) {
     const cityId = `city-${civId}`;

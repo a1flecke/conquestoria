@@ -66,7 +66,7 @@ import {
 import { canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { executeAIUnitAttack, occupyMajorCity } from './ai-unit-attack-execution';
 import { isAIHostileOwner } from './ai-hostility';
-import { processAIUpgradesInPlace } from './ai-upgrades';
+import { processAIUpgrades } from './ai-upgrades';
 import { createOperationalRouting, getOperationalRoute, type AIOperationalRouting } from './ai-operational-routing';
 import { getEncirclingRoute } from './ai-encirclement';
 
@@ -936,7 +936,7 @@ function writeUpdatedPlan(
   };
 }
 
-export function processMajorCivStrategicTurnInPlace(
+export function processMajorCivStrategicTurn(
   working: GameState,
   prepared: PreparedMajorCivPlan,
   bus: EventBus,
@@ -972,7 +972,7 @@ export function processMajorCivStrategicTurnInPlace(
       },
     },
   };
-  working = processAIUpgradesInPlace(
+  working = processAIUpgrades(
     working,
     prepared.civId,
     prepared,

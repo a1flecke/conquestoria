@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { placeVillages, visitVillage, rollVillageOutcome } from '@/systems/village-system';
@@ -29,7 +30,7 @@ function makeMap(size: 'small' | 'medium' | 'large') {
   return generateMap(d.w, d.h, `village-test-${size}`);
 }
 
-function makeGameState(): GameState {
+function makeGameState(): WorkingState {
   return createNewGame(undefined, 'village-game-test');
 }
 

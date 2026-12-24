@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { draftOf } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
@@ -5,7 +6,7 @@ import { getPersonalityWarTargets } from '@/ai/ai-diplomacy';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
-import { processMajorCivStrategicTurnInPlace } from '@/ai/ai-major-turn';
+import { processMajorCivStrategicTurn } from '@/ai/ai-major-turn';
 import { canDeclareWarForPreparedPlan } from '@/ai/basic-ai';
 import { buildMajorCivPerception } from '@/ai/ai-perception';
 import { buildKnownPathMap, prepareMajorCivStrategicPlan, type PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
@@ -61,7 +62,7 @@ interface Options {
 const INLAND = { q: 10, r: 10 };
 const INLAND_ISLAND = ['10,10', '11,10', '9,10', '10,11', '10,9', '11,9', '9,11'];
 
-function makeState(options: Options): GameState {
+function makeState(options: Options): WorkingState {
   const state = createNewGame({
     civType: 'egypt', mapSize: 'small', opponentCount: 1,
     gameTitle: 'Amphibious', seed: 'major-turn', opponentChallenge: 'veteran',
@@ -89,14 +90,14 @@ function makeState(options: Options): GameState {
   return state;
 }
 
-function addUnit(state: GameState, id: string, type: UnitType, owner: string, position: HexCoord, o: Partial<Unit> = {}): Unit {
+function addUnit(state: WorkingState, id: string, type: UnitType, owner: string, position: HexCoord, o: Partial<Unit> = {}): Unit {
   const unit = { ...createUnit(type, owner, position, state.idCounters), id, ...o };
   state.units[id] = unit;
   if (state.civilizations[owner]) owned(state.civilizations, owner).units.push(id);
   return unit;
 }
 
-function addCity(state: GameState, id: string, owner: string, position: HexCoord) {
+function addCity(state: WorkingState, id: string, owner: string, position: HexCoord) {
   const city = foundCity(owner, position, state.map, state.idCounters);
   city.id = id;
   state.cities[id] = city;
@@ -115,7 +116,7 @@ function prepared(state: GameState, plan: AIStrategicPlan): PreparedMajorCivPlan
   };
 }
 
-function fixture(options: Options): { state: GameState; plan: AIStrategicPlan } {
+function fixture(options: Options): { state: WorkingState; plan: AIStrategicPlan } {
   let state = makeState(options);
   addUnit(state, 'captor', 'swordsman', AI, options.inland ? INLAND : { q: 0, r: 0 });
   if (!options.noShip) addUnit(state, 'ship', 'transport', AI, options.inland ? { q: 3, r: 14 } : { q: 1, r: 0 });
@@ -133,8 +134,8 @@ function fixture(options: Options): { state: GameState; plan: AIStrategicPlan } 
     assignedUnitIds: options.noShip ? ['captor'] : ['captor', 'ship'],
   };
   // Liveness is checked by the war transition, so the war is declared once both sides hold assets.
-  if (!options.peace) state = declareMajorWar(state, AI, HUMAN);
-  state = refreshLastSeenPresentationsForCiv(state, AI);
+  if (!options.peace) state = workingStateOf(declareMajorWar(state, AI, HUMAN));
+  state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
   return { state, plan };
 }
 
@@ -159,7 +160,7 @@ function runOperation(start: { state: GameState; plan: AIStrategicPlan }, turns:
     const bus = new EventBus();
     let captured = 0;
     bus.on('city:captured', () => { captured += 1; });
-    const result = processMajorCivStrategicTurnInPlace(structuredClone(state), prepared(state, plan), bus);
+    const result = processMajorCivStrategicTurn(structuredClone(state), prepared(state, plan), bus);
     rounds.push({
       turn: state.turn,
       actions: result.actions,
@@ -259,7 +260,7 @@ describe('#1434 amphibious city capture', () => {
   // the city alone, so the rest were never collected, the gate never opened and the war was never declared.
   function partlyLoaded(options: { capture: number; peace?: boolean }) {
     const start = fixture({ inland: true, landing: true, peace: options.peace });
-    const state = start.state;
+    const state = workingStateOf(start.state);
     addUnit(state, 'rider', 'swordsman', AI, state.units.ship!.position, { transportId: 'ship' });
     state.units.ship = { ...state.units.ship!, cargoUnitIds: ['rider'] };
     const plan: AIStrategicPlan = {
@@ -392,7 +393,7 @@ describe('#1434 amphibious city capture', () => {
 
   it('is deterministic and unchanged by a save/reload mid-voyage', () => {
     const base = fixture({ landing: true });
-    base.state = normalizeLoadedState(base.state);
+    base.state = workingStateOf(normalizeLoadedState(base.state));
     const straight = runOperation(structuredClone(base), 8);
     const repeated = runOperation(structuredClone(base), 8);
     const reloaded = runOperation(structuredClone(base), 8, 0);
@@ -572,7 +573,7 @@ describe('#1866 major-war crossing readiness', () => {
     expect(findPath(ship!.position, { q: 4, r: 0 }, state.map, 'naval', { unit: ship })).toHaveLength(4);
     let current = state;
     for (let round = 0; round < 10 && current.cities[rival.id]!.owner === HUMAN; round++) {
-      current = nextTurn(processNonHumanMajorRound(current, new EventBus()).state);
+      current = workingStateOf(nextTurn(processNonHumanMajorRound(current, new EventBus()).state));
     }
     expect(current.cities[rival.id]!.owner).toBe(AI);
   });
@@ -650,8 +651,8 @@ describe('#1875 an unstaffed crisis response does not take over an invasion', ()
     for (let index = 1; index <= spareTanks; index++) addUnit(state, `spare-tank-${index}`, 'tank', AI, { q: 0, r: 0 });
     addUnit(state, 'ship', 'galleon', AI, { q: 2, r: 0 }, { cargoUnitIds: ['invader'] });
     addUnit(state, 'invader', 'tank', AI, { q: 2, r: 0 }, { transportId: 'ship' });
-    state = declareMajorWar(state, AI, HUMAN);
-    state = refreshLastSeenPresentationsForCiv(state, AI);
+    state = workingStateOf(declareMajorWar(state, AI, HUMAN));
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
     // The capture is already the AI's operation when the crisis appears.
     const before = prepareMajorCivStrategicPlan(state, AI);
     expect(before.portfolio.primaryPlan).toMatchObject({ objective: 'capture', target: { id: CITY } });

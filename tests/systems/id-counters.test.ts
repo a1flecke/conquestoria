@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import { describe, it, expect } from 'vitest';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-system';
@@ -41,14 +42,14 @@ const makeState = (
 
 describe('createUnit uses and increments counters.nextUnitId', () => {
   it('uses the current counter value and embeds it in the ID', () => {
-    const c: IdCounters = { nextUnitId: 7, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
+    const c: Draft<IdCounters> = { nextUnitId: 7, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
     const u = createUnit('warrior', 'player', { q: 0, r: 0 }, c);
     expect(u.id).toBe('unit-7');
     expect(c.nextUnitId).toBe(8);
   });
 
   it('sequential calls yield non-colliding IDs', () => {
-    const c: IdCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
+    const c: Draft<IdCounters> = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
     const a = createUnit('warrior', 'p1', { q: 0, r: 0 }, c);
     const b = createUnit('settler', 'p1', { q: 1, r: 0 }, c);
     expect(a.id).toBe('unit-1');
@@ -57,8 +58,8 @@ describe('createUnit uses and increments counters.nextUnitId', () => {
   });
 
   it('two independent counter objects do not interfere', () => {
-    const c1: IdCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
-    const c2: IdCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
+    const c1: Draft<IdCounters> = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
+    const c2: Draft<IdCounters> = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
     const u1 = createUnit('warrior', 'p1', { q: 0, r: 0 }, c1);
     const u2 = createUnit('warrior', 'p2', { q: 0, r: 0 }, c2);
     expect(u1.id).toBe('unit-1');
@@ -72,14 +73,14 @@ describe('createUnit uses and increments counters.nextUnitId', () => {
 
 describe('foundCity uses and increments counters.nextCityId', () => {
   it('uses the current counter value and embeds it in the ID', () => {
-    const c: IdCounters = { nextUnitId: 1, nextCityId: 5, nextCampId: 1, nextQuestId: 1 };
+    const c: Draft<IdCounters> = { nextUnitId: 1, nextCityId: 5, nextCampId: 1, nextQuestId: 1 };
     const city = foundCity('player', { q: 0, r: 0 }, makeMap() as any, c);
     expect(city.id).toBe('city-5');
     expect(c.nextCityId).toBe(6);
   });
 
   it('does not affect nextUnitId', () => {
-    const c: IdCounters = { nextUnitId: 3, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
+    const c: Draft<IdCounters> = { nextUnitId: 3, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
     foundCity('player', { q: 0, r: 0 }, makeMap() as any, c);
     expect(c.nextUnitId).toBe(3);
   });
@@ -89,7 +90,7 @@ describe('foundCity uses and increments counters.nextCityId', () => {
 
 describe('spawnBarbarianCamp uses and increments counters.nextCampId', () => {
   it('embeds the counter value in the camp ID when a valid position exists', () => {
-    const c: IdCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 3, nextQuestId: 1 };
+    const c: Draft<IdCounters> = { nextUnitId: 1, nextCityId: 1, nextCampId: 3, nextQuestId: 1 };
     const camp = spawnBarbarianCamp(makeMap() as any, [], [], 42, c);
     // The map has two plains tiles with no cities nearby — camp must be created
     expect(camp).not.toBeNull();
@@ -100,7 +101,7 @@ describe('spawnBarbarianCamp uses and increments counters.nextCampId', () => {
   });
 
   it('does not increment counter when no valid position exists', () => {
-    const c: IdCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
+    const c: Draft<IdCounters> = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
     // Empty map — no candidates
     const emptyMap = { width: 5, height: 5, wrapsHorizontally: false, rivers: [], tiles: {} };
     const camp = spawnBarbarianCamp(emptyMap as any, [], [], 42, c);
@@ -113,7 +114,7 @@ describe('spawnBarbarianCamp uses and increments counters.nextCampId', () => {
 
 describe('generateQuest uses and increments counters.nextQuestId', () => {
   it('embeds the counter value in the quest ID when a quest is generated', () => {
-    const c: IdCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 4 };
+    const c: Draft<IdCounters> = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 4 };
     const rng = () => 0; // deterministic — picks first candidate
     const state = {
       barbarianCamps: {
@@ -221,7 +222,7 @@ describe('emptyIdCounters', () => {
     const emptyKeys = Object.keys(emptyIdCounters()).sort();
     expect(emptyKeys).toEqual(specKeys);
     const empty = emptyIdCounters();
-    for (const key of specKeys as (keyof IdCounters)[]) {
+    for (const key of specKeys as (keyof typeof ID_COUNTER_SPECS)[]) {
       expect(empty[key]).toBe(ID_COUNTER_SPECS[key].initial);
     }
   });

@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -500,7 +501,7 @@ describe('getSeizeTheMomentEligibleUnits / issueSeizeTheMoment', () => {
 
   it('#1807 — a granted unit is refused by every movement-free executor, in one table (closed by omission: the grant never clears hasActed)', () => {
     // The unit exactly as the grant leaves it: acted, one granted point, live marker.
-    function grantedUnitState(seed: string, unit: Unit): GameState {
+    function grantedUnitState(seed: string, unit: Unit): WorkingState {
       const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed });
       state.units['unit-1'] = {
         ...unit,
@@ -978,7 +979,7 @@ describe('#887 Rally records exactly one rally-used with counts', () => {
     return state;
   }
   it('successful Rally → one rally-used (unitsAffected 1, totalHpRestored 30)', () => {
-    const after = issueRally(hurtState('c887-r1'), 'gen-1');
+    const after = workingStateOf(issueRally(hurtState('c887-r1'), 'gen-1'));
     const ev = events(after).filter(e => e.type === 'rally-used');
     expect(ev).toEqual([{ type: 'rally-used', turn: 1, unitsAffected: 1, totalHpRestored: 30 }]);
   });
@@ -986,7 +987,7 @@ describe('#887 Rally records exactly one rally-used with counts', () => {
     const s = withHistory(createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'c887-r2' }));
     s.units['gen-1'] = makeGeneral();
     owned(s.civilizations, 'player').units = ['gen-1'];
-    const after = issueRally(s, 'gen-1');
+    const after = workingStateOf(issueRally(s, 'gen-1'));
     expect(events(after).some(e => e.type === 'rally-used')).toBe(false);
   });
 });
@@ -1001,12 +1002,12 @@ describe('#887 Seize records seize-used + tags units with seizeGrantedBy', () =>
     return state;
   }
   it('successful Seize → one seize-used; the refreshed unit carries seizeGrantedBy for this turn', () => {
-    const after = issueSeizeTheMoment(actedState('c887-s1'), 'gen-1', ['w0']);
+    const after = workingStateOf(issueSeizeTheMoment(actedState('c887-s1'), 'gen-1', ['w0']));
     expect(events(after).filter(e => e.type === 'seize-used')).toEqual([{ type: 'seize-used', turn: 1, unitsRefreshed: 1 }]);
     expect(after.units['w0']!.seizeGrantedBy).toEqual({ generalDefinitionId: 'gen_hannibal', turn: 1 });
   });
   it('empty selection → no seize-used', () => {
-    const after = issueSeizeTheMoment(actedState('c887-s2'), 'gen-1', []);
+    const after = workingStateOf(issueSeizeTheMoment(actedState('c887-s2'), 'gen-1', []));
     expect(events(after).some(e => e.type === 'seize-used')).toBe(false);
   });
 });
@@ -1018,7 +1019,7 @@ describe('#887 Last Stand records last-stand-issued + stamps the hold with the i
     state.units['u1'] = { id: 'u1', type: 'swordsman', owner: 'player', position: { q: 1, r: 0 },
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false } as Unit;
     owned(state.civilizations, 'player').units = ['gen-1', 'u1'];
-    const after = issueLastStand(state, 'gen-1', { q: 1, r: 0 });
+    const after = workingStateOf(issueLastStand(state, 'gen-1', { q: 1, r: 0 }));
     expect(events(after).filter(e => e.type === 'last-stand-issued')).toEqual([{ type: 'last-stand-issued', turn: 1, unitsProtected: 1 }]);
     expect(after.units['u1']!.lastStandHold!.generalDefinitionId).toBe('gen_hannibal');
   });
@@ -1028,11 +1029,11 @@ describe('#887 Final Command is recorded on the last charge only', () => {
   it('spending the charge that reaches the resolved max records final-command; earlier charges do not', () => {
     const base = withHistory(createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'c887-fc' }));
     base.units['gen-1'] = makeGeneral({ generalCommandChargesUsed: 0 });
-    const after1 = spendHeroicCommandCharge(base, 'gen-1'); // used 1 of 3
+    const after1 = workingStateOf(spendHeroicCommandCharge(base, 'gen-1')); // used 1 of 3
     expect(events(after1).some(e => e.type === 'final-command')).toBe(false);
     const s2 = { ...after1 };
     s2.units = { ...s2.units, 'gen-1': { ...s2.units['gen-1']!, generalCommandChargesUsed: 2 } };
-    const after3 = spendHeroicCommandCharge(s2, 'gen-1'); // used 3 of 3
+    const after3 = workingStateOf(spendHeroicCommandCharge(s2, 'gen-1')); // used 3 of 3
     expect(events(after3).filter(e => e.type === 'final-command')).toEqual([{ type: 'final-command', turn: 1 }]);
   });
 });

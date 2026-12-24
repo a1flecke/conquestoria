@@ -1,5 +1,6 @@
+import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
-import type { GameMap, GameState, Unit } from '@/core/types';
+import type { GameMap, Unit } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/systems/hex-utils';
 
@@ -30,7 +31,7 @@ function createWrappedGrasslandMap(width: number, height: number): Draft<GameMap
   };
 }
 
-export function makeEdgeMoveState(): { state: GameState; unitId: string } {
+export function makeEdgeMoveState(): { state: WorkingState; unitId: string } {
   const map = createWrappedGrasslandMap(5, 4);
   const unit: Unit = {
     id: 'edge-warrior',
@@ -89,7 +90,7 @@ export function makeEdgeMoveState(): { state: GameState; unitId: string } {
     wonderDiscoverers: {},
     embargoes: [],
     defensiveLeagues: [],
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 
   return { state, unitId: unit.id };
 }

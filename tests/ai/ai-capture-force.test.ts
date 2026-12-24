@@ -1,9 +1,10 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { CAPTURE_FORCE_MAX_FRONTLINE, captureForce, type CaptureForceInput } from '@/ai/ai-capture-force';
 import { createNewGame } from '@/core/game-state';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
-import type { GameState, HexCoord } from '@/core/types';
+import type { HexCoord } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import type { PerceivedCity, PerceivedUnit } from '@/systems/viewer-military-intel';
 
@@ -11,7 +12,7 @@ const AI = 'ai-1';
 const HUMAN = 'player';
 const CITY_AT: HexCoord = { q: 8, r: 4 };
 
-function cityState(): { state: GameState; city: PerceivedCity & { position: HexCoord } } {
+function cityState(): { state: WorkingState; city: PerceivedCity & { position: HexCoord } } {
   const state = createNewGame({ civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Force', seed: 'capture-force' });
   state.opponentChallenge = 'standard';
   state.units = {};

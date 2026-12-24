@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { appendNotification, createNotificationLog, getNotificationsForPlayer } from '@/core/notification-log';
+import { createNotificationLog, getNotificationsForPlayer, withNotification } from '@/core/notification-log';
 
 function stateWithLog() {
   return {
@@ -11,20 +11,20 @@ function stateWithLog() {
 
 describe('notification log', () => {
   it('appends to the active player only', () => {
-    const state = stateWithLog();
-    appendNotification(state, 'player', { message: 'P1 trained warrior', type: 'info', turn: 1 });
-    appendNotification(state, 'ai-1', { message: 'P2 researched archery', type: 'info', turn: 1 });
+    let state = stateWithLog();
+    state = withNotification(state, 'player', { message: 'P1 trained warrior', type: 'info', turn: 1 }).state;
+    state = withNotification(state, 'ai-1', { message: 'P2 researched archery', type: 'info', turn: 1 }).state;
 
     expect(getNotificationsForPlayer(state.notificationLog, 'player').map(e => e.message)).toEqual(['P1 trained warrior']);
     expect(getNotificationsForPlayer(state.notificationLog, 'ai-1').map(e => e.message)).toEqual(['P2 researched archery']);
   });
 
   it('caps each player log at 50 entries independently', () => {
-    const state = stateWithLog();
+    let state = stateWithLog();
     for (let i = 0; i < 60; i++) {
-      appendNotification(state, 'player', { message: `m${i}`, type: 'info', turn: i });
+      state = withNotification(state, 'player', { message: `m${i}`, type: 'info', turn: i }).state;
     }
-    appendNotification(state, 'ai-1', { message: 'only-one', type: 'info', turn: 0 });
+    state = withNotification(state, 'ai-1', { message: 'only-one', type: 'info', turn: 0 }).state;
 
     const p1 = getNotificationsForPlayer(state.notificationLog, 'player');
     expect(p1.length).toBe(50);
@@ -40,9 +40,9 @@ describe('notification log', () => {
   });
 
   it('preserves map target metadata on stored entries', () => {
-    const state = stateWithLog();
+    let state = stateWithLog();
 
-    appendNotification(state, 'player', {
+    state = withNotification(state, 'player', {
       message: 'Barbarian raiders spotted!',
       type: 'warning',
       turn: 12,
@@ -51,7 +51,7 @@ describe('notification log', () => {
         coord: { q: 4, r: 3 },
         label: 'Barbarian raiders',
       },
-    });
+    }).state;
 
     expect(getNotificationsForPlayer(state.notificationLog, 'player')).toEqual([
       {
@@ -70,13 +70,13 @@ describe('notification log', () => {
   });
 
   it('persists stable IDs, unread state, and pirate review targets through JSON round trips', () => {
-    const state = stateWithLog();
-    appendNotification(state, 'player', {
+    let state = stateWithLog();
+    state = withNotification(state, 'player', {
       message: 'Pirate waters sighted',
       type: 'warning',
       turn: 18,
       review: { kind: 'pirate-faction', factionId: 'pirate-3' },
-    });
+    }).state;
 
     const roundTripped = JSON.parse(JSON.stringify(state));
 

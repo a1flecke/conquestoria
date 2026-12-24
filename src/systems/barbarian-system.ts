@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { requireIndex } from '@/systems/record-entry';
 import { updateMajorCiv } from '@/systems/civilization-liveness';
 import { rolling31UnsignedByCodePoint } from './deterministic-hash';
@@ -51,7 +52,7 @@ export function applyCampDestruction(
   }
 
   const reward = destroyCamp(camp);
-  const nextState = structuredClone(state);
+  const nextState = workingStateOf(state);
   delete nextState.barbarianCamps[campId];
   if (nextState.barbarianCampPressure) delete nextState.barbarianCampPressure[campId];
   nextState.legendaryWonderHistory = {
@@ -62,7 +63,7 @@ export function applyCampDestruction(
       { civId, campId, position: camp.position, turn },
     ],
   };
-  updateMajorCiv(nextState.civilizations, civId, current => ({ ...current, gold: current.gold + reward }));
+  updateMajorCiv(nextState, civId, current => ({ ...current, gold: current.gold + reward }));
 
   const progress = applyQuestGameplayAction(nextState, {
     type: 'camp_destroyed', actorCivId: civId, campId, position: camp.position, turn,

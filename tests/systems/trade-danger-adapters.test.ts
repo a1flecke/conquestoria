@@ -1,6 +1,7 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
-import type { GameState, Unit } from '@/core/types';
+import type { Unit } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
 import { getBlockadedCityIds } from '@/systems/blockade-system';
 import {
@@ -29,7 +30,7 @@ function makeState(overrides: {
   exploredBetaPort?: boolean;
   routeToCityId?: string;
   lastProgressTurn?: number;
-} = {}): GameState {
+} = {}): WorkingState {
   const { blockade, exploredBetaPort = false, routeToCityId = 'alpha-port', lastProgressTurn } = overrides;
 
   const tiles: Record<string, unknown> = {};
@@ -112,7 +113,7 @@ function makeState(overrides: {
     legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
     legendaryWonderIntel: {}, legendaryWonderProjects: {},
     settings: { mapSize: 'small', opponentCount: 2, advisorsEnabled: {}, councilTalkLevel: 'normal' },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('#1503 MR06 — a blockade suspends route service', () => {
@@ -152,7 +153,7 @@ describe('#1503 MR06 — a blockade suspends route service', () => {
     let state = makeState({ blockade: { blockaderId: 'gamma', cityId: 'alpha-city' }, lastProgressTurn: 7 });
     for (let round = 0; round < 3; round++) {
       state = { ...state, turn: state.turn + 1 };
-      state = settleTradeRouteForCiv(state, 'alpha', bus).state;
+      state = workingStateOf(settleTradeRouteForCiv(state, 'alpha', bus).state);
       expect(state.marketplace!.tradeRoutes[0]!.notifiedInterruption).toBe('blockaded');
     }
     expect(notices).toEqual(['blockaded']);

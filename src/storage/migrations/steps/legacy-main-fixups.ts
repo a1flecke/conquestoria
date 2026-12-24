@@ -68,7 +68,7 @@ function hasField(value: object, key: string): boolean {
 // not save data, so it cannot be a deterministic (state) => GameState. It lives
 // in src/app/settings-merge.ts.
 export function migrateLegacyMainFixups(state: GameState): GameState {
-  const next: GameState = { ...state };
+  const next = { ...state };
 
   // Every field below is guarded. migrateLegacySave only ever ran on fully
   // loaded campaign saves, but a migration runs on anything -- including the

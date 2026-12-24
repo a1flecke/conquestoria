@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -469,11 +470,11 @@ describe('#948 — minor-civ population ceiling', () => {
     fixtureValue(city).population = 6;
     fixtureValue(city).food = 0;
 
-    let nextState = state;
+    let nextState = workingStateOf(state);
     for (let turn = 0; turn < 20; turn++) {
       nextState = { ...nextState, turn: nextState.turn + 1 };
       const result = processMinorCivEconomyTurn(nextState, fixtureValue(minorCiv).id);
-      nextState = result.state;
+      nextState = workingStateOf(result.state);
     }
 
     const finalCity = nextState.cities[fixtureValue(city).id];
@@ -504,7 +505,7 @@ describe('#948 — minor-civ population ceiling', () => {
     const capped = processMinorCivEconomyTurn(state, fixtureValue(minorCiv).id);
     expect(fixtureValue(capped.state.cities[fixtureValue(city).id]).population).toBe(6);
 
-    const nextState = capped.state;
+    const nextState = workingStateOf(capped.state);
     owned(nextState.cities, fixtureValue(city).id).food = fixtureValue(nextState.cities[fixtureValue(city).id]).foodNeeded - 1;
     nextState.cities['pressure-source'] = {
       id: 'pressure-source', owner: 'player', position: { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r },
@@ -576,7 +577,7 @@ describe('#948 — long-run city-state population bound', () => {
     const startingType = fixtureValue(state.units[fixtureValue(trackedUnitId)]).type;
     const startingPopulation = fixtureValue(city).population;
 
-    let nextState = state;
+    let nextState = workingStateOf(state);
     const populationHistory: number[] = [];
     for (let turn = 0; turn < 120; turn++) {
       nextState = { ...nextState, turn: nextState.turn + 1 };
@@ -607,7 +608,7 @@ describe('#948 — long-run city-state population bound', () => {
         };
       }
       const result = processMinorCivEconomyTurn(nextState, fixtureValue(minorCiv).id);
-      nextState = result.state;
+      nextState = workingStateOf(result.state);
       const ceiling = getMinorCivPopulationCeiling(nextState, fixtureValue(minorCiv).id);
       const pop = fixtureValue(nextState.cities[fixtureValue(city).id]).population;
       populationHistory.push(pop);
@@ -794,7 +795,7 @@ describe('#951 — long-run emergency-levy conflict scenario', () => {
       raider.id = 'long-run-raider';
       state.units[raider.id] = raider;
 
-      let nextState = state;
+      let nextState = workingStateOf(state);
       let levyCount = 0;
       let recoveringTurns = 0;
       const populationHistory: number[] = [];
@@ -804,7 +805,7 @@ describe('#951 — long-run emergency-levy conflict scenario', () => {
         nextState = { ...nextState, turn: nextState.turn + 1 };
         const before = fixtureValue(nextState.minorCivs[fixtureValue(minorCiv).id]).economy?.levyCooldownUntilTurn;
         const result = processMinorCivEconomyTurn(nextState, fixtureValue(minorCiv).id);
-        nextState = result.state;
+        nextState = workingStateOf(result.state);
         const after = fixtureValue(nextState.minorCivs[fixtureValue(minorCiv).id]).economy;
         if (after?.levyCooldownUntilTurn && after.levyCooldownUntilTurn !== before) {
           levyCount++;

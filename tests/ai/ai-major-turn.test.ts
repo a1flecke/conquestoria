@@ -1,7 +1,8 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { nextPlanPhase, processMajorCivStrategicTurnInPlace } from '@/ai/ai-major-turn';
+import { nextPlanPhase, processMajorCivStrategicTurn } from '@/ai/ai-major-turn';
 import { buildMajorCivPerception } from '@/ai/ai-perception';
 import type { PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
 import { EventBus } from '@/core/event-bus';
@@ -60,7 +61,7 @@ function runStrategicTurn(
   bus: EventBus,
   options?: { excludedUnitIds?: ReadonlySet<string> },
 ) {
-  return processMajorCivStrategicTurnInPlace(structuredClone(state), preparedPlan, bus, options);
+  return processMajorCivStrategicTurn(structuredClone(state), preparedPlan, bus, options);
 }
 
 function writeOperationalEvidence(name: string, trajectory: unknown): void {
@@ -68,7 +69,7 @@ function writeOperationalEvidence(name: string, trajectory: unknown): void {
   writeFileSync(`.verification/operational-warfare/${name}.json`, `${JSON.stringify(trajectory, null, 2)}\n`);
 }
 
-function makeState(): GameState {
+function makeState(): WorkingState {
   const state = createNewGame({
     civType: 'egypt',
     mapSize: 'small',
@@ -118,7 +119,7 @@ function makeState(): GameState {
 }
 
 function addUnit(
-  state: GameState,
+  state: WorkingState,
   id: string,
   type: UnitType,
   owner: string,
@@ -136,7 +137,7 @@ function addUnit(
 }
 
 function addCity(
-  state: GameState,
+  state: WorkingState,
   id: string,
   owner: string,
   position: HexCoord,
@@ -213,7 +214,7 @@ function prepared(
   };
 }
 
-function detourFixture(): { state: GameState; plan: AIStrategicPlan; unitId: string; cityId: string } {
+function detourFixture(): { state: WorkingState; plan: AIStrategicPlan; unitId: string; cityId: string } {
   let state = makeState();
   const corridor = [
     { q: 1, r: 1 }, { q: 0, r: 1 }, { q: 0, r: 2 }, { q: 0, r: 3 },
@@ -230,7 +231,7 @@ function detourFixture(): { state: GameState; plan: AIStrategicPlan; unitId: str
     [unit.id],
     { phase: 'advancing' },
   );
-  state = refreshLastSeenPresentationsForCiv(state, AI);
+  state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
   return { state, plan, unitId: unit.id, cityId: city.id };
 }
 
@@ -251,7 +252,7 @@ describe('processMajorCivStrategicTurn', () => {
     city.hp = 100;
     addUnit(state, 'contested-siege', 'catapult', AI, { q: 2, r: 0 });
     addUnit(state, 'contested-captor', 'swordsman', AI, { q: 3, r: 0 });
-    state = refreshLastSeenPresentationsForCiv(state, AI);
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
     const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, ['contested-siege', 'contested-captor'], { supportRoles: { siege: 1 } });
     const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
     expect(result.actions[0]).toEqual({ kind: 'bombard-city', unitId: 'contested-siege', cityId: city.id });
@@ -267,7 +268,7 @@ describe('processMajorCivStrategicTurn', () => {
     addUnit(state, 'emergency-defender', 'swordsman', AI, home.position);
     addUnit(state, 'invasion-captor', 'swordsman', AI, { q: 0, r: 3 });
     addUnit(state, 'imminent-attacker', 'warrior', HUMAN, { q: 1, r: 0 }, { health: 1 });
-    state = refreshLastSeenPresentationsForCiv(state, AI);
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
     const invasion = makePlan({ kind: 'city', id: target.id, lastKnownPosition: target.position }, ['emergency-defender'], { phase: 'advancing', requiredRoles: { capture: 2 } });
     const defense = makePlan({ kind: 'city', id: home.id, lastKnownPosition: home.position }, [], { id: 'emergency', objective: 'defend', phase: 'advancing' });
     const turn = prepared(state, invasion);
@@ -295,7 +296,7 @@ describe('processMajorCivStrategicTurn', () => {
     expect(defended.state.units['imminent-attacker']).toBeUndefined();
     expect(defended.state.cities[home.id]!.owner).toBe(AI);
     expect(defended.state.units['invasion-captor']).toBeDefined();
-    state = nextOperationalTurn(defended.state);
+    state = workingStateOf(nextOperationalTurn(defended.state));
     const resumed = prepared(state, state.opponentAI!.majorCivs[AI]!.primaryPlan!);
     resumed.assignments = assign(state, resumed.portfolio, false);
     resumed.portfolio = resumed.assignments.portfolio;
@@ -314,7 +315,7 @@ describe('processMajorCivStrategicTurn', () => {
       trace.push({ actions: advancing.actions });
       moved ||= advancing.actions.some(action => action.kind === 'move' && action.unitId === 'emergency-defender');
       assertBilateralWar(advancing.state);
-      state = nextOperationalTurn(advancing.state);
+      state = workingStateOf(nextOperationalTurn(advancing.state));
       resumedTurn = prepared(state, state.opponentAI!.majorCivs[AI]!.primaryPlan!);
       resumedTurn.assignments = assign(state, resumedTurn.portfolio, false);
       resumedTurn.portfolio = resumedTurn.assignments.portfolio;
@@ -336,7 +337,7 @@ describe('processMajorCivStrategicTurn', () => {
         owned(state, 'map').tiles['2,1']!.terrain = 'forest';
       }
     }
-    state = refreshLastSeenPresentationsForCiv(state, AI);
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
     if (condition === 'concealed-threat') expect(isUnitConcealedFrom(state, state.units['regroup-threat']!, AI)).toBe(true);
     const plan = makePlan({ kind: 'city', id: target.id, lastKnownPosition: target.position }, [rear.id, front.id], { phase: 'advancing', requiredRoles: { capture: 2 }, lastProgressTurn: 19 });
     const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
@@ -371,7 +372,7 @@ describe('processMajorCivStrategicTurn', () => {
     const city = addCity(state, 'overwhelming-city', HUMAN, { q: 6, r: 0 });
     addUnit(state, 'overwhelming-defender', 'main_battle_tank', HUMAN, city.position);
     addUnit(state, 'observing-scout', 'scout', AI, { q: 4, r: 1 }, { hasActed: true, movementPointsLeft: 0 });
-    state = refreshLastSeenPresentationsForCiv(state, AI);
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
     const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, ['outmatched'], { phase: 'withdrawing' });
     const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
     expect(hexDistance(result.state.units.outmatched!.position, { q: 0, r: 0 })).toBeLessThan(2);
@@ -388,7 +389,7 @@ describe('processMajorCivStrategicTurn', () => {
     addUnit(state, 'outmatched', 'swordsman', AI, { q: 7, r: 3 });
     const city = addCity(state, 'overwhelming-city', HUMAN, { q: 12, r: 3 });
     addUnit(state, 'overwhelming-defender', 'main_battle_tank', HUMAN, city.position);
-    state = refreshLastSeenPresentationsForCiv(state, AI);
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
     const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, ['outmatched'], { phase: 'withdrawing' });
 
     const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
@@ -401,7 +402,7 @@ describe('processMajorCivStrategicTurn', () => {
     owned(state, 'map').wrapsHorizontally = true;
     const target = addCity(state, 'seam-city', HUMAN, { q: state.map.width - 3, r: 0 });
     addUnit(state, 'seam-captor', 'swordsman', AI, { q: 0, r: 0 });
-    state = refreshLastSeenPresentationsForCiv(state, AI);
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
     const plan = makePlan({ kind: 'city', id: target.id, lastKnownPosition: target.position }, ['seam-captor'], { phase: 'advancing' });
     const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
     const move = result.actions.find(action => action.kind === 'move');
@@ -415,25 +416,25 @@ describe('processMajorCivStrategicTurn', () => {
   // mixed-support took 2.0 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it.each(['detour', 'mixed-support'] as const)('keeps whole-state determinism across a mid-operation save for %s', kind => {
     const fixture = detourFixture();
-    let initial = fixture.state;
+    let initial = workingStateOf(fixture.state);
     let initialPlan = fixture.plan;
     if (kind === 'mixed-support') {
       addUnit(initial, 'saved-support', 'catapult', AI, { q: 0, r: 1 });
       initialPlan = { ...initialPlan, assignedUnitIds: [...initialPlan.assignedUnitIds, 'saved-support'], supportRoles: { siege: 1 } };
     }
-    initial = normalizeLoadedState(initial);
+    initial = workingStateOf(normalizeLoadedState(initial));
     const run = (reload: boolean) => {
-      let state = structuredClone(initial);
+      let state = workingStateOf(initial);
       let plan = initialPlan;
       const actions = [];
       for (let round = 0; round < 8; round += 1) {
         const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
         actions.push(result.actions);
-        state = nextOperationalTurn(result.state);
+        state = workingStateOf(nextOperationalTurn(result.state));
         if (reload && round === 2) {
           const parsed = parseSaveFile(serializeSaveFile(state));
           if (parsed.status !== 'success') throw new Error(parsed.message);
-          state = normalizeLoadedState(parsed.state);
+          state = workingStateOf(normalizeLoadedState(parsed.state));
         }
         plan = state.opponentAI!.majorCivs[AI]!.primaryPlan!;
         assertBilateralWar(state);
@@ -477,8 +478,8 @@ describe('processMajorCivStrategicTurn', () => {
     addUnit(state, 'siege-support', 'catapult', AI, { q: 1, r: 0 });
     addUnit(state, 'ranged-support', 'archer', AI, { q: 0, r: 1 });
     addUnit(state, 'garrison', 'warrior', HUMAN, target.position);
-    state = declareMajorWar(state, AI, HUMAN);
-    state = refreshLastSeenPresentationsForCiv(state, AI);
+    state = workingStateOf(declareMajorWar(state, AI, HUMAN));
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
     let plan = makePlan({ kind: 'city', id: target.id, lastKnownPosition: target.position },
       ['siege-captor', 'siege-support', 'ranged-support'],
       { phase: 'mobilizing', supportRoles: { siege: 1, ranged: 1 } });
@@ -488,14 +489,14 @@ describe('processMajorCivStrategicTurn', () => {
     const trajectory = [];
     for (let round = 0; round < 20; round += 1) {
       const result = runStrategicTurn(state, prepared(state, plan), bus);
-      state = result.state;
+      state = workingStateOf(result.state);
       plan = state.opponentAI!.majorCivs[AI]!.primaryPlan!;
       trajectory.push({ turn: state.turn, phase: plan.phase, actions: result.actions.map(action => action.kind), hp: state.cities[target.id]!.hp, owner: state.cities[target.id]!.owner });
       assertBilateralWar(state);
       assertCargoReciprocity(state);
       assertAirBaseIntegrity(state);
       if (plan.phase === 'complete' || plan.phase === 'abandoned') break;
-      state = nextOperationalTurn(state);
+      state = workingStateOf(nextOperationalTurn(state));
     }
     writeOperationalEvidence(`walled-siege-${population}`, trajectory);
     expect(trajectory.flatMap(row => row.actions)).toContain('attack');
@@ -512,7 +513,7 @@ describe('processMajorCivStrategicTurn', () => {
     addUnit(state, 'known-captor', 'swordsman', AI, { q: 0, r: 0 });
     const city = addCity(state, 'known-target', HUMAN, { q: 6, r: 0 });
     const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, ['known-captor'], { phase: 'advancing' });
-    state = refreshLastSeenPresentationsForCiv(state, AI);
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
     owned(owned(state.civilizations, AI), 'visibility').tiles['2,0'] = 'fog';
     const hidden = structuredClone(state);
     owned(hidden, 'map').tiles['2,0']!.terrain = 'ocean';
@@ -538,17 +539,17 @@ describe('processMajorCivStrategicTurn', () => {
     });
     const target = addCity(state, 'supply-target', HUMAN, { q: 6, r: 0 });
     let plan = makePlan({ kind: 'city', id: target.id, lastKnownPosition: target.position }, ['depleted'], { phase: 'advancing' });
-    state = refreshLastSeenPresentationsForCiv(state, AI);
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
     const withdrawing = runStrategicTurn(state, prepared(state, plan), new EventBus());
     expect(withdrawing.actions[0]?.kind).toBe('withdraw');
     expect(withdrawing.state.opponentAI!.majorCivs[AI]!.primaryPlan!.phase).toBe('withdrawing');
-    state = resolveLandSupplyForCiv(withdrawing.state, AI);
+    state = workingStateOf(resolveLandSupplyForCiv(withdrawing.state, AI));
     expect(state.units.depleted!.landSupply!.state).toBe('full');
-    state = nextOperationalTurn(state);
+    state = workingStateOf(nextOperationalTurn(state));
     plan = state.opponentAI!.majorCivs[AI]!.primaryPlan!;
     const recovered = runStrategicTurn(state, prepared(state, plan), new EventBus());
     expect(recovered.state.opponentAI!.majorCivs[AI]!.primaryPlan!.phase).toBe('mobilizing');
-    state = nextOperationalTurn(recovered.state);
+    state = workingStateOf(nextOperationalTurn(recovered.state));
     plan = state.opponentAI!.majorCivs[AI]!.primaryPlan!;
     const reentered = runStrategicTurn(state, prepared(state, plan), new EventBus());
     expect(reentered.state.opponentAI!.majorCivs[AI]!.primaryPlan!.phase).toBe('advancing');
@@ -569,7 +570,7 @@ describe('processMajorCivStrategicTurn', () => {
       ['straggler', 'supplied-1', 'supplied-2'],
       { phase: 'advancing' },
     );
-    state = refreshLastSeenPresentationsForCiv(state, AI);
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
     const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
     expect(result.actions.some(action => action.kind === 'withdraw' && action.unitId === 'straggler')).toBe(true);
     expect(result.state.opponentAI!.majorCivs[AI]!.primaryPlan!.phase).toBe('advancing');
@@ -599,7 +600,7 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('follows a known legal detour that initially increases objective distance over real AI turns', () => {
     const fixture = detourFixture();
-    let { state, plan } = fixture;
+    let { state, plan }: { state: GameState; plan: AIStrategicPlan } = fixture;
     const unit = state.units[fixture.unitId]!;
     const city = state.cities[fixture.cityId]!;
     const path = findPath(unit.position, city.position, state.map, 'land', { unit });
@@ -634,8 +635,8 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('holds a disconnected target over bounded turns without illegal moves or manufactured progress', () => {
     const fixture = detourFixture();
-    let { state, plan } = fixture;
-    owned(state, 'map').tiles['0,3']!.terrain = 'ocean';
+    let { state, plan }: { state: GameState; plan: AIStrategicPlan } = fixture;
+    owned(fixture.state, 'map').tiles['0,3']!.terrain = 'ocean';
     state = refreshLastSeenPresentationsForCiv(state, AI);
     for (let round = 0; round < 6; round += 1) {
       const before = structuredClone(state);
@@ -669,9 +670,9 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('moves mixed-speed troops through the detour without leaving the slow support behind', () => {
     const fixture = detourFixture();
-    let { state, plan } = fixture;
-    state.units[fixture.unitId] = { ...createUnit('horseman', AI, { q: 1, r: 1 }, state.idCounters), id: fixture.unitId };
-    addUnit(state, 'slow-support', 'catapult', AI, { q: 0, r: 1 });
+    let { state, plan }: { state: GameState; plan: AIStrategicPlan } = fixture;
+    fixture.state.units[fixture.unitId] = { ...createUnit('horseman', AI, { q: 1, r: 1 }, fixture.state.idCounters), id: fixture.unitId };
+    addUnit(fixture.state, 'slow-support', 'catapult', AI, { q: 0, r: 1 });
     plan = { ...plan, assignedUnitIds: [fixture.unitId, 'slow-support'], supportRoles: { siege: 1 } };
     let moves = 0;
     const trajectory = [];
@@ -1997,13 +1998,13 @@ describe('a capture force gathers before it advances (#1934)', () => {
   // lh-hotseat-medium: ai-2 fought an idle one-warrior seat for 240 rounds without taking it. Its first warrior walked
   // to the city alone while the plan was still mobilizing, ran out of supply there, and the half-severe rule withdrew
   // the whole plan just as the second warrior arrived. Over and over.
-  function gatheringState(): { state: GameState; plan: AIStrategicPlan } {
+  function gatheringState(): { state: WorkingState; plan: AIStrategicPlan } {
     let state = makeState();
     state.opponentChallenge = 'standard';
     for (const tile of Object.values(owned(state, 'map').tiles)) tile.regionKey = 'continent-0';
     addCity(state, 'staging-home', AI, { q: 0, r: 2 });
     const target = addCity(state, 'staging-target', HUMAN, { q: 10, r: 2 });
-    state = refreshLastSeenPresentationsForCiv(state, AI);
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
     const plan = makePlan({ kind: 'city', id: target.id, lastKnownPosition: target.position }, ['leader', 'straggler'], {
       phase: 'mobilizing', createdTurn: state.turn - 5, requiredRoles: { frontline: 2, capture: 1 },
     });

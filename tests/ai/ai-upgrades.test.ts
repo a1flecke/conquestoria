@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -44,7 +45,7 @@ function setup(challenge: 'explorer' | 'standard' | 'veteran' = 'veteran') {
   return state;
 }
 
-function addCity(state: GameState, id: string, position: HexCoord) {
+function addCity(state: WorkingState, id: string, position: HexCoord) {
   const city = foundCity(AI, position, state.map, state.idCounters);
   city.id = id;
   state.cities[id] = city;
@@ -54,7 +55,7 @@ function addCity(state: GameState, id: string, position: HexCoord) {
 }
 
 function addObsolete(
-  state: GameState,
+  state: WorkingState,
   id: string,
   position: HexCoord,
   overrides: Partial<ReturnType<typeof createUnit>> = {},

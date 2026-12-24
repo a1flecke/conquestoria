@@ -1,3 +1,5 @@
+import { emptyIdCounters } from '@/core/id-counters';
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -125,7 +127,7 @@ function world(options: {
   secondRoute?: boolean;
   unitType?: 'merchant_wagon' | 'naval_trader';
   blockade?: boolean;
-} = {}): GameState {
+} = {}): WorkingState {
   const native = options.native ?? 30;
   const buyerGold = options.buyerGold ?? 1000;
   const orders = options.orders ?? {
@@ -137,6 +139,7 @@ function world(options: {
     : [firstRoute];
   return {
     turn: 10,
+    idCounters: emptyIdCounters(),
     currentPlayer: BUYER,
     cities: { [SELLER_CITY]: city(SELLER_CITY, SELLER, 4), [BUYER_CITY]: city(BUYER_CITY, BUYER, 0) },
     civilizations: {
@@ -228,7 +231,7 @@ function world(options: {
     },
     gameOver: false,
     winner: null,
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 function routeOf(state: GameState, id = 'route-1'): TradeRoute {
@@ -246,7 +249,7 @@ describe('#1125 engineering passage feasibility', () => {
     toCityId: SELLER_CITY,
   };
 
-  function passageWorld(open: boolean, authorized = true, longer = false): GameState {
+  function passageWorld(open: boolean, authorized = true, longer = false): WorkingState {
     const state = world({ unitType: 'naval_trader', target: 4 });
     const rows = ['........', 'HoooXooS', '..o..o..', '..o..o..', '..o..o..', '..oooo..'];
     if (longer) rows[1] = 'HoooXoooS';
@@ -309,15 +312,15 @@ describe('#1125 engineering passage feasibility', () => {
     return result.state;
   }
 
-  function sail(state: GameState, movementPointsLeft?: number): GameState {
-    return advanceRouteRunners({
+  function sail(state: GameState, movementPointsLeft?: number): WorkingState {
+    return workingStateOf(advanceRouteRunners({
       ...state,
       turn: state.turn + 1,
       units: Object.fromEntries(Object.entries(state.units).map(([id, unit]) => {
         const trader = resetUnitTurn(unit);
         return [id, id === traderId && movementPointsLeft !== undefined ? { ...trader, movementPointsLeft } : trader];
       })),
-    });
+    }));
   }
 
   function reload(state: GameState): GameState {
@@ -445,9 +448,9 @@ describe('#1125 engineering passage feasibility', () => {
     return { ...result.state, currentPlayer: live.currentPlayer };
   }
 
-  function runEvaluationVoyages(state: GameState, until: number): GameState {
+  function runEvaluationVoyages(state: GameState, until: number): WorkingState {
     while (state.turn < until) state = sail(state);
-    return state;
+    return workingStateOf(state);
   }
 
   const independentUndertaking = {
@@ -514,7 +517,7 @@ describe('#1125 engineering passage feasibility', () => {
   });
 
   it.each([false, true])('keeps the canonical hot-seat ending when science also resolves = %s', science => {
-    const input = processTurn(beforeCheckpointDelivery(), new EventBus());
+    const input = workingStateOf(processTurn(beforeCheckpointDelivery(), new EventBus()));
     const retiredHuman = 'retired-human';
     input.civilizations[retiredHuman] = {
       ...civ(retiredHuman, 0, [], SELLER), cities: [], isHuman: true, visibility: { tiles: {} },
@@ -600,7 +603,7 @@ describe('#1125 engineering passage feasibility', () => {
 
   it('excludes a reconciled eliminated claimant even if historical proof and apparent service remain', () => {
     const completed = runEvaluationVoyages(evaluationWorld(true, { claimant: 'shared' }), 25);
-    const afterLoss = structuredClone(completed);
+    const afterLoss = workingStateOf(completed);
     delete afterLoss.cities[northernHomeId];
     const checkpoint = replayAuthoredPassageRound({ ...afterLoss, turn: 26 }, new EventBus(), [sharedCandidate]);
     expect(getCivilizationLiveness(checkpoint.state, freightPartner)).toEqual({ living: false, reason: 'eliminated' });
@@ -977,7 +980,7 @@ describe('#1125 engineering passage feasibility', () => {
     const completed = runEvaluationVoyages(evaluationWorld(true), 22);
     const evaluate = (state: GameState) => evaluateAuthoredPassage(state, authoredPassage, [westCorridor, northCorridor], state.turn);
     const route = completed.marketplace!.tradeRoutes[0]!;
-    const lost = removeUnits(completed, [traderId], { reason: 'destroyed' }).state;
+    const lost = workingStateOf(removeUnits(completed, [traderId], { reason: 'destroyed' }).state);
     expect(evaluate(lost)).toMatchObject({ usefulReach: true, currentFunction: false });
     const replacementId = 'replacement-trader';
     lost.units[replacementId] = resetUnitTurn({
@@ -1161,18 +1164,18 @@ describe('#1125 engineering passage feasibility', () => {
 
     const bus = new EventBus();
     const observedCrossings: string[] = [];
-    let state = assignment.state;
+    let state = workingStateOf(assignment.state);
     state.freightProject = { ownerId: BUYER, homeCityId: BUYER_CITY, buildingId: 'factory', goodId: IRON };
     bus.on('unit:move', ({ unitId, to }) => {
       if (unitId !== traderId || hexKey(to) !== hexKey(passage)) return;
       observedCrossings.push(routeOf(state).manifest ? 'loaded' : 'outbound');
     });
     const advance = () => {
-      state = advanceRouteRunners({
+      state = workingStateOf(advanceRouteRunners({
         ...state,
         turn: state.turn + 1,
         units: { [traderId]: resetUnitTurn(state.units[traderId]!) },
-      }, bus);
+      }, bus));
     };
     const imported = () => getReserveBalance(state.materialReservesByCiv![BUYER]!, IRON).imported;
     const incoming = () => getIncomingQuantity(state.materialReservesByCiv![BUYER]!, IRON);

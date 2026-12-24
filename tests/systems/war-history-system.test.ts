@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import {
@@ -67,15 +68,15 @@ describe('war history system (#991)', () => {
 
     it('intersecting wars retain independent facts and each conclude exactly once', () => {
       let state = makeSovereigntyFixture();
-      state = declareMajorWar(state, 'player-1', 'player-2');
-      state = declareMajorWar(state, 'player-3', 'player-4');
-      state = declareMajorWar(state, 'player-1', 'player-3');
+      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-2'));
+      state = workingStateOf(declareMajorWar(state, 'player-3', 'player-4'));
+      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-3'));
       const pairs = [['player-1', 'player-2'], ['player-3', 'player-4'], ['player-1', 'player-3']];
       const recordIds = pairs.map(([a, b]) => findActiveWarBetween(state, fixtureValue(a), fixtureValue(b))!.id);
       expect(new Set(recordIds).size).toBe(3);
       assertSaveStateInvariants(state, 'intersecting declarations');
       for (const [a, b] of pairs) {
-        state = makeMajorPeace(state, fixtureValue(a), fixtureValue(b));
+        state = workingStateOf(makeMajorPeace(state, fixtureValue(a), fixtureValue(b)));
         expect(fixtureValue(state.civilizations[fixtureValue(a)]).diplomacy.atWarWith).not.toContain(b);
         assertSaveStateInvariants(state, 'intersecting peace');
       }
@@ -83,7 +84,7 @@ describe('war history system (#991)', () => {
         expect(fixtureValue(state.wars![id]).outcome).toBe('white-peace');
         expect(fixtureValue(state.wars![id]).events.filter(e => e.type === 'concluded')).toHaveLength(1);
       }
-      state = declareMajorWar(state, 'player-1', 'player-2');
+      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-2'));
       expect(getWarOrdinal(state, findActiveWarBetween(state, 'player-1', 'player-2')!.id)).toBe(2);
     });
 
@@ -94,11 +95,11 @@ describe('war history system (#991)', () => {
       owned(owned(state.civilizations, 'player-2'), 'techState').completed = TECH_TREE.filter(t => t.era <= 2).map(t => t.id);
       ownedDiplomacy(owned(state.civilizations, 'player-2')).vassalage.peakCities = 3;
       state.currentPlayer = 'player-3';
-      state = commitVassalageAgreement(state, 'player-2', 'player-1', bus);
+      state = workingStateOf(commitVassalageAgreement(state, 'player-2', 'player-1', bus));
       expect(fixtureValue(state.civilizations['player-2']).diplomacy.vassalage.overlord).toBe('player-1');
-      state = declareMajorWar(state, 'player-1', 'player-3');
-      state = declareMajorWar(state, 'player-1', 'player-4');
-      state = enqueueSettlementOffer(state, 'player-3', deadId, [], bus);
+      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-3'));
+      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-4'));
+      state = workingStateOf(enqueueSettlementOffer(state, 'player-3', deadId, [], bus));
       expect(state.pendingDiplomacyRequests).toHaveLength(1);
       const before = structuredClone(state);
       const cityId = fixtureValue(state.civilizations[deadId]).cities[0];

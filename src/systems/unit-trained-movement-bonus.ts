@@ -50,7 +50,7 @@ export function createUnitForCiv(
   type: UnitType,
   civId: string,
   position: HexCoord,
-  counters: IdCounters,
+  counters: Draft<IdCounters>,
 ): Draft<Unit> {
   const unit = createUnit(type, civId, position, counters);
   const movementBonus = getTrainedMovementBonus(state, civId, type);

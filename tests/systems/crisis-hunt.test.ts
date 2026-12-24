@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -55,7 +56,7 @@ function makeHuntFixture({
   lastHuntKillerCivId?: string;
   includeBarbarianCamp?: boolean;
   includePirateFleet?: boolean;
-} = {}): { state: GameState; crisisId: string } {
+} = {}): { state: WorkingState; crisisId: string } {
   const civId = 'p1';
   const city: City = {
     id: 'c1', name: 'c1', owner: civId, position: CITY_POS,
@@ -100,7 +101,7 @@ function makeHuntFixture({
     ? TECH_TREE.filter(tech => tech.era <= era && tech.countsForEraAdvancement !== false).map(tech => tech.id)
     : [];
 
-  const state: GameState = {
+  const state: WorkingState = {
     turn, era, currentPlayer: civId, gameOver: false, winner: null,
     map: { width: 40, height: 40, tiles, wrapsHorizontally: false, rivers: [] },
     units: {},
@@ -137,7 +138,7 @@ function makeHuntFixture({
     beasts: { mode: 'wild', lairs: {}, sightingsByCiv: {} },
     activeCrises: { [crisisId]: crisis },
     ...(includePirateFleet ? { pirateFleets: {} } : {}),
-  } as GameState;
+  } as WorkingState;
 
   return { state, crisisId };
 }
@@ -164,7 +165,7 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
     const { state, crisisId } = makeHuntFixture({ flavorId: 'beast-awakening' });
     // Occupy every tile in the legal ring except one, forcing a specific deterministic pick.
     let occupied = 0;
-    const units: GameState['units'] = {};
+    const units: WorkingState['units'] = {};
     for (const coord of hexesInRange(CITY_POS, 5)) {
       const dist = hexDistance(coord, CITY_POS);
       if (dist < 3 || dist > 5) continue;
@@ -192,7 +193,7 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
   it('beast-awakening: never spawns on a barbarian camp, which blocks a beast like any other foreign owner', () => {
     const { state, crisisId } = makeHuntFixture({ flavorId: 'beast-awakening' });
     // A camp on every tile of the spawn ring a beast could otherwise use.
-    const barbarianCamps: GameState['barbarianCamps'] = {};
+    const barbarianCamps: WorkingState['barbarianCamps'] = {};
     for (const coord of hexesInRange(CITY_POS, 5)) {
       const dist = hexDistance(coord, CITY_POS);
       if (dist < 3 || dist > 5) continue;

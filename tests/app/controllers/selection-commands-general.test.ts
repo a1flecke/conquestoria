@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { WorkingState } from '@/core/working-state';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -20,7 +21,7 @@ function unit(id: string, overrides: Partial<Unit> = {}): Unit {
   } as Unit;
 }
 
-function makeWorld(withNeighbour: boolean, generalOverrides: Partial<Unit> = {}): GameState {
+function makeWorld(withNeighbour: boolean, generalOverrides: Partial<Unit> = {}): WorkingState {
   const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'cmd-general-1' });
   state.units['gen-1'] = unit('gen-1', { type: 'great_general', position: { q: 0, r: 0 }, health: 100, generalDefinitionId: 'gen_hannibal', ...generalOverrides });
   owned(state.civilizations, 'player').units = ['gen-1'];
@@ -187,7 +188,7 @@ describe('general command controller (#889)', () => {
 
   describe('Breach the Walls (#939)', () => {
     /** A Siegemaster two hexes from a visible, hostile city of the rival, at war. */
-    function makeSiegeWorld(): GameState {
+    function makeSiegeWorld(): WorkingState {
       const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'cmd-breach-1' });
       const city = { ...foundCity('ai-1', { q: 8, r: 8 }, state.map, { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 }), id: 'fort', hp: 100 };
       state.cities = { ...state.cities, fort: city };

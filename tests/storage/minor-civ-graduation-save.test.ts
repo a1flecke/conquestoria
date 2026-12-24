@@ -190,7 +190,7 @@ describe('#1992 — graduation across save and reload, model-checked', () => {
   }
 
   const context = (): RoundPhaseContext => ({
-    bus: new EventBus(), ownsInput: false, previousEraByCiv: {}, previousEconomyStatusByCiv: {}, grossGoldByCiv: {},
+    bus: new EventBus(), previousEraByCiv: {}, previousEconomyStatusByCiv: {}, grossGoldByCiv: {},
     pirateEconomyModifiers: undefined,
   });
 

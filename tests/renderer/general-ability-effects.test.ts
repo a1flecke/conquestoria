@@ -1,6 +1,7 @@
+import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import type { GameState, Unit } from '@/core/types';
+import type { Unit } from '@/core/types';
 import { Camera } from '@/app/view-models/camera';
 import {
   drawBreachedCityMarkers,
@@ -97,7 +98,7 @@ describe('Great General command effects (#889)', () => {
 
 // --- the persistent hold marker --------------------------------------------------------------------------
 
-function heldState(): GameState {
+function heldState(): WorkingState {
   const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'hold-marker-1' });
   const base = { type: 'warrior', owner: 'player', movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false } as const;
   const held: Unit = { ...base, id: 'held', position: { q: 2, r: 2 }, lastStandHold: { formationId: 'f', defenseBonusMultiplier: 1.15, expiresTurn: state.turn + 1, generalDefinitionId: 'gen_hannibal' } } as Unit;

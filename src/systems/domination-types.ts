@@ -41,7 +41,7 @@ export interface DominationObserverIntel {
   readonly reportsByContenderId: Readonly<Record<string, DominationPoliticalReport>>;
 }
 
-export type DominationIntelState = Record<string, DominationObserverIntel>;
+export type DominationIntelState = Readonly<Record<string, DominationObserverIntel>>;
 
 export interface DominationKnownActorFact {
   civId: string;

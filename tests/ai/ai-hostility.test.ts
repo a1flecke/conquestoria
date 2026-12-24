@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -90,14 +91,14 @@ const WAITING = { q: 3, r: 0 };
 const nextTurnReach = (type: UnitType) => UNIT_DEFINITIONS[type].movementPoints + getUnitAttackProfile(type).range;
 const PIRATE_AT = { q: WAITING.q + nextTurnReach('pirate_frigate'), r: 0 };
 
-function addUnit(state: GameState, id: string, type: UnitType, owner: string, position: HexCoord, o: Partial<Unit> = {}): Unit {
+function addUnit(state: WorkingState, id: string, type: UnitType, owner: string, position: HexCoord, o: Partial<Unit> = {}): Unit {
   const unit = { ...createUnit(type, owner, position, state.idCounters), id, ...o };
   state.units[id] = unit;
   if (state.civilizations[owner]) owned(state.civilizations, owner).units.push(id);
   return unit;
 }
 
-function harbor(options: { port?: boolean; pirate?: boolean; pirateVisible?: boolean } = {}): GameState {
+function harbor(options: { port?: boolean; pirate?: boolean; pirateVisible?: boolean } = {}): WorkingState {
   const state = createNewGame({
     civType: 'egypt', mapSize: 'small', opponentCount: 1,
     gameTitle: 'Harbor', seed: 'naval-safety', opponentChallenge: 'standard',
@@ -133,7 +134,7 @@ function harbor(options: { port?: boolean; pirate?: boolean; pirateVisible?: boo
   if (options.pirate !== false) addUnit(state, 'pirate-ship', 'pirate_frigate', PIRATE, PIRATE_AT);
   owned(civ, 'visibility').tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
   if (options.pirateVisible === false) owned(civ, 'visibility').tiles[hexKey(PIRATE_AT)] = 'fog';
-  return refreshLastSeenPresentationsForCiv(state, AI);
+  return workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
 }
 
 describe('#1877 a transport no plan holds does not wait in reach of a known pirate', () => {

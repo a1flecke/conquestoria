@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getRelationship, isAtWar, hasAllianceTreaty, hasTreatyBetween } from '@/systems/diplomacy-queries';
@@ -690,7 +691,7 @@ describe('diplomacy-system', () => {
   });
 
   describe('treaty proposals (#554)', () => {
-    function makeTreatyState(): GameState {
+    function makeTreatyState(): WorkingState {
       const state = createNewGame(undefined, 'treaty-proposal-test', 'small');
       owned(state.civilizations, 'player').knownCivilizations = ['ai-1'];
       owned(state.civilizations, 'ai-1').knownCivilizations = ['player'];

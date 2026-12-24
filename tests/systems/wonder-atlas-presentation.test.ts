@@ -1,14 +1,14 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import type { GameState } from '@/core/types';
 import { getLegendaryWonderDefinitions } from '@/systems/legendary-wonder-definitions';
 import { hexKey } from '@/systems/hex-utils';
 import { getWonderAtlasEntries } from '@/systems/wonder-atlas-presentation';
 import { makeLegendaryWonderFixture } from './helpers/legendary-wonder-fixture';
 import { owned } from '../helpers/owned-state';
 
-function makeAtlasState(): GameState {
+function makeAtlasState(): WorkingState {
   const state = createNewGame(undefined, 'wonder-atlas-presentation-test');
   for (const tile of Object.values(owned(state, 'map').tiles)) {
     tile.wonder = null;

@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import { updateMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 import type { GameState, HexCoord, Quest, QuestAction, QuestTarget, QuestType } from '@/core/types';
 import { calculateCivEconomy } from './economy-system';
 import { getCivAvailableResources } from './resource-acquisition-system';
@@ -19,7 +19,7 @@ import { getVisibility } from './fog-of-war';
 import { mapDistance } from './hex-utils';
 import { findPath } from './unit-pathfinding';
 import { canEstablishRoute } from './trade-caravan-system';
-import { isMinorCivAtWar, replaceMinorCiv } from './minor-civ-diplomacy';
+import { isMinorCivAtWar, withMinorCiv } from './minor-civ-diplomacy';
 import { areTaggedLandmassesConnected } from './landmass-tagger';
 import {
   ERA_QUEST_TUNING,
@@ -210,38 +210,17 @@ function getIssuerContext(context: QuestGenerationContext) {
   return { minorCiv, issuerCity, duration: context.duration ?? 20, tuning: ERA_QUEST_TUNING[questEra(resolveCivilizationEra(state.civilizations[majorCivId]?.techState?.completed ?? []))] };
 }
 
-/**
- * A copy of the state in which a major civilization's quest records with a city-state can be changed without
- * touching the input (#1934). It copies exactly what a quest transition writes, so everything else is shared:
- *
- * - the state itself and `idCounters` (a new quest id, a reward unit's id);
- * - the table of civilizations, in which `updateMajorCiv` puts the changed record;
- * - the table of city-states, in which `replaceMinorCiv` puts the changed record (the record itself is readonly).
- *
- * Anything else a transition changes (a reward unit in `units`,
- * a quest's own fields) it replaces with a new object. A whole-state `structuredClone` here cost three copies of the
- * world for every AI gift that completed a quest. It lives here, not in a module of its own, so that it adds no new
- * importer of the `@/core/types` compatibility barrel.
- */
-export function withWritableQuestRecords(state: GameState): GameState {
-  const next: GameState = { ...state };
-  if (state.idCounters) next.idCounters = { ...state.idCounters };
-  next.civilizations = { ...state.civilizations };
-  next.minorCivs = { ...state.minorCivs };
-  return next;
-}
-
 function applyProgress(
   state: GameState,
   minorCivId: string,
   actorCivId: string,
   goldCost: number = 0,
 ): GameState {
-  const nextState = withWritableQuestRecords(state);
-  if (goldCost > 0) updateMajorCiv(nextState.civilizations, actorCivId, current => ({ ...current, gold: current.gold - goldCost }));
+  let nextState = state;
+  if (goldCost > 0) nextState = withMajorCiv(nextState, actorCivId, current => ({ ...current, gold: current.gold - goldCost }));
   const activeQuests = requireIndex(nextState.minorCivs, minorCivId).activeQuests;
   const quest = requireIndex(activeQuests, actorCivId);
-  replaceMinorCiv(nextState, minorCivId, {
+  nextState = withMinorCiv(nextState, minorCivId, {
     activeQuests: { ...activeQuests, [actorCivId]: { ...quest, progress: quest.progress + 1 } },
   });
   return nextState;

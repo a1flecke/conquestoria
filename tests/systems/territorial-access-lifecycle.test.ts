@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 /**
@@ -57,22 +58,22 @@ describe('dynamic diplomacy movement parity', () => {
   it('canonical agreement, cancellation, war and peace agree across preview, route and execution', () => {
     const world = readyWorld();
     assertParity(world, false);
-    world.state = commitTreatyAgreement(world.state, 'player', 'rival', 'open_borders', new EventBus());
+    world.state = workingStateOf(commitTreatyAgreement(world.state, 'player', 'rival', 'open_borders', new EventBus()));
     assertParity(world, true);
     const entered = executeUnitMove(world.state, 'unit-army', { q: 4, r: 1 }, asPlayer);
     expect(entered.ok).toBe(true);
     if (!entered.ok) return;
-    world.state = breakBoth(entered.state, 'open_borders');
+    world.state = workingStateOf(breakBoth(entered.state, 'open_borders'));
     world.state.units['unit-army'] = { ...fixtureValue(world.state.units['unit-army']), movementPointsLeft: 12, hasMoved: false };
     const exited = executeUnitMove(world.state, 'unit-army', { q: 2, r: 1 }, asPlayer);
     expect(exited.ok).toBe(true);
     if (!exited.ok) return;
-    world.state = exited.state;
+    world.state = workingStateOf(exited.state);
     // Once outside, this same army can no longer borrow its previous egress.
     assertParity(world, false);
-    world.state = declareMajorWar(world.state, 'player', 'rival');
+    world.state = workingStateOf(declareMajorWar(world.state, 'player', 'rival'));
     assertParity(world, true);
-    world.state = makeMajorPeace(world.state, 'player', 'rival');
+    world.state = workingStateOf(makeMajorPeace(world.state, 'player', 'rival'));
     assertParity(world, false);
   });
 
@@ -83,9 +84,9 @@ describe('dynamic diplomacy movement parity', () => {
     ownedDiplomacy(owned(world.state.civilizations, 'player')).vassalage.protectionScore = 0;
     assertParity(world, true);
     world.state.units['unit-army'] = { ...fixtureValue(world.state.units['unit-army']), position: { q: 4, r: 1 } };
-    world.state = command === 'release'
+    world.state = workingStateOf(command === 'release'
       ? releaseVassal(world.state, 'rival', 'player', new EventBus())
-      : resolveIndependence(world.state, 'player', 'rival', true, new EventBus());
+      : resolveIndependence(world.state, 'player', 'rival', true, new EventBus()));
     expect(fixtureValue(world.state.civilizations.player).diplomacy.vassalage.overlord).toBeNull();
     expect(resolveUnitMoveIntent(world.state, 'unit-army', { q: 2, r: 1 }, asPlayer).ok).toBe(true);
     world.state.units['unit-army'] = { ...fixtureValue(world.state.units['unit-army']), position: { q: 2, r: 1 } };
@@ -94,7 +95,7 @@ describe('dynamic diplomacy movement parity', () => {
 
   it('a finite treaty expiry changes route legality and interrupts a standing journey', () => {
     const world = readyWorld();
-    world.state = commitTreatyAgreement(world.state, 'player', 'rival', 'open_borders', new EventBus());
+    world.state = workingStateOf(commitTreatyAgreement(world.state, 'player', 'rival', 'open_borders', new EventBus()));
     for (const id of ['player', 'rival']) {
       const civ = owned(world.state.civilizations, id);
       civ.diplomacy = draftOf(tickTreaties({ ...civ.diplomacy, treaties: civ.diplomacy.treaties.map(t => ({ ...t, turnsRemaining: 1 })) }));
@@ -120,7 +121,7 @@ describe('dynamic diplomacy movement parity', () => {
     for (const tile of Object.values(owned(world.state, 'map').tiles)) if (tile.coord.q === 5) tile.owner = 'third';
     const to = { q: 7, r: 1 };
     expect(resolveUnitMoveIntent(world.state, 'unit-army', to, asPlayer).ok).toBe(false);
-    world.state = commitTreatyAgreement(world.state, 'player', 'third', 'open_borders', new EventBus());
+    world.state = workingStateOf(commitTreatyAgreement(world.state, 'player', 'third', 'open_borders', new EventBus()));
     expect(resolveUnitMoveIntent(world.state, 'unit-army', to, asPlayer).ok).toBe(true);
     expect(executeUnitMove(world.state, 'unit-army', to, asPlayer).ok).toBe(true);
   });
@@ -202,7 +203,7 @@ describe('#871 Open Borders ends while units are inside', () => {
     const moved = executeUnitMove(structuredClone(after), 'unit-spear', { q: 2, r: 1 }, asPlayer);
     expect(moved.ok).toBe(true);
     if (!moved.ok) return;
-    const home: GameState = moved.state;
+    const home = workingStateOf(moved.state);
     home.units['unit-spear'] = { ...home.units['unit-spear']!, movementPointsLeft: 12, hasMoved: false };
     expect(resolveUnitMoveIntent(home, 'unit-spear', { q: 3, r: 1 }, asPlayer).ok).toBe(false);
   });

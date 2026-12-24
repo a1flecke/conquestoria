@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { deepFreeze } from '@/systems/published-state-freeze';
@@ -15,12 +16,12 @@ import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
-function makeState(overrides?: Partial<GameState>): GameState {
+function makeState(overrides?: Partial<GameState>): WorkingState {
   const state = createNewGame(undefined, 'advisor-test');
-  return { ...state, ...overrides };
+  return workingStateOf({ ...state, ...overrides });
 }
 
-function stateWithCity(): GameState {
+function stateWithCity(): WorkingState {
   const state = makeState();
   // Found a city using the settler
   const settler = Object.values(state.units).find(u => u.owner === 'player' && u.type === 'settler')!;
@@ -823,7 +824,7 @@ describe('fireResourceDiscoveredTip', () => {
 });
 
 describe('#544 MR2 — first-time supply tutorial', () => {
-  function stateWithAllPriorTutorialStepsDone(): GameState {
+  function stateWithAllPriorTutorialStepsDone(): WorkingState {
     const state = stateWithCity();
     owned(state, 'tutorial').active = true;
     owned(state, 'tutorial').completedSteps = ['welcome', 'found_city', 'explore', 'build_improvement', 'research_tech', 'build_unit', 'combat', 'complete'];
@@ -882,7 +883,7 @@ describe('#544 MR2 — first-time supply tutorial', () => {
 });
 
 describe('#544 MR4 — general_command_intro tutorial', () => {
-  function stateWithAllPriorTutorialStepsDoneMR4(): GameState {
+  function stateWithAllPriorTutorialStepsDoneMR4(): WorkingState {
     const state = stateWithCity();
     owned(state, 'tutorial').active = true;
     owned(state, 'tutorial').completedSteps = ['welcome', 'found_city', 'explore', 'build_improvement', 'research_tech', 'build_unit', 'combat', 'complete', 'supply_intro'];
@@ -1104,7 +1105,7 @@ describe('#910 vassalage advice', () => {
     expect(messages.some(m => /vassalage/i.test(m))).toBe(false);
   });
   it('advises the actual human recipient of a live offer and explains its protection cost', () => {
-    const state = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state;
+    const state = workingStateOf(applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state);
     state.currentPlayer = 'overlord'; owned(state, 'tutorial').active = false;
     const bus = new EventBus(); const messages: string[] = [];
     bus.on('advisor:message', e => messages.push(e.message));
@@ -1115,7 +1116,7 @@ describe('#910 vassalage advice', () => {
 });
 
 describe('War Chief border warning names only enemies the viewer can see', () => {
-  function borderWarnings(mutate: (state: GameState, near: { q: number; r: number }) => void): string[] {
+  function borderWarnings(mutate: (state: WorkingState, near: { q: number; r: number }) => void): string[] {
     const state = stateWithCity();
     state.turn = 20;
     owned(state, 'tutorial').active = false;
@@ -1240,7 +1241,7 @@ describe('city-state ally advice names only the bonus the ally really gives', ()
 describe('the undefended-city warning uses the garrison a capture respects', () => {
   const NO_GARRISON = 'One of our cities has no garrison! Train a warrior or move troops there immediately.';
 
-  function warchiefMessages(addToCity: (state: GameState, cityId: string) => void): string[] {
+  function warchiefMessages(addToCity: (state: WorkingState, cityId: string) => void): string[] {
     const bus = new EventBus();
     const advisorSystem = new AdvisorSystem(bus, () => {});
     const state = stateWithCity();

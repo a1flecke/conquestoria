@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
@@ -67,7 +68,7 @@ function lane(state: GameState): [HexCoord, HexCoord, HexCoord] {
   throw new Error(`${SEED}: no five-hex plains lane on generated map`);
 }
 
-function establishOccupiedCity(state: GameState, civId: string, position: HexCoord): void {
+function establishOccupiedCity(state: WorkingState, civId: string, position: HexCoord): void {
   const civ = owned(state.civilizations, civId);
   for (const unitId of fixtureValue(civ).units) delete state.units[unitId];
   fixtureValue(civ).units = [];
@@ -77,7 +78,7 @@ function establishOccupiedCity(state: GameState, civId: string, position: HexCoo
   owned(state, 'map').tiles[hexKey(position)]!.owner = civId;
 }
 
-function addCampaignTank(state: GameState, position: HexCoord): void {
+function addCampaignTank(state: WorkingState, position: HexCoord): void {
   const tank = createUnit('tank', 'ai-1', position, state.idCounters);
   state.units[tank.id] = tank;
   owned(state.civilizations, 'ai-1').units.push(tank.id);
@@ -122,7 +123,7 @@ function campaignStart(): GameState {
   fixtureValue(ai).knownCivilizations = ['player-1', 'player-2'];
   owned(state.civilizations, 'player-1').knownCivilizations = ['ai-1'];
   owned(state.civilizations, 'player-2').knownCivilizations = ['ai-1'];
-  state = updateAndRefreshVisibility(state, 'ai-1');
+  state = workingStateOf(updateAndRefreshVisibility(state, 'ai-1'));
   let reported = recordDominationPoliticalReport(state, 'ai-1', 'player-1');
   reported = recordDominationPoliticalReport(reported, 'ai-1', 'player-2');
   // The real load path canonicalizes legacy-balanced-map region metadata.
@@ -172,16 +173,16 @@ function runCampaign(start: GameState, reloadAtSaveRound: boolean): CampaignResu
     let roundTraces: AIDecisionTrace[] = [];
     // As in the campaign round (`runCampaignRound`): each step works on the copy `runCompletedRound` made (#1934).
     const completed = runCompletedRound(state, new EventBus(), {
-      improvements: (current, bus) => processImprovementTurns(current, bus, { ownsInput: true }),
+      improvements: (current, bus) => processImprovementTurns(current, bus),
       majors: (current, bus) => {
-        const result = processNonHumanMajorRound(current, bus, { ownsInput: true });
+        const result = processNonHumanMajorRound(current, bus);
         if (result.planningErrors.length > 0) {
           throw new Error(`${SEED}: planning failed: ${JSON.stringify(result.planningErrors)}`);
         }
         roundTraces = result.traces;
         return result.state;
       },
-      world: (current, bus) => processTurn(current, bus, { ownsInput: true }),
+      world: (current, bus) => processTurn(current, bus),
       postprocess: applyStrategicWarningTransitions,
     });
     if (!completed.ok) throw completed.error;

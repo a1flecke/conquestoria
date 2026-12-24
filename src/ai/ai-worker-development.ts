@@ -266,21 +266,7 @@ export function processWorkerDevelopment(
   state: GameState, civId: string, bus: EventBus, excludedWorkerIds: ReadonlySet<string> = new Set(),
 ): GameState {
   const assignments = assignWorkerDevelopmentJobs(state, civId, excludedWorkerIds);
-  // The canonical mover still has transition-local mutable helpers. Isolate them
-  // once for the whole dispatch, rather than cloning the map once per worker.
-  const working = assignments.some(assignment => assignment.nextStep) ? structuredClone(state) : state;
-  return dispatchWorkerAssignments(working, assignments, civId, bus);
-}
-
-/**
- * #1934: the in-place variant for `processAITurnInternal`, which already owns a deep clone of the state for the
- * turn, so the public entry's clone was a second one. The canonical mover writes into `working`; pass only a state
- * nothing else will read again. `processWorkerDevelopment` keeps its non-mutating contract by cloning first.
- */
-export function processWorkerDevelopmentInPlace(
-  working: GameState, civId: string, bus: EventBus, excludedWorkerIds: ReadonlySet<string> = new Set(),
-): GameState {
-  return dispatchWorkerAssignments(working, assignWorkerDevelopmentJobs(working, civId, excludedWorkerIds), civId, bus);
+  return dispatchWorkerAssignments(state, assignments, civId, bus);
 }
 
 function dispatchWorkerAssignments(

@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -54,14 +55,14 @@ const FOOTPRINT: Record<Category, string[]> = {
 };
 const BASE_FOOTPRINT = ['units', 'civilizations', 'idCounters'];
 
-interface Fixture { state: GameState; civId: string; cityId: string }
+interface Fixture { state: WorkingState; civId: string; cityId: string }
 
 function fixtureFor(type: UnitType, seed = 'unit-lifecycle'): Fixture {
   const start = createNewGame(undefined, `${seed}-${type}`, 'small');
   const civId = start.currentPlayer;
   const settlerId = fixtureValue(start.civilizations[civId]).units.find(id => start.units[id]?.type === 'settler')!;
   const founded = foundCityInState(start, settlerId, new EventBus());
-  const state = founded.state;
+  const state = workingStateOf(founded.state);
   const cityId = founded.cityId;
   state.cities[cityId] = { ...fixtureValue(state.cities[cityId]), buildings: [...fixtureValue(state.cities[cityId]).buildings] };
   const definition = UNIT_DEFINITIONS[type];

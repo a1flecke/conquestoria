@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { GameState, UnitLandSupplyStatus } from '@/core/types';
 import { hexKey } from './hex-utils';
 import { unitParticipatesInLandSupply } from './supply-participation';
@@ -24,8 +25,7 @@ export function resolveLandSupplyForCiv(state: GameState, civId: string): GameSt
   // #544 MR4: computed once per civ per round, same discipline as
   // sourceCandidates above (contract §35 -- avoid unbounded per-unit scans).
   const passiveStabilizationTargets = getPassiveStabilizationTargets(state, civId);
-  let units = state.units;
-  let changed = false;
+  let units: WorkingState['units'] | null = null;
 
   for (const unit of getFreeStandingOwnedUnits(state, civId)) {
     if (!unitParticipatesInLandSupply(unit)) continue;
@@ -58,11 +58,10 @@ export function resolveLandSupplyForCiv(state: GameState, civId: string): GameSt
       : advanceOverextensionStage(current, territoryClass, false, stabilizedByGeneral);
 
     if (next !== current || unit.landSupply === undefined) {
-      units = units === state.units ? { ...state.units } : units;
+      units ??= { ...state.units };
       units[unit.id] = { ...unit, landSupply: next };
-      changed = true;
     }
   }
 
-  return changed ? { ...state, units } : state;
+  return units ? { ...state, units } : state;
 }

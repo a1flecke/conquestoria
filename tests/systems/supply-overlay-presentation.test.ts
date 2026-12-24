@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { describe, expect, it, vi } from 'vitest';
 import type { City, GameMap, GameState } from '@/core/types';
@@ -7,7 +8,7 @@ import * as supplyNaval from '@/systems/supply-naval';
 import { getSupplyOverlayPresentationForViewer } from '@/systems/supply-overlay-presentation';
 import { owned } from '../helpers/owned-state';
 
-function makeOverlayState(): GameState {
+function makeOverlayState(): WorkingState {
   const owner = 'rome';
   const map: Draft<GameMap> = { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} };
   for (let q = 0; q < 10; q++) {
@@ -27,10 +28,10 @@ function makeOverlayState(): GameState {
     map, cities, units: {},
     currentPlayer: owner,
     civilizations: {
-      [owner]: { id: owner, techState: { completed: [] }, visibility } as unknown as GameState['civilizations'][string],
-      carthage: { id: 'carthage', techState: { completed: [] }, visibility } as unknown as GameState['civilizations'][string],
+      [owner]: { id: owner, techState: { completed: [] }, visibility } as unknown as WorkingState['civilizations'][string],
+      carthage: { id: 'carthage', techState: { completed: [] }, visibility } as unknown as WorkingState['civilizations'][string],
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('getSupplyOverlayPresentationForViewer', () => {

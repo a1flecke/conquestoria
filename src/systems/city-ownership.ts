@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { City, GameState } from '@/core/types';
 import { requireIndex } from '@/systems/record-entry';
 
@@ -20,7 +21,7 @@ export function getOwnedCities(state: { readonly cities: GameState['cities'] }, 
  * Puts a changed record for one city on `state`, the caller's own working copy. The record it replaces is never written,
  * so a reference taken earlier keeps the old values: read the city from `state` again afterwards.
  */
-export function replaceCity(state: Pick<GameState, 'cities'>, cityId: string, changes: Partial<City>): void {
+export function replaceCity(state: WorkingState, cityId: string, changes: Partial<City>): void {
   state.cities[cityId] = { ...requireIndex(state.cities, cityId), ...changes };
 }
 

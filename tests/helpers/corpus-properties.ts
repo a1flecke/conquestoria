@@ -41,8 +41,8 @@ export function checkCorpusProperties(state: GameState, seed: number): void {
   const order = fc.shuffledSubarray(ids, { minLength: ids.length, maxLength: ids.length });
   fc.assert(fc.property(order, permutation => {
     const names = new Map(permutation.map((id, i) => [id, 'renamed-' + i]));
-    const other = transform(state, names, 0) as GameState;
-    other.civilizations = Object.fromEntries(Object.entries(other.civilizations).reverse());
+    const renamed = transform(state, names, 0) as GameState;
+    const other: GameState = { ...renamed, civilizations: Object.fromEntries(Object.entries(renamed.civilizations).reverse()) };
     expect(other.civilizations[state.currentPlayer]).toBeUndefined();
     expect(ids.map(id => outcomes(other, names.get(id)!))).toEqual(transform(expected, names, 0));
   }), { seed, numRuns: 2, examples: [[[ids[0]!, ...ids.slice(1).reverse()]]] });

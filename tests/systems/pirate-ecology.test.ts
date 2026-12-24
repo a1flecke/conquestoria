@@ -1,6 +1,7 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import type { City, GameMap, GameState, HexCoord, Unit } from '@/core/types';
+import type { City, GameMap, HexCoord, Unit } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { Draft } from '@/core/types/immutability';
@@ -36,7 +37,7 @@ function mapWith(
   };
 }
 
-function stateWithMap(map: GameMap, size: 'small' | 'medium' | 'large' = 'small'): GameState {
+function stateWithMap(map: GameMap, size: 'small' | 'medium' | 'large' = 'small'): WorkingState {
   const state = createNewGame(undefined, `pirate-ecology-${size}`, size);
   state.map = map;
   state.cities = {};
@@ -51,7 +52,7 @@ function stateWithMap(map: GameMap, size: 'small' | 'medium' | 'large' = 'small'
   return state;
 }
 
-function addCity(state: GameState, id: string, owner: string, position: HexCoord, buildings: string[] = []): City {
+function addCity(state: WorkingState, id: string, owner: string, position: HexCoord, buildings: string[] = []): City {
   const city: City = {
     id, owner, position, name: id, population: 1, food: 0, foodNeeded: 15,
     buildings, productionQueue: [], productionProgress: 0, ownedTiles: [position],
@@ -63,7 +64,7 @@ function addCity(state: GameState, id: string, owner: string, position: HexCoord
   return city;
 }
 
-function addCombatUnit(state: GameState, id: string, owner: string, position: HexCoord): Unit {
+function addCombatUnit(state: WorkingState, id: string, owner: string, position: HexCoord): Unit {
   const unit: Unit = {
     id, type: 'warrior', owner, position, movementPointsLeft: 2, health: 100,
     experience: 0, hasMoved: false, hasActed: false, isResting: false,

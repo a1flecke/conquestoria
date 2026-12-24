@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import type { EspionageCivState } from '@/core/types';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/integration/m4a-espionage-integration.test.ts
@@ -10,7 +11,7 @@ import {
   turnCapturedSpy,
   finishDebrief,
   } from '@/systems/espionage-system';
-import type { GameState, HexCoord, HexTile, Spy } from '@/core/types';
+import type { HexCoord, HexTile, Spy } from '@/core/types';
 import { startMissionState } from '../helpers/espionage-mission';
 
 // MR1: legacy fixture helper — spies are now created via city production, not recruitSpy
@@ -52,7 +53,7 @@ function fixtureTilesAround(cities: HexCoord[]): Record<string, HexTile> {
   return tiles;
 }
 
-function makeTestGameState(): GameState {
+function makeTestGameState(): WorkingState {
   return {
     turn: 10,
     era: 2,
@@ -139,7 +140,7 @@ function makeTestGameState(): GameState {
     embargoes: [],
     defensiveLeagues: [],
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
-  } as GameState;
+  } as WorkingState;
 }
 
 describe('espionage integration', () => {
@@ -198,7 +199,7 @@ describe('espionage integration', () => {
       // Run many seeds until we get a capture
       let captureFound = false;
       for (let i = 0; i < 50; i++) {
-        const testState = structuredClone(state);
+        const testState = workingStateOf(state);
         testState.turn = 10 + i; // Vary seed
         const newState = processEspionageTurn(testState, bus);
         const updatedSpy = fixtureValue(newState.espionage!['player']).spies[spy.id];
@@ -361,7 +362,7 @@ describe('M4a full integration', () => {
     expect(fixtureValue(state.espionage!['player'].spies[spy.id]).status).toBe('stationed');
 
     // 3. Process turn — spy already stationed, no travel transition needed
-    let newState = processEspionageTurn(state, bus);
+    let newState = workingStateOf(processEspionageTurn(state, bus));
 
     // 4. Start mission
     newState.espionage!['player'] = startMissionState(
@@ -387,7 +388,7 @@ describe('M4a full integration', () => {
     state.espionage!['player'] = addSpy(owned(state.espionage, 'player'), spy);
 
     // Turn 1: spy already stationed
-    let s = processEspionageTurn(state, bus);
+    let s = workingStateOf(processEspionageTurn(state, bus));
     expect(fixtureValue(fixtureValue(s.espionage!['player']).spies[spy.id]).status).toBe('stationed');
 
     // Start gather_intel (3 turns)
@@ -395,17 +396,17 @@ describe('M4a full integration', () => {
 
     // Turn 2: mission progress (2 remaining)
     s.turn = 11;
-    s = processEspionageTurn(s, bus);
+    s = workingStateOf(processEspionageTurn(s, bus));
     expect(fixtureValue(s.espionage!['player'].spies[spy.id]).currentMission!.turnsRemaining).toBe(2);
 
     // Turn 3: mission progress (1 remaining)
     s.turn = 12;
-    s = processEspionageTurn(s, bus);
+    s = workingStateOf(processEspionageTurn(s, bus));
     expect(fixtureValue(s.espionage!['player'].spies[spy.id]).currentMission!.turnsRemaining).toBe(1);
 
     // Turn 4: mission resolves
     s.turn = 13;
-    s = processEspionageTurn(s, bus);
+    s = workingStateOf(processEspionageTurn(s, bus));
     expect(fixtureValue(s.espionage!['player'].spies[spy.id]).currentMission).toBeNull();
   });
 
@@ -430,12 +431,12 @@ describe('M4a full integration', () => {
       status: 'stationed', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
     });
     state.espionage!['player'] = addSpy(owned(state.espionage, 'player'), spy);
-    let s = processEspionageTurn(state, bus);
+    let s = workingStateOf(processEspionageTurn(state, bus));
     expect(fixtureValue(fixtureValue(s.espionage!['player']).spies[spy.id]).status).toBe('stationed');
 
     // Next turn: passive reveal should happen
     s.turn = 11;
-    s = processEspionageTurn(s, bus);
+    s = workingStateOf(processEspionageTurn(s, bus));
     // Tiles around city (q:5, r:3) within radius 3 should be visible
     expect(fixtureValue(s.civilizations['player']).visibility.tiles['5,3']).toBe('visible');
     expect(fixtureValue(s.civilizations['player']).visibility.tiles['4,3']).toBe('visible');

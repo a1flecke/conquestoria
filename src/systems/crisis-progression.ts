@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 // #1012: archetype-specific per-turn behavior — "what happens to THIS crisis on THIS
 // tick, given its archetype." This is crisis-specific POLICY: outbreak/famine spread and
@@ -476,7 +477,8 @@ function spawnBeastHunt(
   );
   if (!spawnHex) return { crisis: null, state };
 
-  const beastUnit = createUnit(def.unitType, BEAST_OWNER, spawnHex, state.idCounters);
+  const idCounters = draftOf(state.idCounters);
+  const beastUnit = createUnit(def.unitType, BEAST_OWNER, spawnHex, idCounters);
   const lairId = `hunt-lair-${crisis.id}`;
   const lair: BeastLair = {
     id: lairId, beastId: def.id, position: { ...spawnHex }, status: 'awake',
@@ -486,6 +488,7 @@ function spawnBeastHunt(
 
   const nextState: GameState = {
     ...state,
+    idCounters,
     units: { ...state.units, [beastUnit.id]: beastUnit },
     beasts: { ...existingBeasts, lairs: { ...existingBeasts.lairs, [lairId]: lair } },
   };
@@ -513,13 +516,15 @@ function spawnBarbarianHunt(
     // #1704 (A3): a camp never lands on a pirate stronghold or a city either.
     ...getBlockingMapEntityKeysForOwner(state, 'barbarian'),
   ]);
-  const camp = spawnBarbarianCamp(state.map, cityPositions, existingCamps, seed, state.idCounters, occupiedHexKeys);
+  const idCounters = draftOf(state.idCounters);
+  const camp = spawnBarbarianCamp(state.map, cityPositions, existingCamps, seed, idCounters, occupiedHexKeys);
   if (!camp) return { crisis: null, state };
 
   const foeName = pickBanditName(civ?.civType ?? 'generic', rng);
   const namedCamp = { ...camp, banditLordName: foeName };
   const nextState: GameState = {
     ...state,
+    idCounters,
     barbarianCamps: { ...state.barbarianCamps, [namedCamp.id]: namedCamp },
   };
   return {

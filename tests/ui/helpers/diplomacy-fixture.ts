@@ -1,5 +1,5 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
-import type { GameState } from '@/core/types';
 import { makeBreakawayFixture } from '../../systems/helpers/breakaway-fixture';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
@@ -80,13 +80,13 @@ export function makeDiplomacyFixture({
   gold?: number;
   /** The breakaway city's will to rejoin; 60 is past the halfway mark where an offer opens. */
   reunification?: number;
-} = {}): { container: HTMLElement; state: GameState } {
+} = {}): { container: HTMLElement; state: WorkingState } {
   const activeDocument = ensureDocument();
 
   const base = includeBreakaway
     ? makeBreakawayFixture({ turn: 10, breakawayStartedTurn: 10, includeThirdCiv, reunification })
     : makeBreakawayFixture();
-  const state = base.state;
+  const state = workingStateOf(base.state);
   state.currentPlayer = currentPlayer;
   state.pendingDiplomacyRequests = [];
 

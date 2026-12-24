@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import { createNotificationDelivery } from '@/ui/notification-delivery';
@@ -10,7 +11,7 @@ describe('notification delivery contract', () => {
     for (const hotSeat of [undefined, { players: [] }]) {
       let current = deepFreeze(makeState(hotSeat ? { hotSeat: hotSeat as any } : {}));
       const published = current;
-      const recordBookkeeping = vi.fn((next: GameState) => { current = deepFreeze(next); });
+      const recordBookkeeping = vi.fn((next: GameState) => { current = workingStateOf(deepFreeze(next)); });
       const delivery = createNotificationDelivery({
         getState: () => current, recordBookkeeping, toast: vi.fn(), isSuppressed: () => false,
       });

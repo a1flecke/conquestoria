@@ -1,7 +1,8 @@
+import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { updateMajorCiv } from '@/systems/civilization-liveness';
 import { requireIndex } from '@/systems/record-entry';
-import type { GameMap, HexCoord, HexTile, GameState, ResourceYield } from '@/core/types';
+import type { GameMap, HexCoord, HexTile, ResourceYield } from '@/core/types';
 import { WONDER_DEFINITIONS, getWonderDefinition } from './wonder-definitions';
 import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
 import { createRng } from './deterministic-rng';
@@ -72,7 +73,7 @@ export function placeWonders(
 }
 
 export function processWonderDiscovery(
-  state: GameState,
+  state: WorkingState,
   civId: string,
   wonderId: string,
 ): boolean {
@@ -80,11 +81,9 @@ export function processWonderDiscovery(
   if (!wonder) return false;
 
   // Track all discoverers
-  if (!state.wonderDiscoverers[wonderId]) {
-    state.wonderDiscoverers[wonderId] = [];
-  }
-  if (state.wonderDiscoverers[wonderId].includes(civId)) return false;
-  state.wonderDiscoverers[wonderId].push(civId);
+  const discoverers = state.wonderDiscoverers[wonderId] ?? [];
+  if (discoverers.includes(civId)) return false;
+  state.wonderDiscoverers[wonderId] = [...discoverers, civId];
 
   const wonderPosition = Object.values(state.map.tiles).find(tile => tile.wonder === wonderId)?.coord ?? { q: 0, r: 0 };
   recordLegendaryWonderDiscoverySite(state, civId, wonderId, 'natural-wonder', wonderPosition);
@@ -101,15 +100,15 @@ export function processWonderDiscovery(
       const scaledAmount = Math.round(wonder.discoveryBonus.amount * rewardMultiplier);
       switch (wonder.discoveryBonus.type) {
         case 'gold':
-          updateMajorCiv(state.civilizations, civId, current => ({ ...current, gold: current.gold + scaledAmount }));
+          updateMajorCiv(state, civId, current => ({ ...current, gold: current.gold + scaledAmount }));
           break;
         case 'science':
           if (civ.techState.currentResearch) {
             const bonusResult = applyResearchBonus(civ.techState, scaledAmount);
-            updateMajorCiv(state.civilizations, civId, current => ({ ...current, techState: bonusResult.state }));
+            updateMajorCiv(state, civId, current => ({ ...current, techState: bonusResult.state }));
           } else {
             // Fallback: convert to gold if no active research
-            updateMajorCiv(state.civilizations, civId, current => ({ ...current, gold: current.gold + scaledAmount }));
+            updateMajorCiv(state, civId, current => ({ ...current, gold: current.gold + scaledAmount }));
           }
           break;
         case 'production': {
@@ -149,7 +148,7 @@ interface EruptionResult {
   tilesAffected: HexCoord[];
 }
 
-export function processWonderEffects(state: GameState, rng: () => number): EruptionResult[] {
+export function processWonderEffects(state: WorkingState, rng: () => number): EruptionResult[] {
   const eruptions: EruptionResult[] = [];
   const effectRng = rng;
 

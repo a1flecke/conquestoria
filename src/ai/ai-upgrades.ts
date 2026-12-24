@@ -224,23 +224,6 @@ function stepTowardUpgrade(
 }
 
 export function processAIUpgrades(
-  state: GameState,
-  civId: string,
-  prepared: PreparedMajorCivPlan,
-  bus: EventBus,
-  options: { excludedUnitIds?: ReadonlySet<string> } = {},
-): ProcessAIUpgradesResult {
-  return processAIUpgradesInPlace(structuredClone(state), civId, prepared, bus, options);
-}
-
-/**
- * #1330 — in-place variant for a caller that already owns an isolated working
- * copy (`processMajorCivStrategicTurnInPlace`, whose own caller
- * `processAITurnInternal` deep-clones the per-civ state once). Mutates and
- * returns `working`; the public `processAIUpgrades` keeps its non-mutating
- * contract by cloning first.
- */
-export function processAIUpgradesInPlace(
   working: GameState,
   civId: string,
   prepared: PreparedMajorCivPlan,

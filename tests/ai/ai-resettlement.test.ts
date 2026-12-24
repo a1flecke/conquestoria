@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -67,9 +68,9 @@ describe('processAIResettlement', () => {
       }
     }
 
-    let current = state;
+    let current = workingStateOf(state);
     const initialDist = mapDistance(current.map, fixtureValue(current.units[settlerId]).position, enemyCity.position);
-    current = processAIResettlement(current, civId, new EventBus());
+    current = workingStateOf(processAIResettlement(current, civId, new EventBus()));
     const afterStep1 = mapDistance(current.map, fixtureValue(current.units[settlerId]).position, enemyCity.position);
     expect(afterStep1).toBeGreaterThan(initialDist);
 
@@ -80,7 +81,7 @@ describe('processAIResettlement', () => {
         owned(owned(current.civilizations, civId), 'visibility').tiles[`${tile.coord.q},${tile.coord.r}`] = 'visible';
       }
     }
-    current = processAIResettlement(current, civId, new EventBus());
+    current = workingStateOf(processAIResettlement(current, civId, new EventBus()));
     const afterStep2 = mapDistance(current.map, fixtureValue(current.units[settlerId]).position, enemyCity.position);
     expect(afterStep2).toBeGreaterThan(afterStep1);
   });

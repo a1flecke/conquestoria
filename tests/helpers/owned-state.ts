@@ -1,10 +1,11 @@
 import type { AutonomyCivState } from '@/core/autonomy-state';
 import type { PirateState } from '@/core/pirate-state';
-import type { GameState } from '@/core/types';
 import type { OpponentAIState } from '@/core/types/ai';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { ActiveGrandContest, GrandContestState } from '@/core/types/grand-contests';
 import { draftOf, type Draft } from '@/core/types/immutability';
+import type { GameState } from '@/core/types';
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from './fixture-value';
 
 /**
@@ -51,11 +52,11 @@ export function owned(holder: object | undefined, key: PropertyKey): unknown {
   return copy;
 }
 
-const autonomyOwnership = new Map<string, (state: GameState | undefined) => Draft<AutonomyCivState>>();
+const autonomyOwnership = new Map<string, (state: WorkingState | undefined) => Draft<AutonomyCivState>>();
 
 /** `civId`'s autonomy network, owned by the caller. */
-export function ownedAutonomy(state: GameState, civId: string): Draft<AutonomyCivState> {
-  const own = autonomyOwnership.get(civId) ?? ownership<GameState, AutonomyCivState>(
+export function ownedAutonomy(state: WorkingState, civId: string): Draft<AutonomyCivState> {
+  const own = autonomyOwnership.get(civId) ?? ownership<WorkingState, AutonomyCivState>(
     holder => holder.autonomyByCiv?.[civId],
     (holder, owned) => { holder.autonomyByCiv = { ...holder.autonomyByCiv, [civId]: owned }; },
   );
@@ -64,18 +65,18 @@ export function ownedAutonomy(state: GameState, civId: string): Draft<AutonomyCi
 }
 
 /** The Grand Contest state, owned by the caller. */
-export const ownedGrandContests = ownership<GameState, GrandContestState>(
+export const ownedGrandContests = ownership<WorkingState, GrandContestState>(
   state => state.grandContests,
   (state, owned) => { state.grandContests = owned; },
 );
 
 /** The one open Grand Contest, owned by the caller. */
-export function ownedContest(state: GameState): Draft<ActiveGrandContest> {
+export function ownedContest(state: WorkingState): Draft<ActiveGrandContest> {
   return fixtureValue(Object.values(ownedGrandContests(state).active)[0]);
 }
 
 /** The opponent AI state, owned by the caller. */
-export const ownedOpponentAI = ownership<GameState, OpponentAIState>(
+export const ownedOpponentAI = ownership<WorkingState, OpponentAIState>(
   state => state.opponentAI,
   (state, owned) => { state.opponentAI = owned; },
 );
@@ -87,7 +88,7 @@ export const ownedDiplomacy = ownership<{ diplomacy: DiplomacyState }, Diplomacy
 );
 
 /** The pirate state, owned by the caller. */
-export const ownedPirates = ownership<GameState, PirateState>(
+export const ownedPirates = ownership<WorkingState, PirateState>(
   state => state.pirates,
   (state, owned) => { state.pirates = owned; },
 );
@@ -105,4 +106,12 @@ export function ownedFirst<V extends object>(
 export function ownedAll<V extends object>(table: Record<string, V> | undefined): Array<Draft<NonNullable<V>>> {
   const present = fixtureValue(table);
   return Object.keys(present).map(key => owned(present, key));
+}
+
+type OwnedResult<R> = R extends { readonly state: GameState } ? Omit<R, 'state'> & { state: WorkingState } : R;
+
+/** A system's result with its `state` owned by the caller, for a test that edits the result before its next step. */
+export function withOwnedState<R extends { readonly state: GameState }>(result: R): OwnedResult<R>;
+export function withOwnedState(result: { readonly state: GameState }): object {
+  return { ...result, state: workingStateOf(result.state) };
 }
