@@ -48,6 +48,7 @@ import {
   createAIDecisionTrace,
   type AIDecisionTrace,
 } from './ai-decision-trace';
+import { knownCampKeys } from './ai-path-knowledge';
 import type { MajorCivPerception } from './ai-perception';
 import type { PreparedMajorCivPlan } from './ai-prepared-turn';
 import {
@@ -565,8 +566,8 @@ function targetStillValid(
     case 'camp':
       return Boolean(state.barbarianCamps[plan.target.id]);
     case 'resource':
-      return state.map.tiles[hexKey(plan.target.position)]?.resource
-        === plan.target.resource;
+      return state.map.tiles[hexKey(plan.target.position)]?.resource === plan.target.resource
+        && !knownCampKeys(state, plan.actorId).has(hexKey(plan.target.position));
     case 'region':
       return Boolean(state.map.tiles[hexKey(plan.target.anchor)]);
   }

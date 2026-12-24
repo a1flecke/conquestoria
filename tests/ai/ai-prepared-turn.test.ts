@@ -388,6 +388,27 @@ describe('prepared major-civilization planning', () => {
     expect(wantsExpedition()).toBe(true);
   });
 
+  // #1934: horses under a camp a civ remembered drew an expedition, refused at the camp's tile every round.
+  it('pursues no resource under a camp it remembers', () => {
+    const state = createNewGame(undefined, 'prepared-outpost-tech', 'small');
+    const civ = owned(state.civilizations, 'ai-1');
+    const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
+    const resourceTile = Object.values(owned(state, 'map').tiles)
+      .filter(tile => hexDistance(anchor, tile.coord) === 1)
+      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!;
+    resourceTile.resource = 'iron';
+    resourceTile.owner = null;
+    resourceTile.improvement = 'none';
+    owned(civ, 'visibility').tiles[hexKey(resourceTile.coord)] = 'fog';
+    owned(civ, 'techState').completed.push('bronze-working');
+    const wantsExpedition = () => prepareMajorCivStrategicPlan(state, 'ai-1').forceDemands
+      .some(demand => demand.role === 'resource-expedition' && demand.missing > 0);
+    expect(wantsExpedition()).toBe(true);
+
+    state.barbarianCamps['on-iron'] = { id: 'on-iron', position: resourceTile.coord, strength: 3, spawnCooldown: 5 };
+    expect(wantsExpedition()).toBe(false);
+  });
+
   it('preserves objective-readiness demand when no current unit can fill the role', () => {
     const state = createNewGame(undefined, 'prepared-objective-demand', 'small');
     const civ = owned(state.civilizations, 'ai-1');

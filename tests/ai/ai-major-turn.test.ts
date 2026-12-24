@@ -1289,6 +1289,28 @@ describe('processMajorCivStrategicTurn', () => {
     expect(fixtureValue(result.state.civilizations[AI]).units).not.toContain('expedition');
   });
 
+  // #1934: no civ's unit may enter a camp's tile, so an expedition holding this plan was refused there every round.
+  it('drops a resource plan once it knows a camp stands on the resource, and not before', () => {
+    const phaseWithCamp = (visibility: 'fog' | 'unexplored') => {
+      const state = makeState();
+      owned(owned(state.civilizations, AI), 'techState').completed.push('bronze-working');
+      fixtureValue(owned(state, 'map').tiles['4,2']).resource = 'iron';
+      state.barbarianCamps['on-iron'] = { id: 'on-iron', position: { q: 4, r: 2 }, strength: 3, spawnCooldown: 5 };
+      owned(owned(state.civilizations, AI), 'visibility').tiles['4,2'] = visibility;
+      addUnit(state, 'expedition', 'expedition', AI, { q: 2, r: 2 });
+      const plan = makePlan(
+        { kind: 'resource', resource: 'iron', position: { q: 4, r: 2 } },
+        ['expedition'],
+        { objective: 'secure-resource', requiredRoles: { 'resource-expedition': 1 } },
+      );
+      const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
+      return result.state.opponentAI?.majorCivs[AI]?.primaryPlan?.phase;
+    };
+
+    expect(phaseWithCamp('fog')).toBe('abandoned');
+    expect(phaseWithCamp('unexplored')).not.toBe('abandoned');
+  });
+
   it('loads a land unit through the canonical transport helper', () => {
     const state = makeState();
     fixtureValue(owned(state, 'map').tiles['4,0']).terrain = 'ocean';
