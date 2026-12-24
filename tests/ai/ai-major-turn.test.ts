@@ -391,7 +391,7 @@ describe('processMajorCivStrategicTurn', () => {
     state = refreshLastSeenPresentationsForCiv(state, AI);
     const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, ['outmatched'], { phase: 'withdrawing' });
 
-    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
 
     expect(hexDistance(result.state.units.outmatched!.position, home.position)).toBeLessThan(7);
   });

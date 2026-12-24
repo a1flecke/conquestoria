@@ -3701,8 +3701,8 @@ describe('a plan starts from the city that can walk to its target (#1934)', () =
     owned(state, 'map').tiles = draftOf(tagLandmassRegions(state.map));
     state.barbarianCamps = {};
     state.units = {};
-    const civ = fixtureValue(state.civilizations['ai-1']);
-    fixtureValue(state.civilizations.player).units = [];
+    const civ = owned(state.civilizations, 'ai-1');
+    owned(state.civilizations, 'player').units = [];
     const homes = [{ q: 7, r: 1 }, { q: 2, r: 3 }].map(position => foundCity(civ.id, position, state.map, state.idCounters));
     state.cities = Object.fromEntries(homes.map(city => [city.id, city]));
     civ.cities = homes.map(city => city.id);
@@ -3718,10 +3718,10 @@ describe('a plan starts from the city that can walk to its target (#1934)', () =
     const { state, civ } = straitCiv();
     const city = foundCity('player', target, state.map, state.idCounters);
     state.cities[city.id] = city;
-    fixtureValue(state.civilizations.player).cities = [city.id];
+    owned(state.civilizations, 'player').cities = [city.id];
     civ.knownCivilizations = ['player'];
     ownedDiplomacy(civ).atWarWith = ['player'];
-    ownedDiplomacy(fixtureValue(state.civilizations.player)).atWarWith = [civ.id];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [civ.id];
 
     expect(prepareMajorCivStrategicPlan(state, civ.id).portfolio.primaryPlan)
       .toMatchObject({ objective: 'capture', target: { kind: 'city', id: city.id } });

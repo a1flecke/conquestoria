@@ -73,10 +73,10 @@ function moveWarshipToward(state: GameState, civId: string, unit: Unit, target: 
       && mapNeighbors(state.map, tile.coord).some(neighbor => getVisibility(visibility, neighbor) === 'unexplored'));
     if (hasUnexploredWaterFrontier) {
       const startDist = mapDistance(state.map, unit.position, target);
-      // straight-line: every tile here is one the ship can reach this turn, sailing toward unexplored water
       bestCoord = range
         .map(coord => ({ coord, dist: mapDistance(state.map, coord, target) }))
         .filter(candidate => candidate.dist < startDist)
+        // straight-line: every tile here is one the ship can reach this turn, sailing toward unexplored water
         .sort((left, right) => left.dist - right.dist
           || left.coord.q - right.coord.q || left.coord.r - right.coord.r)[0]?.coord;
     }

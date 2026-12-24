@@ -431,7 +431,11 @@ export const ORDER_BOARDS: readonly OrderBoard[] = [
 ];
 
 /** Sources with no board yet, each with the issue that will bring one. */
-const DEFERRED_ORDER_SOURCES: Readonly<Record<string, `#${number}`>> = {};
+const DEFERRED_ORDER_SOURCES: Readonly<Record<string, `#${number}`>> = {
+  // No position makes it order anything: a site a settler can walk to either has a settler, or already raises
+  // `objective-readiness`, which turns this source off; at the city soft cap it is off as well.
+  'concurrent-expansion': '#1956',
+};
 
 export function missingOrderBoards(
   sources: Iterable<string>, boards: readonly OrderBoard[] = ORDER_BOARDS,

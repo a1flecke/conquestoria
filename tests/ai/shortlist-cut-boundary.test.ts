@@ -82,6 +82,7 @@ describe('the nearest by straight line is not taken for the nearest that can be 
     ['requireIndex', `const target = requireIndex([...cities].${byDistance}, 0);`],
     ['a pick from the variable it initialises', `const ranked = cities.${byDistance};\nconst target = requireIndex(ranked, 0);`],
     ['a sort on a distance measured earlier', 'const target = near.sort((a, b) => a.distance - b.distance)[0];'],
+    ['a distance under its short name', 'const target = near.sort((a, b) => a.dist - b.dist)[0];'],
   ])('flags %s', (_label, source) => {
     expect(picks(source).violations).toHaveLength(1);
   });
