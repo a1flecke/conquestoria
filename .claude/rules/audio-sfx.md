@@ -4,6 +4,7 @@ paths:
   - "public/audio/**"
   - "tests/audio/**"
   - "scripts/*sfx*"
+  - "scripts/music-lyria/**"
   - "docs/audio/**"
   - "docs/streaming-music-1466.md"
   - "AUDIO-CREDITS.md"
@@ -38,3 +39,7 @@ Long looping tracks (era base, accent, adaptive layers) are played from small de
 - The self-check is two-part: overlapping samples *and* the planned frame count. A platform that decodes a window shorter or longer than its granule span (Safari's engine trims one short block) cannot tile the loop; only drop the frame-count half with new cross-engine evidence (`./scripts/dev.sh web-smoke-cross-engine`).
 - Windows are exact because they start at a resampler-aligned packet with a pre-roll packet. Changing `coreSeconds`/`marginSeconds` is safe; changing how a window is cut is not without re-running `tests/e2e/issue-1466-streamed-music.spec.ts`.
 - A new music bus consumer uses `getLoop` + `setBusSource`; it must not call `loader.get` for a track longer than a few seconds.
+
+## Generated music
+
+`./scripts/music-lyria.sh` generates music with Google Lyria (Vertex AI first, then the Gemini API); usage is in [`scripts/music-lyria/README.md`](../../scripts/music-lyria/README.md). Takes and approved exports stay outside the repository. Shipping one is a separate change that the owner approves by ear, with its provenance in `AUDIO-CREDITS.md` and `docs/asset-rights-ledger.md` stating that it is AI-generated. It does not make sound effects.
