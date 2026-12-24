@@ -8,17 +8,17 @@ import { createEmptyOpponentAIState, createEmptyMajorCivPlanPortfolio } from '@/
 import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import type { AIStrategicPlan, GameState, NationalIntentState } from '@/core/types';
 import { owned, ownedOpponentAI } from '../helpers/owned-state';
+import type { AIStrategicPlanDetails, AITarget } from '@/core/types/ai';
+import { aimAt, type PlanOverrides } from '../helpers/ai-plan-fixture';
 
-function makePlan(overrides: Partial<Draft<AIStrategicPlan>> = {}): Draft<AIStrategicPlan> {
+const FOREIGN_CITY: AITarget = { kind: 'city', id: 'foreign-city', lastKnownPosition: { q: 8, r: 4 } };
+
+function makePlan(overrides: PlanOverrides<Draft<AIStrategicPlanDetails>> = {}): Draft<AIStrategicPlan> {
+  const { objective, target = FOREIGN_CITY, ...details } = overrides;
   return {
     id: 'ai-plan:ai-1:capture:city:foreign-city:1',
     actorId: 'ai-1',
-    objective: 'capture',
-    target: {
-      kind: 'city',
-      id: 'foreign-city',
-      lastKnownPosition: { q: 8, r: 4 },
-    },
+    ...draftOf(aimAt(target, objective)),
     theaterId: 'region:8:4',
     phase: 'mobilizing',
     reasonCodes: ['nearby-opportunity'],
@@ -29,7 +29,7 @@ function makePlan(overrides: Partial<Draft<AIStrategicPlan>> = {}): Draft<AIStra
     lastProgressTurn: 1,
     requiredRoles: { capture: 1 },
     assignedUnitIds: [],
-    ...overrides,
+    ...details,
   };
 }
 
@@ -180,9 +180,10 @@ describe('opponent AI state normalization', () => {
 
   it('rejects malformed plan enums and unsafe upgrade-route records', () => {
     const state = makeState();
-    fixtureValue(ownedOpponentAI(state).majorCivs['ai-1']).primaryPlan = makePlan({
-      objective: 'teleport' as AIStrategicPlan['objective'],
-    });
+    fixtureValue(ownedOpponentAI(state).majorCivs['ai-1']).primaryPlan = {
+      ...makePlan(),
+      objective: 'teleport',
+    } as unknown as Draft<AIStrategicPlan>;
     (fixtureValue(state.opponentAI!.majorCivs['ai-1']).upgradeRoutesByUnitId as Record<string, unknown>)
       .broken = null;
     ownedOpponentAI(state).migrationGraceRoundsRemaining = 999;
@@ -229,6 +230,7 @@ describe('opponent AI state normalization', () => {
       requiredRoles: { frontline: Number.MAX_SAFE_INTEGER },
       assignedUnitIds: [aiUnitId, 7 as unknown as string],
     });
+    // A save can hold what the type cannot: a capture in a defense slot.
     fixtureValue(ownedOpponentAI(state).majorCivs['ai-1']).defensePlansByCityId[fixtureValue(ownCity).id] = makePlan({
       objective: 'capture',
       target: {
@@ -236,13 +238,31 @@ describe('opponent AI state normalization', () => {
         id: fixtureValue(ownCity).id,
         lastKnownPosition: fixtureValue(ownCity).position,
       },
-    });
+    }) as unknown as Draft<AIStrategicPlan<'defend'>>;
 
     const portfolio = normalizeOpponentAIState(state).opponentAI!.majorCivs['ai-1'];
 
     expect(fixtureValue(portfolio).primaryPlan?.requiredRoles.frontline).toBeLessThanOrEqual(32);
     expect(fixtureValue(portfolio).primaryPlan?.assignedUnitIds).toEqual([aiUnitId]);
     expect(fixtureValue(portfolio).defensePlansByCityId).toEqual({});
+  });
+
+  it('drops a loaded plan whose objective cannot aim at its target, and keeps the pair that can (#2299)', () => {
+    const loaded = (objective: string, target: AITarget) => {
+      const state = makeState();
+      fixtureValue(ownedOpponentAI(state).majorCivs['ai-1']).primaryPlan = {
+        ...makePlan(), objective, target,
+      } as unknown as Draft<AIStrategicPlan>;
+      return fixtureValue(normalizeOpponentAIState(state).opponentAI!.majorCivs['ai-1']).primaryPlan;
+    };
+    const region: AITarget = { kind: 'region', id: 'settle:1,1', anchor: { q: 1, r: 1 } };
+
+    expect(loaded('capture', region)).toBeNull();
+    expect(loaded('expand', FOREIGN_CITY)).toBeNull();
+    // An inherited name of the lookup table is not an objective.
+    expect(loaded('toString', region)).toBeNull();
+    expect(loaded('expand', region)).toMatchObject({ objective: 'expand', target: region });
+    expect(loaded('capture', FOREIGN_CITY)).toMatchObject({ objective: 'capture', target: FOREIGN_CITY });
   });
 
   it('preserves valid optional support demand but treats legacy or malformed support data as empty', () => {

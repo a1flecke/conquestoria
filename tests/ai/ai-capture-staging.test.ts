@@ -7,6 +7,7 @@ import type { AIStrategicPlan, HexCoord } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { aimAt, type PlanOverrides } from '../helpers/ai-plan-fixture';
 
 const AI = 'ai-1';
 const HUMAN = 'player';
@@ -40,14 +41,14 @@ function addUnit(state: WorkingState, id: string, position: HexCoord, type: 'war
   owned(state.civilizations, AI).units.push(id);
 }
 
-function capturePlan(target: HexCoord, overrides: Partial<AIStrategicPlan> = {}): AIStrategicPlan {
+function capturePlan(target: HexCoord, overrides: PlanOverrides = {}): AIStrategicPlan {
+  const { objective, target: aim = { kind: 'city', id: 'enemy-city', lastKnownPosition: target }, ...details } = overrides;
   return {
-    id: 'plan', actorId: AI, objective: 'capture',
-    target: { kind: 'city', id: 'enemy-city', lastKnownPosition: target },
+    id: 'plan', actorId: AI, ...aimAt(aim, objective),
     theaterId: 'local:test', phase: 'mobilizing', reasonCodes: ['continue-active-war'], commitment: 0.7,
     createdTurn: 1, reconsiderAfterTurn: 4, expiresAfterTurn: 13, lastProgressTurn: 1,
     requiredRoles: { frontline: 2, capture: 1 }, assignedUnitIds: [],
-    ...overrides,
+    ...details,
   };
 }
 
@@ -71,16 +72,16 @@ describe('captureStagingPoint (#1934)', () => {
     expect(captureStagingPoint(state, capturePlan({ q: 14, r: 2 }))).toEqual({ q: 0, r: 2 });
   });
 
-  it('has none across water, for a target that is not a city, or for another objective', () => {
+  it('has none across water, or for another objective', () => {
     const state = landState();
     addCity(state, 'home', AI, { q: 0, r: 2 });
     owned(state, 'map').tiles[hexKey({ q: 14, r: 2 })]!.regionKey = 'island-1';
 
     expect(captureStagingPoint(state, capturePlan({ q: 14, r: 2 }))).toBeUndefined();
+    expect(captureStagingPoint(state, capturePlan({ q: 6, r: 2 }, { objective: 'raid' }))).toBeUndefined();
     expect(captureStagingPoint(state, capturePlan({ q: 6, r: 2 }, {
-      target: { kind: 'region', id: 'raid', anchor: { q: 6, r: 2 } },
+      objective: 'expand', target: { kind: 'region', id: 'site', anchor: { q: 6, r: 2 } },
     }))).toBeUndefined();
-    expect(captureStagingPoint(state, capturePlan({ q: 6, r: 2 }, { objective: 'secure-resource' }))).toBeUndefined();
   });
 });
 

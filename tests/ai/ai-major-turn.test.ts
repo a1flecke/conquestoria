@@ -51,6 +51,8 @@ import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute
 import { simTimeout } from '../helpers/sim-timeout';
 import { owned, ownedAll, ownedDiplomacy, ownedFirst, ownedOpponentAI } from '../helpers/owned-state';
 import { draftOf } from '@/kernel/immutability';
+import type { AITarget } from '@/core/types/ai';
+import { aimAt, defensePlan, type PlanOverrides } from '../helpers/ai-plan-fixture';
 
 const AI = 'ai-1';
 const HUMAN = 'player';
@@ -162,15 +164,15 @@ function distantLandTile(state: GameState, minDistance: number): HexCoord {
 }
 
 function makePlan(
-  target: AIStrategicPlan['target'],
+  defaultTarget: AITarget,
   assignedUnitIds: string[],
-  overrides: Partial<AIStrategicPlan> = {},
+  overrides: PlanOverrides = {},
 ): AIStrategicPlan {
+  const { objective, target = defaultTarget, ...details } = overrides;
   return {
     id: 'major-plan',
     actorId: AI,
-    objective: target.kind === 'city' ? 'capture' : 'expand',
-    target,
+    ...aimAt(target, objective),
     theaterId: 'local:test',
     phase: 'attacking',
     reasonCodes: ['continue-active-war'],
@@ -181,7 +183,7 @@ function makePlan(
     lastProgressTurn: 19,
     requiredRoles: { frontline: 1 },
     assignedUnitIds,
-    ...overrides,
+    ...details,
   };
 }
 
@@ -272,7 +274,7 @@ describe('processMajorCivStrategicTurn', () => {
     const invasion = makePlan({ kind: 'city', id: target.id, lastKnownPosition: target.position }, ['emergency-defender'], { phase: 'advancing', requiredRoles: { capture: 2 } });
     const defense = makePlan({ kind: 'city', id: home.id, lastKnownPosition: home.position }, [], { id: 'emergency', objective: 'defend', phase: 'advancing' });
     const turn = prepared(state, invasion);
-    turn.portfolio = { ...turn.portfolio, defensePlansByCityId: { [home.id]: defense } };
+    turn.portfolio = { ...turn.portfolio, defensePlansByCityId: { [home.id]: defensePlan(defense) } };
     turn.assignments.portfolio = turn.portfolio;
     const assign = (current: GameState, portfolio: PreparedMajorCivPlan['portfolio'], emergency: boolean) => assignUnitsToPortfolio({
       portfolio,
@@ -1580,7 +1582,7 @@ describe('processMajorCivStrategicTurn', () => {
       },
     );
     const preparedTurn = prepared(state, primary);
-    preparedTurn.portfolio = { ...preparedTurn.portfolio, defensePlansByCityId: { [home.id]: defense } };
+    preparedTurn.portfolio = { ...preparedTurn.portfolio, defensePlansByCityId: { [home.id]: defensePlan(defense) } };
     preparedTurn.assignments.portfolio = preparedTurn.portfolio;
     preparedTurn.assignments.assignmentsByPlanId.defense = ['defender'];
 
@@ -1773,11 +1775,12 @@ describe('#1064 non-offensive plan phase', () => {
     state.turn = 30;
     const anchor = distantLandTile(state, MIN_CITY_CENTER_DISTANCE);
 
+    addCity(state, 'enemy-city', 'player', anchor);
     const plan: AIStrategicPlan = {
       id: 'capture-plan',
       actorId: civ.id,
       objective: 'capture',
-      target: { kind: 'region', id: `raid:${hexKey(anchor)}`, anchor },
+      target: { kind: 'city', id: 'enemy-city', lastKnownPosition: anchor },
       theaterId: `local:${hexKey(anchor)}`,
       phase: 'mobilizing',
       reasonCodes: ['continue-active-war'],
@@ -1811,11 +1814,12 @@ describe('#1064 non-offensive plan phase', () => {
     state.turn = 30;
     const anchor = distantLandTile(state, MIN_CITY_CENTER_DISTANCE);
 
+    state.barbarianCamps.camp = { id: 'camp', position: anchor, strength: 4, spawnCooldown: 3 };
     const plan: AIStrategicPlan = {
       id: 'repel-plan',
       actorId: civ.id,
       objective: 'repel',
-      target: { kind: 'region', id: `repel:${hexKey(anchor)}`, anchor },
+      target: { kind: 'camp', id: 'camp', lastKnownPosition: anchor },
       theaterId: `local:${hexKey(anchor)}`,
       phase: 'mobilizing',
       reasonCodes: ['urgent-defense'],
@@ -1841,13 +1845,19 @@ describe('#1124 mobilization deadline semantics', () => {
   // smallest shape where hasRequiredRoles and the post-deadline hasCaptureOrFrontline
   // floor actually diverge, since a lone generalist unit always trivially clears a
   // frontline:1/capture:1 ask.
+  function contestedState() {
+    const state = makeState();
+    addCity(state, 'contested', HUMAN, { q: 5, r: 5 });
+    return state;
+  }
+
   function contestedPlan(
     createdTurn: number,
     assignedUnitIds: string[],
-    overrides: Partial<AIStrategicPlan> = {},
+    overrides: PlanOverrides = {},
   ): AIStrategicPlan {
     return makePlan(
-      { kind: 'region', id: 'raid:contested', anchor: { q: 5, r: 5 } },
+      { kind: 'city', id: 'contested', lastKnownPosition: { q: 5, r: 5 } },
       assignedUnitIds,
       {
         objective: 'capture',
@@ -1867,7 +1877,7 @@ describe('#1124 mobilization deadline semantics', () => {
     // `after.turn - plan.createdTurn >= 0` is true even with zero elapsed rounds --
     // deadlineReached fires on the plan's very first readiness check, before it has ever
     // had a real chance to assemble the second frontline unit #1122 asked for.
-    const state = makeState();
+    const state = contestedState();
     state.opponentChallenge = 'veteran';
     state.turn = 20;
     addUnit(state, 'warrior-1', 'warrior', AI, { q: 0, r: 0 });
@@ -1879,7 +1889,7 @@ describe('#1124 mobilization deadline semantics', () => {
   });
 
   it('still relaxes required roles for veteran after one genuine elapsed round', () => {
-    const state = makeState();
+    const state = contestedState();
     state.opponentChallenge = 'veteran';
     state.turn = 21;
     addUnit(state, 'warrior-1', 'warrior', AI, { q: 0, r: 0 });
@@ -1891,7 +1901,7 @@ describe('#1124 mobilization deadline semantics', () => {
   });
 
   it('never delays a veteran plan whose required roles are already fully satisfied', () => {
-    const state = makeState();
+    const state = contestedState();
     state.opponentChallenge = 'veteran';
     state.turn = 20;
     addUnit(state, 'warrior-1', 'warrior', AI, { q: 0, r: 0 });
@@ -1904,7 +1914,7 @@ describe('#1124 mobilization deadline semantics', () => {
   });
 
   it('shifts explorer\'s effective deadline from 2 elapsed rounds to 3', () => {
-    const state = makeState();
+    const state = contestedState();
     state.opponentChallenge = 'explorer';
     addUnit(state, 'warrior-1', 'warrior', AI, { q: 0, r: 0 });
 
@@ -1922,7 +1932,7 @@ describe('#1124 mobilization deadline semantics', () => {
   });
 
   it('shifts standard\'s effective deadline from 1 elapsed round to 2', () => {
-    const state = makeState();
+    const state = contestedState();
     state.opponentChallenge = 'standard';
     addUnit(state, 'warrior-1', 'warrior', AI, { q: 0, r: 0 });
 
@@ -1940,7 +1950,7 @@ describe('#1124 mobilization deadline semantics', () => {
   });
 
   it('never advances a capture plan with zero real combat/capture capability, however late the deadline', () => {
-    const state = makeState();
+    const state = contestedState();
     state.opponentChallenge = 'veteran';
     state.turn = 200;
     addUnit(state, 'worker-1', 'worker', AI, { q: 0, r: 0 });
@@ -1952,7 +1962,7 @@ describe('#1124 mobilization deadline semantics', () => {
   });
 
   it('leaves the expand objective\'s exemption from the capture/frontline floor untouched', () => {
-    const state = makeState();
+    const state = contestedState();
     state.opponentChallenge = 'veteran';
     state.turn = 20;
     const settler = addUnit(state, 'settler-1', 'settler', AI, { q: 0, r: 0 });
@@ -1973,7 +1983,7 @@ describe('#1124 mobilization deadline semantics', () => {
   });
 
   it('produces the same result across a save/reload round trip of state and plan', () => {
-    const state = makeState();
+    const state = contestedState();
     state.opponentChallenge = 'veteran';
     state.turn = 20;
     addUnit(state, 'warrior-1', 'warrior', AI, { q: 0, r: 0 });

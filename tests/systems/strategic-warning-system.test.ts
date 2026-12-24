@@ -33,18 +33,19 @@ import {
   signTreatyForTest,
 } from '../helpers/viewer-knowledge-fixtures';
 import { owned, ownedFirst, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
+import { aimAt } from '../helpers/ai-plan-fixture';
 
 function makePlan(
   actorId: string,
   assignedUnitId: string,
   target: AIStrategicPlan['target'],
   phase: AIStrategicPlan['phase'] = 'mobilizing',
+  objective: AIStrategicPlan['objective'] = target.kind === 'city' ? 'capture' : 'raid',
 ): Draft<AIStrategicPlan> {
   return {
     id: `plan:${actorId}:capture`,
     actorId,
-    objective: 'capture',
-    target,
+    ...draftOf(aimAt(target, objective)),
     theaterId: 'test-theater',
     phase,
     reasonCodes: ['continue-active-war'],
@@ -302,9 +303,9 @@ describe('strategic warning transition derivation', () => {
       },
     };
     fixtureValue(ownedOpponentAI(after).majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, {
-      kind: 'region',
+      kind: 'city',
       id: 'east',
-      anchor: { q: 8, r: 4 },
+      lastKnownPosition: { q: 8, r: 4 },
     });
 
     expect(deriveStrategicWarningTransitions(before, after, 'player')).toEqual([
@@ -604,9 +605,9 @@ describe('strategic warning transition derivation', () => {
     const { before, after, aiId, aiUnitId } = fixture();
     setVisibility(after, 'player', fixtureValue(after.units[aiUnitId]).position, 'visible');
     fixtureValue(ownedOpponentAI(after).majorCivs[aiId]).primaryPlan = makePlan(aiId, aiUnitId, {
-      kind: 'region',
+      kind: 'city',
       id: 'border',
-      anchor: { q: 4, r: 4 },
+      lastKnownPosition: { q: 4, r: 4 },
     });
     const snapshot = structuredClone(after);
     const bus = new EventBus();
@@ -833,7 +834,7 @@ describe('#1002 strategic warnings through the shared viewer-safety harness', ()
     const targetUnit = after.units[fixtureValue(fixtureValue(after.civilizations[HUMAN_A]).units[0])];
     const target = { kind: 'unit' as const, id: fixtureValue(targetUnit).id, lastKnownPosition: fixtureValue(targetUnit).position };
     if (barbarian) {
-      ownedOpponentAI(after).barbarianCamps.camp = { ...makePlan('camp', id, target), objective: 'raid' };
+      ownedOpponentAI(after).barbarianCamps.camp = makePlan('camp', id, target);
     } else {
       ownedOpponentAI(after).majorCivs[AI_A] = { ...createEmptyMajorCivPlanPortfolio(), primaryPlan: makePlan(AI_A, id, target) };
     }

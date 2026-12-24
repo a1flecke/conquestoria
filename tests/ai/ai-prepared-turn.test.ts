@@ -1,3 +1,4 @@
+import type { AIStrategicPlan } from '@/core/types/ai';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { draftOf } from '@/kernel/immutability';
@@ -3527,10 +3528,11 @@ describe('a settler does not wait for the primary plan (#1693)', () => {
       theaterId: 'local', travelTurns: 2, strategicValue: 50, expectedLossRatio: 0, supplyDistance: 2,
       explicitDistantReasons: [], requiredRoles: { settlement: 1 },
     };
-    const otherPlan = { ...prepared.portfolio.primaryPlan!, objective: 'secure-resource' as const };
+    const plan = prepared.portfolio.primaryPlan!;
+    const otherPlan: AIStrategicPlan = { ...plan, objective: 'secure-resource', target: { kind: 'resource', resource: 'iron', position: anchor! } };
     expect(sideSettlementSite([candidate], otherPlan)).toEqual({ id: candidate.target.id, anchor });
     expect(sideSettlementSite([candidate], null)).toEqual({ id: candidate.target.id, anchor });
-    expect(sideSettlementSite([candidate], { ...otherPlan, objective: 'expand' })).toBeNull();
+    expect(sideSettlementSite([candidate], { ...plan, objective: 'expand', target: candidate.target })).toBeNull();
     expect(sideSettlementSite([{ ...candidate, travelTurns: Number.POSITIVE_INFINITY }], null)).toBeNull();
   });
 

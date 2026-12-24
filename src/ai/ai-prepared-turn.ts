@@ -40,6 +40,7 @@ import { prepareReconnaissance } from './ai-reconnaissance';
 import { hasServiceableShortage, restrictLandDemandsToReach, warStartingOwners } from './ai-demand-reach';
 import { nearestOnLandmass } from './ai-nearest-on-landmass';
 import { worldAgeFromNumber } from '@/systems/era-types';
+import { copyObjectiveTarget } from '@/systems/ai-objective-target';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
 import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
@@ -234,7 +235,7 @@ function objectiveCandidates(
   const savedPortfolio = state.opponentAI?.majorCivs[civId];
   const currentPlan = [savedPortfolio?.primaryPlan, ...(savedPortfolio?.secondaryPlans ?? [])]
     .find(plan => plan?.objective === 'expand') ?? savedPortfolio?.primaryPlan;
-  const currentExpandTargetRaw = currentPlan?.objective === 'expand' && currentPlan.target.kind === 'region'
+  const currentExpandTargetRaw = currentPlan?.objective === 'expand'
     ? currentPlan.target
     : undefined;
   // A pin/preference must stay bounded by the same EXPANSION_SEARCH_RADIUS the
@@ -516,9 +517,7 @@ function objectiveCandidates(
     const bound = (Object.entries(candidate.requiredRoles) as Array<[AIStrategicRole, number]>)
       .some(([role, count]) => count > 0 && roleIsBorderBound(role));
     if (!bound) return undefined;
-    const targetCityId = candidate.objective === 'capture' && candidate.target.kind === 'city'
-      ? candidate.target.id
-      : undefined;
+    const targetCityId = candidate.objective === 'capture' ? candidate.target.id : undefined;
     const targetOwner = targetCityId
       ? perception.knownCities.find(city => city.id === targetCityId)?.owner
       : undefined;
@@ -547,7 +546,7 @@ function objectiveCandidates(
   // lone 25-turn amphibious trip scoring -444 used to be eligible, was chosen, and its plan declared a war the civ then
   // never fought (170 rounds, no capture). A war already under way is unaffected.
   const startsWar = (candidate: AIObjectiveCandidate) => {
-    if (candidate.objective !== 'capture' || candidate.target.kind !== 'city') return false;
+    if (candidate.objective !== 'capture') return false;
     const targetId = candidate.target.id;
     // The owner as this civ knows it (the same perception the candidate was built from), never the live record.
     const owner = perception.knownCities.find(city => city.id === targetId)?.owner;
@@ -693,8 +692,7 @@ function planCandidates(
       && candidate.objective === choice.plan.objective
       && targetStableKey(candidate.target) === targetStableKey(choice.plan.target);
     return [{
-      objective: candidate.objective,
-      target: candidate.target,
+      ...copyObjectiveTarget(candidate),
       theaterId: candidate.theaterId,
       score: scoreObjectiveCandidate(candidate),
       reasonCodes: selected
@@ -1390,11 +1388,10 @@ export function sideSettlementSite(
   if (primaryPlan?.objective === 'expand') return null;
   const expand = candidates.find(candidate =>
     candidate.objective === 'expand'
-    && candidate.target.kind === 'region'
     && !candidate.crossing
     && !heldHexKeys.has(hexKey(candidate.target.anchor))
     && Number.isFinite(candidate.travelTurns));
-  return expand && expand.target.kind === 'region'
+  return expand?.objective === 'expand'
     ? { id: expand.target.id, anchor: { ...expand.target.anchor } }
     : null;
 }

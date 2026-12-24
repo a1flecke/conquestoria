@@ -1,21 +1,22 @@
 import type { HexCoord } from '@/kernel/hex';
 import type { Draft } from '@/kernel/immutability';
 import type {
+  AIObjectiveTarget,
   AIPlanReason,
   AIStrategicObjective,
   AIStrategicPlan,
   AIStrategicRole,
   AITarget,
+  AITargetOfKind,
   MajorCivPlanPortfolio,
 } from '@/core/types/ai';
 import { hexKey } from '@/kernel/hex-utils';
 import type { CivilizationEra, WorldAge } from '@/systems/era-types';
+import { copyObjectiveTarget } from '@/systems/ai-objective-target';
 import { targetStableKey } from './ai-objective-scoring';
 import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
 
-export interface AIPlanCandidate {
-  objective: AIStrategicObjective;
-  target: AITarget;
+export type AIPlanCandidate = AIObjectiveTarget & {
   theaterId: string;
   score: number;
   reasonCodes: AIPlanReason[];
@@ -26,7 +27,7 @@ export interface AIPlanCandidate {
   reasonValid: boolean;
   expectedLossRatio: number;
   progress: boolean;
-}
+};
 
 export interface AICityThreat {
   cityId: string;
@@ -166,8 +167,7 @@ function createPlan(
       context.turn,
     ),
     actorId: context.actorId,
-    objective: candidate.objective,
-    target: structuredClone(candidate.target),
+    ...copyObjectiveTarget(candidate),
     theaterId: normalizedTheater(candidate.theaterId, targetAnchor(candidate.target)),
     phase: 'mobilizing',
     reasonCodes: [...candidate.reasonCodes],
@@ -230,7 +230,7 @@ function retainUpdatedPlan(
 ): AIStrategicPlan {
   return {
     ...current,
-    target: currentCandidate ? structuredClone(currentCandidate.target) : current.target,
+    ...(currentCandidate ? copyObjectiveTarget(currentCandidate) : {}),
     theaterId: currentCandidate
       ? normalizedTheater(currentCandidate.theaterId, targetAnchor(currentCandidate.target))
       : current.theaterId,
@@ -344,8 +344,8 @@ function selectSecondaryPlans(
 function createDefensePlan(
   context: AIPortfolioContext,
   threat: AICityThreat,
-): AIStrategicPlan {
-  const target: AITarget = {
+): AIStrategicPlan<'defend'> {
+  const target: AITargetOfKind<'city'> = {
     kind: 'city',
     id: threat.cityId,
     lastKnownPosition: { ...threat.position },
@@ -459,7 +459,7 @@ export function refreshMajorCivPortfolio(
             lastProgressTurn: threat.travelTurns <= 6
               ? context.turn
               : existing.lastProgressTurn,
-            target: structuredClone(existing.target),
+            ...copyObjectiveTarget(existing),
             reasonCodes: [...existing.reasonCodes],
             requiredRoles: { ...existing.requiredRoles },
             ...(existing.supportRoles ? { supportRoles: { ...existing.supportRoles } } : {}),

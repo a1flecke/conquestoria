@@ -298,7 +298,7 @@ export function canStartAiCityStateConquest(
 }
 
 function minorCivPlanTarget(state: GameState, plan: AIStrategicPlan): string | undefined {
-  const owner = plan.objective === 'capture' && plan.target.kind === 'city' ? state.cities[plan.target.id]?.owner
+  const owner = plan.objective === 'capture' ? state.cities[plan.target.id]?.owner
     : (plan.objective === 'repel' || plan.objective === 'raid') && plan.target.kind === 'unit' ? state.units[plan.target.id]?.owner
       : undefined;
   return owner && classifyOwner(owner) === 'minor' ? owner : undefined;

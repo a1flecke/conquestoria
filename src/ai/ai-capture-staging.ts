@@ -16,7 +16,7 @@ export const CAPTURE_STAGING_RADIUS = 2;
  * other plan. Reads only the civ's own cities and the target's last known tile.
  */
 export function captureStagingPoint(state: GameState, plan: AIStrategicPlan): HexCoord | undefined {
-  if (plan.objective !== 'capture' || plan.target.kind !== 'city') return undefined;
+  if (plan.objective !== 'capture') return undefined;
   const target = plan.target.lastKnownPosition;
   const landmass = entryOf(state.map.tiles, hexKey(target))?.regionKey;
   if (!landmass) return undefined;

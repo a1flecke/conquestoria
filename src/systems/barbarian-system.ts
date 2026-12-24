@@ -3,7 +3,7 @@ import { requireIndex } from '@/systems/record-entry';
 import { updateMajorCiv } from '@/systems/civilization-liveness';
 import { rolling31UnsignedByCodePoint } from '@/kernel/deterministic-hash';
 import type { BarbarianCamp, GameMap, GameState, HexCoord, ResourceType, Unit, UnitType } from '@/core/types';
-import type { AIStrategicPlan, OpponentAIState } from '@/core/types/ai';
+import type { AIObjectiveTarget, AIStrategicPlan, OpponentAIState } from '@/core/types/ai';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { OPPONENT_CHALLENGE_PROFILES, resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
@@ -205,16 +205,15 @@ function planTargetPosition(state: GameState, plan: AIStrategicPlan): HexCoord |
 function makeBarbarianPlan(
   state: GameState,
   camp: BarbarianCamp,
-  target: AIStrategicPlan['target'],
-  objective: AIStrategicPlan['objective'],
+  aim: AIObjectiveTarget<'defend' | 'raid'>,
   reason: AIStrategicPlan['reasonCodes'][number],
   assignedUnitIds: string[],
-): Draft<AIStrategicPlan> {
+): Draft<AIStrategicPlan<'defend' | 'raid'>> {
+  const { objective } = aim;
   return {
     id: `barbarian-plan:${camp.id}:${state.turn}:${objective}`,
     actorId: camp.id,
-    objective,
-    target,
+    ...aim,
     theaterId: `camp:${camp.id}`,
     phase: objective === 'defend' ? 'attacking' : 'advancing',
     reasonCodes: [reason],
@@ -464,8 +463,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
       plan = makeBarbarianPlan(
         state,
         camp,
-        { kind: 'unit', id: campThreat.id, lastKnownPosition: { ...campThreat.position } },
-        'defend',
+        { objective: 'defend', target: { kind: 'unit', id: campThreat.id, lastKnownPosition: { ...campThreat.position } } },
         'camp-defense',
         assignedIds,
       );
@@ -499,8 +497,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
         ? makeBarbarianPlan(
             state,
             camp,
-            { kind: 'unit', id: raidUnit.id, lastKnownPosition: { ...raidUnit.position } },
-            'raid',
+            { objective: 'raid', target: { kind: 'unit', id: raidUnit.id, lastKnownPosition: { ...raidUnit.position } } },
             'opportunistic-raid',
             assignedIds,
           )
@@ -524,8 +521,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
         ? makeBarbarianPlan(
             state,
             camp,
-            { kind: 'resource', resource: resource.resource as ResourceType, position: { ...resource.coord } },
-            'raid',
+            { objective: 'raid', target: { kind: 'resource', resource: resource.resource as ResourceType, position: { ...resource.coord } } },
             'opportunistic-raid',
             assignedIds,
           )
@@ -543,8 +539,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
         ? makeBarbarianPlan(
             state,
             camp,
-            { kind: 'unit', id: target.id, lastKnownPosition: { ...target.position } },
-            'raid',
+            { objective: 'raid', target: { kind: 'unit', id: target.id, lastKnownPosition: { ...target.position } } },
             'predator-hunt',
             assignedIds,
           )
@@ -586,8 +581,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
         plan = makeBarbarianPlan(
           state,
           camp,
-          { kind: 'city', id: city.id, lastKnownPosition: { ...city.position } },
-          'raid',
+          { objective: 'raid', target: { kind: 'city', id: city.id, lastKnownPosition: { ...city.position } } },
           mobilized ? 'nearby-opportunity' : 'warlord-mobilizing',
           assignedIds,
         );
@@ -600,8 +594,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
       plan = makeBarbarianPlan(
         state,
         camp,
-        { kind: 'region', id: `patrol:${camp.id}`, anchor: { ...camp.position } },
-        'defend',
+        { objective: 'defend', target: { kind: 'region', id: `patrol:${camp.id}`, anchor: { ...camp.position } } },
         'homeland-secure',
         assignedIds,
       );
@@ -647,8 +640,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
       plan = makeBarbarianPlan(
         state,
         camp,
-        { kind: 'region', id: `recover:${camp.id}`, anchor: { ...camp.position } },
-        'defend',
+        { objective: 'defend', target: { kind: 'region', id: `recover:${camp.id}`, anchor: { ...camp.position } } },
         'homeland-secure',
         assignedIds,
       );

@@ -13,7 +13,7 @@ import type {
   City,
   Unit,
 } from '@/core/types';
-import type { AIStrategicPlan } from '@/core/types/ai';
+import type { AIObjectiveTarget, AIStrategicPlan } from '@/core/types/ai';
 import type { EventBus } from '@/kernel/event-bus';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
@@ -338,16 +338,15 @@ function minorDistance(state: GameState, a: HexCoord, b: HexCoord): number {
 function makeMinorPlan(
   state: GameState,
   mc: MinorCivState,
-  target: AIStrategicPlan['target'],
-  objective: AIStrategicPlan['objective'],
+  aim: AIObjectiveTarget<'defend' | 'repel' | 'support-ally'>,
   reason: AIStrategicPlan['reasonCodes'][number],
 ): AIStrategicPlan {
   const city = requireIndex(state.cities, mc.cityId);
+  const { objective, target } = aim;
   return {
     id: `minor-plan:${mc.id}:${state.turn}:${objective}`,
     actorId: mc.id,
-    objective,
-    target,
+    ...aim,
     theaterId: `minor:${mc.id}`,
     phase: target.kind === 'region' ? 'scouting' : 'advancing',
     reasonCodes: [reason],
@@ -464,7 +463,7 @@ export function planPurposefulMinorCivTurn(
     ?? alwaysHostile
     ?? allyThreat
     ?? retaliatoryTarget;
-  let objective: AIStrategicPlan['objective'] = 'defend';
+  let objective: 'defend' | 'repel' | 'support-ally' = 'defend';
   let reason: AIStrategicPlan['reasonCodes'][number] = 'homeland-secure';
   if (chosen === alwaysHostile && chosen !== immediateCityThreat && chosen !== resourceThreat) {
     objective = 'repel';
@@ -479,10 +478,9 @@ export function planPurposefulMinorCivTurn(
     reason = 'urgent-defense';
   }
 
-  const target = chosen
-    ? { kind: 'unit' as const, id: chosen.id, lastKnownPosition: { ...chosen.position } }
-    : { kind: 'region' as const, id: `patrol:${mc.id}`, anchor: { ...city.position } };
-  let plan = makeMinorPlan(state, mc, target, objective, reason);
+  let plan = makeMinorPlan(state, mc, chosen
+    ? { objective, target: { kind: 'unit', id: chosen.id, lastKnownPosition: { ...chosen.position } } }
+    : { objective: 'defend', target: { kind: 'region', id: `patrol:${mc.id}`, anchor: { ...city.position } } }, reason);
   const existing = state.opponentAI?.minorCivs[mc.id];
   const existingPosition = existing ? minorPlanPosition(state, existing) : null;
   const existingTargetRemainsHostile = existing?.target.kind !== 'unit'

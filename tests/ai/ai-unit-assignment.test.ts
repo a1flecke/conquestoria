@@ -1,5 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
-import { type Draft } from '@/kernel/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import type { AIStrategicPlan, MajorCivPlanPortfolio, UnitType } from '@/core/types';
 import {
@@ -7,17 +7,27 @@ import {
   type AIUnitAssignmentCandidate,
 } from '@/ai/ai-unit-assignment';
 import { createEmptyMajorCivPortfolio } from '@/ai/ai-plan-portfolio';
+import type { AITarget } from '@/core/types/ai';
+import { aimAt, defensePlan } from '../helpers/ai-plan-fixture';
+
+/** A target of a kind the objective takes, for a test that does not care which. */
+function anyTarget(id: string, objective: AIStrategicPlan['objective']): AITarget {
+  const position = { q: 5, r: 0 };
+  if (objective === 'expand') return { kind: 'region', id: `${id}-target`, anchor: position };
+  if (objective === 'secure-resource') return { kind: 'resource', resource: 'iron', position };
+  return { kind: 'city', id: `${id}-target`, lastKnownPosition: position };
+}
 
 function plan(
   id: string,
   objective: AIStrategicPlan['objective'],
   requiredRoles: AIStrategicPlan['requiredRoles'],
+  target: AITarget = anyTarget(id, objective),
 ): Draft<AIStrategicPlan> {
   return {
     id,
     actorId: 'ai-1',
-    objective,
-    target: { kind: 'city', id: `${id}-target`, lastKnownPosition: { q: 5, r: 0 } },
+    ...draftOf(aimAt(target, objective)),
     theaterId: 'region-0',
     phase: 'mobilizing',
     reasonCodes: objective === 'defend' ? ['urgent-defense'] : ['nearby-opportunity'],
@@ -29,6 +39,10 @@ function plan(
     requiredRoles,
     assignedUnitIds: [],
   };
+}
+
+function defense(id: string, requiredRoles: AIStrategicPlan['requiredRoles'], target?: AITarget) {
+  return defensePlan(plan(id, 'defend', requiredRoles, target));
 }
 
 function unit(
@@ -54,7 +68,7 @@ function portfolio(): MajorCivPlanPortfolio {
     ...createEmptyMajorCivPortfolio(),
     primaryPlan: plan('capture-rival', 'capture', { frontline: 1, capture: 1 }),
     defensePlansByCityId: {
-      capital: plan('defend-capital', 'defend', { frontline: 1 }),
+      capital: defense('defend-capital', { frontline: 1 }),
     },
   };
 }
@@ -175,7 +189,7 @@ describe('AI unit assignment', () => {
       portfolio: {
         ...createEmptyMajorCivPortfolio(),
         defensePlansByCityId: {
-          capital: plan('defend-armor-threat', 'defend', { frontline: 1 }),
+          capital: defense('defend-armor-threat', { frontline: 1 }),
         },
       },
       units: [unit('anti-tank', 'anti_tank_gun', { 'defend-armor-threat': 1 })],
@@ -264,7 +278,7 @@ describe('AI unit assignment', () => {
         ...createEmptyMajorCivPortfolio(),
         primaryPlan: consolidating,
         defensePlansByCityId: {
-          capital: plan('defend-capital', 'defend', { frontline: 1 }),
+          capital: defense('defend-capital', { frontline: 1 }),
         },
       },
       units: [
@@ -350,7 +364,7 @@ describe('AI unit assignment', () => {
       portfolio: {
         ...createEmptyMajorCivPortfolio(),
         defensePlansByCityId: {
-          capital: plan('defend', 'defend', { frontline: 1 }),
+          capital: defense('defend', { frontline: 1 }),
         },
       },
       units: [unit('damaged', 'warrior', { defend: 0 }, { health: 20 })],
@@ -547,8 +561,8 @@ describe('AI unit assignment', () => {
       portfolio: {
         ...createEmptyMajorCivPortfolio(),
         defensePlansByCityId: {
-          home: plan('defend-home', 'defend', { ranged: 1 }),
-          island: plan('defend-island', 'defend', { ranged: 1 }),
+          home: defense('defend-home', { ranged: 1 }),
+          island: defense('defend-island', { ranged: 1 }),
         },
       },
       units: [unit('archer', 'archer', { 'defend-home': 0, 'defend-island': Number.POSITIVE_INFINITY })],
@@ -579,7 +593,7 @@ describe('AI unit assignment', () => {
   });
 
   it('lets a held garrison defend its own city, never another city (#1934)', () => {
-    const defend = (cityId: string) => ({ ...plan(`defend-${cityId}`, 'defend', { frontline: 1 }), target: { kind: 'city' as const, id: cityId, lastKnownPosition: { q: 0, r: 0 } } });
+    const defend = (cityId: string) => defense(`defend-${cityId}`, { frontline: 1 }, { kind: 'city', id: cityId, lastKnownPosition: { q: 0, r: 0 } });
     const context = {
       portfolio: { ...createEmptyMajorCivPortfolio(), defensePlansByCityId: { capital: defend('capital'), port: defend('port') } },
       profile: { maxPrimaryForce: 3, retreatHealthPercent: 30 },
@@ -715,15 +729,13 @@ it('#1704 (B7b): commits surplus idle combat units to a capture plan up to maxPr
 
 describe('#2254 multi-theater unit assignment & march-continuity affinity', () => {
   it('partitions units strictly across defense, primary, and secondary plans with zero double-assignment', () => {
-    const defendPlan = plan('defend-home', 'defend', { frontline: 1 });
+    const defendPlan = defense('defend-home', { frontline: 1 });
     const capturePlan = plan('capture-war', 'capture', { frontline: 1, capture: 1 });
     const expandPlan: AIStrategicPlan = {
-      ...plan('expand-island', 'expand', { settlement: 1, transport: 1 }),
-      target: { kind: 'region', id: 'settle:9,2', anchor: { q: 9, r: 2 } },
+      ...plan('expand-island', 'expand', { settlement: 1, transport: 1 }, { kind: 'region', id: 'settle:9,2', anchor: { q: 9, r: 2 } }),
     };
     const resourcePlan: AIStrategicPlan = {
-      ...plan('resource-iron', 'secure-resource', { 'resource-expedition': 1 }),
-      target: { kind: 'resource', resource: 'iron', position: { q: 6, r: 4 } },
+      ...plan('resource-iron', 'secure-resource', { 'resource-expedition': 1 }, { kind: 'resource', resource: 'iron', position: { q: 6, r: 4 } }),
     };
 
     const result = assignUnitsToPortfolio({

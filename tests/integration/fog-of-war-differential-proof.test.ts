@@ -30,6 +30,7 @@ import { buildUnitMapPresentations } from '@/renderer/unit-map-presentation';
 import { getNotificationsForPlayer } from '@/core/notification-log';
 import { perturbHiddenStateForViewer } from '../helpers/hidden-state';
 import { PirateAudioDirector } from '@/audio/pirate-audio-director';
+import type { AIStrategicPlan } from '@/core/types/ai';
 
 /**
  * #1957 — Formal Fog-of-War & Concealment Differential Proof.
@@ -413,11 +414,11 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
     );
 
     // 3. Tactical action ranking must not leak the hidden fogged blocker or concealed visible enemies
-    const syntheticPlan = planBase.portfolio.primaryPlan ?? {
+    const syntheticPlan: AIStrategicPlan = planBase.portfolio.primaryPlan ?? {
       id: 'patrol',
       actorId: aiId,
-      objective: 'repel' as const,
-      target: { kind: 'region' as const, id: 'front', anchor: visibleBridgeCoord },
+      objective: 'defend',
+      target: { kind: 'region', id: 'front', anchor: visibleBridgeCoord },
       theaterId: 'front',
       phase: 'advancing' as const,
       reasonCodes: ['continue-active-war'] as const,

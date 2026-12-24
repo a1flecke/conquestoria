@@ -10,6 +10,8 @@ import {
   type AIObjectiveCandidate,
   type AIObjectiveTravelCandidate,
 } from '@/ai/ai-objective-scoring';
+import type { AIObjectiveTarget } from '@/core/types/ai';
+import { aimAt, type PlanOverrides } from '../helpers/ai-plan-fixture';
 
 function hexKeyEq(a: HexCoord, b: HexCoord): boolean {
   return hexKey(a) === hexKey(b);
@@ -19,11 +21,11 @@ function candidate(
   id: string,
   travelTurns: number,
   strategicValue: number,
-  overrides: Partial<AIObjectiveCandidate> = {},
+  overrides: PlanOverrides<Omit<AIObjectiveCandidate, keyof AIObjectiveTarget>> = {},
 ): AIObjectiveCandidate {
+  const { objective, target = { kind: 'city', id, lastKnownPosition: { q: travelTurns, r: 0 } }, ...details } = overrides;
   return {
-    objective: 'capture',
-    target: { kind: 'city', id, lastKnownPosition: { q: travelTurns, r: 0 } },
+    ...aimAt(target, objective),
     theaterId: 'region-0',
     travelTurns,
     strategicValue,
@@ -31,7 +33,7 @@ function candidate(
     supplyDistance: travelTurns,
     explicitDistantReasons: [],
     requiredRoles: { capture: 1 },
-    ...overrides,
+    ...details,
   };
 }
 
@@ -125,20 +127,6 @@ describe('AI objective scoring', () => {
       .toMatchObject({ eligible: true, reasonCodes: ['continue-active-war'] });
   });
 
-  it('turns an offensive region rumor into a recon demand instead of an attack', () => {
-    const result = choosePrimaryObjective({
-      actorId: 'ai-1',
-      turn: 10,
-      candidates: [candidate('rumor', 5, 80, {
-        target: { kind: 'region', id: 'rumored-seat', anchor: { q: 5, r: 0 } },
-      })],
-      availableRoles: { capture: 1 },
-    });
-
-    expect(result.plan).toBeNull();
-    expect(result.demands.recon).toBe(1);
-  });
-
   it('excludes unreachable objectives even with a retaliation reason', () => {
     const result = choosePrimaryObjective({
       actorId: 'ai-1',
@@ -190,7 +178,8 @@ describe('AI objective scoring', () => {
       movementPoints: 2,
       completedMovementTechHash: 'none',
     }));
-    inputs.push({ ...fixtureValue(inputs[0]), objective: 'raid' });
+    const first = fixtureValue(inputs[0]);
+    inputs.push({ ...first, ...aimAt(first.target, 'raid') });
     let queries = 0;
 
     const resolved = resolveObjectiveTravelCandidates(map, inputs, undefined, (from, to) => {
@@ -244,8 +233,7 @@ describe('AI objective scoring', () => {
       }]],
     ]);
     const input: AIObjectiveTravelCandidate = {
-      ...candidate('overseas', 0, 50),
-      target: { kind: 'city', id: 'overseas', lastKnownPosition: { q: 3, r: 0 } },
+      ...candidate('overseas', 0, 50, { target: { kind: 'city', id: 'overseas', lastKnownPosition: { q: 3, r: 0 } } }),
       start: { q: 0, r: 0 },
       domain: 'land',
       movementPoints: 2,
@@ -289,8 +277,7 @@ describe('AI objective scoring', () => {
     });
     const landfalls = [...decoys.map(([q, r]) => crossing({ q, r }, 1)), crossing({ q: 20, r: 3 }, 30)];
     const input: AIObjectiveTravelCandidate = {
-      ...candidate('overseas', 0, 50),
-      target: { kind: 'city', id: 'overseas', lastKnownPosition: { q: 20, r: 5 } },
+      ...candidate('overseas', 0, 50, { target: { kind: 'city', id: 'overseas', lastKnownPosition: { q: 20, r: 5 } } }),
       start: { q: 0, r: 0 },
       domain: 'land',
       movementPoints: 2,
