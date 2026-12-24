@@ -1,3 +1,5 @@
+import { orderCauseKeys } from '@/ai/ai-decision-trace';
+import { shortOf } from '../helpers/force-demand';
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
@@ -66,7 +68,7 @@ function demand(
   role: AIForceDemand['role'],
   missing = 1,
   priority = 100,
-  sourcePlanIds = ['primary'],
+  sources = ['primary'],
 ): AIForceDemand {
   return {
     role,
@@ -74,7 +76,7 @@ function demand(
     assigned: 0,
     missing,
     priority,
-    sourcePlanIds,
+    shortfallBySource: shortOf(sources),
   };
 }
 
@@ -1655,7 +1657,7 @@ describe('#1064 production selection invariants', () => {
 
     const next = applyAIProduction(state, fixtureValue(civ).id, [{
       role: 'settlement', desired: 1, assigned: 0, missing: 1,
-      priority: 90, sourcePlanIds: ['objective-readiness'],
+      priority: 90, shortfallBySource: shortOf(['objective-readiness']),
     }], aggressive);
     const settlers = fixtureValue(civ).cities
       .filter(cityId => next.cities[cityId]?.productionQueue[0] === 'settler');
@@ -1838,7 +1840,7 @@ describe('peacetime force-lifecycle cap & retirement (#2254)', () => {
 });
 
 describe('self-diagnosing computer-player production & refusal attribution (#2250)', () => {
-  it('records originating demandSourceIds on candidates, empty-queue fills, and rush-buy refills', async () => {
+  it('records the cause of each unit on candidates, empty-queue fills, and rush-buy refills', async () => {
     const { captureComputerPlayerAttribution } = await import('../helpers/computer-player-attribution');
     const { applyAIGoldSpending } = await import('@/ai/ai-treasury');
     const { refillAIQueuesEmptiedByPurchaseWithReport } = await import('@/ai/ai-production');
@@ -1854,10 +1856,10 @@ describe('self-diagnosing computer-player production & refusal attribution (#225
 
     const candidates = generateAIProductionCandidates(state, 'ai-1', 'city-a', demands, aggressive);
     const frontlineCandidate = candidates.find(c => c.fulfilledRole === 'frontline');
-    expect(frontlineCandidate?.demandSourceIds).toEqual(['crisis-response-readiness']);
+    expect(orderCauseKeys(frontlineCandidate?.cause)).toEqual(['crisis-response-readiness']);
 
     const initialFill = applyAIProductionWithReport(state, 'ai-1', demands, aggressive);
-    expect(initialFill.report.enqueued.map(e => e.demandSourceIds)).toEqual(
+    expect(initialFill.report.enqueued.map(e => orderCauseKeys(e.cause))).toEqual(
       expect.arrayContaining([['crisis-response-readiness'], ['land-reconnaissance']]),
     );
 
@@ -1879,7 +1881,7 @@ describe('self-diagnosing computer-player production & refusal attribution (#225
         expect.objectContaining({
           trigger: 'purchase-refill',
           fulfilledRole: 'worker',
-          demandSourceIds: ['worker-infrastructure'],
+          cause: { kind: 'demand', shortfallBySource: shortOf(['worker-infrastructure']) },
         }),
       ]),
     );

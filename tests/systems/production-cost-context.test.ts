@@ -1,3 +1,4 @@
+import { shortOf } from '../helpers/force-demand';
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -164,7 +165,7 @@ describe('#984 B — every consumer agrees on the cost of the same item', () => 
       assigned: 0,
       missing: 1,
       priority: 100,
-      sourcePlanIds: ['primary'],
+      shortfallBySource: shortOf(['primary']),
     }];
     const candidates = generateAIProductionCandidates(state, LAGGARD, city.id, demands, aggressive);
     const axeman = candidates.find(candidate => candidate.itemId === 'axeman');

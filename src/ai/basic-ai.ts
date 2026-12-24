@@ -130,7 +130,8 @@ import {
 import { buildKnownPathMap } from './ai-path-knowledge';
 import { chooseSaferAnchorage } from './ai-hostility';
 import { hasReadyAmphibiousCapture } from './ai-amphibious-routing';
-import { hasAICombatRole, hasAITradeRole, NAVAL_RECONNAISSANCE_SOURCE_ID } from '@/systems/unit-strategic-roles';
+import { hasStandingSource } from './ai-demand-sources';
+import { hasAICombatRole, hasAITradeRole } from '@/systems/unit-strategic-roles';
 import { fortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { applyAIFuelConservation, applyAIProduction, refillAIQueuesEmptiedByPurchase, releaseAISpyQueueHeads } from './ai-production';
 import { applyAIGoldSpending } from './ai-treasury';
@@ -1168,7 +1169,7 @@ function processAITurnInternal(
   const productionDemands = preparedForTurn.forceDemands.filter(demand =>
     !(deferSpies && demand.role === 'espionage')
     && !(civ.diplomacy.atWarWith.length > 0
-      && demand.sourcePlanIds.includes(NAVAL_RECONNAISSANCE_SOURCE_ID)));
+      && hasStandingSource(demand, 'naval-reconnaissance')));
   newState = applyAIProduction(
     newState,
     civId,

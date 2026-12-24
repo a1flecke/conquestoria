@@ -1,5 +1,5 @@
 import type { PersonalityTraits } from '@/core/types';
-import type { AIPlanReason, OpponentChallenge } from '@/core/types/ai';
+import type { AIPlanReason, DemandSource, OpponentChallenge } from '@/core/types/ai';
 import { getDominationThreats } from '@/systems/domination-presentation';
 import type { DominationKnowledge } from '@/systems/domination-types';
 
@@ -21,7 +21,7 @@ export interface DominationCounterplay {
   threatId: string;
   forceDemand: {
     role: 'frontline';
-    sourceId: string;
+    source: DemandSource;
     priority: number;
   };
 }
@@ -109,7 +109,7 @@ export function getDominationCounterplay(
     threatId: contender.contenderId,
     forceDemand: {
       role: 'frontline',
-      sourceId: `domination-threat:${contender.contenderId}`,
+      source: { kind: 'domination-threat', contenderId: contender.contenderId },
       priority: 220,
     },
   };

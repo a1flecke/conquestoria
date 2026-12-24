@@ -11,6 +11,7 @@ import type {
   AIStrategicRole,
   MajorCivPlanPortfolio,
   NationalIntentState,
+  StandingDemandId,
 } from '@/core/types/ai';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import type { HexCoord } from '@/kernel/hex';
@@ -147,16 +148,9 @@ export type ExecutePreparedMajorCivPlan = (
 ) => ProcessMajorCivStrategicTurnResult;
 
 
+import { demandSourceKeys } from './ai-demand-sources';
 import {
-  DEFENSE_OVERFLOW_SOURCE_PREFIX,
-  DOMINATION_THREAT_SOURCE_PREFIX,
   HOME_GUARD_PRIORITY,
-  HOME_GUARD_SOFT_CAP,
-  HOME_GUARD_SOURCE_ID,
-  NAVAL_CRISIS_READINESS_SOURCE_ID,
-  PLAN_AGNOSTIC_DEMAND_SOURCE_IDS,
-  TRADE_ROUTES_PER_CITIES,
-  WORKER_SOFT_CAP,
   type PreparedForceDemandSeed,
   blocksSpyProcurement,
   concurrentExpansionDemandSeeds,
@@ -176,15 +170,7 @@ import {
 } from './ai-demand-seeds';
 
 export {
-  DEFENSE_OVERFLOW_SOURCE_PREFIX,
-  DOMINATION_THREAT_SOURCE_PREFIX,
   HOME_GUARD_PRIORITY,
-  HOME_GUARD_SOFT_CAP,
-  HOME_GUARD_SOURCE_ID,
-  NAVAL_CRISIS_READINESS_SOURCE_ID,
-  PLAN_AGNOSTIC_DEMAND_SOURCE_IDS,
-  TRADE_ROUTES_PER_CITIES,
-  WORKER_SOFT_CAP,
   type PreparedForceDemandSeed,
   blocksSpyProcurement,
   countHomeGuardUnits,
@@ -1141,7 +1127,7 @@ export function prepareMajorCivStrategicPlan(
     ...crisisDispatch.candidates,
   ];
   const crisisCandidates = new Set<AIPlanCandidate>(crisisDispatch.candidates);
-  const droppedRepelRoles = new Map<AIStrategicRole, string>();
+  const droppedRepelRoles = new Map<AIStrategicRole, StandingDemandId>();
   let portfolioResult = refreshPortfolio(portfolioCandidates);
   let { assignments, amphibiousCrossingByPlanId } = assignPortfolio(portfolioResult.portfolio);
   for (;;) {
@@ -1170,8 +1156,10 @@ export function prepareMajorCivStrategicPlan(
       ...assignments,
       forceDemands: assignments.forceDemands.map(demand => {
         if (demand.role !== 'transport') return demand;
-        const planCrossings = demand.sourcePlanIds.flatMap(planId => crossings.get(planId) ?? []);
-        if (planCrossings.length !== demand.sourcePlanIds.length) return demand;
+        // Assignment's demands name only plans, so each key is a plan id.
+        const planIds = demandSourceKeys(demand);
+        const planCrossings = planIds.flatMap(planId => crossings.get(planId) ?? []);
+        if (planCrossings.length !== planIds.length) return demand;
         const eligible: Record<string, UnitType[]> = {};
         for (const crossing of planCrossings) {
           for (const [cityId, types] of Object.entries(crossingHullProduction(state, perception, knownMap, crossing))) {
@@ -1254,6 +1242,7 @@ export function prepareMajorCivStrategicPlan(
     expansionSoftCap: getExpansionCitySoftCap(personality.expansionDrive, challenge),
     hasReadinessSettlementDemand: Boolean(readinessDemands.settlement && readinessDemands.settlement > 0),
   });
+  const cityCount = perception.ownCities.length;
   const demandSeeds: PreparedForceDemandSeed[] = [
       ...reconnaissance.demandSeeds,
       ...concurrentExpansionDemand,
@@ -1269,7 +1258,7 @@ export function prepareMajorCivStrategicPlan(
           'objective-readiness',
           90,
           availableRoles[role as keyof typeof availableRoles] ?? 0,
-          desired ?? 0,
+          { cityCount, asked: desired },
         );
       }),
       ...incrementalDemandSeed(
@@ -1277,13 +1266,13 @@ export function prepareMajorCivStrategicPlan(
         'worker-infrastructure',
         40,
         perception.ownUnits.filter(unit => getAIStrategicRoles(unit.type).includes('worker')).length,
-        Math.min(perception.ownCities.length, WORKER_SOFT_CAP),
+        { cityCount },
       ),
       ...(crisisDispatch.needsFrontline
-        ? incrementalDemandSeed('frontline', 'crisis-response-readiness', 90, availableRoles.frontline ?? 0, 1)
+        ? incrementalDemandSeed('frontline', 'crisis-response-readiness', 90, availableRoles.frontline ?? 0, { cityCount })
         : []),
       ...droppedRepelDemandSeeds(droppedRepelRoles, {
-        crisisNeedsFrontline: crisisDispatch.needsFrontline, forceDemands: assignments.forceDemands, freeUnits,
+        crisisNeedsFrontline: crisisDispatch.needsFrontline, forceDemands: assignments.forceDemands, freeUnits, cityCount,
       }),
       ...tradeProcurementDemand(state, perception),
       ...spyDemand,
@@ -1326,7 +1315,7 @@ export function prepareMajorCivStrategicPlan(
     && !demandsWithHomeGuard.some(demand => demand.role === 'naval-combat' && demand.missing > 0)
     ? mergePreparedForceDemands(
       demandsWithHomeGuard,
-      incrementalDemandSeed('naval-combat', NAVAL_CRISIS_READINESS_SOURCE_ID, 90, reachableNavalCrisisHulls, 1),
+      incrementalDemandSeed('naval-combat', 'naval-crisis-readiness', 90, reachableNavalCrisisHulls, { cityCount }),
     ).map(demand => demand.role === 'naval-combat'
       ? { ...demand, eligibleUnitTypesByCity: crisisProduction }
       : demand)

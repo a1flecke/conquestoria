@@ -10,7 +10,7 @@ src/ai/ai-major-turn.ts	SmQq3zEcAcFc3pm6zA2OFO TqUAaeiR5c2etJib1dL796
 src/ai/ai-operational-routing.ts	92R6JVeFIeYrUWo64Url96 ZFKoahhM-2INf14ndL9QBM
 src/ai/ai-personality.ts	3xjY5ndiatimRegx4i-zuJ
 src/ai/ai-pirate-response.ts	2oC7qaeRsKIb-tsFHn8eeh CV2c9gKW1lgwaccPxBeEm7 MHXJsybgTXWkfSWYMknSKD OLe9l8d95p2j_y_TKDbQSZ bl9R-999ILdaHl-jLqi7aC
-src/ai/ai-prepared-turn.ts	PUpZqyEO8vunYWfN4UEz1n WRETx2PPgBkCtT2zWdwUWQ bXgpi18w7gvHoy64ScVIOT qJDaMMNkqEtdPS-1fKzr1S vnPZkZ5deMBx3d13JCU_E6
+src/ai/ai-prepared-turn.ts	WRETx2PPgBkCtT2zWdwUWQ bXgpi18w7gvHoy64ScVIOT qJDaMMNkqEtdPS-1fKzr1S vnPZkZ5deMBx3d13JCU_E6
 src/ai/ai-production-scoring.ts	i2jka8UJJ6F63cQYKyG7mU
 src/ai/ai-research.ts	AjZaa3rCeS9mXkPkLZz1u8
 src/ai/ai-spy-decisions.ts	w_4Ztt06a2UN-G7bYqg2Ut

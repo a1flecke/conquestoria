@@ -1,3 +1,4 @@
+import { shortOf } from '../helpers/force-demand';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createAIDecisionTrace, createAIProductionAttributionTrace } from '@/ai/ai-decision-trace';
@@ -50,14 +51,14 @@ describe('AI decision traces', () => {
     expect(fixtureValue(trace.candidates[0]).reasonCodes).toEqual(['nearby']);
   });
 
-  it('builds a deterministic production attribution trace carrying demandSourceIds (#2250)', () => {
+  it('builds a deterministic production attribution trace naming every source of the demand (#2250)', () => {
     const trace = createAIProductionAttributionTrace('ai-1', 18, [
       {
         cityId: 'city-a',
         itemId: 'warrior',
         kind: 'unit',
         fulfilledRole: 'frontline',
-        demandSourceIds: ['crisis-response-readiness', 'home-guard'],
+        cause: { kind: 'demand', shortfallBySource: shortOf(['crisis-response-readiness', 'home-guard']) },
         score: 212,
         trigger: 'empty-queue',
       },
@@ -65,7 +66,6 @@ describe('AI decision traces', () => {
         cityId: 'city-b',
         itemId: 'granary',
         kind: 'building',
-        demandSourceIds: [],
         score: 14,
         trigger: 'purchase-refill',
       },

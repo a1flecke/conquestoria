@@ -1,3 +1,4 @@
+import { shortOf } from '../helpers/force-demand';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -354,7 +355,7 @@ describe('purposeful AI administrative intel', () => {
       assigned: 0,
       missing: 1,
       priority: 200,
-      sourcePlanIds: ['primary'],
+      shortfallBySource: shortOf(['primary']),
     }];
     prepared.assignments.forceDemands = prepared.forceDemands;
 

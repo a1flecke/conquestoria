@@ -1,3 +1,4 @@
+import { shortOf } from '../helpers/force-demand';
 import { fixtureValue } from '../helpers/fixture-value';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
@@ -574,7 +575,7 @@ describe('AI unit assignment', () => {
     });
 
     expect(result.forceDemands.find(demand => demand.role === 'ranged')).toMatchObject({
-      missing: 1, missingByPlanId: { 'defend-home': 0, 'defend-island': 1 },
+      missing: 1, shortfallBySource: [...shortOf(['defend-home'], 0), ...shortOf(['defend-island'], 1)],
     });
   });
 

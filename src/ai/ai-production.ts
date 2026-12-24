@@ -30,9 +30,9 @@ import {
 } from '@/systems/resource-fuel-system';
 import { getAvailableTechs } from '@/systems/tech-system';
 import type { AIForceDemand } from './ai-unit-assignment';
+import { needsFreeQueue, standingSourcesAccept } from './ai-demand-sources';
 import {
-  canUnitFulfillAIStrategicRole, getAIStrategicRoles, isLandPathfinderHull, isNavalReconnaissanceHull,
-  LAND_RECONNAISSANCE_SOURCE_ID, NAVAL_RECONNAISSANCE_SOURCE_ID,
+  canUnitFulfillAIStrategicRole, getAIStrategicRoles,
 } from '@/systems/unit-strategic-roles';
 import { weightProductionRoles } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE } from './ai-national-intent-posture';
@@ -46,9 +46,9 @@ import {
   toProductionAttribution,
   type AIEnqueuedProductionAttribution,
   type AIProductionAttributionTrigger,
+  type AIUnitOrderCause,
 } from './ai-decision-trace';
 
-export const ESPIONAGE_PROCUREMENT_SOURCE_ID = 'espionage-procurement';
 
 export interface AIProductionCandidate {
   itemId: string;
@@ -75,7 +75,7 @@ export interface AIProductionCandidate {
   unrestReliefScore: number;
   worldRaceScore: number;
   fulfilledRole?: AIStrategicRole;
-  readonly demandSourceIds?: readonly string[];
+  readonly cause?: AIUnitOrderCause;
   /** Stored production that a useful, fundable alternative could keep in this city. */
   avoidableForfeiture?: number;
   deferForIdleConversion?: true;
@@ -132,7 +132,6 @@ function missionarySupply(state: GameState, civId: string): number {
 function cloneDemands(demands: readonly AIForceDemand[]): AIForceDemand[] {
   return demands.map(entry => ({
     ...entry,
-    sourcePlanIds: [...entry.sourcePlanIds],
     missing: Math.max(0, Math.floor(entry.missing)),
   }));
 }
@@ -192,9 +191,7 @@ export function canMeetProductionDemand(
   return entry.missing > 0 && (roles.includes(entry.role) || frontlineFallback)
     && (!entry.eligibleUnitTypesByCity || entry.eligibleUnitTypesByCity[cityId]?.includes(unitType) === true)
     && (!entry.landUnitExcludedCityIds?.includes(cityId) || (UNIT_DEFINITIONS[unitType].domain ?? 'land') !== 'land')
-    && (!entry.sourcePlanIds.includes(ESPIONAGE_PROCUREMENT_SOURCE_ID) || isSpyUnitType(unitType))
-    && (!entry.sourcePlanIds.includes(NAVAL_RECONNAISSANCE_SOURCE_ID) || isNavalReconnaissanceHull(unitType))
-    && (!entry.sourcePlanIds.includes(LAND_RECONNAISSANCE_SOURCE_ID) || isLandPathfinderHull(unitType));
+    && standingSourcesAccept(entry, unitType);
 }
 
 function residualDemands(
@@ -239,8 +236,9 @@ function isEmergencyDemand(demand: AIForceDemand | undefined, cityId: string): b
     demand
     && (
       demand.priority >= 500
-      || demand.sourcePlanIds.includes(`defense-overflow:${cityId}`)
-      || demand.sourcePlanIds.some(id => id.includes(cityId) && id.includes('defend'))
+      || demand.shortfallBySource.some(({ source }) => source.kind === 'defense-overflow'
+        ? source.cityId === cityId
+        : source.kind === 'plan' && source.planId.includes(cityId) && source.planId.includes('defend'))
     ),
   );
 }
@@ -451,11 +449,7 @@ function generateWithResidual(
     const fulfilled = matchingDemand(cityId, unit.type, roles, demands, !hasFundableFrontline);
     if (!fulfilled) continue;
     // Reconnaissance uses free queues and cannot displace work waiting for materials.
-    if (city.productionQueue.length > 0 && (
-      fulfilled.sourcePlanIds.includes(ESPIONAGE_PROCUREMENT_SOURCE_ID)
-      || fulfilled.sourcePlanIds.includes(NAVAL_RECONNAISSANCE_SOURCE_ID)
-      || fulfilled.sourcePlanIds.includes(LAND_RECONNAISSANCE_SOURCE_ID)
-    )) continue;
+    if (city.productionQueue.length > 0 && needsFreeQueue(fulfilled)) continue;
     if (roles.includes('transport') && !cargoDemand) continue;
     if (
       needsCaptureCapacity
@@ -522,7 +516,7 @@ function generateWithResidual(
       unrestReliefScore: 0,
       worldRaceScore: 0,
       fulfilledRole: fulfilled.role,
-      demandSourceIds: [...fulfilled.sourcePlanIds],
+      cause: { kind: 'demand', shortfallBySource: fulfilled.shortfallBySource },
       score,
     });
   }
@@ -572,7 +566,7 @@ function generateWithResidual(
           strategicArsenalValueScore: 0,
           unrestReliefScore: 0,
           worldRaceScore: 0,
-          demandSourceIds: ['faith-missionary-spread'],
+          cause: { kind: 'faith-spread' },
           score,
         });
       }
@@ -744,7 +738,7 @@ export interface AIReplacedWaiting {
 }
 
 export interface AIProductionReport {
-  /** Items enqueued in this pass, with their originating demandSourceIds (#2250). */
+  /** Items enqueued in this pass, with the cause of each unit (#2250, #2299). */
   readonly enqueued: readonly AIEnqueuedProductionAttribution[];
   /** Cities that had no candidate at all and were put on (or kept on) idle conversion, with the mode. */
   readonly converted: Readonly<Record<string, AIIdleProductionMode>>;

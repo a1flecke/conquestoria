@@ -435,7 +435,7 @@ was re-verified passing as part of the full `test:regular` run.
 - **#1109 amphibious routing** (`findRegionCrossings`, `resolveObjectiveTravelCandidates`):
   untouched. Not implicated; this scenario needs no water crossing.
 - **#1107 coastal-access / #386 `isCityCoastal`**: untouched. Not implicated.
-- **#1116 plan-agnostic demand taxonomy** (`PLAN_AGNOSTIC_DEMAND_SOURCE_IDS` /
+- **#1116 plan-agnostic demand taxonomy** (`STANDING_DEMANDS` /
   `revalidatePreparedPlan`): untouched. Worker-infrastructure demand already survives
   correctly; this fix does not add, remove, or reclassify any demand source.
 - **#1119 defensive city focus**: untouched. Not implicated (never triggers — nothing ever

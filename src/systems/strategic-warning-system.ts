@@ -293,12 +293,7 @@ function deriveBarbarianWarnings(
         && !barbarianPlanEvidence(before, viewerId, campId, previous)
         && barbarianPlanEvidence(after, viewerId, campId, plan))
     ) continue;
-    const coord = plan.target.kind === 'resource'
-      ? plan.target.position
-      : plan.target.kind === 'city' || plan.target.kind === 'unit'
-        ? plan.target.lastKnownPosition
-        : null;
-    if (!coord) continue;
+    const coord = plan.target.kind === 'resource' ? plan.target.position : plan.target.lastKnownPosition;
     const evidence = barbarianPlanEvidence(after, viewerId, campId, plan);
     if (!evidence) continue;
     const targetIsSafe = after.map.tiles[hexKey(coord)]?.owner === viewerId

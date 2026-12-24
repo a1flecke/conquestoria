@@ -1,7 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import {
-  DEFENSE_OVERFLOW_SOURCE_PREFIX, DOMINATION_THREAT_SOURCE_PREFIX, PLAN_AGNOSTIC_DEMAND_SOURCE_IDS,
-} from '@/ai/ai-demand-seeds';
+import { demandSourceKeys, hasStandingSource } from '@/ai/ai-demand-sources';
 import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import type { GameState, UnitType } from '@/core/types';
@@ -16,15 +14,11 @@ const MAX_FILLS = 8;
 
 const UNIT_TYPES = Object.keys(UNIT_DEFINITIONS) as UnitType[];
 
-const isStanding = (source: string): boolean => PLAN_AGNOSTIC_DEMAND_SOURCE_IDS.has(source)
-  || source.startsWith(DEFENSE_OVERFLOW_SOURCE_PREFIX)
-  || source.startsWith(DOMINATION_THREAT_SOURCE_PREFIX);
-
 /** Give the civ one of what the order asks for, where production would have delivered it. */
 export function fillStandingOrder(state: WorkingState, civId: string, order: AIForceDemand): void {
   if (order.role === 'espionage') return giveSpy(state, civId);
   if (order.eligibleUnitTypesByCity) return giveEligibleShip(state, civId, order);
-  const matches = order.sourcePlanIds.includes('naval-reconnaissance')
+  const matches = hasStandingSource(order, 'naval-reconnaissance')
     ? isNavalReconnaissanceHull
     : (type: UnitType) => canUnitFulfillAIStrategicRole(type, order.role);
   const home = state.cities[state.civilizations[civId]!.cities[0]!]!;
@@ -44,11 +38,11 @@ export function unfillableOrders(state: GameState, context: string): { failures:
     for (const order of plan.forceDemands) {
       if (order.missing <= 0) continue;
       const fill = (current: WorkingState, unmet: AIForceDemand) => fillStandingOrder(current, civ.id, unmet);
-      const stuck = order.sourcePlanIds.filter(source =>
+      const stuck = demandSourceKeys(order).filter(source =>
         fillUntilSatisfied(state, civ.id, source, fill, MAX_FILLS).stillAsking.length > 0);
       if (stuck.length === 0) continue;
       const line = `${context}: ${civ.id} ${order.role} ${stuck.join(', ')}`;
-      (order.sourcePlanIds.every(isStanding) ? failures : reported).push(line);
+      (order.shortfallBySource.every(({ source }) => source.kind !== 'plan') ? failures : reported).push(line);
     }
   }
   return { failures, reported };

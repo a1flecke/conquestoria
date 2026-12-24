@@ -67,13 +67,12 @@ Expansion is a real strategic-plan objective.
   must **exclude a unit already auto-exploring**: the `standing-orders` round phase has already moved that unit this
   round, and picking it up again moves it twice.
 - **The incremental-demand rule.** Any demand meaning "one more of role R, up to a cap"
-  goes through `incrementalDemandSeed`: `desired = min(owned + 1, cap)`,
-  `assigned = owned`, so `missing` is structurally 0 or 1. Never hand-roll this — the bug
-  it replaces (`desired: 1, assigned: 0` re-seeded every turn) produced one unit per turn
-  forever. Priorities: defense 500-1000 > observed threats 180 > objective-readiness and
+  goes through `incrementalDemandSeed`: `desired = min(owned + 1, cap)`, `assigned = owned`, so `missing` is
+  0 or 1. Hand-rolled seeds re-asked every turn, forever. A new need is a `StandingDemandId`; `tsc` then demands
+  its cap in `STANDING_DEMANDS` and its board in `ORDER_BOARDS` (#2299). Priorities: defense 500-1000 > observed threats 180 > objective-readiness and
   settlement 90 > home guard 60 > worker infrastructure 40.
 - **Home guard (#1704).** At peace, one land combat unit per city up to `HOME_GUARD_SOFT_CAP`, one at a time
-  (`HOME_GUARD_SOURCE_ID`); a floor, not an addition, so it is not seeded while a plan or threat is already short a
+  (`home-guard`); a floor, not an addition, so it is not seeded while a plan or threat is already short a
   frontline unit. Difficulty-invariant. `planHomeGuardStations` (`ai-home-guard.ts`, pure, own units and cities only)
   stations the nearest free unit in each empty city via the `journey` standing order; **one unit always stays free**
   (`HOME_GUARD_ROAMERS`) because exploration is load-bearing, so the demand is cities + 1.
@@ -85,7 +84,7 @@ Expansion is a real strategic-plan objective.
   stampede); otherwise it seeds a one-unit `crisis-response-readiness` demand.
 - **Land pathfinder scouts (#1866).** Leashed exploration never met distant civs, and an AI never weighs war against a
   civ it has not met. A civ with no scout owned or queued, a trainable one (`isLandPathfinderHull`) and a land frontier
-  on its own known map (`findLandFrontier`) seeds one `recon` demand (`LAND_RECONNAISSANCE_SOURCE_ID`, priority 45),
+  on its own known map (`findLandFrontier`) seeds one `recon` demand (`land-reconnaissance`, priority 45),
   only from a free queue and not while a reachable crisis needs production. The scout explores unleashed; a frontier
   beyond auto-explore's search gets a `journey` (`pathfinderJourneys`). Difficulty-invariant.
 - `expansionDrive` gates *whether* a civ expands in exactly one place —

@@ -2,7 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 /**
  * #1704 (A2): stationing the home guard.
  *
- * The AI trains one land combat unit per city (`HOME_GUARD_SOFT_CAP`, ai-prepared-turn.ts), but every
+ * The AI trains one land combat unit per city (`HOME_GUARD_SOFT_CAP`), but every
  * idle combat unit was handed to administrative auto-explore and never came back: measured at turn 90,
  * most AI cities had no defender within a hex and some units stood 13-20 hexes from home. A city with
  * no unit in it can be captured outright.
@@ -36,6 +36,14 @@ export interface HomeGuardWorld {
     automation?: { mode: string; destination?: HexCoord };
   } | undefined>;
 }
+
+/**
+ * #1704: one land combat unit per city, up to this many, is asked for even at peace. Before it, a
+ * combat unit was demanded only by a defense plan (a *visible* threat), an objective or an observed
+ * enemy capability, so an unthreatened AI kept its starting warrior for the whole game: a measured
+ * five-city empire fielded one warrior at turn 70 while its cities idled. Difficulty-invariant.
+ */
+export const HOME_GUARD_SOFT_CAP = 6;
 
 /** Land combat units left free to explore rather than stand guard. The demand asks for this many extra. */
 export const HOME_GUARD_ROAMERS = 1;

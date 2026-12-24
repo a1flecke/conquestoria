@@ -1,3 +1,4 @@
+import { shortOf } from '../helpers/force-demand';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -69,8 +70,8 @@ function setupMatureState(completed: string[] = []): WorkingState {
   return workingStateOf(state);
 }
 
-function demand(role: AIForceDemand['role'], priority = 100, sourcePlanIds = ['primary']): AIForceDemand {
-  return { role, desired: 1, assigned: 0, missing: 1, priority, sourcePlanIds };
+function demand(role: AIForceDemand['role'], priority = 100, sources = ['primary']): AIForceDemand {
+  return { role, desired: 1, assigned: 0, missing: 1, priority, shortfallBySource: shortOf(sources) };
 }
 
 /** Strain is derived from unpaid/total maintenance, so seed a status whose whole upkeep is unpaid. */

@@ -1,7 +1,5 @@
+import { shortOf } from '../helpers/force-demand';
 import { describe, expect, it } from 'vitest';
-import {
-  DEFENSE_OVERFLOW_SOURCE_PREFIX, DOMINATION_THREAT_SOURCE_PREFIX, PLAN_AGNOSTIC_DEMAND_SOURCE_IDS,
-} from '@/ai/ai-demand-seeds';
 import { canMeetProductionDemand } from '@/ai/ai-production';
 import { createNewGame } from '@/core/game-state';
 import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
@@ -9,13 +7,13 @@ import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import type { GameState } from '@/core/types';
 import type { WorkingState } from '@/core/working-state';
-import { missingOrderBoards, ORDER_BOARDS } from '../helpers/ai-order-boards';
+import { ORDER_BOARDS } from '../helpers/ai-order-boards';
 import { fillStandingOrder, unfillableOrders } from '../helpers/corpus-ai-orders';
 import { fillUntilSatisfied, giveUnit, unmetOrders } from '../helpers/ai-order-fulfilment';
 
 describe('filling a unit order and planning again (#1934)', () => {
   const order = (missing: number) => ({
-    role: 'worker' as const, desired: 1, assigned: 0, missing, priority: 40, sourcePlanIds: ['stub'],
+    role: 'worker' as const, desired: 1, assigned: 0, missing, priority: 40, shortfallBySource: shortOf(['stub']),
   });
   const units = (state: GameState) => state.civilizations['ai-1']!.units.length;
   const game = () => createNewGame(undefined, 'order-helper', 'small');
@@ -47,16 +45,6 @@ describe('filling a unit order and planning again (#1934)', () => {
 });
 
 describe('every standing unit order stops once it is filled (#1934)', () => {
-  const sources = [
-    ...PLAN_AGNOSTIC_DEMAND_SOURCE_IDS, DEFENSE_OVERFLOW_SOURCE_PREFIX, DOMINATION_THREAT_SOURCE_PREFIX,
-  ];
-
-  it('has a board or an issue for every source', () => {
-    expect(missingOrderBoards(sources)).toEqual([]);
-    expect(missingOrderBoards([...sources, 'new-source'])).toEqual(['new-source']);
-    expect(ORDER_BOARDS.map(board => board.source).filter(source => !sources.includes(source))).toEqual([]);
-  });
-
   it.each(ORDER_BOARDS)('$source', board => {
     const result = fillUntilSatisfied(board.build(), 'ai-1', board.source, board.fill, board.maxFills);
 
@@ -68,7 +56,7 @@ describe('every standing unit order stops once it is filled (#1934)', () => {
 describe('every unit production may train for an order satisfies it (#1934)', () => {
   // Overflow is left out because this fills one city, and spies because an operative needs more than its unit.
   const boards = ORDER_BOARDS.filter(board =>
-    board.source !== DEFENSE_OVERFLOW_SOURCE_PREFIX && board.source !== 'espionage-procurement');
+    board.source !== 'defense-overflow:' && board.source !== 'espionage-procurement');
 
   it.each(boards)('$source', board => {
     const state = board.build();

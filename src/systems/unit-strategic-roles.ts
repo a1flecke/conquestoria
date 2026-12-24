@@ -5,10 +5,6 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { entryOf } from '@/systems/record-entry';
 import { canHullEnterOcean } from '@/systems/unit-movement-cost';
 
-export const NAVAL_RECONNAISSANCE_SOURCE_ID = 'naval-reconnaissance';
-/** #1866: the one-scout demand that keeps a civ exploring its own landmass until it has met who lives there. */
-export const LAND_RECONNAISSANCE_SOURCE_ID = 'land-reconnaissance';
-
 const COMBAT_ROLES = new Set<AIStrategicRole>([
   'capture',
   'frontline',

@@ -1,3 +1,4 @@
+import { demandSource } from '../helpers/force-demand';
 import { describe, expect, it } from 'vitest';
 import {
   chooseDominationCounterplayDiplomacyAction,
@@ -86,7 +87,7 @@ describe('Domination AI doctrine', () => {
     }).threatId).toBeNull();
     expect(getDominationCounterplay(current)).toEqual({
       threatId: 'ai-2',
-      forceDemand: { role: 'frontline', sourceId: 'domination-threat:ai-2', priority: 220 },
+      forceDemand: { role: 'frontline', source: demandSource('domination-threat:ai-2'), priority: 220 },
     });
     expect(getDominationCounterplay({ ...current, turn: 16 })).toBeNull();
   });

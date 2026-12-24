@@ -1,4 +1,5 @@
-import type { AIStrategicRole } from '@/core/types/ai';
+import type { AIStrategicRole, DemandShortfall } from '@/core/types/ai';
+import { demandSourceKeys } from './ai-demand-sources';
 
 export interface AIDecisionTrace {
   actorId: string;
@@ -13,6 +14,20 @@ export interface AIDecisionTrace {
   }>;
 }
 
+/**
+ * Why the AI chose to build a unit (#1934 shift-left): the demand it fills, with what each of its sources lacked, or
+ * `faith-spread` for a missionary, which no demand asks for.
+ */
+export type AIUnitOrderCause =
+  | { readonly kind: 'demand'; readonly shortfallBySource: readonly DemandShortfall[] }
+  | { readonly kind: 'faith-spread' };
+
+/** The cause as trace strings: every source of the demand by key. */
+export function orderCauseKeys(cause: AIUnitOrderCause | undefined): string[] {
+  if (!cause) return [];
+  return cause.kind === 'demand' ? demandSourceKeys(cause) : ['faith-missionary-spread'];
+}
+
 export type AIProductionAttributionTrigger = 'empty-queue' | 'purchase-refill' | 'waiting-replacement';
 
 export interface AIEnqueuedProductionAttribution {
@@ -20,7 +35,8 @@ export interface AIEnqueuedProductionAttribution {
   readonly itemId: string;
   readonly kind: 'unit' | 'building';
   readonly fulfilledRole?: AIStrategicRole;
-  readonly demandSourceIds: readonly string[];
+  /** Set for every unit; a building is chosen on its own worth. */
+  readonly cause?: AIUnitOrderCause;
   readonly score: number;
   readonly trigger: AIProductionAttributionTrigger;
 }
@@ -31,7 +47,7 @@ export function toProductionAttribution(
     readonly itemId: string;
     readonly kind: 'unit' | 'building';
     readonly fulfilledRole?: AIStrategicRole;
-    readonly demandSourceIds?: readonly string[];
+    readonly cause?: AIUnitOrderCause;
     readonly score: number;
   },
   trigger: AIProductionAttributionTrigger,
@@ -41,7 +57,7 @@ export function toProductionAttribution(
     itemId: candidate.itemId,
     kind: candidate.kind,
     ...(candidate.fulfilledRole ? { fulfilledRole: candidate.fulfilledRole } : {}),
-    demandSourceIds: candidate.demandSourceIds ? [...candidate.demandSourceIds] : [],
+    ...(candidate.cause ? { cause: candidate.cause } : {}),
     score: candidate.score,
     trigger,
   };
@@ -59,7 +75,7 @@ export function createAIProductionAttributionTrace(
     reasonCodes: [
       entry.trigger,
       ...(entry.fulfilledRole ? [`role:${entry.fulfilledRole}`] : []),
-      ...entry.demandSourceIds,
+      ...orderCauseKeys(entry.cause),
     ],
   }));
   const top = [...candidates].sort((left, right) =>
