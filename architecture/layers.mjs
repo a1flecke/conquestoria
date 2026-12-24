@@ -1,7 +1,7 @@
 const KERNEL_PATHS = [
   '^src/kernel/',
   '^src/core/(event-bus|id-counters|owner-kind|html-safety)\\.ts$',
-  '^src/core/types/(hex|ids)\\.ts$',
+  '^src/core/types/(hex|ids|immutability)\\.ts$',
   '^src/systems/(hex-utils|binary-heap|simulation-rng|deterministic-[^/]+)\\.ts$',
 ];
 
@@ -21,7 +21,7 @@ const DOMAIN_PATHS = [
   '^src/systems/',
   '^src/core/types\\.ts$',
   '^src/core/types/',
-  '^src/core/(pirate-state|autonomy-state|notification-log)\\.ts$',
+  '^src/core/(pirate-state|autonomy-state|notification-log|working-state)\\.ts$',
 ];
 
 const APPLICATION_PATHS = ['^src/app/', '^src/presentation/', '^src/ui/notification-routes/'];

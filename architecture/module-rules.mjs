@@ -270,7 +270,7 @@ export const MODULE_RULES = [
     kind: 'allowed-imports',
     from: `${S}/barbarian-camp-placement`,
     allowed: ['src/core/types', 'src/core/types/ids', `${S}/hex-utils`],
-    pendingAllowed: ['src/kernel/ids', 'src/kernel/hex-utils'],
+    pendingAllowed: ['src/kernel/ids', 'src/kernel/hex-utils', 'src/core/types/immutability'],
     why: 'Camp placement is a pure function of the map, cities, camps and a seed; game creation and the crisis hunt both call it, so it must depend on nothing but map geometry.',
   },
   {
