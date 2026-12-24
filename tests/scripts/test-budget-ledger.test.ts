@@ -75,6 +75,8 @@ describe('the checked-in test-budget ledger', () => {
   it('is enforced for every default-discovered test file and refreshed by the profile and allocation scripts', () => {
     expect(read('vite.config.ts')).toContain("setupFiles: [resolve(__dirname, 'tests/setup/test-budget-guard.ts')]");
     const scripts = (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts;
+    // Read by the budget guard, the shard contract and the corpus cache (tests/helpers/state-corpus.ts).
+    expect(scripts['test:profile:default']).toContain(' CI_SHARD_PROFILE=1 ');
     expect(scripts['test:profile:default']).toContain('--reporter=./scripts/vitest-test-budget-reporter.mjs');
     expect(scripts['test:ci-shards:allocate']).toContain(
       'node scripts/collect-test-budget-ledger.mjs --input .verification/ci-shard-profile/test-budgets.json --output scripts/data/test-budget-ledger.json',
