@@ -3,32 +3,6 @@ import { beforeEach, describe, it, expect } from 'vitest';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync as spawnProcess } from 'node:child_process';
 import { rawImportsOf } from './architecture/import-graph';
-import * as hexShim from '@/core/types/hex';
-import * as binaryHeapShim from '@/systems/binary-heap';
-import * as hexPlaneShim from '@/systems/deterministic-hex-plane';
-import * as hexUtilsShim from '@/systems/hex-utils';
-import * as hexKernel from '@/kernel/hex';
-import * as binaryHeapKernel from '@/kernel/binary-heap';
-import * as hexPlaneKernel from '@/kernel/deterministic-hex-plane';
-import * as hexUtilsKernel from '@/kernel/hex-utils';
-import * as eventBusShim from '@/core/event-bus';
-import * as eventBusKernel from '@/kernel/event-bus';
-import * as idCountersShim from '@/core/id-counters';
-import * as idCountersKernel from '@/kernel/id-counters';
-import * as ownerKindShim from '@/core/owner-kind';
-import * as ownerKindKernel from '@/kernel/owner-kind';
-import * as htmlSafetyShim from '@/core/html-safety';
-import * as htmlSafetyKernel from '@/kernel/html-safety';
-import * as idsShim from '@/core/types/ids';
-import * as idsKernel from '@/kernel/ids';
-import * as immutabilityShim from '@/core/types/immutability';
-import * as immutabilityKernel from '@/kernel/immutability';
-import * as simulationRngShim from '@/systems/simulation-rng';
-import * as simulationRngKernel from '@/kernel/simulation-rng';
-import * as hashShim from '@/systems/deterministic-hash';
-import * as hashKernel from '@/kernel/deterministic-hash';
-import * as rngShim from '@/systems/deterministic-rng';
-import * as rngKernel from '@/kernel/deterministic-rng';
 import * as unitMovementSystem from '@/systems/unit-movement-system';
 import * as unitSystem from '@/systems/unit-system';
 import * as unitMovementExplainer from '@/systems/unit-movement-explainer';
@@ -65,31 +39,6 @@ it('loads runtime export surfaces during collection, outside individual test dea
 });
 
 const main = readFileSync(resolve(__dirname, '../../src/main.ts'), 'utf8');
-
-describe('#2056 B1 re-export shims', () => {
-  // Old paths kept so branches in flight still compile. This list may only shrink;
-  // the last B1 PR deletes the shims and this block.
-  const shims = [
-    ['src/core/types/hex.ts', 'hex', hexShim, hexKernel],
-    ['src/systems/binary-heap.ts', 'binary-heap', binaryHeapShim, binaryHeapKernel],
-    ['src/systems/deterministic-hex-plane.ts', 'deterministic-hex-plane', hexPlaneShim, hexPlaneKernel],
-    ['src/systems/hex-utils.ts', 'hex-utils', hexUtilsShim, hexUtilsKernel],
-    ['src/core/event-bus.ts', 'event-bus', eventBusShim, eventBusKernel],
-    ['src/core/id-counters.ts', 'id-counters', idCountersShim, idCountersKernel],
-    ['src/core/owner-kind.ts', 'owner-kind', ownerKindShim, ownerKindKernel],
-    ['src/core/html-safety.ts', 'html-safety', htmlSafetyShim, htmlSafetyKernel],
-    ['src/core/types/ids.ts', 'ids', idsShim, idsKernel],
-    ['src/core/types/immutability.ts', 'immutability', immutabilityShim, immutabilityKernel],
-    ['src/systems/simulation-rng.ts', 'simulation-rng', simulationRngShim, simulationRngKernel],
-    ['src/systems/deterministic-hash.ts', 'deterministic-hash', hashShim, hashKernel],
-    ['src/systems/deterministic-rng.ts', 'deterministic-rng', rngShim, rngKernel],
-  ] as const;
-
-  it.each(shims)('%s only re-exports its kernel module', (path, name, shim, kernel) => {
-    expect(readFileSync(resolve(__dirname, '../..', path), 'utf8')).toBe(`export * from '@/kernel/${name}';\n`);
-    expect(Object.keys(shim).sort()).toEqual(Object.keys(kernel).sort());
-  });
-});
 
 describe('composition root boundaries', () => {
   it('main.ts stays a composition root, not an application', () => {

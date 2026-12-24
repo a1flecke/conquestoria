@@ -1,9 +1,4 @@
-const KERNEL_PATHS = [
-  '^src/kernel/',
-  '^src/core/(event-bus|id-counters|owner-kind|html-safety)\\.ts$',
-  '^src/core/types/(hex|ids|immutability)\\.ts$',
-  '^src/systems/(hex-utils|binary-heap|simulation-rng|deterministic-[^/]+)\\.ts$',
-];
+const KERNEL_PATHS = ['^src/kernel/'];
 
 const ENGINE_PATHS = [
   '^src/core/round-phases/',

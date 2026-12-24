@@ -1,4 +1,4 @@
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { getAttackTargets } from '@/systems/attack-targeting';
 import { forecastCombat, type CombatForecast } from '@/systems/battle-forecast';
 import { buildObservedCombatContext } from '@/systems/combat-context';

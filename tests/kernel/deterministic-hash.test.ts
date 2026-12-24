@@ -190,8 +190,6 @@ describe('the sites that used to carry their own copy still produce the same out
 // ---- structure: every former copy delegates, and no new copy can appear ------------------------------------------
 const ROOT = resolve(__dirname, '../..');
 const LEAF = 'src/kernel/deterministic-hash.ts';
-/** #2056 B1 re-export at the old path; goes away with the other shims. */
-const SHIM = 'src/systems/deterministic-hash.ts';
 /** `src/storage/migrations/steps/**` is frozen history (a migration must keep reproducing what it shipped with). */
 const FROZEN_PREFIX = 'src/storage/migrations/steps/';
 
@@ -275,7 +273,7 @@ describe('every former hash copy delegates to the leaf (#1234)', () => {
 
   it('every source file that imports the leaf is a listed site (no silent extra consumer)', () => {
     const importers = SOURCES
-      .filter(file => file.path !== LEAF && file.path !== SHIM && /from '(@\/kernel|\.)\/deterministic-hash'/.test(file.source))
+      .filter(file => file.path !== LEAF && /from '(@\/kernel|\.)\/deterministic-hash'/.test(file.source))
       .map(file => file.path)
       .sort();
     expect(importers).toEqual(SITES.map(([path]) => path).sort());
