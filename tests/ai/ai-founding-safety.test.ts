@@ -1,4 +1,5 @@
 import { owned } from '../helpers/owned-state';
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/kernel/event-bus';
@@ -8,7 +9,9 @@ import { isFoundingSiteExposed } from '@/ai/ai-founding-safety';
 import { declareMajorWar } from '@/systems/diplomacy-war';
 import { canFoundCityAt } from '@/systems/city-territory-system';
 import { hexKey } from '@/kernel/hex-utils';
+import { getTrustedLastSeenSnapshots } from '@/systems/viewer-military-intel';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { foundCity } from '@/systems/city-system';
 
 /**
@@ -67,6 +70,31 @@ describe('isFoundingSiteExposed (#2133)', () => {
     state.units[guard.id] = guard;
     owned(state.civilizations, 'ai-1').units.push(guard.id);
     expect(isFoundingSiteExposed(declareMajorWar(state, 'ai-1', 'player'), 'ai-1', site)).toBe(false);
+  });
+
+  // #2298: lh-standard-small ai-2, rounds 263-271. An enemy archer stood still within reach of the site, in sight from the
+  // site and in fog one tile back. The settler arrived, saw it and turned away, forgot it and came back, four times.
+  function strikerLostFromSight(rows: number) {
+    const { state, site, strikerId } = withStriker('founding-remembered', 'player', 'tank', rows);
+    const seen = refreshLastSeenPresentationsForCiv(declareMajorWar(state, 'ai-1', 'player'), 'ai-1');
+    const next = { ...structuredClone(seen), turn: seen.turn + 1 };
+    const strikerKey = hexKey(fixtureValue(next.units[strikerId]).position);
+    owned(owned(next.civilizations, 'ai-1'), 'visibility').tiles[strikerKey] = 'fog';
+    return { seen, next, site, strikerKey };
+  }
+
+  it('is given a sighting of the enemy that has just passed from sight', () => {
+    const { seen, next, site, strikerKey } = strikerLostFromSight(4);
+    expect(isFoundingSiteExposed(seen, 'ai-1', site)).toBe(true);
+    expect(getTrustedLastSeenSnapshots(next, 'ai-1').find(entry => entry.key === strikerKey)?.snapshot.units)
+      .toEqual([expect.objectContaining({ type: 'tank', owner: 'player' })]);
+  });
+
+  // Known defect, fixed under #2309: make this a plain `it` there. (If the fix keeps the settler's destination instead of
+  // remembering the enemy, replace it with a test that the settler does not turn back and forth.)
+  it.fails('still names the site the round after that enemy passes from sight', () => {
+    const { next, site } = strikerLostFromSight(4);
+    expect(isFoundingSiteExposed(next, 'ai-1', site)).toBe(true);
   });
 
   it('leaves barbarians to the camp rule: a roaming barbarian does not hold back a settler', () => {
