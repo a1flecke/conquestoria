@@ -60,6 +60,7 @@ Local selection keeps push feedback practical; CI sharding keeps complete merge 
   either by hand**, not even to add one file: the ledger records a digest of the allocation's timings and
   `test-budget-ledger.test.ts` fails a hand-edited one. A typed-in entry hides a test from the budget guard; that is
   how a 7 s test on the 5 s default broke shard D on main (#1993).
+  A profile must time what CI runs: a test helper that saves results on disk ignores them when `CI_SHARD_PROFILE=1`.
 - Rebalancing: use CI reporter artifacts and the three-run measurement protocol. When one shard alone is critical,
   keep every other assignment byte-for-byte and divide only that shard (`--fixed-shard-manifest` / `--fixed-shards`);
   never split by file count, raise timeouts or weaken tests. For the #1075 B/D topology, A/C are fixed.
