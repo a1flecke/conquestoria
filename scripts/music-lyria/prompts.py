@@ -1,7 +1,7 @@
 """Cue specs and the prompts built from them.
 
-Each kind has a fixed brief. The war brief is written from scratch rather than as an edit of the peace track: asking
-Lyria to restyle a peace track kept its calm melody and structure, and the result did not sound like war.
+Each kind has a fixed brief. The war brief was chosen by the owner's ear after two failures: restyling a peace track kept
+its calm melody, and "loud, relentless, driving snares and staccato strings" at 138 BPM sounded like a film training montage.
 """
 
 from __future__ import annotations
@@ -16,10 +16,12 @@ LOOPING = ('Instrumental only: no vocals, no choir, no speech. It loops for a lo
 BRIEFS = {
     'peace': 'Background score for the peaceful part of a historical strategy game. Melodic and purposeful, never distracting. '
              + LOOPING,
-    'war': 'Battle music for a historical strategy game at the height of a war. It must be unmistakably war from the first '
-           'second: loud, relentless and dangerous. Percussion leads the track: pounding low drums and hard military snare '
-           'patterns drive every bar. Low brass plays blunt, menacing, dissonant figures, and strings play fast aggressive '
-           'staccato. No gentle passages, no piano, no lyrical or hopeful melody, no breakdowns. ' + LOOPING,
+    'war': 'Orchestral score for the worst hour of a battle in a serious historical war film: violent, chaotic and '
+           'frightening, with the weight and human cost of real war. Acoustic symphony orchestra in a large hall, in the '
+           'tradition of twentieth-century concert music. Grinding dissonance and harmony that never resolves to comfort. '
+           'Drums are heavy, irregular and uneven like artillery, never a groove. Strictly avoid: trailer music, sports or '
+           'training montage energy, drum loops, a pop or rock backbeat, constant sixteenth-note string ostinatos, '
+           'synthesizers, electric guitar, heroic or triumphant melodies, and uplifting chord changes. ' + LOOPING,
     'unrest': 'Tense underscore for a strategy game while the people are close to revolt. Uneasy, simmering and unresolved, '
               'with restless low pulses. Threatening but not a battle. ' + LOOPING,
     'stinger': 'A very short musical sting for a strategy game event. Instrumental only: no vocals, no speech. The complete '
@@ -28,7 +30,7 @@ BRIEFS = {
 
 DEFAULTS = {
     'peace': {'mood': 'hopeful but weighty', 'bpm': 92, 'seconds': 180, 'lufs': -18},
-    'war': {'mood': 'violent, urgent, grim', 'bpm': 138, 'seconds': 150, 'lufs': -15},
+    'war': {'mood': 'violent, chaotic, desperate', 'bpm': 96, 'seconds': 150, 'lufs': -16},
     'unrest': {'mood': 'uneasy, simmering', 'bpm': 80, 'seconds': 120, 'lufs': -20},
     'stinger': {'mood': 'triumphant', 'bpm': 100, 'seconds': 5, 'lufs': -16},
 }

@@ -16,7 +16,7 @@ Conquestoria checkout is refused.
 ```
 
 1. `produce` writes numbered takes. Listen to `review/<cue>-v<N>.mp3`, and to `-seam.mp3`, where the loop point is 12
-   seconds in. Existing takes are never replaced.
+   seconds in. Music that never closely repeats gets a longer crossfade and a warning. Existing takes are never replaced.
 2. `regenerate` adds one take with your note added to the prompt.
 3. `approve` writes `approved/<cue>.ogg` and `approved/provenance.json`, cut exactly where the reviewed take was.
 
@@ -29,7 +29,8 @@ Conquestoria checkout is refused.
 A cue is `cues/<id>.json`. `scaffold <id> --kind <kind>` creates one; fill in its `TODO` fields. The kind (`peace`, `war`,
 `unrest`, `stinger`) selects a fixed brief in `prompts.py`. `produce --dry-run` prints the full prompt and sends nothing.
 
-Write war cues as their own piece. Restyling a peace track kept its calm melody and did not sound like war.
+War cues should be dissonant, irregular and frightening. A fast steady drum groove with staccato strings sounds like a training
+montage, and restyling a peace track keeps its calm melody; the owner rejected both by ear.
 
 ## Backends
 
