@@ -10,6 +10,7 @@ import type { AIStrategicPlan, GameState, HexCoord } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { aimAt, type PlanOverrides } from '../helpers/ai-plan-fixture';
 
 const AI = 'ai-1';
 const HUMAN = 'player';
@@ -48,12 +49,13 @@ function place(state: WorkingState, id: string, owner: string, position: HexCoor
   owned(state.civilizations, owner).units.push(id);
 }
 
-function capture(unitIds: string[], overrides: Partial<AIStrategicPlan> = {}): AIStrategicPlan {
+function capture(unitIds: string[], overrides: PlanOverrides = {}): AIStrategicPlan {
+  const { objective, target = { kind: 'city', id: 'target', lastKnownPosition: CITY }, ...details } = overrides;
   return {
-    id: 'siege-plan', actorId: AI, objective: 'capture', target: { kind: 'city', id: 'target', lastKnownPosition: CITY },
+    id: 'siege-plan', actorId: AI, ...aimAt(target, objective),
     theaterId: 'test', phase: 'attacking', reasonCodes: ['continue-active-war'], commitment: 0.7,
     createdTurn: 0, reconsiderAfterTurn: 10, expiresAfterTurn: 40, lastProgressTurn: 0,
-    requiredRoles: { frontline: 2, capture: 1 }, assignedUnitIds: unitIds, ...overrides,
+    requiredRoles: { frontline: 2, capture: 1 }, assignedUnitIds: unitIds, ...details,
   };
 }
 

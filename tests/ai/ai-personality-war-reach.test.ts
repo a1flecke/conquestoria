@@ -73,7 +73,7 @@ describe('personality war reach (#1866)', () => {
 
   it('lets a distant personality war win the primary slot over a modest local plan', () => {
     const local: AIObjectiveCandidate = {
-      ...capture(3, []), objective: 'secure-resource', target: { kind: 'region', id: 'outpost', anchor: { q: 3, r: 0 } }, strategicValue: 40,
+      ...capture(3, []), objective: 'secure-resource', target: { kind: 'resource', resource: 'iron', position: { q: 3, r: 0 } }, strategicValue: 40,
     };
     const result = choosePrimaryObjective({
       actorId: 'ai-1', turn: 150,

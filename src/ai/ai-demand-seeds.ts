@@ -206,7 +206,6 @@ export function concurrentExpansionDemandSeeds(params: {
   if (params.hasReadinessSettlementDemand) return [];
   const hasNearbySite = params.candidates.some(candidate =>
     candidate.objective === 'expand'
-    && candidate.target.kind === 'region'
     && candidate.target.id === params.settlementSite!.id
     && candidate.travelTurns <= CONCURRENT_EXPANSION_MAX_TRAVEL_TURNS);
   if (!hasNearbySite) return [];

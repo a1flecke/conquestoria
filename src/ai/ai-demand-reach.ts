@@ -93,7 +93,7 @@ export function warStartingOwners(
 ): ReadonlyMap<string, string> {
   const owners = new Map<string, string>();
   for (const plan of plans) {
-    if (plan.objective !== 'capture' || plan.target.kind !== 'city') continue;
+    if (plan.objective !== 'capture') continue;
     const targetId = plan.target.id;
     const owner = knownCities.find(city => city.id === targetId)?.owner;
     if (owner && classifyOwner(owner) === 'major' && !atWarWith.includes(owner)) owners.set(plan.id, owner);

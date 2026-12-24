@@ -78,11 +78,40 @@ export type AITarget =
   | { readonly kind: 'camp'; readonly id: string; readonly lastKnownPosition: HexCoord }
   | { readonly kind: 'region'; readonly id: string; readonly anchor: HexCoord };
 
-export interface AIStrategicPlan {
+/**
+ * #2299: what each objective may aim at. This is the one statement of a legal `(objective, target.kind)` pair:
+ * `AIObjectiveTarget`, candidates and plans are derived from it, and a loaded save is checked against
+ * `AI_OBJECTIVE_TARGET_KINDS` (`opponent-ai-state.ts`), which must list exactly these pairs to compile.
+ */
+export interface AIObjectiveTargetKinds {
+  /** A city's defence plan; a camp's or city-state's stand against a unit, or the area it holds when nothing is near. */
+  readonly defend: 'city' | 'unit' | 'region';
+  /** The region is the refuge a withdrawing force walks to. */
+  readonly recover: 'city' | 'region';
+  /** The region is a settlement site, or the rally point a force gathers at. */
+  readonly expand: 'region';
+  readonly 'secure-resource': 'resource';
+  readonly raid: 'city' | 'unit' | 'resource';
+  readonly blockade: 'city' | 'unit';
+  readonly repel: 'unit' | 'camp';
+  readonly capture: 'city';
+  readonly 'support-ally': 'city' | 'unit';
+}
+
+export type AITargetOfKind<K extends AITarget['kind']> = Extract<AITarget, { readonly kind: K }>;
+
+/** An objective and a target it may aim at. The union distributes, so each member pairs one objective with its own targets. */
+export type AIObjectiveTarget<O extends AIStrategicObjective = AIStrategicObjective> = {
+  readonly [Objective in O]: {
+    readonly objective: Objective;
+    readonly target: AITargetOfKind<AIObjectiveTargetKinds[Objective]>;
+  };
+}[O];
+
+/** Everything about a plan but what it is for. */
+export interface AIStrategicPlanDetails {
   readonly id: string;
   readonly actorId: string;
-  readonly objective: AIStrategicObjective;
-  readonly target: AITarget;
   readonly theaterId: string;
   readonly phase: AIPlanPhase;
   readonly reasonCodes: readonly AIPlanReason[];
@@ -97,10 +126,17 @@ export interface AIStrategicPlan {
   readonly assignedUnitIds: readonly string[];
 }
 
+/**
+ * A plan of any computer-controlled actor, discriminated by `objective` (#2299). The JSON shape is the one saves have
+ * always held; only the pairs of objective and target that make no sense no longer compile.
+ */
+export type AIStrategicPlan<O extends AIStrategicObjective = AIStrategicObjective> =
+  AIStrategicPlanDetails & AIObjectiveTarget<O>;
+
 export interface MajorCivPlanPortfolio {
   readonly primaryPlan: AIStrategicPlan | null;
   readonly secondaryPlans?: readonly AIStrategicPlan[];
-  readonly defensePlansByCityId: Readonly<Record<string, AIStrategicPlan>>;
+  readonly defensePlansByCityId: Readonly<Record<string, AIStrategicPlan<'defend'>>>;
   readonly upgradeRoutesByUnitId: Readonly<Record<string, {
     readonly cityId: string;
     readonly createdTurn: number;

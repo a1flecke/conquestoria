@@ -137,7 +137,7 @@ describe('AI round scheduler', () => {
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiId];
     owned(owned(state.civilizations, aiId), 'visibility').tiles['4,2'] = 'visible';
     const plan: Draft<AIStrategicPlan> = {
-      id: 'plan-1', actorId: aiId, objective: 'capture',
+      id: 'plan-1', actorId: aiId, objective: 'raid',
       target: { kind: 'unit', id: 'target-1', lastKnownPosition: { q: 4, r: 2 } },
       theaterId: 'theater-1', phase: 'attacking', reasonCodes: ['nearby-opportunity'], commitment: 1,
       createdTurn: 0, reconsiderAfterTurn: 99, expiresAfterTurn: 99, lastProgressTurn: 0,
@@ -1062,7 +1062,7 @@ describe('#544 MR5 — General command runs during the AI round', () => {
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiId];
     owned(owned(state.civilizations, aiId), 'visibility').tiles['4,2'] = 'visible';
     const mobilizingPlan: Draft<AIStrategicPlan> = {
-      id: 'plan-mob', actorId: aiId, objective: 'capture',
+      id: 'plan-mob', actorId: aiId, objective: 'raid',
       target: { kind: 'unit', id: 'target-1', lastKnownPosition: { q: 4, r: 2 } },
       theaterId: 'theater-1', phase: 'mobilizing', reasonCodes: ['nearby-opportunity'], commitment: 1,
       createdTurn: 0, reconsiderAfterTurn: 99, expiresAfterTurn: 99, lastProgressTurn: 0,

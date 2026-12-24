@@ -8,11 +8,13 @@ import {
   type AICityThreat,
 } from '@/ai/ai-plan-portfolio';
 import { civilizationEraFromNumber, worldAgeFromNumber } from '@/systems/era-types';
+import type { AIObjectiveTarget } from '@/core/types/ai';
+import { aimAt, defensePlan, type PlanOverrides } from '../helpers/ai-plan-fixture';
 
-function candidate(id: string, score: number, overrides: Partial<AIPlanCandidate> = {}): AIPlanCandidate {
+function candidate(id: string, score: number, overrides: PlanOverrides<Omit<AIPlanCandidate, keyof AIObjectiveTarget>> = {}): AIPlanCandidate {
+  const { objective, target = { kind: 'city', id, lastKnownPosition: { q: 3, r: 2 } }, ...details } = overrides;
   return {
-    objective: 'capture',
-    target: { kind: 'city', id, lastKnownPosition: { q: 3, r: 2 } },
+    ...aimAt(target, objective),
     theaterId: 'region-0',
     score,
     reasonCodes: ['nearby-opportunity'],
@@ -22,16 +24,16 @@ function candidate(id: string, score: number, overrides: Partial<AIPlanCandidate
     reasonValid: true,
     expectedLossRatio: 0.5,
     progress: false,
-    ...overrides,
+    ...details,
   };
 }
 
-function plan(id: string, overrides: Partial<AIStrategicPlan> = {}): AIStrategicPlan {
+function plan(id: string, overrides: PlanOverrides = {}): AIStrategicPlan {
+  const { objective, target = { kind: 'city', id: 'close', lastKnownPosition: { q: 3, r: 2 } }, ...details } = overrides;
   return {
     id,
     actorId: 'ai-1',
-    objective: 'capture',
-    target: { kind: 'city', id: 'close', lastKnownPosition: { q: 3, r: 2 } },
+    ...aimAt(target, objective),
     theaterId: 'region-0',
     phase: 'advancing',
     reasonCodes: ['nearby-opportunity'],
@@ -42,7 +44,7 @@ function plan(id: string, overrides: Partial<AIStrategicPlan> = {}): AIStrategic
     lastProgressTurn: 9,
     requiredRoles: { capture: 1, frontline: 1 },
     assignedUnitIds: [],
-    ...overrides,
+    ...details,
   };
 }
 
@@ -274,7 +276,7 @@ describe('major-civilization plan portfolios', () => {
     const portfolio: MajorCivPlanPortfolio = {
       ...createEmptyMajorCivPortfolio(),
       primaryPlan: plan('primary'),
-      defensePlansByCityId: { old: existing },
+      defensePlansByCityId: { old: defensePlan(existing) },
     };
     const result = refreshMajorCivPortfolio(context({
       portfolio,
@@ -303,7 +305,7 @@ describe('major-civilization plan portfolios', () => {
     const portfolio: MajorCivPlanPortfolio = {
       ...createEmptyMajorCivPortfolio(),
       primaryPlan: plan('primary'),
-      defensePlansByCityId: { old: existing },
+      defensePlansByCityId: { old: defensePlan(existing) },
     };
     const threat: AICityThreat = {
       cityId: 'old',
@@ -421,7 +423,7 @@ describe('major-civilization plan portfolios', () => {
     // plan and replaced it with whatever scored highest -- typically a brand-new,
     // distant objective -- leaving the just-captured city with zero assigned
     // defenders and no grace period to heal/garrison/hold.
-    const consolidatingPlan = (overrides: Partial<AIStrategicPlan> = {}) => plan('capture-city5', {
+    const consolidatingPlan = (overrides: PlanOverrides = {}) => plan('capture-city5', {
       phase: 'consolidating',
       target: { kind: 'city', id: 'city5', lastKnownPosition: { q: 3, r: 2 } },
       assignedUnitIds: ['tank-1', 'tank-2'],

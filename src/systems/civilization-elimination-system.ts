@@ -40,13 +40,8 @@ export interface CivilizationLivenessReconciliation {
   transitions: CivilizationLivenessTransition[];
 }
 
-function removeAssignedUnits(
-  plan: AIStrategicPlan | null,
-  removed: Set<string>,
-): AIStrategicPlan | null {
-  return plan
-    ? { ...plan, assignedUnitIds: plan.assignedUnitIds.filter(id => !removed.has(id)) }
-    : null;
+function removeAssignedUnits<P extends AIStrategicPlan>(plan: P, removed: Set<string>): P {
+  return { ...plan, assignedUnitIds: plan.assignedUnitIds.filter(id => !removed.has(id)) };
 }
 
 function scrubPortfolio(
@@ -54,17 +49,16 @@ function scrubPortfolio(
   removed: Set<string>,
 ): MajorCivPlanPortfolio {
   const scrubbedSecondary = (portfolio.secondaryPlans ?? [])
-    .map(plan => removeAssignedUnits(plan, removed))
-    .filter((plan): plan is AIStrategicPlan => plan !== null);
+    .map(plan => removeAssignedUnits(plan, removed));
   const { secondaryPlans: _prevSecondary, ...rest } = portfolio;
   return {
     ...rest,
-    primaryPlan: removeAssignedUnits(portfolio.primaryPlan, removed),
+    primaryPlan: portfolio.primaryPlan ? removeAssignedUnits(portfolio.primaryPlan, removed) : null,
     ...(scrubbedSecondary.length > 0 ? { secondaryPlans: scrubbedSecondary } : {}),
     defensePlansByCityId: Object.fromEntries(
       Object.entries(portfolio.defensePlansByCityId).map(([id, plan]) => [
         id,
-        removeAssignedUnits(plan, removed)!,
+        removeAssignedUnits(plan, removed),
       ]),
     ),
     upgradeRoutesByUnitId: Object.fromEntries(

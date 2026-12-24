@@ -32,6 +32,7 @@ import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { assertAirBaseIntegrity, assertBilateralWar, assertCargoReciprocity } from '../helpers/save-state-invariants';
 import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
+import { aimAt } from '../helpers/ai-plan-fixture';
 
 /**
  * #1434 -- an AI force that has to cross water must finish the job. Every scenario drives
@@ -316,7 +317,7 @@ describe('#1434 amphibious city capture', () => {
     // Sailing for the target is `null`; going back for the spare would name its pickup shore.
     expect(getRendezvousGoal(context, state.units.ship!)).toBeNull();
     // The same cargo on a capture plan still collects the rest first: only a capture needs an occupier.
-    const capture = { ...plan, objective: 'capture' as const, target: base.target, requiredRoles: { capture: 1, transport: 1 } };
+    const capture = { ...plan, ...aimAt(base.target, 'capture'), requiredRoles: { capture: 1, transport: 1 } };
     expect(getRendezvousGoal({ ...context, plan: capture }, state.units.ship!)).not.toBeNull();
   });
 

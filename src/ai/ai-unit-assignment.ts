@@ -1,6 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { UnitType } from '@/core/types';
-import type { AIStrategicPlan, AIStrategicRole, MajorCivPlanPortfolio } from '@/core/types/ai';
+import type { AIStrategicObjective, AIStrategicPlan, AIStrategicRole, MajorCivPlanPortfolio } from '@/core/types/ai';
+import { copyObjectiveTarget } from '@/systems/ai-objective-target';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 
@@ -94,10 +95,10 @@ function veterancyTier(experience: number): number {
   return 0;
 }
 
-function clonePlan(plan: AIStrategicPlan, assignedUnitIds: string[]): AIStrategicPlan {
+function clonePlan<O extends AIStrategicObjective>(plan: AIStrategicPlan<O>, assignedUnitIds: string[]): AIStrategicPlan<O> {
   return {
     ...plan,
-    target: structuredClone(plan.target),
+    ...copyObjectiveTarget(plan),
     reasonCodes: [...plan.reasonCodes],
     requiredRoles: { ...plan.requiredRoles },
     ...(plan.supportRoles ? { supportRoles: { ...plan.supportRoles } } : {}),

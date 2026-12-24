@@ -22,7 +22,7 @@ export function getEncirclingRoute(
   unit: Unit,
   routing: AIOperationalRouting,
 ): HexCoord[] | null {
-  if (plan.objective !== 'capture' || plan.target.kind !== 'city' || unit.transportId
+  if (plan.objective !== 'capture' || unit.transportId
     || (UNIT_DEFINITIONS[unit.type].domain ?? 'land') !== 'land') return null;
   const target = plan.target.lastKnownPosition;
   const sides = new Set(mapNeighbors(state.map, target).map(hexKey));

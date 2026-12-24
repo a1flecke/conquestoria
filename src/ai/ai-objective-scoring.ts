@@ -1,6 +1,7 @@
 import type { GameMap, HexCoord } from '@/core/types';
-import type { AIPlanReason, AIStrategicObjective, AIStrategicRole, AITarget } from '@/core/types/ai';
+import type { AIObjectiveTarget, AIPlanReason, AIStrategicObjective, AIStrategicRole, AITarget } from '@/core/types/ai';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
+import { copyObjectiveTarget } from '@/systems/ai-objective-target';
 import { findPath } from '@/systems/unit-pathfinding';
 import { createAIDecisionTrace, type AIDecisionTrace } from './ai-decision-trace';
 import {
@@ -12,9 +13,7 @@ import {
 } from './ai-amphibious-routing';
 import { entryOf } from '@/systems/record-entry';
 
-export interface AIObjectiveCandidate {
-  objective: AIStrategicObjective;
-  target: AITarget;
+interface AIObjectiveCandidateDetails {
   theaterId: string;
   travelTurns: number;
   strategicValue: number;
@@ -28,7 +27,9 @@ export interface AIObjectiveCandidate {
   crossing?: RegionCrossing;
 }
 
-export interface AIObjectiveTravelCandidate extends Omit<AIObjectiveCandidate, 'travelTurns'> {
+export type AIObjectiveCandidate = AIObjectiveCandidateDetails & AIObjectiveTarget;
+
+interface AIObjectiveTravelDetails extends Omit<AIObjectiveCandidateDetails, 'travelTurns'> {
   start: { q: number; r: number };
   domain: 'land' | 'naval' | 'air';
   movementPoints: number;
@@ -42,6 +43,8 @@ export interface AIObjectiveTravelCandidate extends Omit<AIObjectiveCandidate, '
   deniedOwnerIds?: ReadonlySet<string>;
 }
 
+export type AIObjectiveTravelCandidate = AIObjectiveTravelDetails & AIObjectiveTarget;
+
 export interface AIObjectiveChoiceContext {
   actorId: string;
   turn: number;
@@ -50,15 +53,13 @@ export interface AIObjectiveChoiceContext {
 }
 
 export interface AIObjectiveChoice {
-  plan: {
-    objective: AIStrategicObjective;
-    target: AITarget;
+  plan: (AIObjectiveTarget & {
     theaterId: string;
     reasonCodes: AIPlanReason[];
     requiredRoles: Partial<Record<AIStrategicRole, number>>;
     supportRoles?: Partial<Record<AIStrategicRole, number>>;
     score: number;
-  } | null;
+  }) | null;
   /** Desired capability cardinality for readiness production. */
   demands: Partial<Record<AIStrategicRole, number>>;
   eligibleCandidateIds: string[];
@@ -74,14 +75,6 @@ const DISTANT_ELIGIBILITY_REASONS = new Set<AIPlanReason>([
   'alliance-obligation',
   'critical-resource',
   'no-local-alternative',
-]);
-
-const OFFENSIVE_OBJECTIVES = new Set<AIStrategicObjective>([
-  'raid',
-  'blockade',
-  'repel',
-  'capture',
-  'support-ally',
 ]);
 
 function finiteClamped(value: number, minimum: number, maximum: number): number {
@@ -102,7 +95,7 @@ export function targetStableKey(target: AITarget): string {
   }
 }
 
-function candidateId(candidate: AIObjectiveCandidate): string {
+function candidateId(candidate: AIObjectiveTarget): string {
   return `${candidate.objective}:${targetStableKey(candidate.target)}`;
 }
 
@@ -201,7 +194,7 @@ export function resolveObjectiveTravelCandidates(
         || targetStableKey(left.target).localeCompare(targetStableKey(right.target)))
       .slice(0, 8))
     .sort((left, right) => byReachThenDistance(left, right)
-      || candidateId({ ...left, travelTurns: 0 }).localeCompare(candidateId({ ...right, travelTurns: 0 })))
+      || candidateId(left).localeCompare(candidateId(right)))
     .slice(0, 24);
 
   const pathLengthByKey = new Map<string, number | null>();
@@ -332,11 +325,6 @@ export function choosePrimaryObjective(
     for (const role of missing) {
       demands[role] = Math.max(demands[role] ?? 0, candidate.requiredRoles[role] ?? 0);
     }
-    const exactTargetKnown = !(
-      candidate.target.kind === 'region'
-      && OFFENSIVE_OBJECTIVES.has(candidate.objective)
-    );
-    if (!exactTargetKnown) demands.recon = Math.max(demands.recon ?? 0, 1);
     const pathReachable = Number.isFinite(candidate.travelTurns) && candidate.travelTurns >= 0;
     const informationalReasons = candidate.reasonCodes ?? [];
     return {
@@ -344,7 +332,7 @@ export function choosePrimaryObjective(
       id: candidateId(candidate),
       reasons: [...informationalReasons, ...reasons],
       distantReasons: reasons,
-      baseEligible: missing.length === 0 && exactTargetKnown && pathReachable,
+      baseEligible: missing.length === 0 && pathReachable,
     };
   });
 
@@ -397,8 +385,7 @@ export function choosePrimaryObjective(
   return {
     plan: selected
       ? {
-          objective: selected.candidate.objective,
-          target: selected.candidate.target,
+          ...copyObjectiveTarget(selected.candidate),
           theaterId: selected.candidate.theaterId,
           reasonCodes: selectedReasons,
           requiredRoles: { ...selected.candidate.requiredRoles },

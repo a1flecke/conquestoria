@@ -51,6 +51,8 @@ import { createOperationalRouting, getOperationalRoute, MAX_OPERATIONAL_ROUTE_QU
 import * as pathfinding from '@/systems/unit-pathfinding';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
+import type { AITarget } from '@/core/types/ai';
+import { aimAt, type PlanOverrides } from '../helpers/ai-plan-fixture';
 
 const AI = 'ai-1';
 const HUMAN = 'player';
@@ -200,15 +202,15 @@ function distantLandTile(state: GameState, minDistance: number): HexCoord {
 }
 
 function makePlan(
-  target: AIStrategicPlan['target'],
+  defaultTarget: AITarget,
   assignedUnitIds: string[],
-  overrides: Partial<AIStrategicPlan> = {},
+  overrides: PlanOverrides = {},
 ): AIStrategicPlan {
+  const { objective, target = defaultTarget, ...details } = overrides;
   return {
     id: 'tactical-plan',
     actorId: AI,
-    objective: target.kind === 'city' ? 'capture' : 'expand',
-    target,
+    ...aimAt(target, objective),
     theaterId: 'test-theater',
     phase: 'attacking',
     reasonCodes: ['continue-active-war'],
@@ -219,7 +221,7 @@ function makePlan(
     lastProgressTurn: 11,
     requiredRoles: { frontline: 1, capture: 1 },
     assignedUnitIds,
-    ...overrides,
+    ...details,
   };
 }
 
@@ -667,7 +669,7 @@ describe('AI tactical action ranking', () => {
       transitionGuards: { emittedEventKeys: [] },
     };
     const plan = makePlan(
-      { kind: 'region', id: 'sea-lane', anchor: { q: 3, r: 0 } },
+      { kind: 'unit', id: 'lane-raider', lastKnownPosition: { q: 3, r: 0 } },
       ['warship'],
       { objective: 'blockade' },
     );
@@ -932,7 +934,7 @@ describe('AI tactical action ranking', () => {
     const plan = makePlan(
       { kind: 'region', id: 'battlefield', anchor: { q: 4, r: 4 } },
       ['attacker'],
-      { objective: 'repel' },
+      { objective: 'defend' },
     );
 
     expect(chooseUnitTacticalAction(context(state, plan), 'attacker'))
@@ -1065,7 +1067,7 @@ describe('AI tactical action ranking', () => {
     const plan = makePlan(
       { kind: 'region', id: 'distant-front', anchor: { q: 0, r: 10 } },
       [melee.id],
-      { objective: 'repel' },
+      { objective: 'defend' },
     );
 
     expect(chooseUnitTacticalAction(context(state, plan), melee.id)).toEqual({
@@ -1262,7 +1264,7 @@ describe('AI tactical action ranking', () => {
     const plan = makePlan(
       { kind: 'region', id: 'front', anchor: protectedUnit.position },
       [mobileAa.id, protectedUnit.id],
-      { objective: 'repel' },
+      { objective: 'defend' },
     );
 
     const action = chooseUnitTacticalAction(context(state, plan), mobileAa.id);
@@ -1302,7 +1304,7 @@ describe('AI tactical action ranking', () => {
     const plan = makePlan(
       { kind: 'region', id: 'front', anchor: destroyer.position },
       [destroyer.id],
-      { objective: 'repel' },
+      { objective: 'defend' },
     );
 
     const actions = rankUnitTacticalActions(context(state, plan), destroyer.id);
@@ -1325,7 +1327,7 @@ describe('AI tactical action ranking', () => {
     const plan = makePlan(
       { kind: 'region', id: 'front', anchor: destroyer.position },
       [destroyer.id],
-      { objective: 'repel' },
+      { objective: 'defend' },
     );
 
     const actions = rankUnitTacticalActions(context(state, plan), destroyer.id);
@@ -1400,7 +1402,7 @@ describe('AI tactical action ranking', () => {
     const plan = makePlan(
       { kind: 'region', id: 'front', anchor: protectedUnit.position },
       [mobileAa.id, protectedUnit.id],
-      { objective: 'repel' },
+      { objective: 'defend' },
     );
 
     const actions = rankUnitTacticalActions(context(state, plan), mobileAa.id);
@@ -2831,7 +2833,7 @@ describe('a planned action meets the live state (#1934)', () => {
     const state = makeState('veteran');
     addUnit(state, 'attacker', 'swordsman', AI, { q: 1, r: 1 });
     addUnit(state, 'victim', 'warrior', HUMAN, { q: 2, r: 1 });
-    const plan = makePlan({ kind: 'region', id: 'battlefield', anchor: { q: 4, r: 4 } }, ['attacker'], { objective: 'repel' });
+    const plan = makePlan({ kind: 'region', id: 'battlefield', anchor: { q: 4, r: 4 } }, ['attacker'], { objective: 'defend' });
     const planned = chooseUnitTacticalAction(context(state, plan), 'attacker');
     expect(planned).toMatchObject({ kind: 'attack', targetUnitId: 'victim' });
     delete state.units.victim;
@@ -2854,7 +2856,7 @@ describe('tactical obstacle routing around peninsulas and water inlets (#2251)',
     addUnit(state, 'pursuer', 'swordsman', AI, { q: 2, r: 2 }, { movementPointsLeft: 1 });
     addUnit(state, 'prey', 'archer', HUMAN, { q: 4, r: 2 });
     const plan = makePlan({ kind: 'region', id: 'front', anchor: { q: 2, r: 2 } }, ['pursuer'], {
-      objective: 'repel',
+      objective: 'defend',
     });
 
     const chosen = chooseUnitTacticalAction(context(state, plan), 'pursuer');

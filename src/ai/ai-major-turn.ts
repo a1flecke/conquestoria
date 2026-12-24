@@ -558,7 +558,6 @@ function targetStillValid(
       if (plan.objective === 'capture') {
         return city.owner !== plan.actorId || plan.phase === 'consolidating';
       }
-      if (plan.objective === 'repel') return city.owner === plan.actorId;
       return true;
     }
     case 'unit':
@@ -807,7 +806,7 @@ function actionAdvancesPlan(
       return plan.objective === 'expand' && Object.keys(after.cities).length > Object.keys(before.cities).length;
     case 'establish-outpost':
     case 'worker-action':
-      return plan.objective === 'secure-resource' && plan.target.kind === 'resource'
+      return plan.objective === 'secure-resource'
         && hexKey(requireIndex(before.units, action.unitId).position) === hexKey(plan.target.position);
     case 'load': {
       // Boarding is progress only for a unit that still needs a ship to reach the target (#1434).
@@ -917,7 +916,7 @@ function writeUpdatedPlan(
   }
   const defenseEntry = Object.entries(portfolio.defensePlansByCityId)
     .find(([, candidate]) => candidate.id === plan.id);
-  if (!defenseEntry) return state;
+  if (!defenseEntry || plan.objective !== 'defend') return state;
   return {
     ...state,
     opponentAI: {

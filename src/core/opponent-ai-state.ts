@@ -8,6 +8,7 @@ import type {
   NationalIntentState,
 } from '@/core/types/ai';
 import type { Draft } from '@/kernel/immutability';
+import { copyObjectiveTarget, isObjectiveTarget } from '@/systems/ai-objective-target';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 
@@ -20,17 +21,6 @@ const PLAN_PHASES = new Set<AIStrategicPlan['phase']>([
   'withdrawing',
   'complete',
   'abandoned',
-]);
-const PLAN_OBJECTIVES = new Set<AIStrategicPlan['objective']>([
-  'defend',
-  'recover',
-  'expand',
-  'secure-resource',
-  'raid',
-  'blockade',
-  'repel',
-  'capture',
-  'support-ally',
 ]);
 const PLAN_REASONS = new Set<AIStrategicPlan['reasonCodes'][number]>([
   'urgent-defense',
@@ -135,7 +125,6 @@ function normalizePlan(
     || typeof plan.id !== 'string'
     || plan.id.length === 0
     || plan.actorId !== actorId
-    || !isSetMember(PLAN_OBJECTIVES, plan.objective)
     || !isTarget(plan.target)
     || !isSetMember(PLAN_PHASES, plan.phase)
     || typeof plan.theaterId !== 'string'
@@ -146,6 +135,9 @@ function normalizePlan(
   ) {
     return null;
   }
+  // #2299: a saved pair of objective and target that no plan can hold is dropped like any other malformed plan.
+  const aim = { objective: plan.objective, target: plan.target };
+  if (!isObjectiveTarget(aim)) return null;
 
   const requiredRoles: Draft<AIStrategicPlan['requiredRoles']> = {};
   if (isRecord(plan.requiredRoles)) {
@@ -170,8 +162,7 @@ function normalizePlan(
   return {
     id: plan.id,
     actorId,
-    objective: plan.objective,
-    target: structuredClone(plan.target),
+    ...copyObjectiveTarget(aim),
     theaterId: plan.theaterId,
     phase: plan.phase,
     reasonCodes: Array.isArray(plan.reasonCodes)
@@ -237,7 +228,7 @@ function normalizePortfolio(
   const portfolio = value && typeof value === 'object'
     ? value as Partial<MajorCivPlanPortfolio>
     : {};
-  const defensePlansByCityId: Record<string, Draft<AIStrategicPlan>> = {};
+  const defensePlansByCityId: Record<string, Draft<AIStrategicPlan<'defend'>>> = {};
   for (const [cityId, planValue] of Object.entries(portfolio.defensePlansByCityId ?? {})) {
     if (state.cities[cityId]?.owner !== actorId) continue;
     const plan = normalizePlan(state, actorId, planValue);
