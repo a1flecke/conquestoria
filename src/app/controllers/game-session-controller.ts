@@ -21,7 +21,7 @@ import { requireIndex } from '@/systems/record-entry';
  * behind a port (#2056 B4), as do sibling controllers and the main.ts-local
  * functions this phase does NOT move.
  */
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { AdvisorSystem } from '@/app/advisor-system';
 import type { GameAudio, GameSession, InputCallbacks, MapInputDevices, MapRenderer, Notifier, SaveFileExportOutcome, SaveRepository, SelectionStore } from '@/app/ports';
 import type { PanelViews, VictoryProgressSection } from '@/app/panel-views-port';

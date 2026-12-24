@@ -31,7 +31,7 @@ import { requireIndex } from '@/systems/record-entry';
  */
 import type { GameState } from '@/core/types';
 import type { DiplomaticAction } from '@/core/types/diplomacy';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
 import {
   getReabsorbQuote,

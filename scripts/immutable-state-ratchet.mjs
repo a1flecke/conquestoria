@@ -3,7 +3,7 @@
 //
 // Immutable turn processing used to rest on a regex over `state.(cities|units|civilizations)[…] =`, which an alias or
 // `Object.assign` walks past. The fix is the type: every domain type reachable from `GameState` is declared `readonly`
-// all the way down, and the one writable form is an owned `Draft` (`src/core/types/immutability.ts`). The domain is
+// all the way down, and the one writable form is an owned `Draft` (`src/kernel/immutability.ts`). The domain is
 // converted one type at a time in the normal build, so this script holds the rest still:
 //
 //   writable   members reachable from `GameState` that can still be written in place, per declaring type: a property
@@ -34,7 +34,7 @@ const ROOT_TYPE = 'GameState';
  * are re-recorded once (`refresh`) instead of read as growth. 2: a shared container counts at every field (#1976).
  */
 export const METHOD = 2;
-const DRAFT_MODULE = 'src/core/types/immutability.ts';
+const DRAFT_MODULE = 'src/kernel/immutability.ts';
 
 const toKey = (root, fileName) => relative(root, fileName).split(sep).join('/');
 

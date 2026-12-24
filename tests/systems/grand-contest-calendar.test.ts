@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { getEarliestReopenTurn, selectNextContest } from '@/systems/grand-contest-calendar';
 import { processGrandContestsTurn } from '@/systems/grand-contest-system';
 import { getGrandContestEligibility } from '@/systems/grand-contest-eligibility';

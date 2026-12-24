@@ -1,9 +1,9 @@
 import { requireIndex } from '@/systems/record-entry';
-import { fnv1a32CodePointLeadRaw } from './deterministic-hash';
+import { fnv1a32CodePointLeadRaw } from '@/kernel/deterministic-hash';
 import type { GameState, HexCoord } from '@/core/types';
 import { withNotification } from '@/core/notification-log';
 import { createEmptyPirateState, type PirateFactionState, type PirateHistoryEntry } from '@/core/pirate-state';
-import { isMajorCivOwner } from '@/core/owner-kind';
+import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { calculateCivEconomy } from './economy-system';
 import { modifyRelationship } from './diplomacy-state';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';

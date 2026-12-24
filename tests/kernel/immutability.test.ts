@@ -1,11 +1,11 @@
 import { createNewGame } from '@/core/game-state';
-import { owned, ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameSession, GameStateReader } from '@/app/ports';
-import { draftOf, type DeepReadonly, type Draft } from '@/core/types/immutability';
+import { draftOf, type DeepReadonly, type Draft } from '@/kernel/immutability';
 import { freezePublishedState } from '@/systems/published-state-freeze';
 import type { GameState, Unit } from '@/core/types';
-import type { IdCounters } from '@/core/types/ids';
+import type { IdCounters } from '@/kernel/ids';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 
 // #1976: what the immutable-state types refuse at compile time (the `@ts-expect-error` lines fail `tsc` if a write

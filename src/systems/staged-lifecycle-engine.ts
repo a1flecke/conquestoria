@@ -13,7 +13,7 @@
 // `handleCityLeftCiv`-shaped helper decides what "invalidated" means for its
 // own records — see event-chain-lifecycle.ts's header comment).
 import type { GameState } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 
 export interface StagedLifecycleAccessor<TRecord> {
   get: (state: GameState) => Record<string, TRecord> | undefined;

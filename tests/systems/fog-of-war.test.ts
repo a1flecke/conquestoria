@@ -1,4 +1,4 @@
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { applyReconReveals, createVisibilityMap, updateVisibility, isVisible, isFog, isUnexplored, getTerrainVisionBonus, revealMinorCivCities, applySharedVision, applySatelliteSurveillance, applyMassSurveillanceReveal, isForestConcealedUnit, getVisibility } from '@/systems/fog-of-war';

@@ -2,7 +2,7 @@
 // #1249: what a trade route is worth and how many a city may hold — per-trip gold, tech/network
 // bonuses, capacity and the trip bonus. Pure queries over state; no route is created or removed here.
 import type { TradeRoute, GameState, UnitType, TradeRouteInterruptionReason, TradeRouteModeId } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { isCityCoastal } from './city-system';
 import { getTradeRouteTechGold } from './tech-yield-system';
 import { getNetworkRouteGoldBonus } from './network-infrastructure-plans';

@@ -1,5 +1,5 @@
 import { workingStateOf } from '@/core/working-state';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { owned, ownedAll } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -7,7 +7,7 @@ import type { Unit } from '@/core/types';
 import { resolveMajorCityCapture, transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { applyCitySiegeOutcome } from '@/systems/city-siege-system';
 import { foundCity } from '@/systems/city-lifecycle';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { hexDistance, hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { executeSettlement } from '@/systems/settlement-system';

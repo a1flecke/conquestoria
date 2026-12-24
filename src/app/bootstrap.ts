@@ -28,7 +28,7 @@ import { requireIndex } from '@/systems/record-entry';
  * still cross the file boundary exactly as before -- `main.ts` owns the box,
  * this file only ever reads/writes it through the accessor pair.
  */
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { AdvisorSystem } from '@/app/advisor-system';
 import type { GameState } from '@/core/types';
 import type { RoundPresentationGate } from '@/presentation/round-presentation-gate';

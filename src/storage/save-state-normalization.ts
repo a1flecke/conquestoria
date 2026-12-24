@@ -1,4 +1,4 @@
-import type { IdCounters } from '@/core/types/ids';
+import type { IdCounters } from '@/kernel/ids';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import {
   QUEST_TYPES,
@@ -25,7 +25,7 @@ import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
 import { normalizeMinorCivCoalitionState } from '@/systems/minor-civ-coalition-system';
 import { normalizeMinorCivEconomyState } from '@/systems/minor-civ-economy-system';
 import { normalizeMinorCivLeagueState } from '@/storage/minor-civ-league-normalization';
-import { ID_COUNTER_SPECS, scanIdCounters, type IdCounterKey } from '@/core/id-counters';
+import { ID_COUNTER_SPECS, scanIdCounters, type IdCounterKey } from '@/kernel/id-counters';
 import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/storage/save-migrations';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { reconstructLastSeenFromMap } from '@/systems/last-seen-presentation';
@@ -36,7 +36,7 @@ import { tagLandmassRegions } from '@/systems/landmass-tagger';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import type { OpponentChallenge } from '@/core/types/ai';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
 import { createTechState } from '@/systems/tech-system';
 import { normalizeNationalProjects } from '@/systems/national-project-system';

@@ -8,10 +8,10 @@
  * and "agrees on every answer" — the exact distinction #843 was originally about.
  */
 import { workingStateOf, type WorkingState } from '@/core/working-state';
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { describe, it, expect } from 'vitest';
 import type { GameMap, GameState, HexCoord } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';

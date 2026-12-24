@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { GameState, MinorCivState } from '@/core/types';
-import { isAlwaysHostilePair } from '@/core/owner-kind';
+import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { requireIndex } from '@/systems/record-entry';
 
 /**

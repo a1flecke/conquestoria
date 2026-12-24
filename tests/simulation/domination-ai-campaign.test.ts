@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import type { AIDecisionTrace } from '@/ai/ai-decision-trace';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createHotSeatGame } from '@/core/game-state';
 import type { GameState, HexCoord, HotSeatConfig } from '@/core/types';
 import { foundCity } from '@/systems/city-system';

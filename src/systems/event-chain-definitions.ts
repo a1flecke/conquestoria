@@ -10,7 +10,7 @@
 // `EventChainKind` (types.ts) must stay in lockstep, enforced by
 // `event-chain-definitions.test.ts`.
 import type { EventChainKind, GameState } from '@/core/types';
-import { majorCivWarOpponentIds } from '@/core/owner-kind';
+import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { resolveCivilizationEra } from './tech-definitions';
 
 export interface EventChainOptionDefinition {

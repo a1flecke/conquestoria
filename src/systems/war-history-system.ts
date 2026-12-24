@@ -2,7 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 /**
  * #991 -- a persistent, named historical record per major-vs-major war.
  * Deliberately a cycle-free-in-one-direction leaf (imports only `@/core/types`
- * and `@/systems/simulation-rng`): `diplomacy-war.ts`, `city-capture-system.ts`,
+ * and `@/kernel/simulation-rng`): `diplomacy-war.ts`, `city-capture-system.ts`,
  * `civilization-elimination-system.ts`, `war-goal-system.ts` and
  * `settlement-system.ts` all import FROM here to record facts at their own
  * canonical mutation points; nothing here imports back, so there is no cycle.
@@ -27,7 +27,7 @@ import type {
   WarOutcome,
   WarGoalKind,
 } from '@/core/types/diplomacy';
-import { createSimulationRng } from '@/systems/simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import { hasMetCivilization, hasDiscoveredCity } from '@/systems/discovery-system';
 
 /** Bounded so a long campaign's save size stays sane (#991: "size matters --

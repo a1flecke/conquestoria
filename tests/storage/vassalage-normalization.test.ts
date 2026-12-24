@@ -4,7 +4,7 @@ import { normalizeVassalage } from '@/storage/vassalage-normalization';
 import { migrateSaveToCurrent, CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-migrations';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { applyDiplomaticAction, acceptDiplomaticRequest } from '@/systems/diplomacy-system';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('#910 vassalage save data', () => {

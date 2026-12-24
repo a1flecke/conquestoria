@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/app/game-session';
 import type { GameSessionDevHarnessContext } from '@/app/controllers/game-session-controller';
 import { createDevHarness } from '@/testing/e2e-dev-harness';

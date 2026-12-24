@@ -19,7 +19,7 @@ import {
 import { commitTreatyAgreement, breakTreaty } from '@/systems/diplomacy-treaties';
 import { enqueueTreatyProposal, getPendingTreatyProposalsFor } from '@/systems/diplomacy-requests';
 import { migrateCommercePermissions } from '@/storage/migrations/steps/commerce-permissions';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 
 /**
  * Minimal state for the passenger-permission rules: two major civs with a metropolis each, one

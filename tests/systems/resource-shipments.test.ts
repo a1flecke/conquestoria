@@ -1,8 +1,8 @@
-import { emptyIdCounters } from '@/core/id-counters';
+import { emptyIdCounters } from '@/kernel/id-counters';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
 import type { City, Civilization, GameEvents, GameState, TradeRoute } from '@/core/types';

@@ -1,5 +1,5 @@
 import type { WorkingState } from '@/core/working-state';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,7 +8,7 @@ import { projectUnitForPlayer } from '@/systems/espionage-stealth';
 import { registerCombatPresentation } from '@/presentation/register-combat-presentation';
 import { createNotificationDelivery } from '@/ui/notification-delivery';
 import { makePresentationContext } from '../../helpers/presentation-context';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-system';
 import type { GameState, Unit, City } from '@/core/types';

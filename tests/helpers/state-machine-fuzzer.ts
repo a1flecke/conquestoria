@@ -1,10 +1,10 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from './fixture-value';
 import type { DiplomaticAction, GameState, HexCoord } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/core/turn-manager';
 import { runCampaignRound } from '@/app/controllers/turn-round-replay';
-import { createSimulationRng } from '@/systems/simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { applyPillageToState } from '@/systems/pillage-system';
 import { getAvailableTechs, startResearch, sanitizeResearchQueue, TECH_TREE } from '@/systems/tech-system';

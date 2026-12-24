@@ -12,7 +12,7 @@
  */
 import { readFileSync } from 'node:fs';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { deepFreeze } from '@/systems/published-state-freeze';
 import { collectGameStateViolations, formatGameStateViolations } from '@/systems/state-invariants';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
@@ -36,7 +36,7 @@ import { getGovernancePolicyEligibility, isGovernancePolicyActive, setGovernance
 import { OFFERED_DIPLOMATIC_ACTIONS } from '@/systems/diplomacy-actions';
 import { applyDiplomaticAction, declareMajorWar, getAvailableDiplomaticActions } from '@/systems/diplomacy-system';
 import { productionCompletion, transport } from './corpus-transport';
-import { isMajorCivOwner } from '@/core/owner-kind';
+import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { restOrder, tributeDemand } from './corpus-orders';
 import { airStrike, airSupport } from './corpus-aircraft';
 import { airAssault, paradrop } from './corpus-airborne';

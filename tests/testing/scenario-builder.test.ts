@@ -7,7 +7,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { getFreightCourseForViewer } from '@/app/view-models/tile-presentation';
 import type { GameState } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { applyCapitalOffer, getCapitalComparison } from '@/testing/freight-replay-capital';
 import { SCENARIOS } from '@/testing/scenarios';
 import { getEntitledTradeDestinations } from '@/systems/commerce-projection';

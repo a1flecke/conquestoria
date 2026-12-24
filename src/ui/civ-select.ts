@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { CivDefinition } from '@/core/types';
 import { CIV_DEFINITIONS } from '@/systems/civ-definitions';
-import { createRng } from '@/systems/deterministic-rng';
+import { createRng } from '@/kernel/deterministic-rng';
 import { markModal } from '@/ui/modal-contract';
 import { createSetupShell } from '@/ui/setup-shell';
 import { createGameButton, setButtonDisabled } from '@/ui/ui-kit';

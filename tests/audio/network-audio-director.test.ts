@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { NetworkAudioDirector } from '@/audio/network-audio-director';
 import { NETWORK_STRATEGIC_SFX } from '@/audio/sfx-catalog';
 import { NETWORK_AUDIO_FILES, NETWORK_AUDIO_SOURCES } from '@/audio/network-audio-sources';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 
 function makeBus() {
   const listeners: Record<string, Array<(payload: any) => void>> = {};

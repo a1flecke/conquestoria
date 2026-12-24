@@ -1,4 +1,4 @@
-import { lehmerFoldByCodePoint } from '@/systems/deterministic-hash';
+import { lehmerFoldByCodePoint } from '@/kernel/deterministic-hash';
 import type { GameState } from '@/core/types';
 import { checkAndQueueGeneralCandidateChoice, spawnGeneralForCiv } from '@/systems/great-general-system';
 import { chooseBestGeneralCandidate } from '@/ai/ai-general-command';

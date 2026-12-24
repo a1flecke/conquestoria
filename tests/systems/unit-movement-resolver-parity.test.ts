@@ -4,7 +4,7 @@
  * `resolveUnitMoveIntent`, not a second legality implementation. This pins that every
  * resolver rejection for an explored destination surfaces the identical explainer code.
  */
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { describe, it, expect } from 'vitest';
 import type { GameMap, GameState } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';

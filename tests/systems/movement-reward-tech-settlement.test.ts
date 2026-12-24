@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { makeAutoExploreFixture } from './helpers/auto-explore-fixture';
 import { owned } from '../helpers/owned-state';

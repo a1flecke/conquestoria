@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';

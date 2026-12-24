@@ -5,7 +5,7 @@ import { SfxDirector } from '../../src/audio/sfx-director';
 import { UNIT_SFX, MOVEMENT_SFX, PIRATE_MOVEMENT_SFX, COMBAT_OUTCOME_SFX, GENERAL_COMMAND_SFX } from '../../src/audio/sfx-catalog';
 import type { AudioMixer } from '../../src/audio/audio-mixer';
 import type { AudioLoader } from '../../src/audio/audio-loader';
-import type { EventBus } from '../../src/core/event-bus';
+import type { EventBus } from '../../src/kernel/event-bus';
 import type { Unit, UnitType, CombatResult } from '../../src/core/types';
 
 // Flush 2 microtask ticks — enough for loader.get().then(playOneShot) chains to resolve

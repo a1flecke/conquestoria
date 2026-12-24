@@ -15,7 +15,7 @@ split out of this file load for the files they govern; they are listed under thi
 
 ## Deterministic Simulation RNG (#1021)
 - Never `Math.random()` in simulation code; only `src/audio/sfx.ts` (UI/audio) is exempt.
-- New deterministic draws use **`createSimulationRng(state, key)`** (`src/systems/simulation-rng.ts`). It reads
+- New deterministic draws use **`createSimulationRng(state, key)`** (`src/kernel/simulation-rng.ts`). It reads
   `state.gameId` and `state.turn` itself. The key is `{ domain, actorId?, targetId?, eventId?, ordinal? }` with at least
   one optional field (a bare `{ domain }` does not compile). Use full entity ids (`unit.id`, `civId`, `mc.id`), never a
   substring or character code. Add `ordinal` when one domain draws more than once for the same actor/target/event in a
@@ -28,9 +28,9 @@ split out of this file load for the files they govern; they are listed under thi
   `simulation-rng.ts` and `deterministic-hash.ts`.
 - A seed string passed to a legacy espionage helper (`attemptInfiltration`, `attemptSweep`, `processInterrogation`,
   `processSpyTurn`, `createSpyFromUnit`) includes `${state.gameId ?? 'legacy'}` with `state.turn` (#1830).
-- **String hashing comes only from `src/systems/deterministic-hash.ts`** (#1234), one function per historical variant.
+- **String hashing comes only from `src/kernel/deterministic-hash.ts`** (#1234), one function per historical variant.
   Never add another hash loop, map one variant onto another, or change one in place. Enforced by
-  `tests/systems/deterministic-hash.test.ts` (goldens, delegating sites, new-loop guard; `src/storage/migrations/steps/**`
+  `tests/kernel/deterministic-hash.test.ts` (goldens, delegating sites, new-loop guard; `src/storage/migrations/steps/**`
   is frozen history and excluded).
 - `createPlaythroughId` (`src/core/game-state.ts`, `Date.now()`-salted save-slot identity) and audio/UI randomness are
   not simulation state; never conflate either with simulation RNG.

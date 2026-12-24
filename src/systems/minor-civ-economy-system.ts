@@ -1,5 +1,5 @@
-import { draftOf } from '@/core/types/immutability';
-import type { Draft } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type {
   Building,
@@ -13,7 +13,7 @@ import type {
   TrainableUnitEntry,
   UnitType,
 } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import {
   createProductionCostContext,

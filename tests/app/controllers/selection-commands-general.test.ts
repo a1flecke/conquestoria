@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { WorkingState } from '@/core/working-state';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, Unit } from '@/core/types';
 import { createGameSession } from '@/app/game-session';

@@ -50,7 +50,7 @@ src/audio/pirate-audio-director.ts	KNu-15cRNXpJ0LsgywGvjp
 src/audio/sfx-catalog.ts	87di0uvUCeHUFfP_oj5Ct9 sM-BHWl16tpRR_WnCrYKXH
 src/core/game-state.ts	G_reBOn9kmDbx8eCDuEQOe Iy5hpu5MvAeH2Rs6b9hwPZ KIyilMRWEPe1MMK5n5yrEE*2 PdKvtRVnkWvaxi0F88urPf WH6RMiMOyoZr4tfI7qk3rT fnzcum_sJVlRi3NQ6BNNQl vS4xMazUFWKQXpFLXkNC5G
 src/core/hotseat-events.ts	bryoIK4GfxfwIVFX68Ur9s pbXRCMeXDNcWhqurd6cNrf
-src/core/id-counters.ts	9mCQFfoKIu8PUGf__LldC6
+src/kernel/id-counters.ts	9mCQFfoKIu8PUGf__LldC6
 src/core/opponent-ai-state.ts	-DjkXrJ9dWFKRQJZFOnRTo 6XdSyK5WKtAMOzWTAi4J9S 8FPz_EOe-ETIhPArtndkH4 A6Xfw9IVmIJQef_bVRYR2E Y4tFAvBUh9Hm7YS57gb5fd mAAkWj9OvMBw-IO9gQP8gX
 src/core/round-phases/beasts.ts	qAu31wKLX4QmZyvVToaPuT
 src/core/round-phases/diplomacy-trade.ts	9qvoJQ4YuPcfuLCrbIj5NO AuJ6rXpLe7X40sh9qLa3dh Nz77HIIXu3b1bOFdJ64CgF

@@ -1,11 +1,11 @@
 import type { WorkingState } from '@/core/working-state';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { claimIncomingStock, createEmptyReserveLedger, deliverIncomingStock, getStoredQuantity } from '@/systems/resource-reserve-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
+import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import {
   applyCombatOutcomeToState,
   calculateDefeatReward,
@@ -19,7 +19,7 @@ import { getExperienceToNextTier, getVeterancyCombatModifier, getVeterancyTier }
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import type { BeastLair, City, CombatResult, GameState, GeneralCareerEvent, GeneralHistoryEntry, UnitType } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { BEAST_OWNER } from '@/systems/beast-system';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { assertAirBaseIntegrity, assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';

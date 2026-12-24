@@ -18,7 +18,7 @@ import { isFoundingSiteExposed } from './ai-founding-safety';
 import { getVisibility } from '@/systems/fog-of-war';
 import { mapDistance, mapNeighbors, hexKey } from '@/kernel/hex-utils';
 import { getAvailableWorkerActions, getKnownTileResourceForWorkerAction } from '@/systems/improvement-system';
-import { createRng } from '@/systems/deterministic-rng';
+import { createRng } from '@/kernel/deterministic-rng';
 import { canEstablishOutpost } from '@/systems/resource-acquisition-system';
 import {
   canLoadUnitOntoTransport, getEmbarkedAssaultTarget, getEmbarkedAssaultTargets, getTransportCapacity,

@@ -1,7 +1,7 @@
 import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 
 function makeBeastState(overrides: {

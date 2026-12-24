@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyIdCounters, scanIdCounters } from '@/core/id-counters';
+import { emptyIdCounters, scanIdCounters } from '@/kernel/id-counters';
 
 describe('emptyIdCounters', () => {
   it('returns all counters starting at 1', () => {

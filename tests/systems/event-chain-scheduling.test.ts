@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { processEventChainScheduler, countActiveEventChainsForCiv } from '@/systems/event-chain-scheduling';
 import { getFinancialPanicGoldThreshold } from '@/systems/event-chain-definitions';
 import { makeCrisisFixture } from './helpers/crisis-fixture';

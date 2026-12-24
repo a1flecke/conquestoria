@@ -1,5 +1,5 @@
 import type { AirBaseRef, GameState, Unit } from '@/core/types';
-import { classifyOwner } from '@/core/owner-kind';
+import { classifyOwner } from '@/kernel/owner-kind';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getNavalEnduranceStatus } from './naval-endurance';
 

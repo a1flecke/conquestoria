@@ -1,13 +1,13 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { describe, it, expect } from 'vitest';
 import { placeMinorCivs, processMinorCivTurn, planPurposefulMinorCivTurn, checkEraAdvancement, processMinorCivEraUpgrade, conquestMinorCiv, peacefullyAbsorbMinorCiv, processGuerrilla, processScuffles, applyDiplomaticReaction } from '@/systems/minor-civ-system';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { foundCity } from '@/systems/city-system';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
 import { normalizeLoadedStateForTest } from '@/storage/save-manager';
 import { getEraAdvancementTechs, TECH_TREE } from '@/systems/tech-definitions';

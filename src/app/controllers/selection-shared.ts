@@ -13,7 +13,7 @@
  * command set and the automation/visibility slices reach the selection core
  * through `SelectionCore`, so no slice imports a peer module.
  */
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { HexCoord, UnitType, WorkerActionType, Civilization } from '@/core/types';
 import type { GameAudio, GameSession, MapRenderer, SaveRepository, SelectionStore } from '@/app/ports';
 import type { PanelViews, SelectedUnitInfoCallbacks } from '@/app/panel-views-port';

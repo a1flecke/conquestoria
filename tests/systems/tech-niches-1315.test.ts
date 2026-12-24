@@ -1,4 +1,4 @@
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, HexCoord, TerrainType } from '@/core/types';

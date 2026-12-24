@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';

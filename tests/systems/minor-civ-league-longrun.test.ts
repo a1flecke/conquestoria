@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { MINOR_CIV_LEAGUE_RULES } from '@/systems/minor-civ-league-definitions';
 import { assertNoRunaway, runMinorCivLongRun } from './helpers/minor-civ-scenario-fixtures';

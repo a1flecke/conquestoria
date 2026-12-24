@@ -1,7 +1,7 @@
 import { workingStateOf } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
 import { processTurn } from '@/core/turn-manager';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';

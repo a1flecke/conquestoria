@@ -1,6 +1,6 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { GameEvents, } from '@/core/types';
 import { TECH_TREE } from '@/systems/tech-definitions';

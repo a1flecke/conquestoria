@@ -2,7 +2,7 @@ import { owned } from '../helpers/owned-state';
 // @vitest-environment jsdom
 
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { createCeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import { createPanelHost } from '@/app/panel-host';

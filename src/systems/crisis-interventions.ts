@@ -2,7 +2,7 @@
 // containment) — commands that validate and mutate a specific ActiveCrisis. Crisis-
 // specific policy; not part of the reusable staged-lifecycle machinery (crisis-lifecycle.ts).
 import type { ActiveCrisis, GameState } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { getCityAppeaseCost } from './faction-commands';
 
 export function applyQuarantine(

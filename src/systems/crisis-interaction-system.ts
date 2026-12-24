@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { ActiveCrisis, City, GameState } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { getCityAppeaseCost } from './faction-commands';
 import { resolveWorldPressureFlags } from './world-pressure-flags';
 import {

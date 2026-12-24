@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { isMajorCivOwner } from '@/core/owner-kind';
+import { isMajorCivOwner } from '@/kernel/owner-kind';
 import type {
   DominationDefeatFact,
   DominationObserverIntel,

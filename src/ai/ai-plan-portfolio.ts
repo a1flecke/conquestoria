@@ -1,5 +1,5 @@
 import type { HexCoord } from '@/kernel/hex';
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import type {
   AIPlanReason,
   AIStrategicObjective,

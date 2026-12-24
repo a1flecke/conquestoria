@@ -7,7 +7,7 @@ import { buildScenario } from '@/testing/scenario-builder';
 import { hexKey } from '@/kernel/hex-utils';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { runCampaignRound } from '@/app/controllers/turn-round-replay';
 import type { GameState } from '@/core/types';
 import type { SaveEntrySource } from '@/app/ports';

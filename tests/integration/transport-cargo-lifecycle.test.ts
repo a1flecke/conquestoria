@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { executeUnitMove } from '@/systems/unit-movement-system';

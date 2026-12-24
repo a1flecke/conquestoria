@@ -6,7 +6,7 @@
  * The controller only orchestrates: legality, the AI answer, the promise lifecycle and its consequences all live in
  * the canonical `@/systems/border-confrontation` domain.
  */
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameSession } from '@/app/ports';
 import { DIPLOMATIC_ACTION_DENIAL_MESSAGES } from '@/systems/diplomacy-actions';
 import { applyDiplomaticAction } from '@/systems/diplomacy-system';

@@ -1,10 +1,10 @@
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { createCityPanel } from '../helpers/city-panel';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/core/turn-manager';
 import type { City, GameEvents, GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';

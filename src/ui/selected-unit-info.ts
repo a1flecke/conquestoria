@@ -52,7 +52,7 @@ import { getAirBaseCapacity, getAirBaseRoster } from '@/systems/air-operations-s
 import { getPillagePreview } from '@/systems/pillage-system';
 import { getUnitRolePresentation } from '@/ui/unit-role-presentation';
 import { getFortificationCapacity, getFortificationPlacement, getFortificationTier } from '@/systems/fortification-system';
-import { isCrisisForceOwner } from '@/core/owner-kind';
+import { isCrisisForceOwner } from '@/kernel/owner-kind';
 import { CRISIS_FORCE_PRESENTATION } from '@/systems/crisis-force-system';
 import { getHerdRoutePresentationForViewer } from '@/systems/stampede-route-system';
 import { getRogueElephantCommandFact } from '@/systems/world-actor-queries';

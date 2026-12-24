@@ -1,10 +1,10 @@
 import type { GameState } from '@/core/types';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { processTurn } from '@/core/turn-manager';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { BEAST_OWNER, getClaimedTrophyGoldPerTurn } from '@/systems/beast-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { foundCity } from '@/systems/city-system';

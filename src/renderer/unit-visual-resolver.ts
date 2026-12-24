@@ -1,5 +1,5 @@
 import type { GameState, Unit, UnitType } from '@/core/types';
-import { classifyOwner, type OwnerKind } from '@/core/owner-kind';
+import { classifyOwner, type OwnerKind } from '@/kernel/owner-kind';
 
 export type UnitOwnerRole = OwnerKind;
 export type UnitRoleMarker = 'chevron' | 'diamond' | null;

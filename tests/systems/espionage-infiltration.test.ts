@@ -2,7 +2,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Spy, EspionageCivState } from '@/core/types';
 import {
   createEspionageCivState,

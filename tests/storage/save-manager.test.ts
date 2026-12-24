@@ -52,7 +52,7 @@ import { makeAutoExploreFixture } from '../systems/helpers/auto-explore-fixture'
 import { dbGet } from '@/storage/db';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 
 const customCiv: CustomCivDefinition = {

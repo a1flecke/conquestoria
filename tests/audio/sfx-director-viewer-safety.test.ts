@@ -3,7 +3,7 @@ import { describe, it, vi } from 'vitest';
 import { SfxDirector } from '../../src/audio/sfx-director';
 import type { AudioMixer } from '../../src/audio/audio-mixer';
 import type { AudioLoader } from '../../src/audio/audio-loader';
-import type { EventBus } from '../../src/core/event-bus';
+import type { EventBus } from '../../src/kernel/event-bus';
 import type { GameState, Unit, UnitType } from '../../src/core/types';
 import {
   expectHotSeatDifferential,

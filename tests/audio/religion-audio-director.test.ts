@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { ReligionAudioDirector } from '@/audio/religion-audio-director';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 
 function makeBus() {

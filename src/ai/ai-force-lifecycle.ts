@@ -1,5 +1,5 @@
-import type { EventBus } from '@/core/event-bus';
-import { majorCivWarOpponentIds } from '@/core/owner-kind';
+import type { EventBus } from '@/kernel/event-bus';
+import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import type { MajorCivPlanPortfolio } from '@/core/types/ai';
 import { getOwnedCities, getOwnedCityCount } from '@/systems/city-ownership';
 import { TRAINABLE_UNITS } from '@/systems/city-system';

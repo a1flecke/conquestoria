@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { deriveSupplyWarningTransitions, applySupplyWarningTransitions } from '@/systems/supply-warning-system';
 import type { GameState } from '@/core/types';
 import { owned } from '../helpers/owned-state';

@@ -4,7 +4,7 @@ import { resolveMajorCityCapture, emitMajorCityCaptureEvents } from '@/systems/c
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { describe, it, expect, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
 import { processVassalageTurn } from '@/systems/diplomacy-vassalage';
 import { makePeace } from '@/systems/diplomacy-war';

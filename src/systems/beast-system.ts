@@ -1,10 +1,10 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { BeastLair, BeastsMode, GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import type { BeastHoardChoice, BeastId } from '@/core/types/world';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { BEAST_DEFINITIONS, getBeastDefinitionByUnitType, type BeastDefinition } from '@/systems/beast-definitions';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
-import { createRng } from '@/systems/deterministic-rng';
+import { createRng } from '@/kernel/deterministic-rng';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { VETERANCY_TIERS } from '@/systems/veterancy-tiers';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';

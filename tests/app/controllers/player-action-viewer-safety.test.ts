@@ -2,7 +2,7 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, it, vi, afterEach } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/app/game-session';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';

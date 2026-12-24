@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { registerEspionagePresentation } from '@/presentation/register-espionage-presentation';
 import { makePresentationContext } from '../helpers/presentation-context';
 import {

@@ -2,7 +2,7 @@ import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/app/game-session';
 import type { GameState } from '@/core/types';
 import {

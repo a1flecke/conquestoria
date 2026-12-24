@@ -8,7 +8,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_SFX } from '@/audio/sfx-catalog';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { processTurn } from '@/core/turn-manager';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit, City } from '@/core/types';
 
 const era12Techs = TECH_TREE.filter(t => t.era === 12);

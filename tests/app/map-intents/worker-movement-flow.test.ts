@@ -1,7 +1,7 @@
 import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { confirmBusyWorkerMove } from '@/app/map-intents/worker-movement-flow';
 import { makeEdgeMoveState } from '../../systems/unit-movement-system.test-helpers';
 

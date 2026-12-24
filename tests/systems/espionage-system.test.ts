@@ -1,9 +1,9 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/systems/espionage-system.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type {
   Spy, SpyMission, SpyMissionType,
   EspionageCivState, GameState,

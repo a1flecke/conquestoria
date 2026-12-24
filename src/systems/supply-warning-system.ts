@@ -1,4 +1,4 @@
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameSettings, GameState, LandSupplyState } from '@/core/types';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { unitParticipatesInLandSupply } from '@/systems/supply-participation';

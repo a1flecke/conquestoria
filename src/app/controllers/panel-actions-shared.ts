@@ -17,7 +17,7 @@
  * group importing another, so construction order stays linear and no group
  * depends on a peer's concrete module.
  */
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameAudio, GameSession, MapRenderer, SaveRepository, SelectionStore, SpriteArt } from '@/app/ports';
 import type { PanelViews } from '@/app/panel-views-port';
 import type { HudController } from '@/app/controllers/hud-controller';

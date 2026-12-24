@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { GameEventBuffer } from '@/core/game-event-buffer';
 import { createNewGame } from '@/core/game-state';
 import { createCompletedRoundHandoffTransaction } from '@/core/completed-round-handoff';

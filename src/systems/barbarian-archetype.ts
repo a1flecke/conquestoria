@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { BarbarianRoleSlot, GameState, Unit } from '@/core/types';
-import { createStableIdentityRng } from './simulation-rng';
+import { createStableIdentityRng } from '@/kernel/simulation-rng';
 import { mapDistance } from '@/kernel/hex-utils';
 import type { SensedUnits } from './barbarian-pressure';
 

@@ -10,7 +10,7 @@ import { mapDistance } from '@/kernel/hex-utils';
 import { hasCityGarrison } from '@/systems/city-siege-system';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { isUnitConcealedFrom } from '@/systems/concealment';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { isAtWar } from '@/systems/diplomacy-queries';
 import { isDiplomaticRequestLive } from '@/systems/diplomacy-requests';
 import { getVassalageEligibility } from '@/systems/diplomacy-vassal-rules';

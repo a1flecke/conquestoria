@@ -2,7 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
 import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
-import { createRng } from '@/systems/deterministic-rng';
+import { createRng } from '@/kernel/deterministic-rng';
 import {
   assignNetworkPlan,
   cancelInvalidNetworkPlans,

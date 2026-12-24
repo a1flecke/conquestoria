@@ -2,7 +2,7 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, it, vi, afterEach } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/app/game-session';
 import { createEspionageCivState } from '@/systems/espionage-system';
 import { makeMet } from '../../helpers/viewer-knowledge-fixtures';

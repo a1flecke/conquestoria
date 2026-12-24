@@ -3,7 +3,7 @@ import { createEmptyAutonomyCivState } from '@/core/autonomy-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { classifyOwner } from '@/core/owner-kind';
+import { classifyOwner } from '@/kernel/owner-kind';
 import {
   GRADUATION_DENIAL_MESSAGES,
   getGraduateCivId,

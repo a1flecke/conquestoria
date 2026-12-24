@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
-import type { Draft } from '@/core/types/immutability';
-import { rolling31Signed } from '@/systems/deterministic-hash';
+import type { Draft } from '@/kernel/immutability';
+import { rolling31Signed } from '@/kernel/deterministic-hash';
 import type {
   Civilization,
   Unit,
@@ -15,7 +15,7 @@ import type {
   StartStyle,
   CustomCivDefinition,
 } from './types';
-import type { IdCounters } from '@/core/types/ids';
+import type { IdCounters } from '@/kernel/ids';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
 import {
@@ -25,7 +25,7 @@ import {
   guaranteeStartResources,
   normaliseFairStarts,
 } from '@/systems/map-generator';
-import { createRng } from '@/systems/deterministic-rng';
+import { createRng } from '@/kernel/deterministic-rng';
 import { resolveStartStyleRules, type StartStyleRules } from '@/systems/start-style';
 import { assignStartsByPreference } from '@/systems/start-preferences';
 import { loadGeoMap } from '@/systems/geo-map-loader';
@@ -40,7 +40,7 @@ import { createTechState } from '@/systems/tech-system';
 import { createVisibilityMap, updateVisibility } from '@/systems/fog-of-war';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { spawnBarbarianCamp } from '@/systems/barbarian-camp-placement';
-import { emptyIdCounters } from '@/core/id-counters';
+import { emptyIdCounters } from '@/kernel/id-counters';
 import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { createNotificationLog } from '@/core/notification-log';

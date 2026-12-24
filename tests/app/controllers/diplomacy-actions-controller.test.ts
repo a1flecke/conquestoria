@@ -1,11 +1,11 @@
 import type { WorkingState } from '@/core/working-state';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { panelViews } from '@/ui/panel-views';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/app/game-session';
 import { grantTestResourceAccess } from '../../helpers/resource-access-fixtures';
 import { enqueuePeaceRequest, enqueueTreatyProposal } from '@/systems/diplomacy-requests';

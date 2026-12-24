@@ -1,7 +1,7 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import { getGrandContestCivBonus } from './grand-contest-prizes';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, Spy, Unit, UnitType } from '@/core/types';
 import { baseNewAirUnit, canCompleteAirUnitProduction } from '@/systems/air-operations-system';
 import { resolveCivDefinition } from '@/systems/civ-registry';

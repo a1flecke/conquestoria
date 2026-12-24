@@ -1,10 +1,10 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit, UnitType } from '@/core/types';
 import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

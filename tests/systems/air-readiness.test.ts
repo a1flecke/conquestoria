@@ -1,4 +1,4 @@
-import { emptyIdCounters } from '@/core/id-counters';
+import { emptyIdCounters } from '@/kernel/id-counters';
 import { describe, expect, it } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
 import {

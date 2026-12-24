@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameEvents, GameMap, GameState, HexCoord, HexTile, TerrainType, Unit, UnitType } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

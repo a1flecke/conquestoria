@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
-import { djb2XorUnsigned } from '@/systems/deterministic-hash';
-import { isSafeHexColor } from '@/core/html-safety';
+import { djb2XorUnsigned } from '@/kernel/deterministic-hash';
+import { isSafeHexColor } from '@/kernel/html-safety';
 import { hexToPixel } from '@/kernel/hex-utils';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
 import { LOD_SPRITE_ZOOM_THRESHOLD } from './sprites/sprite-system';

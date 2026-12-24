@@ -45,15 +45,15 @@
  "crossLayerEdges": [
   {
    "pair": "ai -> core",
-   "count": 22
+   "count": 3
   },
   {
    "pair": "ai -> kernel",
-   "count": 49
+   "count": 72
   },
   {
    "pair": "ai -> systems",
-   "count": 557
+   "count": 553
   },
   {
    "pair": "app -> ai",
@@ -61,11 +61,11 @@
   },
   {
    "pair": "app -> core",
-   "count": 20
+   "count": 12
   },
   {
    "pair": "app -> kernel",
-   "count": 23
+   "count": 31
   },
   {
    "pair": "app -> presentation",
@@ -93,7 +93,7 @@
   },
   {
    "pair": "core -> kernel",
-   "count": 1
+   "count": 21
   },
   {
    "pair": "core -> storage",
@@ -101,7 +101,7 @@
   },
   {
    "pair": "core -> systems",
-   "count": 223
+   "count": 217
   },
   {
    "pair": "input -> app",
@@ -124,11 +124,11 @@
    "count": 1
   },
   {
-   "pair": "main.ts -> core",
+   "pair": "main.ts -> input",
    "count": 1
   },
   {
-   "pair": "main.ts -> input",
+   "pair": "main.ts -> kernel",
    "count": 1
   },
   {
@@ -172,44 +172,40 @@
    "count": 15
   },
   {
-   "pair": "renderer -> core",
-   "count": 5
-  },
-  {
    "pair": "renderer -> kernel",
-   "count": 15
+   "count": 21
   },
   {
    "pair": "renderer -> systems",
-   "count": 63
+   "count": 62
   },
   {
    "pair": "storage -> core",
-   "count": 15
+   "count": 8
   },
   {
    "pair": "storage -> kernel",
-   "count": 6
+   "count": 14
   },
   {
    "pair": "storage -> systems",
-   "count": 77
+   "count": 76
   },
   {
    "pair": "systems -> core",
-   "count": 92
+   "count": 27
   },
   {
    "pair": "systems -> kernel",
-   "count": 143
+   "count": 258
   },
   {
    "pair": "testing -> core",
-   "count": 6
+   "count": 2
   },
   {
    "pair": "testing -> kernel",
-   "count": 7
+   "count": 11
   },
   {
    "pair": "testing -> storage",
@@ -225,11 +221,11 @@
   },
   {
    "pair": "ui -> core",
-   "count": 10
+   "count": 6
   },
   {
    "pair": "ui -> kernel",
-   "count": 7
+   "count": 13
   },
   {
    "pair": "ui -> storage",
@@ -237,7 +233,7 @@
   },
   {
    "pair": "ui -> systems",
-   "count": 306
+   "count": 304
   }
  ]
 }

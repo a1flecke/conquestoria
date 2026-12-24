@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { getMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { processResearch } from '@/systems/tech-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';

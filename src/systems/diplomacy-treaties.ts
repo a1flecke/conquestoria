@@ -6,7 +6,7 @@
  */
 import type { GameState } from '@/core/types';
 import type { DiplomacyState, Treaty, TreatyType, TributeTerms } from '@/core/types/diplomacy';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { computeArmsControlCap } from '@/systems/strategic-arsenal-system';

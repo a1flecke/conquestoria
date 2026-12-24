@@ -2,8 +2,8 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createProductionCostContext, processCity, BUILDINGS, getAvailableBuildings } from '@/systems/city-system';
 import { applyBuildingCI, createEspionageCivState, processEspionageTurn } from '@/systems/espionage-system';
-import { createSimulationRng } from '@/systems/simulation-rng';
-import { EventBus } from '@/core/event-bus';
+import { createSimulationRng } from '@/kernel/simulation-rng';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Spy } from '@/core/types';
 
 describe('espionage building definitions', () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import * as registerAllModule from '@/presentation/register-all';
 import { bootstrap, createAppComposition, type AppServices, type AppCompositionDeps } from '@/app/bootstrap';
 import type { RenderLoop } from '@/renderer/render-loop';

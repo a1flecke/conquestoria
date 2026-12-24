@@ -30,7 +30,7 @@ import type {
   StrategicConstraintKind,
   VictoryStage,
 } from '@/core/types/council';
-import { majorCivWarOpponentIds } from '@/core/owner-kind';
+import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { getBlockadedCityIds } from '@/systems/blockade-system';
 import { CONSTRAINT_KIND_ORDER, STRATEGIC_CONSTRAINT_PRESENTATION } from '@/systems/strategic-constraint-presentation';

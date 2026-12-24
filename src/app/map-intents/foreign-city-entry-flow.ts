@@ -1,4 +1,4 @@
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { beginPlayerCityAssaultChoice, type PlayerCityAssaultChoiceResult } from '@/app/city-assault-flow';
 import { declareMajorWar } from '@/systems/diplomacy-system';

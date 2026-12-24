@@ -1,5 +1,5 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { perturbHiddenStateForViewer } from '../helpers/hidden-state';
@@ -15,7 +15,7 @@ import {
   type AITacticalContext,
 } from '@/ai/ai-tactics';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { applyPirateAiResponse } from '@/ai/ai-pirate-response';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import type {

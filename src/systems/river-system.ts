@@ -1,6 +1,6 @@
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
-import { rolling31Signed } from './deterministic-hash';
+import { rolling31Signed } from '@/kernel/deterministic-hash';
 import type { GameMap, HexCoord, ResourceYield } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors as planarNeighborsForGeneration } from '@/kernel/deterministic-hex-plane';

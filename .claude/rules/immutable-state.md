@@ -18,7 +18,7 @@ A system takes state and returns a new state, so its input is read-only. The typ
 from `GameState` is `readonly` all the way down, and the writable forms are an owned `Draft` and an owned
 `WorkingState`. The compiler refuses the write, through an alias too, so no lint rule looks for it.
 
-## The types (`src/core/types/immutability.ts`)
+## The types (`src/kernel/immutability.ts`)
 - `DeepReadonly<T>`: every field, array, tuple, map, set and index signature read-only, recursively.
 - `Draft<T>`: the writable form. A `Draft<T>` is assignable to `T`; a `T` is not assignable to `Draft<T>` (a readonly
   array or map is not a mutable one), so handing state you do not own to a function that writes in place fails to
@@ -63,7 +63,7 @@ from `GameState` is `readonly` all the way down, and the writable forms are an o
   it counts at every field that uses it, never once for the first field reached. A change to what is counted raises
   `METHOD` in the script; `refresh` then re-records the whole baseline once, and the merge-base comparison is skipped
   for that PR only.
-- `tests/core/types/immutability.test.ts` holds the compile-time refusals (direct, nested, record, delete, array,
+- `tests/kernel/immutability.test.ts` holds the compile-time refusals (direct, nested, record, delete, array,
   tuple, map and set writes; a draft parameter given published state or an alias of it) and the owner's allowed
   writes.
 - The runtime freeze (#1996, `session-publication.md`) stays for what types cannot see: `Object.assign` (TypeScript

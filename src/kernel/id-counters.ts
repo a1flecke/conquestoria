@@ -1,5 +1,5 @@
-import type { Draft } from '@/core/types/immutability';
-import type { IdCounters } from '@/core/types/ids';
+import type { Draft } from '@/kernel/immutability';
+import type { IdCounters } from '@/kernel/ids';
 
 /**
  * Minimal shape needed for scanning — accepts full GameState or test fixtures.

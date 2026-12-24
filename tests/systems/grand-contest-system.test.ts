@@ -1,6 +1,6 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { calculateCivEconomy } from '@/systems/economy-system';
 import { donateToContest } from '@/systems/grand-contest-actions';
 import { getGrandContestPrizeStrength } from '@/systems/grand-contest-prizes';

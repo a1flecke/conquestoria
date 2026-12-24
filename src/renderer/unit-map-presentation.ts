@@ -9,7 +9,7 @@ import { sortUnitsForStackPicker } from '@/systems/unit-occupancy';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { civTypeToFaction } from './civilization-visual-family';
 import { resolveUnitVisual, type UnitRoleMarker } from './unit-visual-resolver';
-import { isAlwaysHostilePair, isCrisisForceOwner, isPirateOwner } from '@/core/owner-kind';
+import { isAlwaysHostilePair, isCrisisForceOwner, isPirateOwner } from '@/kernel/owner-kind';
 
 export const UNIT_DISPLAY_SIZE_FACTOR = 0.9;
 

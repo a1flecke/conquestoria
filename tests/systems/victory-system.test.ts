@@ -2,7 +2,7 @@ import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { checkDominationVictory } from '@/systems/victory-system';
 import { processTurn } from '@/core/turn-manager';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import { collectUsedCityNames } from '@/systems/city-name-system';

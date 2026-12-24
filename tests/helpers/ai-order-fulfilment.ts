@@ -1,7 +1,7 @@
 import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import type { WorkingState } from '@/core/working-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { owned } from './owned-state';

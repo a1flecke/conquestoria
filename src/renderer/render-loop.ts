@@ -27,7 +27,7 @@ import type { WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 import { SpriteOverlay } from './sprite-overlay';
 import { buildUnitMapPresentations, getDamage, getFaction } from './unit-map-presentation';
 import { hasPngDeathClip } from './sprites/png/png-sprite-catalog';
-import { isPirateOwner } from '@/core/owner-kind';
+import { isPirateOwner } from '@/kernel/owner-kind';
 import {
   CIVTYPE_TO_FACTION,
   civTypeToFaction,

@@ -7,7 +7,7 @@ import { MockAudioContext } from '../helpers/mock-audio-context';
 import { AudioSystem } from '../../src/audio/audio-system';
 import { AudioLoader } from '../../src/audio/audio-loader';
 import { PreparedStreamedLoop } from '../../src/audio/streamed-loop';
-import type { EventBus } from '../../src/core/event-bus';
+import type { EventBus } from '../../src/kernel/event-bus';
 import type { GameState } from '../../src/core/types';
 import { ACCENT, ERA_BASE, STINGER, WAR_LAYER, UNREST_LAYER, resolveEra } from '../../src/audio/audio-catalog';
 import { getFamilyForCiv } from '../../src/audio/civ-audio-family';

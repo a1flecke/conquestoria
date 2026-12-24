@@ -25,7 +25,7 @@ import { requireIndex } from '@/systems/record-entry';
  * in this arc. Only concrete platform services, sibling controllers, and the
  * main.ts-local `openDiplomacyPanel` function are threaded through as deps.
  */
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameSession, SaveRepository } from '@/app/ports';
 import type { PanelViews } from '@/app/panel-views-port';
 import type { SelectionController } from '@/app/controllers/selection-controller';

@@ -46,7 +46,7 @@ import { requireIndex } from '@/systems/record-entry';
  *   moved here at all.
  */
 import type { GameSession, GameStateReader, MapRenderer, Notifier, SelectionStore, UnpublishedStateWriter } from '@/app/ports';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { Civilization, CivDefinition } from '@/core/types';
 import type { NotificationEntry } from '@/core/notification-log';
 import type { PirateFocusTarget } from '@/systems/pirate-presentation';

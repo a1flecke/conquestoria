@@ -3,7 +3,7 @@ import { owned, ownedFirst, withOwnedState } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCityInState } from '@/systems/city-founding-system';

@@ -9,7 +9,7 @@
 // (event-chain-scheduling.ts), and the pending-choice-expiry auto-default path
 // (event-chain-progression.ts).
 import type { ActiveEventChain, GameState } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { getEventChainDefinition } from './event-chain-definitions';
 
 function advanceToNextStage(state: GameState, chain: ActiveEventChain): ActiveEventChain {

@@ -1,5 +1,5 @@
 import type { Civilization, GameState } from '@/core/types';
-import { sanitizeHexColor } from '@/core/html-safety';
+import { sanitizeHexColor } from '@/kernel/html-safety';
 import type { SaveFileAdapter, SaveFileExportOutcome, SaveFileReadResult, SaveRepository } from '@/app/ports';
 import {
   autoSave,

@@ -1,6 +1,6 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import { getPersonalityWarTargets } from '@/ai/ai-diplomacy';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
@@ -13,10 +13,10 @@ import { buildKnownPathMap, prepareMajorCivStrategicPlan, type PreparedMajorCivP
 import { getRendezvousGoal, rankUnitTacticalActions, type AITacticalAction } from '@/ai/ai-tactics';
 import { createOperationalRouting, getPickupShore } from '@/ai/ai-operational-routing';
 import { hasReadyAmphibiousCapture } from '@/ai/ai-amphibious-routing';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
-import { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
+import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import type { AIStrategicPlan, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { updateVisibility } from '@/systems/fog-of-war';

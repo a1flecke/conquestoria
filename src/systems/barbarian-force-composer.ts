@@ -4,7 +4,7 @@ import type {
   BarbarianRoleSlot,
   UnitType,
 } from '@/core/types';
-import { seededLcg } from './deterministic-rng';
+import { seededLcg } from '@/kernel/deterministic-rng';
 import { weightedPick } from './weighted-pick';
 import { BARBARIAN_ELIGIBILITY_BY_UNIT } from './barbarian-roster';
 

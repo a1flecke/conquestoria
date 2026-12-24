@@ -10,7 +10,7 @@ import { getCityMaterialProjection } from '@/systems/city-production-materials';
 import { buildProductionCostContext } from '@/systems/production-cost-context';
 import type { GameState, OpponentChallenge } from '@/core/types';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';

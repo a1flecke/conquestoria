@@ -1,6 +1,6 @@
 import type { GameState, HexCoord, HexTile, Unit } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
-import { classifyOwner } from '@/core/owner-kind';
+import type { EventBus } from '@/kernel/event-bus';
+import { classifyOwner } from '@/kernel/owner-kind';
 import { hexKey } from '@/kernel/hex-utils';
 import { hasTreatyBetween, isAtWar } from '@/systems/diplomacy-queries';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import { fnv1a32Raw } from './deterministic-hash';
+import { fnv1a32Raw } from '@/kernel/deterministic-hash';
 import type { UnitType } from '@/core/types';
 import type { PirateBehavior, PirateMaritimeStage } from '@/core/pirate-state';
 

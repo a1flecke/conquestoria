@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { registerCivilizationPresentation } from '@/presentation/register-civilization-presentation';
 import { makePresentationContext } from '../helpers/presentation-context';
 

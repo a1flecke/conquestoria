@@ -64,7 +64,7 @@ export { STRATEGIC_CONSTRAINT_KINDS } from './types/council';
 export type {
   CombatModifierFact, CombatExchangeKind, CombatExchangeSummary, CombatRewardNotification, CaptureKind,
 } from './types/combat';
-export type { IdCounters } from './types/ids';
+export type { IdCounters } from '@/kernel/ids';
 /** #1503 MR06: the leaf-owned reason a trade route's service is interrupted. */
 export type { TradeRouteInterruptionReason } from './types/commerce';
 /** #1504 MR07: the leaf-owned identifier of what a trade route is for. */
@@ -2307,7 +2307,7 @@ export interface GameSettings {
 }
 
 // --- Events (registered with the kernel's bus, #2056) ---
-declare module './event-bus' { interface EventMap extends GameEvents {} }
+declare module '@/kernel/event-bus' { interface EventMap extends GameEvents {} }
 export interface GameEvents extends DiplomacyEvents, CivilizationEvents, WorldEvents, SessionEvents {
   'unit:move': {
     unitId: string;

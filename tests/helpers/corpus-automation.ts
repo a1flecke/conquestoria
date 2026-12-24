@@ -1,4 +1,4 @@
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
 import { applyAutoExploreOrder, chooseAutoExploreMove } from '@/systems/auto-explore-system';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';

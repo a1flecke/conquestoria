@@ -8,7 +8,7 @@ import {
 } from '@/ai/ai-personality';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { personalitySafe } from '@/ai/ai-pirate-response';
 import { foundCityInState } from '@/systems/city-founding-system';

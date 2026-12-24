@@ -2,7 +2,7 @@
  * Shared vocabulary for the use-case split of `player-action-controller.ts` (#1243): the public
  * `PlayerActionController` interface and its deps. Slices import from here, never from the composite.
  */
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameAudio, GameSession, MapRenderer, Notifier, SelectionStore } from '@/app/ports';
 import type { PanelViews } from '@/app/panel-views-port';
 import type { HudController } from '@/app/controllers/hud-controller';

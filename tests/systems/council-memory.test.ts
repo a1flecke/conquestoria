@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';

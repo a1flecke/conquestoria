@@ -1,11 +1,11 @@
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameMap, GameState, PersonalityTraits, Unit, UnitType } from '@/core/types';
 import { lazyRecord } from './ai-lazy-record';
 import { chooseWarGarrisons } from '@/ai/ai-home-guard';
 import { crossingExpansionOutranked } from '@/ai/ai-crossing-expansion';
 import { captureForce } from '@/ai/ai-capture-force';
 import { isOvermatchedWar } from '@/ai/ai-overmatched-war';
-import { classifyOwner, majorCivWarOpponentIds } from '@/core/owner-kind';
+import { classifyOwner, majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import type {
   AIStrategicPlan,
   AIStrategicRole,

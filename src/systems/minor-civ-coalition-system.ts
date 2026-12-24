@@ -1,5 +1,5 @@
 import { workingStateOf } from '@/core/working-state';
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type {
   GameState,

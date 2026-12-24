@@ -1,5 +1,5 @@
 import type { WorkingState } from '@/core/working-state';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 /**
  * #1025 — the movement family's canonical validation/execution contract.
  *

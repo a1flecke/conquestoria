@@ -8,7 +8,7 @@ import {
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
 import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
 
 function makeUnit(overrides: Partial<Unit> & { id: string; type: Unit['type']; owner: string }): Unit {

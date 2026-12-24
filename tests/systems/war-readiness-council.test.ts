@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
 import { buildCouncilAgenda, getCouncilInterrupt } from '@/systems/council-system';
 import { buildAssessmentDigest, buildStrategicAssessment } from '@/systems/strategic-assessment';

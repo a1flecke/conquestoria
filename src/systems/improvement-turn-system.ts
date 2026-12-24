@@ -1,4 +1,4 @@
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { withNotification } from '@/core/notification-log';
 import type { GameState, HexTile } from '@/core/types';
 import { getImprovementDisplayName } from '@/systems/improvement-system';

@@ -1,9 +1,9 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState, HexCoord, Unit } from '@/core/types';
 import type { PirateFactionState } from '@/core/pirate-state';
-import { isMajorCivOwner } from '@/core/owner-kind';
+import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { resolveCombatEra } from './era-resolution';
 import { resolveCivilizationEra } from './tech-definitions';
 import { resolveChallengeForCiv } from '@/systems/opponent-challenge';
@@ -15,7 +15,7 @@ import { buildCombatContextForDefender } from './combat-context';
 import { applyCitySiegeOutcome, getCityCounterFireDamage, getCityGarrisonUnit, resolveCitySiegeDamage } from './city-siege-system';
 import { getOwnedCityCount } from './city-ownership';
 import { resolveCoastalBatteryCounterfire } from './coastal-defense-system';
-import { createSimulationRng } from './simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import type { PirateEconomyModifiers } from './economy-system';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import {

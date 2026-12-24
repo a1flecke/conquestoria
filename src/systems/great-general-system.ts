@@ -1,9 +1,9 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import type { Civilization, GameState, GeneralProgressState, GeneratedGeneralIdentity, PendingGeneralCandidateChoice, Unit } from '@/core/types';
 import { GENERAL_DEFINITIONS, resolveGeneralDefinition, type GeneralDefinition } from '@/systems/great-general-definitions';
 import { resolveGeneralMechanics } from '@/systems/great-general-specialties';
 import { generateFallbackGeneralCandidates } from '@/systems/great-general-fallback-content';
-import { seededLcg } from '@/systems/deterministic-rng';
+import { seededLcg } from '@/kernel/deterministic-rng';
 import { weightedPick } from '@/systems/weighted-pick';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -15,7 +15,7 @@ import {
   summarizeGeneralCareer,
   type GeneralCareerSummary,
 } from '@/systems/great-general-career';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { removeUnits } from '@/systems/unit-removal-system';
 
 /**

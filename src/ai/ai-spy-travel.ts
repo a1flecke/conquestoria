@@ -1,4 +1,4 @@
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { hasSpyInsideCity } from '@/systems/espionage-infiltration-target';
 import { isSpyUnitType } from '@/systems/espionage-system';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';

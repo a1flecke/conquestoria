@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit, UnitType } from '@/core/types';
 import { AIR_SPENT_AT, AIR_WORN_AT } from '@/systems/air-readiness';
 import { NAVAL_DEPLETED_AT, NAVAL_EXTENDED_AT } from '@/systems/naval-endurance';

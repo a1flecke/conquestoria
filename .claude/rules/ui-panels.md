@@ -21,8 +21,8 @@ cities; per-turn yields). For the city panel and HUD, also:
 - Friendly units must show: description, HP, moves remaining, and available actions
 - Use `textContent` / `createTextNode()` for dynamic text — never `innerHTML` with game-generated strings (XSS risk)
 - State-derived colors and ids interpolated into HTML/SVG (`civ.color`, `city.id`, …) go through `sanitizeHexColor()` /
-  `isSafeHexColor()` / `escapeHtmlAttr()` (`src/core/html-safety.ts`, #1830); never raw `.color` in `style=`/`fill=`, never a
-  `querySelector('[data-…]')` built from an unsanitized id. Source rule; tests in `tests/core/html-safety.test.ts`.
+  `isSafeHexColor()` / `escapeHtmlAttr()` (`src/kernel/html-safety.ts`, #1830); never raw `.color` in `style=`/`fill=`, never a
+  `querySelector('[data-…]')` built from an unsanitized id. Source rule; tests in `tests/kernel/html-safety.test.ts`.
 - Keep an explicit Content Security Policy in `src-tauri/tauri.conf.json` (`app.security.csp`, never `null`), pinned by `tests/platform/tauri-config.test.ts`.
 - If a selected unit can load, carry, or unload cargo, the panel must show cargo state and expose tested load/unload callbacks wired to shared gameplay helpers.
 - Loaded cargo selected directly must render as aboard a transport and must not expose normal land-unit actions until unloaded.

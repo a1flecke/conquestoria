@@ -1,5 +1,5 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { vi } from 'vitest';
 import * as tradeExecutor from '@/systems/quest-aware-trade-system';
@@ -23,7 +23,7 @@ import {
   type PreparedMajorCivPlan,
 } from '@/ai/ai-prepared-turn';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
 import type { City, GameEvents, GameState, HexCoord } from '@/core/types';
 import { BUILDINGS, foundCity } from '@/systems/city-system';

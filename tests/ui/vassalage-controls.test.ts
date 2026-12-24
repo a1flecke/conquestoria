@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { createDiplomacyPanel } from '@/ui/diplomacy-panel';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

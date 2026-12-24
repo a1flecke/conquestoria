@@ -3,7 +3,7 @@ paths:
   - "src/systems/diplomacy-*.ts"
   - "src/systems/minor-civ-actions.ts"
   - "src/systems/minor-civ-coalition-system.ts"
-  - "src/core/owner-kind.ts"
+  - "src/kernel/owner-kind.ts"
   - "src/storage/migrations/steps/bilateral-war.ts"
   - "tests/systems/bilateral-war-invariant.test.ts"
   - "tests/systems/vassal*.test.ts"
@@ -42,5 +42,5 @@ Split out of `game-systems.md` (#2005): bilateral major war, vassal war and peac
 ## `atWarWith` also carries minor-civ war ids
 - A major civ's `diplomacy.atWarWith` also holds city-state (`mc-…`) war ids, never barbarians, pirates or rebels.
   Anything that means "how many major wars / empires" (war weariness, guidance copy, hot-seat enemy list, AI war-count
-  scoring) reads `majorCivWarOpponentIds(atWarWith)` (`src/core/owner-kind.ts`), never `atWarWith.length` (#1041). A
+  scoring) reads `majorCivWarOpponentIds(atWarWith)` (`src/kernel/owner-kind.ts`), never `atWarWith.length` (#1041). A
   specific `atWarWith.includes(id)` check is fine.

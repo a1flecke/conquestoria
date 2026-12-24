@@ -1,4 +1,4 @@
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { RenderLoop } from '@/renderer/render-loop';
 import { createSaveRepository } from '@/storage/save-file-transfer';
 import { spriteArt } from '@/renderer/sprites/sprite-art';

@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState, PendingDiplomaticRequest, SettlementTerm, SettlementTermKind } from '@/core/types';
 import { migrateSaveToCurrent, CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-migrations';
 import { normalizeVassalage } from '@/storage/vassalage-normalization';

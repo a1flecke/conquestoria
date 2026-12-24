@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
 import { processTurn } from '@/core/turn-manager';

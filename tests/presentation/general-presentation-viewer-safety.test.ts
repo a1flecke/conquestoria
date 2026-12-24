@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { registerGeneralPresentation } from '@/presentation/register-general-presentation';
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import { makePresentationContext } from '../helpers/presentation-context';

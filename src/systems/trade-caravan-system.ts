@@ -3,7 +3,7 @@
 // establishment itself. Reads route value from trade-route-economy and route validity from the lifecycle
 // module; creates the marketplace state an old save lacks.
 import type { GameState, Unit, City, TradeRoute } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import {
   TRADE_ROUTE_DENIAL_MESSAGES,
   establishTradeRoute,

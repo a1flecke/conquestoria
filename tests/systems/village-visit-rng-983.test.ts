@@ -8,7 +8,7 @@ import { fixtureValue } from '../helpers/fixture-value';
  * identical for every unit, and `state.gameId` was never in the seed at all) was
  * already fixed as part of #982's sweep -- see the `#983` comment in
  * `unit-movement-system.ts` and the `village-visit` domain-key spot-check in
- * `tests/systems/simulation-rng-migration-982.test.ts`. This file adds the specific,
+ * `tests/kernel/simulation-rng-migration-982.test.ts`. This file adds the specific,
  * more thorough regression suite #983 itself asked for: real draws through the actual
  * `visitVillage` production function (not just the abstract `createSimulationRng`
  * factory), a full-distribution sweep rather than a single lucky/unlucky pair, and
@@ -17,7 +17,7 @@ import { fixtureValue } from '../helpers/fixture-value';
  */
 import { describe, expect, it } from 'vitest';
 import type { TribalVillage, Unit } from '@/core/types';
-import { createSimulationRng } from '@/systems/simulation-rng';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import { visitVillage } from '@/systems/village-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 

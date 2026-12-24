@@ -19,7 +19,7 @@
  *
  * Pure analysis of saved scorecards, and a diagnostic: never a merge gate or a ratchet input.
  */
-import { createRng } from '@/systems/deterministic-rng';
+import { createRng } from '@/kernel/deterministic-rng';
 import { SCORECARD_CATEGORY_IDS, type AIQualityScorecard, type ScorecardCategoryId } from './ai-quality-scorecard';
 
 export interface ScorecardPair {

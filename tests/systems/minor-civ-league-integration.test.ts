@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/core/turn-manager';
 import { normalizeLoadedStateForTest } from '@/storage/save-manager';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';

@@ -10,7 +10,7 @@ import * as air from '@/systems/air-operations-system';
 import * as rush from '@/systems/rush-buy-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { BEAST_OWNER, isTerrainPassableForBeast } from '@/systems/beast-system';
-import { classifyOwner } from '@/core/owner-kind';
+import { classifyOwner } from '@/kernel/owner-kind';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getSeenForeignOccupiedKeys } from '@/systems/unit-movement-validation';

@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { ActiveCrisis, GameState } from '@/core/types';
 import { getAvailableMissions, resolveMissionResult, processEspionageTurn } from '@/systems/espionage-system';
 import { createDiplomacyState } from '@/systems/diplomacy-state';

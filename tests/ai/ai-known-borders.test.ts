@@ -2,7 +2,7 @@
  * #870 — the AI's "does my territory visibly touch theirs?" signal uses only what it has
  * earned: a foreign tile counts only while it is currently VISIBLE to that civ.
  */
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
 import type { GameMap, GameState } from '@/core/types';

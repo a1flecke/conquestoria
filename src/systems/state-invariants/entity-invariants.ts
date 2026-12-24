@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { AirBaseRef, GameState } from '@/core/types';
-import { classifyOwner } from '@/core/owner-kind';
+import { classifyOwner } from '@/kernel/owner-kind';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getTransportCapacity, getUnitCargoSize, isNavalTransportUnit } from '@/systems/transport-system';
 import { getAirBaseCapacity, getAirBaseRoster } from '@/systems/air-operations-system';

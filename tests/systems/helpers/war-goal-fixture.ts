@@ -5,7 +5,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { declareMajorWar } from '@/systems/diplomacy-system';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 /**

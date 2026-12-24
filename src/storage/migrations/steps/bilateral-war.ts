@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { GameState } from '@/core/types';
-import { classifyOwner } from '@/core/owner-kind';
+import { classifyOwner } from '@/kernel/owner-kind';
 
 /**
  * #995 — repairs structurally impossible MAJOR-civilization war state that the

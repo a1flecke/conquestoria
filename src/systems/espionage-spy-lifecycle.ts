@@ -1,4 +1,4 @@
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type {
   DisguiseType,
@@ -12,7 +12,7 @@ import type {
   SpyPromotion,
   UnitType,
 } from '@/core/types';
-import { createRng } from './deterministic-rng';
+import { createRng } from '@/kernel/deterministic-rng';
 import {
   HANDLER_MISSIONS,
   INFILTRATOR_MISSIONS,

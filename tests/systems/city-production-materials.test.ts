@@ -14,7 +14,7 @@ import {
 } from '@/systems/city-production-materials';
 import { resolveMajorCityCapture, transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { createBreakawayFromCity, tryReabsorbBreakaway } from '@/systems/breakaway-system';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import {
   enqueueCityProduction,
   removeCityProductionCommand,

@@ -11,12 +11,12 @@ vi.mock('@/storage/db', () => ({
   dbBatch: vi.fn(),
 }));
 
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { isPassableForParams, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 import { isUnitOnEnterableTerrain } from '@/systems/unit-spawn-placement';
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import type { City, CombatResult, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { processPiratesForCompletedRound, PIRATE_ROUND_TRACE } from '@/systems/pirate-system';

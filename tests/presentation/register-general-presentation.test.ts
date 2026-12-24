@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { registerGeneralPresentation } from '@/presentation/register-general-presentation';
 import { makePresentationContext } from '../helpers/presentation-context';
 import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';

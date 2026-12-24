@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, HexCoord, Unit, UnitType } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { createEmptyPirateState, type PirateBehavior, type PirateFactionState } from '@/core/pirate-state';
 import {
   assaultPirateEnclave,

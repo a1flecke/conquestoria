@@ -11,9 +11,9 @@ import {
   OPPONENT_CHALLENGE_PROFILES,
   resolveOpponentChallenge,
 } from '@/systems/opponent-challenge';
-import { isAlwaysHostilePair } from '@/core/owner-kind';
+import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { mapDistance, hexKey, mapNeighbors, wrapHexCoord } from '@/kernel/hex-utils';
-import { createRng } from './deterministic-rng';
+import { createRng } from '@/kernel/deterministic-rng';
 import {
   PIRATE_PLUNDER_CAP,
   PIRATE_SIEGE_BLOCKADE_TURNS,

@@ -1,4 +1,4 @@
-import type { EventBus } from '../event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '../types';
 import type { CivilizationEra } from '@/systems/era-types';
 import type { PirateEconomyModifiers } from '@/systems/economy-system';

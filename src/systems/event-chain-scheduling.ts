@@ -6,7 +6,7 @@ import { requireIndex } from '@/systems/record-entry';
 // `maybeStartEventChain` for why that is not a determinism or information
 // leak concern.
 import type { ActiveEventChain, GameState } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { resolveCivilizationEra } from './tech-definitions';
 import { getCapitalCityId } from './capital-system';
 import { getOwnedCityCount } from './city-ownership';

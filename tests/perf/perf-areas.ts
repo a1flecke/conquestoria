@@ -6,7 +6,7 @@
  * `report.json` genuinely carries "the same counts the budgets assert on".
  */
 import type { GameState } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/core/turn-manager';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { findPath } from '@/systems/unit-pathfinding';

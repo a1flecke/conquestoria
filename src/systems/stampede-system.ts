@@ -1,11 +1,11 @@
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import { hasActiveHerdingInsight } from './world-actor-queries';
-import { fnv1a32 } from './deterministic-hash';
+import { fnv1a32 } from '@/kernel/deterministic-hash';
 import type { GameState, StampedeState, UnitType } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { countActiveCrisesForCiv } from '@/systems/crisis-scheduling';
-import { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
+import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import { normalizeCrisisForces, registerCrisisForce } from '@/systems/crisis-force-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';

@@ -1,9 +1,9 @@
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexTile, HexCoord, ResourceType } from '@/core/types';
 import { tagLandmassRegions } from './landmass-tagger';
 import { generateBaseTerrain, findStartPositions, placeResources } from './map-generator';
-import { createRng } from './deterministic-rng';
+import { createRng } from '@/kernel/deterministic-rng';
 import { RESOURCE_DEFINITIONS } from './resource-definitions';
 import { hexKey, mapNeighbors, mapDistance } from '@/kernel/hex-utils';
 import { generateRivers, applyRiversToMap } from './river-system';

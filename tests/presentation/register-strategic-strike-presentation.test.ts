@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { Civilization } from '@/core/types';
 import { registerStrategicStrikePresentation } from '@/presentation/register-strategic-strike-presentation';
 import { makePresentationContext, timesCuePlayed } from '../helpers/presentation-context';

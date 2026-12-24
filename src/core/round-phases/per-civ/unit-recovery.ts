@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { GameState } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { healUnit } from '@/systems/unit-healing';
 import { resetUnitTurn } from '@/systems/unit-lifecycle';
 import { getLocalCityHealingBonus } from '@/systems/city-system';

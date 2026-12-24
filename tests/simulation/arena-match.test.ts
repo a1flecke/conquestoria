@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExecutePreparedMajorCivPlan, PrepareMajorCivPlan, PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { SCORECARD_CATEGORY_IDS, type ScorecardCategoryId, type ScorecardCount } from './ai-quality-scorecard';
 import {

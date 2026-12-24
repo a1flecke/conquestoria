@@ -4,7 +4,7 @@ import { replaceMinorCiv } from '@/systems/minor-civ-diplomacy';
 import type { GameState, LegendaryWonderTacticalEffectState, MinorCivState } from '@/core/types';
 import type { AIStrategicPlan, MajorCivPlanPortfolio } from '@/core/types/ai';
 import type { DiplomacyState } from '@/core/types/diplomacy';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
 import { getCivilizationLiveness } from './civilization-liveness';
 import { getOwnedUnits } from '@/systems/unit-ownership';

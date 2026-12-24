@@ -1,5 +1,5 @@
 import '@/assets/png-sprite-animations.css';
-import { isSafeHexColor } from '@/core/html-safety';
+import { isSafeHexColor } from '@/kernel/html-safety';
 import { FACTION_SPRITE_ACCENT, NEUTRAL_PNG_TINT } from '../faction-accent-colors';
 import { resolveAppAssetUrl } from '@/app/view-models/asset-url';
 import { getPngCellPlacement } from './png-sprite-layout';

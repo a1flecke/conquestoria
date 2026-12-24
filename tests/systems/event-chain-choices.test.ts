@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { chooseEventChainOption } from '@/systems/event-chain-choices';
 import { makeCrisisFixture } from './helpers/crisis-fixture';
 import type { ActiveEventChain, GameState } from '@/core/types';

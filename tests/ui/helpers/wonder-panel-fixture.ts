@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import type { City, } from '@/core/types';
 import type { LegendaryWonderPresentationEntry } from '@/systems/legendary-wonder-presentation';

@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 // Unified 3-stage Legacy Victory evaluation, milestone tracking, rewards, and resolution (#1125).
-import type { EventBus } from '@/core/event-bus';
-import type { Draft } from '@/core/types/immutability';
+import type { EventBus } from '@/kernel/event-bus';
+import type { Draft } from '@/kernel/immutability';
 import {
   LEGACY_PATH_IDS,
   type LegacyMilestoneRecord,
@@ -9,7 +9,7 @@ import {
   type LegacyStage,
   type LegacyVictoryState,
 } from '@/core/types/legacy-victory';
-import { isMajorCivOwner, majorCivWarOpponentIds } from '@/core/owner-kind';
+import { isMajorCivOwner, majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { getEconomyStatusForCiv } from './economy-system';
 type GameState = Parameters<typeof getEconomyStatusForCiv>[0];
 import { getLegendaryWonderDefinition } from './legendary-wonder-definitions';

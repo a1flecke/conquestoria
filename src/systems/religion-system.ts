@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { City, CityFaith, GameState, HexCoord, Religion, ReligionBoon } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
-import { createSimulationRng } from './simulation-rng';
+import type { EventBus } from '@/kernel/event-bus';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import {
   NAME_CANDIDATES, NEUTRAL_NAME_CANDIDATES, CONVERSION_THRESHOLD,
   OWN_CITY_ACCRUAL, FOREIGN_ADJACENT_ACCRUAL, FOREIGN_ADJACENT_CAP,

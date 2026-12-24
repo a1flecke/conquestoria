@@ -10,7 +10,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // those tests.
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { GameState, Unit } from '@/core/types';
 import { createGameSession } from '@/app/game-session';

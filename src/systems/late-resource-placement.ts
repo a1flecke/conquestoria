@@ -1,4 +1,4 @@
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type { HexCoord, HexTile, ResourceType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';

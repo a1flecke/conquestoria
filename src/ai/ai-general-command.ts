@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HeroicAbilityId, Unit } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GeneralAbilityKind } from '@/core/types/general-presentation';
 import { resolveGeneralDefinition, type GeneralDefinition } from '@/systems/great-general-definitions';
 import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
@@ -10,7 +10,7 @@ import { getCapitalCity } from '@/systems/capital-system';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { isAIHostileOwner } from '@/ai/ai-hostility';
-import { majorCivWarOpponentIds } from '@/core/owner-kind';
+import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import {
   getBreachPreview,
   getBreachTargetCityIds,

@@ -1,4 +1,4 @@
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { resolveHotSeatPostSimulation } from '@/core/hotseat-outcome';
 import { processTurn } from '@/core/turn-manager';
 import type { GameState } from '@/core/types';

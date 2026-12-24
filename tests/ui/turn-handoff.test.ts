@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHotSeatGame } from '@/core/game-state';
 import { showTurnHandoff } from '@/ui/turn-handoff';
 import { acknowledgeTurnHandoffSummary, generateSummary } from '@/core/hotseat-events';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { registerGeneralPresentation } from '@/presentation/register-general-presentation';
 import { registerSupplyPresentation } from '@/presentation/register-supply-presentation';
 import { createNotificationDelivery } from '@/ui/notification-delivery';

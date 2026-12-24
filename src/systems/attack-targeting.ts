@@ -5,7 +5,7 @@ import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { canUnitAttackBeast } from '@/systems/beast-system';
 import { isUnitConcealedFrom } from '@/systems/concealment';
-import { isPirateOwner } from '@/core/owner-kind';
+import { isPirateOwner } from '@/kernel/owner-kind';
 import { isBasedAirUnit } from './air-base-state';
 import { isHostileOwnerTo } from './owner-hostility';
 import { canSpendUnitAction } from './unit-order-state';

@@ -3,10 +3,10 @@
 // the Appease/Concede commands live in faction-pressure / faction-relief / faction-federalism /
 // faction-commands (callers import those directly); this module composes them once per round and owns
 // the unrest state machine. It is imported only by the round-phase that runs it.
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import type { GameState, City, UnitType } from '../core/types';
-import type { EventBus } from '../core/event-bus';
-import { createSimulationRng } from './simulation-rng';
+import type { EventBus } from '@/kernel/event-bus';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import { createUnit } from './unit-lifecycle';
 import { REBEL_SPAWN_OFFSETS, filterLegalSpawnTiles, spawnNeighbours } from './unit-spawn-placement';
 import { mapDistance } from '@/kernel/hex-utils';

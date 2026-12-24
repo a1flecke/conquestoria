@@ -4,7 +4,7 @@ import { MockAudioContext } from '../helpers/mock-audio-context';
 import { AudioSystem } from '../../src/audio/audio-system';
 import { AudioLoader } from '../../src/audio/audio-loader';
 import { AudioMixer } from '../../src/audio/audio-mixer';
-import type { EventBus } from '../../src/core/event-bus';
+import type { EventBus } from '../../src/kernel/event-bus';
 import type { GameState } from '../../src/core/types';
 import {
   expectHotSeatDifferential,

@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it, vi } from 'vitest';
 import { executeAIUnitAttack } from '@/ai/ai-unit-attack-execution';
 import * as cityCapture from '@/systems/city-capture-system';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { HexCoord, Unit, UnitType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';

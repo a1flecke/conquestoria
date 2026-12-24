@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
-import { draftOf } from '@/core/types/immutability';
-import { createRng } from '@/systems/deterministic-rng';
+import { draftOf } from '@/kernel/immutability';
+import { createRng } from '@/kernel/deterministic-rng';
 import { placeLateResources } from '@/systems/late-resource-placement';
 import { createMarketplaceState } from '@/systems/marketplace-system';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';

@@ -3,7 +3,7 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
-import { isAlwaysHostilePair } from '@/core/owner-kind';
+import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 
 export function getVisibleHostileUnits(state: GameState, viewerId: string): Unit[] {
   const viewer = state.civilizations[viewerId];

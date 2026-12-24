@@ -11,12 +11,12 @@
  * Coordinate normalization (`wrapHexCoord`) stays at the input boundary in the
  * composite and the long-press slice; the slices only ever receive normalized coords.
  */
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord, City, CivBonusEffect, CombatResult } from '@/core/types';
 import type { GameAudio, GameSession, MapRenderer, SelectionStore } from '@/app/ports';
 import type { PanelViews } from '@/app/panel-views-port';
 import type { SelectionController } from '@/app/controllers/selection-controller';
-import { classifyOwner } from '@/core/owner-kind';
+import { classifyOwner } from '@/kernel/owner-kind';
 import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
 
 /** The narrow slice of `MapRenderer` this controller needs. */

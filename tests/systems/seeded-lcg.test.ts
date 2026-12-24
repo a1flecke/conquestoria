@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { seededLcg } from '@/systems/deterministic-rng';
+import { seededLcg } from '@/kernel/deterministic-rng';
 import { weightedPick } from '@/systems/weighted-pick';
 
 describe('seededLcg', () => {

@@ -1,9 +1,9 @@
 import type { GameState, HexTile, ImprovementType, Unit } from '@/core/types';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { IMPROVEMENT_BUILD_TURNS } from '@/systems/improvement-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { hexKey } from '@/kernel/hex-utils';
-import { classifyOwner } from '@/core/owner-kind';
+import { classifyOwner } from '@/kernel/owner-kind';
 import { isAtWar } from '@/systems/diplomacy-queries';
 
 /** Deliberately flat, non-era-scaled — matches calculateDefeatReward's baseGold

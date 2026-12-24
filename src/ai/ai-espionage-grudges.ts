@@ -5,7 +5,7 @@
  * AI has proof of it (`tracedTurn`). Nothing here reads another civ's hidden state, so a grudge can never leak
  * information the AI does not have. Pure and deterministic: no randomness, ids sorted.
  */
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { getGoPublicDenial, goPublicAboutIncident } from '@/systems/espionage-system';
 
 // Derived from the executor's own signature so this module does not add another importer to the shrink-only

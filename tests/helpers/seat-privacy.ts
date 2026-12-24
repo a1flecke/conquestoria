@@ -1,7 +1,7 @@
 import { owned } from './owned-state';
 import { fixtureValue } from './fixture-value';
 import { expect } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { getNotificationsForPlayer } from '@/core/notification-log';
 import { Camera } from '@/app/view-models/camera';

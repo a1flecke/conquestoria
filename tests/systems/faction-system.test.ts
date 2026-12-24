@@ -1,11 +1,11 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { fc } from '@fast-check/vitest';
 import { getRegionalCapitalReliefAmount, getUnrestReliefRows } from '@/systems/faction-relief';
 import { describe, it, expect, beforeEach } from 'vitest';
 import type { GameState, City, HexCoord } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import {
   CONCESSION_IMMUNITY_TURNS,

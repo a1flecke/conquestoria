@@ -1,4 +1,4 @@
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 import type { GameMap, HexTile, TerrainType, Elevation } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { applyRiversToMap } from './river-system';

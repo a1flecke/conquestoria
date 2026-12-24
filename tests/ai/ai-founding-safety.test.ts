@@ -1,7 +1,7 @@
 import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { isFoundingSiteExposed } from '@/ai/ai-founding-safety';

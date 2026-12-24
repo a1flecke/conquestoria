@@ -10,7 +10,7 @@
 import type { GameState } from '@/core/types';
 import type { CouncilCardAction } from '@/core/types/council';
 import type { WarGoalKind, WarGoalStatus } from '@/core/types/diplomacy';
-import { majorCivWarOpponentIds } from '@/core/owner-kind';
+import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { isWarResolutionRequestPair } from '@/systems/diplomacy-requests';
 import { canDeclareWarGoal, describeWarGoalLabel, getWarGoalStatus, WAR_GOAL_KINDS } from '@/systems/war-goal-system';

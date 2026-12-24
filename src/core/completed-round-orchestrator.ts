@@ -1,4 +1,4 @@
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { GameEventBuffer } from '@/core/game-event-buffer';
 import type { GameState } from '@/core/types';
 import { withMapTileKeyCache } from '@/systems/map-tile-keys';

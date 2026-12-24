@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { chargeUnitsOnGeneTherapyResearch } from '@/systems/gene-therapy-system';
 import { applyResearchBonus } from '@/systems/tech-system';

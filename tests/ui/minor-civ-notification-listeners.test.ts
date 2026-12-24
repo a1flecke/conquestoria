@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import type { GameState, Quest } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';

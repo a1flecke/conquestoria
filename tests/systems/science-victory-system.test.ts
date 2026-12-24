@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { finalizeScienceVictory } from '@/systems/victory-system';
 import { createNewGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';

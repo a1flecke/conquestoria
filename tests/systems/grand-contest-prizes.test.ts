@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import type { GameState, GrandContestAward, GrandContestId, GrandContestMedal } from '@/core/types';
 import { runCityProduction } from '@/core/round-phases/per-civ/city-production';
 import { resolveCivDefinition } from '@/systems/civ-registry';

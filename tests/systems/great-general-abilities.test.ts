@@ -1,5 +1,5 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -20,7 +20,7 @@ import { applyWorkerAction } from '@/systems/worker-action-system';
 import { canLoadUnitOntoTransport, canUnloadUnitFromTransport } from '@/systems/transport-system';
 import { getRestActionAvailability } from '@/systems/supply-combat';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/core/turn-manager';
 import type { GameState, GeneralCareerEvent, HexCoord, Unit } from '@/core/types';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';

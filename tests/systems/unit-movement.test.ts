@@ -1,4 +1,4 @@
-import { draftOf, type Draft } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -7,7 +7,7 @@ import { getMovementCost } from '@/systems/unit-movement-cost';
 import { getMovementRange } from '@/systems/unit-movement-queries';
 import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
 // Static imports prevent module compilation from eating into the 5000ms test timeout.
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createHotSeatGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
 import type { GameMap } from '@/core/types';

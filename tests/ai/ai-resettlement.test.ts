@@ -2,7 +2,7 @@ import { workingStateOf } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { foundCity } from '@/systems/city-system';

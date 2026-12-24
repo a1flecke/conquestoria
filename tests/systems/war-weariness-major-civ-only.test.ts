@@ -7,14 +7,14 @@ import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { processMinorCivCoalitionsTurn } from '@/systems/minor-civ-coalition-system';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { evaluateVassalageConsent } from '@/systems/treaty-consent';
-import { majorCivWarOpponentIds } from '@/core/owner-kind';
+import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { getUnrestRecommendations } from '@/systems/unrest-guidance';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { createHotSeatGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 // #1041 — the player was shown "War weariness: +24 / you're at war with 3 empires

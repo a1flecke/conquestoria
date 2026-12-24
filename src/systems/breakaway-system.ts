@@ -2,7 +2,7 @@ import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { requireIndex } from '@/systems/record-entry';
 import type { BreakawayMetadata, Civilization, GameState } from '@/core/types';
 import { handOverCity } from './city-handover';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { isAtWar } from './diplomacy-queries';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { settleStrandedUnits } from './unit-spawn-placement';

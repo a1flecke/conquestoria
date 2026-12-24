@@ -10,7 +10,7 @@ import { requireIndex } from '@/systems/record-entry';
 //
 // Everything else is derived live from canonical state, never snapshotted
 // here — see `ActiveWorldRace`'s own doc comment in core/types.ts for why.
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import type { City, GameState } from '@/core/types';
 import type { WorldRaceKind } from '@/core/types/world';
 import { beginCityMaterialOccurrence } from '@/systems/city-production-materials';

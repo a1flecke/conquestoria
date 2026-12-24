@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import type { Draft } from '@/core/types/immutability';
+import type { Draft } from '@/kernel/immutability';
 
 /** One level of `T` writable: a table's entries, a list's items, a record's fields. What they hold stays read-only. */
 type WritableSlot<T> =

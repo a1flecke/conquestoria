@@ -10,7 +10,7 @@ import type {
   ResourceType,
   ResourceYield,
 } from '@/core/types';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import {
   getLegendaryWonderDefinition,
   getLegendaryWonderDefinitions,

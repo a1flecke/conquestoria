@@ -20,14 +20,14 @@
 #
 # #1234 moved every string-hash loop (the [OK] full-string folds in barbarian-system, combat-reward-system,
 # pirate-actions and air-operations-system, and deriveGeneralCandidateSeed's fold) into
-# src/systems/deterministic-hash.ts, which is exempt as the canonical implementation, so those entries are gone.
+# src/kernel/deterministic-hash.ts, which is exempt as the canonical implementation, so those entries are gone.
 #
 # #982 converted every [FIX-982]-tagged entry that used to live here (the
 # under-keyed simulation RNG call sites — missing gameId, and/or a truncated
 # character standing in for a full entity id) to `createSimulationRng`. Only
 # already-correct [OK]/[LOW] lines remain. Do not add a new entry here for
 # code you are writing now — new simulation RNG must go through
-# `createSimulationRng` (src/systems/simulation-rng.ts). This file only grows
+# `createSimulationRng` (src/kernel/simulation-rng.ts). This file only grows
 # when a *future* audit finds a call site missed here.
 
 # --- barbarian-camp-placement.ts (the lcg() that used to sit in barbarian-system.ts; moved verbatim by #1248 — it is NOT

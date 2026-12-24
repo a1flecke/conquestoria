@@ -15,7 +15,7 @@ import { requireIndex } from '@/systems/record-entry';
  */
 import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
-import type { EventBus } from '@/core/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { endMinorCivQuestForWar } from '@/systems/minor-civ-diplomacy';

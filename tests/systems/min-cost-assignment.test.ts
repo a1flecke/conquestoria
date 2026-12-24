@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { solveMinCostAssignment } from '@/systems/min-cost-assignment';
-import { createRng } from '@/systems/deterministic-rng';
+import { createRng } from '@/kernel/deterministic-rng';
 
 function bruteForceMinimum(cost: number[][]): number {
   const n = cost.length;

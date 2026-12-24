@@ -1,10 +1,10 @@
 import type { WorkingState } from '@/core/working-state';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
-import { EventBus } from '@/core/event-bus';
+import { EventBus } from '@/kernel/event-bus';
 import { commerceResourcesPhase } from '@/core/round-phases/commerce-resources';
 import { createRoundPhaseContext } from '@/core/round-phases/types';
 import { processCity } from '@/systems/city-turn';
