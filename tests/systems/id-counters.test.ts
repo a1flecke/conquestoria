@@ -93,11 +93,8 @@ describe('spawnBarbarianCamp uses and increments counters.nextCampId', () => {
     const c: Draft<IdCounters> = { nextUnitId: 1, nextCityId: 1, nextCampId: 3, nextQuestId: 1 };
     const camp = spawnBarbarianCamp(makeMap() as any, [], [], 42, c);
     // The map has two plains tiles with no cities nearby — camp must be created
-    expect(camp).not.toBeNull();
-    if (camp) {
-      expect(camp.id).toBe('camp-3');
-      expect(c.nextCampId).toBe(4);
-    }
+    expect(camp?.id).toBe('camp-3');
+    expect(c.nextCampId).toBe(4);
   });
 
   it('does not increment counter when no valid position exists', () => {

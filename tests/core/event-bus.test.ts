@@ -46,7 +46,7 @@ describe('EventBus', () => {
   });
 
   it('does not throw when emitting event with no listeners', () => {
-    expect(() => bus.emit('turn:start', { turn: 1, playerId: 'p1' })).not.toThrow();
+    expect(bus.emit('turn:start', { turn: 1, playerId: 'p1' })).toBeUndefined();
   });
 
   // #1999: one throwing presentation listener must not skip the listeners after it.
