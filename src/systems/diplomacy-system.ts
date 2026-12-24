@@ -216,6 +216,9 @@ export function resolveDiplomaticAction(
   // An unmet civ and a missing one are the same answer (`hasMetCivilization` is false for both). Issue #435: a treaty
   // or war record between unmet civs would become contact "evidence" and cascade into mass discovery.
   if (!target || !hasMetCivilization(state, actorId, targetCivId)) return deny('not-met');
+  if (!getCivilizationLiveness(state, actorId).living || !getCivilizationLiveness(state, targetCivId).living) {
+    return deny('not-alive');
+  }
 
   if (isVassalBlocked(action, Boolean(actor.diplomacy.vassalage.overlord))) return deny('vassal-restricted');
   if (action !== 'declare_war' && isVassalBlocked(action, Boolean(target.diplomacy.vassalage.overlord))) {

@@ -21,6 +21,7 @@ import {
 } from '@/systems/breakaway-system';
 import { makeBreakawayFixture } from './helpers/breakaway-fixture';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { assertCargoReciprocity } from '../helpers/save-state-invariants';
 
 describe('breakaway-system', () => {
   it('turns an unresolved revolt into a breakaway civ with deterministic metadata', () => {
@@ -237,4 +238,78 @@ describe('the reunification race', () => {
     expect(fixtureValue(result.civilizations[breakawayId]).breakaway?.reunification).toBe(40);
     expect(getReunificationRate(result, breakawayId)).toBeNull();
   });
+
+  it('skips eliminated breakaway civilizations in getReunificationRate and processBreakawayTurn', () => {
+    const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12, turn: 62, reunification: 99 });
+    owned(state.civilizations, breakawayId).isEliminated = true;
+    const bus = new EventBus();
+    const events: string[] = [];
+    bus.on('faction:breakaway-established', e => events.push(e.civId));
+    bus.on('faction:breakaway-reabsorbed', e => events.push(e.civId));
+
+    expect(getReunificationRate(state, breakawayId)).toBeNull();
+    const result = processBreakawayTurn(state, bus);
+    expect(fixtureValue(result.civilizations[breakawayId]).breakaway?.status).toBe('secession');
+    expect(fixtureValue(result.civilizations[breakawayId]).breakaway?.reunification).toBe(99);
+    expect(events).toEqual([]);
+  });
+
+  it('preserves transport cargo reciprocity when a loyal spy is embarked in seceding territory and releases transferred caravan commitments', () => {
+    const { state } = makeBreakawayFixture({ unrestLevel: 2, unrestTurns: 10, turn: 40 });
+    // Put a transport carrying a loyal spy and a regular warrior on a tile inside city-border's territory,
+    // plus a caravan committed to an active trade route.
+    state.units['transport-loyal'] = {
+      ...fixtureValue(state.units['unit-player']),
+      id: 'transport-loyal',
+      type: 'transport',
+      position: { q: 4, r: 1 },
+      cargoUnitIds: ['spy-loyal', 'warrior-cargo'],
+    };
+    state.units['spy-loyal'] = {
+      ...fixtureValue(state.units['unit-player']),
+      id: 'spy-loyal',
+      type: 'spy_agent',
+      position: { q: 4, r: 1 },
+      transportId: 'transport-loyal',
+    };
+    state.units['warrior-cargo'] = {
+      ...fixtureValue(state.units['unit-player']),
+      id: 'warrior-cargo',
+      type: 'warrior',
+      position: { q: 4, r: 1 },
+      transportId: 'transport-loyal',
+    };
+    state.units['caravan-seceded'] = {
+      ...fixtureValue(state.units['unit-player']),
+      id: 'caravan-seceded',
+      type: 'caravan',
+      position: { q: 4, r: 0 },
+      committedToRouteId: 'route-1',
+    };
+    owned(state.civilizations, 'player').units.push('transport-loyal', 'spy-loyal', 'warrior-cargo', 'caravan-seceded');
+    state.marketplace = {
+      ...(state.marketplace ?? { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0, purchasedResources: [] }),
+      tradeRoutes: [{
+        id: 'route-1',
+        fromCityId: 'city-capital',
+        toCityId: 'city-border',
+        goldPerTrip: 10,
+        turnsPerTrip: 2,
+      }],
+    };
+
+    const result = createBreakawayFromCity(state, 'city-border', new EventBus());
+    const spawned = Object.values(result.civilizations).find(c => c.breakaway?.originCityId === 'city-border')!;
+
+    // Transport and all its cargo stay with 'player' so cargo reciprocity holds.
+    expect(fixtureValue(result.units['transport-loyal']).owner).toBe('player');
+    expect(fixtureValue(result.units['spy-loyal']).owner).toBe('player');
+    expect(fixtureValue(result.units['warrior-cargo']).owner).toBe('player');
+    assertCargoReciprocity(result);
+
+    // Transferred caravan transfers cleanly without retaining the old owner's route commitment.
+    expect(fixtureValue(result.units['caravan-seceded']).owner).toBe(spawned.id);
+    expect(fixtureValue(result.units['caravan-seceded']).committedToRouteId).toBeUndefined();
+  });
 });
+

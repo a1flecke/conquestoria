@@ -336,4 +336,46 @@ describe('processWorldRacesTurn', () => {
     expect(resultA.worldRaces).toEqual(resultB.worldRaces);
     expect(resultA.civilizations).toEqual(resultB.civilizations);
   });
+
+  it('advances material occurrence when dequeueing a mooted rival launch head on a turn after the race was already won', () => {
+    const { bus } = withBus();
+    const state = makeState({
+      turn: 5,
+      worldRaces: {
+        'first-satellite': {
+          kind: 'first-satellite',
+          announcedUnlocked: true,
+          announcedLaunchBegun: true,
+          winnerCivId: 'a-civ',
+          completedTurn: 3,
+        },
+      },
+      civilizations: {
+        'a-civ': makeCiv('a-civ', { cities: ['c-a'], gold: 0 }),
+        'b-civ': makeCiv('b-civ', { cities: ['c-b'], gold: 0 }),
+      },
+      cities: {
+        'c-a': makeCity('c-a', 'a-civ', { buildings: [LAUNCH_BUILDING] }),
+        'c-b': makeCity('c-b', 'b-civ', {
+          productionQueue: [LAUNCH_BUILDING, 'warrior'],
+          productionProgress: 40,
+          productionMaterials: {
+            activeOccurrence: 1,
+            queueRevision: 1,
+            commitment: null,
+            softTerms: null,
+          },
+        }),
+      },
+      builtNationalProjects: {
+        [`a-civ:${LAUNCH_BUILDING}`]: { civId: 'a-civ', cityId: 'c-a', eraBuilt: 11 },
+      },
+    });
+
+    const result = processWorldRacesTurn(state, bus);
+    expect(fixtureValue(result.cities['c-b']).productionQueue).toEqual(['warrior']);
+    expect(fixtureValue(result.cities['c-b']).productionMaterials?.activeOccurrence).toBe(2);
+    expect(fixtureValue(result.civilizations['b-civ']).gold).toBe(20);
+  });
 });
+

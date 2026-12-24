@@ -244,6 +244,23 @@ describe('outbreak resolver', () => {
     expect(result.success).toBe(true);
     expect(fixtureValue(result.state.activeCrises!['crisis-1']).remedyCompletionByCity?.c1).toBe(state.turn + 2);
     expect(fixtureValue(result.state.civilizations.p1).gold).toBeLessThan(fixtureValue(state.civilizations.p1).gold);
+
+    // Repeating applyRemedy while one is already underway refuses without charging gold or resetting the timer.
+    const goldAfterFirst = fixtureValue(result.state.civilizations.p1).gold;
+    const duplicate = applyRemedy({ ...result.state, turn: state.turn + 1 }, 'crisis-1', 'c1');
+    expect(duplicate.success).toBe(false);
+    expect(fixtureValue(duplicate.state.civilizations.p1).gold).toBe(goldAfterFirst);
+    expect(fixtureValue(duplicate.state.activeCrises!['crisis-1']).remedyCompletionByCity?.c1).toBe(state.turn + 2);
+
+    // Unaffected cities cannot be quarantined or remedied.
+    expect(applyQuarantine(state, 'crisis-1', 'c2').success).toBe(false);
+    expect(applyRemedy(state, 'crisis-1', 'c2').success).toBe(false);
+
+    // Active sabotage blocks single-city remedy just as it blocks empire containment.
+    const sabotaged = withCrisis({ sabotage: { byCivId: 'p2', untilTurn: state.turn + 3, discovered: false } }).state;
+    const sabotagedResult = applyRemedy(sabotaged, 'crisis-1', 'c1');
+    expect(sabotagedResult.success).toBe(false);
+    expect(sabotagedResult.state).toBe(sabotaged);
   });
 
   it('handleCityLeftCiv removes the city and resolves abandoned if crisis empties', () => {

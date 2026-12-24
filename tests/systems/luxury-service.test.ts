@@ -348,4 +348,49 @@ describe('#1511 MR14 — luxury service delivery', () => {
     const state = world({ buyerLuxuries: ['cattle', 'salt'] });
     expect(getCivHappinessFromResources(state, BUYER)).toBe(0);
   });
+
+  it('does not load a luxury service when the carrier cargo capacity is already full', () => {
+    const IRON = resourceGoodId('iron');
+    const state = world();
+    state.civilizations[SELLER] = {
+      ...state.civilizations[SELLER]!,
+      techState: { ...state.civilizations[SELLER]!.techState, completed: [...state.civilizations[SELLER]!.techState.completed, 'bronze-working'] },
+    };
+    state.civilizations[BUYER] = {
+      ...state.civilizations[BUYER]!,
+      techState: { ...state.civilizations[BUYER]!.techState, completed: [...state.civilizations[BUYER]!.techState.completed, 'bronze-working'] },
+    };
+    // Merchant wagon cargo capacity is 6; fill all 6 units with iron before the spices service order.
+    state.materialReservesByCiv = {
+      ...state.materialReservesByCiv!,
+      [SELLER]: {
+        balances: { [IRON]: { native: 20, imported: 0 } },
+        reservations: [],
+        incoming: [],
+      },
+    };
+    state.commercePermissions = {
+      ...state.commercePermissions!,
+      resourcePolicies: [
+        ...state.commercePermissions!.resourcePolicies!,
+        { civId: SELLER, goodId: IRON, protectedReserve: 0, partnerCivIds: [BUYER] },
+      ],
+    };
+    state.marketplace = {
+      ...state.marketplace!,
+      tradeRoutes: [{
+        ...routeOf(state),
+        procurement: {
+          orders: [
+            { goodId: IRON, targetQuantity: 6, maxUnitPrice: 100 },
+            { goodId: SPICES, targetQuantity: 1, maxUnitPrice: 100 },
+          ],
+        },
+      }],
+    };
+    const loaded = completeRouteLeg(state, 'route-1', 'caravan-1');
+    const items = routeOf(loaded).manifest?.items ?? [];
+    expect(items.map(item => [item.goodId, item.quantity])).toEqual([[IRON, 6]]);
+  });
 });
+

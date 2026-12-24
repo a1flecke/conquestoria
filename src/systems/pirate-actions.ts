@@ -537,6 +537,7 @@ export function assaultPirateEnclave(state: GameState, factionId: string, unitId
     damage: preview.damageToHeadquarters, counterfireDamage: preview.counterfireDamage,
   };
   if (preview.integrityAfter > 0) {
+    nextState = breakPirateTributeOnAttack(nextState, factionId, attacker.owner);
     return {
       success: true, state: nextState, reason: null,
       damageToHeadquarters: preview.damageToHeadquarters,

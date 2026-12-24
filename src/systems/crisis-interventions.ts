@@ -12,6 +12,10 @@ export function applyQuarantine(
 ): { success: boolean; state: GameState; message: string } {
   const crisis = state.activeCrises?.[crisisId];
   if (!crisis) return { success: false, state, message: 'No such crisis.' };
+  const city = state.cities[cityId];
+  if (!city || !crisis.cityIds.includes(cityId) || city.owner !== crisis.targetCivId) {
+    return { success: false, state, message: 'That city is not affected by this crisis.' };
+  }
   if (crisis.quarantinedCityIds?.includes(cityId)) {
     return { success: false, state, message: 'Already quarantined.' };
   }
@@ -35,6 +39,15 @@ export function applyRemedy(
   if (!crisis) return { success: false, state, message: 'No such crisis.' };
   const city = state.cities[cityId];
   if (!city) return { success: false, state, message: 'No such city.' };
+  if (!crisis.cityIds.includes(cityId) || city.owner !== crisis.targetCivId) {
+    return { success: false, state, message: 'That city is not affected by this crisis.' };
+  }
+  if (crisis.sabotage !== undefined && crisis.sabotage.untilTurn > state.turn) {
+    return { success: false, state, message: 'Relief efforts are being sabotaged — resolve that first.' };
+  }
+  if (crisis.remedyCompletionByCity?.[cityId] !== undefined) {
+    return { success: false, state, message: 'A remedy is already underway in this city.' };
+  }
   const civ = state.civilizations[crisis.targetCivId];
   const cost = getCityAppeaseCost(city);
   if (!civ || civ.gold < cost) {

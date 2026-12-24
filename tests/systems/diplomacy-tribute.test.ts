@@ -431,4 +431,51 @@ describe('tribute payments and lifecycle (#1334)', () => {
     expect(getLiveTributeBetween(a, DEMANDER, TARGET)!.turnsRemaining).toBe(TRIBUTE_DURATION_ROUNDS - 1);
     assertTreatyReciprocity(a);
   });
+
+  it('caps combined payments across multiple tribute contracts at the payer treasury without overdrawing or minting gold', () => {
+    const state = signed(makeState());
+    const thirdCivId = 'ai-tribute-2';
+    const baseDemander = fixtureValue(state.civilizations[DEMANDER]);
+    state.civilizations[thirdCivId] = {
+      ...baseDemander,
+      id: thirdCivId,
+      cities: [],
+      units: [],
+      gold: 0,
+      diplomacy: {
+        ...baseDemander.diplomacy,
+        treaties: [],
+        atWarWith: [],
+      },
+    };
+    addUnit(state, thirdCivId, 'settler', { q: 2, r: 2 }, 'third-settler');
+    const perRound = getLiveTributeBetween(state, DEMANDER, TARGET)!.tribute.goldPerRound;
+    const secondTerms = { demanderId: thirdCivId, payerId: TARGET, goldPerRound: perRound, rounds: TRIBUTE_DURATION_ROUNDS };
+    ownedDiplomacy(owned(state.civilizations, TARGET)).treaties.push({
+      type: 'tribute', civA: thirdCivId, civB: TARGET, turnsRemaining: TRIBUTE_DURATION_ROUNDS, tribute: secondTerms,
+    });
+    ownedDiplomacy(owned(state.civilizations, thirdCivId)).treaties.push({
+      type: 'tribute', civA: thirdCivId, civB: TARGET, turnsRemaining: TRIBUTE_DURATION_ROUNDS, tribute: secondTerms,
+    });
+    owned(state.civilizations, TARGET).gold = perRound + 2;
+
+    const settled = settleTributeForCiv(state, TARGET, bus());
+    expect(settled.goldDeltaByCiv[TARGET]).toBe(-(perRound + 2));
+    expect(settled.goldDeltaByCiv[DEMANDER]).toBe(perRound);
+    expect(settled.goldDeltaByCiv[thirdCivId]).toBe(2);
+    const totalCredited = (settled.goldDeltaByCiv[DEMANDER] ?? 0) + (settled.goldDeltaByCiv[thirdCivId] ?? 0);
+    expect(totalCredited).toBe(-(settled.goldDeltaByCiv[TARGET] ?? 0));
+  });
+
+  it('refuseTributeDemand rejects an expired request without inflicting relationship penalties or refusal events', () => {
+    const demand = wire(makeState());
+    const expired: GameState = { ...demand.state, turn: demand.state.turn + PENDING_DIPLOMATIC_REQUEST_TTL_TURNS };
+    const result = refuseTributeDemand(expired, TARGET, demand.request.id, bus());
+    expect(result).toMatchObject({ ok: false, reason: 'request-no-longer-valid' });
+    expect(result.state).toBe(expired);
+    expect(fixtureValue(result.state.civilizations[DEMANDER]).diplomacy.relationships[TARGET]).toBe(0);
+    expect(fixtureValue(result.state.civilizations[TARGET]).diplomacy.relationships[DEMANDER]).toBe(0);
+    expect(fixtureValue(result.state.civilizations[DEMANDER]).diplomacy.events.filter(e => e.type === 'tribute_refused')).toHaveLength(0);
+  });
 });
+
