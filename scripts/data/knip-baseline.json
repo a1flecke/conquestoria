@@ -89,7 +89,6 @@
     "export:src/systems/deterministic-hash.ts:FNV32_PRIME",
     "export:src/systems/deterministic-hash.ts:LEHMER_MODULUS",
     "export:src/systems/deterministic-hash.ts:LEHMER_MULTIPLIER",
-    "export:src/systems/deterministic-hex-plane.ts:hexLineTo",
     "export:src/systems/diplomacy-actions.ts:DIPLOMATIC_OFFER_DENIAL_MESSAGES",
     "export:src/systems/diplomacy-embargoes.ts:shouldApplyLeaveEmbargoTreachery",
     "export:src/systems/diplomacy-tribute.ts:TRIBUTE_BASE_GOLD",

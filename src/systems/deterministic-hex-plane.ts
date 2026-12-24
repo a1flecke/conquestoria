@@ -119,19 +119,3 @@ export function wrappedHexDistance(a: HexCoord, b: HexCoord, mapWidth: number): 
     Math.max(Math.abs(other), Math.abs(other + dr)),
   ));
 }
-
-// --- Line of sight ---
-
-export function hexLineTo(a: HexCoord, b: HexCoord): HexCoord[] {
-  const dist = hexDistance(a, b);
-  if (dist === 0) return [{ ...a }];
-
-  const results: HexCoord[] = [];
-  for (let i = 0; i <= dist; i++) {
-    const t = i / dist;
-    const q = a.q + (b.q - a.q) * t;
-    const r = a.r + (b.r - a.r) * t;
-    results.push(hexRound(q, r));
-  }
-  return results;
-}
