@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
@@ -38,7 +39,7 @@ describe('assertGameStateInvariants unified oracle (#1957)', () => {
     const bus = new EventBus();
     let state = createNewGame(undefined, 'oracle-turns-seed', 'small');
     for (let i = 0; i < 6; i += 1) {
-      state = processTurn(state, bus);
+      state = workingStateOf(processTurn(state, bus));
       assertGameStateInvariants(state, {
         context: `turn ${state.turn}`,
         verifySaveLoadRoundTrip: i === 5,

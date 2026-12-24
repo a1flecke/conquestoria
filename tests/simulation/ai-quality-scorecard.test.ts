@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import type { CampaignCivSample, CampaignRoundSample } from './campaign-sample';
 import {
@@ -345,7 +346,7 @@ describe('#2253 shift-left 20-turn Era-Epoch probes & simulation-only corpus fin
       aiCount: 2,
       personalitySet: ['trader', 'diplomatic'],
       prepareState: initial => {
-        const next = structuredClone(initial);
+        const next = workingStateOf(initial);
         next.era = 5;
         for (const civ of ownedAll(next.civilizations)) {
           civ.techState = {

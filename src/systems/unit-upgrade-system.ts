@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { requireIndex } from '@/systems/record-entry';
 import type { Unit, UnitType, City, GameState, ResourceType, TrainableUnitEntry } from '@/core/types';
 import type { TradeGoodId } from '@/core/types/commerce';
@@ -324,12 +325,7 @@ export function applyUnitUpgradeToState(
   const evaluation = evaluateUnitUpgrade(state, unitId, targetType);
   if (evaluation.targetType !== targetType) return { state, upgraded: false, reason: 'invalid-target' };
   if (!evaluation.canUpgrade) return { state, upgraded: false, reason: upgradeFailureReason(evaluation) };
-  const next: GameState = {
-    ...state,
-    civilizations: { ...state.civilizations },
-    units: { ...state.units },
-    ...(state.espionage ? { espionage: { ...state.espionage } } : {}),
-  };
+  let next = workingStateOf(state);
   // #1506 MR09: spend the target's full recipe on the candidate before gold and placement. A
   // refusal returns the original state, so a failed upgrade consumes neither gold nor materials.
   // #1507 MR10: a selected soft term is part of that same atomic spend.
@@ -357,7 +353,7 @@ export function applyUnitUpgradeToState(
   next.units = { ...next.units, [unitId]: upgraded };
   if (UNIT_DEFINITIONS[targetType].airOperation) {
     // A land unit re-equipped as an aircraft while riding a docked ship leaves the hold: the aircraft is based at this
-    // city (same tile), and a ship carries only land cargo. `next` is our own clone, so the manifest is edited in place.
+    // city (same tile), and a ship carries only land cargo. `next` is this function's working state, so the ship is replaced in it.
     const shipId = upgraded.transportId;
     if (shipId) {
       const ship = next.units[shipId];
@@ -367,7 +363,7 @@ export function applyUnitUpgradeToState(
     }
     const based = baseNewAirUnit(next, city.id, requireIndex(next.units, unitId));
     if (!based.ok) return { state, upgraded: false, reason: based.reason };
-    Object.assign(next, based.state);
+    next = workingStateOf(based.state);
   }
   const espionage = next.espionage?.[unit.owner];
   if (espionage?.spies[unitId]) {

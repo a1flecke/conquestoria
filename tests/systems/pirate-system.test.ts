@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { owned, ownedAll, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
@@ -33,7 +34,7 @@ function completedTechsForEra(era: number): string[] {
     });
 }
 
-function fixture(): GameState {
+function fixture(): WorkingState {
   const state = createNewGame(undefined, 'pirate-round', 'small');
   state.turn = 12;
   const tiles: Draft<GameState['map']['tiles']> = {};
@@ -63,7 +64,7 @@ function fixture(): GameState {
   return state;
 }
 
-function addUnit(state: GameState, id: string, type: UnitType, owner: string, position: HexCoord): Draft<Unit> {
+function addUnit(state: WorkingState, id: string, type: UnitType, owner: string, position: HexCoord): Draft<Unit> {
   const unit: Draft<Unit> = {
     id, type, owner, position, movementPointsLeft: 4, health: 100, experience: 0,
     hasMoved: false, hasActed: false, isResting: false,
@@ -72,7 +73,7 @@ function addUnit(state: GameState, id: string, type: UnitType, owner: string, po
   return unit;
 }
 
-function addCity(state: GameState): Draft<City> {
+function addCity(state: WorkingState): Draft<City> {
   const city: Draft<City> = {
     id: 'port', name: 'Port', owner: 'player', position: { q: 5, r: 5 }, population: 3,
     food: 0, foodNeeded: 15, buildings: ['marketplace'], productionQueue: [], productionProgress: 0,
@@ -84,7 +85,7 @@ function addCity(state: GameState): Draft<City> {
   return city;
 }
 
-function addCityForCiv(state: GameState, civId: string): City {
+function addCityForCiv(state: WorkingState, civId: string): City {
   const city = addCity(state);
   city.owner = civId;
   owned(state.civilizations, 'player').cities = [];
@@ -602,7 +603,7 @@ describe('pirate naval siege (#522)', () => {
     return f;
   }
 
-  function siegeReadyState(cityHp: number): GameState {
+  function siegeReadyState(cityHp: number): WorkingState {
     const state = fixture();
     addCity(state);
     state.cities.port = { ...state.cities.port!, hp: cityHp };
@@ -662,7 +663,7 @@ describe('pirate naval siege (#522)', () => {
 
       for (let round = 0; round < 5; round++) {
         const result = processPiratesForCompletedRound({ ...state, turn: state.turn + round }, new EventBus());
-        state = result.state;
+        state = workingStateOf(result.state);
       }
 
       expect(state.cities.port!.hp).toBe(100);
@@ -855,7 +856,7 @@ describe('pirate naval siege (#522)', () => {
 });
 
 describe('AI pirate pressure eligibility (#528 MR2 Task 2.2)', () => {
-  function aiTargetState(): GameState {
+  function aiTargetState(): WorkingState {
     const state = fixture();
     addCityForCiv(state, 'ai-1');
     addUnit(state, 'leader', 'pirate_frigate', 'pirate-1', { q: 5, r: 1 });

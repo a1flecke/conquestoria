@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { GameState } from '@/core/types';
 import { classifyOwner } from '@/core/owner-kind';
 
@@ -43,7 +44,7 @@ export function normalizeBilateralWar(state: GameState): GameState {
   }
 
   let changed = false;
-  const civilizations: GameState['civilizations'] = {};
+  const civilizations: WorkingState['civilizations'] = {};
   for (const [civId, civ] of Object.entries(civs)) {
     const original = civ.diplomacy?.atWarWith ?? [];
     const next = cleaned[civId] ?? original;

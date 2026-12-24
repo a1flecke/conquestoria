@@ -1,9 +1,10 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { resolveCoastalBatteryCounterfire } from '@/systems/coastal-defense-system';
 
-function makeState(): GameState {
+function makeState(): WorkingState {
   return {
     turn: 42,
     cities: {
@@ -22,7 +23,7 @@ function makeState(): GameState {
         isResting: false,
       },
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('resolveCoastalBatteryCounterfire', () => {

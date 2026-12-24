@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
@@ -9,13 +10,13 @@ function tile(q: number, r: number, owner: string | null, improvement: HexTile['
   return { coord: { q, r }, terrain: 'plains', elevation: 'lowland', resource: null, improvement, owner, improvementTurnsLeft: 0, hasRiver: false, wonder: null };
 }
 
-function placementState(): GameState {
+function placementState(): WorkingState {
   return {
     map: { width: 8, height: 8, wrapsHorizontally: false, rivers: [], tiles: {
       '0,0': tile(0, 0, 'owner'), '1,0': tile(1, 0, null), '0,1': tile(0, 1, 'owner'),
     } },
     cities: { capital: { id: 'capital', owner: 'owner', position: { q: 0, r: 0 } } },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('getFortificationTier', () => {

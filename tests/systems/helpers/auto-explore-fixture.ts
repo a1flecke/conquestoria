@@ -1,6 +1,7 @@
+import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
-import type { Civilization, GameMap, GameState, HexCoord, Unit } from '@/core/types';
+import type { Civilization, GameMap, HexCoord, Unit } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createTechState } from '@/systems/tech-system';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
@@ -91,7 +92,7 @@ function makeWarrior(id: string, owner: string, position: HexCoord): Unit {
 }
 
 export function makeAutoExploreFixture(options: AutoExploreFixtureOptions = {}): {
-  state: GameState;
+  state: WorkingState;
   unitId: string;
   villageId?: string;
   hiddenCivId?: string;
@@ -199,7 +200,7 @@ export function makeAutoExploreFixture(options: AutoExploreFixtureOptions = {}):
   }
 
   let villageId: string | undefined;
-  const tribalVillages: GameState['tribalVillages'] = {};
+  const tribalVillages: WorkingState['tribalVillages'] = {};
   if (options.villageNorth) {
     villageId = 'village-north';
     tribalVillages[villageId] = {
@@ -208,7 +209,7 @@ export function makeAutoExploreFixture(options: AutoExploreFixtureOptions = {}):
     };
   }
 
-  const minorCivs: GameState['minorCivs'] = {};
+  const minorCivs: WorkingState['minorCivs'] = {};
   if (options.minorCivNorth) {
     const minorId = 'mc-geneva';
     minorCivs[minorId] = {
@@ -232,7 +233,7 @@ export function makeAutoExploreFixture(options: AutoExploreFixtureOptions = {}):
     owned(player, 'visibility').tiles[`${east.q + 1},${east.r}`] = 'visible';
   }
 
-  const state: GameState = {
+  const state: WorkingState = {
     turn: 1,
     era: 1,
     gameId: 'game-auto-explore',

@@ -8,7 +8,7 @@ import { applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { TRIBUTE_DENIAL_MESSAGES } from '@/systems/diplomacy-tribute';
 import { createTributeControls } from '@/ui/tribute-controls';
 import { DEMANDER, TARGET, letTargetSeeDemander, makeTributeState } from '../systems/helpers/tribute-fixture';
-import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, withOwnedState } from '../helpers/owned-state';
 
 // #1334: the diplomacy panel's tribute section. Everything it shows is the viewer's own.
 const callbacks = () => ({
@@ -65,7 +65,7 @@ describe('tribute controls (#1334)', () => {
   it('shows a human target the exact incoming terms with accept and refuse, and what refusing or ignoring risks', () => {
     const state = makeTributeState();
     owned(state.civilizations, TARGET).isHuman = true;
-    const made = applyDiplomaticAction(state, DEMANDER, TARGET, 'demand_tribute', new EventBus());
+    const made = withOwnedState(applyDiplomaticAction(state, DEMANDER, TARGET, 'demand_tribute', new EventBus()));
     if (!made.ok) throw new Error(made.reason);
     const terms = fixtureValue(made.state.pendingDiplomacyRequests![0]).tribute!;
     made.state.currentPlayer = TARGET;
@@ -82,7 +82,7 @@ describe('tribute controls (#1334)', () => {
   it('shows the demander the pending state, and an uninvolved viewer nothing about the pair', () => {
     const state = makeTributeState();
     owned(state.civilizations, TARGET).isHuman = true;
-    const made = applyDiplomaticAction(state, DEMANDER, TARGET, 'demand_tribute', new EventBus());
+    const made = withOwnedState(applyDiplomaticAction(state, DEMANDER, TARGET, 'demand_tribute', new EventBus()));
     if (!made.ok) throw new Error(made.reason);
     made.state.currentPlayer = DEMANDER;
     expect(mount(made.state, TARGET).host.textContent).toContain('Awaiting');
@@ -101,7 +101,7 @@ describe('tribute controls (#1334)', () => {
   it('shows an active contract to each party with payer, receiver, amount and rounds remaining', () => {
     const fresh = makeTributeState();
     letTargetSeeDemander(fresh);
-    const made = applyDiplomaticAction(fresh, DEMANDER, TARGET, 'demand_tribute', new EventBus());
+    const made = withOwnedState(applyDiplomaticAction(fresh, DEMANDER, TARGET, 'demand_tribute', new EventBus()));
     if (!made.ok) throw new Error(made.reason);
     made.state.currentPlayer = TARGET;
     expect(mount(made.state, DEMANDER).host.textContent).toMatch(/you pay .* \d+ gold per round\. 10 rounds remaining/i);
@@ -115,7 +115,7 @@ describe('tribute in the live diplomacy panel (#1334)', () => {
     const { createDiplomacyPanel } = await import('@/ui/diplomacy-panel');
     const fresh = makeTributeState();
     letTargetSeeDemander(fresh);
-    const made = applyDiplomaticAction(fresh, DEMANDER, TARGET, 'demand_tribute', new EventBus());
+    const made = withOwnedState(applyDiplomaticAction(fresh, DEMANDER, TARGET, 'demand_tribute', new EventBus()));
     if (!made.ok) throw new Error(made.reason);
     made.state.currentPlayer = TARGET;
     const container = document.createElement('div');

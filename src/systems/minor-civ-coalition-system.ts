@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type {
@@ -527,7 +528,7 @@ function normalizeRegionalCooldown(value: unknown, state: GameState): MinorCivRe
 }
 
 export function normalizeMinorCivCoalitionState(state: GameState): GameState {
-  const nextState = structuredClone(state);
+  const nextState = workingStateOf(state);
   for (const [minorCivId, minorCiv] of Object.entries(nextState.minorCivs ?? {})) {
     const grievanceByCiv: Record<string, MinorCivRegionalGrievance> = {};
     for (const [targetCivId, grievance] of Object.entries(minorCiv.regionalGrievanceByCiv ?? {})) {

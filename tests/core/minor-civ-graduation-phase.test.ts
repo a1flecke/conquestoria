@@ -100,7 +100,7 @@ describe('a graduated civilization plays its first rounds as an AI (#497)', () =
     const civId = getGraduateCivId(state.minorCivs[minorCivId]!.definitionId);
     const bus = new EventBus();
     const drift = vi.spyOn(diplomacyState, 'processRelationshipDrift');
-    let current = state;
+    let current: GameState = state;
     let plannedRounds = 0;
     let visitedRounds = 0;
 

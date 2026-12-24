@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { migrateRetiredMarketAccess } from '@/storage/migrations/steps/retired-market-access';
 import type { City, Civilization, GameState, TradeRoute } from '@/core/types';
@@ -90,7 +91,7 @@ function tile(coord: { q: number; r: number }, resource: string | null, owner: s
   };
 }
 
-function world(options: { buyerLuxuries?: string[]; serviceAllotments?: number; sources?: number } = {}): GameState {
+function world(options: { buyerLuxuries?: string[]; serviceAllotments?: number; sources?: number } = {}): WorkingState {
   const sources = options.sources ?? 2;
   const sellerOwned = Array.from({ length: sources }, (_, index) => ({ q: 3, r: index }));
   const tiles: Record<string, unknown> = {
@@ -156,7 +157,7 @@ function world(options: { buyerLuxuries?: string[]; serviceAllotments?: number; 
     },
     gameOver: false,
     winner: null,
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 function routeOf(state: GameState): TradeRoute {

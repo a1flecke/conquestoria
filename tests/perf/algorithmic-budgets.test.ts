@@ -71,8 +71,6 @@ function computeBaseline(runs: Record<PerfArea, AreaSample[]>, priorAuditedCommi
     areas: a,
     budgets: {
       turn: {
-        structuredCloneWholeState: cap(a['turn@e2'].structuredCloneWholeState!),
-        structuredCloneWholeStateBytes: cap(a['turn@e2'].structuredCloneWholeStateBytes!),
         heapPops: cap(a['turn@e2'].heapPops!),
         blockingEntityAtCalls: cap(a['turn@e2'].blockingEntityAtCalls!),
         visibilityPasses: cap(a['turn@e2'].visibilityPasses!),
@@ -86,10 +84,6 @@ function computeBaseline(runs: Record<PerfArea, AreaSample[]>, priorAuditedCommi
       aiRound: {
         pathQueries: cap(a['aiRound@e2'].pathQueries!),
         heapPops: cap(a['aiRound@e2'].heapPops!),
-        structuredCloneWholeState: a['aiRound@e2'].structuredCloneWholeState! <= 1
-          ? a['aiRound@e2'].structuredCloneWholeState!
-          : cap(a['aiRound@e2'].structuredCloneWholeState!),
-        structuredCloneWholeStateBytes: cap(a['aiRound@e2'].structuredCloneWholeStateBytes!),
         blockingEntityAtCalls: cap(a['aiRound@e2'].blockingEntityAtCalls!),
         cityYieldCalls: cap(a['aiRound@e2'].cityYieldCalls!),
         civEconomyCalls: cap(a['aiRound@e2'].civEconomyCalls!),
@@ -116,8 +110,8 @@ function computeBaseline(runs: Record<PerfArea, AreaSample[]>, priorAuditedCommi
       unconditionalPasses: { count: UNCONDITIONAL_PASSES.length + PASS_HEADROOM },
     },
     ratios: {
-      // GUARDs 4 & 6 assert whole-state clone counts stay EXACTLY equal across
-      // scales via `.toBe()` (no ratio needed). The ratios below are shape
+      // GUARDs 4 & 10 allow no whole-state clone, and GUARD 6 asserts an equal count
+      // across scales (no ratio needed). The ratios below are shape
       // guards — set to `main`'s CURRENT ratio × slack (guard against WORSENING).
       // A value > ~2 for a ~1.9× entity increase is a known super-linearity → see
       // the #1007 follow-ups; the guard's job here is only "do not get worse".
@@ -131,8 +125,7 @@ function computeBaseline(runs: Record<PerfArea, AreaSample[]>, priorAuditedCommi
       aiRoundE1PopsPerFailedSearch: Number((ratio(a['aiRound@e1'].failedSearchPops!, a['aiRound@e1'].failedSearches!) * RATIO_SLACK).toFixed(2)),
       aiRoundE2PopsPerFailedSearch: Number((ratio(a['aiRound@e2'].failedSearchPops!, a['aiRound@e2'].failedSearches!) * RATIO_SLACK).toFixed(2)),
       aiRoundCityYieldCalls: Number((ratio(a['aiRound@e2'].cityYieldCalls!, a['aiRound@e1'].cityYieldCalls!) * RATIO_SLACK).toFixed(2)),
-      // #1235: clone-volume and projection / road-BFS shape guards (main's ratio × slack).
-      aiRoundCloneBytes: Number((ratio(a['aiRound@e2'].structuredCloneWholeStateBytes!, a['aiRound@e1'].structuredCloneWholeStateBytes!) * RATIO_SLACK).toFixed(2)),
+      // #1235: projection / road-BFS shape guards (main's ratio × slack).
       aiRoundProjectionCalls: Number((ratio(projectionCalls(a['aiRound@e2']), projectionCalls(a['aiRound@e1'])) * RATIO_SLACK).toFixed(2)),
       aiRoundRoadCalls: Number((ratio(roadCalls(a['aiRound@e2']), roadCalls(a['aiRound@e1'])) * RATIO_SLACK).toFixed(2)),
       saveBytes: Number((ratio(a['saveSerialize@e2'].bytes!, a['saveSerialize@e1'].bytes!) * RATIO_SLACK).toFixed(2)),
@@ -187,22 +180,9 @@ function expectCounterBudgets(
   }
 }
 
-/** GUARD 10 shape: AI-round whole-state clone count is entity-independent, and its bytes stay bounded. */
-function expectAiRoundCloneWork(e1: AreaSample, e2: AreaSample, base: Baseline): void {
-  // "Must not GROW with entities". It used to be pinned as exact equality, which only held while both fixtures
-  // happened to take the same once-per-action clones (founding a city, a worker step and a few tactical actions
-  // each clone the state once). After #1692 moved the fixtures' starts the doubled fixture takes one fewer such
-  // action (8 against 9). Fewer is not scaling; a per-entity clone still fails here and in the sabotage proof.
-  expect(e2.structuredCloneWholeState!, 'AI round whole-state clone count must not scale with entities')
-    .toBeLessThanOrEqual(e1.structuredCloneWholeState!);
-  expect(e2.structuredCloneWholeState!).toBeLessThanOrEqual(base.budgets.aiRound!.structuredCloneWholeState!);
-  expect(e2.structuredCloneWholeStateBytes!, 'AI round whole-state clone-byte budget')
-    .toBeLessThanOrEqual(base.budgets.aiRound!.structuredCloneWholeStateBytes!);
-  const e1Bytes = e1.structuredCloneWholeStateBytes ?? 0;
-  if (e1Bytes > 0) {
-    const r = e2.structuredCloneWholeStateBytes! / e1Bytes;
-    expect(r, `AI round clone-byte ratio ${r.toFixed(2)}`).toBeLessThanOrEqual(base.ratios.aiRoundCloneBytes!);
-  }
+/** Every step of a turn returns a new state around shared records (#1976), so none has a reason to copy the whole state. */
+function expectNoWholeStateClone(sample: AreaSample, label: string): void {
+  expect(sample.structuredCloneWholeState, `${label}: whole-state clones`).toBe(0);
 }
 
 describe('#1007 algorithmic budgets', () => {
@@ -258,7 +238,6 @@ describe('#1007 algorithmic budgets', () => {
 
   it('turn processing stays within its algorithmic budget', () => {
     const s = S('turn@e2');
-    expect(s.structuredCloneWholeState!).toBeLessThanOrEqual(base.budgets.turn!.structuredCloneWholeState!);
     expect(s.heapPops!).toBeLessThanOrEqual(base.budgets.turn!.heapPops!);
     expect(s.blockingEntityAtCalls!).toBeLessThanOrEqual(base.budgets.turn!.blockingEntityAtCalls!);
     expect(s.visibilityPasses!).toBeLessThanOrEqual(base.budgets.turn!.visibilityPasses!);
@@ -268,7 +247,6 @@ describe('#1007 algorithmic budgets', () => {
     const s = S('aiRound@e2');
     expect(s.pathQueries!).toBeLessThanOrEqual(base.budgets.aiRound!.pathQueries!);
     expect(s.heapPops!).toBeLessThanOrEqual(base.budgets.aiRound!.heapPops!);
-    expect(s.structuredCloneWholeState!).toBeLessThanOrEqual(base.budgets.aiRound!.structuredCloneWholeState!);
     expect(s.blockingEntityAtCalls!).toBeLessThanOrEqual(base.budgets.aiRound!.blockingEntityAtCalls!);
   });
 
@@ -396,41 +374,17 @@ describe('#1007 algorithmic budgets', () => {
     }
   });
 
-  it('GUARD 10 — a full AI round\'s whole-state clone count and volume stay bounded', () => {
-    // #1235: GUARD 4 covers a *turn*; this covers a full AI round (the ~8
-    // ai-major-turn clones + scheduler/orchestrator clones). The count must be
-    // entity-independent; the bytes get an absolute budget and a shape ratio.
-    // Sabotage: a per-entity `structuredClone(state)` in an AI helper doubles
-    // both — see the sabotage-proof test below.
-    const e1 = S('aiRound@e1');
-    const e2 = S('aiRound@e2');
-    expect(e2.structuredCloneWholeState!, 'the fixture must actually clone whole state').toBeGreaterThan(0);
-    expect(e2.structuredCloneWholeStateBytes!, 'the fixture must actually clone state-shaped bytes').toBeGreaterThan(0);
-    expectAiRoundCloneWork(e1, e2, base);
-  });
-
-  it('GUARD 10 sabotage proof — a doubled clone count or cloned volume fails', () => {
-    const e1 = S('aiRound@e1');
-    const e2 = S('aiRound@e2');
-    expect(() =>
-      expectAiRoundCloneWork(e1, { ...e2, structuredCloneWholeState: e2.structuredCloneWholeState! * 2 }, base),
-    ).toThrow();
-    expect(() =>
-      expectAiRoundCloneWork(e1, { ...e2, structuredCloneWholeStateBytes: e2.structuredCloneWholeStateBytes! * 2 }, base),
-    ).toThrow();
-  });
-
-  it('INFORMATIONAL — attributes AI-round whole-state clones to their call sites', () => {
-    // #1235 output for the PR body, plus a real invariant: every counted clone is
-    // attributed to exactly one caller (count and #1330 bytes). Site labels are
-    // NOT a budget (they move when code moves); only the total is pinned elsewhere.
-    const { counts: sites, bytes } = measureAiRoundCloneSites(fx);
-    const total = Object.values(sites).reduce((a, b) => a + b, 0);
-    console.log(`[#1235/#1330] AI-round whole-state clone sites (count):\n${JSON.stringify(sites, null, 2)}`);
-    console.log(`[#1235/#1330] AI-round whole-state clone sites (bytes):\n${JSON.stringify(bytes, null, 2)}`);
-    expect(total).toBe(S('aiRound@e2').structuredCloneWholeState);
-    expect(Object.values(bytes).reduce((a, b) => a + b, 0)).toBe(S('aiRound@e2').structuredCloneWholeStateBytes);
+  it('GUARD 10 — a full AI round never clones the whole state', () => {
+    // Sabotage: a `structuredClone(state)` anywhere in the AI round fails, and the call-site table names it.
+    expect(measureAiRoundCloneSites(fx)).toEqual({});
+    expectNoWholeStateClone(S('aiRound@e1'), 'AI round @e1');
+    expectNoWholeStateClone(S('aiRound@e2'), 'AI round @e2');
   }, 120_000);
+
+  it('GUARD 4/10 sabotage proof — a single whole-state clone fails', () => {
+    const { counts } = withPerfProbe(() => structuredClone(fx.e1));
+    expect(() => expectNoWholeStateClone(counts, 'sabotaged')).toThrow();
+  });
 
   it('INFORMATIONAL — attributes calculateCivEconomy calls to their call sites (#1320)', () => {
     // #1320 attribution: which caller drives the whole-empire projection calls
@@ -509,15 +463,10 @@ describe('#1007 algorithmic budgets', () => {
     }
   });
 
-  it('GUARD 4 — a turn does an entity-count-independent number of whole-state clones', () => {
-    // Sabotage: add `structuredClone(newState)` inside the
-    // `Object.entries(newState.civilizations)` loop in turn-manager.ts (~:225)
-    // → clone count scales with civ count → the equality fails.
-    const e1 = S('turn@e1');
-    const e2 = S('turn@e2');
-    expect(e2.structuredCloneWholeState, 'whole-state clone count must not scale with entities')
-      .toBe(e1.structuredCloneWholeState);
-    expect(e2.structuredCloneWholeState!).toBeLessThanOrEqual(base.budgets.turn!.structuredCloneWholeState!);
+  it('GUARD 4 — a turn never clones the whole state', () => {
+    // Sabotage: a `structuredClone(newState)` in any round phase fails.
+    expectNoWholeStateClone(S('turn@e1'), 'turn @e1');
+    expectNoWholeStateClone(S('turn@e2'), 'turn @e2');
   });
 
   it('GUARD 5 — the save ENTITY payload is near-linear in entity count', () => {

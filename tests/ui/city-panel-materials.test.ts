@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
@@ -20,7 +21,7 @@ import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';
 
 const iron = resourceGoodId('iron');
 
-function materialState(ironStock: number, queue: string[]): GameState {
+function materialState(ironStock: number, queue: string[]): WorkingState {
   const state = makeLegendaryWonderFixture({ completedTechs: ['bronze-working', 'philosophy', 'sacred-sites'] });
   const city = owned(state.cities, 'city-river');
   city.productionQueue = [...queue];

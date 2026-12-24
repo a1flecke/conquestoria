@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { EspionageCivState, EspionageState, GameState } from '@/core/types';
+import type { EspionageCivState, GameState } from '@/core/types';
 import type { Draft } from '@/core/types/immutability';
 import { ESPIONAGE_TECH_MAX_SPIES } from './espionage-catalog';
 
@@ -25,8 +25,8 @@ export function createEspionageCivState(): Draft<EspionageCivState> {
   };
 }
 
-export function initializeEspionage(state: GameState): EspionageState {
-  const espionage: EspionageState = {};
+export function initializeEspionage(state: GameState): Record<string, EspionageCivState> {
+  const espionage: Record<string, EspionageCivState> = {};
   for (const civId of Object.keys(state.civilizations)) {
     const civState = createEspionageCivState();
     // Calculate max spies based on completed espionage techs

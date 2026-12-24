@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import { updateMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 /**
  * Folds a ScenarioDefinition into a GameState by starting from the canonical
  * createNewGame/createHotSeatGame constructor, then applying each step
@@ -11,7 +11,7 @@ import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { hexKey } from '@/systems/hex-utils';
 import { updateVisibility } from '@/systems/fog-of-war';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
-import { syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { ScenarioError, type ScenarioDefinition, type ScenarioStep } from '@/testing/scenario-types';
 import { applyUnitStep } from '@/testing/scenario-steps/unit-step';
 import { applyCityStep } from '@/testing/scenario-steps/city-step';
@@ -53,7 +53,7 @@ function refreshVisibilityAndContacts(state: GameState): GameState {
       .filter(city => city.owner === civId)
       .map(city => city.position);
     const { visibility } = updateVisibility(civ.visibility, civUnits, state.map, cityPositions);
-    updateMajorCiv(state.civilizations, civId, current => ({ ...current, visibility }));
+    state = withMajorCiv(state, civId, current => ({ ...current, visibility }));
   }
   for (const civId of Object.keys(state.civilizations)) {
     const refreshed = refreshLastSeenPresentationsForCiv(state, civId);
@@ -61,7 +61,7 @@ function refreshVisibilityAndContacts(state: GameState): GameState {
       ...state,
       civilizations: { ...state.civilizations, [civId]: requireIndex(refreshed.civilizations, civId) },
     };
-    syncCivilizationContactsFromVisibility(state, civId);
+    state = withCivilizationContactsFromVisibility(state, civId).state;
   }
   return state;
 }

@@ -1,8 +1,9 @@
+import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import type { City, GameState } from '@/core/types';
+import type { City, } from '@/core/types';
 import {
   TRAINABLE_UNITS,
   foundCity,
@@ -30,7 +31,7 @@ function techsThroughEra(era: number): string[] {
  * `resolveWorldAge` needs a majority, so a two-civ fixture collapses World Age back onto
  * the laggard's own era and hides every bug in this file (#984).
  */
-function laggardWorldState(seed: string): GameState {
+function laggardWorldState(seed: string): WorkingState {
   const state = createNewGame({
     civType: 'rome',
     seed,
@@ -47,7 +48,7 @@ function laggardWorldState(seed: string): GameState {
   return state;
 }
 
-function laggardCity(state: GameState): Draft<City> {
+function laggardCity(state: WorkingState): Draft<City> {
   const civ = owned(state.civilizations, LAGGARD);
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
@@ -85,7 +86,7 @@ describe('#984 — World Age must never price production', () => {
 });
 
 describe('#984 — national-project discounts reach every production consumer', () => {
-  function musterGroundState(seed: string, ownsCopper: boolean): { state: GameState; city: Draft<City> } {
+  function musterGroundState(seed: string, ownsCopper: boolean): { state: WorkingState; city: Draft<City> } {
     const state = laggardWorldState(seed);
     const city = laggardCity(state);
     city.productionQueue = ['axeman'];
@@ -121,7 +122,7 @@ describe('#984 — national-project discounts reach every production consumer', 
     expect(result.completedUnit).toBe('axeman');
   });
 
-  function withCopperSeller(state: GameState, _city: City): string {
+  function withCopperSeller(state: WorkingState, _city: City): string {
     const seller = owned(state.civilizations, 'ai-1');
     const sellerSettler = seller.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     const sellerCity = foundCity(seller.id, sellerSettler.position, state.map, state.idCounters);

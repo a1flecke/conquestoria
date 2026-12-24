@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -54,7 +55,7 @@ interface CampaignResult {
 /** One idle 260-round campaign: a peaceful city-state in a mature world, opted in, stepped by the real round path. */
 function runCampaign(tier: OpponentChallenge, seed: number): CampaignResult {
   const { state: ripe } = ripeGraduationState(`graduation-campaign-${tier}-${seed}`);
-  let state: GameState = ripe;
+  let state = workingStateOf(ripe);
   state.opponentChallenge = tier;
   owned(state, 'settings').cityStateGraduation = 'on';
   state.turn = 1;
@@ -71,7 +72,7 @@ function runCampaign(tier: OpponentChallenge, seed: number): CampaignResult {
   return playRounds(state, tier, seed);
 }
 
-function mediumGame(tier: OpponentChallenge, seed: number): GameState {
+function mediumGame(tier: OpponentChallenge, seed: number): WorkingState {
   return createNewGame({
     civType: 'rome', mapSize: 'medium', opponentCount: 1, gameTitle: 'Graduation envelope', seed: `graduation-medium-${tier}-${seed}`,
   });
@@ -98,7 +99,7 @@ function runMediumCampaign(tier: OpponentChallenge, seed: number): CampaignResul
 }
 
 function playRounds(initial: GameState, tier: OpponentChallenge, seed: number): CampaignResult {
-  let state = initial;
+  let state = workingStateOf(initial);
   const bus = new EventBus();
   const graduationTurns: number[] = [];
   // #2253: Because the campaign world is intentionally idle (no AI or player actions; graduation depends solely on
@@ -117,7 +118,7 @@ function playRounds(initial: GameState, tier: OpponentChallenge, seed: number): 
       const roundTurn = state.turn;
       const before = Object.values(state.civilizations).filter(civ => civ.graduatedFrom).length;
       // The loop never reads a round's input again, so the turn may work on it instead of copying it (#1934).
-      state = processTurn(state, bus, { ownsInput: true });
+      state = workingStateOf(processTurn(state, bus));
       const after = Object.values(state.civilizations).filter(civ => civ.graduatedFrom).length;
       expect(after - before, `turn ${roundTurn}: more than one graduation in a round`).toBeLessThanOrEqual(1);
       if (roundTurn % GRADUATION_CADENCE_TURNS !== 0) {

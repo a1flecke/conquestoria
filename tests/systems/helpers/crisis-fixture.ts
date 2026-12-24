@@ -1,4 +1,5 @@
-import type { ActiveCrisis, City, GameState, HexCoord, HexTile, OpponentChallenge } from '@/core/types';
+import type { WorkingState } from '@/core/working-state';
+import type { ActiveCrisis, City, HexCoord, HexTile, OpponentChallenge } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/systems/hex-utils';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
@@ -74,7 +75,7 @@ export function makeCrisisFixture({
   // AI_CRISIS_WORLD_CAP gate independent of any per-civ cooldown/grace state.
   aiWorldCrisisCount?: number;
   aiPressure?: 'off' | 'pirates' | 'full';
-} = {}): { state: GameState; civId: string } {
+} = {}): { state: WorkingState; civId: string } {
   const civId = 'p1';
 
   const capitalPos: HexCoord = { q: 0, r: 0 };
@@ -147,7 +148,7 @@ export function makeCrisisFixture({
     };
   }
 
-  const barbarianCamps: GameState['barbarianCamps'] = {};
+  const barbarianCamps: WorkingState['barbarianCamps'] = {};
   if (activeExternalThreat) {
     barbarianCamps['camp-x'] = {
       id: 'camp-x',
@@ -157,7 +158,7 @@ export function makeCrisisFixture({
     };
   }
 
-  const state: GameState = {
+  const state: WorkingState = {
     turn,
     era,
     currentPlayer: civId,
@@ -256,7 +257,7 @@ export function makeCrisisFixture({
         },
       },
     } : undefined,
-  } as GameState;
+  } as WorkingState;
 
   const completedForEra = TECH_TREE
     .filter(tech => tech.era <= era && tech.countsForEraAdvancement !== false)

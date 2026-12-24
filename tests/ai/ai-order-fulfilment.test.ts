@@ -8,6 +8,7 @@ import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import type { GameState } from '@/core/types';
+import type { WorkingState } from '@/core/working-state';
 import { missingOrderBoards, ORDER_BOARDS } from '../helpers/ai-order-boards';
 import { fillStandingOrder, unfillableOrders } from '../helpers/corpus-ai-orders';
 import { fillUntilSatisfied, giveUnit, unmetOrders } from '../helpers/ai-order-fulfilment';
@@ -18,7 +19,7 @@ describe('filling a unit order and planning again (#1934)', () => {
   });
   const units = (state: GameState) => state.civilizations['ai-1']!.units.length;
   const game = () => createNewGame(undefined, 'order-helper', 'small');
-  const giveWorker = (state: GameState) => {
+  const giveWorker = (state: WorkingState) => {
     giveUnit(state, 'ai-1', 'worker', state.units[state.civilizations['ai-1']!.units[0]!]!.position);
   };
 
@@ -88,7 +89,7 @@ describe('every unit production may train for an order satisfies it (#1934)', ()
 describe('the sweep for orders that never stop (#1934)', () => {
   it.each(['espionage-procurement', 'naval-reconnaissance', 'naval-crisis-readiness'])('fills %s with something that satisfies it', source => {
     const board = ORDER_BOARDS.find(entry => entry.source === source)!;
-    const fill = (state: GameState, order: AIForceDemand) => fillStandingOrder(state, 'ai-1', order);
+    const fill = (state: WorkingState, order: AIForceDemand) => fillStandingOrder(state, 'ai-1', order);
 
     expect(fillUntilSatisfied(board.build(), 'ai-1', source, fill, 8).stillAsking).toEqual([]);
   });

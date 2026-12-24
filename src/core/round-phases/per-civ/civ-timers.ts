@@ -1,5 +1,5 @@
 import type { Civilization, GameState } from '@/core/types';
-import { updateMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 import type { Draft } from '@/core/types/immutability';
 import type { AdvisorType } from '@/core/types/council';
 import type { CivTurn } from './types';
@@ -7,7 +7,7 @@ import type { CivTurn } from './types';
 /**
  * Expires advisor disable timers, counts down the research penalty and the satellite surveillance targets.
  */
-export function tickCivTimers(state: GameState, turn: CivTurn): void {
+export function tickCivTimers(state: GameState, turn: CivTurn): GameState {
   const { civId, currentCivState } = turn;
   const ticked: Partial<Draft<Civilization>> = {};
 
@@ -37,5 +37,5 @@ export function tickCivTimers(state: GameState, turn: CivTurn): void {
   }
   ticked.satelliteSurveillanceTargets =
     Object.keys(updatedTargets).length > 0 ? updatedTargets : undefined;
-  updateMajorCiv(state.civilizations, civId, live => ({ ...live, ...ticked }));
+  return withMajorCiv(state, civId, live => ({ ...live, ...ticked }));
 }

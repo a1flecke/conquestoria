@@ -9,7 +9,7 @@ import { foundCity } from '@/systems/city-system';
 import { canFoundCityAt, cityDistance } from '@/systems/city-territory-system';
 import { hexKey } from '@/systems/hex-utils';
 import { tagLandmassRegions } from '@/systems/landmass-tagger';
-import { owned } from '../helpers/owned-state';
+import { owned, withOwnedState } from '../helpers/owned-state';
 
 function getSettlerId(state: GameState, civId: string): string {
   const settlerId = fixtureValue(state.civilizations[civId]).units
@@ -238,7 +238,7 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
     const { state, civId, settlerId } = setUpTwoLandmassCiv('founding-colonial-second');
     owned(owned(state.civilizations, 'player'), 'techState').completed.push('colonial-charter');
 
-    const firstResult = foundCityInState(state, settlerId, new EventBus());
+    const firstResult = withOwnedState(foundCityInState(state, settlerId, new EventBus()));
     expect(fixtureValue(firstResult.state.cities[firstResult.cityId]).productionProgress).toBe(5);
 
     const secondPosition = findFoundableLand(firstResult.state);

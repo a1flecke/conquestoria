@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { fc } from '@fast-check/vitest';
@@ -107,7 +108,7 @@ function makeState({
   atWarCount?: number;
   unitPositions?: HexCoord[];
   era?: number;
-} = {}): GameState {
+} = {}): WorkingState {
   const civId = 'player';
   const city: City = makeCity('city-1', civId, cityPosition, {
     conquestTurn,
@@ -246,7 +247,7 @@ function makeState({
     embargoes: [],
     defensiveLeagues: [],
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
-  } as GameState;
+  } as WorkingState;
 }
 
 function hexKey(coord: HexCoord): string {
@@ -1833,11 +1834,11 @@ describe('#927 Rung 5 — Railway Administration unrest relief', () => {
 });
 
 describe('#927 Rung 6 (final) — Federal Autonomy', () => {
-  function withCivFields(state: GameState, fields: Partial<GameState['civilizations']['player']>): GameState {
-    return {
+  function withCivFields(state: GameState, fields: Partial<GameState['civilizations']['player']>): WorkingState {
+    return workingStateOf({
       ...state,
       civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations.player), ...fields } },
-    };
+    });
   }
 
   function withCompleted(state: GameState, techIds: string[]): GameState {

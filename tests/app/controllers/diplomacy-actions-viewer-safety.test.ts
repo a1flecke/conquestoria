@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import type { PendingDiplomaticRequest } from '@/core/types/diplomacy';
 import { describe, it, vi, afterEach } from 'vitest';
 import { panelViews } from '@/ui/panel-views';
@@ -6,7 +7,7 @@ import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
 import { createGameSession } from '@/app/game-session';
 import { enqueuePeaceRequest, enqueueTreatyProposal } from '@/systems/diplomacy-requests';
-import { recordCivilizationContact } from '@/systems/discovery-system';
+import { makeMet } from '../../helpers/viewer-knowledge-fixtures';
 import { ALLIANCE_TECHS } from '@/systems/diplomacy-actions';
 import type { GameState } from '@/core/types';
 import type { DiplomaticAction } from '@/core/types/diplomacy';
@@ -43,7 +44,7 @@ type Step =
   | { op: 'accept-peace' | 'reject-peace' | 'accept-treaty' | 'decline-treaty'; requestId: string };
 
 interface World {
-  state: GameState;
+  state: WorkingState;
   script: Step[];
 }
 
@@ -54,7 +55,7 @@ afterEach(() => {
 const surface: ViewerSurface<World, unknown> = {
   name: 'diplomacy actions controller',
   project(world, viewerId) {
-    const state = structuredClone(world.state);
+    const state = workingStateOf(world.state);
     state.currentPlayer = viewerId;
     const bus = new EventBus();
     const events: unknown[] = [];
@@ -100,7 +101,7 @@ const surface: ViewerSurface<World, unknown> = {
 
 const edit = (label: string, apply: (world: World) => void): WorldMutation<World> => ({ label, apply });
 
-function addCiv(state: GameState, id: string, name: string): void {
+function addCiv(state: WorkingState, id: string, name: string): void {
   state.civilizations[id] = {
     ...structuredClone(state.civilizations[AI]!), id, name, cities: [], units: [], isHuman: false,
     diplomacy: structuredClone(state.civilizations[AI]!.diplomacy),
@@ -113,7 +114,7 @@ function addCiv(state: GameState, id: string, name: string): void {
   owned(state.civilizations, id).knownCivilizations = [];
 }
 
-function buildState(): GameState {
+function buildState(): WorkingState {
   const state = createNewGame(undefined, 'diplomacy-viewer-safety', 'small');
   state.currentPlayer = 'player';
   state.pendingDiplomacyRequests = [];
@@ -123,7 +124,7 @@ function buildState(): GameState {
     civ.knownCivilizations = [];
     owned(civ, 'techState').completed.push(...ALLIANCE_TECHS);
   }
-  recordCivilizationContact(state, 'player', AI);
+  makeMet(state, 'player', AI);
   return state;
 }
 
@@ -132,7 +133,7 @@ function bilateralWar(state: GameState, a: string, b: string): void {
   ownedDiplomacy(owned(state.civilizations, b)).atWarWith = [...new Set([...state.civilizations[b]!.diplomacy.atWarWith, a])];
 }
 
-function editRequests(state: GameState, change: (request: PendingDiplomaticRequest) => PendingDiplomaticRequest): void {
+function editRequests(state: WorkingState, change: (request: PendingDiplomaticRequest) => PendingDiplomaticRequest): void {
   state.pendingDiplomacyRequests = state.pendingDiplomacyRequests!.map(change);
 }
 
@@ -158,7 +159,7 @@ describe('what the diplomacy controller tells a seat is viewer-safe (differentia
         }),
         edit('there is no such civilization at all', w => { delete w.state.civilizations[STRANGER]; }),
       ],
-      earned: [edit('the seat meets the civilization', w => recordCivilizationContact(w.state, 'player', STRANGER))],
+      earned: [edit('the seat meets the civilization', w => makeMet(w.state, 'player', STRANGER))],
     });
   });
 
@@ -220,7 +221,7 @@ describe('what the diplomacy controller tells a seat is viewer-safe (differentia
       world: { state, script: [{ op: 'action', target: STRANGER, action: 'declare_war' }] },
       viewers: ['player', AI],
       knownOnlyTo: 'player',
-      mutation: edit('the first seat meets the strangers', w => recordCivilizationContact(w.state, 'player', STRANGER)),
+      mutation: edit('the first seat meets the strangers', w => makeMet(w.state, 'player', STRANGER)),
     });
   });
 });

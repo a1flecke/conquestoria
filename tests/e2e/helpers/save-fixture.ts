@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { readFileSync } from 'node:fs';
@@ -33,7 +34,7 @@ export function findVisibleOwnedCity(state: GameState): City {
   return city;
 }
 
-function setValidatedQueueHead(state: GameState, city: City, itemId: 'granary' | 'warrior'): void {
+function setValidatedQueueHead(state: WorkingState, city: City, itemId: 'granary' | 'warrior'): void {
   if (itemId === 'granary' && !BUILDINGS.granary) {
     throw new Error('Fixture requires the granary definition.');
   }
@@ -44,7 +45,7 @@ function setValidatedQueueHead(state: GameState, city: City, itemId: 'granary' |
 }
 
 function configureStandingStones(initial: GameState, cityId: string): GameState {
-  let state = structuredClone(initial);
+  let state = workingStateOf(initial);
   const civ = owned(state.civilizations, state.currentPlayer);
   owned(civ, 'techState').completed = [...new Set([
     ...civ.techState.completed,
@@ -67,14 +68,14 @@ function configureStandingStones(initial: GameState, cityId: string): GameState 
     position: village.position,
     turn: state.turn,
   });
-  state = initializeLegendaryWonderProjectsForCity(state, state.currentPlayer, cityId);
+  state = workingStateOf(initializeLegendaryWonderProjectsForCity(state, state.currentPlayer, cityId));
   const ready = Object.values(state.legendaryWonderProjects ?? {}).find(project => (
     project.cityId === cityId && project.wonderId === 'standing-stones'
   ));
   if (ready?.phase !== 'ready_to_build') {
     throw new Error('Standing Stones fixture did not reach ready_to_build.');
   }
-  state = startLegendaryWonderBuild(state, state.currentPlayer, cityId, 'standing-stones');
+  state = workingStateOf(startLegendaryWonderBuild(state, state.currentPlayer, cityId, 'standing-stones'));
   const project = Object.values(state.legendaryWonderProjects ?? {}).find(candidate => (
     candidate.cityId === cityId && candidate.wonderId === 'standing-stones'
   ));
@@ -84,13 +85,13 @@ function configureStandingStones(initial: GameState, cityId: string): GameState 
   return state;
 }
 
-export function createScenarioState(scenario: ProductionScenario): GameState {
-  let state: GameState = normalizeLoadedState(createBaseFixture());
+export function createScenarioState(scenario: ProductionScenario): WorkingState {
+  let state = workingStateOf(normalizeLoadedState(createBaseFixture()));
   state.opponentChallenge = 'standard';
   const city = findVisibleOwnedCity(state);
   if (scenario === 'building') setValidatedQueueHead(state, city, 'granary');
   if (scenario === 'unit') setValidatedQueueHead(state, city, 'warrior');
-  if (scenario === 'legendary') state = configureStandingStones(state, city.id);
+  if (scenario === 'legendary') state = workingStateOf(configureStandingStones(state, city.id));
   return state;
 }
 

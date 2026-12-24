@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -11,7 +12,7 @@ import {
 } from '@/app/map-intents/hex-defender-selection';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 
-function setup(): GameState {
+function setup(): WorkingState {
   return createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, gameTitle: 'hex-defender-selection-test' });
 }
 
@@ -19,7 +20,7 @@ function setTerrain(state: GameState, position: HexCoord, terrain: 'ocean' | 'pl
   fixtureValue(owned(state, 'map').tiles[hexKey(position)]).terrain = terrain;
 }
 
-function placeUnit(state: GameState, civId: string, type: UnitType, position: HexCoord): Unit {
+function placeUnit(state: WorkingState, civId: string, type: UnitType, position: HexCoord): Unit {
   const unit = createUnit(type, civId, position, state.idCounters);
   state.units[unit.id] = unit;
   owned(state.civilizations, civId).units.push(unit.id);

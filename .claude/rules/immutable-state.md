@@ -2,6 +2,7 @@
 paths:
   - "src/core/types.ts"
   - "src/core/types/**"
+  - "src/core/working-state.ts"
   - "src/core/pirate-state.ts"
   - "src/core/notification-log.ts"
   - "src/systems/*-types.ts"
@@ -13,9 +14,8 @@ paths:
 # Immutable Game State (#1976)
 
 A system takes state and returns a new state, so its input is read-only. The type says so: every domain type reachable
-from `GameState` is being declared `readonly` all the way down, and the one writable form is an owned `Draft`. This
-replaces the regex in `scripts/check-src-rule-violations.sh`, which an alias or `Object.assign` walks past; the plan and
-measurements are on issue #1976.
+from `GameState` is `readonly` all the way down, and the writable forms are an owned `Draft` and an owned
+`WorkingState`. The compiler refuses the write, through an alias too, so no lint rule looks for it.
 
 ## The types (`src/core/types/immutability.ts`)
 - `DeepReadonly<T>`: every field, array, tuple, map, set and index signature read-only, recursively.
@@ -32,8 +32,15 @@ measurements are on issue #1976.
   must clone first" contract this rule removes.
 - **A function that creates a new value** (a constructor or factory) returns `Draft<…>`: the value belongs to the
   caller, who may finish it in place. This is also how test fixtures stay editable.
-- **The round runner's working clone** (`completed-round-orchestrator.ts`) is the largest owner: one clone per round,
-  written in place by the phases. Until its phases are converted it is still typed `GameState`.
+- **A function that builds up a whole state over several steps** takes a `WorkingState` (`src/core/working-state.ts`) from
+  `workingStateOf(state)`: new slots and tables around the same records, so `next.units[id] = {…}` is allowed and
+  `next.units[id].health = 1` is not. Records are replaced, never written. `createNewGame` returns one.
+- **Every round phase is pure:** it takes `GameState` and returns the next one. Its caller must use the result. For one
+  record prefer `withMajorCiv`, `withMinorCiv`, `withEspionageCiv`; `updateMajorCiv` and `replaceCity` need a `WorkingState`.
+- **A helper that writes one table takes the whole `WorkingState`,** not the table: TypeScript accepts a readonly record
+  where a writable one is asked for, so a table passed alone is not refused.
+- **Id counters:** an allocator takes `Draft<IdCounters>`. Published counters are refused (the never-set `published`
+  member); use `draftOf(state.idCounters)` and put the advanced copy in the state you return, or two entities share an id.
 
 ## Converting a type
 1. Declare every member `readonly`; arrays `readonly T[]`, maps `ReadonlyMap`, sets `ReadonlySet`, records
@@ -50,7 +57,7 @@ measurements are on issue #1976.
 - `scripts/immutable-state-ratchet.mjs` (`./scripts/dev.sh immutable-state`; CI hooks shard 1) counts the writable
   members reachable from `GameState`, per declaring type, against `scripts/data/immutable-state-baseline.json`.
   Growth fails (a new field must be `readonly`); a stale entry fails until it is lowered; CI also fails a baseline that
-  grew against the PR's base. Any `as Draft<…>` in `src` fails. `tests/scripts/immutable-state-ratchet.test.ts`.
+  grew against the PR's base. Any cast to `Draft` or `WorkingState` in `src` fails. `tests/scripts/immutable-state-ratchet.test.ts`.
 - A shared container type (`string[]`, `Record<string, number>`, `string[] | undefined`) is one object in the checker:
   it counts at every field that uses it, never once for the first field reached. A change to what is counted raises
   `METHOD` in the script; `refresh` then re-records the whole baseline once, and the merge-base comparison is skipped

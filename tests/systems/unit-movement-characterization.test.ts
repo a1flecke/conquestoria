@@ -8,6 +8,7 @@
  * are invariant to which module the code physically lives in. If any of these
  * changes during the decomposition, a verbatim move became a behaviour change.
  */
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import type { Draft } from '@/core/types/immutability';
 import { describe, it, expect } from 'vitest';
@@ -17,7 +18,7 @@ import { getMovementCost, getMovementCostForUnit, getMovementCostForUnitInContex
 import { getBlockingMapEntityAt, getBlockingMapEntityKeys, isBlockingCityFor, BLOCKING_MAP_ENTITY_MESSAGES, getBlockingMapEntitiesByHex } from '@/systems/unit-movement-legality';
 import { getMovementRange, getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPath, findPathToCity } from '@/systems/unit-pathfinding';
-import type { GameMap, GameState, HexCoord, TerrainType, UnitType } from '@/core/types';
+import type { GameMap, HexCoord, TerrainType, UnitType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
@@ -242,7 +243,7 @@ describe('#1010 golden — findPath exact routes', () => {
 });
 
 // ── movement range + blockers — full GameState ──────────────────────────────
-function fixtureState(): { state: GameState; moverId: string } {
+function fixtureState(): { state: WorkingState; moverId: string } {
   const map = buildMap({
     '0,0': {}, '1,0': {}, '2,0': {}, '3,0': {}, '4,0': {},
     '0,1': {}, '1,1': {}, '2,1': {}, '3,1': {}, '4,1': {},
@@ -265,7 +266,7 @@ function fixtureState(): { state: GameState; moverId: string } {
       'civ-a': { id: 'civ-a', units: [mover.id], techState: { completed: [] }, diplomacy: createDiplomacyState(['civ-a', 'civ-b'], 'civ-a') },
       'civ-b': { id: 'civ-b', units: [hostile.id], techState: { completed: [] }, diplomacy: createDiplomacyState(['civ-a', 'civ-b'], 'civ-b') },
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
   return { state, moverId: mover.id };
 }
 

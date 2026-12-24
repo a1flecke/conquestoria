@@ -3,10 +3,11 @@
  * generic movement resolver must never walk it. Found by the AI-long matrix: the AI explore loop
  * put a jet fighter on auto-explore and it left its base city.
  */
+import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
-import type { GameMap, GameState } from '@/core/types';
+import type { GameMap, } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
@@ -28,7 +29,7 @@ function grassland(w: number, h: number): Draft<GameMap> {
   return { width: w, height: h, wrapsHorizontally: false, tiles, rivers: [] };
 }
 
-function fixture(): { state: GameState; jetId: string; tankId: string } {
+function fixture(): { state: WorkingState; jetId: string; tankId: string } {
   const map = grassland(8, 6);
   const c = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
   const jet = createUnit('jet_fighter', 'civ-a', { q: 1, r: 1 }, c);
@@ -46,7 +47,7 @@ function fixture(): { state: GameState; jetId: string; tankId: string } {
         visibility: { tiles: visible }, diplomacy: createDiplomacyState(['civ-a'], 'civ-a'),
       },
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
   return { state, jetId: jet.id, tankId: warrior.id };
 }
 

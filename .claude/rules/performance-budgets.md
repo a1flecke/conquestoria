@@ -82,12 +82,12 @@ Never call `dbGet<GameState>()` just to test whether a persisted save exists (`l
 Each rule below is pinned by the named test; how each optimisation works is in
 `docs/rules-rationale/performance-budgets.md`.
 
-- **No `structuredClone(state)` on a hot path** that already owns a working clone (`runCompletedRound`,
-  `processMajorCivStrategicTurnInPlace`) or mutates one narrow slice (`fog-of-war.test.ts`, `algorithmic-budgets.test.ts`).
-- **`{ ownsInput: true }`** is passed only from a step whose input nobody reads afterwards; check that before adding it to
-  another step (`turn-round-replay.test.ts` lists the allowed files; `minor-civ-turn-owns-input.test.ts`).
-- **A quest transition** writes only through `withWritableQuestRecords` or replaces its own container
-  (`quest-chain-system.test.ts`, frozen input plus a `structuredClone` spy).
+- **No `structuredClone(state)` on a hot path.** `runCompletedRound` makes the round's only copy; every step under it
+  returns a new state around the records it did not change (`round-phases-structure.test.ts`, `algorithmic-budgets.test.ts`).
+- **A step never copies its input to be safe from its own writes:** it does not write it. The improvement turn, the AI
+  round, the city-states' turn and the quest transitions each run on a frozen input with a `structuredClone` spy
+  (`improvement-turn-system.test.ts`, `ai-round-scheduler.test.ts`, `minor-civ-turn-owns-input.test.ts`,
+  `quest-chain-system.test.ts`).
 - **An event never carries a `GameState`:** a listener reads `getState()` at delivery and never queues a hot-seat entry
   itself (`game-event-buffer.test.ts` fails to compile otherwise).
 - **The idle-queue pass** reuses one research baseline and ranking per state; a change that makes scoring read anything

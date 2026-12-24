@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/ui/espionage-panel.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -96,7 +97,7 @@ function findAll(
   return results;
 }
 
-function makeEspUiState(): GameState {
+function makeEspUiState(): WorkingState {
   return {
     turn: 10, era: 2, currentPlayer: 'player', gameOver: false, winner: null,
     map: { width: 10, height: 10, tiles: {}, wrapsHorizontally: false, rivers: [] },
@@ -148,7 +149,7 @@ function makeEspUiState(): GameState {
     settings: { mapSize: 'small', soundEnabled: false, musicEnabled: false, musicVolume: 0, sfxVolume: 0, tutorialEnabled: false, advisorsEnabled: {} as any, councilTalkLevel: 'normal' },
     tribalVillages: {}, discoveredWonders: {}, wonderDiscoverers: {},
     espionage: { player: { ...createEspionageCivState(), maxSpies: 1 }, 'ai-egypt': createEspionageCivState() },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('espionage-panel', () => {

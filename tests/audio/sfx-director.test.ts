@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { SfxDirector } from '../../src/audio/sfx-director';
@@ -5,7 +6,7 @@ import { UNIT_SFX, MOVEMENT_SFX, PIRATE_MOVEMENT_SFX, COMBAT_OUTCOME_SFX, GENERA
 import type { AudioMixer } from '../../src/audio/audio-mixer';
 import type { AudioLoader } from '../../src/audio/audio-loader';
 import type { EventBus } from '../../src/core/event-bus';
-import type { Unit, UnitType, CombatResult, GameState } from '../../src/core/types';
+import type { Unit, UnitType, CombatResult } from '../../src/core/types';
 
 // Flush 2 microtask ticks — enough for loader.get().then(playOneShot) chains to resolve
 const tick = async () => { await Promise.resolve(); await Promise.resolve(); };
@@ -51,7 +52,7 @@ function stateProvider(units: Record<string, Unit>, visibility: 'visible' | 'fog
   const state = {
     currentPlayer: 'player', units,
     civilizations: { player: { visibility: { tiles: { '0,0': visibility, '1,0': visibility, '3,0': visibility }, lastSeen: {} } } },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
   return () => state;
 }
 
@@ -420,7 +421,7 @@ describe('SfxDirector', () => {
             },
           },
         },
-      } as unknown as GameState;
+      } as unknown as WorkingState;
       director.start(units, busHelper.bus, () => state);
       busHelper.emit('unit:move', {
         unitId: 'p1', from: { q: 0, r: 0 }, to: { q: 1, r: 0 },
@@ -684,7 +685,7 @@ describe('SfxDirector', () => {
       currentPlayer: 'other-player',
       units,
       civilizations: { 'other-player': { visibility: { tiles: {}, lastSeen: {} } } },
-    } as unknown as GameState;
+    } as unknown as WorkingState;
     director.start(units, busHelper.bus, () => state);
     busHelper.emit('pillage:resolved', { coord: { q: 1, r: 0 }, improvement: 'farm', roadPillaged: false });
     await tick();

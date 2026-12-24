@@ -1,4 +1,5 @@
-import type { City, GameState, HexCoord, Unit } from '@/core/types';
+import type { WorkingState } from '@/core/working-state';
+import type { City, HexCoord, Unit } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
@@ -75,7 +76,7 @@ export function makeBreakawayFixture({
   includeThirdCiv?: boolean;
   /** The seceding city's will to rejoin (0-100); absent means none yet. */
   reunification?: number;
-} = {}): { state: GameState; breakawayId: string; cityId: string } {
+} = {}): { state: WorkingState; breakawayId: string; cityId: string } {
   const playerId = 'player';
   const breakawayId = 'breakaway-city-border';
   const cityId = 'city-border';
@@ -95,7 +96,7 @@ export function makeBreakawayFixture({
   const playerCapitalUnit = makeUnit('unit-player-capital', playerId, { q: 3, r: 0 });
   const breakawayUnit = makeUnit('unit-breakaway', breakawayId, { q: 4, r: 1 });
 
-  const state: GameState = {
+  const state: WorkingState = {
     turn,
     era: 4,
     currentPlayer: playerId,
@@ -203,7 +204,7 @@ export function makeBreakawayFixture({
     embargoes: [],
     defensiveLeagues: [],
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
-  } as GameState;
+  } as WorkingState;
 
   ownedDiplomacy(owned(state.civilizations, playerId)).relationships[breakawayId] = relationship;
   if (state.civilizations[breakawayId]) {

@@ -279,7 +279,7 @@ export function beginMajorCityAssault(
     return assaultFailure(state, 'city-defended');
   }
 
-  let nextState = structuredClone(state);
+  let nextState = state;
   if (options.precedingCombat) {
     const combat = options.precedingCombat;
     const validAdvance = combat.attackerId === attackerId
@@ -297,13 +297,19 @@ export function beginMajorCityAssault(
     }
     const from = { ...attacker.position };
     const to = { ...city.position };
-    nextState.units[attackerId] = {
-      ...requireIndex(nextState.units, attackerId),
-      position: to,
-      movementPointsLeft: 0,
-      hasMoved: true,
-      hasActed: true,
-      hasCapturedCityThisTurn: true,
+    nextState = {
+      ...nextState,
+      units: {
+        ...nextState.units,
+        [attackerId]: {
+          ...requireIndex(nextState.units, attackerId),
+          position: to,
+          movementPointsLeft: 0,
+          hasMoved: true,
+          hasActed: true,
+          hasCapturedCityThisTurn: true,
+        },
+      },
     };
     options.bus?.emit('unit:move', {
       unitId: attackerId,
@@ -366,19 +372,31 @@ export function beginMajorCityAssault(
         }
         // Gene Therapy turns the walls' lethal answer into a 1 HP survival (the charge is spent); the assault then
         // resolves exactly as after any non-lethal counter-fire, so the turn is not spent before the roll.
-        nextState.units[attackerId] = {
-          ...requireIndex(nextState.units, attackerId),
-          health: geneTherapySurvivor ? 1 : healthAfter,
-          ...(geneTherapySurvivor ? { geneTherapyReady: false } : {}),
+        nextState = {
+          ...nextState,
+          units: {
+            ...nextState.units,
+            [attackerId]: {
+              ...requireIndex(nextState.units, attackerId),
+              health: geneTherapySurvivor ? 1 : healthAfter,
+              ...(geneTherapySurvivor ? { geneTherapyReady: false } : {}),
+            },
+          },
         };
       }
       const assaultResult = resolveCityAssault(strengths.attackerStrength, strengths.intrinsicStrength, assaultSeed);
       if (!assaultResult.attackerWins) {
-        nextState.units[attackerId] = {
-          ...requireIndex(nextState.units, attackerId),
-          hasMoved: true,
-          hasActed: true,
-          movementPointsLeft: 0,
+        nextState = {
+          ...nextState,
+          units: {
+            ...nextState.units,
+            [attackerId]: {
+              ...requireIndex(nextState.units, attackerId),
+              hasMoved: true,
+              hasActed: true,
+              movementPointsLeft: 0,
+            },
+          },
         };
         nextState = awardDefenseProgress(nextState, city.owner);
         return assaultFailure(nextState, 'repelled-by-city-defense');
@@ -400,12 +418,18 @@ export function beginMajorCityAssault(
       return assaultFailure(state, 'illegal-movement');
     }
     nextState = movement.state;
-    nextState.units[attackerId] = {
-      ...requireIndex(nextState.units, attackerId),
-      movementPointsLeft: 0,
-      hasMoved: true,
-      hasActed: true,
-      hasCapturedCityThisTurn: true,
+    nextState = {
+      ...nextState,
+      units: {
+        ...nextState.units,
+        [attackerId]: {
+          ...requireIndex(nextState.units, attackerId),
+          movementPointsLeft: 0,
+          hasMoved: true,
+          hasActed: true,
+          hasCapturedCityThisTurn: true,
+        },
+      },
     };
   }
 

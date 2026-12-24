@@ -1,13 +1,15 @@
+import { createNewGame } from '@/core/game-state';
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { Civilization, GameState, UnitType } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { getCivilizationLiveness, getMajorCiv, requireMajorCiv, updateMajorCiv } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, getMajorCiv, requireMajorCiv, updateMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
 
-function aiSettlerState(): { state: GameState; settlerId: string } {
+function aiSettlerState(): { state: WorkingState; settlerId: string } {
   const state = makeLivenessGame();
   const settler = Object.values(state.units).find(unit =>
     unit.owner === 'ai-1' && unit.type === 'settler');
@@ -153,12 +155,25 @@ describe('#1975 major-civilization access', () => {
   });
 
   it('updateMajorCiv writes a complete civ for a major owner, and never injects one for any other owner (910d95e6a)', () => {
-    const civs = record();
-    expect(updateMajorCiv(civs, 'player', c => ({ ...c, name: 'renamed' }))).toBe(true);
-    expect(civs.player?.name).toBe('renamed');
+    const state = createNewGame(undefined, 'update-major-civ', 'small');
+    const majors = Object.keys(state.civilizations).sort();
+    expect(updateMajorCiv(state, 'player', c => ({ ...c, name: 'renamed' }))).toBe(true);
+    expect(state.civilizations.player?.name).toBe('renamed');
     for (const owner of ['barbarian', 'pirate', 'mc-genoa', 'rebels', 'beasts', 'crisis-force', 'gone']) {
-      expect(updateMajorCiv(civs, owner, c => ({ ...c, units: [] })), owner).toBe(false);
+      expect(updateMajorCiv(state, owner, c => ({ ...c, units: [] })), owner).toBe(false);
     }
-    expect(Object.keys(civs).sort()).toEqual(['ai-1', 'player']);
+    expect(Object.keys(state.civilizations).sort()).toEqual(majors);
+  });
+
+  it('withMajorCiv returns a new state for a major owner, and the same state for any other owner', () => {
+    const state = createNewGame(undefined, 'with-major-civ', 'small');
+    const before = state.civilizations.player;
+    const next = withMajorCiv(state, 'player', c => ({ ...c, name: 'renamed' }));
+    expect(next.civilizations.player?.name).toBe('renamed');
+    expect(state.civilizations.player).toBe(before);
+    expect(next.units).toBe(state.units);
+    for (const owner of ['barbarian', 'pirate', 'mc-genoa', 'gone']) {
+      expect(withMajorCiv(state, owner, c => ({ ...c, units: [] })), owner).toBe(state);
+    }
   });
 });

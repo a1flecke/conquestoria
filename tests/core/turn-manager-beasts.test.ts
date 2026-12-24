@@ -1,3 +1,4 @@
+import type { GameState } from '@/core/types';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -42,7 +43,7 @@ describe('turn-manager beast wiring', () => {
     state.cities[city.id] = city;
     owned(state.civilizations, 'player').cities = [city.id];
     owned(owned(state.civilizations, 'player'), 'techState').completed = completedTechsForEra(minEra);
-    let s = { ...state, era: minEra };
+    let s: GameState = { ...state, era: minEra };
     for (let i = 0; i < 60 && awakened === 0; i++) s = processTurn(s, bus);
     expect(awakened).toBeGreaterThan(0);
     const beastUnits = Object.values(s.units).filter(u => u.owner === BEAST_OWNER);
@@ -55,7 +56,7 @@ describe('turn-manager beast wiring', () => {
     const state = createNewGame('rome', 'beast-turn-seed', 'small', 'Beast Off Test');
     if (state.beasts) owned(state, 'beasts').mode = 'off';
     const bus = new EventBus();
-    let s = state;
+    let s: GameState = state;
     for (let i = 0; i < 30; i++) s = processTurn(s, bus);
     expect(Object.values(s.units).some(u => u.owner === BEAST_OWNER)).toBe(false);
   }, simTimeout(600));

@@ -16,8 +16,8 @@
       "roadConnectivityCalls": 48,
       "routedSearchPops": 404,
       "routedSearchSteps": 323,
-      "structuredCloneWholeState": 1,
-      "structuredCloneWholeStateBytes": 2888658
+      "structuredCloneWholeState": 0,
+      "structuredCloneWholeStateBytes": 0
     },
     "aiRound@e2": {
       "blockingEntityAtCalls": 0,
@@ -34,8 +34,8 @@
       "roadConnectivityCalls": 55,
       "routedSearchPops": 674,
       "routedSearchSteps": 545,
-      "structuredCloneWholeState": 1,
-      "structuredCloneWholeStateBytes": 4343027
+      "structuredCloneWholeState": 0,
+      "structuredCloneWholeStateBytes": 0
     },
     "findPath": {
       "heapPops": 70,
@@ -62,10 +62,10 @@
       "renderText": 253
     },
     "saveLoad@e1": {
-      "structuredCloneWholeState": 3
+      "structuredCloneWholeState": 1
     },
     "saveLoad@e2": {
-      "structuredCloneWholeState": 3
+      "structuredCloneWholeState": 1
     },
     "saveSerialize@e1": {
       "bytes": 2885655,
@@ -86,8 +86,8 @@
       "pathQueries": 0,
       "projectedGrossGoldCalls": 0,
       "roadConnectivityCalls": 41,
-      "structuredCloneWholeState": 1,
-      "structuredCloneWholeStateBytes": 2885654,
+      "structuredCloneWholeState": 0,
+      "structuredCloneWholeStateBytes": 0,
       "visibilityPasses": 8
     },
     "turn@e2": {
@@ -101,8 +101,8 @@
       "pathQueries": 0,
       "projectedGrossGoldCalls": 0,
       "roadConnectivityCalls": 44,
-      "structuredCloneWholeState": 1,
-      "structuredCloneWholeStateBytes": 4341530,
+      "structuredCloneWholeState": 0,
+      "structuredCloneWholeStateBytes": 0,
       "visibilityPasses": 8
     }
   },
@@ -118,9 +118,7 @@
       "ownedRoadTileScans": 18,
       "pathQueries": 396,
       "projectedGrossGoldCalls": 0,
-      "roadConnectivityCalls": 83,
-      "structuredCloneWholeState": 1,
-      "structuredCloneWholeStateBytes": 6514541
+      "roadConnectivityCalls": 83
     },
     "findPath": {
       "heapPops": 105,
@@ -132,7 +130,7 @@
       "renderText": 380
     },
     "saveLoad": {
-      "structuredCloneWholeState": 5
+      "structuredCloneWholeState": 2
     },
     "saveSerialize": {
       "bytes": 6512297,
@@ -147,8 +145,6 @@
       "ownedRoadTileScans": 54,
       "projectedGrossGoldCalls": 0,
       "roadConnectivityCalls": 66,
-      "structuredCloneWholeState": 2,
-      "structuredCloneWholeStateBytes": 6512295,
       "visibilityPasses": 12
     },
     "unconditionalPasses": {
@@ -157,7 +153,6 @@
   },
   "ratios": {
     "aiRoundCityYieldCalls": 2.1,
-    "aiRoundCloneBytes": 1.95,
     "aiRoundE1PopsPerFailedSearch": 0,
     "aiRoundE1PopsPerRouteStep": 1.63,
     "aiRoundE2PopsPerFailedSearch": 0,

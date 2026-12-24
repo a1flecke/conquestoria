@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -8,7 +9,7 @@ import { hexNeighbors, wrappedHexDistance } from '@/systems/deterministic-hex-pl
 import { calculateCityYields } from '@/systems/resource-system';
 import { foundCity } from '@/systems/city-system';
 import { createNewGame } from '@/core/game-state';
-import type { GameMap, GameState, HexTile } from '@/core/types';
+import type { GameMap, HexTile } from '@/core/types';
 import { owned, ownedFirst } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
@@ -19,7 +20,7 @@ function makeMap(size: 'small' | 'medium' | 'large') {
   return generateMap(d.w, d.h, `wonder-test-${size}`);
 }
 
-function makeGameState(): GameState {
+function makeGameState(): WorkingState {
   return createNewGame(undefined, 'wonder-game-test');
 }
 

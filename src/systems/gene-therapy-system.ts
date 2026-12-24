@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { GameState, Unit, UnitType } from '@/core/types';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 
@@ -33,16 +34,16 @@ export function chargeUnitsOnGeneTherapyResearch(state: GameState, civId: string
   const civ = state.civilizations[civId];
   if (!civ) return state;
 
-  let units = state.units;
+  let units: WorkingState['units'] | null = null;
   for (const unitId of civ.units) {
-    const unit = units[unitId];
+    const unit = state.units[unitId];
     if (!unit) continue;
     if (!isGeneTherapyEligibleUnitType(unit.type)) continue;
-    if (units === state.units) units = { ...state.units };
+    units ??= { ...state.units };
     units[unitId] = { ...unit, geneTherapyReady: true };
   }
 
-  return units === state.units ? state : { ...state, units };
+  return units ? { ...state, units } : state;
 }
 
 // Resets geneTherapyReady from false back to true for units that rested a full turn
@@ -68,9 +69,9 @@ export function applyGeneTherapyRecharge(
       .map(c => `${c!.position.q},${c!.position.r}`),
   );
 
-  let units = state.units;
+  let units: WorkingState['units'] | null = null;
   for (const unitId of unitIds ?? civ.units) {
-    const unit = units[unitId];
+    const unit = state.units[unitId];
     if (!unit || unit.geneTherapyReady !== false) continue;
     // The eligibility predicate guards every writer of this flag: a strength-0 civilian
     // must never re-arm, whatever a buggy writer (or a hand-edited save) left behind.
@@ -79,9 +80,9 @@ export function applyGeneTherapyRecharge(
     const tile = state.map.tiles[posKey];
     if (!cityPositionsSet.has(posKey) || tile?.owner !== civId) continue;
     if (unit.hasMoved || unit.hasActed) continue;
-    if (units === state.units) units = { ...state.units };
+    units ??= { ...state.units };
     units[unitId] = { ...unit, geneTherapyReady: true };
   }
 
-  return units === state.units ? state : { ...state, units };
+  return units ? { ...state, units } : state;
 }

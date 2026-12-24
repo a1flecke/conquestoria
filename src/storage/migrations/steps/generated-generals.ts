@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { GameState, GeneralCareerEvent, GeneratedGeneralIdentity, HeroicAbilityId } from '@/core/types';
 
 /**
@@ -85,7 +86,7 @@ function isValidCareerEvent(value: unknown): value is GeneralCareerEvent {
 
 export function normalizeGeneralCareerLedger(state: GameState): GameState {
   let changed = false;
-  const civilizations: GameState['civilizations'] = {};
+  const civilizations: WorkingState['civilizations'] = {};
   for (const [civId, civ] of Object.entries(state.civilizations)) {
     const history = civ.generalHistory;
     if (!Array.isArray(history)) {

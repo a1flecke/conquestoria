@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
@@ -37,7 +38,7 @@ import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
 
-function makeFixture(): GameState {
+function makeFixture(): WorkingState {
   const state = createNewGame(undefined, 'map-interaction-controller', 'small');
   state.currentPlayer = 'player';
   state.units = {};
@@ -47,14 +48,14 @@ function makeFixture(): GameState {
   return state;
 }
 
-function placePlayerUnit(state: GameState, id: string, overrides: Partial<Unit> = {}): Unit {
+function placePlayerUnit(state: WorkingState, id: string, overrides: Partial<Unit> = {}): Unit {
   const template = createUnit('warrior', 'player', { q: 0, r: 0 }, idCounters);
   state.units[id] = { ...template, id, owner: 'player', position: { q: 0, r: 0 }, ...overrides };
   if (!owned(state.civilizations, 'player').units.includes(id)) owned(state.civilizations, 'player').units.push(id);
   return state.units[id];
 }
 
-function placeEnemyUnit(state: GameState, id: string, owner: string, overrides: Partial<Unit> = {}): Unit {
+function placeEnemyUnit(state: WorkingState, id: string, owner: string, overrides: Partial<Unit> = {}): Unit {
   const template = createUnit('warrior', owner, { q: 1, r: 0 }, idCounters);
   state.units[id] = { ...template, id, owner, position: { q: 1, r: 0 }, ...overrides };
   if (state.civilizations[owner] && !state.civilizations[owner].units.includes(id)) {
@@ -67,7 +68,7 @@ function makeVisible(state: GameState, coord: { q: number; r: number }, kind: 'v
   owned(owned(state.civilizations, 'player'), 'visibility').tiles[`${coord.q},${coord.r}`] = kind;
 }
 
-function placeCity(state: GameState, id: string, owner: string, coord: { q: number; r: number }): Draft<City> {
+function placeCity(state: WorkingState, id: string, owner: string, coord: { q: number; r: number }): Draft<City> {
   const city = foundCity(owner, coord, state.map, idCounters);
   state.cities[id] = { ...city, id };
   if (!owned(state.civilizations, owner).cities.includes(id)) owned(state.civilizations, owner).cities.push(id);
@@ -372,7 +373,7 @@ describe('MapInteractionController', () => {
 
     describe('air strike forecast + confirm (#1213)', () => {
       // `setup` runs before the session exists: its state is frozen once published (#1996).
-      function airStrikeFixture(extra: { second?: boolean; setup?: (state: GameState) => void } = {}) {
+      function airStrikeFixture(extra: { second?: boolean; setup?: (state: WorkingState) => void } = {}) {
         const state = makeFixture();
         document.body.innerHTML = '<div id="info-panel"></div>';
         placeCity(state, 'home', 'player', { q: 0, r: 0 });

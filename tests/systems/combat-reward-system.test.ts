@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -225,7 +226,7 @@ describe('combat-reward-system', () => {
   });
 });
 
-function makeRewardState(): GameState {
+function makeRewardState(): WorkingState {
   const attacker = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'attacker', health: 40 };
   const defender = { ...createUnit('warrior', 'ai-1', { q: 1, r: 0 }, mkC()), id: 'defender', health: 1 };
   return {
@@ -286,7 +287,7 @@ function makeRewardState(): GameState {
     embargoes: [],
     defensiveLeagues: [],
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
-  } as GameState;
+  } as WorkingState;
 }
 
 describe('applyCombatOutcomeToState', () => {
@@ -481,11 +482,11 @@ describe('applyCombatOutcomeToState', () => {
       attackerSurvived: true, defenderSurvived: false, attackerStrength: 30, defenderStrength: 1,
       attackerPosition: { q: 0, r: 0 }, defenderPosition: { q: 1, r: 0 },
     });
-    const withCamp = (state: GameState): GameState => {
+    const withCamp = (state: WorkingState): WorkingState => {
       state.barbarianCamps = { 'camp-1': { id: 'camp-1', position: { q: 1, r: 0 }, strength: 5, spawnCooldown: 5 } } as GameState['barbarianCamps'];
       return state;
     };
-    const barbarianDefender = (state: GameState): GameState => {
+    const barbarianDefender = (state: WorkingState): WorkingState => {
       state.units.defender = { ...fixtureValue(state.units.defender), owner: 'barbarian' };
       owned(state.civilizations, 'ai-1').units = [];
       return state;
@@ -2046,7 +2047,7 @@ describe('capture kind classification (#657)', () => {
     attackerPosition: { q: 0, r: 0 }, defenderPosition: { q: 1, r: 0 },
   });
 
-  function makeCapturedState(defenderType: UnitType, attackerType: UnitType = 'warrior'): GameState {
+  function makeCapturedState(defenderType: UnitType, attackerType: UnitType = 'warrior'): WorkingState {
     const state = makeRewardState();
     state.units.attacker = { ...fixtureValue(state.units.attacker), type: attackerType, owner: 'player', health: 100 };
     state.units.defender = { ...fixtureValue(state.units.defender), type: defenderType, owner: 'ai-1' };

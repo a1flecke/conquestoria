@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { owned } from './owned-state';
 import { expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -82,7 +83,7 @@ export function* commandVariants(snapshot: GameState): Generator<GameState> {
       (['great_general', 'warrior'] as const).every(unitType =>
         isLegalSpawnTile(snapshot, { unitType, ownerId: actor.id, stacking: 'empty-only' }, coord, index)));
     if (!position) continue;
-    const state = structuredClone(declareMajorWar(structuredClone(snapshot), actor.id, city.owner));
+    const state = workingStateOf(declareMajorWar(structuredClone(snapshot), actor.id, city.owner));
     setTileVisibility(state, actor.id, city.position, 'visible');
     const general = createUnit('great_general', actor.id, position, state.idCounters);
     const warrior = createUnit('warrior', actor.id, position, state.idCounters);

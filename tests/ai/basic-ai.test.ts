@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { vi } from 'vitest';
@@ -10,7 +11,6 @@ import {
   fortifyIdleAIGarrisons,
   chooseAiSpyTarget,
   processPreparedAITurn,
-  processPreparedAITurnInPlace,
 } from '@/ai/basic-ai';
 import { getLivingNonHumanMajorIds, processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { applyAiCityStateWar, wantsCityStateConquest } from '@/ai/ai-diplomacy';
@@ -40,14 +40,14 @@ import { tickLegendaryWonderProjects } from '@/systems/legendary-wonder-system';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { removeUnits } from '@/systems/unit-removal-system';
 
-function runAiTurn(state: GameState, civId: string, bus: EventBus): GameState {
+function runAiTurn(state: GameState, civId: string, bus: EventBus): WorkingState {
   const living = getLivingNonHumanMajorIds(state);
   if (living.length === 1 && living[0] === civId) {
-    return processNonHumanMajorRound(state, bus).state;
+    return workingStateOf(processNonHumanMajorRound(state, bus).state);
   }
   const working = structuredClone(state);
   const prepared = prepareMajorCivStrategicPlan(structuredClone(working), civId);
-  return processPreparedAITurnInPlace(working, prepared, bus).state;
+  return workingStateOf(processPreparedAITurn(working, prepared, bus).state);
 }
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
@@ -64,7 +64,7 @@ const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1
 describe('#1784 city-state conquest through the AI turn', () => {
   const aiId = 'ai-1';
 
-  function processNextTurn(state: GameState, bus = new EventBus()) {
+  function processNextTurn(state: WorkingState, bus = new EventBus()) {
     state.turn += 1;
     for (const unitId of fixtureValue(state.civilizations[aiId]).units) {
       state.units[unitId] = resetUnitTurn(fixtureValue(state.units[unitId]));
@@ -76,7 +76,7 @@ describe('#1784 city-state conquest through the AI turn', () => {
     let state = createNewGame(undefined, 'city-state-conquest-1784', 'small');
     const minor = Object.values(state.minorCivs).find(entry => !entry.isDestroyed)!;
     const target = state.cities[minor.cityId];
-    state = removeUnits(state, [...fixtureValue(state.civilizations[aiId]).units, ...minor.units], { reason: 'eliminated' }).state;
+    state = workingStateOf(removeUnits(state, [...fixtureValue(state.civilizations[aiId]).units, ...minor.units], { reason: 'eliminated' }).state);
     state.turn = 45;
     const civ = owned(state.civilizations, aiId);
     civ.civType = 'zulu';
@@ -176,7 +176,7 @@ describe('#1784 city-state conquest through the AI turn', () => {
 
   it('keeps an old war while the capture force is making progress', () => {
     const { state, minorId, target } = setup();
-    const atWar = setMinorCivWarState(state, aiId, minorId, true).state;
+    const atWar = workingStateOf(setMinorCivWarState(state, aiId, minorId, true).state);
     atWar.turn += 20;
 
     const next = runAiTurn(atWar, aiId, new EventBus());
@@ -193,7 +193,7 @@ describe('#1784 city-state conquest through the AI turn', () => {
     const plan = fixtureValue(atWar.opponentAI!.majorCivs[aiId]).primaryPlan!;
     expect(plan).toMatchObject({ phase: 'advancing', target: { kind: 'city', id: fixtureValue(target).id } });
     expect(fixtureValue(atWar.civilizations[aiId]).diplomacy.atWarWith).toContain(minorId);
-    const peace = setMinorCivWarState(atWar, aiId, minorId, false, bus).state;
+    const peace = workingStateOf(setMinorCivWarState(atWar, aiId, minorId, false, bus).state);
     peace.turn += 6;
     for (const unitId of plan.assignedUnitIds) {
       owned(peace.units, unitId).position = { ...fixtureValue(state.units[unitId]).position };
@@ -590,7 +590,7 @@ describe('purposeful AI administrative intel', () => {
   });
 });
 
-function makeAiRebelState(): GameState {
+function makeAiRebelState(): WorkingState {
   return {
     turn: 12,
     era: 2,
@@ -709,7 +709,7 @@ function makeAiRebelState(): GameState {
     embargoes: [],
     defensiveLeagues: [],
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
-  } as GameState;
+  } as WorkingState;
 }
 
 describe('AI attack targeting', () => {
@@ -831,7 +831,7 @@ describe('AI attack targeting', () => {
   });
 });
 
-function makeAiDefenseSpyState(): GameState {
+function makeAiDefenseSpyState(): WorkingState {
   return {
     turn: 12,
     era: 3,
@@ -983,7 +983,7 @@ function makeAiDefenseSpyState(): GameState {
       'ai-1': { ...createEspionageCivState(), maxSpies: 2 },
       player: createEspionageCivState(),
     },
-  } as GameState;
+  } as WorkingState;
 }
 
 function makeAiBreakawayState(): GameState {
@@ -1199,7 +1199,7 @@ function makeAdjacentExposedCityState({ population }: { population: number }): G
   return state;
 }
 
-function makeAiPeaceRequestState(): GameState {
+function makeAiPeaceRequestState(): WorkingState {
   const state = createNewGame(undefined, 'ai-peace-request', 'small');
   state.currentPlayer = 'ai-1';
   ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
@@ -1389,7 +1389,7 @@ function makeLegendaryWonderAiFixture(options: { duplicateLostRace?: boolean } =
         questSteps: [],
       },
     },
-  } as GameState;
+  } as WorkingState;
 
   if (options.duplicateLostRace) {
     owned(state, 'map').tiles['1,0'] = {
@@ -2591,6 +2591,7 @@ describe('#553 MR1-3/4 — idle trade-unit AI parity (caravan, Naval Trader, lan
       marketplace: { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0, tradeRoutes: [] },
       espionage: {},
       legendaryWonderProjects: {},
+      idCounters: counters,
     } as unknown as GameState;
   }
 
@@ -2893,7 +2894,7 @@ describe('AI transport load/unload', () => {
 });
 
 describe('AI naval warship movement', () => {
-  function makeNavalWarshipState(): GameState {
+  function makeNavalWarshipState(): WorkingState {
     function coastTile(q: number, r: number) {
       return {
         coord: { q, r },
@@ -3012,7 +3013,7 @@ describe('AI naval warship movement', () => {
       pendingDiplomacyRequests: [],
       legendaryWonderIntel: {},
       legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
-    } as GameState;
+    } as WorkingState;
   }
 
   it('does not run the removed opportunistic naval chase', () => {
@@ -3047,7 +3048,7 @@ describe('AI naval warship movement', () => {
 });
 
 describe('AI grenadier production priority', () => {
-  function makeGrenadierState(): GameState {
+  function makeGrenadierState(): WorkingState {
     const state = makeAiRebelState();
     // Give AI a city with an empty production queue
     state.cities = {
@@ -3102,7 +3103,7 @@ describe('#436 — AI appease uses the shared helper', () => {
   // call. Run one real turn first so aiCityId refers to an actual, well-formed
   // City record (with a real position) before layering unrest onto it, instead of
   // assuming civ.cities[0] is already populated right after game creation.
-  function makeSettledAiState(seed: string): { state: GameState; aiCityId: string } {
+  function makeSettledAiState(seed: string): { state: WorkingState; aiCityId: string } {
     const bus = new EventBus();
     let state = createNewGame(undefined, seed, 'small');
     state = runAiTurn(state, 'ai-1', bus);
@@ -3153,7 +3154,7 @@ describe('#436 — AI appease uses the shared helper', () => {
 });
 
 describe('#591 MR4 — AI boon choice', () => {
-  function withPendingReligion(seed: string): { state: GameState; aiCityId: string; religionId: string } {
+  function withPendingReligion(seed: string): { state: WorkingState; aiCityId: string; religionId: string } {
     let state = createNewGame(undefined, seed, 'small');
     state = runAiTurn(state, 'ai-1', new EventBus());
     state.turn += 1;
@@ -3193,7 +3194,7 @@ describe('#591 MR4 — AI boon choice', () => {
 });
 
 describe('#592 MR5 — AI missionary dispatch', () => {
-  function withMissionaryAndUnconvertedCity(seed: string): { state: GameState; unconvertedCityId: string; missionaryId: string } {
+  function withMissionaryAndUnconvertedCity(seed: string): { state: WorkingState; unconvertedCityId: string; missionaryId: string } {
     let state = createNewGame(undefined, seed, 'small');
     state = runAiTurn(state, 'ai-1', new EventBus());
     state.turn += 1;
@@ -3389,7 +3390,7 @@ describe('AI strategic launch doctrine (#545 MR5)', () => {
 });
 
 describe('AI arms-control-pact proposing (#545 MR6)', () => {
-  function addLivingCity(state: GameState, id: string, owner: string, position: { q: number; r: number }): void {
+  function addLivingCity(state: WorkingState, id: string, owner: string, position: { q: number; r: number }): void {
     state.cities[id] = {
       id, name: id, owner, position, population: 3, food: 0, foodNeeded: 15,
       buildings: [], productionQueue: [], productionProgress: 0,
@@ -3475,7 +3476,7 @@ describe('AI arms-control-pact proposing (#545 MR6)', () => {
 });
 
 describe('#927 Rung 6 — AI Federal Autonomy', () => {
-  function buildWideAiState(cityCount: number, seed: string): GameState {
+  function buildWideAiState(cityCount: number, seed: string): WorkingState {
     const state = createNewGame(undefined, seed, 'small');
     const civ = owned(state.civilizations, 'ai-1');
     const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
@@ -3523,7 +3524,7 @@ describe('#927 Rung 6 — AI Federal Autonomy', () => {
 
   it('never re-enables the same turn it was disabled (lock respected across AI turns)', () => {
     let state = buildWideAiState(15, 'mr6-federalism-lock');
-    state = runAiTurn(state, 'ai-1', new EventBus());
+    state = workingStateOf(runAiTurn(state, 'ai-1', new EventBus()));
     expect(fixtureValue(state.civilizations['ai-1']).federalismEnabled).toBe(true);
 
     const disabled = setFederalismStance(state, 'ai-1', false);
@@ -3817,7 +3818,7 @@ describe('AI Imperial Levy policy (#1338)', () => {
   function setupAiConqueredCity(
     seed: string,
     overrides: Partial<City> = {},
-  ): { state: GameState; aiId: string; cityId: string } {
+  ): { state: WorkingState; aiId: string; cityId: string } {
     const state = createNewGame(undefined, seed, 'small');
     const aiId = 'ai-1';
     const settler = fixtureValue(state.civilizations[aiId]).units.map(id => state.units[id]).find(unit => unit?.type === 'settler');

@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/systems/espionage-system.test.ts
@@ -214,7 +215,7 @@ describe('maxSpies progression via per-turn update', () => {
           },
         },
       };
-      state = processEspionageTurn(state, bus);
+      state = workingStateOf(processEspionageTurn(state, bus));
       expect(fixtureValue(state.espionage!.player).maxSpies).toBe(expectedMax);
     }
   });
@@ -468,7 +469,7 @@ describe('espionage-system', () => {
 });
 
 describe('satellite surveillance scoped defense — viewer safety (#1335)', () => {
-  const defenderEspionageSurface: ViewerSurface<GameState, unknown> = {
+  const defenderEspionageSurface: ViewerSurface<WorkingState, unknown> = {
     name: 'defender espionage state',
     project: (world, viewerId) => world.espionage?.[viewerId] ?? null,
   };
@@ -713,7 +714,7 @@ describe('missions', () => {
 });
 
 describe('resolveMissionResult', () => {
-  function makeTestGameState(): GameState {
+  function makeTestGameState(): WorkingState {
     return {
       turn: 10,
       era: 2,
@@ -768,7 +769,7 @@ describe('resolveMissionResult', () => {
       embargoes: [],
       defensiveLeagues: [],
       idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
-    } as GameState;
+    } as WorkingState;
   }
 
   it('gather_intel reveals tech, gold, and treaties', () => {
@@ -1957,7 +1958,7 @@ describe('espionage diplomatic consequences', () => {
   });
 
   it('wakanda gains faster spy growth from successful operations compared to a non-wakanda civ', () => {
-    function makeEspionageFixture(playerCivType: string): GameState {
+    function makeEspionageFixture(playerCivType: string): WorkingState {
       return {
         turn: 12,
         era: 2,
@@ -2035,7 +2036,7 @@ describe('espionage diplomatic consequences', () => {
           },
           rival: createEspionageCivState(),
         },
-      } as GameState;
+      } as WorkingState;
     }
 
     let baselineResult: GameState | null = null;
@@ -2121,7 +2122,7 @@ describe('spy unit definitions', () => {
   });
 });
 
-interface Fixture { base: GameState; attackerId: string; targetId: string; cityId: string }
+interface Fixture { base: WorkingState; attackerId: string; targetId: string; cityId: string }
 
 /** A stationed spy of `player` inside a city of another civ. Nobody is at war: that is the point of the characterization test. */
 function makeFixture(seed: string, queue: string[] = ['warrior']): Fixture {
@@ -2146,7 +2147,7 @@ function makeFixture(seed: string, queue: string[] = ['warrior']): Fixture {
       [targetId]: createEspionageCivState(),
     },
   };
-  return { base: state, attackerId, targetId, cityId: city.id };
+  return { base: workingStateOf(state), attackerId, targetId, cityId: city.id };
 }
 
 function withMission(fixture: Fixture, mission: SpyMissionType, turn: number): GameState {
@@ -2396,7 +2397,7 @@ describe('notices as delivered (#419)', () => {
   });
 });
 
-const noticeSurface = (event: OperationLandedEvent): ViewerSurface<GameState, unknown> => ({
+const noticeSurface = (event: OperationLandedEvent): ViewerSurface<WorkingState, unknown> => ({
   name: 'operation notice as delivered to the victim',
   project: (world, viewerId) => {
     const calls: string[] = [];
@@ -2737,7 +2738,7 @@ describe('Caught in the Act: reveal and Go public (#419 PR 2)', () => {
 
   it('keeps only the eight newest incidents for a victim', () => {
     const fixture = makeFixture('go-public-ledger');
-    let state = fixture.base;
+    let state: GameState = fixture.base;
     for (let turn = 1; turn <= 9; turn++) {
       state = recordOperationIncident(
         { ...state, turn },

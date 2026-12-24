@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
 import { chooseAutoExploreMove, applyAutoExploreOrder } from '@/systems/auto-explore-system';
@@ -211,7 +212,7 @@ describe('auto-explore-system', () => {
 
   describe('walks to unexplored land instead of facing it across water (#2210)', () => {
     /** Explored plains everywhere on a wide map, a scout at (10,4), and nothing unexplored yet. */
-    function chartedPlain(): { state: GameState; unitId: string } {
+    function chartedPlain(): { state: WorkingState; unitId: string } {
       const state = createNewGame({
         civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Cape', seed: 'auto-explore-cape', opponentChallenge: 'standard',
       });

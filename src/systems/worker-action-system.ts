@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { requireIndex } from '@/systems/record-entry';
 import type {
   BuildableImprovementType,
@@ -319,7 +320,7 @@ export function clearCompletedWorkerTasksForImprovement(
   if (!tile || tile.improvementTurnsLeft > 0) return state;
 
   let changed = false;
-  const nextUnits: GameState['units'] = {};
+  const nextUnits: WorkingState['units'] = {};
   for (const [unitId, unit] of Object.entries(state.units)) {
     if (
       unit.workerTask
@@ -345,7 +346,7 @@ export function clearCompletedWorkerTasksForRoad(
   if (!tile || (tile.roadTurnsLeft ?? 0) > 0) return state;
 
   let changed = false;
-  const nextUnits: GameState['units'] = {};
+  const nextUnits: WorkingState['units'] = {};
   for (const [unitId, unit] of Object.entries(state.units)) {
     if (
       unit.workerTask

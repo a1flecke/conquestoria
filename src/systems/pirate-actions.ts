@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import { fnv1a32CodePointLeadRaw } from './deterministic-hash';
 import type { GameState, HexCoord } from '@/core/types';
-import { appendNotification, createNotificationLog } from '@/core/notification-log';
+import { withNotification } from '@/core/notification-log';
 import { createEmptyPirateState, type PirateFactionState, type PirateHistoryEntry } from '@/core/pirate-state';
 import { isMajorCivOwner } from '@/core/owner-kind';
 import { calculateCivEconomy } from './economy-system';
@@ -97,13 +97,6 @@ function isCoastalCity(state: GameState, cityId: string): boolean {
   return Boolean(city && neighbors(state, city.position).some(coord => isWater(state, coord)));
 }
 
-function cloneForNotification(state: GameState): GameState {
-  const notificationLog = Object.fromEntries(
-    Object.entries(state.notificationLog ?? createNotificationLog()).map(([civId, entries]) => [civId, [...entries]]),
-  );
-  return { ...state, notificationLog, idCounters: { ...state.idCounters } };
-}
-
 function addNotification(
   state: GameState,
   civId: string,
@@ -111,9 +104,7 @@ function addNotification(
   type: 'info' | 'success' | 'warning',
   review: { kind: 'pirate-faction'; factionId: string } | { kind: 'pirate-history'; historyId: string },
 ): GameState {
-  const next = cloneForNotification(state);
-  appendNotification(next, civId, { message, type, turn: state.turn, review });
-  return next;
+  return withNotification(state, civId, { message, type, turn: state.turn, review }).state;
 }
 
 function activeTribute(faction: PirateFactionState, civId: string, round: number): boolean {

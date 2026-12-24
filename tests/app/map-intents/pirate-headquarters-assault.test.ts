@@ -1,6 +1,6 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import type { GameState } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import {
@@ -10,7 +10,7 @@ import {
 } from '@/app/map-intents/pirate-headquarters-assault';
 import { owned, ownedPirates } from '../../helpers/owned-state';
 
-function fixture(): GameState {
+function fixture(): WorkingState {
   const state = createNewGame(undefined, 'pirate-assault-input', 'small');
   state.map = {
     width: 10, height: 10, wrapsHorizontally: false, rivers: [],

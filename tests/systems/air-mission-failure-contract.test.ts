@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
 import {
@@ -26,7 +27,7 @@ const base: Unit = {
   isResting: false, airBase: { kind: 'city', cityId: 'city-1' },
 };
 
-function makeState(units: Record<string, Unit>, extra: Partial<GameState> = {}): GameState {
+function makeState(units: Record<string, Unit>, extra: Partial<GameState> = {}): WorkingState {
   return {
     gameId: 'air-failure-contract', turn: 9,
     map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
@@ -42,10 +43,10 @@ function makeState(units: Record<string, Unit>, extra: Partial<GameState> = {}):
       enemy: { units: [], cities: ['enemy-city'], techState: { completed: [] }, diplomacy: { atWarWith: ['player'], events: [], treaties: [], relationships: {} } },
     },
     ...extra,
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
-function withEnemyTarget(extra: Partial<Unit> = {}, visibleTiles: Record<string, 'visible' | 'fogged'> | null = null): GameState {
+function withEnemyTarget(extra: Partial<Unit> = {}, visibleTiles: Record<string, 'visible' | 'fogged'> | null = null): WorkingState {
   const state = makeState({
     striker: { ...base, id: 'striker' },
     target: { ...base, id: 'target', type: 'warrior', owner: 'enemy', position: { q: 5, r: 2 }, airBase: undefined },

@@ -1,4 +1,5 @@
 // tests/ui/advisor-spymaster.test.ts
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { AdvisorSystem } from '@/app/advisor-system';
 import { EventBus } from '@/core/event-bus';
@@ -6,7 +7,7 @@ import type { GameState } from '@/core/types';
 import { createEspionageCivState } from '@/systems/espionage-system';
 import { owned } from '../helpers/owned-state';
 
-function makeSpymasterTestState(): GameState {
+function makeSpymasterTestState(): WorkingState {
   const state = {
     turn: 10,
     era: 2,
@@ -80,7 +81,7 @@ function makeSpymasterTestState(): GameState {
     wonderDiscoverers: {},
     espionage: {},
   } as unknown as GameState;
-  return state;
+  return workingStateOf(state);
 }
 
 describe('spymaster advisor', () => {

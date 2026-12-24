@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -27,7 +28,7 @@ describe('pacing simulation', () => {
     owned(state.cities, city.id).productionQueue = ['warrior'];
     owned(owned(state.civilizations, 'player'), 'techState').currentResearch = 'fire';
 
-    let next = state;
+    let next = workingStateOf(state);
     let warriorDoneTurn = 0;
     let fireDoneTurn = 0;
 
@@ -37,7 +38,7 @@ describe('pacing simulation', () => {
     // an early completion; the 12-seed statistical opening-ETA tests in this file
     // stay comfortably inside their bounds across the re-rolled worlds).
     for (let i = 1; i <= 8; i++) {
-      next = processTurn(next, bus);
+      next = workingStateOf(processTurn(next, bus));
       if (!warriorDoneTurn && Object.values(next.units).some(unit =>
         unit.owner === 'player' && unit.type === 'warrior' && !fixtureValue(state.civilizations.player).units.includes(unit.id))) {
         warriorDoneTurn = i;

@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import type { BarbarianCamp, GameState } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { ScenarioError, type CampStep } from '@/testing/scenario-types';
@@ -14,7 +15,8 @@ export function applyCampStep(state: GameState, step: CampStep): GameState {
     }
   }
 
-  const id = `scenario-camp-${state.idCounters.nextCampId++}`;
+  const idCounters = draftOf(state.idCounters);
+  const id = `scenario-camp-${idCounters.nextCampId++}`;
   // No canonical constructor exists for an exact-position camp -- spawnBarbarianCamp
   // only picks a random distance-constrained tile. BarbarianCamp is a flat data
   // record with no derived fields, so a direct literal is the correct level here
@@ -27,5 +29,5 @@ export function applyCampStep(state: GameState, step: CampStep): GameState {
     ...step.overrides,
   };
 
-  return { ...state, barbarianCamps: { ...(state.barbarianCamps ?? {}), [id]: camp } };
+  return { ...state, idCounters, barbarianCamps: { ...state.barbarianCamps, [id]: camp } };
 }

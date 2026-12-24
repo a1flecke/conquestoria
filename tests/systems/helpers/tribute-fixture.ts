@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, UnitType } from '@/core/types';
@@ -14,7 +15,7 @@ export const HIDDEN_SPOT = { q: 14, r: 10 };
 
 export const techsThroughEra = (era: number) => TECH_TREE.filter(tech => tech.era <= era).map(tech => tech.id);
 
-export function addUnit(state: GameState, owner: string, type: UnitType, position: { q: number; r: number }, id: string) {
+export function addUnit(state: WorkingState, owner: string, type: UnitType, position: { q: number; r: number }, id: string) {
   const unit = createUnit(type, owner, position, state.idCounters);
   unit.id = id;
   state.units[id] = unit;
@@ -23,7 +24,7 @@ export function addUnit(state: GameState, owner: string, type: UnitType, positio
 }
 
 /** A demander far stronger than a target it can see, both met, at peace, era 3. */
-export function makeTributeState(): GameState {
+export function makeTributeState(): WorkingState {
   const state = createNewGame(undefined, 'diplomacy-tribute', 'small');
   state.turn = 20;
   const demander = owned(state.civilizations, DEMANDER);

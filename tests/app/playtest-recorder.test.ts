@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -37,8 +38,8 @@ function fakeSession(initial: GameState): TestSession {
 const flush = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
 
 /** A copy of `state` as it would look at `turn` with `seat` to play. */
-function at(state: GameState, turn: number, seat: string): GameState {
-  return { ...structuredClone(state), turn, currentPlayer: seat };
+function at(state: GameState, turn: number, seat: string): WorkingState {
+  return workingStateOf({ ...structuredClone(state), turn, currentPlayer: seat });
 }
 
 const PANEL_DOM_IDS = { 'tech-panel': 'tech', 'council-panel': 'council', 'city-panel': 'city' } as const;
@@ -272,7 +273,7 @@ describe('createPlaytestRecorder (#1244)', () => {
   it('records a useful victory-lane change, but never counts what predates recording as a change', () => {
     const before = twoCityWorld(false);
     owned(owned(before.civilizations, HUMAN_A), 'techState').completed.push('space-exploration');
-    const after = structuredClone(before);
+    const after = workingStateOf(before);
     after.builtNationalProjects = {
       [`${HUMAN_A}:space_program_initiative`]: { civId: HUMAN_A, buildingId: 'space_program_initiative', cityId: 'city-a-first', builtEra: 11 } as never,
     };

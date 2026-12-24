@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
 import type { GameState, WorldRaceKind } from '@/core/types';
 import {
@@ -58,7 +59,7 @@ function makeMet(state: GameState, a: string, b: string): void {
 }
 
 function setIntelReport(
-  state: GameState,
+  state: WorkingState,
   viewerId: string,
   targetId: string,
   turn: number,
@@ -78,7 +79,7 @@ function setIntelReport(
  * Nobody has the unlock tech yet, so the race starts fully "not yet unlocked" -- each test
  * mutates only what it needs.
  */
-function baseWorld(): GameState {
+function baseWorld(): WorkingState {
   const state = {
     turn: 20,
     era: 11,
@@ -106,10 +107,10 @@ function baseWorld(): GameState {
     idCounters: { nextUnitId: 0, nextCityId: 0, nextRouteId: 0 },
   } as unknown as GameState;
   makeMet(state, 'p1', 'ai-1');
-  return state;
+  return workingStateOf(state);
 }
 
-const surface: ViewerSurface<GameState, WorldRacePresentationForViewer> = {
+const surface: ViewerSurface<WorkingState, WorldRacePresentationForViewer> = {
   name: 'world race presentation',
   project: (state, viewerId) => getWorldRacePresentationForViewer(state, viewerId, RACE),
 };
@@ -120,7 +121,7 @@ const surface: ViewerSurface<GameState, WorldRacePresentationForViewer> = {
 function ownComponentBuiltMutation() {
   return {
     label: 'the viewer completes their own race component',
-    apply: (s: GameState) => {
+    apply: (s: WorkingState) => {
       s.builtNationalProjects = {
         ...(s.builtNationalProjects ?? {}),
         [`p1:${COMPONENT}`]: { civId: 'p1', cityId: 'c1', eraBuilt: 11 },

@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -57,7 +58,7 @@ describe('neighbour lookups follow the horizontal seam', () => {
       const map = makeMap(wraps);
       fixtureValue(map.tiles['0,3']).wonder = 'great_volcano';
       fixtureValue(map.tiles['9,3']).improvement = 'farm';
-      const state = { map, units: {} } as unknown as GameState;
+      const state = { map, units: {} } as unknown as WorkingState;
       processWonderEffects(state, () => 0);
       return fixtureValue(state.map.tiles['9,3']).improvement;
     };

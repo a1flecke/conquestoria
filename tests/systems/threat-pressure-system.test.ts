@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -26,7 +27,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
 import { owned, ownedDiplomacy, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
 
-function makeTestState(overrides: Partial<GameState> = {}): GameState {
+function makeTestState(overrides: Partial<GameState> = {}): WorkingState {
   const tiles: Draft<Record<string, HexTile>> = {};
   // 10 land tiles tagged continent-0
   for (let q = 0; q < 10; q++) {
@@ -69,7 +70,7 @@ function makeTestState(overrides: Partial<GameState> = {}): GameState {
     embargoes: [], defensiveLeagues: [],
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
     ...overrides,
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('landmass tagging', () => {
@@ -190,7 +191,7 @@ describe('tagLandmassRegions', () => {
 });
 
 describe('processLandResurgence', () => {
-  function makeResurgenceState(): GameState {
+  function makeResurgenceState(): WorkingState {
     const state = makeTestState({ era: 2, turn: 30 });
     // Player idle for 15 turns (score ≥ 2.5)
     owned(state.civilizations, 'p1').lastCombatTurnByLandmass = { 'continent-0': 15 };
@@ -318,7 +319,7 @@ describe('independent threat pressure governor', () => {
     };
   }
 
-  function makePressureState(challenge: 'explorer' | 'standard' | 'veteran' = 'standard'): GameState {
+  function makePressureState(challenge: 'explorer' | 'standard' | 'veteran' = 'standard'): WorkingState {
     const state = makeTestState({
       opponentChallenge: challenge,
       opponentAI: createEmptyOpponentAIState(),
@@ -337,7 +338,7 @@ describe('independent threat pressure governor', () => {
     return state;
   }
 
-  function addPirateThreat(state: GameState, factionId: string, targetCivId: string): void {
+  function addPirateThreat(state: WorkingState, factionId: string, targetCivId: string): void {
     state.pirates = {
       version: 1,
       factions: {
@@ -436,7 +437,7 @@ describe('independent threat pressure governor', () => {
     let state = makePressureState('standard');
     addPirateThreat(state, 'pirate-1', 'player-1');
     addPirateThreat(state, 'pirate-2', 'player-2');
-    state = reserveIndependentThreatForHumans(state, 'pirate:pirate-2', ['player-1']);
+    state = workingStateOf(reserveIndependentThreatForHumans(state, 'pirate:pirate-2', ['player-1']));
     const camp = { id: 'camp-7', position: { q: 6, r: 0 }, strength: 6, spawnCooldown: 2 };
     state.barbarianCamps[camp.id] = camp;
     const garrison = createUnit('warrior', 'barbarian', camp.position, state.idCounters);
@@ -468,9 +469,9 @@ describe('independent threat pressure governor', () => {
       addPirateThreat(state, 'pirate-1', 'player-1');
       if (pirateCount > 1) {
         addPirateThreat(state, 'pirate-2', 'player-2');
-        state = reserveIndependentThreatForHumans(state, 'pirate:pirate-2', ['player-1']);
+        state = workingStateOf(reserveIndependentThreatForHumans(state, 'pirate:pirate-2', ['player-1']));
       }
-      state = processIndependentThreatPressure(state, new EventBus());
+      state = workingStateOf(processIndependentThreatPressure(state, new EventBus()));
       const campId = Array.from({ length: 40 }, (_, index) => `camp-raid-${index}`)
         .find(id => resolveBarbarianArchetype(state, id) === 'raider')!;
       const camp = { id: campId, position: { q: 6, r: 0 }, strength: 6, spawnCooldown: 2 };
@@ -495,7 +496,7 @@ describe('independent threat pressure governor', () => {
     let state = makePressureState('standard');
     addPirateThreat(state, 'pirate-1', 'player-1');
     addPirateThreat(state, 'pirate-2', 'player-2');
-    state = reserveIndependentThreatForHumans(state, 'pirate:pirate-2', ['player-1']);
+    state = workingStateOf(reserveIndependentThreatForHumans(state, 'pirate:pirate-2', ['player-1']));
     const camp = { id: 'camp-7', position: { q: 6, r: 0 }, strength: 6, spawnCooldown: 2 };
     state.barbarianCamps[camp.id] = camp;
     const garrison = createUnit('warrior', 'barbarian', camp.position, state.idCounters);
@@ -528,10 +529,10 @@ describe('independent threat pressure governor', () => {
       let state = makePressureState('standard');
       addPirateThreat(state, 'pirate-1', 'player-1');
       addPirateThreat(state, 'pirate-2', 'player-2');
-      state = reserveIndependentThreatForHumans(state, 'pirate:pirate-2', ['player-1']);
-      return processIndependentThreatPressure(state, new EventBus());
+      state = workingStateOf(reserveIndependentThreatForHumans(state, 'pirate:pirate-2', ['player-1']));
+      return workingStateOf(processIndependentThreatPressure(state, new EventBus()));
     };
-    const campBeside = (state: GameState) => {
+    const campBeside = (state: WorkingState) => {
       const camp = { id: 'camp-7', position: { q: 6, r: 0 }, strength: 6, spawnCooldown: 2 };
       state.barbarianCamps[camp.id] = camp;
       const garrison = createUnit('warrior', 'barbarian', { q: 3, r: 0 }, state.idCounters);

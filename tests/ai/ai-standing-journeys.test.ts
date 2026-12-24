@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -7,12 +8,12 @@ import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
-import type { HexCoord, GameState, UnitLandSupplyStatus } from '@/core/types';
+import type { HexCoord, UnitLandSupplyStatus } from '@/core/types';
 import { createLastSeenTilePresentation } from '@/systems/last-seen-presentation';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('startRecoveryJourneys (#1934)', () => {
-  function recoveryState(): { state: GameState; civId: string; city: HexCoord; field: HexCoord } {
+  function recoveryState(): { state: WorkingState; civId: string; city: HexCoord; field: HexCoord } {
     const state = createNewGame(undefined, 'recovery-journey', 'small');
     const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
@@ -34,7 +35,7 @@ describe('startRecoveryJourneys (#1934)', () => {
   }
   const supply = (state: UnitLandSupplyStatus['state']): UnitLandSupplyStatus =>
     ({ state, hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 });
-  const place = (state: GameState, civId: string, id: string, position: HexCoord, landSupply: UnitLandSupplyStatus) => {
+  const place = (state: WorkingState, civId: string, id: string, position: HexCoord, landSupply: UnitLandSupplyStatus) => {
     state.units[id] = { ...createUnit('warrior', civId, position, state.idCounters), id, health: 37, landSupply };
     owned(state.civilizations, civId).units.push(id);
   };

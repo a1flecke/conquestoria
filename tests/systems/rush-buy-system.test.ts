@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -26,7 +27,7 @@ import { owned } from '../helpers/owned-state';
 const iron = resourceGoodId('iron');
 
 interface Fixture {
-  state: GameState;
+  state: WorkingState;
   cityId: string;
 }
 
@@ -68,7 +69,7 @@ function fixture(
     },
   };
 
-  return { state: beginCityMaterialOccurrence(state, city.id), cityId: city.id };
+  return { state: workingStateOf(beginCityMaterialOccurrence(state, city.id)), cityId: city.id };
 }
 
 function ironBalance(state: GameState) {

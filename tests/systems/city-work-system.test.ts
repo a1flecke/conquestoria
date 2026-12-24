@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -19,7 +20,7 @@ import { hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { WONDER_DEFINITIONS } from '@/systems/wonder-definitions';
 import { owned } from '../helpers/owned-state';
 
-function addCity(state: GameState, owner: string, position: HexCoord) {
+function addCity(state: WorkingState, owner: string, position: HexCoord) {
   const city = foundCity(owner, position, state.map, state.idCounters);
   state.cities[city.id] = city;
   if (state.civilizations[owner]) owned(state.civilizations, owner).cities.push(city.id);
@@ -290,7 +291,7 @@ describe('city focus assignment', () => {
   });
 
   it('a production focus keeps a food surplus to grow on where its tiles allow (#1693)', () => {
-    const setRing = (state: GameState, cityId: string, terrains: string[]) => {
+    const setRing = (state: WorkingState, cityId: string, terrains: string[]) => {
       const city = state.cities[cityId];
       const ring = hexNeighbors(fixtureValue(city).position);
       ring.forEach((coord, index) => {

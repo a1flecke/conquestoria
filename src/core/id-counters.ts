@@ -1,3 +1,4 @@
+import type { Draft } from '@/core/types/immutability';
 import type { IdCounters } from '@/core/types/ids';
 
 /**
@@ -22,6 +23,9 @@ type ScanableState = {
   wars?: Record<string, { id: string }>;
 };
 
+/** The counters themselves: every member but the never-set ownership marker. */
+export type IdCounterKey = Exclude<keyof IdCounters, 'published'>;
+
 /** One counter's new-game default plus its max-suffix reconstruction. */
 export type IdCounterSpec = {
   /** Fresh-game value before any entity of this kind exists. */
@@ -42,8 +46,8 @@ function maxSuffix(ids: Iterable<string>, pattern: RegExp): number {
 
 /**
  * EXTENSION CONTRACT (structurally enforced, #1082):
- * every `keyof IdCounters` must have an entry here — the `satisfies
- * Record<keyof IdCounters, IdCounterSpec>` below is a compile error until it
+ * every `IdCounterKey` must have an entry here — the `satisfies
+ * Record<IdCounterKey, IdCounterSpec>` below is a compile error until it
  * does. Each entry owns BOTH the new-game default (`initial`) and the
  * reconstruction behavior (`scanMax`), and `emptyIdCounters()` /
  * `scanIdCounters()` derive from this table, so adding a field to
@@ -118,17 +122,17 @@ export const ID_COUNTER_SPECS = {
     initial: 1,
     scanMax: (state) => maxSuffix(Object.keys(state.wars ?? {}), /^war-(\d+)$/),
   },
-} satisfies Record<keyof IdCounters, IdCounterSpec>;
+} satisfies Record<IdCounterKey, IdCounterSpec>;
 
 /**
  * Return a fresh counter set for a brand-new game (before any entities are created).
  * Derived from ID_COUNTER_SPECS so a new counter cannot miss its default.
  */
-export function emptyIdCounters(): IdCounters {
+export function emptyIdCounters(): Draft<IdCounters> {
   // The key list comes from the satisfies-checked table above, so exhaustiveness
   // is compile-enforced; the casts only bridge Object.keys' string[] typing.
-  const out = {} as Record<keyof IdCounters, number>;
-  for (const key of Object.keys(ID_COUNTER_SPECS) as (keyof IdCounters)[]) {
+  const out = {} as Record<IdCounterKey, number>;
+  for (const key of Object.keys(ID_COUNTER_SPECS) as IdCounterKey[]) {
     out[key] = ID_COUNTER_SPECS[key].initial;
   }
   return out;
@@ -139,9 +143,9 @@ export function emptyIdCounters(): IdCounters {
  * Used once by migrateLegacySave() for saves predating this field.
  * Derived from ID_COUNTER_SPECS so a new counter cannot miss its scan block.
  */
-export function scanIdCounters(state: ScanableState): IdCounters {
-  const out = {} as Record<keyof IdCounters, number>;
-  for (const key of Object.keys(ID_COUNTER_SPECS) as (keyof IdCounters)[]) {
+export function scanIdCounters(state: ScanableState): Draft<IdCounters> {
+  const out = {} as Record<IdCounterKey, number>;
+  for (const key of Object.keys(ID_COUNTER_SPECS) as IdCounterKey[]) {
     out[key] = ID_COUNTER_SPECS[key].scanMax(state) + 1;
   }
   return out;

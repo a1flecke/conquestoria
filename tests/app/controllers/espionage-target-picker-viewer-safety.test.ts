@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, it, vi, afterEach } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
 import { createGameSession } from '@/app/game-session';
 import { createEspionageCivState } from '@/systems/espionage-system';
-import { recordCivilizationContact } from '@/systems/discovery-system';
+import { makeMet } from '../../helpers/viewer-knowledge-fixtures';
 import { hexKey } from '@/systems/hex-utils';
 import type { GameState, Spy } from '@/core/types';
 import { createPanelActionsController, type PanelActionsControllerDeps } from '@/app/controllers/panel-actions-controller';
@@ -48,7 +49,7 @@ function makeCity(id: string, owner: string, name: string, position: { q: number
   };
 }
 
-function addCity(state: GameState, city: GameState['cities'][string]): void {
+function addCity(state: WorkingState, city: GameState['cities'][string]): void {
   state.cities[city.id] = city;
   owned(state.civilizations, city.owner).cities = [city.id, ...state.civilizations[city.owner]!.cities];
 }
@@ -57,7 +58,7 @@ function discover(state: GameState, viewer: string, cityId: string): void {
   owned(owned(state.civilizations, viewer), 'visibility').tiles[hexKey(state.cities[cityId]!.position)] = 'fog';
 }
 
-function buildWorld(): GameState {
+function buildWorld(): WorkingState {
   const state = createNewGame(undefined, 'espionage-picker-viewer-safety', 'small');
   state.currentPlayer = 'player';
   state.civilizations[STRANGER] = {
@@ -80,13 +81,13 @@ function buildWorld(): GameState {
   addCity(state, makeCity('home-city', 'player', 'Homestead', { q: 1, r: 8 }));
   discover(state, 'player', 'home-city');
   discover(state, 'player', 'known-city');
-  recordCivilizationContact(state, 'player', AI);
-  recordCivilizationContact(state, 'player', QUIET);
+  makeMet(state, 'player', AI);
+  makeMet(state, 'player', QUIET);
   return state;
 }
 
 /** Every seat that can start a mission gets the same idle spy, so what differs between seats is only what it knows. */
-function giveSpy(state: GameState, seat: string): void {
+function giveSpy(state: WorkingState, seat: string): void {
   const spy: Spy = {
     id: 'spy-1', owner: seat, name: 'Agent spy-1', unitType: 'spy_scout',
     targetCivId: null, targetCityId: null, position: null,
@@ -115,12 +116,12 @@ function makeDeps(state: GameState): PanelActionsControllerDeps {
   } as unknown as PanelActionsControllerDeps;
 }
 
-type PickerWorld = GameState;
+type PickerWorld = WorkingState;
 
 const surfaceFor = (mission: string): ViewerSurface<PickerWorld, unknown> => ({
   name: `espionage target picker (${mission})`,
   project(world, viewerId) {
-    const state = structuredClone(world);
+    const state = workingStateOf(world);
     state.currentPlayer = viewerId;
     giveSpy(state, viewerId);
     vi.mocked(createEspionagePanel).mockClear();
@@ -159,7 +160,7 @@ describe('the espionage target picker is viewer-safe (differential)', () => {
       earned: [
         edit('the seat finds a city of a met empire that had none found', w => discover(w, 'player', 'quiet-city')),
         edit('the seat meets the empire and finds its city', w => {
-          recordCivilizationContact(w, 'player', STRANGER);
+          makeMet(w, 'player', STRANGER);
           discover(w, 'player', 'stranger-city');
         }),
       ],
@@ -187,13 +188,13 @@ describe('the espionage target picker is viewer-safe (differential)', () => {
   it('hot seat: a rival only one seat has met is offered only to that seat', () => {
     const world = buildWorld();
     // The second seat has met the first and nobody else.
-    recordCivilizationContact(world, AI, 'player');
+    makeMet(world, AI, 'player');
     expectHotSeatDifferential(surfaceFor('satellite_surveillance'), {
       world,
       viewers: ['player', AI],
       knownOnlyTo: 'player',
       mutation: edit('the first seat meets the strangers and finds their city', w => {
-        recordCivilizationContact(w, 'player', STRANGER);
+        makeMet(w, 'player', STRANGER);
         discover(w, 'player', 'stranger-city');
       }),
     });

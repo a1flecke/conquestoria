@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { updateMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 import type { EventBus } from '@/core/event-bus';
 import { settleTributeForCiv } from '@/systems/diplomacy-tribute';
 import { processVassalageTribute } from '@/systems/diplomacy-vassal-rules';
@@ -10,7 +10,7 @@ import type { CivTurn, CivIncome } from './types';
  * Outpost upkeep, vassal tribute and the federal remittance come off the income, and what remains is credited to
  * the civ in `grossGoldByCiv`.
  */
-export function settleUpkeepAndRemittances(state: GameState, turn: CivTurn, income: CivIncome, grossGoldByCiv: Record<string, number>, bus?: EventBus): void {
+export function settleUpkeepAndRemittances(state: GameState, turn: CivTurn, income: CivIncome, grossGoldByCiv: Record<string, number>, bus?: EventBus): GameState {
   const { civId, civ } = turn;
 
   // Resource outpost upkeep: 2 gold/turn per completed outpost owned by this civ
@@ -35,9 +35,10 @@ export function settleUpkeepAndRemittances(state: GameState, turn: CivTurn, inco
   // #1334: standalone tribute. The payer's own copy pays (capped at its treasury, never debt) and a contract that is no
   // longer live is removed from both civs. Later steps read diplomacy from the live record.
   const standaloneTribute = settleTributeForCiv(state, civId, bus);
+  let next = state;
   for (const [id, updated] of Object.entries(standaloneTribute.state.civilizations)) {
-    if (updated.diplomacy !== state.civilizations[id]?.diplomacy) {
-      updateMajorCiv(state.civilizations, id, live => ({ ...live, diplomacy: updated.diplomacy }));
+    if (updated.diplomacy !== next.civilizations[id]?.diplomacy) {
+      next = withMajorCiv(next, id, live => ({ ...live, diplomacy: updated.diplomacy }));
     }
   }
   for (const [id, delta] of Object.entries(standaloneTribute.goldDeltaByCiv)) {
@@ -50,4 +51,5 @@ export function settleUpkeepAndRemittances(state: GameState, turn: CivTurn, inco
     income.totalGold -= getFederalismRemittanceLoss(income.totalGold);
   }
   grossGoldByCiv[civId] = (grossGoldByCiv[civId] ?? 0) + income.totalGold;
+  return next;
 }

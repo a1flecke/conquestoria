@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { expect, test, type ConsoleMessage, type Page, type TestInfo } from '@playwright/test';
 import type { GameState } from '@/core/types';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
@@ -21,8 +22,8 @@ const CAMPAIGN_READY_TIMEOUT_MS = 45_000;
 // same class of flake CAMPAIGN_READY_TIMEOUT_MS above already exists to absorb.
 const HANDOFF_CLOSE_TIMEOUT_MS = 20_000;
 
-function fixture(vassalHuman = true, overlordHuman = false, hotSeat = false): GameState {
-  const state = normalizeLoadedState(makeVassalageFixture(vassalHuman, overlordHuman));
+function fixture(vassalHuman = true, overlordHuman = false, hotSeat = false): WorkingState {
+  const state = workingStateOf(normalizeLoadedState(makeVassalageFixture(vassalHuman, overlordHuman)));
   if (!hotSeat) delete state.hotSeat;
   owned(state.civilizations, 'third').isHuman = hotSeat;
   owned(state, 'tutorial').active = false;
@@ -92,7 +93,7 @@ test('human receives an AI offer, accepts, and confirms release in the live pane
   test.slow();
   await page.setViewportSize({width: 390, height: 844});
   let state = fixture(false, true); state.currentPlayer = 'overlord';
-  state = applyDiplomaticAction(state, 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state;
+  state = workingStateOf(applyDiplomaticAction(state, 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state);
   await enterSoloAutosave(page, state, testInfo);
   await openPrimaryPanel(page, 'Factions', '#diplomacy-panel');
   await page.getByRole('button', {name: 'Accept Vassalage: Egypt', exact: true}).click();

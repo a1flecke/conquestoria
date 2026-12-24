@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, Civilization, Unit, City, HexCoord } from '@/core/types';
@@ -53,8 +54,8 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
 // Fully-satisfied baseline: capital critically damaged, a hostile warrior
 // adjacent, no friendly land unit nearby, and a legal target (ai-2's own
 // capital, in range with a silo, discovered, at war).
-function makeExistentialThreatState(overrides: Partial<GameState> = {}): GameState {
-  return makeState({
+function makeExistentialThreatState(overrides: Partial<GameState> = {}): WorkingState {
+  return workingStateOf(makeState({
     civilizations: {
       'ai-1': makeCiv('ai-1', {
         cities: ['ai-1-capital', 'ai-1-silo'],
@@ -73,7 +74,7 @@ function makeExistentialThreatState(overrides: Partial<GameState> = {}): GameSta
       'hostile-1': makeUnit('hostile-1', 'ai-2', 'warrior', { q: 1, r: 0 }),
     },
     ...overrides,
-  });
+  }));
 }
 
 describe('canAuthorizeVeteranFirstUse (#545 MR5 §10)', () => {
@@ -206,8 +207,8 @@ describe('canAuthorizeVeteranFirstUse (#545 MR5 §10)', () => {
 // A civ struck by ai-2 before, currently at war with ai-2, with a legal
 // target and no existential threat of its own (so first-use never fires) --
 // isolates the retaliation path.
-function makeRetaliationEligibleState(): GameState {
-  return makeState({
+function makeRetaliationEligibleState(): WorkingState {
+  return workingStateOf(makeState({
     civilizations: {
       'ai-1': makeCiv('ai-1', {
         cities: ['ai-1-capital', 'ai-1-silo'],
@@ -222,7 +223,7 @@ function makeRetaliationEligibleState(): GameState {
       'ai-1-silo': { ...makeCity('ai-1-silo', 'ai-1', { q: 0, r: 1 }, 100), buildings: ['missile_silo'] } as City,
       'ai-2-capital': makeCity('ai-2-capital', 'ai-2', { q: 5, r: 5 }, 100),
     },
-  });
+  }));
 }
 
 describe('evaluateStrategicLaunchDecision (#545 MR5 §10)', () => {

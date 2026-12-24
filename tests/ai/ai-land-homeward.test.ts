@@ -1,9 +1,10 @@
+import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { rankUnitTacticalActions } from '@/ai/ai-tactics';
 import { createNewGame } from '@/core/game-state';
-import type { AIStrategicPlan, GameState, HexCoord } from '@/core/types';
+import type { AIStrategicPlan, HexCoord } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -12,7 +13,7 @@ const AI = 'ai-1';
 const HUMAN = 'player';
 
 /** ai-1's city at (4,8) and a bay north of it: the only way home from the far shore runs round its west end. */
-function acrossTheBay(): GameState {
+function acrossTheBay(): WorkingState {
   const state = createNewGame({
     civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Homeward', seed: 'ai-land-homeward', opponentChallenge: 'standard',
   });
@@ -38,7 +39,7 @@ function acrossTheBay(): GameState {
   return state;
 }
 
-function wounded(state: GameState, position: HexCoord): void {
+function wounded(state: WorkingState, position: HexCoord): void {
   state.units.hurt = { ...createUnit('warrior', AI, position, state.idCounters), id: 'hurt', health: 20 };
   owned(state.civilizations, AI).units = ['hurt'];
 }

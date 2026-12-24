@@ -1,8 +1,9 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import type { GameState } from '@/core/types';
 import {
   getOwnersWithVisibleTerritory,
@@ -13,7 +14,7 @@ import {
   shouldListMajorCivForViewer,
 } from '@/systems/viewer-intel';
 
-function makeState(): GameState {
+function makeState(): WorkingState {
   return {
     currentPlayer: 'player',
     turn: 1,
@@ -107,7 +108,7 @@ function makeState(): GameState {
         hasActed: false,
       },
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('viewer intel', () => {
@@ -118,10 +119,10 @@ describe('viewer intel', () => {
     owned(owned(state.civilizations, 'player'), 'visibility').tiles['3,3'] = 'visible';
     const contact = (s: GameState) => {
       const listed = shouldListMajorCivForViewer(s, 'player', 'rival');
-      const events = syncCivilizationContactsFromVisibility(s, 'player');
-      return { listed, events, remembered: fixtureValue(s.civilizations.player).knownCivilizations ?? [] };
+      const { state: synced, contacts: events } = withCivilizationContactsFromVisibility(s, 'player');
+      return { listed, events, remembered: fixtureValue(synced.civilizations.player).knownCivilizations ?? [] };
     };
-    const absent = structuredClone(state);
+    const absent = workingStateOf(state);
     delete absent.units[unit.id];
     owned(absent.civilizations, 'rival').units = [];
     expect(contact(structuredClone(state))).toEqual(contact(absent));
@@ -190,8 +191,8 @@ describe('viewer intel', () => {
         .toBe(hasCurrentVisibleEvidence(state, 'player', target));
     }
 
-    const contacts = syncCivilizationContactsFromVisibility(state, 'player');
+    const { state: synced, contacts } = withCivilizationContactsFromVisibility(state, 'player');
     expect(contacts.map(contact => contact.civB).sort()).toEqual(['borderland', 'rival']);
-    expect(fixtureValue(state.civilizations.hidden).knownCivilizations ?? []).not.toContain('player');
+    expect(fixtureValue(synced.civilizations.hidden).knownCivilizations ?? []).not.toContain('player');
   });
 });

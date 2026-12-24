@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -7,7 +8,7 @@ import { hexKey } from '@/systems/hex-utils';
 import type { GameState } from '@/core/types';
 import { expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
 
-function baseCrisisState(): GameState {
+function baseCrisisState(): WorkingState {
   return {
     turn: 10,
     era: 3,
@@ -32,7 +33,7 @@ function baseCrisisState(): GameState {
         turnsInStage: 4,
       },
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('getWorldPressurePresentationForViewer', () => {
@@ -146,12 +147,12 @@ describe('getWorldPressurePresentationForViewer', () => {
 // has never met must not change the viewer's presentation at all (no status line, no badge, no
 // "unknown empire" placeholder); the same crisis becomes visible once contact is earned.
 describe('#1002 world pressure through the shared viewer-safety harness', () => {
-  const worldPressure: ViewerSurface<GameState, ReturnType<typeof getWorldPressurePresentationForViewer>> = {
+  const worldPressure: ViewerSurface<WorkingState, ReturnType<typeof getWorldPressurePresentationForViewer>> = {
     name: 'world pressure presentation',
     project: (state, viewerId) => getWorldPressurePresentationForViewer(state, viewerId),
   };
 
-  function withUnmetCrisis(): GameState {
+  function withUnmetCrisis(): WorkingState {
     const state = baseCrisisState();
     state.civilizations['ai-2'] = { id: 'ai-2', isHuman: false, cities: ['hidden-city'] } as never;
     state.cities['hidden-city'] = { id: 'hidden-city', name: 'Hidden', owner: 'ai-2', position: { q: 9, r: 9 } } as never;

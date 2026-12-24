@@ -18,7 +18,7 @@ import { expect } from 'vitest';
  * across viewers (hot seat).
  *
  * Usage for a new surface (#989 rival, #991 named wars, #992 world races, #993 big moments):
- *   const surface: ViewerSurface<GameState, MyProjection> = { name: 'rival panel', project: (s, v) => … };
+ *   const surface: ViewerSurface<WorkingState, MyProjection> = { name: 'rival panel', project: (s, v) => … };
  *   expectViewerSafety(surface, { world, viewerId, hidden: [...], earned: [...] });
  *   expectHotSeatDifferential(surface, { world, viewers: [a, b], knownOnlyTo: b, mutation });
  */

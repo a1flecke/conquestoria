@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -534,7 +535,7 @@ describe('#845 hot-seat: camp blocking follows the acting unit\'s owner, not sta
 function enclaveBlockState(
   moverPosition: { q: number; r: number } = { q: 0, r: 0 },
   movementPointsLeft = 3,
-): GameState {
+): WorkingState {
   const state = createNewGame(undefined, 'pirate-enclave-block', 'small');
   const mover = { ...createUnit('scout', 'player', moverPosition, mkC()), id: 'mover', movementPointsLeft };
   state.units = { mover };
@@ -960,7 +961,7 @@ describe('moveUnit', () => {
 
 describe('getMovementBlockerReason (#1025 MR4: derives from resolveUnitMoveIntent)', () => {
   /** A foreign city the mover is not allied with, placed on the state at `coord`. */
-  function withForeignCity(state: GameState, coord: { q: number; r: number }): GameState {
+  function withForeignCity(state: WorkingState, coord: { q: number; r: number }): GameState {
     state.cities = {
       'foreign-1': { id: 'foreign-1', name: 'Elsewhere', owner: 'enemy', position: coord } as never,
     };

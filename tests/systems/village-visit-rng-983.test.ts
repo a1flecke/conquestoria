@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #983 — dedicated regression coverage for the tribal-village RNG collision.
@@ -15,7 +16,7 @@ import { fixtureValue } from '../helpers/fixture-value';
  * class was picked.
  */
 import { describe, expect, it } from 'vitest';
-import type { GameState, TribalVillage, Unit } from '@/core/types';
+import type { TribalVillage, Unit } from '@/core/types';
 import { createSimulationRng } from '@/systems/simulation-rng';
 import { visitVillage } from '@/systems/village-system';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -27,7 +28,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
  * expire under host load. The RNG stream depends only on gameId/turn/ids, so this
  * minimal state exercises the same production path without map generation.
  */
-function makeState(seed: string, turn: number): GameState {
+function makeState(seed: string, turn: number): WorkingState {
   return {
     gameId: seed,
     turn,
@@ -73,15 +74,15 @@ function makeState(seed: string, turn: number): GameState {
     tribalVillages: {},
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
     legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
-function addVillage(state: GameState, villageId: string): void {
+function addVillage(state: WorkingState, villageId: string): void {
   const village: TribalVillage = { id: villageId, position: { q: 0, r: 0 } };
   state.tribalVillages[villageId] = village;
 }
 
-function addUnit(state: GameState, unitId: string, owner: string): Unit {
+function addUnit(state: WorkingState, unitId: string, owner: string): Unit {
   const unit = { ...createUnit('warrior', owner, { q: 0, r: 0 }, state.idCounters), id: unitId };
   state.units[unitId] = unit;
   return unit;
@@ -147,7 +148,7 @@ describe('#983 — village-visit RNG determinism', () => {
     const uninterruptedRng = createSimulationRng(uninterrupted, { domain: 'village-visit', actorId: uninterruptedUnit.id, targetId: 'village-5' });
     const uninterruptedResult = visitVillage(uninterrupted, 'village-5', uninterruptedUnit, uninterruptedRng);
 
-    const reloaded: GameState = JSON.parse(JSON.stringify(state));
+    const reloaded: WorkingState = JSON.parse(JSON.stringify(state));
     const reloadedUnit = reloaded.units['unit-9'];
     const reloadedRng = createSimulationRng(reloaded, { domain: 'village-visit', actorId: fixtureValue(reloadedUnit).id, targetId: 'village-5' });
     const reloadedResult = visitVillage(reloaded, 'village-5', fixtureValue(reloadedUnit), reloadedRng);

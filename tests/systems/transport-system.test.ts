@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -75,7 +76,7 @@ function city(overrides: Partial<City>): City {
   };
 }
 
-function state(overrides: Partial<GameState> = {}): GameState {
+function state(overrides: Partial<WorkingState> = {}): WorkingState {
   const map: Draft<GameMap> = {
     width: 5,
     height: 5,
@@ -656,16 +657,16 @@ describe('transport system', () => {
   describe('#970 cannot unload cargo onto a hostile map structure', () => {
     // warrior-1 aboard transport-1 (at (1,0)) with its action available. (1,-1)
     // is an otherwise-legal adjacent land unload tile in the base fixture.
-    function readyLoadedState(mutate: (s: GameState) => void = () => {}): GameState {
+    function readyLoadedState(mutate: (s: WorkingState) => void = () => {}): GameState {
       const loaded = loadUnitOntoTransport(state(), 'warrior-1', 'transport-1');
       if (!loaded.ok) throw new Error('setup: expected load to succeed');
-      const ready: GameState = {
+      const ready = workingStateOf({
         ...loaded.state,
         units: {
           ...loaded.state.units,
           'warrior-1': { ...loaded.state.units['warrior-1']!, hasMoved: false, hasActed: false, movementPointsLeft: 2 },
         },
-      };
+      });
       mutate(ready);
       return ready;
     }
@@ -839,16 +840,16 @@ describe('transport system', () => {
 // #871: cargo is an armed land unit the instant it disembarks, so it obeys the same closed
 // borders as the same unit walking there -- the (exempt) naval hull cannot smuggle it in.
 describe('#871 cargo unload obeys closed borders', () => {
-  function loadedNextToRival(mutate: (s: GameState) => void = () => {}): GameState {
+  function loadedNextToRival(mutate: (s: WorkingState) => void = () => {}): GameState {
     const loaded = loadUnitOntoTransport(state(), 'warrior-1', 'transport-1');
     if (!loaded.ok) throw new Error('setup: expected load to succeed');
-    const ready: GameState = {
+    const ready = workingStateOf({
       ...loaded.state,
       units: {
         ...loaded.state.units,
         'warrior-1': { ...loaded.state.units['warrior-1']!, hasMoved: false, hasActed: false, movementPointsLeft: 2 },
       },
-    };
+    });
     // (1,-1) becomes the rival's land; (0,1) stays the player's own shore.
     owned(ready, 'map').tiles['1,-1'] = draftOf(tile({ q: 1, r: -1 }, 'grassland', 'ai-1'));
     ready.civilizations['ai-1'] = {
@@ -929,10 +930,10 @@ describe('#871 cargo unload obeys closed borders', () => {
   it('an exempt land unit (worker) may still disembark on the closed shore', () => {
     const loaded = loadUnitOntoTransport(state(), 'worker-1', 'transport-1');
     if (!loaded.ok) throw new Error('setup: expected load to succeed');
-    const ready: GameState = {
+    const ready = workingStateOf({
       ...loaded.state,
       units: { ...loaded.state.units, 'worker-1': { ...loaded.state.units['worker-1']!, hasMoved: false, hasActed: false, movementPointsLeft: 2 } },
-    };
+    });
     owned(ready, 'map').tiles['1,-1'] = draftOf(tile({ q: 1, r: -1 }, 'grassland', 'ai-1'));
     ready.civilizations['ai-1'] = {
       ...fixtureValue(ready.civilizations.player), id: 'ai-1', name: 'AI', isHuman: false, cities: [], units: [],

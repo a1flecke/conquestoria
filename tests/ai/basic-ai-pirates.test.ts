@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import * as movement from '@/systems/unit-movement-system';
@@ -6,13 +7,13 @@ import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { Draft } from '@/core/types/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
-import type { GameState, HexCoord, UnitType } from '@/core/types';
+import type { HexCoord, UnitType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
-function fixture(): GameState {
+function fixture(): WorkingState {
   const state = createNewGame(undefined, 'ai-pirates', 'small');
   state.turn = 20;
   state.era = 5;
@@ -37,7 +38,7 @@ function fixture(): GameState {
   return state;
 }
 
-function addUnit(state: GameState, id: string, type: UnitType, owner: string, position: HexCoord) {
+function addUnit(state: WorkingState, id: string, type: UnitType, owner: string, position: HexCoord) {
   const unit = createUnit(type, owner, position, state.idCounters);
   unit.id = id;
   state.units[id] = unit;
@@ -45,7 +46,7 @@ function addUnit(state: GameState, id: string, type: UnitType, owner: string, po
   return unit;
 }
 
-function addFaction(state: GameState, overrides: Partial<Draft<PirateFactionState>> = {}): Draft<PirateFactionState> {
+function addFaction(state: WorkingState, overrides: Partial<Draft<PirateFactionState>> = {}): Draft<PirateFactionState> {
   const faction: Draft<PirateFactionState> = {
     id: 'pirate-1', name: 'The Red Wake', spawnedRound: 2, behavior: 'blockading', maritimeStage: 4,
     notoriety: 6, shipIds: [],
@@ -58,7 +59,7 @@ function addFaction(state: GameState, overrides: Partial<Draft<PirateFactionStat
   return faction;
 }
 
-function revealFaction(state: GameState, overrides: Record<string, unknown> = {}): void {
+function revealFaction(state: WorkingState, overrides: Record<string, unknown> = {}): void {
   ownedPirates(state).intelByCiv['ai-1'] = {
     'pirate-1': {
       factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 20,

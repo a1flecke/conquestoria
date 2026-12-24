@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -45,7 +46,7 @@ function checked(state: GameState, label: string): GameState {
   return state;
 }
 
-function addResettler(state: GameState, owner: string) {
+function addResettler(state: WorkingState, owner: string) {
   const tile = Object.values(state.map.tiles).find(t => canFoundCityAt(state, t.coord)
     && !Object.values(state.units).some(u => hexKey(u.position) === hexKey(t.coord)));
   if (!tile) throw new Error('requires a legal free founding tile');
@@ -110,9 +111,9 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
   it('A: final-city loss, cityless survival, reload, resettlement and second-city recovery', () => {
     let state = makeSovereigntyFixture();
     state.currentPlayer = actor;
-    state = removeUnits(state, fixtureValue(state.civilizations[defender]).units, { reason: 'destroyed' }).state;
+    state = workingStateOf(removeUnits(state, fixtureValue(state.civilizations[defender]).units, { reason: 'destroyed' }).state);
     const settlerId = addResettler(state, defender);
-    state = checked(declareMajorWar(state, actor, defender), 'A declaration');
+    state = workingStateOf(checked(declareMajorWar(state, actor, defender), 'A declaration'));
     const lostCapital = fixtureValue(state.civilizations[defender]).cities[0];
     const checkpoint = checked(resolveMajorCityCapture(state, fixtureValue(lostCapital), actor, 'occupy', state.turn).state, 'A capture');
     expect(fixtureValue(checkpoint.cities[fixtureValue(lostCapital)]).owner).toBe(actor);
@@ -144,7 +145,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
   // 1.9 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('survives final-city loss aboard a reciprocal transport, then unloads and resettles after reload', () => {
     let state = makeSovereigntyFixture();
-    state = removeUnits(state, fixtureValue(state.civilizations[defender]).units, { reason: 'destroyed' }).state;
+    state = workingStateOf(removeUnits(state, fixtureValue(state.civilizations[defender]).units, { reason: 'destroyed' }).state);
     const occupied = new Set(Object.values(state.units).map(u => hexKey(u.position)));
     const shore = Object.values(state.map.tiles).find(t => canFoundCityAt(state, t.coord)
       && !occupied.has(hexKey(t.coord)) && getWrappedHexNeighbors(t.coord, state.map.width).some(c =>
@@ -157,8 +158,8 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     for (const unit of [settler, transport]) { state.units[unit.id] = unit; owned(state.civilizations, defender).units.push(unit.id); }
     const loaded = loadUnitOntoTransport(state, settler.id, transport.id);
     expect(loaded.ok).toBe(true);
-    state = checked(loaded.state, 'transport loaded');
-    state = checked(declareMajorWar(state, actor, defender), 'transport war');
+    state = workingStateOf(checked(loaded.state, 'transport loaded'));
+    state = workingStateOf(checked(declareMajorWar(state, actor, defender), 'transport war'));
     const checkpoint = checked(resolveMajorCityCapture(state, fixtureValue(fixtureValue(state.civilizations[defender]).cities[0]), actor, 'occupy', state.turn).state, 'transport final-city loss');
     expect(getCivilizationLiveness(checkpoint, defender)).toEqual({ living: true, reason: 'settler' });
     continuity(checkpoint, (s, bus) => {
@@ -179,11 +180,11 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     owned(owned(state.civilizations, defender), 'techState').completed = TECH_TREE.filter(t => t.era <= 2).map(t => t.id);
     ownedDiplomacy(owned(state.civilizations, defender)).vassalage.peakCities = 3;
     const bus = new EventBus();
-    state = checked(declareMajorWar(state, actor, 'player-4'), 'B declaration');
-    state = checked(commitVassalageAgreement(state, defender, actor, bus), 'B vassalage');
+    state = workingStateOf(checked(declareMajorWar(state, actor, 'player-4'), 'B declaration'));
+    state = workingStateOf(checked(commitVassalageAgreement(state, defender, actor, bus), 'B vassalage'));
     expect(fixtureValue(state.civilizations[defender]).diplomacy.vassalage.overlord).toBe(actor);
     const dead = role === 'vassal' ? defender : actor;
-    state = checked(enqueueSettlementOffer(state, 'player-4', dead, [], bus), 'B pending offer');
+    state = workingStateOf(checked(enqueueSettlementOffer(state, 'player-4', dead, [], bus), 'B pending offer'));
     const checkpoint = checked(resolveMajorCityCapture(state, fixtureValue(fixtureValue(state.civilizations[dead]).cities[0]), 'player-4', 'raze', state.turn).state, 'B raze');
     const survivor = role === 'vassal' ? actor : defender;
     const living = SOVEREIGN_IDS.filter(id => id !== dead);
@@ -224,12 +225,12 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     owned(state.civilizations, actor).units.push(army.id);
     owned(owned(state.civilizations, actor), 'visibility').tiles[hexKey(inside.coord)] = 'visible';
     const bus = new EventBus();
-    state = checked(commitTreatyAgreement(state, actor, defender, 'open_borders', bus), 'C treaty');
+    state = workingStateOf(checked(commitTreatyAgreement(state, actor, defender, 'open_borders', bus), 'C treaty'));
     const entered = executeUnitMove(state, army.id, inside.coord, { actor: 'player', civId: actor, bus });
     expect(entered.ok).toBe(true);
     if (!entered.ok) return;
     const beforeLoss = entered.state;
-    state = { ...beforeLoss, civilizations: { ...beforeLoss.civilizations } };
+    state = workingStateOf({ ...beforeLoss, civilizations: { ...beforeLoss.civilizations } });
     for (const id of [actor, defender]) state.civilizations[id] = { ...fixtureValue(state.civilizations[id]),
       diplomacy: breakTreaty(fixtureValue(state.civilizations[id]).diplomacy, id === actor ? defender : actor, 'open_borders', state.turn) };
     emitAccessLossNotices(beforeLoss, state, bus);
@@ -253,20 +254,20 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
   it('D: conquest goal, capital loss, pending settlement, recipient acceptance and stable historical outcome', () => {
     let state = makeSovereigntyFixture();
     state.currentPlayer = actor;
-    state = removeUnits(state, fixtureValue(state.civilizations[defender]).units, { reason: 'destroyed' }).state;
-    state = checked(foundCityInState(state, addResettler(state, defender), new EventBus()).state, 'D second city');
+    state = workingStateOf(removeUnits(state, fixtureValue(state.civilizations[defender]).units, { reason: 'destroyed' }).state);
+    state = workingStateOf(checked(foundCityInState(state, addResettler(state, defender), new EventBus()).state, 'D second city'));
     owned(state.civilizations, defender).gold = 100;
-    state = checked(declareMajorWar(state, actor, defender), 'D war');
+    state = workingStateOf(checked(declareMajorWar(state, actor, defender), 'D war'));
     const capital = fixtureValue(state.civilizations[defender]).cities[0];
     const remainingCapital = fixtureValue(state.civilizations[defender]).cities[1];
-    state = checked(declareWarGoal(state, actor, defender, 'conquer_city', capital, state.turn), 'D goal');
-    state = checked(resolveMajorCityCapture(state, fixtureValue(capital), actor, 'occupy', state.turn).state, 'D capture');
+    state = workingStateOf(checked(declareWarGoal(state, actor, defender, 'conquer_city', capital, state.turn), 'D goal'));
+    state = workingStateOf(checked(resolveMajorCityCapture(state, fixtureValue(capital), actor, 'occupy', state.turn).state, 'D capture'));
     expect(getWarGoalStatus(state, actor, defender)).toBe('satisfied');
     expect(getCapitalCityId(state, defender)).toBe(remainingCapital);
     const warId = findActiveWarBetween(state, actor, defender)!.id;
-    state = checked(enqueueSettlementOffer(state, actor, defender, [
+    state = workingStateOf(checked(enqueueSettlementOffer(state, actor, defender, [
       { kind: 'reparations', fromCivId: defender, toCivId: actor, goldAmount: 10 },
-    ], new EventBus()), 'D offer');
+    ], new EventBus()), 'D offer'));
     const requestId = fixtureValue(state.pendingDiplomacyRequests![0]).id;
     expect(fixtureValue(state.pendingDiplomacyRequests![0]).toCivId).toBe(defender);
     const totalGold = fixtureValue(state.civilizations[actor]).gold + fixtureValue(state.civilizations[defender]).gold;
@@ -301,7 +302,7 @@ describe('viewer knowledge through the real save pathway', () => {
       Object.assign(s, declareMajorWar(s, 'player-2', 'player-4'));
     } };
     expectHotSeatDifferential(surface, { world: state, viewers: ['player-1', 'player-3'], knownOnlyTo: 'player-3', mutation: declaration });
-    state = checked(declareMajorWar(state, 'player-2', 'player-4'), 'private war');
+    state = workingStateOf(checked(declareMajorWar(state, 'player-2', 'player-4'), 'private war'));
     expectViewerSafety(surface, { world: state, viewerId: 'player-1', hidden: [{
       label: 'unmet rival name changes', apply: s => { owned(s.civilizations, 'player-2').name = 'Unobserved name'; },
     }], earned: [{
@@ -321,7 +322,7 @@ describe('civilization liveness save continuity', () => {
     for (const civId of ['player', 'ai-1']) {
       const settler = Object.values(source.units).find(unit => unit.owner === civId && unit.type === 'settler');
       if (!settler) throw new Error('fixture requires starting settler');
-      source = foundCityInState(source, settler.id, new EventBus()).state;
+      source = workingStateOf(foundCityInState(source, settler.id, new EventBus()).state);
     }
     const cityId = fixtureValue(source.civilizations['ai-1']).cities[0];
     owned(source.civilizations, 'ai-1').breakaway = {
@@ -329,7 +330,7 @@ describe('civilization liveness save continuity', () => {
       startedTurn: source.turn, establishesOnTurn: source.turn + 50, status: 'secession',
     };
     const checkpoint = normalizeLoadedState(source);
-    const resume = (state: typeof source) => {
+    const resume = (state: GameState) => {
       const next = entry === 'capture'
         ? resolveMajorCityCapture(state, fixtureValue(cityId), 'player', 'occupy', state.turn).state
         : transferCapturedCityOwnership(state, fixtureValue(cityId), 'player', state.turn);
@@ -340,7 +341,7 @@ describe('civilization liveness save continuity', () => {
       assertSimulationEquivalent(normalizeLoadedState(JSON.parse(JSON.stringify(next))), next, `breakaway ${entry} writer`);
       return processTurn(next, new EventBus());
     };
-    const uninterrupted = resume(structuredClone(checkpoint));
+    const uninterrupted = resume(checkpoint);
     const reloaded = resume(normalizeLoadedState(JSON.parse(JSON.stringify(checkpoint))));
     assertSaveStateInvariants(reloaded, `breakaway ${entry} resumed round`);
     assertSimulationEquivalent(reloaded, uninterrupted, `breakaway ${entry} continuation`);
@@ -351,10 +352,10 @@ describe('civilization liveness save continuity', () => {
     for (const civId of ['player', 'ai-1']) {
       const settler = Object.values(source.units).find(unit => unit.owner === civId && unit.type === 'settler');
       if (!settler) throw new Error('fixture requires starting settler');
-      source = foundCityInState(source, settler.id, new EventBus()).state;
+      source = workingStateOf(foundCityInState(source, settler.id, new EventBus()).state);
     }
     const cityId = fixtureValue(source.civilizations['ai-1']).cities[0];
-    source = removeUnits(source, fixtureValue(source.civilizations['ai-1']).units, { reason: 'destroyed' }).state;
+    source = workingStateOf(removeUnits(source, fixtureValue(source.civilizations['ai-1']).units, { reason: 'destroyed' }).state);
     const tile = Object.values(source.map.tiles).find(candidate => canFoundCityAt(source, candidate.coord)
       && !Object.values(source.units).some(unit => unit.position.q === candidate.coord.q && unit.position.r === candidate.coord.r));
     if (!tile) throw new Error('fixture requires a resettlement tile');
@@ -365,11 +366,11 @@ describe('civilization liveness save continuity', () => {
       originOwnerId: 'player', originCityId: fixtureValue(cityId),
       startedTurn: source.turn, establishesOnTurn: source.turn + 50, status: 'secession',
     };
-    source = normalizeLoadedState(source);
+    source = workingStateOf(normalizeLoadedState(source));
     const checkpoint = resolveMajorCityCapture(source, fixtureValue(cityId), 'player', 'occupy', source.turn).state;
     expect(getCivilizationLiveness(checkpoint, 'ai-1')).toEqual({ living: true, reason: 'settler' });
     assertSaveStateInvariants(checkpoint, 'cityless breakaway checkpoint');
-    const resume = (state: typeof source) => {
+    const resume = (state: GameState) => {
       const bus = new EventBus();
       const events: string[] = [];
       bus.on('civ:resettled', ({ civId }) => events.push(civId));
@@ -380,14 +381,14 @@ describe('civilization liveness save continuity', () => {
       assertSaveStateInvariants(next, 'breakaway resettled');
       return next;
     };
-    assertSimulationEquivalent(resume(normalizeLoadedState(JSON.parse(JSON.stringify(checkpoint)))), resume(structuredClone(checkpoint)), 'breakaway resettlement');
+    assertSimulationEquivalent(resume(normalizeLoadedState(JSON.parse(JSON.stringify(checkpoint)))), resume(checkpoint), 'breakaway resettlement');
   });
 
   it('preserves a cityless settler survivor and its next-turn outcome across load', () => {
     let source = createNewGame(undefined, 'liveness-save-continuity', 'small');
     const playerSettler = Object.values(source.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
     if (!playerSettler) throw new Error('fixture requires the initial player settler');
-    source = foundCityInState(source, playerSettler.id, new EventBus()).state;
+    source = workingStateOf(foundCityInState(source, playerSettler.id, new EventBus()).state);
     const civId = 'ai-1';
     const settler = Object.values(source.units).find(unit => unit.owner === civId && unit.type === 'settler');
     if (!settler) throw new Error('fixture requires an AI settler');

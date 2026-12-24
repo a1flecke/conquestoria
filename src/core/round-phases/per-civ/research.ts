@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { updateMajorCiv } from '@/systems/civilization-liveness';
+import { getMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
 import { EventBus } from '@/core/event-bus';
 import { processResearch } from '@/systems/tech-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
@@ -16,7 +16,8 @@ export function runCivResearch(state: GameState, turn: CivTurn, income: CivIncom
 
   const researchOutput = calculateCivResearchOutput(newState, civId, { authoritativeCityScience });
   const researchResult = processResearch(civ.techState, researchOutput.finalScience);
-  if (!updateMajorCiv(newState.civilizations, civId, live => ({ ...live, techState: researchResult.state }))) return newState;
+  if (!getMajorCiv(newState.civilizations, civId)) return newState;
+  newState = withMajorCiv(newState, civId, live => ({ ...live, techState: researchResult.state }));
   if (researchResult.completedTech) {
     const techId = researchResult.completedTech;
     bus.emit('tech:completed', {

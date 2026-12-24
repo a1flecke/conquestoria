@@ -1,15 +1,16 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import type { GameState, Spy } from '@/core/types';
+import type { Spy } from '@/core/types';
 import { handOverCity } from '@/systems/city-handover';
 import { foundCity } from '@/systems/city-system';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 
-function worldWithCity(): { state: GameState; cityId: string } {
+function worldWithCity(): { state: WorkingState; cityId: string } {
   const state = createNewGame({ civType: 'rome', seed: 'city-handover', mapSize: 'small', opponentCount: 2, gameTitle: 't' });
   const anchor = state.units[fixtureValue(fixtureValue(state.civilizations['ai-1']).units[0])];
   const city = foundCity('ai-1', fixtureValue(anchor).position, state.map, state.idCounters);
@@ -18,7 +19,7 @@ function worldWithCity(): { state: GameState; cityId: string } {
   return { state, cityId: city.id };
 }
 
-function plantSpy(state: GameState, owner: string, spyId: string, cityId: string, status: Spy['status']): void {
+function plantSpy(state: WorkingState, owner: string, spyId: string, cityId: string, status: Spy['status']): void {
   const { state: esp, spy } = createSpyFromUnit(fixtureValue(state.espionage![owner]), spyId, owner, 'spy_scout', spyId);
   state.espionage![owner] = {
     ...esp,

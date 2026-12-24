@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 /**
@@ -13,7 +14,7 @@ import { createHomelandPanelController } from '@/app/controllers/homeland-panel-
 import { getActiveHomelandChoice } from '@/systems/start-placement-system';
 import { simTimeout } from '../../helpers/sim-timeout';
 
-function world(): GameState {
+function world(): WorkingState {
   return createNewGame({
     civType: 'rome', seed: 'panel-1', mapSize: 'large', opponentCount: 3, gameTitle: 't',
     settingsOverrides: { homelandPicker: 'on' },

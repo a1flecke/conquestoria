@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import {
   calculateCombatStrengths,
@@ -253,7 +254,7 @@ describe('resolveCombat', () => {
       !mapNeighbors(state.map, city.position).some(position => hexKey(position) === hexKey(unit.position)),
     ));
     const warning = startRogueElephantHostWarning(state, targetCivId, 'explorer');
-    const active = processRogueElephantHostTurn({ ...warning, turn: warning.turn + 1 }, targetCivId);
+    const active = workingStateOf(processRogueElephantHostTurn({ ...warning, turn: warning.turn + 1 }, targetCivId));
     const elephant = Object.values(active.units).find(unit => unit.type === 'rogue_elephant')!;
     const defenderPosition = mapNeighbors(active.map, elephant.position).find(position => active.map.tiles[hexKey(position)])!;
     const defender = createUnit('warrior', 'ai-1', defenderPosition, active.idCounters);

@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState, GrandContestAward, GrandContestId, GrandContestMedal } from '@/core/types';
@@ -26,7 +27,7 @@ function award(
 }
 
 /** Records the awards and marks each edition as the latest one run, so every award is in force. */
-function withAwards(state: GameState, awards: GrandContestAward[]): GameState {
+function withAwards(state: WorkingState, awards: GrandContestAward[]): WorkingState {
   const history = { ...state.grandContests!.history };
   for (const a of awards) history[a.contestId] = { lastEdition: a.edition, lastClosedTurn: a.awardedTurn };
   state.grandContests = { ...state.grandContests!, history, awards: [...state.grandContests!.awards, ...awards] };

@@ -1,4 +1,4 @@
-import { owned } from '../helpers/owned-state';
+import { owned, withOwnedState } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { resolvePatrolMission, getLegalAirMissionTargets, getAirBaseRoster, getAirBaseCapacity } from '@/systems/air-operations-system';
 import { isSubmarineConcealedFrom } from '@/systems/concealment';
@@ -56,12 +56,12 @@ describe('carrier air wing save/load round-trip (#582)', () => {
     const targets = getLegalAirMissionTargets(state, patrolId, 'patrol');
     expect(targets.length).toBeGreaterThan(0);
     const center = targets[0]!;
-    const patrolled = resolvePatrolMission(state, patrolId, center);
+    const patrolled = withOwnedState(resolvePatrolMission(state, patrolId, center));
     if (!patrolled.ok) throw new Error('expected ok');
 
     // Hostile submarine within the patrol radius, to prove the reveal is
     // actually load-bearing for detection, not just present as data.
-    const submarineId = `unit-${state.idCounters.nextUnitId++}`;
+    const submarineId = `unit-${patrolled.state.idCounters.nextUnitId++}`;
     patrolled.state.units[submarineId] = {
       id: submarineId, type: 'submarine', owner: 'ai-1', position: { ...center },
       movementPointsLeft: 4, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,

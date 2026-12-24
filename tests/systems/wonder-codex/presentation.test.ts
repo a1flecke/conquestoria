@@ -1,14 +1,14 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import type { GameState } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { getWonderCodexViewModel } from '@/systems/wonder-codex/presentation';
 import { isLegendaryWonderVisibleToPlayer } from '@/systems/legendary-wonder-intel-presentation';
 import { makeLegendaryWonderFixture } from '../helpers/legendary-wonder-fixture';
 import { owned } from '../../helpers/owned-state';
 
-function makeState(): GameState {
+function makeState(): WorkingState {
   const state = createNewGame(undefined, 'wonder-codex-presentation-test');
   for (const tile of Object.values(owned(state, 'map').tiles)) tile.wonder = null;
   fixtureValue(owned(state, 'map').tiles[hexKey({ q: 0, r: 0 })]).wonder = 'great_volcano';
@@ -492,7 +492,7 @@ describe('wonder-codex presentation', () => {
 });
 
 describe('isLegendaryWonderVisibleToPlayer', () => {
-  function baseState(): GameState {
+  function baseState(): WorkingState {
     const s = createNewGame(undefined, 'vis-gate-test');
     s.legendaryWonderProjects = {};
     return s;

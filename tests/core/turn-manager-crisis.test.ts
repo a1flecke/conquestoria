@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
@@ -197,7 +198,7 @@ describe('turn-manager crisis wiring', () => {
 
   it('applies the +1 food +1 production resilience bonus to a city with resilienceBonusUntilTurn active, both in the real turn-manager path and in the city-panel projected-yields display', () => {
     const { state, cityId } = stateWithActiveCrisis();
-    delete (state as GameState).activeCrises; // isolate the resilience bonus from the outbreak's own yield multiplier
+    delete (state as WorkingState).activeCrises; // isolate the resilience bonus from the outbreak's own yield multiplier
     const withBonus: GameState = {
       ...state,
       cities: { ...state.cities, [cityId]: { ...fixtureValue(state.cities[cityId]), resilienceBonusUntilTurn: state.turn + 1 } },

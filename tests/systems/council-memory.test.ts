@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { draftOf } from '@/core/types/immutability';
@@ -21,7 +22,7 @@ import { deepFreeze } from '@/systems/published-state-freeze';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
-function ensurePlayerCity(state: GameState): string {
+function ensurePlayerCity(state: WorkingState): string {
   const existing = fixtureValue(state.civilizations.player).cities[0];
   if (existing) {
     return existing;

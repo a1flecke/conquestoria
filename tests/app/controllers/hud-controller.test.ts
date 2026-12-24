@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { editSessionState } from '../../helpers/edit-session-state';
@@ -20,13 +21,13 @@ import {
 } from '@/app/controllers/hud-controller';
 import { owned } from '../../helpers/owned-state';
 
-function makeFixture(): GameState {
+function makeFixture(): WorkingState {
   const state = createNewGame(undefined, 'hud-controller', 'small');
   state.currentPlayer = 'player';
   return state;
 }
 
-function addPlayerAirDefenseCity(state: GameState): void {
+function addPlayerAirDefenseCity(state: WorkingState): void {
   const city: City = {
     id: 'air-defense-city', name: 'Aegis', owner: 'player', position: { q: 0, r: 0 },
     population: 3, food: 0, foodNeeded: 15, buildings: ['anti_air_battery'],
@@ -82,22 +83,22 @@ describe('HudController', () => {
     expect(status.hidden).toBe(true);
     expect(status.textContent).toBe('');
 
-    const founded = {
+    const founded = workingStateOf({
       ...deps.session.getState(),
       cities: {},
       civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations.player) } },
-    };
+    });
     addPlayerAirDefenseCity(founded);
     deps.session.commit(founded);
     expect(status.hidden).toBe(false);
     expect(status.textContent).toBe('Choice due');
 
-    const player = founded.civilizations.player;
-    const researching = {
+    const player = fixtureValue(founded.civilizations.player);
+    const researching: GameState = {
       ...founded,
       civilizations: {
         ...founded.civilizations,
-        player: { ...player, techState: { ...fixtureValue(player.techState), currentResearch: 'fire' } },
+        player: { ...player, techState: { ...player.techState, currentResearch: 'fire' } },
       },
     };
     deps.session.commit(researching);
@@ -431,7 +432,7 @@ describe('HudController', () => {
   });
 
   describe('Strategic Arsenal button (#545 MR4)', () => {
-    function withManhattanProject(state: GameState, arsenal: number): void {
+    function withManhattanProject(state: WorkingState, arsenal: number): void {
       state.builtNationalProjects = { 'player:manhattan_project': { civId: 'player', cityId: 'city-1', eraBuilt: 10 } as any };
       owned(state.civilizations, 'player').strategicArsenal = arsenal;
     }

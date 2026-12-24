@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { updateMajorCiv } from '@/systems/civilization-liveness';
 import { requireIndex } from '@/systems/record-entry';
@@ -5,7 +6,7 @@ import type { ChainTransition } from '@/systems/quest-chain-system';
 import type { Civilization, GameState, HexTile } from '@/core/types';
 import { replaceCity } from '@/systems/city-ownership';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { hasDiscoveredMinorCiv, recordCivilizationContact } from '@/systems/discovery-system';
+import { hasDiscoveredMinorCiv, withCivilizationContact } from '@/systems/discovery-system';
 import { retireMinorCiv } from '@/systems/minor-civ-diplomacy';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { getMinorCivCompletedTechBand } from '@/systems/minor-civ-economy-system';
@@ -101,7 +102,7 @@ export function graduateMinorCiv(state: GameState, minorCivId: string): MinorCiv
   const civId = getGraduateCivId(definition.id);
   if (state.civilizations[civId] || state.minorCivs[minorCivId]?.graduation) return { ok: false, reason: 'civ-id-taken' };
 
-  const next = structuredClone(state);
+  const next = workingStateOf(state);
   const mc = requireIndex(next.minorCivs, minorCivId);
   const city = requireIndex(next.cities, mc.cityId);
 
@@ -141,7 +142,7 @@ export function graduateMinorCiv(state: GameState, minorCivId: string): MinorCiv
   for (const otherId of otherCivIds) {
     const value = relationshipFor(state, minorCivId, otherId);
     diplomacy.relationships[otherId] = value;
-    updateMajorCiv(next.civilizations, otherId, other => ({
+    updateMajorCiv(next, otherId, other => ({
       ...other,
       diplomacy: {
         ...other.diplomacy,
@@ -185,10 +186,11 @@ export function graduateMinorCiv(state: GameState, minorCivId: string): MinorCiv
   // BEFORE conversion, because discovery is defined for a living city-state; later contact comes from sight, as
   // for any civilization. Recorded without a first-contact event: those civilizations already knew the place, and
   // telling them who it became is the presentation PR's job.
-  for (const otherId of discovererCivIds) recordCivilizationContact(next, civId, otherId);
+  let introduced: GameState = next;
+  for (const otherId of discovererCivIds) introduced = withCivilizationContact(introduced, civId, otherId).state;
 
   // The garrison changed hands where it stood; one left on a tile its new owner may not hold steps out (#1698).
-  const finalState = reconcileMinorCivLeagues(settleStrandedUnits(next, transferredUnitIds));
+  const finalState = reconcileMinorCivLeagues(settleStrandedUnits(introduced, transferredUnitIds));
   invariant(
     hasOwnKey(finalState.minorCivs, minorCivId) && requireIndex(finalState.minorCivs, minorCivId).isDestroyed,
     'graduateMinorCiv: graduated minor civ must be marked destroyed',

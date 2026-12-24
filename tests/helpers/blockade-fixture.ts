@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from './fixture-value';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { hexKey, mapNeighbors } from '@/systems/hex-utils';
@@ -12,7 +13,7 @@ export function ring(state: GameState, center: HexCoord): { adjacent: HexCoord[]
   return { adjacent, outer };
 }
 
-export function addShip(state: GameState, owner: string, type: UnitType, position: HexCoord, id: string): void {
+export function addShip(state: WorkingState, owner: string, type: UnitType, position: HexCoord, id: string): void {
   fixtureValue(owned(state, 'map').tiles[hexKey(position)]).terrain = 'ocean';
   state.units[id] = {
     id, type, owner, position, movementPointsLeft: 4, health: 100, experience: 0,
@@ -27,7 +28,7 @@ export function declareWar(state: GameState, a: string, b: string): void {
 }
 
 /** A major-civ blockade of `cityId` by AI_A: two frigates, one adjacent. */
-export function blockadeByMajorCiv(state: GameState, cityId: string, prefix = 'ship'): void {
+export function blockadeByMajorCiv(state: WorkingState, cityId: string, prefix = 'ship'): void {
   const city = state.cities[cityId];
   const { adjacent, outer } = ring(state, fixtureValue(city).position);
   addShip(state, AI_A, 'frigate', fixtureValue(adjacent[0]), `${prefix}-1`);

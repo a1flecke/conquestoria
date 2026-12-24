@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #982 — determinism-matrix regression for the converted simulation RNG call sites.
@@ -19,7 +20,6 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
-import type { GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { computeCyberDrainRoll } from '@/systems/cyber-warfare-system';
 import { resolveMissionResult } from '@/systems/espionage-missions';
@@ -29,7 +29,7 @@ import { completeUnitProduction } from '@/systems/unit-production-completion';
 import { processDetection } from '@/systems/detection-system';
 import { owned } from '../helpers/owned-state';
 
-function makeState(seed: string, turn = 1): GameState {
+function makeState(seed: string, turn = 1): WorkingState {
   const state = createNewGame(undefined, seed, 'small');
   state.turn = turn;
   return state;
@@ -201,7 +201,7 @@ describe('#982 — determinism matrix for converted call sites', () => {
 
       const names = new Set<string>();
       for (let i = 0; i < 20; i++) {
-        const variant = structuredClone(base);
+        const variant = workingStateOf(base);
         variant.gameId = `campaign-spy-${i}`;
         const result = completeUnitProduction(variant, {
           civId: 'player',

@@ -1,6 +1,7 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
 import type { Draft } from '@/core/types/immutability';
-import type { GameMap, GameState, Treaty, TreatyType, Unit, UnitType } from '@/core/types';
+import type { GameMap, Treaty, TreatyType, Unit, UnitType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -21,7 +22,7 @@ export const BOARD_WIDTH = 10;
 export const BOARD_HEIGHT = 3;
 
 export interface TerritorialWorld {
-  state: GameState;
+  state: WorkingState;
   /** Unit ids by role name, in the order created. */
   units: Record<string, string>;
 }
@@ -59,7 +60,7 @@ export function makeTerritorialWorld(): TerritorialWorld {
     civilizations: { player: civ('player'), rival: civ('rival'), third: civ('third') },
     barbarianCamps: {}, minorCivs: {}, tribalVillages: {}, defensiveLeagues: [],
     tutorial: { active: false, currentStep: 'complete', completedSteps: [] },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
   return { state, units: {} };
 }
 

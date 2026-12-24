@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -10,7 +11,7 @@ import {
   isPillageWarSatisfied,
   PILLAGE_BLOCKER_MESSAGES,
 } from '@/systems/pillage-system';
-import type { GameEvents, GameState, HexTile } from '@/core/types';
+import type { GameEvents, HexTile } from '@/core/types';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
@@ -31,7 +32,7 @@ function makeTile(overrides: Partial<HexTile> = {}): HexTile {
   };
 }
 
-function makePillageState(tileOverrides: Partial<HexTile> = {}): GameState {
+function makePillageState(tileOverrides: Partial<HexTile> = {}): WorkingState {
   const unit = { ...createUnit('warrior', 'player', { q: 1, r: 0 }, mkC()), id: 'raider' };
   const tile = makeTile(tileOverrides);
   return {
@@ -63,7 +64,7 @@ function makePillageState(tileOverrides: Partial<HexTile> = {}): GameState {
         diplomacy: { relationships: {}, treaties: [], events: [], atWarWith: ['player'], treacheryScore: 0, vassalage: { overlord: null, vassals: [], protectionScore: 100, protectionTimers: [], peakCities: 0, peakMilitary: 1 } },
       },
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('pillage-system', () => {
@@ -265,7 +266,7 @@ describe('pillage-system', () => {
   });
 
   describe('pillaging needs a war with the owner of the land (#1755)', () => {
-    function atPeace(tileOwner: string | null): GameState {
+    function atPeace(tileOwner: string | null): WorkingState {
       const state = makePillageState({ owner: tileOwner });
       ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [];
       ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = [];

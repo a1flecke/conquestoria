@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -6,8 +7,8 @@ import {
   hasDiscoveredCity,
   hasDiscoveredMinorCiv,
   hasMetCivilization,
-  recordCivilizationContact,
-  syncCivilizationContactsFromVisibility,
+  withCivilizationContact,
+  withCivilizationContactsFromVisibility,
 } from '@/systems/discovery-system';
 import { makeBreakawayFixture } from './helpers/breakaway-fixture';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
@@ -75,10 +76,10 @@ describe('discovery-system', () => {
     owned(state.civilizations, 'outsider').units = ['unit-outsider'];
     owned(owned(state.civilizations, 'player'), 'visibility').tiles['2,0'] = 'visible';
 
-    recordCivilizationContact(state, 'player', 'outsider');
-    delete owned(owned(state.civilizations, 'player'), 'visibility').tiles['2,0'];
+    const next = workingStateOf(withCivilizationContact(state, 'player', 'outsider').state);
+    delete owned(owned(next.civilizations, 'player'), 'visibility').tiles['2,0'];
 
-    expect(hasMetCivilization(state, 'player', 'outsider')).toBe(true);
+    expect(hasMetCivilization(next, 'player', 'outsider')).toBe(true);
   });
 
   it('persists contact immediately after a visibility refresh reveals a foreign unit', () => {
@@ -125,10 +126,10 @@ describe('discovery-system', () => {
 
     expect(fixtureValue(state.civilizations.player).knownCivilizations ?? []).not.toContain('outsider');
 
-    syncCivilizationContactsFromVisibility(state, 'player');
+    const next = withCivilizationContactsFromVisibility(state, 'player').state;
 
-    expect(hasMetCivilization(state, 'player', 'outsider')).toBe(true);
-    expect(fixtureValue(state.civilizations.player).knownCivilizations).toContain('outsider');
+    expect(hasMetCivilization(next, 'player', 'outsider')).toBe(true);
+    expect(fixtureValue(next.civilizations.player).knownCivilizations).toContain('outsider');
   });
 
   it('returns a first-contact transition only when contact is newly recorded', () => {
@@ -151,11 +152,11 @@ describe('discovery-system', () => {
     owned(state.civilizations, 'player').knownCivilizations = [];
     owned(state.civilizations, 'outsider').knownCivilizations = [];
 
-    const first = syncCivilizationContactsFromVisibility(state, 'player');
-    const second = syncCivilizationContactsFromVisibility(state, 'player');
+    const first = withCivilizationContactsFromVisibility(state, 'player');
+    const second = withCivilizationContactsFromVisibility(first.state, 'player');
 
-    expect(first).toContainEqual({ civA: 'player', civB: 'outsider' });
-    expect(second).toEqual([]);
+    expect(first.contacts).toContainEqual({ civA: 'player', civB: 'outsider' });
+    expect(second.contacts).toEqual([]);
   });
 
   it('leaves a pair that already lists each other untouched, and still repairs a one-sided list (#1934)', () => {
@@ -165,16 +166,18 @@ describe('discovery-system', () => {
     const playerKnown = fixtureValue(state.civilizations.player).knownCivilizations;
     const outsiderKnown = fixtureValue(state.civilizations.outsider).knownCivilizations;
 
-    expect(syncCivilizationContactsFromVisibility(state, 'player')).toEqual([]);
-    expect(fixtureValue(state.civilizations.player).knownCivilizations).toBe(playerKnown);
-    expect(fixtureValue(state.civilizations.outsider).knownCivilizations).toBe(outsiderKnown);
+    const untouched = withCivilizationContactsFromVisibility(state, 'player');
+    expect(untouched.contacts).toEqual([]);
+    expect(fixtureValue(untouched.state.civilizations.player).knownCivilizations).toBe(playerKnown);
+    expect(fixtureValue(untouched.state.civilizations.outsider).knownCivilizations).toBe(outsiderKnown);
     expect(playerKnown).toEqual(['outsider']);
     expect(outsiderKnown).toEqual(['player']);
 
     owned(state.civilizations, 'outsider').knownCivilizations = undefined;
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider'];
-    expect(syncCivilizationContactsFromVisibility(state, 'player')).toEqual([]);
-    expect(fixtureValue(state.civilizations.outsider).knownCivilizations).toEqual(['player']);
+    const synced = withCivilizationContactsFromVisibility(state, 'player');
+    expect(synced.contacts).toEqual([]);
+    expect(fixtureValue(synced.state.civilizations.outsider).knownCivilizations).toEqual(['player']);
   });
 
   it('does not return first-contact when the other civ already knows the viewer', () => {
@@ -195,8 +198,9 @@ describe('discovery-system', () => {
     owned(state.civilizations, 'outsider').knownCivilizations = ['player'];
     owned(owned(state.civilizations, 'player'), 'visibility').tiles['2,0'] = 'visible';
 
-    expect(syncCivilizationContactsFromVisibility(state, 'player')).toEqual([]);
-    expect(fixtureValue(state.civilizations.player).knownCivilizations).toContain('outsider');
+    const synced = withCivilizationContactsFromVisibility(state, 'player');
+    expect(synced.contacts).toEqual([]);
+    expect(fixtureValue(synced.state.civilizations.player).knownCivilizations).toContain('outsider');
   });
 
   it('does not lose first contact when visibility changes again before end turn', () => {
@@ -248,10 +252,10 @@ describe('discovery-system', () => {
     };
 
     owned(state.civilizations, 'player').visibility = draftOf(updateVisibility(fixtureValue(state.civilizations.player).visibility, [spottingScout], state.map).visibility);
-    syncCivilizationContactsFromVisibility(state, 'player');
-    owned(state.civilizations, 'player').visibility = draftOf(updateVisibility(fixtureValue(state.civilizations.player).visibility, [retreatingScout], state.map).visibility);
+    const next = workingStateOf(withCivilizationContactsFromVisibility(state, 'player').state);
+    owned(next.civilizations, 'player').visibility = draftOf(updateVisibility(fixtureValue(next.civilizations.player).visibility, [retreatingScout], next.map).visibility);
 
-    expect(hasMetCivilization(state, 'player', 'outsider')).toBe(true);
+    expect(hasMetCivilization(next, 'player', 'outsider')).toBe(true);
   });
 
   it('does not treat a rival as met when their city tile is only in fog, not currently visible', () => {
@@ -283,10 +287,10 @@ describe('discovery-system', () => {
     // Player explored the tile in the past — it is fogged, not currently visible
     owned(owned(state.civilizations, 'player'), 'visibility').tiles['6,0'] = 'fog';
 
-    const contacts = syncCivilizationContactsFromVisibility(state, 'player');
+    const synced = withCivilizationContactsFromVisibility(state, 'player');
 
-    expect(contacts).toEqual([]);
-    expect(hasMetCivilization(state, 'player', 'outsider')).toBe(false);
+    expect(synced.contacts).toEqual([]);
+    expect(hasMetCivilization(synced.state, 'player', 'outsider')).toBe(false);
   });
 
   it('does not treat city discovery as implied by civilization contact', () => {

@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/ai/ai-espionage.test.ts
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -9,7 +10,7 @@ import {
   chooseAiMission,
   rankAiMissions,
   AI_SWEEP_INTERVAL_TURNS,
-  processPreparedAITurnInPlace,
+  processPreparedAITurn,
 } from '@/ai/basic-ai';
 import { getLivingNonHumanMajorIds, processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
@@ -38,10 +39,10 @@ function runAiTurn(state: GameState, civId: string, bus: EventBus): GameState {
   }
   const working = structuredClone(state);
   const prepared = prepareMajorCivStrategicPlan(structuredClone(working), civId);
-  return processPreparedAITurnInPlace(working, prepared, bus).state;
+  return processPreparedAITurn(working, prepared, bus).state;
 }
 
-function makeAiTestState(): GameState {
+function makeAiTestState(): WorkingState {
   return {
     turn: 15,
     era: 2,
@@ -108,7 +109,7 @@ function makeAiTestState(): GameState {
       'ai-egypt': { ...createEspionageCivState(), maxSpies: 2 }, // espionage-scouting + espionage-informants
     },
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('AI espionage decisions', () => {
@@ -495,7 +496,7 @@ describe('AI espionage decisions', () => {
   // spy already inside a foreign city. The old loop took only the top-ranked mission and
   // skipped the whole spy when it was not eligible for it.
   describe('mobile-spy mission selection (#1722)', () => {
-    function remoteFallbackState(): GameState {
+    function remoteFallbackState(): WorkingState {
       const state = makeAiTestState();
       state.turn = 42;
       owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = [
@@ -917,7 +918,7 @@ describe('AI capture verdict', () => {
 
 // #419 PR 3: an AI that remembers who hit it, and answers with Go public.
 describe('AI grudges and Go public (#419 PR 3)', () => {
-  function threeCivState(): GameState {
+  function threeCivState(): WorkingState {
     const state = makeAiTestState();
     const base = state.civilizations['player'];
     for (const id of ['rival', 'neighbor']) {
@@ -940,7 +941,7 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
     };
   }
 
-  function withIncidents(state: GameState, list: ReturnType<typeof incident>[]): GameState {
+  function withIncidents(state: WorkingState, list: ReturnType<typeof incident>[]): WorkingState {
     const attributedIncidents = Object.fromEntries(list.map(i => [i.id, i]));
     state.espionage!['ai-egypt'] = { ...fixtureValue(state.espionage!['ai-egypt']), attributedIncidents };
     return state;
@@ -1033,7 +1034,7 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
   });
 
   describe('Go public', () => {
-    function goPublicState(): GameState {
+    function goPublicState(): WorkingState {
       const state = withIncidents(threeCivState(), [incident('rival', 14, 15)]);
       state.turn = 15;
       ownedDiplomacy(owned(state.civilizations, 'rival')).treaties = [

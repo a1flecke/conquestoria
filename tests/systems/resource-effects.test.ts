@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -41,7 +42,7 @@ function makeState(overrides: {
   tileTerrain?: string;
   tileIsCity?: boolean;
   completed?: string[];
-}): GameState {
+}): WorkingState {
   const {
     tileResource = null,
     tileImprovement = 'none',
@@ -93,7 +94,7 @@ function makeState(overrides: {
         techState: makeTechState(completed),
       } as unknown as never,
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 /** State with two off-center tiles having different resources */

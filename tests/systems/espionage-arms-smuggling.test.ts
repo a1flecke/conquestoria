@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -27,7 +28,7 @@ function makeState(turn: number, neighbours: Record<string, Terrain>): GameState
     const [q, r] = key.split(',').map(Number);
     tiles[key] = tile(fixtureValue(q), fixtureValue(r), terrain);
   }
-  const idCounters = { nextUnitId: 100, nextCityId: 10, nextCampId: 10, nextQuestId: 1 } as GameState['idCounters'];
+  const idCounters = { nextUnitId: 100, nextCityId: 10, nextCampId: 10, nextQuestId: 1 } as WorkingState['idCounters'];
   const guard = createUnit('warrior', 'rival', { q: 6, r: 5 }, idCounters);
   return {
     turn,

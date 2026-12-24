@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
@@ -1758,8 +1759,8 @@ describe('#871 routeAccessLost', () => {
 // router may tell a party twice or skip a required one. The negative coverage check below
 // is the non-vacuity proof: an espionage event with no contract is reported.
 describe('espionage notification audience contract (#1201)', () => {
-  function audienceState(): GameState {
-    return makeState({
+  function audienceState(): WorkingState {
+    return workingStateOf(makeState({
       civilizations: {
         rome: { id: 'rome', name: 'Rome', cities: [], units: [], diplomacy: { relationships: {} }, visibility: { tiles: {} } },
         carthage: { id: 'carthage', name: 'Carthage', cities: [], units: [], diplomacy: { relationships: {} }, visibility: { tiles: {} } },
@@ -1769,7 +1770,7 @@ describe('espionage notification audience contract (#1201)', () => {
         'city-1': { id: 'city-1', name: 'Utica', owner: 'rome', position: { q: 0, r: 0 } },
         'city-2': { id: 'city-2', name: 'Carthago Nova', owner: 'carthage', position: { q: 1, r: 0 } },
       } as any,
-    });
+    }));
   }
 
   // One representative event per contract type. Typed over the union, so adding a new
@@ -1801,7 +1802,7 @@ describe('espionage notification audience contract (#1201)', () => {
       expect(audience.length).toBeGreaterThan(0);
 
       const { sink, calls } = makeSink();
-      const route = ESPIONAGE_NOTIFICATION_ROUTES[type] as (s: GameState, e: unknown, k: NotificationSink) => void;
+      const route = ESPIONAGE_NOTIFICATION_ROUTES[type] as (s: WorkingState, e: unknown, k: NotificationSink) => void;
       route(state, SAMPLES[type], sink);
 
       const expected = audience.map(r => r.civId);

@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -121,7 +122,7 @@ function seedPreachScenario(opts: PreachScenarioOptions = {}) {
   const bus = new EventBus();
   const fixture = makeReligionFixture();
   const { civId, otherCivId } = fixture;
-  let state = foundReligion(fixture.state, civId, fixture.templeCity, bus);
+  let state = workingStateOf(foundReligion(fixture.state, civId, fixture.templeCity, bus));
 
   if (opts.zeal) {
     state = {
@@ -138,12 +139,12 @@ function seedPreachScenario(opts: PreachScenarioOptions = {}) {
 
   const targetPos: HexCoord = { q: 20, r: 20 };
   const targetOwner = (opts.holyCity || opts.occupied || opts.targetOwnCityFlipped) ? civId : otherCivId;
-  state = addCity(state, 'target-city', targetOwner, targetPos, opts.occupied ? { occupation: { originalOwnerId: otherCivId, turnsRemaining: 5 } } : {});
+  state = workingStateOf(addCity(state, 'target-city', targetOwner, targetPos, opts.occupied ? { occupation: { originalOwnerId: otherCivId, turnsRemaining: 5 } } : {}));
 
   if (opts.holyCity) {
     state = { ...state, cityFaith: { ...state.cityFaith, 'target-city': { religionId: `religion-${civId}`, isHolyCity: true } } };
   } else if (opts.targetOwnCityFlipped) {
-    state = foundReligion(state, otherCivId, fixture.otherCity, bus);
+    state = workingStateOf(foundReligion(state, otherCivId, fixture.otherCity, bus));
     state = { ...state, cityFaith: { ...state.cityFaith, 'target-city': { religionId: `religion-${otherCivId}` } } };
   }
 
@@ -169,7 +170,7 @@ function seedPreachScenario(opts: PreachScenarioOptions = {}) {
   };
 
   if (opts.discovered !== false) {
-    state = markVisible(state, civId, [targetPos]);
+    state = workingStateOf(markVisible(state, civId, [targetPos]));
   }
 
   return { state, bus, unitId: missionary.id, cityId: 'target-city', civId, otherCivId };
@@ -211,7 +212,7 @@ describe('preach() (#592)', () => {
     const bus = new EventBus();
     const fixture = makeReligionFixture();
     const { civId, otherCivId } = fixture;
-    let state = foundReligion(fixture.state, civId, fixture.templeCity, bus);
+    let state = workingStateOf(foundReligion(fixture.state, civId, fixture.templeCity, bus));
     state = {
       ...state,
       civilizations: {
@@ -223,7 +224,7 @@ describe('preach() (#592)', () => {
       },
     };
     const targetPos: HexCoord = { q: 20, r: 20 };
-    state = addCity(state, 'rival-occupied-city', otherCivId, targetPos, { occupation: { originalOwnerId: civId, turnsRemaining: 5 } });
+    state = workingStateOf(addCity(state, 'rival-occupied-city', otherCivId, targetPos, { occupation: { originalOwnerId: civId, turnsRemaining: 5 } }));
     const missionary = createUnit('missionary', civId, targetPos, state.idCounters);
     missionary.chargesRemaining = 2;
     state = {
@@ -234,7 +235,7 @@ describe('preach() (#592)', () => {
         [civId]: { ...fixtureValue(state.civilizations[civId]), units: [...fixtureValue(state.civilizations[civId]).units, missionary.id] },
       },
     };
-    state = markVisible(state, civId, [targetPos]);
+    state = workingStateOf(markVisible(state, civId, [targetPos]));
 
     const result = preach(state, missionary.id, 'rival-occupied-city', bus);
     expect(result.ok).toBe(true);

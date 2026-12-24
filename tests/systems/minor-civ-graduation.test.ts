@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, MinorCivLeagueReadiness, OpponentChallenge } from '@/core/types';
@@ -33,7 +34,7 @@ interface FixtureOptions {
 }
 
 /** Give each of `count` new majors the tech of `ai-1` and a city far from every city-state. */
-function addLivingMajors(state: GameState, count: number): void {
+function addLivingMajors(state: WorkingState, count: number): void {
   const template = state.civilizations['ai-1']!;
   const cityTemplate = Object.values(state.cities)[0]!;
   for (let index = 0; index < count; index += 1) {
@@ -210,7 +211,7 @@ describe('evaluateMinorCivGraduationEligibility (#497)', () => {
   });
 
   describe('regional league', () => {
-    function withLeague(state: GameState, minorCivId: string, readiness: MinorCivLeagueReadiness): void {
+    function withLeague(state: WorkingState, minorCivId: string, readiness: MinorCivLeagueReadiness): void {
       state.minorCivLeagues = {
         leagues: {
           l1: {

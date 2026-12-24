@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -155,12 +156,12 @@ describe('buildStrategicAssessment (#1236)', () => {
 });
 
 describe('buildStrategicAssessment viewer safety (#1236)', () => {
-  const surface: ViewerSurface<GameState, ReturnType<typeof buildStrategicAssessment>> = {
+  const surface: ViewerSurface<WorkingState, ReturnType<typeof buildStrategicAssessment>> = {
     name: 'strategic assessment',
     project: (world, viewerId) => buildStrategicAssessment(world, viewerId),
   };
 
-  function world(): GameState {
+  function world(): WorkingState {
     const state = twoCityWorld(true);
     owned(owned(state.civilizations, HUMAN_A), 'techState').completed.push('space-exploration');
     return state;

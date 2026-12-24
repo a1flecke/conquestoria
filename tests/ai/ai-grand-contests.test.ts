@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
@@ -27,7 +28,7 @@ const AI = 'ai-1';
 const RIVAL = 'ai-2';
 const WEALTH = 1000;
 
-function contestFor(civType: string, extraGold: (state: GameState) => number): GameState {
+function contestFor(civType: string, extraGold: (state: GameState) => number): WorkingState {
   const state = createContestGame('ai-grand-contests');
   state.civilizations[AI] = { ...state.civilizations[AI]!, civType };
   setTechs(state, AI, ERA_8_TECHS);
@@ -59,7 +60,7 @@ function economicContest(extraGold: (state: GameState) => number): GameState {
   return state;
 }
 
-function publish(state: GameState, civId: string, share: number): void {
+function publish(state: WorkingState, civId: string, share: number): void {
   const contest = ownedContest(state);
   contest.published = { ...contest.published, [civId]: { share, medal: share >= 0.1 ? 'bronze' : null } };
 }
@@ -243,7 +244,7 @@ describe('AI Grand Contest donations (#1693)', () => {
     expect(donated(next)).toBe(needFor(state, 0.5));
 
     // Control: while the capital is still building, the same aggressive civ stops at bronze.
-    const stillBuilding = structuredClone(state);
+    const stillBuilding = workingStateOf(state);
     stillBuilding.cities[cityId] = { ...stillBuilding.cities[cityId]!, productionQueue: ['monument'], idleProduction: undefined };
     expect(donated(applyAIGrandContestDonations(stillBuilding, AI, new EventBus()))).toBe(needFor(stillBuilding, 0.1));
   });

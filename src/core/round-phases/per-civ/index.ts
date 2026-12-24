@@ -55,22 +55,22 @@ function runPerCiv(state: GameState, context: RoundPhaseContext): GameState {
     newState = settleCyberAndNetworkPlans(newState, turn, income, context);
     addGoldBonuses(newState, turn, income);
     newState = runCivResearch(newState, turn, income, bus);
-    settleUpkeepAndRemittances(newState, turn, income, grossGoldByCiv, bus);
-    recordVassalagePeaks(newState, turn);
+    newState = settleUpkeepAndRemittances(newState, turn, income, grossGoldByCiv, bus);
+    newState = recordVassalagePeaks(newState, turn);
 
     const completedTechs = (newState.civilizations[civId] ?? civ).techState.completed;
-    healCivUnits(newState, turn, completedTechs);
+    newState = healCivUnits(newState, turn, completedTechs);
     newState = recoverUnitsAtTurnEnd(newState, turn, bus);
-    resetCivUnitMovement(newState, turn);
+    newState = resetCivUnitMovement(newState, turn);
     newState = applyStandingOrders(newState, turn, completedTechs, bus);
 
     const roster = snapshotCivRoster(newState, turn);
-    driftCivDiplomacy(newState, turn, grossGoldByCiv);
+    newState = driftCivDiplomacy(newState, turn, grossGoldByCiv);
     newState = refreshCivVision(newState, turn, roster);
-    shareMinorAndAlliedVision(newState, turn);
+    newState = shareMinorAndAlliedVision(newState, turn);
     newState = syncCivContacts(newState, turn, bus);
 
-    tickCivTimers(newState, turn);
+    newState = tickCivTimers(newState, turn);
     newState = queueGeneralCandidates(newState, turn);
   }
   return newState;

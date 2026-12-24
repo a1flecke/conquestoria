@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
@@ -17,7 +18,7 @@ import { perturbHiddenStateForViewer } from '../helpers/hidden-state';
 import { owned } from '../helpers/owned-state';
 
 /** A healthy two-city viewer with enemy cities so a war goal is declarable, and a known 6-unit army. */
-function world(): GameState {
+function world(): WorkingState {
   const state = twoCityWorld(false);
   const sites = pickSites(state, 4);
   addCity(state, AI_A, fixtureValue(sites[2]), 'city-ai-a', 'grassland');
@@ -32,7 +33,7 @@ function world(): GameState {
   return state;
 }
 
-function addArmyUnit(state: GameState, owner: string, offset: number, patch: Partial<Unit> = {}): Unit {
+function addArmyUnit(state: WorkingState, owner: string, offset: number, patch: Partial<Unit> = {}): Unit {
   const home = fixtureValue(state.cities[fixtureValue(fixtureValue(state.civilizations[owner]).cities[0])]).position;
   const unit = { ...createUnit('warrior', owner, { q: home.q + 1, r: home.r + offset }, state.idCounters), ...patch };
   state.units[unit.id] = unit;
@@ -40,13 +41,13 @@ function addArmyUnit(state: GameState, owner: string, offset: number, patch: Par
   return unit;
 }
 
-function atWarWithGoal(state: GameState): GameState {
+function atWarWithGoal(state: GameState): WorkingState {
   const war = declareMajorWar(state, HUMAN_A, AI_A, new EventBus());
-  return declareWarGoal(war, HUMAN_A, AI_A, 'conquer_city', fixtureValue(war.civilizations[AI_A]).cities[0], war.turn);
+  return workingStateOf(declareWarGoal(war, HUMAN_A, AI_A, 'conquer_city', fixtureValue(war.civilizations[AI_A]).cities[0], war.turn));
 }
 
 const ownUnitIds = (state: GameState, owner = HUMAN_A) => Object.values(state.units).filter(unit => unit.owner === owner).map(unit => unit.id);
-function wound(state: GameState, count: number, health = 20): void {
+function wound(state: WorkingState, count: number, health = 20): void {
   for (const id of ownUnitIds(state).slice(0, count)) state.units[id] = { ...fixtureValue(state.units[id]), health };
 }
 const warCard = (state: GameState, civ = HUMAN_A) => buildCouncilAgenda(state, civ).soon.find(card => card.id === `war-objective-${AI_A}`);
@@ -124,7 +125,7 @@ describe('war readiness in the Council (#1400)', () => {
     const worn = atWarWithGoal(world());
     wound(worn, 3);
     expectViewerSafety(
-      { name: 'Council agenda with war readiness', project: (state: GameState, viewer: string) => buildCouncilAgenda(state, viewer) },
+      { name: 'Council agenda with war readiness', project: (state: WorkingState, viewer: string) => buildCouncilAgenda(state, viewer) },
       {
         world: worn,
         viewerId: HUMAN_A,
@@ -145,7 +146,7 @@ describe('war readiness in the Council (#1400)', () => {
   it('isolates hot-seat seats: one seat\'s worn army reaches that seat only, and switching seats leaves no stale data', () => {
     const state = atWarWithGoal(world());
     expectHotSeatDifferential(
-      { name: 'Council agenda (hot seat)', project: (world: GameState, viewer: string) => buildCouncilAgenda(world, viewer) },
+      { name: 'Council agenda (hot seat)', project: (world: WorkingState, viewer: string) => buildCouncilAgenda(world, viewer) },
       {
         world: state,
         viewers: [HUMAN_A, HUMAN_B],

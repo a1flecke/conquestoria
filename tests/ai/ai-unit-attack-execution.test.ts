@@ -1,9 +1,10 @@
+import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it, vi } from 'vitest';
 import { executeAIUnitAttack } from '@/ai/ai-unit-attack-execution';
 import * as cityCapture from '@/systems/city-capture-system';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
-import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
+import type { HexCoord, Unit, UnitType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
@@ -11,7 +12,7 @@ import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
 const AI = 'ai-1';
 const HUMAN = 'player';
 
-function makeState(): GameState {
+function makeState(): WorkingState {
   const state = createNewGame({
     civType: 'egypt',
     mapSize: 'small',
@@ -47,7 +48,7 @@ function makeState(): GameState {
   return state;
 }
 
-function addUnit(state: GameState, id: string, type: UnitType, owner: string, position: HexCoord, overrides: Partial<Unit> = {}): void {
+function addUnit(state: WorkingState, id: string, type: UnitType, owner: string, position: HexCoord, overrides: Partial<Unit> = {}): void {
   state.units[id] = { ...createUnit(type, owner, position, state.idCounters), id, ...overrides };
   if (state.civilizations[owner]) owned(state.civilizations, owner).units.push(id);
 }
@@ -63,7 +64,7 @@ function deepFreeze<T>(value: T): T {
 // #1934: the AI's attack runs on the state it is given, without a whole-state copy. Each step returns a new state
 // and leaves its input as it was, so the result equals the result on a copy and the input is untouched.
 describe('executeAIUnitAttack leaves its input as it was (#1934)', () => {
-  function battle(defenderHealth: number, withCity: boolean): GameState {
+  function battle(defenderHealth: number, withCity: boolean): WorkingState {
     const state = makeState();
     addUnit(state, 'att', 'swordsman', AI, { q: 3, r: 3 });
     addUnit(state, 'def', 'warrior', HUMAN, { q: 4, r: 3 }, { health: defenderHealth });

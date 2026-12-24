@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { CityFocus, GameState, HexCoord } from '@/core/types';
@@ -17,7 +18,7 @@ import { hexKey } from '@/systems/hex-utils';
 const FOCI: CityFocus[] = ['food', 'production', 'gold', 'science', 'balanced', 'custom'];
 
 function crowdedState(base: GameState, seed: number): GameState {
-  const state = structuredClone(base);
+  const state = workingStateOf(base);
   // A deterministic walk over the seed, never Math.random.
   let x = seed * 2654435 + 97;
   const next = (n: number) => {

@@ -21,7 +21,7 @@ function runEraProgression(state: GameState, context: RoundPhaseContext): GameSt
   // --- Era advancement check ---
   const newEra = checkEraAdvancement(newState);
   if (newEra > newState.era) {
-    newState.era = newEra;
+    newState = { ...newState, era: newEra };
     bus.emit('era:advanced', { era: newEra });
   }
 
@@ -79,7 +79,7 @@ function runEraProgression(state: GameState, context: RoundPhaseContext): GameSt
   // Local minor-civ pressure is derived from nearby/target civilizations, so it
   // must be checked every round rather than only when aggregate World Age moves.
   for (const mc of Object.values(newState.minorCivs)) {
-    processMinorCivEraUpgrade(newState, mc);
+    newState = processMinorCivEraUpgrade(newState, mc);
   }
   return newState;
 }

@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -26,7 +27,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const iron = resourceGoodId('iron');
 
-interface Fixture { state: GameState; cityId: string; mine: { q: number; r: number } }
+interface Fixture { state: WorkingState; cityId: string; mine: { q: number; r: number } }
 
 function fixture(seed: string, options: { stock?: number; progress?: number; mine?: 'eligible' | 'unfinished' | 'occupied' | 'none' } = {}): Fixture {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed, gameTitle: seed });

@@ -12,7 +12,7 @@
 //    arithmetic is proved generic without inventing gameplay.
 //  - Good IDs are stable and opaque. Nothing may parse an ID to learn semantics; the definition is the
 //    only authority, resolved through `findTradeGood`.
-import type { ResourceType } from '@/core/types';
+import type { ResourceType } from '@/core/types/resources';
 import type { MaterialCostRow, TradeGoodId } from '@/core/types/commerce';
 import {
   RESOURCE_DEFINITIONS,

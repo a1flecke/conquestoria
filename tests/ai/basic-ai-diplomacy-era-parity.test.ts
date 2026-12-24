@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
-import { processPreparedAITurnInPlace } from '@/ai/basic-ai';
+import { processPreparedAITurn } from '@/ai/basic-ai';
 import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
 import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/tech-definitions';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
@@ -67,7 +67,7 @@ describe('#1027 — a laggard AI civ cannot sign treaties a laggard human could 
     const state = laggardAiWorldState('basic-ai-nap-parity');
     const working = structuredClone(state);
     const prepared = prepareMajorCivStrategicPlan(structuredClone(working), LAGGARD);
-    const result = processPreparedAITurnInPlace(working, prepared, new EventBus()).state;
+    const result = processPreparedAITurn(working, prepared, new EventBus()).state;
 
     const signedNap = fixtureValue(result.civilizations[LAGGARD]).diplomacy.treaties
       .some(t => t.type === 'non_aggression_pact');

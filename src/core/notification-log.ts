@@ -48,8 +48,8 @@ export type NotificationLog = Readonly<Record<string, readonly NotificationEntry
 
 /** The notification-owned slice of `GameState` (#1361); `GameState` extends it unchanged. */
 export interface NotificationLogState {
-  notificationLog?: NotificationLog; // normalized on load; absent on legacy saves
-  idCounters: IdCounters;
+  readonly notificationLog?: NotificationLog; // normalized on load; absent on legacy saves
+  readonly idCounters: IdCounters;
 }
 
 const MAX_PER_PLAYER = 50;
@@ -84,22 +84,6 @@ export function withNotification<S extends NotificationLogState>(
     },
     entry,
   };
-}
-
-/**
- * Appends to a state the caller owns (a working copy inside a system or migration). Only the
- * top-level `notificationLog` and `idCounters` fields of `state` are replaced; the objects they held
- * are never written, so a shallow copy of a published state is safe here (#1996).
- */
-export function appendNotification(
-  state: NotificationLogState,
-  civId: string,
-  draft: NotificationDraft,
-): NotificationEntry {
-  const result = withNotification(state, civId, draft);
-  state.notificationLog = result.state.notificationLog;
-  state.idCounters = result.state.idCounters;
-  return result.entry;
 }
 
 export function getNotificationsForPlayer(log: NotificationLog, civId: string): readonly NotificationEntry[] {

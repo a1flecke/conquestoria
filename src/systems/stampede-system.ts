@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import { hasActiveHerdingInsight } from './world-actor-queries';
 import { fnv1a32 } from './deterministic-hash';
@@ -176,15 +177,16 @@ export function startStampedeWarning(state: GameState, targetCivId: string, seve
   const profile = getStampedeProfile(severity);
   const positions = findStampedeSpawnPositions(state, targetCivId, profile.herdCount);
   if (!positions) return state;
-  let next = { ...state, units: { ...state.units } };
+  const idCounters = draftOf(state.idCounters);
+  const units = { ...state.units };
   const forceId = `stampede-${targetCivId}-${state.turn}`;
   const unitIds = positions.slice(0, profile.herdCount).map(position => {
-    const herd = createUnit('beast_stampede_herd', CRISIS_FORCE_OWNER, position, next.idCounters);
+    const herd = createUnit('beast_stampede_herd', CRISIS_FORCE_OWNER, position, idCounters);
     herd.combatStrengthOverride = 28 + 4 * (Math.max(3, resolveCivilizationEra(requireIndex(state.civilizations, targetCivId).techState.completed)) - 3);
-    next.units[herd.id] = herd;
+    units[herd.id] = herd;
     return herd.id;
   });
-  next = registerCrisisForce(next, { id: forceId, targetCivId, severity, createdTurn: state.turn, unitIds });
+  const next = registerCrisisForce({ ...state, idCounters, units }, { id: forceId, targetCivId, severity, createdTurn: state.turn, unitIds });
   return {
     ...next,
     stampedes: {
@@ -321,7 +323,7 @@ export function processStampedeTurn(state: GameState, targetCivId: string): Game
     return processStampedeTurn(activated, targetCivId);
   }
   if (stampede.phase !== 'active' || !stampede.forceId) return stateWithInsight;
-  let next = structuredClone(stateWithInsight);
+  let next = stateWithInsight;
   const force = next.crisisForces?.[stampede.forceId];
   if (!force) return next;
   if (!force.unitIds.some(unitId => next.units[unitId])) {

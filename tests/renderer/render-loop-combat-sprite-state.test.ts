@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { workingStateOf } from '@/core/working-state';
 import { describe, it, expect, vi } from 'vitest';
 import { ownedAll, ownedPirates } from '../helpers/owned-state';
 
@@ -397,7 +398,7 @@ describe('render-loop — pirate death snapshots (#1439 characterization)', () =
   it('keeps a pirate headquarters landmark death snapshot after the live faction leaves state', () => {
     const { canvas } = createMountedCanvas();
     const loop = new RenderLoop(canvas);
-    const state = createNewGame(undefined, 'pirate-landmark-death', 'small') as GameState;
+    const state = workingStateOf(createNewGame(undefined, 'pirate-landmark-death', 'small') as GameState);
     state.currentPlayer = 'player';
     state.turn = 20;
     state.pirates = createEmptyPirateState();

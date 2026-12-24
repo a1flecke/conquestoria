@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -32,11 +33,11 @@ describe('campaign sample: AI Quality Scorecard fields (#1934)', () => {
     const city = state.cities[cityId]!;
     const warrior = unitOfType(state, 'player', 'warrior');
 
-    const garrisoned = structuredClone(state);
+    const garrisoned = workingStateOf(state);
     garrisoned.units[warrior.id] = { ...warrior, position: { ...city.position } };
     expect(sampleFor(garrisoned, 'player').undefendedCityIds).toEqual([]);
 
-    const away = structuredClone(state);
+    const away = workingStateOf(state);
     away.units[warrior.id] = { ...warrior, position: { q: city.position.q + 1, r: city.position.r } };
     expect(sampleFor(away, 'player').undefendedCityIds).toEqual([cityId]);
   });

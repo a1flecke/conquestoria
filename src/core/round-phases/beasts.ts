@@ -1,3 +1,5 @@
+import { draftOf } from '@/core/types/immutability';
+import { withCollectedEvent } from '@/core/hotseat-events';
 import type { GameState } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -40,23 +42,23 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
       const migrationSeed = (newState.gameId ?? 'legacy') + '-beasts-migration';
       const lairs = placeBeastLairs(newState.map, cityPositions, mapSize, migrationSeed);
       newState = { ...newState, beasts: { ...newState.beasts, lairs, migrationPending: undefined } };
-      const pendingEvents: NonNullable<GameState['pendingEvents']> = newState.pendingEvents ?? {};
-      newState = { ...newState, pendingEvents };
+      let pendingEvents = newState.pendingEvents ?? {};
       for (const civId of Object.keys(newState.civilizations)) {
-        const events = pendingEvents[civId] ??= [];
-        events.push({
+        pendingEvents = withCollectedEvent(pendingEvents, civId, {
           type: 'info',
           message: 'Ancient legends are stirring in the wilderness. Legendary beasts now roam forgotten lairs across the land.',
           turn: newState.turn,
         });
       }
+      newState = { ...newState, pendingEvents };
     }
 
-    for (const [unitId, unit] of Object.entries(newState.units)) {
-      if (unit.owner === BEAST_OWNER) {
-        newState.units[unitId] = { ...unit, movementPointsLeft: UNIT_DEFINITIONS[unit.type].movementPoints, hasMoved: false };
-      }
-    }
+    newState = {
+      ...newState,
+      units: Object.fromEntries(Object.entries(newState.units).map(([unitId, unit]) => [unitId, unit.owner === BEAST_OWNER
+        ? { ...unit, movementPointsLeft: UNIT_DEFINITIONS[unit.type].movementPoints, hasMoved: false }
+        : unit])),
+    };
     const beastUnits = Object.values(newState.units).filter(u => u.owner === BEAST_OWNER);
     const intruders = Object.values(newState.units).filter(unit => {
       const kind = classifyOwner(unit.owner);
@@ -90,8 +92,9 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
     // Apply spawn orders — create beast units and wire them into lairs
     for (const spawn of beastResult.spawnOrders) {
       const def = BEAST_DEFINITIONS[spawn.beastId];
-      const beast = createUnit(def.unitType, BEAST_OWNER, spawn.position, newState.idCounters);
-      newState = { ...newState, units: { ...newState.units, [beast.id]: beast } };
+      const idCounters = draftOf(newState.idCounters);
+      const beast = createUnit(def.unitType, BEAST_OWNER, spawn.position, idCounters);
+      newState = { ...newState, idCounters, units: { ...newState.units, [beast.id]: beast } };
       bus.emit('unit:created', { unit: beast }); // register with SfxDirector's unitTypeCache
       const lair = updatedLairs[spawn.lairId];
       if (lair) updatedLairs = { ...updatedLairs, [spawn.lairId]: { ...lair, unitIds: [...lair.unitIds, beast.id] } };

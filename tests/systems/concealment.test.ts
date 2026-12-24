@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -14,7 +15,7 @@ import {
 } from '@/systems/concealment';
 import type { City, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 
-function setup(): GameState {
+function setup(): WorkingState {
   return createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, gameTitle: 'concealment-test' });
 }
 
@@ -22,14 +23,14 @@ function setTerrain(state: GameState, position: HexCoord, terrain: 'ocean' | 'pl
   fixtureValue(owned(state, 'map').tiles[hexKey(position)]).terrain = terrain;
 }
 
-function placeUnit(state: GameState, civId: string, type: UnitType, position: HexCoord): Draft<Unit> {
+function placeUnit(state: WorkingState, civId: string, type: UnitType, position: HexCoord): Draft<Unit> {
   const unit = createUnit(type, civId, position, state.idCounters);
   state.units[unit.id] = unit;
   owned(state.civilizations, civId).units.push(unit.id);
   return unit;
 }
 
-function placeCity(state: GameState, civId: string, position: HexCoord, buildings: string[]): City {
+function placeCity(state: WorkingState, civId: string, position: HexCoord, buildings: string[]): City {
   const id = `city-${state.idCounters.nextCityId++}`;
   const city: City = {
     id,

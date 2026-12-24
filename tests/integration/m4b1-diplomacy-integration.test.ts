@@ -85,7 +85,7 @@ describe('M4b-1 integration', () => {
     state.cities[city.id] = city;
     owned(state.civilizations, 'player').cities = [city.id];
 
-    state.embargoes = proposeEmbargo([], 'player', fixtureValue(aiIds[0]), state.turn);
+    state.embargoes = [...proposeEmbargo([], 'player', fixtureValue(aiIds[0]), state.turn)];
     if (state.marketplace) {
       owned(state, 'marketplace').tradeRoutes = [
         { id: 'route-t', fromCityId: city.id, toCityId: 'fake', goldPerTrip: 5, turnsPerTrip: 1, foreignCivId: aiIds[0] },

@@ -145,7 +145,7 @@ export interface AssessmentDigest {
 
 /** The Council-owned slice of `GameState` (#1361): advisor memory and the per-civ assessment digest. `GameState` extends it unchanged. */
 export interface CouncilGameState {
-  councilMemory?: CouncilMemoryState;
+  readonly councilMemory?: CouncilMemoryState;
   /** #1238: per-civ digest of the last strategic assessment that civ left behind (see `assessment-history.ts`). Absent = no history yet. */
-  assessmentDigestByCiv?: Record<string, AssessmentDigest>;
+  readonly assessmentDigestByCiv?: Readonly<Record<string, AssessmentDigest>>;
 }

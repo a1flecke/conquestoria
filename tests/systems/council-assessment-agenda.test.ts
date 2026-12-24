@@ -1,6 +1,7 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import type { ActiveEventChain, CouncilAgenda, CouncilCard, GameState } from '@/core/types';
+import type { ActiveEventChain, CouncilAgenda, CouncilCard, } from '@/core/types';
 import { buildCouncilAgenda } from '@/systems/council-system';
 import { hexKey } from '@/systems/hex-utils';
 import { EVENT_CHAIN_CARD_ID_PREFIX } from '@/systems/event-chain-presentation';
@@ -175,7 +176,7 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
 });
 
 describe('Council agenda viewer safety and hot seat (#1237)', () => {
-  const surface: ViewerSurface<GameState, CouncilAgenda> = {
+  const surface: ViewerSurface<WorkingState, CouncilAgenda> = {
     name: 'council agenda',
     project: (world, viewerId) => buildCouncilAgenda(world, viewerId),
   };

@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { owned, ownedAll } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -23,7 +24,7 @@ import { buildBaselineSave } from '../storage/fixtures/save-compat/baseline';
  */
 function cededCityWithOccupants(seed: string) {
   const baseline = buildBaselineSave(seed);
-  const state = baseline.state;
+  const state = workingStateOf(baseline.state);
   const cityId = baseline.aiCityId;
   const city = state.cities[cityId];
   const counters = state.idCounters;

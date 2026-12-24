@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type {
   CombatRole,
   GameState,
@@ -12,7 +13,7 @@ import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
 export function recordLegendaryWonderDiscoverySite(
-  state: GameState,
+  state: WorkingState,
   civId: string,
   siteId: string,
   siteType: LegendaryWonderDiscoverySiteType,

@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -11,7 +12,7 @@ function makeState(options: {
   cityBuildings?: string[];
   cityHp?: number;
   garrison?: boolean;
-} = {}): GameState {
+} = {}): WorkingState {
   const state = {
     turn: 30,
     map: { width: 8, height: 8, wrapsHorizontally: false, tiles: {} },
@@ -46,7 +47,7 @@ function makeState(options: {
     };
     owned(state.civilizations, 'player').units = ['guard'];
   }
-  return state;
+  return workingStateOf(state);
 }
 
 describe('resolveUnitCityBombardment', () => {

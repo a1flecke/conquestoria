@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -19,7 +20,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 function aiWar() {
   let state = makeWarHistoryFixture();
   for (const id of ['attacker', 'defender']) owned(state.civilizations, id).isHuman = false;
-  state = declareMajorWar(state, 'attacker', 'defender');
+  state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
   for (const [a, b] of [['attacker', 'defender'], ['defender', 'attacker']]) {
     ownedDiplomacy(owned(state.civilizations, fixtureValue(a))).relationships[fixtureValue(b)] = -50;
   }
@@ -41,7 +42,7 @@ describe('war stalemate (#1693)', () => {
     let state = aiWar();
     state.turn += WAR_STALEMATE_ROUNDS;
     const cityId = fixtureValue(state.civilizations.defender).cities[1]!;
-    state = resolveMajorCityCapture(state, cityId, 'attacker', 'occupy', state.turn).state;
+    state = workingStateOf(resolveMajorCityCapture(state, cityId, 'attacker', 'occupy', state.turn).state);
     expect(isWarStalemated(state, 'attacker', 'defender')).toBe(false);
   });
 

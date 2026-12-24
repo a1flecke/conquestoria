@@ -1,3 +1,6 @@
+import { isWholeState } from '../helpers/whole-state';
+import { deepFreeze } from '@/systems/published-state-freeze';
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { deriveGeneralCandidateSeed, finalizeOpponentRoundState, processTurn } from '@/core/turn-manager';
@@ -71,20 +74,20 @@ function createWrappedGrasslandMap(width: number, height: number): Draft<GameSta
 
 describe('processTurn', () => {
   // 2.3 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
-  it('with an owned input, skips the working copy and plays the same rounds as on a copy (#1934)', () => {
+  it('leaves its frozen input untouched and never copies the whole state (#1934, #1976)', () => {
     let state = createNewGame({
       civType: 'rome', mapSize: 'small', opponentCount: 3, gameTitle: 'Owned world turn', seed: 'owned-world-turn',
     });
     for (let round = 0; round < 8; round += 1) {
-      const expected = processTurn(structuredClone(state), new EventBus());
-      const owned = structuredClone(state);
+      const before = structuredClone(state);
+      const input = deepFreeze(state);
       const clone = vi.spyOn(globalThis, 'structuredClone');
-      const result = processTurn(owned, new EventBus(), { ownsInput: true });
-      const copiedInput = clone.mock.calls.some(([value]) => value === owned);
+      const result = processTurn(input, new EventBus());
+      const wholeStateCopies = clone.mock.calls.filter(([value]) => isWholeState(value)).length;
       clone.mockRestore();
-      expect(copiedInput, `round ${round}`).toBe(false);
-      assertSimulationEquivalent(result, expected, `round ${round}: same result`);
-      state = result;
+      expect(wholeStateCopies, `round ${round}`).toBe(0);
+      assertSimulationEquivalent(input, before, `round ${round}: input untouched`);
+      state = workingStateOf(result);
     }
     expect(state.turn).toBe(9);
   }, simTimeout(1_140));
@@ -703,7 +706,7 @@ describe('processTurn', () => {
     owned(fixtureValue(playerCiv), 'techState').researchQueue = ['writing', 'wheel'];
 
     // Turn 1: fire completes; leftover science carries into writing immediately.
-    state = processTurn(state, bus);
+    state = workingStateOf(processTurn(state, bus));
     let techState = fixtureValue(state.civilizations.player).techState;
     expect(completions).toEqual(['fire']);
     expect(techState.completed).toContain('fire');
@@ -721,14 +724,14 @@ describe('processTurn', () => {
     // exactly one more completion fires, for writing only — never a second event.
     const writingCost = getEffectiveTechCost(getTechById('writing')!, techState.completed);
     owned(state.civilizations, 'player').techState = draftOf({ ...techState, researchProgress: writingCost - 1 });
-    state = processTurn(state, bus);
+    state = workingStateOf(processTurn(state, bus));
     techState = fixtureValue(state.civilizations.player).techState;
     expect(completions).toEqual(['fire', 'writing']); // no duplicate 'fire', no early 'wheel'
     expect(techState.currentResearch).toBe('wheel');
     expect(techState.researchQueue).toEqual([]);
 
     // Steady state: wheel is nowhere near done — no completion event may recur.
-    state = processTurn(state, bus);
+    state = workingStateOf(processTurn(state, bus));
     expect(completions).toEqual(['fire', 'writing']);
   });
 
@@ -750,7 +753,7 @@ describe('processTurn', () => {
     owned(fixtureValue(playerCiv), 'techState').researchProgress = getEffectiveTechCost(getTechById('fire')!, []) + 25; // overshoot with…
     owned(fixtureValue(playerCiv), 'techState').researchQueue = []; // …nothing queued; overflow is banked for next chosen tech.
 
-    state = processTurn(state, bus);
+    state = workingStateOf(processTurn(state, bus));
 
     expect(fixtureValue(state.civilizations.player).techState.completed).toContain('fire');
     expect(fixtureValue(state.civilizations.player).techState.currentResearch).toBeNull();
@@ -1988,7 +1991,7 @@ describe('intercept_courier turn-manager wiring (#442 MR1)', () => {
 });
 
 describe('journey automation', () => {
-  function makeJourneyFixture(start: HexCoord, destination: HexCoord): { state: GameState; unitId: string } {
+  function makeJourneyFixture(start: HexCoord, destination: HexCoord): { state: WorkingState; unitId: string } {
     const map = createWrappedGrasslandMap(6, 3);
     map.wrapsHorizontally = false;
 
@@ -2033,7 +2036,7 @@ describe('journey automation', () => {
       diplomacy: createDiplomacyState(['player'], 'player'),
     };
 
-    const state: GameState = {
+    const state: WorkingState = {
       turn: 1,
       era: 1,
       gameId: 'journey-test',
@@ -2226,7 +2229,7 @@ describe('journey automation', () => {
     state.units['other-scout'] = { ...state.units[unitId]!, id: 'other-scout', owner: 'other', position: { q: 3, r: 1 },
       automation: { mode: 'journey', destination: { q: 0, r: 1 } } };
     let next = state;
-    for (let turn = 0; turn < 6; turn += 1) next = processTurn(next, new EventBus());
+    for (let turn = 0; turn < 6; turn += 1) next = workingStateOf(processTurn(next, new EventBus()));
     expect(next.units[unitId]!.position).toEqual({ q: 5, r: 1 });
     expect(next.units['other-scout']!.position).toEqual({ q: 0, r: 1 });
   });
@@ -2564,12 +2567,12 @@ describe('resource outposts survive the turn', () => {
     owned(state.civilizations, civId).units.push(expedition.id);
 
     expect(canEstablishOutpost(state, expedition.id)).toBe(true);
-    state = performEstablishOutpost(state, expedition.id);
+    state = workingStateOf(performEstablishOutpost(state, expedition.id));
     // The app's round runs the improvement countdown, then the world turn (turn-round-replay.ts).
     const { processImprovementTurns } = await import('@/systems/improvement-turn-system');
     for (let round = 0; round < 3; round++) {
       const bus = new EventBus();
-      state = processTurn(processImprovementTurns(state, bus), bus);
+      state = workingStateOf(processTurn(processImprovementTurns(state, bus), bus));
     }
 
     expect(state.map.tiles[key]).toMatchObject({ improvement: 'resource_outpost', improvementTurnsLeft: 0, owner: civId });

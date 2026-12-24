@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
@@ -69,14 +70,14 @@ import { createStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
 import { hexKey } from '@/systems/hex-utils';
 import { hexDistance, hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { createEspionagePanel } from '@/ui/espionage-panel';
-import { recordCivilizationContact } from '@/systems/discovery-system';
+import { makeMet } from '../../helpers/viewer-knowledge-fixtures';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 
 function mockedCallArg<T = unknown>(mockFn: unknown, callIndex: number, argIndex: number): T {
   return fixtureValue((mockFn as ReturnType<typeof vi.fn>).mock.calls[callIndex])[argIndex] as T;
 }
 
-function makeFixture(seed = 'panel-actions-controller'): { state: GameState; aiCivId: string } {
+function makeFixture(seed = 'panel-actions-controller'): { state: WorkingState; aiCivId: string } {
   const state = createNewGame(undefined, seed, 'small');
   state.currentPlayer = 'player';
   const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
@@ -84,7 +85,7 @@ function makeFixture(seed = 'panel-actions-controller'): { state: GameState; aiC
 }
 
 /** Places a real player-owned unit of the given type at a position, for network-panel tests. */
-function placeUnit(state: GameState, type: Parameters<typeof createUnit>[0], unitId: string, position: HexCoord): void {
+function placeUnit(state: WorkingState, type: Parameters<typeof createUnit>[0], unitId: string, position: HexCoord): void {
   const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
   state.units[unitId] = { ...createUnit(type, 'player', position, idCounters), id: unitId };
   owned(state.civilizations, 'player').units.push(unitId);
@@ -101,7 +102,7 @@ function makeCity(id: string, overrides: Partial<NonNullable<GameState['cities']
 }
 
 /** Places a real player-owned spy in `state.espionage`, for espionage-panel tests. */
-function placeSpy(state: GameState, spyId: string, overrides: Partial<Spy> = {}): void {
+function placeSpy(state: WorkingState, spyId: string, overrides: Partial<Spy> = {}): void {
   const spy: Spy = {
     id: spyId, owner: 'player', name: `Agent ${spyId}`, unitType: 'spy_scout',
     targetCivId: null, targetCityId: null, position: null,
@@ -115,7 +116,7 @@ function placeSpy(state: GameState, spyId: string, overrides: Partial<Spy> = {})
 }
 
 /** A coastal-enclave pirate faction adjacent to a real player unit, with intel already gathered. */
-function addPirateFixture(state: GameState, hqPosition: HexCoord, unitPosition: HexCoord, unitId: string): void {
+function addPirateFixture(state: WorkingState, hqPosition: HexCoord, unitPosition: HexCoord, unitId: string): void {
   owned(state, 'map').tiles[`${hqPosition.q},${hqPosition.r}`] = {
     coord: hqPosition, terrain: 'plains', elevation: 'lowland', resource: null,
     improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
@@ -256,7 +257,7 @@ describe('PanelActionsController', () => {
         controller.openVictoryProgressPanel();
         expect(deps.uiLayer.querySelector('#victory-progress-panel')).toBeTruthy();
 
-        const next = structuredClone(deps.session.getState());
+        const next = workingStateOf(deps.session.getState());
         next.dominationIntel = {
           player: {
             defeatsByCivId: {
@@ -1501,7 +1502,7 @@ describe('PanelActionsController', () => {
       }
       owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(known.position)] = 'fog';
       owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(stranger.position)] = 'fog';
-      recordCivilizationContact(state, 'player', aiCivId);
+      makeMet(state, 'player', aiCivId);
       placeSpy(state, 'spy-1', { status: 'idle' });
       return { state, aiCivId, otherAiId };
     }
@@ -1703,7 +1704,7 @@ describe('PanelActionsController', () => {
   });
 
   describe('openGrandContestPanel (#1693)', () => {
-    function contestFixture(): GameState {
+    function contestFixture(): WorkingState {
       const { state } = makeFixture('grand-contest-panel');
       state.settings = { ...state.settings, grandContests: 'on' };
       state.grandContests = { active: {}, history: {}, awards: [], nextOpenAfterTurn: 0 };
@@ -1727,7 +1728,7 @@ describe('PanelActionsController', () => {
       const { deps, controller } = build(contestFixture());
       controller.openGrandContestPanel();
       const button = quick(deps, 0);
-      const next = structuredClone(deps.session.getState());
+      const next = workingStateOf(deps.session.getState());
       if (change === 'seat') next.currentPlayer = 'ai-1';
       else ownedContest(next).edition++;
       deps.session.commit(next);

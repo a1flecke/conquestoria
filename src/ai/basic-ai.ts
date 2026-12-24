@@ -1,3 +1,5 @@
+import { withEspionageCiv } from '@/systems/espionage-record';
+import { draftOf } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type {
   GameState,
@@ -30,7 +32,7 @@ import {
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { seeTilesWithOtherEyes, updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
 import { resolveCivDefinition } from '@/systems/civ-registry';
-import { hasMetCivilization, syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import { hasMetCivilization, withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { hasManhattanProject } from '@/systems/strategic-arsenal-system';
 import { getEligibleStrategicLaunchPlatforms } from '@/systems/strategic-launch-system';
@@ -113,7 +115,7 @@ import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { getCapitalCity, getCapitalCityId } from '@/systems/capital-system';
 import { classifyOwner, isAlwaysHostilePair } from '@/core/owner-kind';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
-import { processMajorCivStrategicTurnInPlace } from './ai-major-turn';
+import { processMajorCivStrategicTurn } from './ai-major-turn';
 import { chooseIdleDepletedShipReturn } from './ai-tactics';
 import { restWoundedIdleUnits } from './ai-idle-rest';
 import { retirePeacetimeSurplusUnits } from './ai-force-lifecycle';
@@ -141,7 +143,7 @@ import { getCrisisRestoreAssignments } from './ai-crisis-response';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { applyPillageToState, canPillageTile } from '@/systems/pillage-system';
 import { isAtWar } from '@/systems/diplomacy-queries';
-import { processWorkerDevelopmentInPlace } from './ai-worker-development';
+import { processWorkerDevelopment } from './ai-worker-development';
 import { chooseAiBoon, chooseBoon } from '@/systems/religion-system';
 import { findSpyReturnTile } from '@/systems/unit-spawn-placement';
 import { getInfiltrationTargetCity, hasSpyInsideCity } from '@/systems/espionage-infiltration-target';
@@ -393,8 +395,6 @@ function scoreLegendaryWonderOpportunity(state: GameState, civId: string, cityId
 
 interface ProcessAITurnInternalOptions {
   prepared?: PreparedMajorCivPlan;
-  /** The caller owns `state` exclusively and lets this turn change it in place (see `processPreparedAITurnInPlace`). */
-  ownsState?: boolean;
 }
 
 /**
@@ -573,7 +573,7 @@ function processAITurnInternal(
   options: ProcessAITurnInternalOptions = {},
 ): GameState {
   let preparedForTurn = options.prepared;
-  let newState = initializeLegendaryWonderProjectsForAllCities(options.ownsState ? state : structuredClone(state));
+  let newState = initializeLegendaryWonderProjectsForAllCities(state);
   const initialCiv = newState.civilizations[civId];
   if (!initialCiv) return newState;
     let civ = initialCiv;
@@ -595,14 +595,11 @@ function processAITurnInternal(
     }
   }
   const beforeResettlement = newState;
-  newState = processAIResettlement(newState, civId, bus, { ownsState: true });
+  newState = processAIResettlement(newState, civId, bus);
   if (newState !== beforeResettlement) preparedForTurn = undefined;
   civ = requireIndex(newState.civilizations, civId);
 
-  preparedForTurn ??= prepareMajorCivStrategicPlan(
-    structuredClone(newState),
-    civId,
-  );
+  preparedForTurn ??= prepareMajorCivStrategicPlan(newState, civId);
   // #1087: single per-turn posture lookup, threaded into every reconciled diplomacy call
   // site below -- mirrors ai-production.ts's/ai-research.ts's own #1086 precedent rather
   // than each call site deriving it independently.
@@ -738,7 +735,7 @@ function processAITurnInternal(
   // Workers are administrative: strategic military plans have no worker role.
   // Crisis dispatch keeps first access; ordinary development plans worthwhile
   // destinations and reserves each site once, while preserving busy construction.
-  newState = processWorkerDevelopmentInPlace(newState, civId, bus, crisisRestoreWorkerIds);
+  newState = processWorkerDevelopment(newState, civId, bus, crisisRestoreWorkerIds);
   civ = requireIndex(newState.civilizations, civId);
 
   const applyAdministrativePillage = (onlyUnassigned: boolean): void => {
@@ -940,7 +937,7 @@ function processAITurnInternal(
   }
   civ = requireIndex(newState.civilizations, civId);
 
-  const strategicTurn = processMajorCivStrategicTurnInPlace(
+  const strategicTurn = processMajorCivStrategicTurn(
     newState,
     preparedForTurn,
     bus,
@@ -1201,7 +1198,9 @@ function processAITurnInternal(
   // --- Handle diplomacy ---
   if (civ.diplomacy) {
     newState = updateAndRefreshVisibility(newState, civId);
-    for (const contact of syncCivilizationContactsFromVisibility(newState, civId)) {
+    const synced = withCivilizationContactsFromVisibility(newState, civId);
+    newState = synced.state;
+    for (const contact of synced.contacts) {
       bus.emit('civilization:first-contact', contact);
     }
     civ = requireIndex(newState.civilizations, civId);
@@ -1471,7 +1470,7 @@ function processAITurnInternal(
           personality, currentDiplomacy.relationships, proposerId, embargo.targetCivId, posture,
         );
         if (shouldJoin) {
-          newState.embargoes = joinEmbargo(newState.embargoes, embargo.id, civId);
+          newState = { ...newState, embargoes: joinEmbargo(newState.embargoes, embargo.id, civId) };
         }
       }
     }
@@ -1485,7 +1484,7 @@ function processAITurnInternal(
           personality, currentDiplomacy.relationships, league.members, posture,
         );
         if (shouldJoin) {
-          newState.defensiveLeagues = inviteToLeague(newState.defensiveLeagues, league.id, civId);
+          newState = { ...newState, defensiveLeagues: inviteToLeague(newState.defensiveLeagues, league.id, civId) };
           bus.emit('diplomacy:league-joined', { leagueId: league.id, civId });
         }
       }
@@ -1534,12 +1533,12 @@ function processAITurnInternal(
     const espState = newState.espionage?.[civId];
     const idleSpy = espState ? Object.values(espState.spies).find(spy => spy.status === 'idle') : undefined;
     if (capital && idleSpy) {
-      newState.espionage![civId] = embedSpy(
+      newState = withEspionageCiv(newState, civId, embedSpy(
         requireIndex(newState.espionage!, civId),
         idleSpy.id,
         capital.id,
         capital.position,
-      );
+      ));
       // Remove unit from map — embedded spy goes off-map ('consumed': its espionage record IS the spy now)
       newState = removeUnits(newState, [idleSpy.id], { reason: 'consumed' }).state;
     }
@@ -1577,10 +1576,10 @@ function processAITurnInternal(
       const infSeed = `ai-infiltrate-${newState.gameId ?? 'legacy'}-${spyUnitId}-${newState.turn}`;
       const result = attemptInfiltration(civEspNow, spyUnitId, spyUnit.type as UnitType, cityHere.id, cityHere.position, cityCI, infSeed);
       const spyAfterAttempt = requireIndex(result.civEsp.spies, spyUnitId);
-      newState.espionage![civId] = {
+      newState = withEspionageCiv(newState, civId, {
         ...result.civEsp,
         spies: { ...result.civEsp.spies, [spyUnitId]: { ...spyAfterAttempt, targetCivId: cityHere.owner } },
-      };
+      });
       if (result.removeUnitFromMap) {
         // An era-1 scout also reports the land around the city, exactly as the player's does.
         if (result.era1ScoutResult !== undefined) {
@@ -1597,7 +1596,10 @@ function processAITurnInternal(
         });
       } else {
         // Failed but not caught: the spy lies low where it stands, next to the city.
-        newState.units[spyUnitId] = { ...spyUnit, hasActed: true, movementPointsLeft: 0 };
+        newState = {
+          ...newState,
+          units: { ...newState.units, [spyUnitId]: { ...spyUnit, hasActed: true, movementPointsLeft: 0 } },
+        };
       }
     }
 
@@ -1606,7 +1608,7 @@ function processAITurnInternal(
     for (const spy of Object.values(requireIndex(newState.espionage!, civId).spies).sort((a, b) => a.id.localeCompare(b.id))) {
       if (spy.capturedOnTurn === undefined || spy.capturedOnTurn <= (spy.lastDebriefTurn ?? -1)) continue;
       const debrief = startDebrief(requireIndex(newState.espionage!, civId), spy.id, newState.turn);
-      if (debrief.ok) newState.espionage![civId] = debrief.state;
+      if (debrief.ok) newState = withEspionageCiv(newState, civId, debrief.state);
     }
 
     // 3) Stationed-inside (infiltrationCityId) spies issue missions
@@ -1633,7 +1635,7 @@ function processAITurnInternal(
               newState, civId, spy.id, missionType, undefined, city.owner, city.id,
             );
             if (!started.ok) continue; // not eligible for this mission — try the next best
-            newState.espionage![civId] = started.state;
+            newState = withEspionageCiv(newState, civId, started.state);
             emitAiMissionStarted(bus, civId, spy.id, started.state);
             break;
           }
@@ -1678,7 +1680,7 @@ function processAITurnInternal(
           target.cityId,
         );
         if (!started.ok) continue;
-        newState.espionage![civId] = started.state;
+        newState = withEspionageCiv(newState, civId, started.state);
         emitAiMissionStarted(bus, civId, spy.id, started.state);
         break;
       }
@@ -1720,7 +1722,7 @@ function processAITurnInternal(
             ? findSpyReturnTile(newState, victimCivId, capturedSpy.unitType, capital.position)
             : null;
           if (homeTile) {
-            const idCounters = { ...newState.idCounters };
+            const idCounters = draftOf(newState.idCounters);
             const newUnit = createUnit(capturedSpy.unitType, victimCivId, homeTile, idCounters);
             expelledSpyId = newUnit.id;
             newState = {
@@ -1821,7 +1823,9 @@ function processAITurnInternal(
 
   // Update AI visibility
   newState = updateAndRefreshVisibility(newState, civId);
-  for (const contact of syncCivilizationContactsFromVisibility(newState, civId)) {
+  const synced = withCivilizationContactsFromVisibility(newState, civId);
+  newState = synced.state;
+  for (const contact of synced.contacts) {
     bus.emit('civilization:first-contact', contact);
   }
 
@@ -1848,25 +1852,6 @@ export function processPreparedAITurn(
   return {
     state: processAITurnInternal(state, prepared.civId, bus, {
       prepared,
-    }),
-  };
-}
-
-/**
- * `processPreparedAITurn` without its whole-state clone (#1934): the turn may change `state` in place. Only for a
- * caller that owns `state` outright: nothing else reads it afterwards, it shares no object with a state anyone else
- * holds, and none of it is frozen. The round scheduler clones once per round and then runs every civilization's
- * turn on that one copy, instead of cloning once per civilization; the result is the same as the cloning version.
- */
-export function processPreparedAITurnInPlace(
-  state: GameState,
-  prepared: PreparedMajorCivPlan,
-  bus: EventBus,
-): { state: GameState } {
-  return {
-    state: processAITurnInternal(state, prepared.civId, bus, {
-      prepared,
-      ownsState: true,
     }),
   };
 }

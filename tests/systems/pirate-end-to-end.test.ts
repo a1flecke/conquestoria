@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -23,7 +24,7 @@ import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../helpers/owned-
 
 const PROJECT_ROOT = resolve(__dirname, '../..');
 
-function scenarioState(): GameState {
+function scenarioState(): WorkingState {
   const state = createNewGame(undefined, 'pirate-e2e', 'small');
   const tiles: Draft<GameState['map']['tiles']> = {};
   for (let q = 0; q < 10; q++) {
@@ -135,13 +136,13 @@ describe('deterministic pirate campaign lifecycle', () => {
     owned(owned(state.civilizations, 'player'), 'techState').completed.push('galleys');
     const activated = processPirateEcology(state, new EventBus(), 'activate');
     expect(activated.pirates!.activatedTurn).toBe(1);
-    const warned = deliverPirateActivationWarnings(activated);
+    const warned = workingStateOf(deliverPirateActivationWarnings(activated));
     const warnedAgain = deliverPirateActivationWarnings(warned);
     expect(fixtureValue(warned.notificationLog!.player).filter(entry => /pirate waters/i.test(entry.message))).toHaveLength(1);
     expect(warnedAgain.notificationLog!.player).toEqual(warned.notificationLog!.player);
 
     warned.turn = warned.pirates!.nextSpawnCheckTurn;
-    let spawned = processPirateEcology(warned, new EventBus(), 'spawn');
+    let spawned = workingStateOf(processPirateEcology(warned, new EventBus(), 'spawn'));
     const factionId = Object.keys(spawned.pirates!.factions)[0]!;
     expect(factionId).toMatch(/^pirate-/);
     const factionAtSpawn = fixtureValue(spawned.pirates!.factions[factionId]);
@@ -156,7 +157,7 @@ describe('deterministic pirate campaign lifecycle', () => {
     };
     expect(fixtureValue(getPirateWatersPresentation(spawned, 'player').factions[0]).name).toBe('Unknown pirate faction');
     owned(owned(spawned.civilizations, 'player'), 'visibility').tiles[`${headquartersPosition.q},${headquartersPosition.r}`] = 'visible';
-    spawned = refreshPirateIntel(spawned, 'player');
+    spawned = workingStateOf(refreshPirateIntel(spawned, 'player'));
     expect(fixtureValue(fixtureValue(spawned.pirates!.intelByCiv.player)[factionId]).level).toBe('sighted');
     expect(fixtureValue(getPirateWatersPresentation(spawned, 'player').factions[0]).name).toBe(factionAtSpawn.name);
 
@@ -171,12 +172,12 @@ describe('deterministic pirate campaign lifecycle', () => {
     expect(replayContinuation.state.pirates).toEqual(firstContinuation.state.pirates);
     expect(firstContinuation.trace).toBeDefined();
 
-    let actionState: GameState = loaded;
+    let actionState = workingStateOf(loaded);
     const faction = ownedPirates(actionState).factions[factionId];
     fixtureValue(faction).demandByCiv.player = { demandedRound: actionState.turn, lastReminderRound: null, quotedCost: 15 };
     const tribute = payPirateTribute(actionState, factionId, 'player');
     expect(tribute.success).toBe(true);
-    actionState = tribute.state;
+    actionState = workingStateOf(tribute.state);
     expect(fixtureValue(fixtureValue(actionState.pirates!.factions[factionId]).tributeByCiv.player).protectedUntilRound)
       .toBe(actionState.turn + 15);
 

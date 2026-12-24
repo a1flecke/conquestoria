@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { City, GameState, HexCoord, Unit } from '@/core/types';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import {
@@ -176,7 +177,7 @@ export function getNavalOperationalState(
  */
 export function resolveNavalOperationsForCiv(state: GameState, civId: string): GameState {
   const ports = getNavalPorts(state, civId);
-  let units = state.units;
+  let units: WorkingState['units'] | null = null;
 
   for (const unit of getFreeStandingOwnedUnits(state, civId)) {
     if (!unitParticipatesInNavalOperations(unit)) continue;
@@ -192,7 +193,7 @@ export function resolveNavalOperationsForCiv(state: GameState, civId: string): G
     const unchanged = next === current && (next > 0 ? unit.navalOps?.awayTurns === next : unit.navalOps === undefined);
     if (unchanged) continue;
 
-    units = units === state.units ? { ...state.units } : units;
+    units ??= { ...state.units };
     if (next === 0) {
       const { navalOps: _cleared, ...rest } = unit;
       units[unit.id] = rest as Unit;
@@ -201,5 +202,5 @@ export function resolveNavalOperationsForCiv(state: GameState, civId: string): G
     }
   }
 
-  return units === state.units ? state : { ...state, units };
+  return units ? { ...state, units } : state;
 }

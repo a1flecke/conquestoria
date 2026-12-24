@@ -1,8 +1,9 @@
+import type { WorkingState } from '@/core/working-state';
 import { vi } from 'vitest';
 import { createNotificationDelivery } from '@/ui/notification-delivery';
 import type { GameState } from '@/core/types';
 
-export function makeState(overrides: Partial<GameState> = {}): GameState {
+export function makeState(overrides: Partial<GameState> = {}): WorkingState {
   return {
     turn: 6,
     currentPlayer: 'p1',
@@ -15,7 +16,7 @@ export function makeState(overrides: Partial<GameState> = {}): GameState {
     notificationLog: {},
     pendingEvents: {},
     ...overrides,
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 export function make(state: GameState, suppressed = false) {

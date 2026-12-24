@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
@@ -149,7 +150,7 @@ describe('#1125 freight replay', () => {
   });
 
   it('withholds the passage forecast from an unsurveyed viewer and ignores a foreign stock change', () => {
-    const state = buildScenario(fixtureValue(SCENARIOS['freight-strait-a']));
+    const state = workingStateOf(buildScenario(fixtureValue(SCENARIOS['freight-strait-a'])));
     const viewer = state.currentPlayer;
     const before = getCapitalComparison(state, viewer);
     expect(before?.passage).toBeDefined();

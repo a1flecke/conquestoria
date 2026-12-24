@@ -5,28 +5,17 @@ item. A snapshot: code and tests are authoritative.
 
 ## Whole-state `structuredClone` discipline (#1830)
 
-Never call `structuredClone(state)` on hot paths that either already own a dedicated working clone (`runCompletedRound` keeps the input `state` as `beforeRound` and clones once for `working`; `processMajorCivStrategicTurnInPlace` already owns its per-civ clone) or only mutate one narrow slice (e.g. `applySatelliteSurveillance` / `applyMassSurveillanceReveal` shallow-copy only `civilizations[viewerCivId].visibility.tiles`). Pinned by `tests/systems/fog-of-war.test.ts` and `tests/perf/algorithmic-budgets.test.ts`.
+`runCompletedRound` copies the caller's state once and keeps the input as `beforeRound`. Nothing under it copies the
+whole state again. Pinned by `tests/core/round-phases-structure.test.ts`, `tests/systems/fog-of-war.test.ts` and
+`tests/perf/algorithmic-budgets.test.ts`.
 
-**A round's phases own its working copy (#1934).** `runCompletedRound` copies the caller's state once and hands that
-copy to its phases, so the campaign round (`runCampaignRound`) passes `{ ownsInput: true }` to the improvement turn,
-the AI round (`processNonHumanMajorRound`, which then skips its execution copy but keeps the planning snapshot: plans
-may hold its objects) and the world turn (`processTurn`, whose prelude then works on its input). Called on their own
-they still copy, so every other caller is unchanged. Pass it only from a step whose input nobody else reads afterwards;
-`tests/app/controllers/turn-round-replay.test.ts` fails if any other production file passes it. Before adding
-`ownsInput` to another step, check that it never reads its input after the copy, or copy only what it reads: the
-city-states' turn (`processMinorCivTurn`) works on the world turn's own state (`round-phases/minor-civs.ts`, the second
-file that test allows) and copies only each civilization's diplomacy, which `applyVassalageWarConsequences` compares
-with the result. `tests/systems/minor-civ-turn-owns-input.test.ts` plays it both ways, including a vassal joining its
-overlord's new war. A test loop that never reads a round's input again may pass `ownsInput` too (from its second round
-when the first input is a fixture the caller reuses).
-
-**A quest transition copies only its quest records (#1934).** Progress, a reward, the next chain step and the four
-turn reconciliations (`quest-objective-system.ts`, `quest-chain-system.ts`) start from
-`withWritableQuestRecords(state, majorCivId, minorCivId)` (`src/systems/quest-objective-system.ts`), which copies the state
-shell, `idCounters`, the major civ and the city-state's quest records and relationships, and nothing else. A write
-outside those (a reward unit) replaces the container it changes (`units`, `civ.units`). A new write in a quest
-transition either goes into one of those copies or replaces its own container. `quest-chain-system.test.ts` runs every
-transition on a frozen input with a `structuredClone` spy, so a write to the input or a whole-state copy fails.
+**No step writes its input (#1976).** Before `GameState` was readonly, each step cloned its input so that its own
+in-place writes could not reach the caller, and a step that knew nobody else read its input passed
+`{ ownsInput: true }` to skip that clone (#1934). The types now refuse the writes, so both the defensive clone and the
+option are gone: a step takes `GameState`, replaces the records it changes, and returns a state that shares the rest.
+A step that builds a result over many small changes starts from `workingStateOf(state)`, which copies the slots and
+tables and none of the records. The frozen-input tests of the improvement turn, the AI round, the city-states' turn
+and the quest transitions fail on a write to the input or on a whole-state copy.
 
 **An event never carries a `GameState` (#1934).** A round's events are buffered with a `structuredClone` of each
 payload (`GameEventBuffer.emit`) and delivered after the round's state is adopted, so a payload holding the state paid

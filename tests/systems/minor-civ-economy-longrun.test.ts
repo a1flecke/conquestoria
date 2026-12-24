@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -207,7 +208,7 @@ describe('#949 — determinism', () => {
     // normalize pass (the same one save-manager's real load path applies) before continuing.
     let midState = state;
     for (let turn = 0; turn < 15; turn++) {
-      midState = processTurn(midState, bus);
+      midState = workingStateOf(processTurn(midState, bus));
     }
 
     const uninterrupted = processTurn(midState, bus);

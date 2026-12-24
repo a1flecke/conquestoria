@@ -1,5 +1,5 @@
-import { vi } from 'vitest';
 import type { GameState } from '@/core/types';
+import { vi } from 'vitest';
 
 /**
  * Subscribes a recording renderer + HUD to a session exactly as `bootstrap.ts`

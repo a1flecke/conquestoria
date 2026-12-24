@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 /**
  * Espionage panel opener (#1242), split out of the monolithic
@@ -193,7 +194,7 @@ export function createEspionagePanelActionsController(
         }
 
         const player = requireIndex(deps.session.getState().civilizations, currentPlayer);
-        const idCounters = { ...deps.session.getState().idCounters };
+        const idCounters = draftOf(deps.session.getState().idCounters);
         const newUnit = createUnit(spy.unitType, currentPlayer, spawnPos, idCounters);
         const updatedSpy = {
           ...spy, id: newUnit.id, status: 'cooldown' as const,
@@ -246,7 +247,7 @@ export function createEspionagePanelActionsController(
           deps.showNotification(`Cannot recall — no free tile near ${city.name}.`, 'warning');
           return;
         }
-        const idCounters = { ...deps.session.getState().idCounters };
+        const idCounters = draftOf(deps.session.getState().idCounters);
         const newUnit = createUnit(spy.unitType, currentPlayer, spawnPos, idCounters);
         const unembedded = unembedSpy(ownerEsp!, spyId);
         const rekeyed = { ...requireIndex(unembedded.spies, spyId), id: newUnit.id };

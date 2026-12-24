@@ -1,3 +1,4 @@
+import type { GameState } from '@/core/types';
 import { describe, expect, it } from 'vitest';
 import {
   getRoundCivResourcesBucket,
@@ -57,7 +58,7 @@ describe('mapTileKeys (#1934)', () => {
   it('a completed round runs its phases with the saved lists, and drops them when it ends', () => {
     const state = createNewGame(undefined, 'map-tile-keys-round', 'small');
     const seen: Array<readonly string[]> = [];
-    const look = (current: typeof state) => {
+    const look = (current: GameState) => {
       seen.push(mapTileKeys(current.map.tiles), mapTileKeys(current.map.tiles));
       return current;
     };

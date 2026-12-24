@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 /**
  * The trade-route family's single legality contract (#1500 MR03).
@@ -264,7 +265,7 @@ export function establishTradeRoute(
     ? { ...state.marketplace, tradeRoutes: [...state.marketplace.tradeRoutes] }
     : { tradeRoutes: [] };
 
-  const idCounters = { ...state.idCounters };
+  const idCounters = draftOf(state.idCounters);
   if (!idCounters.nextRouteId) idCounters.nextRouteId = 1;
 
   const route: TradeRoute = {

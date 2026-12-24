@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 import type { GameSession, GameStateReader } from '@/app/ports';
 import { draftOf, type DeepReadonly, type Draft } from '@/core/types/immutability';
 import { freezePublishedState } from '@/systems/published-state-freeze';
+import type { GameState, Unit } from '@/core/types';
+import type { IdCounters } from '@/core/types/ids';
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 
 // #1976: what the immutable-state types refuse at compile time (the `@ts-expect-error` lines fail `tsc` if a write
 // ever becomes legal), what an owner may still do, and what the runtime freeze (#1996) catches when a cast escapes
@@ -85,11 +88,40 @@ function refusedPublication(reader: GameStateReader): void {
     void session;
 }
 
+function refusedGameStateWrites(state: GameState, unit: Unit): void {
+    // @ts-expect-error a slot of the published game state
+    state.turn = 2;
+    // @ts-expect-error an entry of one of its tables
+    state.units['unit-1'] = unit;
+    // @ts-expect-error deleting one
+    delete state.cities['city-1'];
+    const alias = state;
+    const { civilizations } = alias;
+    // @ts-expect-error a table reached through an alias of the state
+    delete civilizations.player;
+    // @ts-expect-error a list of the published game state
+    state.embargoes?.push();
+    // @ts-expect-error published state is not a working state
+    const working: WorkingState = state;
+    // @ts-expect-error nor is a spread of it: its tables are still the published ones
+    const spread: WorkingState = { ...state };
+    // @ts-expect-error published counters are not a draft an id allocator may advance
+    const counters: Draft<IdCounters> = state.idCounters;
+    void [working, spread, counters];
+}
+
+function refusedWorkingStateWrites(state: WorkingState): void {
+    // @ts-expect-error the records inside a working state stay immutable: replace the unit, never write its fields
+    state.units['unit-1']!.health = 1;
+    // @ts-expect-error a list inside a record is part of the record
+    state.civilizations.player!.cities.push('city-1');
+}
+
 describe('#1976 immutable state: refused at compile time', () => {
   it('declares its refusals as compile-time fixtures', () => {
     // direct, nested, record, delete, array, tuple, map and set writes; a Draft parameter given published state or an
     // alias of it; a reader used as a session. Each `@ts-expect-error` above fails `tsc` if its write becomes legal.
-    expect([refusedWrites, refusedOwnership, refusedPublication].every(f => typeof f === 'function')).toBe(true);
+    expect([refusedWrites, refusedOwnership, refusedPublication, refusedGameStateWrites, refusedWorkingStateWrites].every(f => typeof f === 'function')).toBe(true);
   });
 });
 
@@ -114,6 +146,29 @@ describe('#1976 immutable state: what an owner may do', () => {
     expect(Object.isFrozen(draft)).toBe(false);
     const committed: State = draft;
     expect(committed.units.u1!.position.q).toBe(4);
+  });
+});
+
+describe('#1976 immutable state: a working state', () => {
+  it('lets its owner write slots, tables and counters without reaching the published state', () => {
+    const published = freezePublishedState(createNewGame('rome', 'working-state', 'small'));
+    const before = structuredClone(published);
+    const working = workingStateOf(published);
+    const [id, unit] = Object.entries(working.units)[0]!;
+    working.turn += 1;
+    working.units[id] = { ...unit, health: 1 };
+    delete working.minorCivs[Object.keys(working.minorCivs)[0]!];
+    working.idCounters.nextUnitId += 1;
+    expect(published).toEqual(before);
+    expect(working.units[id]).toMatchObject({ health: 1 });
+  });
+
+  it('shares every record it did not replace, so nothing deeper is copied', () => {
+    const published = createNewGame('rome', 'working-state-shares', 'small');
+    const working = workingStateOf(published);
+    expect(working.units).not.toBe(published.units);
+    for (const [id, unit] of Object.entries(published.units)) expect(working.units[id]).toBe(unit);
+    expect(working.map.tiles).toBe(published.map.tiles);
   });
 });
 

@@ -1,7 +1,7 @@
+import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { rolling31Signed } from '@/systems/deterministic-hash';
 import type {
-  GameState,
   Civilization,
   Unit,
   HotSeatConfig,
@@ -38,7 +38,7 @@ import { generateContinentMap } from '@/systems/continent-map-generator';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { createTechState } from '@/systems/tech-system';
 import { createVisibilityMap, updateVisibility } from '@/systems/fog-of-war';
-import { syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { spawnBarbarianCamp } from '@/systems/barbarian-camp-placement';
 import { emptyIdCounters } from '@/core/id-counters';
 import { autonomyForCivilizations } from '@/core/autonomy-state';
@@ -88,7 +88,7 @@ export const MAP_DIMENSIONS = {
  * save/reload contract runs both sides of the comparison through the real
  * load path so those one-time canonicalisations cancel out.
  */
-function canonicalizeCreatedGameState(state: GameState): void {
+function canonicalizeCreatedGameState(state: WorkingState): void {
   state.opponentAI = normalizeOpponentAIState(state).opponentAI;
   // #1506 MR09: current-schema reserve initialization (bounded native seed, no grants) and neutral
   // per-city occurrence bookkeeping. Both creation paths call this exactly once.
@@ -415,7 +415,7 @@ function withStartingUnits(
   civ: Civilization,
   position: HexCoord,
   bonusEffect: Parameters<typeof createUnit>[4],
-  world: { units: Record<string, Unit>; idCounters: IdCounters; map: GameMap },
+  world: { units: Record<string, Unit>; idCounters: Draft<IdCounters>; map: GameMap },
 ): Civilization {
   const settler = createUnit('settler', civ.id, position, world.idCounters, bonusEffect);
   const warrior = createUnit('warrior', civ.id, position, world.idCounters, bonusEffect);
@@ -428,14 +428,14 @@ function withStartingUnits(
   };
 }
 
-export function createNewGame(config: SoloSetupConfig): GameState;
-export function createNewGame(civType?: string, seed?: string, mapSize?: 'small' | 'medium' | 'large', gameTitle?: string): GameState;
+export function createNewGame(config: SoloSetupConfig): WorkingState;
+export function createNewGame(civType?: string, seed?: string, mapSize?: 'small' | 'medium' | 'large', gameTitle?: string): WorkingState;
 export function createNewGame(
   arg1?: SoloSetupConfig | string,
   seed?: string,
   mapSize?: 'small' | 'medium' | 'large',
   gameTitle?: string,
-): GameState {
+): WorkingState {
   const idCounters = emptyIdCounters();
 
   const config = normalizeSoloSetupConfig(arg1, seed, mapSize, gameTitle);
@@ -581,7 +581,7 @@ export function createNewGame(
     if (camp) barbarianCamps[camp.id] = camp;
   }
 
-  let state: GameState = {
+  const state: WorkingState = {
     turn: 1,
     era: 1,
     saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
@@ -655,8 +655,8 @@ export function createNewGame(
 
   for (const civId of Object.keys(state.civilizations)) {
     const refreshed = refreshLastSeenPresentationsForCiv(state, civId).civilizations[civId];
-    if (refreshed) state = { ...state, civilizations: { ...state.civilizations, [civId]: refreshed } };
-    syncCivilizationContactsFromVisibility(state, civId);
+    if (refreshed) state.civilizations[civId] = refreshed;
+    state.civilizations = { ...withCivilizationContactsFromVisibility(state, civId).state.civilizations };
   }
 
   // Initialize espionage state for all civs
@@ -672,7 +672,7 @@ export function createHotSeatGame(
   seed?: string,
   gameTitle?: string,
   opponentChallenge: OpponentChallenge = 'standard',
-): GameState {
+): WorkingState {
   const idCounters = emptyIdCounters();
 
   const gameSeed = seed ?? `hotseat-${Date.now()}`;
@@ -776,7 +776,7 @@ export function createHotSeatGame(
     if (camp) barbarianCamps[camp.id] = camp;
   }
 
-  let state: GameState = {
+  const state: WorkingState = {
     turn: 1,
     era: 1,
     saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
@@ -852,8 +852,8 @@ export function createHotSeatGame(
 
   for (const civId of Object.keys(state.civilizations)) {
     const refreshed = refreshLastSeenPresentationsForCiv(state, civId).civilizations[civId];
-    if (refreshed) state = { ...state, civilizations: { ...state.civilizations, [civId]: refreshed } };
-    syncCivilizationContactsFromVisibility(state, civId);
+    if (refreshed) state.civilizations[civId] = refreshed;
+    state.civilizations = { ...withCivilizationContactsFromVisibility(state, civId).state.civilizations };
   }
 
   // Initialize espionage state for all civs

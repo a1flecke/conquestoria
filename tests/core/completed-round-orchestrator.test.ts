@@ -1,3 +1,5 @@
+import { workingStateOf } from '@/core/working-state';
+import type { GameState } from '@/core/types';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
@@ -84,7 +86,7 @@ describe('runCompletedRound', () => {
     // Hot seat: the round starts from the last human to end the turn, and the flow moves the seat afterwards.
     const state = makeVassalageFixture();
     expect(state.currentPlayer).toBe('vassal');
-    const conquerSeat = (current: typeof state) => {
+    const conquerSeat = (current: GameState) => {
       const eliminated = eliminateCivilization(withoutOwnedAssets(current, 'vassal'), 'vassal', 'overlord');
       expect(eliminated.eliminated).toBe(true);
       return eliminated.state;
@@ -107,7 +109,7 @@ describe('runCompletedRound', () => {
       improvements: current => current,
       majors: current => current,
       world: current => {
-        const conquered = conquerSeat(current);
+        const conquered = workingStateOf(conquerSeat(current));
         const template = Object.values(conquered.units).find(unit => unit.owner === 'overlord')!;
         const orphan = { ...template, id: 'orphan-unit', owner: 'vassal' };
         return { ...conquered, units: { ...conquered.units, [orphan.id]: orphan } };
@@ -133,22 +135,22 @@ describe('runCompletedRound', () => {
     failingPhase => {
       const state = createNewGame(undefined, `round-failure-${failingPhase}`, 'small');
       const phases = {
-        improvements: (current: typeof state, bus: EventBus) => {
+        improvements: (current: GameState, bus: EventBus) => {
           bus.emit('turn:start', { turn: current.turn, playerId: 'player' });
           if (failingPhase === 'improvements') throw new Error('failed');
           return { ...current, turn: 20 };
         },
-        majors: (current: typeof state) => {
+        majors: (current: GameState) => {
           if (failingPhase === 'majors') throw new Error('failed');
           return { ...current, turn: 30 };
         },
-        world: (current: typeof state) => {
+        world: (current: GameState) => {
           if (failingPhase === 'world') throw new Error('failed');
           return { ...current, turn: 40 };
         },
         postprocess: (
-          _before: Readonly<typeof state>,
-          current: typeof state,
+          _before: Readonly<GameState>,
+          current: GameState,
           bus: EventBus,
         ) => {
           bus.emit('ai:strategic-warning-audio', {
@@ -181,8 +183,7 @@ describe('runCompletedRound', () => {
       let seenBeforeTurn = -1;
       const result = runCompletedRound(state, new EventBus(), {
         improvements: current => {
-          current.turn = 99;
-          return current;
+          return { ...current, turn: 99 };
         },
         majors: current => current,
         world: current => current,

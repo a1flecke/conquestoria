@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { editSessionState } from '../../helpers/edit-session-state';
@@ -57,14 +58,14 @@ vi.mock('@/core/hotseat-outcome', async () => {
 });
 
 
-function placeUnit(state: GameState, owner: string, id: string, overrides: Partial<Unit> = {}): Unit {
+function placeUnit(state: WorkingState, owner: string, id: string, overrides: Partial<Unit> = {}): Unit {
   const template = createUnit('warrior', owner, { q: 0, r: 0 }, idCounters);
   state.units[id] = { ...template, id, owner, position: { q: 0, r: 0 }, ...overrides };
   if (!owned(state.civilizations, owner).units.includes(id)) owned(state.civilizations, owner).units.push(id);
   return state.units[id];
 }
 
-function makeHotSeatFixture(): GameState {
+function makeHotSeatFixture(): WorkingState {
   const state = makeFixture();
   const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
   owned(state.civilizations, 'player').isHuman = true;

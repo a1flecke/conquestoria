@@ -1,7 +1,8 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import type { City, GameState, HexTile, Unit } from '@/core/types';
+import type { City, HexTile, Unit } from '@/core/types';
 import { recalculateTerritory } from '@/systems/city-territory-system';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { applyWorkerAction, clearCompletedWorkerTasksForImprovement, getWorkerChargesRemaining } from '@/systems/worker-action-system';
@@ -63,7 +64,7 @@ function worker(overrides: Partial<Unit>): Unit {
   };
 }
 
-function state(overrides: Partial<GameState> = {}): GameState {
+function state(overrides: Partial<WorkingState> = {}): WorkingState {
   return {
     turn: 3,
     era: 1,

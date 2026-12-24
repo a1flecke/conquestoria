@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -47,7 +48,7 @@ interface MakeStateOpts {
   revoltingNeighborAt?: HexCoord;
 }
 
-function makeState(opts: MakeStateOpts = {}): GameState {
+function makeState(opts: MakeStateOpts = {}): WorkingState {
   const {
     cityCount = 1,
     cityPosition = { q: 0, r: 0 },
@@ -73,7 +74,7 @@ function makeState(opts: MakeStateOpts = {}): GameState {
     cities['revolt-neighbor'] = makeCity('revolt-neighbor', civId, revoltingNeighborAt, { unrestLevel: 2, unrestTurns: 5 });
   }
 
-  const units: GameState['units'] = {};
+  const units: WorkingState['units'] = {};
   if (spareMilitaryUnitAt) {
     units['spare-1'] = {
       id: 'spare-1', type: 'warrior', owner: civId, position: spareMilitaryUnitAt,
@@ -88,7 +89,7 @@ function makeState(opts: MakeStateOpts = {}): GameState {
     }]),
   );
 
-  const state: GameState = {
+  const state: WorkingState = {
     turn: 10,
     era,
     currentPlayer: civId,
@@ -132,7 +133,7 @@ function makeState(opts: MakeStateOpts = {}): GameState {
     embargoes: [],
     defensiveLeagues: [],
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
-  } as GameState;
+  } as WorkingState;
 
   if (criticalEconomy) {
     // normalizeEconomyStatus() recomputes strainLevel from unpaidMaintenance, so a large

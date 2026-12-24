@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import type { City, GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { resolveCivDefinition } from '@/systems/civ-registry';
@@ -22,8 +23,9 @@ export function applyCityStep(state: GameState, step: CityStep): GameState {
   }
 
   const civDef = resolveCivDefinition(state, civ.civType);
+  const idCounters = draftOf(state.idCounters);
   const city: City = {
-    ...foundCity(step.civId, step.position, state.map, state.idCounters, {
+    ...foundCity(step.civId, step.position, state.map, idCounters, {
       civType: civ.civType,
       namingPool: civDef?.cityNames,
       civName: civDef?.name ?? civ.name,
@@ -35,6 +37,7 @@ export function applyCityStep(state: GameState, step: CityStep): GameState {
 
   let nextState: GameState = {
     ...state,
+    idCounters,
     cities: { ...state.cities, [city.id]: city },
     civilizations: {
       ...state.civilizations,

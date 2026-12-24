@@ -1,5 +1,5 @@
+import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
-import type { GameState } from '@/core/types';
 import type { GrandContestEffect } from '@/core/types/grand-contests';
 import { GRAND_CONTEST_DEFINITIONS } from '@/systems/grand-contest-definitions';
 import {
@@ -19,7 +19,7 @@ import { ownedContest, ownedGrandContests } from '../helpers/owned-state';
 const WEALTH = 1000;
 
 /** Everyone at era 8, all three in an open Grand Exhibition, and every pair of civilizations has met. */
-function openExhibition(): { state: GameState; viewer: string; rivals: string[] } {
+function openExhibition(): { state: WorkingState; viewer: string; rivals: string[] } {
   const state = createContestGame('grand-contest-presentation');
   const ids = majorIds(state);
   for (const id of ids) setTechs(state, id, ERA_8_TECHS);
@@ -32,12 +32,12 @@ function openExhibition(): { state: GameState; viewer: string; rivals: string[] 
   return { state, viewer, rivals: ids.filter(id => id !== viewer) };
 }
 
-function meet(state: GameState, a: string, b: string): void {
+function meet(state: WorkingState, a: string, b: string): void {
   const civ = state.civilizations[a]!;
   state.civilizations[a] = { ...civ, knownCivilizations: [...new Set([...(civ.knownCivilizations ?? []), b])] };
 }
 
-function unmeet(state: GameState, a: string, b: string): void {
+function unmeet(state: WorkingState, a: string, b: string): void {
   for (const [x, y] of [[a, b], [b, a]] as const) {
     const civ = state.civilizations[x]!;
     state.civilizations[x] = { ...civ, knownCivilizations: (civ.knownCivilizations ?? []).filter(id => id !== y) };
@@ -178,7 +178,7 @@ describe('Grand Contest panel view (#1693)', () => {
   });
 
 describe('buildGrandContestMedalMomentItem (#1693)', () => {
-  function closedFor(state: GameState) {
+  function closedFor(state: WorkingState) {
     const [p1, p2, p3] = majorIds(state);
     const capitalId = giveCapital(state, p1!);
     return {
@@ -283,7 +283,7 @@ describe('getGrandContestTrophyMapEntries (#1693)', () => {
 });
 
 describe('active Grand Contest prizes, as the city panel lists them (#2045)', () => {
-  function withAward(award: Omit<GrandContestAward, 'awardedTurn' | 'halfwayTurn'>, turn: number): { state: GameState; civId: string } {
+  function withAward(award: Omit<GrandContestAward, 'awardedTurn' | 'halfwayTurn'>, turn: number): { state: WorkingState; civId: string } {
     const state = createContestGame('grand-contest-prize-lines');
     state.grandContests = {
       ...state.grandContests!,

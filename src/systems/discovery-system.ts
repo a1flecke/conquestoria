@@ -28,44 +28,44 @@ export function hasDiscoveredCity(state: GameState, viewerCivId: string, cityId:
   return hasExploredCoord(state, viewerCivId, city.position);
 }
 
-export function recordCivilizationContact(
+/** `state` with `civA` and `civB` knowing each other, and the contact when it is a new one. */
+export function withCivilizationContact(
   state: GameState,
   civA: string,
   civB: string,
-): CivilizationContactTransition | null {
-  if (civA === civB) return null;
+): { state: GameState; contact: CivilizationContactTransition | null } {
+  if (civA === civB) return { state, contact: null };
   const first = state.civilizations[civA];
   const second = state.civilizations[civB];
-  if (!first || !second) return null;
+  if (!first || !second) return { state, contact: null };
 
   const firstKnown = first.knownCivilizations ?? [];
   const secondKnown = second.knownCivilizations ?? [];
   const wasKnown = firstKnown.includes(civB) || secondKnown.includes(civA);
+  if (firstKnown.includes(civB) && secondKnown.includes(civA)) return { state, contact: null };
 
-  // Copy-on-write (#1996): only `state.civilizations` itself is replaced, never the civ records or
-  // their lists, so a shallow copy of a published (frozen) state is safe to pass here.
-  if (!firstKnown.includes(civB) || !secondKnown.includes(civA)) {
-    state.civilizations = {
-      ...state.civilizations,
-      [civA]: firstKnown.includes(civB) ? first : { ...first, knownCivilizations: [...firstKnown, civB] },
-      [civB]: secondKnown.includes(civA) ? second : { ...second, knownCivilizations: [...secondKnown, civA] },
-    };
-  }
-
-  return wasKnown ? null : { civA, civB };
+  return {
+    state: {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        [civA]: firstKnown.includes(civB) ? first : { ...first, knownCivilizations: [...firstKnown, civB] },
+        [civB]: secondKnown.includes(civA) ? second : { ...second, knownCivilizations: [...secondKnown, civA] },
+      },
+    },
+    contact: wasKnown ? null : { civA, civB },
+  };
 }
 
-export function refreshKnownCivilizations(state: GameState, civId: string): void {
-  syncCivilizationContactsFromVisibility(state, civId);
-}
-
-export function syncCivilizationContactsFromVisibility(
+/** `state` with every contact `civId`'s current view supports, or `state` itself when there is none to add. */
+export function withCivilizationContactsFromVisibility(
   state: GameState,
   civId: string,
-): CivilizationContactTransition[] {
-  if (!state.civilizations[civId]) return [];
+): { state: GameState; contacts: CivilizationContactTransition[] } {
+  if (!state.civilizations[civId]) return { state, contacts: [] };
 
   const contacts: CivilizationContactTransition[] = [];
+  let next = state;
   // One walk of the map answers the territory question for every unmet civilization; recording a contact changes
   // neither ownership nor visibility, so it stays valid for the whole loop.
   let visibleTerritoryOwners: Set<string> | undefined;
@@ -73,32 +73,19 @@ export function syncCivilizationContactsFromVisibility(
     (visibleTerritoryOwners ??= getOwnersWithVisibleTerritory(state, civId));
   for (const otherId of Object.keys(state.civilizations)) {
     if (otherId === civId) continue;
-    // #1934: a pair that already lists each other on both sides is one `recordCivilizationContact` would leave
-    // untouched and report nothing for, so the evidence (a scan of the whole map at worst) cannot change anything.
-    // Read through `state` each time: `recordCivilizationContact` replaces the civ records it changes.
-    if (state.civilizations[civId].knownCivilizations?.includes(otherId)
-      && state.civilizations[otherId]?.knownCivilizations?.includes(civId)) {
+    // #1934: a pair that already lists each other on both sides has nothing to record, so the evidence (a scan of the
+    // whole map at worst) cannot change anything. Read through `next`: a recorded contact replaces the civ records.
+    if (next.civilizations[civId]?.knownCivilizations?.includes(otherId)
+      && next.civilizations[otherId]?.knownCivilizations?.includes(civId)) {
       continue;
     }
-    if (hasMetCivilizationByCurrentEvidence(state, civId, otherId, getVisibleTerritoryOwners)) {
-      const contact = recordCivilizationContact(state, civId, otherId);
-      if (contact) contacts.push(contact);
+    if (hasMetCivilizationByCurrentEvidence(next, civId, otherId, getVisibleTerritoryOwners)) {
+      const recorded = withCivilizationContact(next, civId, otherId);
+      next = recorded.state;
+      if (recorded.contact) contacts.push(recorded.contact);
     }
   }
-  return contacts;
-}
-
-/**
- * `syncCivilizationContactsFromVisibility` for a state the caller does not own (the published
- * session state, #1996): returns the new state, or `state` itself when no contact was made.
- */
-export function withCivilizationContactsFromVisibility(
-  state: GameState,
-  civId: string,
-): { state: GameState; contacts: CivilizationContactTransition[] } {
-  const next = { ...state };
-  const contacts = syncCivilizationContactsFromVisibility(next, civId);
-  return { state: next.civilizations === state.civilizations ? state : next, contacts };
+  return { state: next, contacts };
 }
 
 export function hasMetCivilization(state: GameState, viewerCivId: string, targetCivId: string): boolean {

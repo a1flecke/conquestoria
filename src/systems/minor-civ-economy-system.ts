@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type {
@@ -588,7 +589,8 @@ function createMinorCivUnit(
     return { state, created: false };
   }
 
-  const unit = createUnit(unitType, minorCivId, position, state.idCounters);
+  const idCounters = draftOf(state.idCounters);
+  const unit = createUnit(unitType, minorCivId, position, idCounters);
   unit.movementPointsLeft = 0;
   unit.hasMoved = true;
   unit.hasActed = true;
@@ -596,6 +598,7 @@ function createMinorCivUnit(
   return {
     state: {
       ...state,
+      idCounters,
       units: { ...state.units, [unit.id]: unit },
       minorCivs: {
         ...state.minorCivs,

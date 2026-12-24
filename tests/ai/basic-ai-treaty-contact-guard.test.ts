@@ -4,7 +4,7 @@ import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
-import { processPreparedAITurnInPlace } from '@/ai/basic-ai';
+import { processPreparedAITurn } from '@/ai/basic-ai';
 import { evaluateDiplomacy } from '@/ai/ai-diplomacy';
 import { TRADE_TECHS } from '@/systems/diplomacy-actions';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
@@ -101,7 +101,7 @@ describe('basic-ai treaty consent (#554)', () => {
 
     const working = structuredClone(state);
     const prepared = prepareMajorCivStrategicPlan(structuredClone(working), 'ai-1');
-    const result = processPreparedAITurnInPlace(working, prepared, new EventBus()).state;
+    const result = processPreparedAITurn(working, prepared, new EventBus()).state;
 
     expect(fixtureValue(result.civilizations['ai-1']).diplomacy.treaties.some(t => t.type === 'trade_agreement')).toBe(true);
     expect(fixtureValue(result.civilizations[secondAiId]).diplomacy.treaties.some(t => t.type === 'trade_agreement')).toBe(true);

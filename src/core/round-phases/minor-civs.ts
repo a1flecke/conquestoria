@@ -1,3 +1,4 @@
+import { withoutEntry } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import { processMinorCivTurn, checkCampEvolution, registerEvolvedCamp } from '@/systems/minor-civ-system';
 import { buildTerritoryTileFlippedEvents, getCityTerritoryClaimInputs, recalculateTerritory } from '@/systems/city-territory-system';
@@ -11,9 +12,8 @@ function runMinorCivs(state: GameState, context: RoundPhaseContext): GameState {
   let newState = state;
   const { bus } = context;
   // --- Minor civ turn phase ---
-  // This is the round's working state (the prelude copied the input, or the caller owns it), so no second copy (#1934).
   const claimInputsBefore = getCityTerritoryClaimInputs(newState);
-  newState = processMinorCivTurn(newState, bus, { ownsInput: true });
+  newState = processMinorCivTurn(newState, bus);
   // #1985: city-states grow (or pay a levy in citizens) here, after the round's territory pass. Their borders follow
   // now, with the same recompute that pass and a reload use, so a save made between rounds reloads unchanged.
   if (getCityTerritoryClaimInputs(newState) !== claimInputsBefore) {
@@ -27,15 +27,19 @@ function runMinorCivs(state: GameState, context: RoundPhaseContext): GameState {
   // --- Barbarian evolution check ---
   const evolution = checkCampEvolution(newState, newState.turn);
   if (evolution) {
-    delete newState.barbarianCamps[evolution.removeCampId];
-    newState.cities[evolution.newCity.id] = evolution.newCity;
-    newState.units[evolution.newGarrison.id] = evolution.newGarrison;
+    newState = {
+      ...newState,
+      idCounters: evolution.idCounters,
+      barbarianCamps: withoutEntry(newState.barbarianCamps, evolution.removeCampId),
+      cities: { ...newState.cities, [evolution.newCity.id]: evolution.newCity },
+      units: { ...newState.units, [evolution.newGarrison.id]: evolution.newGarrison },
+    };
     newState = registerEvolvedCamp(newState, evolution);
     // The raiders that joined it are no longer barbarians, so the barbarian AI no longer tracks their home camp.
     if (newState.opponentAI) {
       const homeCamps = { ...newState.opponentAI.barbarianHomeCampByUnitId };
       for (const uid of evolution.transferUnitIds) delete homeCamps[uid];
-      newState.opponentAI = { ...newState.opponentAI, barbarianHomeCampByUnitId: homeCamps };
+      newState = { ...newState, opponentAI: { ...newState.opponentAI, barbarianHomeCampByUnitId: homeCamps } };
     }
     // The new city claims its land now, under the rule a founded city uses (never taking foreign-held tiles),
     // rather than standing on unowned tiles until the next round's territory pass.

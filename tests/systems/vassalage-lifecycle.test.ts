@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -58,10 +59,9 @@ describe('#910 live formation', () => {
   });
 
   it.each(['expired', 'recovered', 'war', 'recipient-vassal', 'eliminated'] as const)('revalidates %s without partial commitment', invalidation => {
-    let state = offer(makeVassalageFixture());
+    const state = workingStateOf(offer(makeVassalageFixture()));
     expect(state.pendingDiplomacyRequests).toHaveLength(1);
     const id = fixtureValue(state.pendingDiplomacyRequests![0]).id;
-    state = structuredClone(state);
     if (invalidation === 'expired') state.turn += 10;
     if (invalidation === 'recovered') {
       ownedDiplomacy(owned(state.civilizations, 'vassal')).vassalage.peakCities = 2;
@@ -128,7 +128,7 @@ describe('#910 AI recipient consent', () => {
 it.each(['explorer', 'standard', 'veteran'] as const)('AI consent is stable across difficulty and hidden foreign military: %s', difficulty => {
   const state = makeVassalageFixture(true, false); state.opponentChallenge = difficulty;
   const baseline = offer(state);
-  const hidden = structuredClone(state);
+  const hidden = workingStateOf(state);
   for (const id of fixtureValue(hidden.civilizations.vassal).units) delete hidden.units[id];
   owned(hidden.civilizations, 'vassal').units = [];
   owned(owned(hidden.civilizations, 'overlord'), 'visibility').tiles = {};
@@ -139,7 +139,7 @@ it.each(['explorer', 'standard', 'veteran'] as const)('AI consent is stable acro
 
 it('allows separate independent vassals under one overlord without nesting or duplicate treaties', () => {
   let state = offer(makeVassalageFixture());
-  state = acceptDiplomaticRequest(state, 'overlord', fixtureValue(state.pendingDiplomacyRequests![0]).id, new EventBus()).state;
+  state = workingStateOf(acceptDiplomaticRequest(state, 'overlord', fixtureValue(state.pendingDiplomacyRequests![0]).id, new EventBus()).state);
   ownedDiplomacy(owned(state.civilizations, 'third')).vassalage.peakCities = 3;
   const pending = applyDiplomaticAction(state, 'third', 'overlord', 'offer_vassalage', new EventBus()).state;
   const after = acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, new EventBus()).state;

@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import type { EventBus } from '@/core/event-bus';
@@ -59,11 +60,11 @@ function maxUnitCapAcrossPostures(state: GameState, minorCivId: string): number 
 }
 
 export interface MinorCivFixture {
-  state: GameState;
+  state: WorkingState;
   minorCivId: string;
 }
 
-function firstMinorCiv(state: GameState): MinorCivFixture {
+function firstMinorCiv(state: WorkingState): MinorCivFixture {
   const [minorCivId] = Object.keys(state.minorCivs);
   if (!minorCivId) {
     throw new Error('createNewGame produced no minor civs — fixture precondition violated');
@@ -298,8 +299,7 @@ export function runMinorCivLongRun(
   let lastPosture: MinorCivPosture | undefined;
 
   for (let turn = 0; turn < turns; turn++) {
-    // After the first turn the loop holds the only reference to its state, so the turn may work on it (#1934).
-    nextState = processTurn(nextState, bus, { ownsInput: turn > 0 });
+    nextState = processTurn(nextState, bus);
     if (onSample) {
       nextState = onSample(nextState, nextState.turn);
     }

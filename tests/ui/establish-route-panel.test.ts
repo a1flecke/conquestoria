@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -16,7 +17,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
  * Same shape as the projection fixture: alpha's own cities at (0,0)/(2,0), a discovered beta city at
  * (4,0), a discovered city-state at (5,1), and `gamma-city` at (5,0) which alpha has never explored.
  */
-function makeState(overrides: { explored?: string[]; unitPosition?: { q: number; r: number } } = {}): GameState {
+function makeState(overrides: { explored?: string[]; unitPosition?: { q: number; r: number } } = {}): WorkingState {
   const {
     explored = ['0,0', '1,0', '2,0', '3,0', '4,0', '0,1', '1,1', '2,1', '3,1', '4,1', '5,1'],
     unitPosition = { q: 0, r: 0 },
@@ -82,10 +83,10 @@ function makeState(overrides: { explored?: string[]; unitPosition?: { q: number;
     wonderDiscoverers: {}, legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
     legendaryWonderIntel: {}, legendaryWonderProjects: {},
     settings: { mapSize: 'small', opponentCount: 2, advisorsEnabled: {}, councilTalkLevel: 'normal' },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
-function withSupplierOffers(state: GameState, supplier: string, ...goods: TradeGoodId[]): GameState {
+function withSupplierOffers(state: WorkingState, supplier: string, ...goods: TradeGoodId[]): GameState {
   state.materialReservesByCiv = {
     ...state.materialReservesByCiv,
     [supplier]: {
@@ -94,9 +95,9 @@ function withSupplierOffers(state: GameState, supplier: string, ...goods: TradeG
       incoming: [],
     },
   };
-  return goods.reduce((next, goodId) => setCommerceResourcePolicy(next, {
+  return workingStateOf(goods.reduce<GameState>((next, goodId) => setCommerceResourcePolicy(next, {
     civId: supplier, goodId, protectedReserve: 0, partnerCivIds: ['alpha'],
-  }), state);
+  }), state));
 }
 
 describe('openEstablishRoutePanel (#1500 MR03)', () => {
@@ -193,8 +194,8 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
     ownedDiplomacy(alpha).treaties.push({
       type: 'trade_agreement', civA: 'alpha', civB: 'gamma', turnsRemaining: -1,
     });
-    state = withSupplierOffers(state, 'beta', 'resource:coal');
-    state = withSupplierOffers(state, 'gamma', 'resource:iron');
+    state = workingStateOf(withSupplierOffers(state, 'beta', 'resource:coal'));
+    state = workingStateOf(withSupplierOffers(state, 'gamma', 'resource:iron'));
 
     expect(state.commerceMarket).toBeUndefined();
     expect(getMarketOffersForBuyer(refreshMarketOffers(state), 'alpha')

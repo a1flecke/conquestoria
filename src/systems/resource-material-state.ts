@@ -10,6 +10,7 @@
 // The historical transition is deliberately NOT here: `storage/migrations/steps/material-reserves.ts`
 // owns the one-time 35→36 seed + active-work grants. Game creation must not import the migration graph,
 // and migration must not re-run creation's seed on an already-current save.
+import type { WorkingState } from '@/core/working-state';
 import type { GameState } from '@/core/types';
 import { replaceCity } from '@/systems/city-ownership';
 import {
@@ -78,7 +79,7 @@ export function buildStartingMaterialLedger(state: GameState, civId: string): Re
  * place (both creation functions call it once, at the end), seeds only living civs, and never creates
  * a grant or an incoming claim.
  */
-export function initializeMaterialState(state: GameState): void {
+export function initializeMaterialState(state: WorkingState): void {
   const ledgers: Record<string, ReserveLedger> = {};
   for (const [civId, civ] of Object.entries(state.civilizations)) {
     if (civ.isEliminated) continue;

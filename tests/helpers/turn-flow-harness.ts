@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from './fixture-value';
 import { vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -36,7 +37,7 @@ export function clearRequiredChoices(state: GameState, civId: string): void {
   }
 }
 
-export function makeFixture(): GameState {
+export function makeFixture(): WorkingState {
   const state = createNewGame(undefined, 'turn-flow-controller', 'small');
   state.currentPlayer = 'player';
   state.units = {};

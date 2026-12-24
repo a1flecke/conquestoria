@@ -1,7 +1,8 @@
+import type { WorkingState } from '@/core/working-state';
 import { createHotSeatGame } from '@/core/game-state';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import type { GameState, HexCoord, NationalIntent, TreatyType, VisibilityState } from '@/core/types';
-import { recordCivilizationContact } from '@/systems/discovery-system';
+import { withCivilizationContact } from '@/systems/discovery-system';
 import { hexKey } from '@/systems/hex-utils';
 import { shouldListMajorCivForViewer } from '@/systems/viewer-intel';
 import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI } from './owned-state';
@@ -21,7 +22,7 @@ export const HUMAN_B = 'player-2';
 export const AI_A = 'ai-1';
 export const AI_B = 'ai-2';
 
-export function createTwoViewerWorld(seed = 'viewer-safety-two-viewers'): GameState {
+export function createTwoViewerWorld(seed = 'viewer-safety-two-viewers'): WorkingState {
   const state = createHotSeatGame({
     playerCount: 4,
     mapSize: 'small',
@@ -44,8 +45,8 @@ export function createTwoViewerWorld(seed = 'viewer-safety-two-viewers'): GameSt
 }
 
 /** Bilateral contact through the production recorder. */
-export function makeMet(state: GameState, civA: string, civB: string): void {
-  recordCivilizationContact(state, civA, civB);
+export function makeMet(state: WorkingState, civA: string, civB: string): void {
+  state.civilizations = { ...withCivilizationContact(state, civA, civB).state.civilizations };
 }
 
 /** A pair with no contact memory; fails loudly if current visible evidence still links them. */
@@ -59,7 +60,7 @@ export function setTileVisibility(state: GameState, viewerId: string, coord: Hex
   owned(owned(state.civilizations, viewerId), 'visibility').tiles[hexKey(coord)] = value;
 }
 
-export function setNationalIntent(state: GameState, civId: string, current: NationalIntent): void {
+export function setNationalIntent(state: WorkingState, civId: string, current: NationalIntent): void {
   state.opponentAI ??= createEmptyOpponentAIState();
   ownedOpponentAI(state).nationalIntentByCiv[civId] = {
     current,

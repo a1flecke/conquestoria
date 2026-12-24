@@ -1,3 +1,5 @@
+import type { IdCounters } from '@/core/types/ids';
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import {
   QUEST_TYPES,
   type City,
@@ -23,9 +25,9 @@ import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
 import { normalizeMinorCivCoalitionState } from '@/systems/minor-civ-coalition-system';
 import { normalizeMinorCivEconomyState } from '@/systems/minor-civ-economy-system';
 import { normalizeMinorCivLeagueState } from '@/storage/minor-civ-league-normalization';
-import { ID_COUNTER_SPECS, scanIdCounters } from '@/core/id-counters';
+import { ID_COUNTER_SPECS, scanIdCounters, type IdCounterKey } from '@/core/id-counters';
 import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/storage/save-migrations';
-import { refreshKnownCivilizations } from '@/systems/discovery-system';
+import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { reconstructLastSeenFromMap } from '@/systems/last-seen-presentation';
 import { clearStaleSoloPendingEvents } from '@/core/hotseat-events';
 import type { PirateState } from '@/core/pirate-state';
@@ -34,7 +36,7 @@ import { tagLandmassRegions } from '@/systems/landmass-tagger';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import type { OpponentChallenge } from '@/core/types/ai';
-import { draftOf } from '@/core/types/immutability';
+import { draftOf, type Draft } from '@/core/types/immutability';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
 import { createTechState } from '@/systems/tech-system';
 import { normalizeNationalProjects } from '@/systems/national-project-system';
@@ -53,11 +55,9 @@ export type NormalizedGameState = GameState & {
 
 
 export function ensureGameIdentity(state: GameState): GameState {
-  if (!state.gameTitle) {
-    const civType = state.hotSeat ? 'Hot Seat' : (state.civilizations[state.currentPlayer]?.civType ?? 'Unknown');
-    state.gameTitle = `Recovered ${civType} Campaign`;
-  }
-  return state;
+  if (state.gameTitle) return state;
+  const civType = state.hotSeat ? 'Hot Seat' : (state.civilizations[state.currentPlayer]?.civType ?? 'Unknown');
+  return { ...state, gameTitle: `Recovered ${civType} Campaign` };
 }
 
 function migrateLegacyPlanningState(state: GameState): GameState {
@@ -198,7 +198,7 @@ function normalizeLegendaryWonderAvailability(value: unknown): GameState['legend
   const validStatuses = new Set([
     'questing', 'blocked', 'buildable', 'building', 'scrapped', 'lost_race', 'completed',
   ]);
-  const normalized: NonNullable<GameState['legendaryWonderAvailability']> = {};
+  const normalized: NonNullable<WorkingState['legendaryWonderAvailability']> = {};
   for (const [key, record] of Object.entries(value)) {
     if (!/^[^:]+:[^:]+$/.test(key) || !isRecord(record) || typeof record.status !== 'string' || !validStatuses.has(record.status)) continue;
     normalized[key] = { status: record.status as NonNullable<GameState['legendaryWonderAvailability']>[string]['status'] };
@@ -206,14 +206,14 @@ function normalizeLegendaryWonderAvailability(value: unknown): GameState['legend
   return normalized;
 }
 
-export function normalizeIdCounters(state: GameState): GameState['idCounters'] {
+export function normalizeIdCounters(state: GameState): Draft<IdCounters> {
   const scanned = scanIdCounters(state);
   const current = (isRecord(state.idCounters) ? state.idCounters : {}) as Partial<GameState['idCounters']>;
   const positive = (value: unknown): number | null => Number.isInteger(value) && Number(value) > 0 ? Number(value) : null;
   // Iterate the satisfies-checked ID_COUNTER_SPECS table (#1082) so a new
   // counter is merged (max of persisted vs. scanned) without a third manual list.
-  const out = {} as Record<keyof GameState['idCounters'], number>;
-  for (const key of Object.keys(ID_COUNTER_SPECS) as (keyof GameState['idCounters'])[]) {
+  const out = {} as Record<IdCounterKey, number>;
+  for (const key of Object.keys(ID_COUNTER_SPECS) as IdCounterKey[]) {
     out[key] = Math.max(positive(current[key]) ?? ID_COUNTER_SPECS[key].initial, scanned[key] ?? ID_COUNTER_SPECS[key].initial);
   }
   return out;
@@ -237,7 +237,7 @@ function isValidQuestTarget(target: QuestTarget, minorCivId: string): boolean {
 }
 
 function normalizeMinorCivQuestState(state: GameState): GameState {
-  const nextState = structuredClone(state);
+  const nextState = workingStateOf(state);
   const saved: Partial<GameState> = nextState;
   for (const [minorCivId, savedMinorCiv] of Object.entries(saved.minorCivs ?? {})) {
     const minorCiv = draftOf(savedMinorCiv);
@@ -396,7 +396,7 @@ export function normalizeLoadedState(state: GameState): NormalizedGameState {
   // Only surviving hunts can claim a fleet. Dropping crises later makes
   // fleet migration depend on how many times the save has been loaded.
   if (migrated.activeCrises !== undefined) {
-    const sanitizedCrises: typeof migrated.activeCrises = {};
+    const sanitizedCrises: NonNullable<WorkingState['activeCrises']> = {};
     for (const [id, crisis] of Object.entries(migrated.activeCrises ?? {})) {
       if (!isRecord(crisis)) continue;
       if (typeof crisis.flavorId === 'string' && getCrisisFlavor(crisis.flavorId)) {
@@ -407,9 +407,9 @@ export function normalizeLoadedState(state: GameState): NormalizedGameState {
     }
     migrated.activeCrises = sanitizedCrises;
   }
-  const normalizedCityState = normalizeNationalProjects(migrateLegacyPirateFleets(normalizeMinorCivLeagueState(normalizeMinorCivEconomyState(normalizeMinorCivCoalitionState(normalizeMinorCivQuestState(
+  const normalizedCityState = workingStateOf(normalizeNationalProjects(migrateLegacyPirateFleets(normalizeMinorCivLeagueState(normalizeMinorCivEconomyState(normalizeMinorCivCoalitionState(normalizeMinorCivQuestState(
     migrateLegacyCoastalData(normalizeThreatPressureDefaults(normalizeLandmassKeys(normalizeLegacyCitySimState(migrateStripCityGrid(migrateLegacyPlanningState(migrateLegacyNamingState(ensureGameIdentity(migrated)))))))),
-  ))))));
+  )))))));
   normalizedCityState.pirates = normalizePirateState(normalizedCityState);
   normalizedCityState.notificationLog = normalizeNotificationLog(normalizedCityState.notificationLog, normalizedCityState);
   normalizedCityState.legendaryWonderAvailability = normalizeLegendaryWonderAvailability(normalizedCityState.legendaryWonderAvailability);
@@ -440,7 +440,7 @@ export function normalizeLoadedState(state: GameState): NormalizedGameState {
     preserveForeignHolders: true,
     preserveCurrentHolderOnTie: true,
   }).state;
-  const normalized = normalizeCityWorkClaims(territoryNormalized).state;
+  const normalized = workingStateOf(normalizeCityWorkClaims(territoryNormalized).state);
   normalized.pendingDiplomacyRequests ??= [];
   normalized.era ??= 1;
   // Clear stale disguise on spy_scouts — they have no tier-1+ options
@@ -463,18 +463,19 @@ export function normalizeLoadedState(state: GameState): NormalizedGameState {
   // a save written by a build with a since-fixed visibility bug still needs its
   // lastSeen rebuilt. Order matches main.ts:5233-5241 -- known-civ refresh first,
   // then lastSeen reconstruction, which reads visibility.
-  for (const civId of Object.keys(normalized.civilizations)) {
-    refreshKnownCivilizations(normalized, civId);
-  }
-  for (const civId of Object.keys(normalized.civilizations)) {
-    reconstructLastSeenFromMap(normalized, civId);
-  }
   clearStaleSoloPendingEvents(normalized);
+  let rebuilt: GameState = normalized;
+  for (const civId of Object.keys(rebuilt.civilizations)) {
+    rebuilt = withCivilizationContactsFromVisibility(rebuilt, civId).state;
+  }
+  for (const civId of Object.keys(rebuilt.civilizations)) {
+    rebuilt = reconstructLastSeenFromMap(rebuilt, civId);
+  }
 
   return normalizeOpponentAIState(
     sourceSchemaVersion < CURRENT_SAVE_SCHEMA_VERSION
-      ? ensureFuelStartupAllowance(normalized)
-      : normalized,
+      ? ensureFuelStartupAllowance(rebuilt)
+      : rebuilt,
   ) as NormalizedGameState;
 }
 
@@ -555,15 +556,13 @@ export function migrateLegacyNamingState(state: GameState): GameState {
 }
 
 export function initializeLegacyOpponentChallenge(
-  state: GameState,
+  state: NormalizedGameState,
   challenge: OpponentChallenge,
 ): NormalizedGameState {
-  const migrated = structuredClone(state) as NormalizedGameState;
-  migrated.opponentChallenge = challenge;
-  delete migrated.pendingOpponentChallenge;
-  migrated.opponentAI = {
-    ...createEmptyOpponentAIState(),
-    migrationGraceRoundsRemaining: 2,
+  const { pendingOpponentChallenge: _pending, ...rest } = state;
+  return {
+    ...rest,
+    opponentChallenge: challenge,
+    opponentAI: { ...createEmptyOpponentAIState(), migrationGraceRoundsRemaining: 2 },
   };
-  return migrated;
 }

@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -22,7 +23,7 @@ function makeState(overrides: {
   route?: Record<string, unknown>;
   secondTrader?: boolean;
   currentPlayer?: string;
-} = {}): GameState {
+} = {}): WorkingState {
   const {
     movement = 3,
     caravanPosition = { q: 0, r: 0 },
@@ -97,7 +98,7 @@ function makeState(overrides: {
     legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
     legendaryWonderIntel: {}, legendaryWonderProjects: {},
     settings: { mapSize: 'small', opponentCount: 1, advisorsEnabled: {}, councilTalkLevel: 'normal' },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 /** The per-owner-turn movement reset the turn loop performs before the runner runs. */
@@ -174,9 +175,9 @@ describe('#1502 MR05 — travel matches the quote, and the trader repeats', () =
 
     for (let trip = 0; trip < 3; trip++) {
       const outbound = walkUntilArrival(state, 'alpha-port');
-      state = outbound.state;
+      state = workingStateOf(outbound.state);
       const inbound = walkUntilArrival(state, 'alpha-city');
-      state = inbound.state;
+      state = workingStateOf(inbound.state);
 
       expect(state.units['trader-1']).toBeDefined();
       expect(state.marketplace!.tradeRoutes).toHaveLength(1);
@@ -275,8 +276,8 @@ describe('#1502 MR05 — pause, resume and cancel-and-return', () => {
 });
 
 /** A foreign unit parked on a tile — the obstruction a detour has to work around. */
-function parkForeignUnit(state: GameState, id: string, at: { q: number; r: number }): GameState {
-  return {
+function parkForeignUnit(state: GameState, id: string, at: { q: number; r: number }): WorkingState {
+  return workingStateOf({
     ...state,
     units: {
       ...state.units,
@@ -285,7 +286,7 @@ function parkForeignUnit(state: GameState, id: string, at: { q: number; r: numbe
         health: 100, movementPointsLeft: 0, hasActed: true, hasMoved: false, skippedTurn: false, isResting: false,
       } as never,
     },
-  };
+  });
 }
 
 function caravanPosition(state: GameState): { q: number; r: number } {
@@ -474,14 +475,14 @@ describe('#1502 MR05b — a bounded detour allowance', () => {
     // Round after round with the wall still there: exactly one notice for the whole stretch, and the
     // route still carries the interrupted flag (so the persistent status row keeps showing it).
     for (let step = 0; step < 4; step++) {
-      state = round(state);
+      state = workingStateOf(round(state));
       expect(state.marketplace!.tradeRoutes[0]!.notifiedInterruption).toBe('blocked');
     }
     expect(interruptions).toEqual(['blocked']);
 
     // Clear the actual threat: the trader moves again and the notice is forgotten.
     for (const guard of ['beta-guard', 'beta-guard-2', 'beta-guard-3']) delete state.units[guard];
-    state = round(state);
+    state = workingStateOf(round(state));
     expect(caravanPosition(state)).not.toEqual({ q: 0, r: 0 });
     expect(state.marketplace!.tradeRoutes[0]!.notifiedInterruption).toBeUndefined();
 
@@ -497,7 +498,7 @@ describe('#1502 MR05b — a bounded detour allowance', () => {
     state = parkForeignUnit(state, 'beta-guard-4', { q: 1, r: 0 });
     state = parkForeignUnit(state, 'beta-guard-5', { q: 0, r: 1 });
     state = parkForeignUnit(state, 'beta-guard-6', { q: 1, r: 1 });
-    state = round(state);
+    state = workingStateOf(round(state));
     expect(interruptions).toEqual(['blocked', 'blocked']);
   });
 });
@@ -561,7 +562,7 @@ describe('a foreign route reaches its destination by real movement', () => {
       rounds++;
       const bus = new EventBus();
       bus.on('trade:route-delivered', () => { delivered++; });
-      current = advanceRouteRunners(withResetAllowance({ ...current, turn: current.turn + 1 }), bus);
+      current = workingStateOf(advanceRouteRunners(withResetAllowance({ ...current, turn: current.turn + 1 }), bus));
     }
     expect(delivered).toBe(1);
     expect(current.units['trader-1']!.routeDirection).toBe('outbound');

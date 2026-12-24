@@ -39,7 +39,7 @@ function runFinalization(state: GameState, context: RoundPhaseContext): GameStat
   newState = finalizeOpponentRoundState(liveness.state);
 
   // --- Advance turn ---
-  newState.turn += 1;
+  newState = { ...newState, turn: newState.turn + 1 };
   // #554: requests nobody answered expire once per round. Pruned against the NEW turn, so the state the next turn
   // starts from (and a save of it) never holds one already past its limit; loading drops those, and a stale request
   // left in a live game would block a fresh one of the same pair for a whole round that a reloaded game does not.

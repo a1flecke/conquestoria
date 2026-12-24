@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -21,7 +22,7 @@ function tile(coord: HexCoord, terrain: TerrainType) {
   };
 }
 
-function makeState(terrain: Record<string, TerrainType>, wraps = false): GameState {
+function makeState(terrain: Record<string, TerrainType>, wraps = false): WorkingState {
   const tiles: Record<string, ReturnType<typeof tile>> = {};
   for (const [key, kind] of Object.entries(terrain)) {
     const [q, r] = key.split(',').map(Number);
@@ -34,7 +35,7 @@ function makeState(terrain: Record<string, TerrainType>, wraps = false): GameSta
     civilizations: {},
     barbarianCamps: {},
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 const warrior = { ownerId: 'p1', unitType: 'warrior', stacking: 'same-owner' } as const;
@@ -174,12 +175,12 @@ describe('unit spawn placement', () => {
  * shared settle step moves it to the nearest legal tile.
  */
 describe('stranded units (#1698)', () => {
-  function plains(): GameState {
+  function plains(): WorkingState {
     const terrain: Record<string, TerrainType> = {};
     for (let q = -4; q <= 4; q++) for (let r = -4; r <= 4; r++) terrain[`${q},${r}`] = 'plains';
     return makeState(terrain);
   }
-  function place(state: GameState, owner: string, position: HexCoord): string {
+  function place(state: WorkingState, owner: string, position: HexCoord): string {
     const unit = createUnit('warrior', owner, position, state.idCounters);
     state.units[unit.id] = unit;
     return unit.id;

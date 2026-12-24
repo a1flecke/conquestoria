@@ -1,7 +1,8 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
-import type { GameEvents, GameState } from '@/core/types';
+import type { GameEvents, } from '@/core/types';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { withEconomicStage } from '../helpers/grand-contest-fixture';
 import { evaluateLegacyPath, getEconomicStage3TreasuryThreshold } from '@/systems/legacy-victory-system';
@@ -16,7 +17,7 @@ const CONTEST_KEY = 'grand-exhibition#1';
 
 interface Options { flag?: 'on' | 'off'; open?: boolean; entered?: boolean; completed?: string[]; gold?: number }
 
-function contestState(options: Options = {}): GameState {
+function contestState(options: Options = {}): WorkingState {
   const state = createNewGame({
     civType: 'rome', mapSize: 'small', opponentCount: 2, seed: 'grand-contest-actions', gameTitle: 'Contest',
   });
@@ -46,9 +47,9 @@ function contestState(options: Options = {}): GameState {
 }
 
 /** One city and two trade routes. Two foreign partners reach economic stage 2 (one city keeps it off stage 3). */
-function stageState(partners: 1 | 2): GameState {
+function stageState(partners: 1 | 2): WorkingState {
   const state = contestState();
-  return withEconomicStage(state, state.currentPlayer, partners);
+  return workingStateOf(withEconomicStage(state, state.currentPlayer, partners));
 }
 
 function recordDonations(bus: EventBus): GameEvents['grand-contest:donated'][] {

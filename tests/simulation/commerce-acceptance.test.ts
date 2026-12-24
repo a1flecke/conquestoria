@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, Civilization, GameState, TradeRoute } from '@/core/types';
@@ -99,7 +100,7 @@ function world(options: {
   owned(civs, SELLER).cities = [SELLER_CITY];
   owned(civs, SECOND_SELLER).cities = [SECOND_SELLER_CITY];
 
-  const units: GameState['units'] = {
+  const units: WorkingState['units'] = {
     'caravan-1': {
       id: 'caravan-1', type: options.unitType ?? 'merchant_wagon', owner: BUYER, position: { q: 4, r: 0 },
       health: 100, movementPointsLeft: 0, hasActed: true, hasMoved: true,

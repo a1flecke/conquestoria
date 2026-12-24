@@ -82,8 +82,7 @@ function moveWarshipToward(state: GameState, civId: string, unit: Unit, target: 
     }
   }
   if (!bestCoord) return state;
-  const next = structuredClone(state);
-  const result = executeUnitMove(next, unit.id, bestCoord, { actor: 'ai', civId, bus });
+  const result = executeUnitMove(state, unit.id, bestCoord, { actor: 'ai', civId, bus });
   return result.ok ? result.state : state;
 }
 

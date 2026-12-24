@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
@@ -32,7 +33,7 @@ function makePlan(overrides: Partial<Draft<AIStrategicPlan>> = {}): Draft<AIStra
   };
 }
 
-function makeState(): GameState {
+function makeState(): WorkingState {
   const state = createNewGame({
     civType: 'rome',
     mapSize: 'small',

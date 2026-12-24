@@ -1,10 +1,11 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createCityPanel } from '../helpers/city-panel';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
-import type { GameState, HexCoord } from '@/core/types';
+import type { HexCoord } from '@/core/types';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 // Trade Routes Overhaul (#553 MR4/4) — City panel Trade Routes section.
@@ -280,7 +281,7 @@ describe('city-panel Trade Routes section', () => {
    * #1503 MR06: a real major-civ blockade ring around `cityId` (two combat warships within radius 2,
    * one adjacent, no defender contesting). The city's tile must be coastal for the blockade to form.
    */
-  function blockadeCity(state: GameState, blockaderId: string, cityId: string): void {
+  function blockadeCity(state: WorkingState, blockaderId: string, cityId: string): void {
     const target = state.cities[cityId]!;
     // Make the city coastal: one neighbour becomes ocean.
     const coastal: HexCoord = { q: target.position.q + 1, r: target.position.r };
@@ -305,7 +306,7 @@ describe('city-panel Trade Routes section', () => {
     });
   }
 
-  function playerRoute(state: GameState, cityId: string, toCityId: string): void {
+  function playerRoute(state: WorkingState, cityId: string, toCityId: string): void {
     owned(owned(state.civilizations, 'player'), 'techState').completed.push('trade-routes');
     state.marketplace = {
       tradeRoutes: [{ id: 'route-1', fromCityId: cityId, toCityId, goldPerTrip: 10, turnsPerTrip: 1 }],

@@ -1,4 +1,5 @@
 // #1693 Grand Contests: a small real game (three major civilizations) for contest tests.
+import type { WorkingState } from '@/core/working-state';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { ActiveGrandContest, GameEvents, GameState, GrandContestEntrant, GrandContestId } from '@/core/types';
@@ -10,7 +11,7 @@ export const ERA_8_TECHS = TECH_TREE.filter(t => t.era <= 8).map(t => t.id);
 /** Era 8 without Refrigeration: unlocks the Grand Exhibition alone. */
 export const EXHIBITION_ONLY_TECHS = ERA_8_TECHS.filter(id => id !== 'refrigeration');
 
-export function createContestGame(seed = 'grand-contest-fixture'): GameState {
+export function createContestGame(seed = 'grand-contest-fixture'): WorkingState {
   const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 2, seed, gameTitle: 'Contest' });
   state.settings = { ...state.settings, grandContests: 'on' };
   state.grandContests = { active: {}, history: {}, awards: [], nextOpenAfterTurn: 0 };
@@ -21,18 +22,18 @@ export function majorIds(state: GameState): string[] {
   return Object.keys(state.civilizations).sort();
 }
 
-export function setTechs(state: GameState, civId: string, completed: readonly string[]): void {
+export function setTechs(state: WorkingState, civId: string, completed: readonly string[]): void {
   state.civilizations[civId] = {
     ...state.civilizations[civId]!,
     techState: { ...state.civilizations[civId]!.techState, completed: [...completed] },
   };
 }
 
-export function setGold(state: GameState, civId: string, gold: number): void {
+export function setGold(state: WorkingState, civId: string, gold: number): void {
   state.civilizations[civId] = { ...state.civilizations[civId]!, gold };
 }
 
-export function giveCapital(state: GameState, civId: string, position = { q: 2, r: 2 }): string {
+export function giveCapital(state: WorkingState, civId: string, position = { q: 2, r: 2 }): string {
   const city = foundCity(civId, position, state.map, state.idCounters);
   state.cities = { ...state.cities, [city.id]: city };
   state.civilizations[civId] = { ...state.civilizations[civId]!, cities: [city.id, ...state.civilizations[civId]!.cities] };
@@ -44,7 +45,7 @@ export function entrant(civId: string, wealth: number, donated: number, joinedTu
 }
 
 export function setActiveContest(
-  state: GameState,
+  state: WorkingState,
   contestId: GrandContestId,
   options: { edition?: number; closesAfterTurn: number; entrants?: GrandContestEntrant[] },
 ): ActiveGrandContest {
@@ -72,7 +73,7 @@ export function recordContestEvents(bus: EventBus): Array<{ type: ContestEventNa
  * Puts `civId` at Economic Legacy stage 2 (one city, two foreign trade routes, net income 320), or stage 1 with a
  * single partner, so its Goals Hub shows the stage-3 treasury target.
  */
-export function withEconomicStage(state: GameState, civId: string, partners: 1 | 2): GameState {
+export function withEconomicStage(state: WorkingState, civId: string, partners: 1 | 2): GameState {
   const [rivalA, rivalB] = Object.keys(state.civilizations).filter(id => id !== civId);
   const city = foundCity(civId, { q: 2, r: 2 }, state.map, state.idCounters);
   state.cities = { ...state.cities, [city.id]: city };

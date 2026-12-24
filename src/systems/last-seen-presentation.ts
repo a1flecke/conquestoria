@@ -1,5 +1,5 @@
 import { entryOf, requireIndex } from '@/systems/record-entry';
-import { updateMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 import type {
   City,
   GameState,
@@ -257,9 +257,9 @@ function inMapKeyOrder(tiles: GameState['map']['tiles'], keys: readonly string[]
  * lacks a snapshot. Visible tiles are handled by the normal refresh cycle.
  * Does not overwrite existing entries.
  */
-export function reconstructLastSeenFromMap(state: GameState, civId: string): void {
+export function reconstructLastSeenFromMap(state: GameState, civId: string): GameState {
   const civ = state.civilizations[civId];
-  if (!civ?.visibility) return;
+  if (!civ?.visibility) return state;
   const lastSeen: Record<string, LastSeenTilePresentation> = { ...civ.visibility.lastSeen };
   for (const [key, tile] of Object.entries(state.map.tiles)) {
     const coord = tile.coord ?? parseHexKey(key);
@@ -275,7 +275,7 @@ export function reconstructLastSeenFromMap(state: GameState, civId: string): voi
       source: 'legacy-reconstructed',
     };
   }
-  updateMajorCiv(state.civilizations, civId, current => ({ ...current, visibility: { ...current.visibility, lastSeen } }));
+  return withMajorCiv(state, civId, current => ({ ...current, visibility: { ...current.visibility, lastSeen } }));
 }
 
 /**

@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { GameState, HexCoord, HexTile, Unit } from '@/core/types';
 import { getVisibility } from './fog-of-war';
 import { hexKey, mapDistance } from './hex-utils';
@@ -77,7 +78,7 @@ export function projectMovementKnowledgeForViewer(state: GameState, viewerId: st
   const visibilityAt = (coord: HexCoord) => (visibility ? getVisibility(visibility, coord) : 'unexplored');
   const explored = (coord: HexCoord) => visibilityAt(coord) !== 'unexplored';
 
-  const units: GameState['units'] = {};
+  const units: WorkingState['units'] = {};
   for (const [id, unit] of Object.entries(state.units)) {
     if (
       unit.owner === viewerId
@@ -87,12 +88,12 @@ export function projectMovementKnowledgeForViewer(state: GameState, viewerId: st
     }
   }
 
-  const cities: GameState['cities'] = {};
+  const cities: WorkingState['cities'] = {};
   for (const [id, city] of Object.entries(state.cities)) {
     if (city.owner === viewerId || explored(city.position)) cities[id] = city;
   }
 
-  const barbarianCamps: GameState['barbarianCamps'] = {};
+  const barbarianCamps: WorkingState['barbarianCamps'] = {};
   for (const [id, camp] of Object.entries(state.barbarianCamps ?? {})) {
     if (explored(camp.position)) barbarianCamps[id] = camp;
   }

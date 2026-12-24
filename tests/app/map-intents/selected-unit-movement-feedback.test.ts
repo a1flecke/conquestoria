@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -22,7 +23,7 @@ function tile(coord: HexCoord, terrain: GameState['map']['tiles'][string]['terra
   };
 }
 
-function feedbackState(onWater: boolean): GameState {
+function feedbackState(onWater: boolean): WorkingState {
   const state = createNewGame(undefined, `water-feedback-${onWater}`, 'small');
   const unit = { ...createUnit('warrior', 'player', { q: 1, r: 1 }, mkC()), id: 'warrior' };
   state.currentPlayer = 'player';

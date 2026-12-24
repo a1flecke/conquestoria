@@ -1,7 +1,8 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import type { City, GameState, Unit } from '@/core/types';
+import type { City, Unit } from '@/core/types';
 import { getNetworkIntentPanelModel } from '@/ui/network-intent-panel';
 
 function city(id: string, owner: string, q: number): City {
@@ -20,7 +21,7 @@ function cyber(): Unit {
   };
 }
 
-function state(): GameState {
+function state(): WorkingState {
   const game = createNewGame(undefined, 'network-intent-panel', 'small');
   game.units = { cyber: cyber() };
   game.cities = {

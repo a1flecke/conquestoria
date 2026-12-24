@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -38,7 +39,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkCounters = () => ({ nextUnitId: 100, nextCityId: 100, nextCampId: 100, nextQuestId: 100 });
 
-function placeCity(state: GameState, id: string, owner: string, position: HexCoord): void {
+function placeCity(state: WorkingState, id: string, owner: string, position: HexCoord): void {
   const city = {
     ...foundCity(owner, position, state.map, mkCounters()),
     id,
@@ -55,7 +56,7 @@ function placeCity(state: GameState, id: string, owner: string, position: HexCoo
 }
 
 /** Fresh game with exactly two major-owned cities: `c-player` and `c-ai`. */
-function twoCityState(seed: string): { state: GameState; playerCityId: string; aiCityId: string } {
+function twoCityState(seed: string): { state: WorkingState; playerCityId: string; aiCityId: string } {
   const state = createNewGame(undefined, seed, 'small');
   // Fresh majors hold no cities (only settlers); leave minor-civ cities alone —
   // wiping `state.cities` would orphan every minorCiv.cityId pointer.

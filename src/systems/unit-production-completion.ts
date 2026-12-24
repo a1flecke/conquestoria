@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import { getGrandContestCivBonus } from './grand-contest-prizes';
 import type { EventBus } from '@/core/event-bus';
@@ -61,7 +62,7 @@ export function completeUnitProduction(
     ? city.position
     : findCityUnitSpawnTile(next, { ownerId: civId, unitType, stacking: 'same-owner' }, city.position);
   if (!spawnPosition) return { ok: false, reason: 'no-legal-city-spawn-tile' };
-  const idCounters = { ...next.idCounters };
+  const idCounters = draftOf(next.idCounters);
   const civDef = resolveCivDefinition(next, civ.civType ?? '');
   const unit = createUnit(unitType, civId, spawnPosition, idCounters, civDef?.bonusEffect);
   next = { ...next, idCounters };

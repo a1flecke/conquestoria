@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { EventBus } from '@/core/event-bus';
 import type { GameEvents, GameMap, GameState, HexCoord, HexTile, TerrainType, Unit, UnitType } from '@/core/types';
@@ -39,7 +40,7 @@ function movementState(
     completedTechs?: string[];
     extraUnits?: Unit[];
   } = {},
-): GameState {
+): WorkingState {
   const map: GameMap = {
     width: 8,
     height: 8,
@@ -512,7 +513,7 @@ describe('unit-movement-system', () => {
   // faction's coastal-enclave headquarters anchors on a land tile but had ZERO
   // representation in the movement system -- land units walked onto it and stacked there,
   // and it was never razed (the only assault path is naval, from an adjacent sea tile).
-  function withEnclave(state: GameState, position: HexCoord): GameState {
+  function withEnclave(state: WorkingState, position: HexCoord): GameState {
     state.pirates = createEmptyPirateState();
     ownedPirates(state).factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Salt Reavers', spawnedRound: 1, behavior: 'raiding',

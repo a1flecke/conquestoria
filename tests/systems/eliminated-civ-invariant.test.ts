@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -27,26 +28,26 @@ import { owned, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';
  * historical-record classification, and a long post-elimination simulation.
  */
 
-function newGame(seed: string, opponentCount = 2): GameState {
+function newGame(seed: string, opponentCount = 2): WorkingState {
   return createNewGame({ civType: 'generic', mapSize: 'small', opponentCount, seed, gameTitle: seed });
 }
 
 /** Found a city for every civ so rosters have something real, then return the state. */
-function withCities(state: GameState): GameState {
+function withCities(state: GameState): WorkingState {
   let s = state;
   const bus = new EventBus();
   for (const civId of Object.keys(s.civilizations).sort()) {
     const settlerId = fixtureValue(s.civilizations[civId]).units.find(id => s.units[id]?.type === 'settler');
     if (settlerId) s = foundCityInState(s, settlerId, bus).state;
   }
-  return s;
+  return workingStateOf(s);
 }
 
 /** Strip every city + unit a civ owns (and its rosters), then let processTurn's
  *  liveness reconciliation eliminate it — the real elimination path. */
 function eliminate(state: GameState, civId: string): GameState {
   const before = structuredClone(state);
-  const working = structuredClone(state);
+  const working = workingStateOf(state);
   for (const [cityId, city] of Object.entries(working.cities)) {
     if (city.owner === civId) delete working.cities[cityId];
   }
@@ -68,7 +69,7 @@ const HISTORICAL_AREAS = AREA_ENTRIES.filter(([, a]) => a.kind === 'historical')
 describe('#1001 ELIMINATED_CIV_AREAS covers every GameState key', () => {
   it('classifies exactly the keys a live GameState has — no missing, no strays', () => {
     let live = withCities(newGame('elim-coverage'));
-    for (let i = 0; i < 3; i++) live = processTurn(live, new EventBus());
+    for (let i = 0; i < 3; i++) live = workingStateOf(processTurn(live, new EventBus()));
 
     const liveKeys = new Set(Object.keys(live));
     const declaredKeys = new Set(Object.keys(ELIMINATED_CIV_AREAS));
@@ -97,7 +98,7 @@ describe('#1001 every teardown area is actually asserted', () => {
   // A planted dead-civ reference in each teardown area must make the validator
   // throw and name that area — proving a future refactor that stops scrubbing
   // one area is caught.
-  function baseEliminatedState(seed: string): GameState {
+  function baseEliminatedState(seed: string): WorkingState {
     const state = newGame(seed);
     owned(state.civilizations, 'ai-1').isEliminated = true;
     owned(state.civilizations, 'ai-1').cities = [];
@@ -118,7 +119,7 @@ describe('#1001 every teardown area is actually asserted', () => {
     return state;
   }
 
-  const planters: Partial<Record<keyof GameState, (s: GameState) => void>> = {
+  const planters: Partial<Record<keyof GameState, (s: WorkingState) => void>> = {
     currentPlayer: s => { s.currentPlayer = 'ai-1'; },
     winner: s => { s.winner = 'ai-1'; },
     civilizations: s => { ownedDiplomacy(owned(s.civilizations, 'player')).atWarWith = ['ai-1']; },
@@ -252,8 +253,8 @@ describe('#1001 every teardown area is actually asserted', () => {
 describe('#1001 historical records survive elimination', () => {
   it('a wonder discovered / built by the dead civ, and its founded religion, are kept and pass the validator', () => {
     let state = withCities(newGame('elim-historical'));
-    for (let i = 0; i < 3; i++) state = processTurn(state, new EventBus());
-    state = eliminate(state, 'ai-1');
+    for (let i = 0; i < 3; i++) state = workingStateOf(processTurn(state, new EventBus()));
+    state = workingStateOf(eliminate(state, 'ai-1'));
     expect(() => assertEliminatedCivHasNoLiveEntities(state)).not.toThrow(); // real teardown is clean first
 
     state.discoveredWonders = { 'great-library': 'ai-1' };
@@ -285,15 +286,15 @@ describe('#1065 notification history elimination invariant', () => {
 describe('#1001 long post-elimination simulation', () => {
   it('eliminating two civs mid-game leaves no live reference across 25 more turns, and a save/reload round-trip', () => {
     let state = withCities(newGame('elim-longrun', 3));
-    for (let i = 0; i < 6; i++) state = processTurn(state, new EventBus());
+    for (let i = 0; i < 6; i++) state = workingStateOf(processTurn(state, new EventBus()));
 
-    state = eliminate(state, 'ai-1');
+    state = workingStateOf(eliminate(state, 'ai-1'));
     expect(() => assertEliminatedCivHasNoLiveEntities(state)).not.toThrow();
 
     for (let turn = 0; turn < 25; turn++) {
-      state = processTurn(state, new EventBus());
+      state = workingStateOf(processTurn(state, new EventBus()));
       // Eliminate a second civ partway through, to exercise multi-eliminated state.
-      if (turn === 8) state = eliminate(state, 'ai-2');
+      if (turn === 8) state = workingStateOf(eliminate(state, 'ai-2'));
 
       for (const deadId of ['ai-1', ...(turn >= 8 ? ['ai-2'] : [])]) {
         expect(fixtureValue(state.civilizations[deadId]).isEliminated, `turn ${turn}: ${deadId} was resurrected`).toBe(true);

@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { EventBus } from '@/core/event-bus';
@@ -37,7 +38,7 @@ import { getMajorCivBlockadeCityIds } from '@/systems/blockade-system';
 import { CITY_LEVY_GOLD_BONUS } from '@/systems/city-levy-system';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
-function makeState(): GameState {
+function makeState(): WorkingState {
   const state = createNewGame(undefined, 'economy-test', 'small');
   const city = foundCity('player', { q: 2, r: 2 }, state.map, state.idCounters);
   city.id = 'capital';
@@ -60,7 +61,7 @@ function city(state: GameState): Draft<City> {
   return owned(state.cities, 'capital');
 }
 
-function addUnitOfType(state: GameState, type: UnitType, id?: string): string {
+function addUnitOfType(state: WorkingState, type: UnitType, id?: string): string {
   const unit = createUnit(type, 'player', city(state).position, state.idCounters);
   unit.id = id ?? unit.id;
   state.units[unit.id] = unit;
@@ -68,7 +69,7 @@ function addUnitOfType(state: GameState, type: UnitType, id?: string): string {
   return unit.id;
 }
 
-function addUnits(state: GameState, count: number, type: UnitType = 'warrior'): void {
+function addUnits(state: WorkingState, count: number, type: UnitType = 'warrior'): void {
   for (let index = 0; index < count; index++) {
     addUnitOfType(state, type, `${type}-${index}`);
   }
@@ -579,8 +580,8 @@ describe('#591 MR4 — Tithes gold', () => {
 
   it('caps at TITHES_CAP even with many foreign follower cities', () => {
     const state = makeState();
-    const foreignCities: GameState['cities'] = {};
-    const cityFaith: GameState['cityFaith'] = {};
+    const foreignCities: WorkingState['cities'] = {};
+    const cityFaith: WorkingState['cityFaith'] = {};
     for (let i = 0; i < 15; i++) {
       foreignCities[`foreign-${i}`] = { ...fixtureValue(state.cities.capital), id: `foreign-${i}`, owner: 'rival' };
       cityFaith[`foreign-${i}`] = { religionId: 'religion-player' };

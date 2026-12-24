@@ -164,9 +164,9 @@ export interface OpponentAIState {
  * `Pick` of it) instead of the whole `GameState`.
  */
 export interface AiGameState {
-  opponentChallenge?: OpponentChallenge;
-  pendingOpponentChallenge?: OpponentChallenge;
-  opponentAI?: OpponentAIState;
-  autonomyByCiv?: Record<string, AutonomyCivState>;
-  networkCivicPressureByCity?: Record<string, number>;
+  readonly opponentChallenge?: OpponentChallenge;
+  readonly pendingOpponentChallenge?: OpponentChallenge;
+  readonly opponentAI?: OpponentAIState;
+  readonly autonomyByCiv?: Readonly<Record<string, AutonomyCivState>>;
+  readonly networkCivicPressureByCity?: Readonly<Record<string, number>>;
 }

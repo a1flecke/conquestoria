@@ -1,9 +1,9 @@
+import type { WorkingState } from '@/core/working-state';
 import type { EspionageCivState } from '@/core/types';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/integration/spy-lifecycle.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
 import { EventBus } from '@/core/event-bus';
-import type { GameState } from '@/core/types';
 import {
   createEspionageCivState,
   createSpyFromUnit,
@@ -13,7 +13,7 @@ import { createProductionCostContext, processCity, getTrainableUnitsForCiv } fro
 import { processTurn } from '@/core/turn-manager';
 import { owned } from '../helpers/owned-state';
 
-function makeBaseState(): GameState {
+function makeBaseState(): WorkingState {
   return {
     turn: 5,
     era: 1,
@@ -119,7 +119,7 @@ function makeBaseState(): GameState {
       player: { ...createEspionageCivState(), maxSpies: 2 },
     },
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('spy lifecycle integration', () => {

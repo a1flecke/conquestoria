@@ -1,5 +1,5 @@
 import type { EventBus } from '@/core/event-bus';
-import { appendNotification } from '@/core/notification-log';
+import { withNotification } from '@/core/notification-log';
 import type { GameState, HexTile } from '@/core/types';
 import { getImprovementDisplayName } from '@/systems/improvement-system';
 import {
@@ -9,20 +9,12 @@ import {
 import { appendLegendaryWonderMilitaryFacts } from '@/systems/legendary-wonder-history';
 import { hexKey } from '@/systems/hex-utils';
 
-/**
- * Advances improvement and road work by a turn. Works on a copy of `state`, unless the caller passes `ownsInput`:
- * a completed round's own working copy, which nobody else reads, is then updated in place (#1934).
- */
-export function processImprovementTurns(
-  state: GameState,
-  bus: EventBus,
-  options: { readonly ownsInput?: boolean } = {},
-): GameState {
-  let next = options.ownsInput ? state : structuredClone(state);
-  if (!Object.values(next.map.tiles).some(tile => tile.improvementTurnsLeft > 0 || (tile.roadTurnsLeft ?? 0) > 0)) return next;
-  // The round's own tile table: a tile whose work advances is replaced in it, so nothing else that holds the tile changes.
-  const tiles: Record<string, HexTile> = { ...next.map.tiles };
-  next.map = { ...next.map, tiles };
+/** Advances improvement and road work by a turn. */
+export function processImprovementTurns(state: GameState, bus: EventBus): GameState {
+  if (!Object.values(state.map.tiles).some(tile => tile.improvementTurnsLeft > 0 || (tile.roadTurnsLeft ?? 0) > 0)) return state;
+  const tiles: Record<string, HexTile> = { ...state.map.tiles };
+  // `next` holds this table from the start: the steps below read each tile as it was just advanced.
+  let next: GameState = { ...state, map: { ...state.map, tiles } };
   for (const [key, tile] of Object.entries(tiles)) {
     if (tile.improvementTurnsLeft <= 0) continue;
     const completedTile: HexTile = { ...tile, improvementTurnsLeft: tile.improvementTurnsLeft - 1 };
@@ -53,7 +45,7 @@ export function processImprovementTurns(
       }
     }
     if (owner) {
-      appendNotification(next, owner, {
+      next = withNotification(next, owner, {
         message: `${label} completed!`,
         type: 'success',
         turn: next.turn,
@@ -62,7 +54,7 @@ export function processImprovementTurns(
           coord: { ...completedTile.coord },
           label,
         },
-      });
+      }).state;
       tiles[key] = { ...completedTile, improvementOwner: undefined };
     }
   }
@@ -81,7 +73,7 @@ export function processImprovementTurns(
     bus.emit('road:completed', { coord: { ...tile.coord } });
     next = clearCompletedWorkerTasksForRoad(next, tile.coord);
     if (roadOwner) {
-      appendNotification(next, roadOwner, {
+      next = withNotification(next, roadOwner, {
         message: 'Road completed!',
         type: 'success',
         turn: next.turn,
@@ -90,7 +82,7 @@ export function processImprovementTurns(
           coord: { ...completedTile.coord },
           label: 'Road',
         },
-      });
+      }).state;
       tiles[key] = { ...completedTile, roadOwner: undefined };
     }
   }

@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { owned, ownedAll } from './owned-state';
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -19,7 +20,7 @@ import { fixtureValue } from './fixture-value';
 // keeping real stacks, terrain, borders and visibility. Separate snapshots
 // keep the two base types and their aircraft rosters independent.
 export function airborneVariant(snapshot: GameState, building: 'airfield' | 'helicopter_base'): GameState {
-  const state = structuredClone(snapshot);
+  const state = workingStateOf(snapshot);
   const unitType = building === 'airfield' ? 'paratrooper' : 'infantry';
   for (const civ of ownedAll(state.civilizations)) {
     if (civ.isEliminated) continue;

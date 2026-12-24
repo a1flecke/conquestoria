@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -10,7 +11,7 @@ import {
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { generateMap } from '@/systems/map-generator';
-import type { GameMap, GameState } from '@/core/types';
+import type { GameMap, } from '@/core/types';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -203,7 +204,7 @@ describe('calculateCombatStrengths with defenderCity', () => {
 });
 
 describe('buildCombatContextForDefender parity (human vs world-actor paths)', () => {
-  function makeState(): GameState {
+  function makeState(): WorkingState {
     const cityMap: GameMap = {
       width: 4,
       height: 4,
@@ -228,16 +229,16 @@ describe('buildCombatContextForDefender parity (human vs world-actor paths)', ()
           id: 'city-1', name: 'Testville', owner: 'p2', position: { q: 0, r: 0 },
           buildings: ['walls', 'star_fort'], population: 1, food: 0, production: 0,
           productionQueue: [], improvementQueue: [],
-        } as unknown as GameState['cities'][string],
+        } as unknown as WorkingState['cities'][string],
       },
       civilizations: {
-        p1: { civType: 'romans', techState: { completed: [] } } as unknown as GameState['civilizations'][string],
+        p1: { civType: 'romans', techState: { completed: [] } } as unknown as WorkingState['civilizations'][string],
         p2: {
           civType: 'egyptians',
           techState: { completed: ['fortification-engineering', 'professional-army'] },
-        } as unknown as GameState['civilizations'][string],
+        } as unknown as WorkingState['civilizations'][string],
       },
-    } as unknown as GameState;
+    } as unknown as WorkingState;
   }
 
   it('gives a walled garrison the same defense against human and world attacks', () => {

@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
@@ -19,7 +20,7 @@ import { finalizeLegacyVictory } from '@/systems/victory-system';
 import { commitTreatyAgreement } from '@/systems/diplomacy-treaties';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
-function createBaseTwoMajorState(): GameState {
+function createBaseTwoMajorState(): WorkingState {
   const state = createNewGame({
     civType: 'rome',
     mapSize: 'medium',
@@ -35,7 +36,7 @@ function createBaseTwoMajorState(): GameState {
   return state;
 }
 
-function addOwnedCities(state: GameState, owner: string, count: number, population = 8): string[] {
+function addOwnedCities(state: WorkingState, owner: string, count: number, population = 8): string[] {
   const existing = Object.values(state.cities).filter(c => c.owner === owner);
   const ids = existing.map(c => c.id);
   for (const city of existing) {
@@ -158,7 +159,7 @@ describe('Legacy Victory System (#1125)', () => {
     let withBorders = state;
     const neededTies = Math.max(1, Math.ceil(rivals.length * 0.5));
     for (const rivalId of rivals.slice(0, neededTies)) {
-      withBorders = commitTreatyAgreement(withBorders, playerId, rivalId, 'open_borders', bus);
+      withBorders = workingStateOf(commitTreatyAgreement(withBorders, playerId, rivalId, 'open_borders', bus));
     }
     expect(evaluateLegacyPath(withBorders, playerId, 'cultural').liveStage).toBe(3);
   });
@@ -170,9 +171,9 @@ describe('Legacy Victory System (#1125)', () => {
 
     // Ally with all living major rivals and all living minor civs
     const bus = new EventBus();
-    let next = state;
+    let next = workingStateOf(state);
     for (const rivalId of rivals) {
-      next = commitTreatyAgreement(next, playerId, rivalId, 'alliance', bus);
+      next = workingStateOf(commitTreatyAgreement(next, playerId, rivalId, 'alliance', bus));
     }
     for (const [mcId, mc] of Object.entries(next.minorCivs)) {
       if (mc.isDestroyed) continue;
@@ -258,10 +259,10 @@ describe('Legacy Victory System (#1125)', () => {
     };
 
     const pactBus = new EventBus();
-    let paired = commitTreatyAgreement(state, playerId, allyId!, 'alliance', pactBus);
-    paired = commitTreatyAgreement(paired, playerId, allyId!, 'legacy_pact', pactBus);
+    let paired = workingStateOf(commitTreatyAgreement(state, playerId, allyId!, 'alliance', pactBus));
+    paired = workingStateOf(commitTreatyAgreement(paired, playerId, allyId!, 'legacy_pact', pactBus));
     for (const rivalId of rivals.slice(1)) {
-      paired = commitTreatyAgreement(paired, playerId, rivalId, 'open_borders', pactBus);
+      paired = workingStateOf(commitTreatyAgreement(paired, playerId, rivalId, 'open_borders', pactBus));
     }
 
     // Partner at Stage 1 -> solo win for playerId only

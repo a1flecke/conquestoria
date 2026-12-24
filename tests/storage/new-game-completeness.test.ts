@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -48,7 +49,7 @@ const HOT_SEAT = (): GameState => createHotSeatGame(HOT_SEAT_CONFIG, undefined, 
 
 describe('freshly created games need no legacy fixups', () => {
   it('keeps an older freight receipt without a recorded city build through reload and a round', () => {
-    const state = buildScenario(fixtureValue(SCENARIOS['freight-strait-a']));
+    const state = workingStateOf(buildScenario(fixtureValue(SCENARIOS['freight-strait-a'])));
     const project = {
       ...state.freightProject!,
       firstDelivery: { round: 8, quantity: 5, supplierCityId: 'strait-supplier' },

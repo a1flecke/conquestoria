@@ -67,21 +67,18 @@ export function serializeSaveFile(state: GameState): string {
   return `${JSON.stringify(state)}\n`;
 }
 
-function sanitizeImportedColors(state: GameState): void {
-  state.civilizations = Object.fromEntries(Object.entries(state.civilizations).map(([civId, civ]) => {
+function withSanitizedColors(state: GameState): GameState {
+  const civilizations = Object.fromEntries(Object.entries(state.civilizations).map(([civId, civ]) => {
     // An imported file is not proof of the type: a record may lack its color, or not be a record at all.
     const imported: Partial<Civilization> = civ;
     return [civId, isRecord(imported) && imported.color !== undefined ? { ...civ, color: sanitizeHexColor(imported.color) } : civ];
   }));
   const customCivs = state.settings?.customCivilizations;
-  if (Array.isArray(customCivs)) {
-    state.settings = {
-      ...state.settings,
-      customCivilizations: customCivs.map(def => (
-        isRecord(def) && 'color' in def ? { ...def, color: sanitizeHexColor(def.color) } : def
-      )),
-    };
-  }
+  if (!Array.isArray(customCivs)) return { ...state, civilizations };
+  const customCivilizations = customCivs.map(def => (
+    isRecord(def) && 'color' in def ? { ...def, color: sanitizeHexColor(def.color) } : def
+  ));
+  return { ...state, civilizations, settings: { ...state.settings, customCivilizations } };
 }
 
 export function parseSaveFile(raw: string): SaveFileParseResult {
@@ -96,8 +93,7 @@ export function parseSaveFile(raw: string): SaveFileParseResult {
     return { status: 'error', message: 'Invalid save file: missing required game state fields.' };
   }
 
-  sanitizeImportedColors(parsed);
-  return { status: 'success', state: parsed };
+  return { status: 'success', state: withSanitizedColors(parsed) };
 }
 
 export async function exportMostRecentAutoSave(adapter: SaveFileAdapter): Promise<SaveFileExportOutcome> {

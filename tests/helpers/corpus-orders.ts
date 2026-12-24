@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { owned } from './owned-state';
 import { expect } from 'vitest';
@@ -75,7 +76,7 @@ export function researchEraVariant(snapshot: GameState, minEra: number): GameSta
 // its units out of fights left all sixteen without one. Wound one unit of each major civ, so the generated supply,
 // position and seat still decide the offer, as the tribute variant leaves the offer to the armies.
 export function woundedVariant(snapshot: GameState): GameState {
-  const state = structuredClone(snapshot);
+  const state = workingStateOf(snapshot);
   for (const civ of Object.values(state.civilizations)) {
     if (civ.isEliminated) continue;
     const unit = [...civ.units].sort().map(id => state.units[id]).find(candidate => candidate && !candidate.transportId);

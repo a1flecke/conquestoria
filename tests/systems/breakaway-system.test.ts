@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createEmptyAutonomyCivState } from '@/core/autonomy-state';
@@ -198,7 +199,7 @@ describe('the reunification race', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12, turn: 12 });
     state.cities['city-capital'] = { ...fixtureValue(state.cities['city-capital']), position: { q: 0, r: REUNIFICATION_NEIGHBOUR_RADIUS + 5 } };
     let next = state;
-    for (let turn = 12; turn < 62; turn++) next = processBreakawayTurn({ ...next, turn }, new EventBus());
+    for (let turn = 12; turn < 62; turn++) next = workingStateOf(processBreakawayTurn({ ...next, turn }, new EventBus()));
     expect(fixtureValue(next.civilizations[breakawayId]).breakaway?.reunification).toBeLessThan(100);
     expect(fixtureValue(next.cities['city-border']).owner).toBe(breakawayId);
   });

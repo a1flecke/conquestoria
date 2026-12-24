@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { describe, it, expect, vi } from 'vitest';
 import * as fs from 'node:fs';
@@ -8,7 +9,7 @@ import { UNIT_DEFINITIONS } from '../../src/systems/unit-definitions';
 import type { AudioMixer } from '../../src/audio/audio-mixer';
 import type { AudioLoader } from '../../src/audio/audio-loader';
 import type { EventBus } from '../../src/core/event-bus';
-import type { CombatResult, GameState, Unit, UnitType } from '../../src/core/types';
+import type { CombatResult, Unit, UnitType } from '../../src/core/types';
 import { getUnitSfxRequirement } from './helpers/sfx-coverage-policy';
 
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
@@ -32,7 +33,7 @@ function harness(units: Record<string, Unit>, viewer = 'player') {
     currentPlayer: viewer,
     units,
     civilizations: { player: { visibility: { tiles: { '0,0': 'visible', '1,0': 'visible' }, lastSeen: {} } } },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
   const director = new SfxDirector(mixer, loader);
   director.start(units, bus, () => state);
   return { director, played, state, emit: (event: string, payload: unknown) => listeners[event]?.forEach(h => h(payload)), listeners };

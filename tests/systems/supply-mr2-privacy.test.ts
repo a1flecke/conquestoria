@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState } from '@/core/types';
@@ -5,7 +6,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { getSupplyOverlayPresentationForViewer } from '@/systems/supply-overlay-presentation';
 import { deriveSupplyWarningTransitions } from '@/systems/supply-warning-system';
 
-function makeTwoCivState(): GameState {
+function makeTwoCivState(): WorkingState {
   const map: Draft<GameMap> = { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} };
   for (let q = 0; q < 10; q++) {
     for (let r = 0; r < 10; r++) {
@@ -26,10 +27,10 @@ function makeTwoCivState(): GameState {
       cCarthage: { id: 'cCarthage', owner: 'carthage', name: 'Carthage', position: { q: 8, r: 5 } } as City,
     },
     civilizations: {
-      rome: { id: 'rome', isHuman: true, techState: { completed: [] }, visibility } as unknown as GameState['civilizations'][string],
-      carthage: { id: 'carthage', isHuman: false, techState: { completed: [] }, visibility } as unknown as GameState['civilizations'][string],
+      rome: { id: 'rome', isHuman: true, techState: { completed: [] }, visibility } as unknown as WorkingState['civilizations'][string],
+      carthage: { id: 'carthage', isHuman: false, techState: { completed: [] }, visibility } as unknown as WorkingState['civilizations'][string],
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('#544 MR2 privacy safeguard (design spec §8)', () => {

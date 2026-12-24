@@ -102,11 +102,11 @@ describe('round phases (#1240)', () => {
     }
   });
 
-  it('only the prelude makes the whole-state working clone', () => {
+  it('no phase copies the whole state: each returns a new state around the records it did not change (#1976)', () => {
     const offenders = [...tsFiles(PHASES_DIR).map(file => ['', file] as const), ...tsFiles(PER_CIV_DIR).map(file => ['per-civ', file] as const)]
-      .filter(([sub, file]) => code(read(sub ? PER_CIV_DIR : PHASES_DIR, file)).includes('structuredClone('))
+      .filter(([sub, file]) => code(read(sub ? PER_CIV_DIR : PHASES_DIR, file)).match(/structuredClone\(|draftOf\((?:state|newState)\)/))
       .map(([sub, file]) => (sub ? `${sub}/${file}` : file));
-    expect(offenders).toEqual(['prelude.ts']);
+    expect(offenders).toEqual([]);
   });
 
   it('there is no module-level mutable state: a round can never see a previous round', () => {

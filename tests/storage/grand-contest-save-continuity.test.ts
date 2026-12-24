@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
@@ -128,22 +129,22 @@ describe('Grand Contests across save and reload (#1693)', () => {
     const clean = midWindowGame();
     expect(() => assertGrandContestIntegrity(clean)).not.toThrow();
 
-    const twoActive = structuredClone(clean);
+    const twoActive = workingStateOf(clean);
     const first = Object.values(twoActive.grandContests!.active)[0]!;
     ownedGrandContests(twoActive).active['harvest-fair#2'] = { ...first, id: 'harvest-fair#2', contestId: 'harvest-fair' };
     expect(() => assertGrandContestIntegrity(twoActive)).toThrow(/at most one active contest/);
 
-    const orphanRow = structuredClone(clean);
+    const orphanRow = workingStateOf(clean);
     const contest = ownedContest(orphanRow);
     const [a] = majorIds(orphanRow);
     delete contest.entrants[a!];
     expect(() => assertGrandContestIntegrity(orphanRow)).toThrow(/published row .* has no entrant/);
 
-    const ghostAward = structuredClone(clean);
+    const ghostAward = workingStateOf(clean);
     ownedGrandContests(ghostAward).awards.push({ ...ghostAward.grandContests!.awards[0]!, civId: 'nobody' });
     expect(() => assertGrandContestIntegrity(ghostAward)).toThrow(/names missing civilization "nobody"/);
 
-    const badEntrant = structuredClone(clean);
+    const badEntrant = workingStateOf(clean);
     const badContest = ownedContest(badEntrant);
     badContest.entrants[a!] = { ...badContest.entrants[a!]!, donated: -1, wealth: 0 };
     expect(() => assertGrandContestIntegrity(badEntrant)).toThrow(/donated -1.*\n.*wealth 0|wealth 0/);

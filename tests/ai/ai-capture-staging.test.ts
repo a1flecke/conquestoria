@@ -1,8 +1,9 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned, ownedAll } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { captureRallyPoint, captureStagingPoint, stagedUnitIds, CAPTURE_STAGING_RADIUS } from '@/ai/ai-capture-staging';
 import { createNewGame } from '@/core/game-state';
-import type { AIStrategicPlan, GameState, HexCoord } from '@/core/types';
+import type { AIStrategicPlan, HexCoord } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -10,7 +11,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 const AI = 'ai-1';
 const HUMAN = 'player';
 
-function landState(): GameState {
+function landState(): WorkingState {
   const state = createNewGame({ civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Staging', seed: 'staging' });
   state.units = {};
   state.cities = {};
@@ -27,14 +28,14 @@ function landState(): GameState {
   return state;
 }
 
-function addCity(state: GameState, id: string, owner: string, position: HexCoord): void {
+function addCity(state: WorkingState, id: string, owner: string, position: HexCoord): void {
   const city = foundCity(owner, position, state.map, state.idCounters);
   city.id = id;
   state.cities[id] = city;
   owned(state.civilizations, owner).cities.push(id);
 }
 
-function addUnit(state: GameState, id: string, position: HexCoord, type: 'warrior' | 'archer' = 'warrior'): void {
+function addUnit(state: WorkingState, id: string, position: HexCoord, type: 'warrior' | 'archer' = 'warrior'): void {
   state.units[id] = { ...createUnit(type, AI, position, state.idCounters), id };
   owned(state.civilizations, AI).units.push(id);
 }
@@ -96,7 +97,7 @@ describe('stagedUnitIds (#1934)', () => {
 });
 
 describe('captureRallyPoint (#1934)', () => {
-  function rallyState(): GameState {
+  function rallyState(): WorkingState {
     const state = landState();
     addCity(state, 'home', AI, { q: 0, r: 2 });
     addCity(state, 'enemy-city', HUMAN, { q: 14, r: 2 });

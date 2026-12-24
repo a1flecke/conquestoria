@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -20,7 +21,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 const ALL_POLICIES = { 'conscription-levy': true, 'free-trade-charter': true, 'local-autonomy-writ': true } as const;
 
 /** A healthy two-city viewer, with enemy cities for the AI civs so a war goal is declarable. */
-function world(options: { full?: boolean } = {}): GameState {
+function world(options: { full?: boolean } = {}): WorkingState {
   const state = twoCityWorld(false);
   const sites = pickSites(state, 4);
   addCity(state, AI_A, fixtureValue(sites[2]), 'city-ai-a', 'grassland');
@@ -39,8 +40,8 @@ function world(options: { full?: boolean } = {}): GameState {
   return state;
 }
 
-function atWar(state: GameState, enemy: string): GameState {
-  return declareMajorWar(state, HUMAN_A, enemy, new EventBus());
+function atWar(state: GameState, enemy: string): WorkingState {
+  return workingStateOf(declareMajorWar(state, HUMAN_A, enemy, new EventBus()));
 }
 
 const soonIds = (state: GameState, civ = HUMAN_A) => buildCouncilAgenda(state, civ).soon.map(card => card.id);
@@ -74,7 +75,7 @@ describe('StrategicOpportunity synthesis (#1374)', () => {
   it('a satisfied goal outranks the governance choice', () => {
     let state = atWar(world(), AI_A);
     const target = fixtureValue(state.civilizations[AI_A]).cities[0];
-    state = declareWarGoal(state, HUMAN_A, AI_A, 'conquer_city', target, state.turn);
+    state = workingStateOf(declareWarGoal(state, HUMAN_A, AI_A, 'conquer_city', target, state.turn));
     state = {
       ...state,
       cities: { ...state.cities, [fixtureValue(target)]: { ...fixtureValue(state.cities[fixtureValue(target)]), owner: HUMAN_A } },
@@ -136,7 +137,7 @@ describe('StrategicOpportunity synthesis (#1374)', () => {
     it('hidden enemy military does not change the opportunities', () => {
       const base = atWar(world({ full: true }), AI_A);
       expectViewerSafety(
-        { name: 'strategic opportunities', project: (s: GameState, viewerId: string) => buildStrategicAssessment(s, viewerId).opportunities },
+        { name: 'strategic opportunities', project: (s: WorkingState, viewerId: string) => buildStrategicAssessment(s, viewerId).opportunities },
         {
           world: base,
           viewerId: HUMAN_A,

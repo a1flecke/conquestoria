@@ -87,18 +87,6 @@ const cases = [
     good: 'export function sample(rng: () => number) { return rng(); }',
   },
   {
-    rule: 'conquestoria/no-direct-state-collection-write',
-    bad: `import type { GameState } from '@/core/types';
-      export function replace(state: GameState, id: string, city: GameState['cities'][string]) {
-        const alias = state;
-        alias.cities[id] = city;
-      }`,
-    good: `import type { GameState } from '@/core/types';
-      export function replace(state: GameState, id: string, city: GameState['cities'][string]) {
-        return { ...state, cities: { ...state.cities, [id]: city } };
-      }`,
-  },
-  {
     rule: 'no-restricted-syntax',
     path: 'src/ai/ai-production.ts',
     bad: 'export function score(buildingId: string) { return ["warhead"].includes(buildingId); }',
@@ -118,18 +106,6 @@ for (const { rule, path, bad, good } of cases) {
     assert.deepEqual(await ruleIds(good, path), []);
   });
 }
-
-test('state collection checks resolve local aliases and ignore unrelated GameState names', async () => {
-  const rule = 'conquestoria/no-direct-state-collection-write';
-  assert.ok((await ruleIds(`import type { GameState } from '@/core/types';
-    export function replace(state: GameState, id: string, city: GameState['cities'][string]) {
-      const cities = state['cities'];
-      cities[id] = city;
-    }`)).includes(rule));
-  assert.ok((await ruleIds('state.cities[id] = city;')).includes(rule));
-  assert.deepEqual(await ruleIds(`interface GameState { cities: Record<string, number> }
-    export function replace(state: GameState, id: string) { state.cities[id] = 1; }`), []);
-});
 
 test('baseline permits line moves and rejects new or stale occurrences', () => {
   const message = { line: 1, ruleId: 'test/rule', message: 'Use the canonical helper.' };

@@ -1,4 +1,5 @@
-import type { GameMap, GameState, Unit } from '@/core/types';
+import type { WorkingState } from '@/core/working-state';
+import type { GameMap, Unit } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 
@@ -12,7 +13,7 @@ export function explainerState(
   unit: Unit,
   map: GameMap,
   options: { completedTechs?: string[]; extraUnits?: Unit[] } = {},
-): GameState {
+): WorkingState {
   const units: Record<string, Unit> = { [unit.id]: unit };
   for (const extra of options.extraUnits ?? []) units[extra.id] = extra;
   const owners = Array.from(new Set(Object.values(units).map(u => u.owner)));
@@ -30,7 +31,7 @@ export function explainerState(
       gold: 0, visibility, knownCivilizations: [], score: 0,
       diplomacy: createDiplomacyState(owners, owner),
     }])),
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 // Explicit re-export path helper so the exact hexKey string form stays consistent

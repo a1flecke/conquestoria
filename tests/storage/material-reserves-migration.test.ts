@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -31,7 +32,7 @@ import { owned, ownedAll } from '../helpers/owned-state';
 const iron = resourceGoodId('iron');
 const swordsman = 'swordsman';
 
-function foundedGame(seed: string): { state: GameState; cityId: string } {
+function foundedGame(seed: string): { state: WorkingState; cityId: string } {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed, gameTitle: seed });
   const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
   if (!settler) throw new Error('no settler');
@@ -46,8 +47,8 @@ function foundedGame(seed: string): { state: GameState; cityId: string } {
 }
 
 /** Strip exactly what a schema-35 save would not have, keeping the rest of the world intact. */
-function asPreActivation(state: GameState): GameState {
-  const raw = structuredClone(state);
+function asPreActivation(state: GameState): WorkingState {
+  const raw = workingStateOf(state);
   delete raw.materialReservesByCiv;
   for (const city of ownedAll(raw.cities)) delete city.productionMaterials;
   raw.saveSchemaVersion = 35;
@@ -73,7 +74,7 @@ function placeIronSource(state: GameState, cityId: string): void {
   fixtureValue(owned(state, 'map').tiles[hexKey(fixtureValue(state.cities[cityId]).position)]).resource = 'iron';
 }
 
-function addPurchasedIronAccess(state: GameState, civId = 'player'): void {
+function addPurchasedIronAccess(state: WorkingState, civId = 'player'): void {
   const existing = (state.marketplace as { purchasedResources?: Array<{ civId: string; resource: 'iron'; expiresOnTurn: number }> } | undefined)?.purchasedResources ?? [];
   state.marketplace = {
     ...(state.marketplace ?? { tradeRoutes: [] }),

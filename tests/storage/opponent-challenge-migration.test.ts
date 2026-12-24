@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { initializeLegacyOpponentChallenge } from '@/storage/save-state-normalization';
+import { initializeLegacyOpponentChallenge, normalizeLoadedState } from '@/storage/save-state-normalization';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('legacy opponent challenge migration', () => {
@@ -9,7 +9,7 @@ describe('legacy opponent challenge migration', () => {
     const legacy = createNewGame(undefined, 'legacy-challenge-grace', 'small');
     delete legacy.opponentChallenge;
 
-    const migrated = initializeLegacyOpponentChallenge(legacy, 'explorer');
+    const migrated = initializeLegacyOpponentChallenge(normalizeLoadedState(legacy), 'explorer');
 
     expect(migrated.opponentChallenge).toBe('explorer');
     expect(migrated.pendingOpponentChallenge).toBeUndefined();
@@ -17,13 +17,16 @@ describe('legacy opponent challenge migration', () => {
   });
 
   it('preserves research, queues, units, cities, wars, resources, and save identity', () => {
-    const legacy = createNewGame(undefined, 'legacy-challenge-content', 'small');
-    delete legacy.opponentChallenge;
-    owned(owned(legacy.civilizations, 'player'), 'techState').completed = ['fire'];
-    owned(owned(legacy.civilizations, 'player'), 'techState').currentResearch = 'writing';
-    owned(owned(legacy.civilizations, 'player'), 'techState').researchProgress = 9;
-    owned(owned(legacy.civilizations, 'player'), 'techState').researchQueue = ['wheel'];
-    ownedDiplomacy(owned(legacy.civilizations, 'player')).atWarWith = ['ai-1'];
+    const created = createNewGame(undefined, 'legacy-challenge-content', 'small');
+    delete created.opponentChallenge;
+    owned(owned(created.civilizations, 'player'), 'techState').completed = ['fire'];
+    owned(owned(created.civilizations, 'player'), 'techState').currentResearch = 'writing';
+    owned(owned(created.civilizations, 'player'), 'techState').researchProgress = 9;
+    owned(owned(created.civilizations, 'player'), 'techState').researchQueue = ['wheel'];
+    ownedDiplomacy(owned(created.civilizations, 'player')).atWarWith = ['ai-1'];
+    ownedDiplomacy(owned(created.civilizations, 'ai-1')).atWarWith = ['player'];
+    // Like every production caller, the challenge is chosen for a save the load path has already normalized.
+    const legacy = normalizeLoadedState(created);
     const before = {
       gameId: legacy.gameId,
       gameTitle: legacy.gameTitle,
@@ -44,6 +47,8 @@ describe('legacy opponent challenge migration', () => {
     expect(migrated.units).toEqual(before.units);
     expect(migrated.cities).toEqual(before.cities);
     expect(fixtureValue(migrated.civilizations.player).diplomacy.atWarWith).toEqual(before.wars);
+    expect(before.wars).toEqual(['ai-1']);
+    expect(before.tech).toMatchObject({ currentResearch: 'writing', researchProgress: 9, researchQueue: ['wheel'] });
     expect(Object.fromEntries(
       Object.entries(migrated.map.tiles).map(([key, tile]) => [key, tile.resource]),
     )).toEqual(before.resources);

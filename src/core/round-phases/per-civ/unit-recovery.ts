@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
 import { healUnit } from '@/systems/unit-healing';
@@ -18,11 +19,12 @@ import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import type { CivTurn } from './types';
 
 /**
- * Heals the civ's wounded units, in place on the round's working clone. Runs BEFORE movement is reset because
+ * The state with the civ's wounded units healed. Runs BEFORE movement is reset because
  * healing checks `hasMoved`/`hasActed`.
  */
-export function healCivUnits(newState: GameState, turn: CivTurn, completedTechs: readonly string[]): void {
+export function healCivUnits(newState: GameState, turn: CivTurn, completedTechs: readonly string[]): GameState {
   const { civId, civ } = turn;
+  const units: WorkingState['units'] = { ...newState.units };
 
   // Heal units BEFORE resetting hasMoved/hasActed (healing checks those flags)
   const friendlyCitiesByPosition = new Map(
@@ -62,11 +64,12 @@ export function healCivUnits(newState: GameState, turn: CivTurn, completedTechs:
         && UNIT_CLASS_BY_TYPE[unit.type].includes('mounted')
         ? civBonus.healPerTurn
         : 0;
-      newState.units[unitId] = grasslandHeal > 0
+      units[unitId] = grasslandHeal > 0
         ? { ...healed, health: Math.min(100, healed.health + grasslandHeal) }
         : healed;
     }
   }
+  return { ...newState, units };
 }
 
 /**
@@ -92,8 +95,9 @@ export function recoverUnitsAtTurnEnd(state: GameState, turn: CivTurn, bus: Even
 /**
  * Restores every unit's movement for the new turn; a committed caravan stays put.
  */
-export function resetCivUnitMovement(newState: GameState, turn: CivTurn): void {
+export function resetCivUnitMovement(newState: GameState, turn: CivTurn): GameState {
   const { civ } = turn;
+  const units: WorkingState['units'] = { ...newState.units };
 
   // Reset unit movement
   for (const unitId of civ.units) {
@@ -106,7 +110,8 @@ export function resetCivUnitMovement(newState: GameState, turn: CivTurn): void {
       if (reset.committedToRouteId) {
         reset = { ...reset, hasActed: true };
       }
-      newState.units[unitId] = reset;
+      units[unitId] = reset;
     }
   }
+  return { ...newState, units };
 }

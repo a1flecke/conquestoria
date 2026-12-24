@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { createHotSeatGame } from '@/core/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -5,7 +6,6 @@ import { foundCity } from '@/systems/city-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import type { EventBus } from '@/core/event-bus';
-import type { GameState } from '@/core/types';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 /**
@@ -14,7 +14,7 @@ import { owned, ownedDiplomacy } from '../../helpers/owned-state';
  * than the declared target) is reachable. A third, uninvolved civ
  * ('bystander') exercises third-party/viewer-safety cases.
  */
-export function makeWarGoalFixture(bus: EventBus, options?: { attackerHuman?: boolean; defenderHuman?: boolean }): GameState {
+export function makeWarGoalFixture(bus: EventBus, options?: { attackerHuman?: boolean; defenderHuman?: boolean }): WorkingState {
   let state = createHotSeatGame({
     playerCount: 3, mapSize: 'small',
     players: [
@@ -53,6 +53,6 @@ export function makeWarGoalFixture(bus: EventBus, options?: { attackerHuman?: bo
   state.cities[secondCity.id] = secondCity;
   owned(state.civilizations, 'defender').cities.push(secondCity.id);
 
-  state = declareMajorWar(state, 'attacker', 'defender', bus);
+  state = workingStateOf(declareMajorWar(state, 'attacker', 'defender', bus));
   return state;
 }

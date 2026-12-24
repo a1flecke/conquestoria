@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { draftOf, type Draft } from '@/core/types/immutability';
@@ -50,7 +51,7 @@ function readSource(path: string): string {
 /** A vassal/overlord world with an established vassalage, so independence and vassalage offers can be exercised. */
 function vassalWorld(): GameState {
   const pending = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state;
-  const active = acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, new EventBus()).state;
+  const active = workingStateOf(acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, new EventBus()).state);
   active.pendingDiplomacyRequests = [];
   return active;
 }

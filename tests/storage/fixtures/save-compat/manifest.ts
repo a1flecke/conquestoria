@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../../helpers/fixture-value';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -48,7 +49,7 @@ export interface SaveCompatCase {
   /** Produce the raw pre-migration save object. */
   build: () => Record<string, unknown>;
   /** Optional assertions to run on the migrated state before the turn is processed. */
-  afterMigrate?: (migrated: GameState) => void;
+  afterMigrate?: (migrated: WorkingState) => void;
   /** Completed rounds to process after loading (default 3). */
   runRounds?: number;
 }
@@ -359,7 +360,7 @@ const MATERIAL_RESERVES_V35_CASE: SaveCompatCase = {
   runRounds: 1,
   build: () => {
     const baseline = buildBaselineSave('save-compat-v35');
-    const state = baseline.state;
+    const state = workingStateOf(baseline.state);
     const playerCity = owned(state.cities, baseline.playerCityId);
     const aiCity = owned(state.cities, baseline.aiCityId);
     const ironTech = 'bronze-working';
@@ -474,7 +475,7 @@ const PARKED_SPY_V38_CASE: SaveCompatCase = {
   focus: ['espionage', 'spy on a foreign city', 'no mixed-owner stack'],
   build: () => {
     const baseline = buildBaselineSave('save-compat-parked-spy-v38');
-    const state = baseline.state;
+    const state = workingStateOf(baseline.state);
     const city = state.cities[baseline.playerCityId];
     const spyId = 'unit-parked-spy';
     state.units[spyId] = {
@@ -506,7 +507,7 @@ const STRANDED_FLOTILLA_V39_CASE: SaveCompatCase = {
   focus: ['pirates', 'hull water access', 'units-on-enterable-terrain'],
   build: () => {
     const baseline = buildBaselineSave('save-compat-stranded-flotilla-v39');
-    const state = baseline.state;
+    const state = workingStateOf(baseline.state);
     const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
     const oceans = Object.values(state.map.tiles)
       .filter(tile => tile.terrain === 'ocean' && !occupied.has(hexKey(tile.coord)))

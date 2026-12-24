@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 /**
  * Espionage capture choice dialog (#1243), split out of `player-action-controller.ts`:
@@ -43,7 +44,7 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
               ? findSpyReturnTile(deps.session.getState(), spyOwner, spy.unitType, capital.position)
               : null;
             if (homeTile) {
-              const idCounters = { ...deps.session.getState().idCounters };
+              const idCounters = draftOf(deps.session.getState().idCounters);
               const newUnit = createUnit(spy.unitType, spyOwner, homeTile, idCounters);
               deps.session.commit({
                 ...deps.session.getState(),

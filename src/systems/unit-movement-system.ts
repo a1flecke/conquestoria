@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord, HexTile } from '@/core/types';
@@ -5,7 +6,7 @@ import type { VillageOutcomeType } from '@/core/types/world';
 import { getCivCityVisionBonus, updateVisibility } from '@/systems/fog-of-war';
 import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
 import { getVisionBonus } from '@/systems/unit-modifier-system';
-import { syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
 import { hexKey } from '@/systems/hex-utils';
 import { hasOwnKey, invariant } from '@/systems/invariant';
@@ -89,27 +90,6 @@ function getCivCityPositions(state: GameState, civId: string): HexCoord[] {
   return state.civilizations[civId]?.cities
     .map(id => state.cities[id]?.position)
     .filter((coord): coord is HexCoord => coord !== undefined) ?? [];
-}
-
-/**
- * #1985: `visitVillage` and `processWonderDiscovery` write in place (the village table, the discovery records, the
- * civilization, city and unit tables, the id counters). `nextState` is a shallow copy of the caller's state,
- * so without this they wrote into the caller's state too: a preview, the AI's lookahead and a frozen published
- * state saw the village gone and the reward paid. This copies exactly those slices, only when a reward happens.
- */
-function withOwnedRewardSlices(state: GameState): GameState {
-  return {
-    ...state,
-    idCounters: { ...state.idCounters },
-    units: { ...state.units },
-    tribalVillages: { ...state.tribalVillages },
-    wonderDiscoverers: Object.fromEntries(
-      Object.entries(state.wonderDiscoverers).map(([wonderId, civIds]) => [wonderId, [...civIds]]),
-    ),
-    discoveredWonders: { ...state.discoveredWonders },
-    civilizations: { ...state.civilizations },
-    cities: { ...state.cities },
-  };
 }
 
 export function executeUnitMove(
@@ -233,8 +213,7 @@ export function executeValidatedUnitMove(
   if (UNIT_DEFINITIONS[unit.type].carrierDeckCapacity != null) {
     nextState = syncCarrierBasedAircraft(nextState, unitId);
   }
-  const networkCleanup = cancelInvalidNetworkPlans(nextState);
-  nextState.autonomyByCiv = networkCleanup.state.autonomyByCiv;
+  nextState = { ...nextState, autonomyByCiv: cancelInvalidNetworkPlans(nextState).state.autonomyByCiv };
   options.bus?.emit('unit:move', {
     unitId,
     from,
@@ -268,9 +247,10 @@ export function executeValidatedUnitMove(
     // never in the seed either. No ordinal is needed: a village is deleted on
     // visit (village-system.ts), so (turn, villageId, unitId) can only ever
     // occur once.
-    nextState = withOwnedRewardSlices(nextState);
     const villageRng = createSimulationRng(nextState, { domain: 'village-visit', actorId: unit.id, targetId: villageAtDestination.id });
-    const result = visitVillage(nextState, villageAtDestination.id, requireIndex(nextState.units, unitId), villageRng);
+    const visited = workingStateOf(nextState);
+    const result = visitVillage(visited, villageAtDestination.id, requireIndex(nextState.units, unitId), villageRng);
+    nextState = visited;
     villageOutcome = {
       outcome: result.outcome,
       message: result.message,
@@ -306,8 +286,9 @@ export function executeValidatedUnitMove(
   };
   nextState = refreshLastSeenPresentationsForCiv(nextState, options.civId, visibilityResult);
   const revealedTiles = visibilityResult.newlyRevealed;
-  const contacts = syncCivilizationContactsFromVisibility(nextState, options.civId);
-  for (const contact of contacts) {
+  const synced = withCivilizationContactsFromVisibility(nextState, options.civId);
+  nextState = synced.state;
+  for (const contact of synced.contacts) {
     options.bus?.emit('civilization:first-contact', contact);
   }
   if (revealedTiles.length > 0) {
@@ -315,19 +296,14 @@ export function executeValidatedUnitMove(
   }
 
   const discoveredWonders: WonderDiscoveryResult[] = [];
-  const revealsWonder = revealedTiles.some(coord => {
-    const tiles: Readonly<Record<string, HexTile | undefined>> = nextState.map.tiles;
-    return Boolean(tiles[hexKey(coord)]?.wonder);
-  });
-  if (revealsWonder) {
-    nextState = withOwnedRewardSlices(nextState);
-  }
   for (const revealedCoord of revealedTiles) {
     const revealedTile = nextState.map.tiles[hexKey(revealedCoord)];
     if (!revealedTile?.wonder) {
       continue;
     }
-    const isFirstDiscoverer = processWonderDiscovery(nextState, options.civId, revealedTile.wonder);
+    const rewarded = workingStateOf(nextState);
+    const isFirstDiscoverer = processWonderDiscovery(rewarded, options.civId, revealedTile.wonder);
+    nextState = rewarded;
     const discovery = {
       wonderId: revealedTile.wonder,
       position: revealedCoord,

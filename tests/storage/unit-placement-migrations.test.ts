@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -18,9 +19,9 @@ import { buildBaselineSave } from './fixtures/save-compat/baseline';
  * once and never deletes one; land units on water keep their own #447 recovery.
  */
 
-function withParkedSpy(seed: string): { state: GameState; spyId: string; cityId: string; homeId: string } {
+function withParkedSpy(seed: string): { state: WorkingState; spyId: string; cityId: string; homeId: string } {
   const baseline = buildBaselineSave(seed);
-  const state = baseline.state;
+  const state = workingStateOf(baseline.state);
   const city = state.cities[baseline.playerCityId];
   const spy = createUnit('spy_agent', 'ai-1', fixtureValue(city).position, state.idCounters);
   state.units[spy.id] = spy;
@@ -84,7 +85,7 @@ describe('schema 40 — ships float on water they can sail', () => {
 
   it('keeps a ship in its own port where it is', () => {
     const baseline = buildBaselineSave('stranded-migration-port');
-    const state = baseline.state;
+    const state = workingStateOf(baseline.state);
     const city = state.cities[baseline.playerCityId];
     // A port only counts when the city is genuinely coastal.
     const neighbour = hexNeighbors(fixtureValue(city).position).find(coord => state.map.tiles[hexKey(coord)])!;
@@ -99,7 +100,7 @@ describe('schema 40 — ships float on water they can sail', () => {
 describe('schema 40 — stranded pirate hulls', () => {
   function pirateWorld(seed: string, kind: 'deep-sea-flotilla' | 'coastal-enclave') {
     const baseline = buildBaselineSave(seed);
-    const state = baseline.state;
+    const state = workingStateOf(baseline.state);
     const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
     // Open ocean next to free coast (a haven's ship), or any open ocean (a flotilla, refitted wherever it is).
     const ocean = Object.values(state.map.tiles).find(tile => tile.terrain === 'ocean'

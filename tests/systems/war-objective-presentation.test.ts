@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -10,21 +11,21 @@ import { expectViewerSafety } from '../helpers/viewer-safety';
 import { makeWarGoalFixture } from './helpers/war-goal-fixture';
 import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
 
-function fixture(): GameState {
+function fixture(): WorkingState {
   return makeWarGoalFixture(new EventBus());
 }
 
-function withGoal(state: GameState, kind: 'conquer_city' | 'liberate_city' | 'force_vassalage', targetCityId?: string): GameState {
-  return declareWarGoal(state, 'attacker', 'defender', kind, targetCityId, state.turn);
+function withGoal(state: GameState, kind: 'conquer_city' | 'liberate_city' | 'force_vassalage', targetCityId?: string): WorkingState {
+  return workingStateOf(declareWarGoal(state, 'attacker', 'defender', kind, targetCityId, state.turn));
 }
 
 function defenderCity(state: GameState, index = 0): string {
   return fixtureValue(fixtureValue(state.civilizations['defender']).cities[index]);
 }
 
-function transferCity(state: GameState, cityId: string, owner: string): GameState {
+function transferCity(state: GameState, cityId: string, owner: string): WorkingState {
   const previous = fixtureValue(state.cities[cityId]).owner;
-  return {
+  return workingStateOf({
     ...state,
     cities: { ...state.cities, [cityId]: { ...fixtureValue(state.cities[cityId]), owner } },
     civilizations: {
@@ -32,7 +33,7 @@ function transferCity(state: GameState, cityId: string, owner: string): GameStat
       [previous]: { ...fixtureValue(state.civilizations[previous]), cities: fixtureValue(state.civilizations[previous]).cities.filter(id => id !== cityId) },
       [owner]: { ...fixtureValue(state.civilizations[owner]), cities: [...fixtureValue(state.civilizations[owner]).cities, cityId] },
     },
-  };
+  });
 }
 
 describe('war objective opportunities (#1372)', () => {
@@ -142,7 +143,7 @@ describe('war objective opportunities (#1372)', () => {
 
   it('orders several wars by priority, then civ id, deterministically', () => {
     let state = fixture();
-    state = declareMajorWar(state, 'attacker', 'bystander', new EventBus());
+    state = workingStateOf(declareMajorWar(state, 'attacker', 'bystander', new EventBus()));
     const target = defenderCity(state);
     state = transferCity(withGoal(state, 'conquer_city', target), target, 'attacker');
     const first = getWarObjectiveOpportunities(state, 'attacker');
@@ -201,7 +202,7 @@ describe('war objective opportunities (#1372)', () => {
     it('is invariant under hidden enemy military and the enemy\'s private goal, but moves with the viewer\'s own goal', () => {
       const world = withGoal(fixture(), 'force_vassalage');
       expectViewerSafety(
-        { name: 'war objective opportunities', project: (state: GameState, viewerId: string) => getWarObjectiveOpportunities(state, viewerId) },
+        { name: 'war objective opportunities', project: (state: WorkingState, viewerId: string) => getWarObjectiveOpportunities(state, viewerId) },
         {
           world,
           viewerId: 'attacker',
@@ -246,8 +247,8 @@ function state0CityName(): string {
 // --- #1398: operational readiness enriches the war decision (own forces only, empire-wide, never a comparison) ---
 
 describe('war objective x own-force readiness (#1398)', () => {
-  function armyOf(state: GameState, owner: string, count: number, patch: Partial<Unit> = {}): GameState {
-    const next: GameState = { ...state, units: { ...state.units } };
+  function armyOf(state: GameState, owner: string, count: number, patch: Partial<Unit> = {}): WorkingState {
+    const next = workingStateOf(state);
     const home = next.cities[fixtureValue(fixtureValue(next.civilizations[owner]).cities[0])];
     for (let i = 0; i < count; i += 1) {
       const unit = { ...createUnit('warrior', owner, { q: fixtureValue(home).position.q + 1, r: fixtureValue(home).position.r + i }, next.idCounters), ...patch };
@@ -256,11 +257,11 @@ describe('war objective x own-force readiness (#1398)', () => {
     return next;
   }
 
-  function activeWar(): GameState {
+  function activeWar(): WorkingState {
     const state = fixture();
     // Start from a known, healthy 6-unit force so thresholds are exact.
     const clean: GameState = { ...state, units: Object.fromEntries(Object.entries(state.units).filter(([, u]) => u.owner !== 'attacker')) };
-    return withGoal(armyOf(clean, 'attacker', 6), 'conquer_city', defenderCity(state));
+    return workingStateOf(withGoal(armyOf(clean, 'attacker', 6), 'conquer_city', defenderCity(state)));
   }
 
   const limits = (why: string) => /Across your whole armed forces/.test(why);
@@ -274,7 +275,7 @@ describe('war objective x own-force readiness (#1398)', () => {
   it('turns an unfinished aim into a real recover-or-press-on choice when a quarter of the force is limited', () => {
     const state = activeWar();
     const wounded = Object.values(state.units).filter(u => u.owner === 'attacker').slice(0, 2).map(u => u.id);
-    const hurt: GameState = { ...state, units: { ...state.units, ...Object.fromEntries(wounded.map(id => [id, { ...fixtureValue(state.units[id]), health: 20 }])) } };
+    const hurt: WorkingState = { ...state, units: { ...state.units, ...Object.fromEntries(wounded.map(id => [id, { ...fixtureValue(state.units[id]), health: 20 }])) } };
     const [opp] = getWarObjectiveOpportunities(hurt, 'attacker');
     expect(fixtureValue(opp).stage).toBe('active');
     expect(fixtureValue(opp).priority).toBe(WAR_OBJECTIVE_ACTIVE_LIMITED_PRIORITY);
@@ -308,7 +309,7 @@ describe('war objective x own-force readiness (#1398)', () => {
   it('names naval and air limits in plain language, most severe first, capped', () => {
     let state = activeWar();
     const ships = armyOf(state, 'attacker', 0);
-    state = ships;
+    state = workingStateOf(ships);
     const home = state.cities[fixtureValue(fixtureValue(state.civilizations['attacker']).cities[0])];
     const galley = { ...createUnit('galley', 'attacker', { q: fixtureValue(home).position.q, r: fixtureValue(home).position.r }, state.idCounters), navalOps: { awayTurns: 12 } };
     const galley2 = { ...createUnit('galley', 'attacker', { q: fixtureValue(home).position.q, r: fixtureValue(home).position.r }, state.idCounters), navalOps: { awayTurns: 12 } };
@@ -321,7 +322,7 @@ describe('war objective x own-force readiness (#1398)', () => {
     const state = activeWar();
     const target = defenderCity(state);
     const ids = Object.values(state.units).filter(u => u.owner === 'attacker').slice(0, 3).map(u => u.id);
-    const hurt: GameState = { ...state, units: { ...state.units, ...Object.fromEntries(ids.map(id => [id, { ...fixtureValue(state.units[id]), health: 30 }])) } };
+    const hurt: WorkingState = { ...state, units: { ...state.units, ...Object.fromEntries(ids.map(id => [id, { ...fixtureValue(state.units[id]), health: 30 }])) } };
     const [opp] = getWarObjectiveOpportunities(transferCity(hurt, target, 'attacker'), 'attacker');
     expect(fixtureValue(opp).stage).toBe('satisfied');
     expect(fixtureValue(opp).priority).toBe(WAR_OBJECTIVE_PRIORITY.satisfied);
@@ -332,7 +333,7 @@ describe('war objective x own-force readiness (#1398)', () => {
 
   it('does not touch a missing or abandoned aim: those choices do not depend on how worn the force is', () => {
     const state = fixture();
-    const hurt: GameState = { ...state, units: Object.fromEntries(Object.entries(state.units).map(([id, u]) => [id, { ...u, health: 10 }])) };
+    const hurt: WorkingState = { ...state, units: Object.fromEntries(Object.entries(state.units).map(([id, u]) => [id, { ...u, health: 10 }])) };
     const [noGoal] = getWarObjectiveOpportunities(hurt, 'attacker');
     expect(fixtureValue(noGoal).stage).toBe('no-goal');
     expect(limits(fixtureValue(noGoal).why)).toBe(false);
@@ -356,14 +357,14 @@ describe('war objective x own-force readiness (#1398)', () => {
   it('is deterministic, does not mutate, and ignores everything about the other side (earned vs hidden)', () => {
     const state = activeWar();
     const ids = Object.values(state.units).filter(u => u.owner === 'attacker').slice(0, 2).map(u => u.id);
-    const hurt: GameState = { ...state, units: { ...state.units, ...Object.fromEntries(ids.map(id => [id, { ...fixtureValue(state.units[id]), health: 20 }])) } };
+    const hurt: WorkingState = { ...state, units: { ...state.units, ...Object.fromEntries(ids.map(id => [id, { ...fixtureValue(state.units[id]), health: 20 }])) } };
     const before = JSON.stringify(hurt);
     const first = getWarObjectiveOpportunities(hurt, 'attacker');
     expect(JSON.stringify(hurt)).toBe(before);
     expect(getWarObjectiveOpportunities(hurt, 'attacker')).toEqual(first);
 
     expectViewerSafety(
-      { name: 'war objective with force readiness', project: (world: GameState, viewer: string) => getWarObjectiveOpportunities(world, viewer) },
+      { name: 'war objective with force readiness', project: (world: WorkingState, viewer: string) => getWarObjectiveOpportunities(world, viewer) },
       {
         world: hurt,
         viewerId: 'attacker',
@@ -383,7 +384,7 @@ describe('war objective x own-force readiness (#1398)', () => {
   it('answers independently for a second hot-seat viewer at war with the same opponent', () => {
     const state = activeWar();
     const ids = Object.values(state.units).filter(u => u.owner === 'attacker').slice(0, 2).map(u => u.id);
-    const hurt: GameState = { ...state, units: { ...state.units, ...Object.fromEntries(ids.map(id => [id, { ...fixtureValue(state.units[id]), health: 20 }])) } };
+    const hurt: WorkingState = { ...state, units: { ...state.units, ...Object.fromEntries(ids.map(id => [id, { ...fixtureValue(state.units[id]), health: 20 }])) } };
     const [mine] = getWarObjectiveOpportunities(hurt, 'attacker');
     const [theirs] = getWarObjectiveOpportunities(hurt, 'defender');
     expect(limits(fixtureValue(mine).why)).toBe(true);

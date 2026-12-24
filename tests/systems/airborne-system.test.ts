@@ -1,3 +1,5 @@
+import { emptyIdCounters } from '@/core/id-counters';
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import { getParadropLaunchState, getParadropTargets, canParadrop, executeParadrop, getAirAssaultLaunchState, getAirAssaultTargets, canAirAssault, executeAirAssault, PARADROP_FAILURE_MESSAGES, AIR_ASSAULT_FAILURE_MESSAGES } from '@/systems/airborne-system';
@@ -20,7 +22,7 @@ function tile(terrain: string) {
  * unexplored-but-in-range at (2,2); occupied-by-a-friendly-unit at (1,0);
  * a foreign, unallied city at (2,0); impassable ocean at (-1,2).
  */
-function makeParadropFixture(): { state: GameState; unitId: string; cityId: string } {
+function makeParadropFixture(): { state: WorkingState; unitId: string; cityId: string } {
   const paratrooper: Unit = {
     id: 'para-1', type: 'paratrooper', owner: 'civ-a', position: { q: 0, r: 0 },
     movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false,
@@ -32,6 +34,7 @@ function makeParadropFixture(): { state: GameState; unitId: string; cityId: stri
     isResting: false,
   };
   const state = {
+    idCounters: emptyIdCounters(),
     units: { 'para-1': paratrooper, 'blocker-1': friendlyBlocker },
     cities: {
       'city-1': { id: 'city-1', owner: 'civ-a', position: { q: 0, r: 0 }, buildings: ['airfield'] },
@@ -63,7 +66,7 @@ function makeParadropFixture(): { state: GameState; unitId: string; cityId: stri
         '2,0': tile('grassland'), '2,2': tile('grassland'), '-1,2': tile('ocean'),
       },
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 
   return { state, unitId: 'para-1', cityId: 'city-1' };
 }
@@ -76,7 +79,7 @@ function makeParadropFixture(): { state: GameState; unitId: string; cityId: stri
  * makeParadropFixture: legal target at (1,1); occupied-by-a-friendly-unit at
  * (1,0); a foreign, unallied city at (2,0); impassable ocean at (-1,2).
  */
-function makeAirAssaultFixture(): { state: GameState; unitId: string; cityId: string; helicopterId: string } {
+function makeAirAssaultFixture(): { state: WorkingState; unitId: string; cityId: string; helicopterId: string } {
   const passenger: Unit = {
     id: 'inf-1', type: 'infantry', owner: 'civ-a', position: { q: 0, r: 0 },
     movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false,
@@ -98,6 +101,7 @@ function makeAirAssaultFixture(): { state: GameState; unitId: string; cityId: st
     isResting: false,
   };
   const state = {
+    idCounters: emptyIdCounters(),
     units: { 'inf-1': passenger, 'heli-1': helicopter, 'drone-1': drone, 'blocker-1': friendlyBlocker },
     cities: {
       'city-1': { id: 'city-1', owner: 'civ-a', position: { q: 0, r: 0 }, buildings: ['helicopter_base'] },
@@ -128,7 +132,7 @@ function makeAirAssaultFixture(): { state: GameState; unitId: string; cityId: st
         '2,0': tile('grassland'), '2,2': tile('grassland'), '-1,2': tile('ocean'),
       },
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 
   return { state, unitId: 'inf-1', cityId: 'city-1', helicopterId: 'heli-1' };
 }

@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -18,7 +19,7 @@ const DIPLOMATIC: PersonalityTraits = {
 const POSTURE = NATIONAL_INTENT_POSTURE.develop;
 
 /** A city-state 'mc-sparta' at (6,0) that the acting civ ('player') has a low relationship with. */
-function makeGiftFixture(options: { discovered: boolean; atWar?: boolean }): GameState {
+function makeGiftFixture(options: { discovered: boolean; atWar?: boolean }): WorkingState {
   const { state } = makeBreakawayFixture({ breakawayStartedTurn: 10 });
   state.minorCivs = {
     'mc-sparta': {
@@ -108,7 +109,7 @@ function goldQuest(amount: number): Quest {
 }
 
 /** Puts the acting civ's own city under a quarantined outbreak, so it is saving for a cure. */
-function withPendingCure(state: GameState): GameState {
+function withPendingCure(state: WorkingState): GameState {
   const cityId = fixtureValue(state.civilizations.player).cities[0];
   state.activeCrises = {
     'crisis-1': {

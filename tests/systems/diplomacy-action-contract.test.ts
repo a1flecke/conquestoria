@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #1221 — the diplomatic executor re-checks exactly what the offer surface checks, and says why it refused.
@@ -197,11 +198,11 @@ describe('#1221 diplomatic executor revalidates the offer surface', () => {
         demand_tribute: true, demand_withdrawal: true,
       } as const satisfies Record<DiplomaticAction, true>;
       const actions = Object.keys(EVERY_ACTION) as DiplomaticAction[];
-      const surface: ViewerSurface<GameState, unknown> = {
+      const surface: ViewerSurface<WorkingState, unknown> = {
         name: 'diplomatic action refusals',
         project: (state, viewerId) => actions.map(action => [action, resolveDiplomaticAction(state, viewerId, 'ai-1', action)]),
       };
-      const edit = (label: string, apply: (state: GameState) => void): WorldMutation<GameState> => ({ label, apply });
+      const edit = (label: string, apply: (state: WorkingState) => void): WorldMutation<WorkingState> => ({ label, apply });
       expectViewerSafety(surface, {
         world: unlock(baseGame(), 4),
         viewerId: 'player',

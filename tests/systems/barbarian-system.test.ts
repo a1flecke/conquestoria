@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { vi } from 'vitest';
@@ -1251,7 +1252,7 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
     const conquest = conquestMinorCiv(state, target.id, 'player');
     if (!conquest.conquered) throw new Error('fixture: canonical conquest failed');
 
-    const conqueredState = conquest.state;
+    const conqueredState = workingStateOf(conquest.state);
     const historical = conqueredState.minorCivs[target.id]!;
     const conqueredIndex = definitionIndex(historical.definitionId);
 

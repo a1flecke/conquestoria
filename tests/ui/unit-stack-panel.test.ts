@@ -1,8 +1,9 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { describe, expect, it } from 'vitest';
-import type { GameState, Unit } from '@/core/types';
+import type { Unit } from '@/core/types';
 import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
 
 function unit(id: string, type: Unit['type'], overrides: Partial<Unit> = {}): Unit {
@@ -21,7 +22,7 @@ function unit(id: string, type: Unit['type'], overrides: Partial<Unit> = {}): Un
   };
 }
 
-function stateWithStack(): GameState {
+function stateWithStack(): WorkingState {
   return {
     currentPlayer: 'player',
     turn: 3,
@@ -55,7 +56,7 @@ function stateWithStack(): GameState {
     civilizations: {
       player: { id: 'player', name: 'Player', color: '#4a90d9', units: ['warrior', 'worker', 'scout'], cities: ['city'] },
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('unit stack panel', () => {

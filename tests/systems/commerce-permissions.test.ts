@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
@@ -31,7 +32,7 @@ function makeState(overrides: {
   majorCities?: boolean;
   minorRelationship?: number | null;
   minorAtWar?: boolean;
-} = {}): GameState {
+} = {}): WorkingState {
   const {
     treaty,
     atWar = false,
@@ -93,7 +94,7 @@ function makeState(overrides: {
         techState: { completed: ['trade-routes'], currentResearch: null, researchQueue: [], researchProgress: 0, trackPriorities: {} },
       },
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('getCommercialPassagePermission', () => {

@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
@@ -75,7 +76,7 @@ function world(goodId: TradeGoodDefinition['id'], options: {
   native?: number;
   unitType?: 'merchant_wagon' | 'freight_convoy';
   cancelPending?: boolean;
-} = {}): GameState {
+} = {}): WorkingState {
   const routes: TradeRoute[] = [{
     id: 'route-1', fromCityId: BUYER_CITY, toCityId: SELLER_CITY,
     goldPerTrip: 10, turnsPerTrip: 2, foreignCivId: SELLER,
@@ -116,7 +117,7 @@ function world(goodId: TradeGoodDefinition['id'], options: {
       [BUYER]: { balances: {}, reservations: [], incoming: [] },
     },
     gameOver: false, winner: null,
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 function imported(state: GameState, goodId: TradeGoodDefinition['id']): number {
@@ -179,9 +180,9 @@ describe('#1515 MR18 — commerce extension contract', () => {
 
   it('delivers owned cargo once when a cancellation returns home', () => {
     let state = world(TOOLS.id, { cancelPending: true });
-    state = leg(state);
+    state = workingStateOf(leg(state));
     expect(state.marketplace!.tradeRoutes[0]!.manifest!.items[0]?.quantity).toBe(6);
-    state = leg(state);
+    state = workingStateOf(leg(state));
     expect(imported(state, TOOLS.id)).toBe(6);
     expect(state.marketplace!.tradeRoutes).toHaveLength(0);
     // The trader survives the cancellation and is free to be reassigned.

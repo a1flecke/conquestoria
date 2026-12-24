@@ -7,6 +7,7 @@
  * construction, but a per-destination cross-check closes the gap between "shares primitives"
  * and "agrees on every answer" — the exact distinction #843 was originally about.
  */
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { describe, it, expect } from 'vitest';
 import type { GameMap, GameState, HexCoord } from '@/core/types';
@@ -71,7 +72,7 @@ function obstructedFixture(): { state: GameState; moverId: string } {
         diplomacy: { ...createDiplomacyState(['civ-a', 'civ-b'], 'civ-b'), atWarWith: ['civ-a'] },
       },
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
   ownedPirates(state).factions['pirate-1'] = {
     id: 'pirate-1', name: 'The Salt Reavers', spawnedRound: 1, behavior: 'raiding',
     maritimeStage: 2, notoriety: 2, shipIds: [],
@@ -161,7 +162,7 @@ describe('#998 movement preview⇒execute parity', () => {
     let state = createNewGame(undefined, 'preview-parity-simulated', 'small');
     const bus = new EventBus();
     for (let i = 0; i < 5; i++) {
-      state = processTurn(state, bus);
+      state = workingStateOf(processTurn(state, bus));
     }
 
     const cases = Object.values(state.units).map(unit => movementParityCase(state, unit.id, `movement (simulated, unit ${unit.id})`));

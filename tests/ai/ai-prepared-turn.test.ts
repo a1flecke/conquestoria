@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { draftOf } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
@@ -62,7 +63,7 @@ import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presenta
 import { createEspionageCivState, createSpyFromUnit, isSpyUnitType } from '@/systems/espionage-system';
 import { simTimeout } from '../helpers/sim-timeout';
 import { enqueueCityProduction } from '@/systems/planning-system';
-import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
+import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI, withOwnedState } from '../helpers/owned-state';
 import { tagLandmassRegions } from '@/systems/landmass-tagger';
 import {
   addSpacedCities, civWithFrontier, islandPort, overflowGame, spyProcurementGame, stageHunt, tradeNeedFixture,
@@ -70,7 +71,7 @@ import {
 } from '../helpers/ai-order-boards';
 
 /** #1704 (B7): a civ answers a pirate fleet only when it owns a warship to send. */
-function giveWarship(state: GameState, civId: string, position: HexCoord): string {
+function giveWarship(state: WorkingState, civId: string, position: HexCoord): string {
   const type = (Object.keys(UNIT_DEFINITIONS) as UnitType[])
     .filter(candidate => !candidate.startsWith('pirate') && getAIStrategicRoles(candidate).includes('naval-combat'))
     .sort()[0]!;
@@ -86,7 +87,7 @@ describe('remembered infrastructure in the AI path map', () => {
     const civ = owned(state.civilizations, 'ai-1');
     const key = hexKey(state.units[civ.units[0]!]!.position);
     owned(state, 'map').tiles[key]!.hasRoad = true;
-    state = refreshLastSeenPresentationsForCiv(state, civ.id);
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, civ.id));
     const visibility = owned(owned(state.civilizations, civ.id), 'visibility');
     visibility.tiles[key] = kind === 'unexplored' ? 'unexplored' : 'fog';
     if (kind === 'missing') delete visibility.lastSeen![key];
@@ -101,7 +102,7 @@ describe('remembered infrastructure in the AI path map', () => {
     tile.hasRoad = observedRoad;
     tile.owner = civ.id;
     owned(civ, 'techState').completed = ['railway-expansion'];
-    state = refreshLastSeenPresentationsForCiv(state, civ.id);
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, civ.id));
     owned(owned(state.civilizations, civ.id), 'visibility').tiles[hexKey(tile.coord)] = 'fog';
     owned(state, 'map').tiles[hexKey(tile.coord)]!.hasRoad = !observedRoad;
     const remembered = buildKnownPathMap(state, civ.id).tiles[hexKey(tile.coord)]!;
@@ -649,7 +650,7 @@ describe('prepared major-civilization planning', () => {
 
       it('but not once it sees that the rival is no longer weak', () => {
         const { war, targetCity, captureOf } = begunWar();
-        const armed = structuredClone(war);
+        const armed = workingStateOf(war);
         for (let index = 0; index < 6; index += 1) {
           const tank = { ...createUnit('tank', 'player', targetCity.position, armed.idCounters), id: `war-intent-player-tank-${index}` };
           armed.units[tank.id] = tank;
@@ -1032,7 +1033,7 @@ describe('prepared major-civilization planning', () => {
       const initialWar = declareMajorWar(state, fixtureValue(civ).id, 'player');
       const attacked = owned(initialWar.civilizations, fixtureValue(civ).id);
       attacked.diplomacy = draftOf(recordMilitaryAttack(attacked.diplomacy, 'player', initialWar.turn));
-      const settled = makeMajorPeace({ ...initialWar, turn: initialWar.turn + 1 }, fixtureValue(civ).id, 'player');
+      const settled = workingStateOf(makeMajorPeace({ ...initialWar, turn: initialWar.turn + 1 }, fixtureValue(civ).id, 'player'));
       settled.turn += 1;
       expect(settled.civilizations[fixtureValue(civ).id]!.diplomacy.atWarWith).not.toContain('player');
       expect(settled.civilizations[fixtureValue(civ).id]!.diplomacy.events).toEqual(expect.arrayContaining([
@@ -1685,7 +1686,7 @@ describe('prepared major-civilization planning', () => {
         .map(position => [hexKey(fixtureValue(position)), 'visible']),
     );
     const deployed = state.units[giveWarship(state, civ.id, fixtureValue(isolatedCoast))]!;
-    const queued = enqueueCityProduction(state, isolatedPort.id, type);
+    const queued = withOwnedState(enqueueCityProduction(state, isolatedPort.id, type));
     expect(queued.ok).toBe(true);
     if (!queued.ok) throw new Error('Fixture requires an existing order at the isolated port');
     queued.state.units['pirate-ship'] = {
@@ -1987,7 +1988,7 @@ describe('prepared major-civilization planning', () => {
       [hexKey(anchor)]: 'visible',
       [hexKey(targetCity.position)]: 'visible',
     };
-    state = refreshMajorCivIntel(state, civ.id);
+    state = workingStateOf(refreshMajorCivIntel(state, civ.id));
     owned(owned(state.civilizations, civ.id), 'visibility').tiles[hexKey(targetCity.position)] = 'fog';
     const hiddenGarrison = createUnit('warrior', 'player', targetCity.position, state.idCounters);
     state.units[hiddenGarrison.id] = hiddenGarrison;
@@ -2262,7 +2263,7 @@ describe('#1064 bounded force demands', () => {
 // createNewGame stands a civ's first settler wherever its start was. A fixture that rebuilds the map around a city of its
 // own puts that settler beside the city (a settler the city trained) or removes it, so it is not stranded on the rest of
 // the generated map, where expansion now measures from it (#1934).
-function standStartSettlers(state: GameState, civId: string, at: HexCoord | null): void {
+function standStartSettlers(state: WorkingState, civId: string, at: HexCoord | null): void {
   const civ = owned(state.civilizations, civId);
   for (const unitId of [...civ.units]) {
     const unit = owned(state.units, unitId);
@@ -2805,7 +2806,7 @@ describe('#1064 expand objective candidates', () => {
     // worse raw terrain (plains, plus one ocean neighbour making it
     // isPositionCoastal) -- both hexDistance 6 from home (legal, within
     // EXPANSION_SEARCH_RADIUS).
-    function buildGeometry(state: GameState, civId: string) {
+    function buildGeometry(state: WorkingState, civId: string) {
       const home = foundCity(civId, { q: 15, r: 15 }, state.map, state.idCounters);
       state.cities[home.id] = home;
       owned(state.civilizations, civId).cities.push(home.id);
@@ -2900,7 +2901,7 @@ describe('#1064 expand objective candidates', () => {
     // it until a settler stands on the site and is refused, exactly as a player is told
     // "Too close to <city>". Found on an explorer campaign with the human seat played by the AI:
     // the settler stood on the refused site from round 20 to round 80.
-    function placeHiddenRivalBeyond(state: GameState, inlandAnchor: HexCoord) {
+    function placeHiddenRivalBeyond(state: WorkingState, inlandAnchor: HexCoord) {
       const rivalId = Object.keys(state.civilizations).find(id => id !== 'ai-1')!;
       const rivalCity = foundCity(rivalId, { q: inlandAnchor.q + 3, r: inlandAnchor.r }, state.map, state.idCounters);
       state.cities[rivalCity.id] = rivalCity;
@@ -3618,7 +3619,7 @@ describe('clearing a barbarian camp near an own city', () => {
       owned(civ, 'visibility').tiles[hexKey(coord)] = 'visible';
     }
     // A fogged tile is remembered from when it was last seen.
-    state = refreshLastSeenPresentationsForCiv(state, civ.id);
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, civ.id));
     owned(owned(state.civilizations, civ.id), 'visibility').tiles[hexKey(campTile.coord)] = options.visibility;
     return { state, civ: state.civilizations[civ.id]! };
   }
@@ -3760,7 +3761,7 @@ describe('a plan starts from the city that can walk to its target (#1934)', () =
 describe('sea reconnaissance for contact (#1934)', () => {
   const demand = (state: GameState) => prepareMajorCivStrategicPlan(state, 'ai-1').forceDemands
     .find(entry => entry.sourcePlanIds.includes('naval-reconnaissance'));
-  const addShip = (state: GameState, position: HexCoord) => {
+  const addShip = (state: WorkingState, position: HexCoord) => {
     const ship = { ...createUnit('trireme', 'ai-1', position, state.idCounters), id: 'sea-scout' };
     state.units[ship.id] = ship;
     owned(state.civilizations, 'ai-1').units.push(ship.id);

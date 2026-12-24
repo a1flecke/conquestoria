@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { GameState, HexCoord, UnitType } from './ai-perception';
 import { forecastCombat } from '@/systems/battle-forecast';
@@ -81,7 +82,7 @@ function infantryNeeded({ state, civId, city, garrison, trainableTypes, ownTypes
   const attackerType = strongestFrontline(ownTypes).at(MIN_FRONTLINE - 1) ?? strongestFrontline(trainableTypes).at(0);
   const approach = mapNeighbors(state.map, city.position).at(0);
   if (!garrison?.type || !attackerType || !approach) return null;
-  const counters = structuredClone(state.idCounters);
+  const counters = draftOf(state.idCounters);
   const attacker = { ...createUnit(attackerType, civId, approach, counters), id: `capture-force:attacker:${city.id}` };
   const defender = {
     ...createUnit(garrison.type, city.owner, city.position, counters),

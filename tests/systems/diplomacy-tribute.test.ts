@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -41,11 +42,11 @@ const reason = (state: GameState) => {
   return result.ok ? 'ok' : result.reason;
 };
 
-function signed(state: GameState): GameState {
+function signed(state: GameState): WorkingState {
   const demand = wire(state);
   const accepted = acceptTributeDemand(demand.state, TARGET, demand.request.id, bus());
   if (!accepted.ok) throw new Error(`accept denied: ${accepted.reason}`);
-  return accepted.state;
+  return workingStateOf(accepted.state);
 }
 
 /** One round in per-civ phase order for the pair: settle, then tick the civ's treaties. */
@@ -317,7 +318,7 @@ describe('tribute demand standing: what the target did with the demand (#1934)',
 
   it('a paid tribute is over when its contract ends, and leaves no grievance', () => {
     let state = signed(makeState());
-    for (let index = 0; index < TRIBUTE_DURATION_ROUNDS; index += 1) state = round(state).state;
+    for (let index = 0; index < TRIBUTE_DURATION_ROUNDS; index += 1) state = workingStateOf(round(state).state);
     expect(getLiveTributeBetween(state, DEMANDER, TARGET)).toBeUndefined();
     expect(standing(later(state, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS))).toBe('none');
   });
@@ -332,7 +333,7 @@ describe('tribute payments and lifecycle (#1334)', () => {
     let total = 0;
     for (let i = 1; i <= TRIBUTE_DURATION_ROUNDS; i++) {
       const result = round(state);
-      state = result.state;
+      state = workingStateOf(result.state);
       expect(result.paid, `round ${i}`).toBe(-perRound);
       total += perRound;
     }

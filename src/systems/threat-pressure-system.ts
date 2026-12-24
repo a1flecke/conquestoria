@@ -575,7 +575,8 @@ export function createPirateFleetNear(
 
   const spawnTile = requireIndex(spawnCandidates, Math.floor(rng() * spawnCandidates.length));
 
-  const pirateUnit = createUnit(unitType, PIRATE_OWNER, spawnTile.coord, state.idCounters);
+  const idCounters = draftOf(state.idCounters);
+  const pirateUnit = createUnit(unitType, PIRATE_OWNER, spawnTile.coord, idCounters);
   const fleetId = `fleet-${pirateUnit.id}`;
   const fleet: PirateFleet = {
     id: fleetId,
@@ -589,6 +590,7 @@ export function createPirateFleetNear(
 
   const updatedState: GameState = {
     ...state,
+    idCounters,
     units: { ...state.units, [pirateUnit.id]: pirateUnit },
     pirateFleets: { ...(state.pirateFleets ?? {}), [fleetId]: fleet },
   };

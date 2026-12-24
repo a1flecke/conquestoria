@@ -32,7 +32,7 @@
 
 # --- barbarian-camp-placement.ts (the lcg() that used to sit in barbarian-system.ts; moved verbatim by #1248 — it is NOT
 #     seededLcg's recurrence (Lehmer 48271 vs 1664525/1013904223), so "unifying" them would move every camp) ---
-src/systems/barbarian-camp-placement.ts:15 # [LOW] lcg() recurrence body — hand-rolled Lehmer LCG, kept byte-identical; shared with barbarian-system's turn
+src/systems/barbarian-camp-placement.ts:16 # [LOW] lcg() recurrence body — hand-rolled Lehmer LCG, kept byte-identical; shared with barbarian-system's turn
 
 # --- beast-system.ts ---
 src/systems/beast-system.ts:76 # [LOW] lcg() recurrence body — hand-rolled duplicate of seededLcg
@@ -42,7 +42,7 @@ src/systems/beast-system.ts:76 # [LOW] lcg() recurrence body — hand-rolled dup
 src/systems/combat-system.ts:531 # [LOW] resolveCombat's LCG recurrence body — hand-rolled duplicate of seededLcg; caller-supplied seed is already gameId-rooted
 
 # --- city-siege-system.ts (createSeededRng is parameterized; every current caller already supplies a correct or #982-converted seed) ---
-src/systems/city-siege-system.ts:162 # [LOW] createSeededRng() recurrence body — hand-rolled duplicate of seededLcg
+src/systems/city-siege-system.ts:163 # [LOW] createSeededRng() recurrence body — hand-rolled duplicate of seededLcg
 
 # --- combat-reward-system.ts (seededRoll's seed always traces back to deterministicCombatSeed via applyCombatOutcomeToState) ---
 src/systems/combat-reward-system.ts:164 # [LOW] LCG recurrence body — hand-rolled duplicate of seededLcg

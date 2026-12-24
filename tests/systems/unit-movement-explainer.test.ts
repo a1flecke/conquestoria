@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
@@ -38,7 +39,7 @@ function zocState(): { state: GameState; mover: ReturnType<typeof createUnit> } 
       'civ-a': { id: 'civ-a', units: [mover.id], techState: { completed: [] }, diplomacy: diploA },
       'civ-b': { id: 'civ-b', units: [enemy.id], techState: { completed: [] }, diplomacy: diploB },
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
   return { state, mover };
 }
 
@@ -107,7 +108,7 @@ describe('#1025 MR4 — zone-of-control stop detection', () => {
 type Vis = 'visible' | 'fog' | 'unexplored';
 
 interface MoveWorld {
-  state: GameState;
+  state: WorkingState;
   moverId: string;
   to: { q: number; r: number };
 }
@@ -151,7 +152,7 @@ function movementWorld(options: {
       'civ-b': civ('civ-b', 'Rival', false, [], ['civ-a'], ['civ-a'], {}),
       'civ-c': civ('civ-c', 'Stranger', false, [], [], ['civ-a'], {}),
     },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
   return { state, moverId: mover.id, to: options.to };
 }
 

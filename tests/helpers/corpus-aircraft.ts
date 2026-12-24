@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { owned } from './owned-state';
 import { expect } from 'vitest';
 import type { AirBaseRef, GameState, Unit } from '@/core/types';
@@ -30,7 +31,7 @@ export function aircraftVariant(snapshot: GameState): GameState {
     && mapDistance(snapshot.map, c.position, other.position) <= UNIT_DEFINITIONS.jet_fighter.airOperation!.ferryRange)) ?? cities[0];
   const rival = majors.find(c => c.id !== home?.owner);
   if (!home || !rival) return snapshot;
-  let state = structuredClone(declareMajorWar(structuredClone(snapshot), home.owner, rival.id));
+  let state = workingStateOf(declareMajorWar(structuredClone(snapshot), home.owner, rival.id));
   for (const city of cities) {
     if (city.owner === home.owner) owned(state.cities, city.id).buildings.push('airfield');
   }
@@ -38,7 +39,7 @@ export function aircraftVariant(snapshot: GameState): GameState {
     const unit = createUnit(type, home.owner, home.position, state.idCounters);
     const based = baseNewAirUnit(state, home.id, unit);
     if (!based.ok) throw new Error(type + ': ' + based.reason);
-    state = based.state;
+    state = workingStateOf(based.state);
     owned(state.civilizations, home.owner).units.push(unit.id);
   }
   const area = mapHexesInRange(state.map, home.position, UNIT_DEFINITIONS.jet_fighter.airOperation!.operationalRange);
@@ -59,7 +60,7 @@ function aircraft(state: GameState, actorId: string) {
 }
 
 function order(state: GameState, unit: Unit, action: string, target: string, offered: boolean,
-  fly: (s: GameState) => AirOperationResult | AirStrikeResult, verify: (s: GameState) => void): CorpusProbe {
+  fly: (s: GameState) => AirOperationResult | AirStrikeResult, verify: (s: WorkingState) => void): CorpusProbe {
   return {
     action, label: [unit.owner, unit.id, action, target].join(' '), offered,
     execute() {
@@ -68,7 +69,7 @@ function order(state: GameState, unit: Unit, action: string, target: string, off
         expect(result.state === state).toBe(true);
         return result;
       }
-      const next = deepFreeze(result.state);
+      const next = workingStateOf(deepFreeze(result.state));
       if (action !== 'strike' || next.units[unit.id]) {
         expect(next.units[unit.id]).toMatchObject({ owner: unit.owner, hasActed: true, movementPointsLeft: 0 });
         expect(getLegalRebaseDestinations(next, unit.id)).toEqual([]);

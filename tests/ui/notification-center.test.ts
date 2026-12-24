@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -93,7 +94,7 @@ describe('notification center queue', () => {
   });
 
   it('drops a queued private crisis toast when the seat changes', () => {
-    const localState = { ...state, hotSeat: {} } as GameState;
+    const localState = { ...state, hotSeat: {} } as WorkingState;
     const center = createNotificationCenter({
       layer, getState: () => localState, recordBookkeeping: next => Object.assign(localState, next), isSuppressed: () => false, playCue, onFocusTarget,
     });

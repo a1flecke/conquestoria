@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { owned, ownedAll } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -35,7 +36,7 @@ describe('#910 real turns and save boundaries', () => {
     expect(fixtureValue(next.civilizations.overlord).gold).toBe(fixtureValue(expected.civilizations.overlord).gold);
   });
   it.each([false, true])('transfers rounded positive tribute exactly once regardless of civ iteration order: reverse=%s', reverse => {
-    const state = normalizeLoadedState(makeVassalageFixture()); state.defensiveLeagues = [];
+    const state = workingStateOf(normalizeLoadedState(makeVassalageFixture())); state.defensiveLeagues = [];
     for (const civ of ownedAll(state.civilizations)) civ.gold = 1000;
     if (reverse) state.civilizations = Object.fromEntries(Object.entries(state.civilizations).reverse());
     const pending = applyDiplomaticAction(state, 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state;
@@ -55,7 +56,7 @@ describe('#910 real turns and save boundaries', () => {
     expect(fixtureValue(ended.civilizations.overlord).gold).toBe(fixtureValue(baseline.civilizations.overlord).gold);
   });
   it('never reverses tribute when outpost costs make income negative', () => {
-    const state = normalizeLoadedState(makeVassalageFixture()); state.defensiveLeagues = [];
+    const state = workingStateOf(normalizeLoadedState(makeVassalageFixture())); state.defensiveLeagues = [];
     for (const civ of ownedAll(state.civilizations)) civ.gold = 1000;
     for (const tile of Object.values(owned(state, 'map').tiles).slice(0, 20)) {
       tile.owner = 'vassal'; tile.improvement = 'resource_outpost'; tile.improvementTurnsLeft = 0;
@@ -81,7 +82,7 @@ describe('#910 real turns and save boundaries', () => {
 
 
 it('charges no tribute at exactly zero income after outpost upkeep', () => {
-  const state = normalizeLoadedState(makeVassalageFixture()); state.defensiveLeagues = [];
+  const state = workingStateOf(normalizeLoadedState(makeVassalageFixture())); state.defensiveLeagues = [];
   for (const civ of ownedAll(state.civilizations)) civ.gold = 1000;
   const baseline = processTurn(state, new EventBus());
   const income = getEconomyStatusForCiv(baseline, 'vassal').grossGoldIncome;

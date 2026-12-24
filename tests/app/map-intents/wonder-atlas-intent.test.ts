@@ -1,13 +1,14 @@
+import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import type { GameState, VisibilityMap } from '@/core/types';
+import type { VisibilityMap } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { resolveWonderAtlasIntent } from '@/app/map-intents/wonder-atlas-intent';
 
-function makeState(): GameState {
+function makeState(): WorkingState {
   const state = createNewGame(undefined, 'wonder-atlas-intent-test');
   for (const tile of Object.values(owned(state, 'map').tiles)) {
     tile.wonder = null;

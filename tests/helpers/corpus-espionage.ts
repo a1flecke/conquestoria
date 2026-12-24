@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import { TECH_TREE } from '@/systems/tech-definitions';
@@ -12,7 +13,7 @@ import type { CorpusActionFamily, CorpusProbe } from './corpus-action-families';
 // Remote technologies arrive after the campaigns end. Exercise the complete
 // catalog on a separate copy, keeping the real map, players and city ownership.
 export function espionageVariant(snapshot: GameState): GameState {
-  const state = structuredClone(snapshot);
+  const state = workingStateOf(snapshot);
   const living = Object.values(state.civilizations).filter(c => !c.isEliminated);
   const victim = living.find(c => c.cities.length);
   const [actor, partner] = living.filter(c => c !== victim);

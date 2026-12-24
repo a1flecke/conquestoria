@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -31,9 +32,9 @@ function makeState() {
     cities: [city.id],
     diplomacy: { ...fixtureValue(state.civilizations['ai-1']).diplomacy, atWarWith: ['player'] },
   };
-  return assignNetworkPlan(state, {
+  return workingStateOf(assignNetworkPlan(state, {
     ownerCivId: 'player', sourceUnitId: cyber.id, definitionId: 'exploit', target: { kind: 'city', cityId: city.id },
-  }).state;
+  }).state);
 }
 
 describe('network viewer intel', () => {

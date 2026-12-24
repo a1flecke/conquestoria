@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import type { AirBaseRef, GameMap, GameState, HexCoord, Unit, WorkerActionType } from './ai-perception';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { AIOperationalRouting } from './ai-operational-routing';
@@ -273,7 +274,7 @@ export function applyPredictedAction(
     case 'found-city': {
       const civ = state.civilizations[context.actorId];
       if (!civ || !canFoundCityAt(state, action.destination)) return state;
-      const idCounters = { ...state.idCounters };
+      const idCounters = draftOf(state.idCounters);
       const city = foundCity(
         context.actorId,
         action.destination,

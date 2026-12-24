@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -16,7 +17,7 @@ import { CRISIS_SFX, FAMINE_SFX } from '../../src/audio/sfx-catalog';
 const flushPromises = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
 
 // Minimal GameState for tests — only fields AudioSystem reads
-function makeState(overrides: Partial<GameState> = {}): GameState {
+function makeState(overrides: Partial<GameState> = {}): WorkingState {
   return {
     currentPlayer: 'rome',
     era: 1,
@@ -28,7 +29,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     },
     units: {},
     ...overrides,
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 // Minimal EventBus mock — captures listeners

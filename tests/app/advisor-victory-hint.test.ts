@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
 import { AdvisorSystem } from '@/app/advisor-system';
 import { EventBus } from '@/core/event-bus';
@@ -5,7 +6,7 @@ import { createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
 import { owned } from '../helpers/owned-state';
 
-function makeState(): GameState {
+function makeState(): WorkingState {
   const state = createNewGame(undefined, 'victory-hint-test');
   owned(state, 'tutorial').active = false;
   owned(state, 'settings').advisorsEnabled = {

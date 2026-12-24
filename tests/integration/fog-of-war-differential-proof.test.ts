@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { owned, ownedPirates } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -18,7 +19,7 @@ import { generateAIProductionCandidates } from '@/ai/ai-production';
 import { rankUnitTacticalActions } from '@/ai/ai-tactics';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { processPreparedAITurnInPlace } from '@/ai/basic-ai';
+import { processPreparedAITurn } from '@/ai/basic-ai';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
@@ -49,7 +50,7 @@ function advanceCampaign(seed: string, turns: number): GameState {
   const bus = new EventBus();
   let state = createNewGame(undefined, seed, 'small');
   for (let i = 0; i < turns; i += 1) {
-    state = processTurn(state, bus);
+    state = workingStateOf(processTurn(state, bus));
   }
   return state;
 }
@@ -96,7 +97,7 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
         const runPrepared = (snapshot: typeof midGame) => {
           const working = structuredClone(snapshot);
           const prepared = prepareMajorCivStrategicPlan(structuredClone(working), aiId);
-          return processPreparedAITurnInPlace(working, prepared, new EventBus()).state;
+          return processPreparedAITurn(working, prepared, new EventBus()).state;
         };
         const resA = runPrepared(midGame);
         const resB = runPrepared(perturbed);
@@ -196,7 +197,7 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
     );
     expect(hiddenTile).toBeDefined();
 
-    const withHiddenEnclave = structuredClone(midGame);
+    const withHiddenEnclave = workingStateOf(midGame);
     withHiddenEnclave.pirates ??= createEmptyPirateState();
     const hiddenFaction: Draft<PirateFactionState> = {
       id: 'pirate-99',

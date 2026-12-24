@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord } from '@/core/types';
@@ -20,7 +21,7 @@ function makeStateWithSource(opts: {
   ownerId?: string;
   techs?: string[];
   roadTiles?: Array<{ coord: HexCoord; ownerId?: string }>;
-}): GameState {
+}): WorkingState {
   const owner = opts.ownerId ?? 'rome';
   const map: Draft<GameMap> = { width: 20, height: 20, wrapsHorizontally: false, rivers: [], tiles: {} };
   for (let q = 0; q < 20; q++) {
@@ -32,7 +33,7 @@ function makeStateWithSource(opts: {
       };
     }
   }
-  const cities: GameState['cities'] = {};
+  const cities: WorkingState['cities'] = {};
   if (opts.sourceKind === 'city') {
     cities.c1 = { id: 'c1', owner, position: opts.sourceCoord } as City;
   } else {
@@ -51,7 +52,7 @@ function makeStateWithSource(opts: {
   return {
     map, cities,
     civilizations: { [owner]: { techState: { completed: opts.techs ?? (opts.citadelTech ? ['fortification-engineering'] : []) } } as any },
-  } as unknown as GameState;
+  } as unknown as WorkingState;
 }
 
 describe('getLandSupplySourceCoverage', () => {

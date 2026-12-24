@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
@@ -39,14 +40,14 @@ function mockedCallArg<T = unknown>(mockFn: unknown, callIndex: number, argIndex
   return fixtureValue((mockFn as ReturnType<typeof vi.fn>).mock.calls[callIndex])[argIndex] as T;
 }
 
-function makeFixture(seed = 'player-action-controller'): { state: GameState; aiCivId: string } {
+function makeFixture(seed = 'player-action-controller'): { state: WorkingState; aiCivId: string } {
   const state = createNewGame(undefined, seed, 'small');
   state.currentPlayer = 'player';
   const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
   return { state, aiCivId };
 }
 
-function placeUnit(state: GameState, type: Parameters<typeof createUnit>[0], unitId: string, position: HexCoord, overrides: Partial<GameState['units'][string]> = {}): void {
+function placeUnit(state: WorkingState, type: Parameters<typeof createUnit>[0], unitId: string, position: HexCoord, overrides: Partial<GameState['units'][string]> = {}): void {
   const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
   state.units[unitId] = { ...createUnit(type, 'player', position, idCounters), id: unitId, ...overrides };
   owned(state.civilizations, 'player').units.push(unitId);
@@ -62,7 +63,7 @@ function makeCity(id: string, overrides: Partial<NonNullable<GameState['cities']
   };
 }
 
-function placeSpy(state: GameState, civId: string, spyId: string, overrides: Partial<Spy> = {}): void {
+function placeSpy(state: WorkingState, civId: string, spyId: string, overrides: Partial<Spy> = {}): void {
   const spy: Spy = {
     id: spyId, owner: civId, name: `Agent ${spyId}`, unitType: 'spy_scout',
     targetCivId: null, targetCityId: null, position: null,
@@ -200,7 +201,7 @@ describe('PlayerActionController', () => {
     it('commits a real successful conversion, reselects the missionary, and notifies (not consumed)', () => {
       const { state: baseState, civId, templeCity, otherCity } = makeReligionFixture();
       const bus = new EventBus();
-      let state = foundReligion(baseState, civId, templeCity, bus);
+      let state = workingStateOf(foundReligion(baseState, civId, templeCity, bus));
       // Discover the target city so the real `hasDiscoveredCity` guard passes.
       state = {
         ...state,
@@ -238,7 +239,7 @@ describe('PlayerActionController', () => {
     it('does not push a second blocker if a unit-delete-confirmation panel is already open when the last charge is used', () => {
       const { state: baseState, civId, templeCity, otherCity } = makeReligionFixture();
       const bus = new EventBus();
-      let state = foundReligion(baseState, civId, templeCity, bus);
+      let state = workingStateOf(foundReligion(baseState, civId, templeCity, bus));
       state = {
         ...state,
         civilizations: {
@@ -492,7 +493,7 @@ describe('PlayerActionController', () => {
     // separate `createNewGame()` calls never share a seed even with the
     // same seed string -- build one base state and clone it per variant so
     // gameId/map/unit ids stay identical and only `turn` varies.
-    function buildCombatBaseState(seedName: string): GameState {
+    function buildCombatBaseState(seedName: string): WorkingState {
       const state = createNewGame(undefined, seedName, 'small');
       state.currentPlayer = 'player';
       const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
@@ -515,7 +516,7 @@ describe('PlayerActionController', () => {
     }
 
     function runCombat(baseState: GameState, turn: number) {
-      const state = structuredClone(baseState);
+      const state = workingStateOf(baseState);
       state.turn = turn;
       const { deps, controller } = build(state);
       controller.executeAttack('attacker-1', hexKey(state.units['defender-1']!.position));
@@ -532,7 +533,7 @@ describe('PlayerActionController', () => {
 
     it('executes the granted Seize attack — the execution-layer gate honours the per-turn grant (#1807)', () => {
       const base = buildCombatBaseState('seize-granted-execute');
-      const state = structuredClone(base);
+      const state = workingStateOf(base);
       state.turn = 5;
       // The #1807 grant model: the unit stays acted, with one granted movement point
       // gated by the marker. The highlight layer offers the target; the executor's
@@ -560,7 +561,7 @@ describe('PlayerActionController', () => {
 
     it('refuses the attack when the grant was spent repositioning — one budget, one spend (#1807)', () => {
       const base = buildCombatBaseState('seize-grant-spent-refusal');
-      const state = structuredClone(base);
+      const state = workingStateOf(base);
       state.turn = 5;
       state.units['attacker-1'] = {
         ...state.units['attacker-1']!,
@@ -671,7 +672,7 @@ describe('PlayerActionController', () => {
       const base = buildCombatBaseState('attack-single-publication');
       owned(base.units, 'defender-1').health = 1;
       base.cities = {};
-      const state = structuredClone(base);
+      const state = workingStateOf(base);
       state.turn = 1;
       const { deps, controller } = build(state);
       const published: GameState[] = [];
@@ -692,7 +693,7 @@ describe('PlayerActionController', () => {
       const base = buildCombatBaseState('capture-outcome-kind');
       base.units['defender-1'] = { ...base.units['defender-1']!, type: 'worker', health: 1 };
       base.cities = {};
-      const state = structuredClone(base);
+      const state = workingStateOf(base);
       state.turn = 1;
       const { deps, controller } = build(state);
       const events: GameEvents['combat:resolved'][] = [];

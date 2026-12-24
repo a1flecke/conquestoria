@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import { requireIndex } from '@/systems/record-entry';
 import type { City, GameEvents, GameMap, GameState, HexCoord, TerrainType, TerritoryFrontierState } from '@/core/types';
 import { BUILDINGS } from './city-system';
@@ -242,7 +243,7 @@ function chooseTerritoryWinner(
 function clearWorkerTasksForCoord(units: GameState['units'], coord: HexCoord): GameState['units'] {
   const key = hexKey(coord);
   let changed = false;
-  const nextUnits: GameState['units'] = {};
+  const nextUnits: WorkingState['units'] = {};
   for (const [unitId, unit] of Object.entries(units)) {
     if (unit.workerTask && hexKey(unit.workerTask.coord) === key) {
       nextUnits[unitId] = { ...unit, workerTask: undefined };
@@ -306,7 +307,7 @@ export function recalculateTerritory(
     : null;
 
   const nextTiles = { ...state.map.tiles };
-  const nextCities: GameState['cities'] = {};
+  const nextCities: WorkingState['cities'] = {};
   let nextUnits = state.units;
   const ownedByCity = new Map<string, HexCoord[]>();
   const resolutions: TerritoryResolution[] = [];
@@ -516,6 +517,7 @@ export function applyTerritoryFrontierProgressWithEvents(
 
   let nextUnits = nextState.units;
   const nextTiles = { ...nextState.map.tiles };
+  const nextFrontiers = { ...nextState.territoryFrontiers };
   const appliedResolutions: TerritoryResolution[] = [];
   for (const resolution of flippedResolutions) {
     if (!resolution.previousOwner || !resolution.winningCivId || !resolution.winningCityId) continue;
@@ -528,7 +530,7 @@ export function applyTerritoryFrontierProgressWithEvents(
       nextUnits = clearWorkerTasksForCoord(nextUnits, tile.coord);
     }
     nextTiles[key] = nextTile;
-    delete nextState.territoryFrontiers?.[key];
+    delete nextFrontiers[key];
     appliedResolutions.push(resolution);
   }
 
@@ -539,6 +541,7 @@ export function applyTerritoryFrontierProgressWithEvents(
     ...nextState,
     map: { ...nextState.map, tiles: nextTiles },
     units: nextUnits,
+    territoryFrontiers: nextFrontiers,
   }, { reason: 'turn', preserveCurrentHolderOnTie: true }).state;
   nextState = normalizeCityWorkClaims(settled).state;
 

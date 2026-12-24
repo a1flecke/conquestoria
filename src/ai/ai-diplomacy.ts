@@ -331,7 +331,7 @@ export function applyAiCityStateWar(
 ): GameState {
   const plan = state.opponentAI?.majorCivs[civId]?.primaryPlan;
   if (!plan || plan.objective !== 'capture' || !['advancing', 'attacking'].includes(plan.phase)
-    || (state.opponentAI?.migrationGraceRoundsRemaining ?? 0) > 0) return state;
+    || state.opponentAI.migrationGraceRoundsRemaining > 0) return state;
   const targetId = minorCivPlanTarget(state, plan);
   if (!targetId || !canStartAiCityStateConquest(state, civId, targetId, personality, posture)) return state;
   // After a settlement, another route from afar is the same bet. Wait until an

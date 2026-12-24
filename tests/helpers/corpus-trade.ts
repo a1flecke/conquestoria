@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { ownedAll } from './owned-state';
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -14,7 +15,7 @@ import type { CorpusActionFamily, CorpusProbe } from './corpus-action-families';
 // Supply one free trader per empire without inventing cities, corridors,
 // commercial rights or free slots. The generated world decides what is legal.
 export function tradeVariant(snapshot: GameState): GameState {
-  const state = structuredClone(snapshot);
+  const state = workingStateOf(snapshot);
   for (const civ of ownedAll(state.civilizations)) {
     if (civ.isEliminated) continue;
     for (const id of civ.cities) {

@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -22,9 +23,9 @@ function routeState() {
     ...Object.values(state.units)[0]!, id: 'herd-1', owner: CRISIS_FORCE_OWNER,
     position: { q: 1, r: 0 }, movementPointsLeft: 2,
   };
-  return registerCrisisForce(state, {
+  return workingStateOf(registerCrisisForce(state, {
     id: 'stampede-1', targetCivId: 'player', severity: 'standard', createdTurn: state.turn, unitIds: ['herd-1'],
-  });
+  }));
 }
 
 describe('stampede route system', () => {

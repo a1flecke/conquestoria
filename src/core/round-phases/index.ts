@@ -33,7 +33,7 @@ export type { RoundPhase, RoundPhaseContext, RoundPhaseId } from './types';
  * behaviour change, not a cleanup; if one is intended, change that test's literals in the same PR and say why.
  *
  * Why the order is what it is:
- *  - `prelude` makes the one working clone and seeds wonder projects; every later phase mutates and returns it.
+ *  - `prelude` seeds wonder projects and settles liveness first. No phase writes its input: each returns a new state.
  *  - `instability` runs BEFORE any yield so unrest and revolts affect this round's production.
  *  - `per-civ` is the only phase that visits civs one at a time; it credits gold into the round context.
  *  - `territory-frontier` runs after cities produce, `espionage` reads the visibility `per-civ` just refreshed.

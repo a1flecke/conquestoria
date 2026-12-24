@@ -1,3 +1,4 @@
+import { emptyIdCounters } from '@/core/id-counters';
 import { describe, expect, it } from 'vitest';
 import { executeParadrop, getParadropTargets, executeAirAssault, getAirAssaultTargets } from '@/systems/airborne-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -71,6 +72,7 @@ describe('paradrop balance — representative situations (#543 spec §17)', () =
       const state: GameState = {
         turn: i + 1,
         gameId: `balance-trial-${i}`,
+        idCounters: emptyIdCounters(),
         units: { [unitId]: paratrooper, [interceptor.id]: interceptor, [aa.id]: aa },
         cities: {
           'city-1': { id: 'city-1', owner: 'civ-a', position: { q: 0, r: 0 }, buildings: ['airfield'] },
@@ -131,6 +133,7 @@ describe('paradrop balance — representative situations (#543 spec §17)', () =
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,
     };
     const state = {
+      idCounters: emptyIdCounters(),
       units: { 'para-1': paratrooper },
       cities: { 'city-1': { id: 'city-1', owner: 'civ-a', position: { q: 0, r: 0 }, buildings: ['airfield'] } },
       civilizations: { 'civ-a': { diplomacy: { atWarWith: [] }, visibility: { tiles: { '0,0': 'visible', '1,1': 'visible' } } } },
@@ -183,6 +186,7 @@ describe('air assault balance — representative situations (#543 Phase 2 spec �
       const state: GameState = {
         turn: i + 1,
         gameId: `air-assault-balance-trial-${i}`,
+        idCounters: emptyIdCounters(),
         units: { [passengerId]: passenger, [heliId]: helicopter, [interceptor.id]: interceptor, [aa.id]: aa },
         cities: {
           'city-1': { id: 'city-1', owner: 'civ-a', position: { q: 0, r: 0 }, buildings: ['helicopter_base'] },
@@ -233,6 +237,7 @@ describe('air assault balance — representative situations (#543 Phase 2 spec �
       airBase: { kind: 'city', cityId: 'city-1' },
     };
     const state = {
+      idCounters: emptyIdCounters(),
       units: { 'inf-1': passenger, 'heli-1': helicopter },
       cities: { 'city-1': { id: 'city-1', owner: 'civ-a', position: { q: 0, r: 0 }, buildings: ['helicopter_base'] } },
       civilizations: { 'civ-a': { diplomacy: { atWarWith: [] }, visibility: { tiles: { '0,0': 'visible', '1,1': 'visible' } } } },
@@ -266,6 +271,7 @@ describe('air assault balance — representative situations (#543 Phase 2 spec �
     };
     const state = {
       turn: 1,
+      idCounters: emptyIdCounters(),
       units: { 'para-1': paratrooper, 'inf-1': infantry, 'heli-1': helicopter },
       cities: {
         'city-1': { id: 'city-1', owner: 'civ-a', position: { q: 0, r: 0 }, buildings: ['airfield'] },

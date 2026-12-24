@@ -1,3 +1,4 @@
+import { workingStateOf } from '@/core/working-state';
 import { requireIndex, withoutEntry } from '@/systems/record-entry';
 import { replaceMinorCiv } from '@/systems/minor-civ-diplomacy';
 import type { GameState, LegendaryWonderTacticalEffectState, MinorCivState } from '@/core/types';
@@ -83,7 +84,7 @@ export function eliminateCivilization(
     return { state, eliminated: false };
   }
 
-  let next = structuredClone(state);
+  let next = workingStateOf(state);
   const defaultVassalage = {
     overlord: null,
     vassals: [],
@@ -134,7 +135,7 @@ export function eliminateCivilization(
     };
   }
 
-  next = removeUnits(next, removedUnits, { reason: 'eliminated' }).state;
+  next = workingStateOf(removeUnits(next, removedUnits, { reason: 'eliminated' }).state);
   next.civilizations[civId] = {
     ...requireIndex(next.civilizations, civId),
     cities: [],
@@ -363,7 +364,7 @@ export function eliminateCivilization(
   delete next.economyStatusByCiv?.[civId];
   delete next.nationalProjectChoices?.[civId];
   delete next.legendaryWonderIntel?.[civId];
-  if (next.councilMemory) delete (next.councilMemory as Record<string, unknown>)[civId];
+  delete next.councilMemory?.[civId];
   delete next.assessmentDigestByCiv?.[civId];
   if (next.legendaryWonderTacticalEffects) {
     // Runs on load too, where an older save may predate either map.

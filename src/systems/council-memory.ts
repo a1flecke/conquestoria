@@ -1,3 +1,4 @@
+import type { WorkingState } from '@/core/working-state';
 import type { GameState } from '@/core/types';
 import type {
   AdvisorType,
@@ -40,7 +41,7 @@ function currentLedger(state: GameState, civId: string): CouncilMemoryLedger {
  * Replaces `civId`'s ledger on a state the caller owns. Only the top-level `councilMemory` field is
  * replaced; the memory it held is never written, so a shallow copy of a published state is safe (#1976).
  */
-function storeLedger(state: GameState, civId: string, ledger: CouncilMemoryLedger): CouncilMemoryState {
+function storeLedger(state: WorkingState, civId: string, ledger: CouncilMemoryLedger): CouncilMemoryState {
   const memory: CouncilMemoryState = { ...state.councilMemory, [civId]: ledger };
   state.councilMemory = memory;
   return memory;
@@ -161,7 +162,7 @@ function getEntryPriority(entry: CouncilMemoryEntry): number {
 }
 
 export function rememberCouncilDecision(
-  state: GameState,
+  state: WorkingState,
   civId: string,
   entry: {
     key: string;
@@ -184,7 +185,7 @@ export function rememberCouncilDecision(
 }
 
 export function recordCouncilDisagreement(
-  state: GameState,
+  state: WorkingState,
   civId: string,
   disagreement: {
     key: string;
@@ -212,7 +213,7 @@ export function recordCouncilDisagreement(
 }
 
 export function recordCouncilOutcome(
-  state: GameState,
+  state: WorkingState,
   civId: string,
   key: string,
   outcome: CouncilMemoryOutcome,
@@ -260,12 +261,12 @@ function projectLedger(state: GameState, civId: string): CouncilMemoryLedger {
 }
 
 /** In place, on a state the caller owns. */
-export function ageCouncilMemoryOutcomes(state: GameState, civId: string): CouncilMemoryState {
+export function ageCouncilMemoryOutcomes(state: WorkingState, civId: string): CouncilMemoryState {
   return storeLedger(state, civId, ageLedger(currentLedger(state, civId), state.turn));
 }
 
 /** In place, on a state the caller owns. */
-export function evictObsoleteCouncilMemory(state: GameState, civId: string): CouncilMemoryState {
+export function evictObsoleteCouncilMemory(state: WorkingState, civId: string): CouncilMemoryState {
   return storeLedger(state, civId, evictLedger(currentLedger(state, civId), state, civId));
 }
 

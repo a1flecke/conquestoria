@@ -1,12 +1,12 @@
+import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { createHotSeatGame } from '@/core/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
-import type { GameState } from '@/core/types';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
-export function makeVassalageFixture(vassalHuman = true, overlordHuman = true): GameState {
+export function makeVassalageFixture(vassalHuman = true, overlordHuman = true): WorkingState {
   const state = createHotSeatGame({
     playerCount: 3, mapSize: 'small',
     players: [

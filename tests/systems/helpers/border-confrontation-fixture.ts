@@ -1,3 +1,4 @@
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
 import type { City, GameMap, GameState, HexTile, Unit, UnitType } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
@@ -47,7 +48,7 @@ function tile(coord: { q: number; r: number }): HexTile {
   } as HexTile;
 }
 
-export function makeBorderConfrontationState(options: BorderFixtureOptions = {}): GameState {
+export function makeBorderConfrontationState(options: BorderFixtureOptions = {}): WorkingState {
   const wraps = options.wraps ?? true;
   const unitAt = options.unitAt ?? INTRUDER_UNIT_POSITION;
   const width = options.mapWidth ?? BORDER_WIDTH;
@@ -127,11 +128,11 @@ export function makeBorderConfrontationState(options: BorderFixtureOptions = {})
   if (options.intruderKnowsHostCity ?? true) {
     owned(owned(state.civilizations, INTRUDER), 'visibility').tiles[hexKey(HOST_CITY_POSITION)] = 'fog';
   }
-  return state;
+  return workingStateOf(state);
 }
 
 export function addBorderUnit(
-  state: GameState,
+  state: WorkingState,
   owner: string,
   type: UnitType,
   position: { q: number; r: number },

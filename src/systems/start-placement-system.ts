@@ -1,3 +1,4 @@
+import { withMajorCiv } from '@/systems/civilization-liveness';
 import { requireIndex } from '@/systems/record-entry';
 import { fnv1a32 } from './deterministic-hash';
 import type {
@@ -12,7 +13,7 @@ import type {
 } from '@/core/types';
 import { createVisibilityMap, updateVisibility } from '@/systems/fog-of-war';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
-import { syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { hasCurrentVisibleEvidence } from '@/systems/viewer-intel';
 import { isLegalSpawnTile } from '@/systems/unit-spawn-placement';
 import { solveMinCostAssignment } from '@/systems/min-cost-assignment';
@@ -375,19 +376,8 @@ export function confirmHomeland(state: GameState, civId: string, index: number):
     if (hasCurrentVisibleEvidence(next, otherId, civId)) continue;
     if (otherCiv.diplomacy.atWarWith.includes(civId)) continue;
     if (otherCiv.diplomacy.treaties.some(t => t.civA === civId || t.civB === civId)) continue;
-    next.civilizations[otherId] = {
-      ...otherCiv,
-      knownCivilizations: otherKnown.filter(id => id !== civId),
-    };
+    next = withMajorCiv(next, otherId, current => ({ ...current, knownCivilizations: otherKnown.filter(id => id !== civId) }));
   }
   next = refreshLastSeenPresentationsForCiv(next, civId);
-  // Clone knownCivilizations arrays before bilateral contact sync so input state stays untouched.
-  for (const [otherId, otherCiv] of Object.entries(next.civilizations)) {
-    next.civilizations[otherId] = {
-      ...otherCiv,
-      knownCivilizations: [...(otherCiv.knownCivilizations ?? [])],
-    };
-  }
-  syncCivilizationContactsFromVisibility(next, civId);
-  return { ok: true, state: next };
+  return { ok: true, state: withCivilizationContactsFromVisibility(next, civId).state };
 }

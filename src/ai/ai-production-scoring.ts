@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import type { GameState, TrainableUnitEntry } from './ai-perception';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
 import { getAllWorldRaceKinds, getWorldRaceDefinition } from '@/systems/world-race-definitions';
@@ -30,7 +31,7 @@ export function projectedUnitMaintenanceImpact(
   const civ = state.civilizations[civId];
   if (!city || !civ) return 0;
   const before = calculateCivUnitMaintenance(state, civId).upkeep;
-  const counters = structuredClone(state.idCounters);
+  const counters = draftOf(state.idCounters);
   const unit = createUnit(type, civId, city.position, counters);
   unit.id = `forecast:${cityId}:${type}`;
   const projected: GameState = {

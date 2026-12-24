@@ -1,3 +1,7 @@
+import type { GameState } from '@/core/types';
+import { isWholeState } from '../helpers/whole-state';
+import { deepFreeze } from '@/systems/published-state-freeze';
+import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { type Draft } from '@/core/types/immutability';
 import { describe, expect, it, vi } from 'vitest';
@@ -20,7 +24,6 @@ import { foundCity } from '@/systems/city-system';
 import type { AIStrategicPlan, Unit } from '@/core/types';
 import type { GeneralAbilityMoment } from '@/core/types/general-presentation';
 import { makeLivenessGame } from '../systems/helpers/civilization-liveness-fixture';
-import { processPreparedAITurn } from '@/ai/basic-ai';
 import { processTurn } from '@/core/turn-manager';
 import { createEspionageCivState } from '@/systems/espionage-state';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
@@ -29,7 +32,7 @@ import { simTimeout } from '../helpers/sim-timeout';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function prepared(
-  state: ReturnType<typeof createNewGame>,
+  state: GameState,
   civId: string,
   primaryPlan?: Draft<AIStrategicPlan>,
 ): Omit<PreparedMajorCivPlan, 'portfolio'> & { portfolio: Draft<PreparedMajorCivPlan['portfolio']> } {
@@ -94,7 +97,7 @@ describe('AI round scheduler', () => {
     bus.on('general:ai-command-used', ({ moment }) => moments.push(moment));
 
     const result = processNonHumanMajorRound(state, bus, {
-      prepare: (snapshot, civId) => prepared(snapshot as typeof state, civId),
+      prepare: (snapshot, civId) => prepared(snapshot, civId),
       executePrepared: current => ({ state: current }),
     });
 
@@ -178,7 +181,7 @@ describe('AI round scheduler', () => {
     const seen: string[] = [];
 
     const result = processNonHumanMajorRound(state, new EventBus(), {
-      prepare: (snapshot, civId) => prepared(snapshot as typeof state, civId),
+      prepare: (snapshot, civId) => prepared(snapshot, civId),
       executePrepared: (current, value) => {
         seen.push(value.civId);
         return { state: current };
@@ -188,7 +191,7 @@ describe('AI round scheduler', () => {
     expect(seen).toEqual(['ai-2', 'ai-3', 'ai-1']);
     expect(result.state.opponentAI?.lastProcessedRound).toBe(1);
     processNonHumanMajorRound(result.state, new EventBus(), {
-      prepare: (snapshot, civId) => prepared(snapshot as typeof state, civId),
+      prepare: (snapshot, civId) => prepared(snapshot, civId),
       executePrepared: (current, value) => {
         seen.push(value.civId);
         return { state: current };
@@ -197,22 +200,17 @@ describe('AI round scheduler', () => {
     expect(seen).toHaveLength(3);
   });
 
-  /**
-   * #1934: the round clones once and runs every civilization's turn in place on that copy. The result must be the
-   * one a clone per turn gives, and the caller's state must come back untouched.
-   */
-  // 3.1 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
-  it('runs every turn on one copy per round with the result of a copy per turn, leaving its input alone', () => {
+  // 2.6 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
+  it('plays a frozen input without writing to it or copying the whole state (#1934, #1976)', () => {
     let state = createNewGame({
       civType: 'egypt',
       mapSize: 'small',
       opponentCount: 3,
-      gameTitle: 'Scheduler in place',
-      seed: 'scheduler-in-place',
+      gameTitle: 'Scheduler owned input',
+      seed: 'scheduler-owned-input',
     });
-    // Two idle spies and Spy Networks once ai-1 has a capital: its turn stations one there, a write into the
-    // espionage record of the state it runs on, which reaches the caller's state unless the round works on its own
-    // copy. (Removing the round's copy fails the "input untouched" check from round 1.)
+    // Two idle spies and Spy Networks once ai-1 has a capital: its turn stations one there, which changes a record
+    // several levels deep, so a write that reached the input would throw here.
     const addIdleSpies = () => {
       const civ = owned(state.civilizations, 'ai-1');
       expect(fixtureValue(civ).cities.length).toBeGreaterThan(0);
@@ -225,43 +223,17 @@ describe('AI round scheduler', () => {
     for (let round = 0; round < 6; round += 1) {
       if (round === 1) addIdleSpies();
       const before = structuredClone(state);
-      const inPlace = processNonHumanMajorRound(state, new EventBus());
-      assertSimulationEquivalent(state, before, `round ${round}: input untouched`);
-      const cloning = processNonHumanMajorRound(state, new EventBus(), { executePrepared: processPreparedAITurn });
-      assertSimulationEquivalent(inPlace.state, cloning.state, `round ${round}: same result`);
-      expect(inPlace.traces).toEqual(cloning.traces);
-      state = processTurn(inPlace.state, new EventBus());
-    }
-    expect(Object.values(fixtureValue(state.espionage!['ai-1']).spies).map(spy => spy.status)).toContain('embedded');
-    expect(state.turn).toBeGreaterThan(5);
-  }, simTimeout(1_560));
-
-  // 2.6 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
-  it('with an owned input, skips the execution copy and plays the same round (#1934)', () => {
-    let state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'small',
-      opponentCount: 3,
-      gameTitle: 'Scheduler owned input',
-      seed: 'scheduler-owned-input',
-    });
-    const isWholeState = (value: unknown) => Boolean(value && typeof value === 'object'
-      && 'civilizations' in value && 'map' in value && 'units' in value);
-    const run = (input: typeof state, ownsInput: boolean) => {
+      const input = deepFreeze(state);
       const clone = vi.spyOn(globalThis, 'structuredClone');
-      const result = processNonHumanMajorRound(input, new EventBus(), { ownsInput });
+      const result = processNonHumanMajorRound(input, new EventBus());
       const wholeStateCopies = clone.mock.calls.filter(([value]) => isWholeState(value)).length;
       clone.mockRestore();
-      return { result, wholeStateCopies };
-    };
-    for (let round = 0; round < 6; round += 1) {
-      const copying = run(structuredClone(state), false);
-      const owned = run(structuredClone(state), true);
-      expect(copying.wholeStateCopies - owned.wholeStateCopies, `round ${round}`).toBe(1);
-      assertSimulationEquivalent(owned.result.state, copying.result.state, `round ${round}: same result`);
-      expect(owned.result.traces).toEqual(copying.result.traces);
-      state = processTurn(owned.result.state, new EventBus());
+      expect(wholeStateCopies, `round ${round}`).toBe(0);
+      expect(result.planningErrors, `round ${round}`).toEqual([]);
+      assertSimulationEquivalent(input, before, `round ${round}: input untouched`);
+      state = workingStateOf(processTurn(result.state, new EventBus()));
     }
+    expect(Object.values(fixtureValue(state.espionage!['ai-1']).spies).map(spy => spy.status)).toContain('embedded');
   }, simTimeout(1_285));
 
   it('excludes humans, eliminated AI, and inert empty records but includes cityless settlers', () => {
@@ -298,7 +270,7 @@ describe('AI round scheduler', () => {
     });
 
     processNonHumanMajorRound(state, new EventBus(), {
-      prepare: (snapshot, civId) => prepared(snapshot as typeof state, civId),
+      prepare: (snapshot, civId) => prepared(snapshot, civId),
       executePrepared,
     });
 
@@ -320,12 +292,12 @@ describe('AI round scheduler', () => {
       gameTitle: 'Shared snapshot',
       seed: 'scheduler-snapshot',
     });
-    const snapshots: Readonly<typeof state>[] = [];
+    const snapshots: GameState[] = [];
 
     const result = processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => {
         snapshots.push(snapshot);
-        return prepared(snapshot as typeof state, civId);
+        return prepared(snapshot, civId);
       },
       executePrepared: current => ({ state: current }),
     });
@@ -349,7 +321,7 @@ describe('AI round scheduler', () => {
 
     processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => {
-        const value = prepared(snapshot as typeof state, civId);
+        const value = prepared(snapshot, civId);
         value.portfolio.primaryPlan = {
           id: `plan-${civId}`,
           actorId: civId,
@@ -405,7 +377,7 @@ describe('AI round scheduler', () => {
 
     const result = processNonHumanMajorRound(state, bus, {
       prepare: (snapshot, civId) => {
-        const value = prepared(snapshot as typeof state, civId);
+        const value = prepared(snapshot, civId);
         const settler = state.units[settlerId];
         value.portfolio.primaryPlan = {
           id: 'settle-home',
@@ -464,7 +436,7 @@ describe('AI round scheduler', () => {
 
     const result = processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => {
-        const value = prepared(snapshot as typeof state, civId);
+        const value = prepared(snapshot, civId);
         if (civId === 'ai-2') {
           value.portfolio.primaryPlan = {
             id: 'capture-target',
@@ -508,7 +480,7 @@ describe('AI round scheduler', () => {
       executePrepared: (current, value) => {
         executed.push(value);
         if (value.civId === 'ai-1') {
-          const next = structuredClone(current);
+          const next = workingStateOf(current);
           delete next.cities[targetCity.id];
           return { state: next };
         }
@@ -566,7 +538,7 @@ describe('AI round scheduler', () => {
     const executed: PreparedMajorCivPlan[] = [];
     const result = processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => {
-        const value = prepared(snapshot as typeof state, civId);
+        const value = prepared(snapshot, civId);
         if (civId === 'ai-2') value.portfolio.primaryPlan = consolidatingPlan;
         return value;
       },
@@ -621,7 +593,7 @@ describe('AI round scheduler', () => {
     const executed: PreparedMajorCivPlan[] = [];
     processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => {
-        const value = prepared(snapshot as typeof state, civId);
+        const value = prepared(snapshot, civId);
         if (civId === 'ai-2') value.portfolio.primaryPlan = advancingPlan;
         return value;
       },
@@ -654,7 +626,7 @@ describe('AI round scheduler', () => {
 
     const result = processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => {
-        const value = prepared(snapshot as typeof state, civId);
+        const value = prepared(snapshot, civId);
         if (civId === 'ai-2') {
           value.portfolio.primaryPlan = {
             id: 'expand-valid',
@@ -717,7 +689,7 @@ describe('AI round scheduler', () => {
       },
       executePrepared: (current, value) => {
         if (value.civId === 'ai-1') {
-          const next = structuredClone(current);
+          const next = workingStateOf(current);
           delete next.cities[defendedCity.id];
           return { state: next };
         }
@@ -754,7 +726,7 @@ describe('AI round scheduler', () => {
 
     processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => {
-        const value = prepared(snapshot as typeof state, civId);
+        const value = prepared(snapshot, civId);
         if (civId === 'ai-1') {
           value.forceDemands = [
             {
@@ -879,7 +851,7 @@ describe('AI round scheduler', () => {
 
     const underThreat = processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => {
-        const value = prepared(snapshot as typeof state, civId);
+        const value = prepared(snapshot, civId);
         if (civId === 'ai-2') value.portfolio.defensePlansByCityId[defendedCity.id] = defensePlan;
         return value;
       },
@@ -888,7 +860,7 @@ describe('AI round scheduler', () => {
 
     const nextRoundState = { ...underThreat.state, turn: underThreat.state.turn + 1 };
     const threatCleared = processNonHumanMajorRound(nextRoundState, new EventBus(), {
-      prepare: (snapshot, civId) => prepared(snapshot as typeof state, civId),
+      prepare: (snapshot, civId) => prepared(snapshot, civId),
     });
     expect(threatCleared.state.cities[defendedCity.id]?.focus).toBe('balanced');
 
@@ -896,7 +868,7 @@ describe('AI round scheduler', () => {
     const defenderId = fixtureValue(state.civilizations['ai-2']).units.find(id => state.units[id]?.type !== 'settler')!;
     const staffed = processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => {
-        const value = prepared(snapshot as typeof state, civId);
+        const value = prepared(snapshot, civId);
         if (civId === 'ai-2') {
           value.portfolio.defensePlansByCityId[defendedCity.id] = { ...defensePlan, assignedUnitIds: [defenderId] };
           value.assignments.assignmentsByPlanId[defensePlan.id] = [defenderId];
@@ -926,7 +898,7 @@ describe('AI round scheduler', () => {
 
     const result = processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => {
-        const value = prepared(snapshot as typeof state, civId);
+        const value = prepared(snapshot, civId);
         if (civId === 'ai-2') {
           value.portfolio.primaryPlan = {
             id: 'secure-iron',
@@ -985,10 +957,10 @@ describe('AI round scheduler', () => {
     const result = processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => civId === 'ai-1'
         ? {
-            ...prepared(snapshot as typeof state, civId),
+            ...prepared(snapshot, civId),
             civId: 'player',
           }
-        : prepared(snapshot as typeof state, civId),
+        : prepared(snapshot, civId),
       executePrepared: (current, value) => {
         executed.push(value.civId);
         return { state: current };
@@ -1018,7 +990,7 @@ describe('AI round scheduler', () => {
     processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => {
         preparedIds.push(civId);
-        return prepared(snapshot as typeof state, civId);
+        return prepared(snapshot, civId);
       },
       executePrepared: (current, value) => {
         executedIds.push(value.civId);
@@ -1053,7 +1025,7 @@ describe('#544 MR5 — General command runs during the AI round', () => {
     owned(state.civilizations, 'ai-1').units = [...state.civilizations['ai-1']!.units, 'gen-1', 'ally-1'];
 
     const result = processNonHumanMajorRound(state, new EventBus(), {
-      prepare: (snapshot, civId) => prepared(snapshot as typeof state, civId),
+      prepare: (snapshot, civId) => prepared(snapshot, civId),
       executePrepared: (current) => ({ state: current }),
     });
 

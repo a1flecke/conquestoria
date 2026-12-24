@@ -351,7 +351,7 @@ export function getEspionagePanelData(state: GameState): EspionagePanelData {
   let missionSuccessChances: Partial<Record<SpyMissionType, number>> | undefined;
   let missionSuccessBreakdown: Partial<Record<SpyMissionType, string>> | undefined;
   if (stationedSpy) {
-    const enemyCIMap = state.espionage?.[stationedSpy.targetCivId!]?.counterIntelligence ?? {};
+    const enemyCIMap = state.espionage[stationedSpy.targetCivId!]?.counterIntelligence ?? {};
     const ci = enemyCIMap[stationedSpy.infiltrationCityId!] ?? 0;
     const chances: Partial<Record<SpyMissionType, number>> = {};
     const breakdowns: Partial<Record<SpyMissionType, string>> = {};

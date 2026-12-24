@@ -1,3 +1,4 @@
+import { draftOf } from '@/core/types/immutability';
 import type { Civilization, GameState, GeneralProgressState, GeneratedGeneralIdentity, PendingGeneralCandidateChoice, Unit } from '@/core/types';
 import { GENERAL_DEFINITIONS, resolveGeneralDefinition, type GeneralDefinition } from '@/systems/great-general-definitions';
 import { resolveGeneralMechanics } from '@/systems/great-general-specialties';
@@ -280,7 +281,7 @@ export function spawnGeneralForCiv(
     };
   }
 
-  const idCounters = { ...state.idCounters };
+  const idCounters = draftOf(state.idCounters);
   const newUnit = {
     ...createUnit('great_general', civId, spawnPosition, idCounters),
     generalDefinitionId,
