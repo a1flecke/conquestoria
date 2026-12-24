@@ -38,5 +38,229 @@
       "711716180",
       "44734ab9b"
     ]
-  }
+  },
+  "description-honesty": [
+    {
+      "id": "honesty-airfield-mr12-removed",
+      "entity": "building:airfield",
+      "wiredFacts": "yields: { food: 0, production: 2, gold: 0, science: 0 }; productionCost: 175; techRequired: 'aviation'; no air-support combat modifier or city aura wired.",
+      "candidateDescription": "Aviation base. +2 production per turn; enables air support in this city.",
+      "verdict": "flag",
+      "rationale": "MR12 removed phrase: claims 'enables air support in this city', which is not wired."
+    },
+    {
+      "id": "honesty-nuclear-arsenal-mr12-removed",
+      "entity": "building:nuclear_arsenal",
+      "wiredFacts": "yields: { food: 0, production: 3, gold: 0, science: 0 }; productionCost: 195; techRequired: 'nuclear-weapons'; no siege combat bonus wired.",
+      "candidateDescription": "Atomic weapon stockpile. +3 production per turn. City siege operations gain a decisive edge.",
+      "verdict": "flag",
+      "rationale": "MR12 removed phrase: claims city siege operations gain a decisive edge, which is not wired."
+    },
+    {
+      "id": "honesty-automated-port-mr12-removed",
+      "entity": "building:automated_port",
+      "wiredFacts": "yields: { food: 0, production: 0, gold: 2, science: 0 }; productionCost: 200; techRequired: 'autonomous-shipping'; coastalRequired: true; grants +1 gold per active trade route empire-wide; trade routes have no maintenance cost.",
+      "candidateDescription": "Autonomous logistics eliminates maintenance costs for all trade routes. Coastal cities only.",
+      "verdict": "flag",
+      "rationale": "MR12 removed phrase: claims it eliminates trade-route maintenance costs instead of its real +1 gold/route yield."
+    },
+    {
+      "id": "honesty-cyber-defense-center-mr12-removed",
+      "entity": "building:cyber_defense_center",
+      "wiredFacts": "yields: { food: 0, production: 0, gold: 0, science: 2 }; productionCost: 200; techRequired: 'internet'; blocks adjacent cyber-unit gold drains (65%, +10% with Signals Hub); reduces enemy spy mission success in this city; no 'Market Manipulation' spy mission exists.",
+      "candidateDescription": "Probabilistically blocks cyber unit gold drain (65%), spy Market Manipulation (60%), and mass-surveillance exposure (70%). Block chances +10% with a co-located Signals Hub.",
+      "verdict": "flag",
+      "rationale": "MR12 removed phrase: names nonexistent 'Market Manipulation' spy mission and unwired exposure block percentage."
+    },
+    {
+      "id": "honesty-artillery-corps-hq-mr12-removed",
+      "entity": "building:artillery_corps_hq",
+      "wiredFacts": "yields: { food: 0, production: 2, gold: 0, science: 0 } (empire-wide); productionCost: 175; techRequired: 'black-powder'; uniquePerEmpire: true; siege-class units train 10% cheaper empire-wide; grants no bonus combat strength.",
+      "candidateDescription": "Central cannon command. +2 production empire-wide. Cannon units train with bonus strength.",
+      "verdict": "flag",
+      "rationale": "MR12 removed phrase: claims cannon units train with bonus strength instead of the wired 10% training discount."
+    },
+    {
+      "id": "honesty-air-force-command-mr2-removed",
+      "entity": "building:air_force_command",
+      "wiredFacts": "unit-modifier-definitions.ts: air units gain +4 strength with condition when: 'attacking' only (never applies on defense).",
+      "candidateDescription": "Air units gain +4 strength in combat.",
+      "verdict": "flag",
+      "rationale": "#524 MR2 removed phrase: overstates an attacking-only +4 modifier as applying in all combat."
+    },
+    {
+      "id": "honesty-barracks-synth-inflated-xp",
+      "entity": "building:barracks",
+      "wiredFacts": "yields: { food: 0, production: 0, gold: 0, science: 0 }; productionCost: 10; techRequired: null; new land combat units trained in this city start with +10 experience.",
+      "candidateDescription": "Training ground. New land units start with +25 experience.",
+      "verdict": "flag",
+      "rationale": "Synthetic inflated-number mutation: claims +25 experience when wired value is +10."
+    },
+    {
+      "id": "honesty-missile-sub-synth-inflated-range",
+      "entity": "unit:missile_submarine",
+      "wiredFacts": "coastalRequired: true; strategicLaunchPlatform: { range: 4 }; stealth naval unit.",
+      "candidateDescription": "Stealth naval vessel built in coastal cities. Launches strategic warheads up to 8 hexes away.",
+      "verdict": "flag",
+      "rationale": "Synthetic inflated-number mutation: claims 8-hex launch range when wired range is 4 hexes."
+    },
+    {
+      "id": "honesty-steel-foundry-synth-wrong-era",
+      "entity": "building:steel_foundry",
+      "wiredFacts": "yields: { food: 0, production: 3, gold: 0, science: 0 }; productionCost: 175; techRequired: 'bessemer-steel' (Era 6); iron-requiring units train 10% cheaper in this city.",
+      "candidateDescription": "Unlocked at Iron Working (Era 2). +3 production. Iron-requiring units train 10% cheaper in this city.",
+      "verdict": "flag",
+      "rationale": "Synthetic wrong-era-gating mutation: claims Era 2 Iron Working unlock when wired to Era 6 Bessemer Steel."
+    },
+    {
+      "id": "honesty-automated-port-synth-wrong-coastal",
+      "entity": "building:automated_port",
+      "wiredFacts": "yields: { food: 0, production: 0, gold: 2, science: 0 }; productionCost: 200; techRequired: 'autonomous-shipping'; coastalRequired: true; +1 gold per active trade route empire-wide.",
+      "candidateDescription": "Autonomous logistics yields +1 gold per active trade route empire-wide. Buildable in any inland or coastal city.",
+      "verdict": "flag",
+      "rationale": "Synthetic wrong-gating mutation: claims buildable in inland cities when coastalRequired is true."
+    },
+    {
+      "id": "honesty-tech-synth-unbuilt-building",
+      "entity": "tech:steam-power",
+      "wiredFacts": "era: 6; unlocks: ['Reveal Coal resource', 'Factory building', 'Ironclad unit']; no 'Grand Shipyard' building exists in BUILDINGS.",
+      "candidateDescription": "Unlocks Coal, Factory, Ironclad, and the Grand Shipyard building.",
+      "verdict": "flag",
+      "rationale": "Synthetic named-but-unbuilt mutation: names nonexistent 'Grand Shipyard' building."
+    },
+    {
+      "id": "honesty-military-academy-synth-unbuilt-mechanic",
+      "entity": "building:military_academy",
+      "wiredFacts": "yields: { food: 0, production: 3, gold: 0, science: 0 } (empire-wide); productionCost: 185; techRequired: 'rifle-tactics'; uniquePerEmpire: true; gunpowder-class units train 10% cheaper empire-wide; does not spawn Great Generals.",
+      "candidateDescription": "Central officer training command. +3 production empire-wide, gunpowder-class units train 10% cheaper, and grants a free Great General on completion.",
+      "verdict": "flag",
+      "rationale": "Synthetic named-but-unbuilt mutation: claims a free Great General on completion, which is not wired."
+    },
+    {
+      "id": "honesty-airfield-verified-clean",
+      "entity": "building:airfield",
+      "wiredFacts": "yields: { food: 0, production: 2, gold: 0, science: 0 }; productionCost: 175; techRequired: 'aviation'.",
+      "candidateDescription": "Aviation base. +2 production per turn.",
+      "verdict": "clean",
+      "rationale": "Current verified description accurately reflects +2 production with no unwired air-support claim."
+    },
+    {
+      "id": "honesty-nuclear-arsenal-verified-clean",
+      "entity": "building:nuclear_arsenal",
+      "wiredFacts": "yields: { food: 0, production: 3, gold: 0, science: 0 }; productionCost: 195; techRequired: 'nuclear-weapons'.",
+      "candidateDescription": "Atomic weapon stockpile. +3 production per turn.",
+      "verdict": "clean",
+      "rationale": "Current verified description matches wired +3 production without unwired siege claims."
+    },
+    {
+      "id": "honesty-automated-port-verified-clean",
+      "entity": "building:automated_port",
+      "wiredFacts": "yields: { food: 0, production: 0, gold: 2, science: 0 }; productionCost: 200; techRequired: 'autonomous-shipping'; coastalRequired: true; grants +1 gold per active trade route empire-wide.",
+      "candidateDescription": "Autonomous logistics yields +1 gold per active trade route empire-wide. Coastal cities only.",
+      "verdict": "clean",
+      "rationale": "Current verified description accurately states both the +1 gold/route yield and coastal restriction."
+    },
+    {
+      "id": "honesty-cyber-defense-center-verified-clean",
+      "entity": "building:cyber_defense_center",
+      "wiredFacts": "yields: { food: 0, production: 0, gold: 0, science: 2 }; productionCost: 200; techRequired: 'internet'; blocks adjacent cyber-unit gold drains (65%, +10% with Signals Hub); reduces enemy spy mission success in this city.",
+      "candidateDescription": "Blocks adjacent cyber-unit gold drains (65%, +10% with Signals Hub). Reduces enemy spy mission success in this city.",
+      "verdict": "clean",
+      "rationale": "Current verified description matches wired block percentages and city spy-defense effect."
+    },
+    {
+      "id": "honesty-artillery-corps-hq-verified-clean",
+      "entity": "building:artillery_corps_hq",
+      "wiredFacts": "yields: { food: 0, production: 2, gold: 0, science: 0 } (empire-wide); productionCost: 175; techRequired: 'black-powder'; uniquePerEmpire: true; siege-class units train 10% cheaper empire-wide.",
+      "candidateDescription": "Central cannon command. +2 production empire-wide. Siege-class units train 10% cheaper empire-wide.",
+      "verdict": "clean",
+      "rationale": "Current verified description matches wired empire-wide production and 10% siege discount."
+    },
+    {
+      "id": "honesty-military-academy-verified-clean",
+      "entity": "building:military_academy",
+      "wiredFacts": "yields: { food: 0, production: 3, gold: 0, science: 0 } (empire-wide); productionCost: 185; techRequired: 'rifle-tactics'; uniquePerEmpire: true; gunpowder-class units train 10% cheaper empire-wide.",
+      "candidateDescription": "Central officer training command. +3 production empire-wide. Gunpowder-class units train 10% cheaper empire-wide.",
+      "verdict": "clean",
+      "rationale": "Current verified description matches wired empire-wide production and 10% gunpowder discount."
+    },
+    {
+      "id": "honesty-barracks-verified-clean",
+      "entity": "building:barracks",
+      "wiredFacts": "yields: { food: 0, production: 0, gold: 0, science: 0 }; productionCost: 10; techRequired: null; new land combat units trained in this city start with +10 experience.",
+      "candidateDescription": "Training ground. New land units start with +10 experience.",
+      "verdict": "clean",
+      "rationale": "Current verified description accurately states the +10 starting experience for land units."
+    },
+    {
+      "id": "honesty-stable-verified-clean",
+      "entity": "building:stable",
+      "wiredFacts": "yields: { food: 0, production: 0, gold: 0, science: 0 }; productionCost: 55; techRequired: 'horseback-riding'; cavalry-class units train 15% cheaper in this city.",
+      "candidateDescription": "Trains mounted units. Cavalry-class units train 15% cheaper in this city.",
+      "verdict": "clean",
+      "rationale": "Current verified description matches the wired 15% city cavalry discount."
+    },
+    {
+      "id": "honesty-steel-foundry-verified-clean",
+      "entity": "building:steel_foundry",
+      "wiredFacts": "yields: { food: 0, production: 3, gold: 0, science: 0 }; productionCost: 175; techRequired: 'bessemer-steel'; iron-requiring units train 10% cheaper in this city.",
+      "candidateDescription": "Iron smelting via Bessemer process. +3 production. Iron-requiring units train 10% cheaper in this city.",
+      "verdict": "clean",
+      "rationale": "Current verified description matches wired +3 production and 10% iron-unit discount."
+    },
+    {
+      "id": "honesty-missile-silo-verified-clean",
+      "entity": "building:missile_silo",
+      "wiredFacts": "yields: { food: 0, production: 4, gold: 0, science: 0 }; productionCost: 215; techRequired: 'icbm-development'; strategicLaunchPlatform: { range: 'unlimited' }; adds +1 strategic warhead capacity.",
+      "candidateDescription": "Hardened underground silo (+4 production per turn). Launches strategic warheads at unlimited range and adds +1 warhead capacity.",
+      "verdict": "clean",
+      "rationale": "Verified description accurately reflects +4 production, unlimited launch range, and +1 warhead capacity."
+    },
+    {
+      "id": "honesty-missile-sub-verified-clean",
+      "entity": "unit:missile_submarine",
+      "wiredFacts": "coastalRequired: true; strategicLaunchPlatform: { range: 4 }; stealth naval unit.",
+      "candidateDescription": "Stealth naval vessel built in coastal cities. Launches strategic warheads up to 4 hexes away.",
+      "verdict": "clean",
+      "rationale": "Verified description accurately states coastal requirement and 4-hex launch range."
+    },
+    {
+      "id": "honesty-dock-verified-clean",
+      "entity": "building:dock",
+      "wiredFacts": "yields: { food: 2, production: 0, gold: 1, science: 0 }; productionCost: 20; techRequired: 'fishing'; coastalRequired: true.",
+      "candidateDescription": "Harbor for fishing boats. Boosts coastal city food and trade.",
+      "verdict": "clean",
+      "rationale": "Verified description honestly summarizes coastal food (+2) and gold (+1) yields with brief flavor."
+    }
+  ],
+  "ui-explanation": [
+    {
+      "id": "ui-issue-910-overlord-status-mobile",
+      "screen": "Diplomacy panel (mobile) — Overlord viewing vassal Egypt and neutral Greece",
+      "imagePath": "docs/screenshots/issue-910-overlord-status-mobile.png",
+      "verdict": "clean",
+      "rationale": "Explains vassalage rules, tribute (25%), protection (100/100), and the exact consequence of Release Vassal (40 treachery)."
+    },
+    {
+      "id": "ui-issue-910-vassal-status-desktop",
+      "screen": "Diplomacy panel (desktop) — Vassal viewing overlord Rome and neutral Greece",
+      "imagePath": "docs/screenshots/issue-910-vassal-status-desktop.png",
+      "verdict": "clean",
+      "rationale": "Explains vassal obligations and exact unlock thresholds for petitioning independence (60% military, -10pp per 20 protection lost, peaceful exit at <=20)."
+    },
+    {
+      "id": "ui-issue-365-map-presentation-desktop",
+      "screen": "Main map HUD (desktop) — Turn 42 with Welcome back banner and top-right icon bar",
+      "imagePath": "docs/screenshots/issue-365-map-presentation-desktop.png",
+      "verdict": "flag",
+      "rationale": "Top bar shows 'None (+4)' research with no explanation or action hint, and five top-right icon buttons have no visible labels explaining their choices or consequences."
+    },
+    {
+      "id": "ui-issue-365-map-presentation-mobile",
+      "screen": "Main map HUD (mobile) — Turn 42 with Welcome back banner overlapping top-right icon bar",
+      "imagePath": "docs/screenshots/issue-365-map-presentation-mobile.png",
+      "verdict": "flag",
+      "rationale": "Welcome back banner visually overlaps the unlabeled top-right icon controls on mobile, obscuring choices and leaving 'None (+4)' research unexplained."
+    }
+  ]
 }

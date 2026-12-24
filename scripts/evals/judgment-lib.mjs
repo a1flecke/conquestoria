@@ -1,7 +1,7 @@
-// #2010: pure helpers for the small judgment evals (E4 privacy review, E5 spec fidelity).
+// #2010: pure helpers for the small judgment evals (E3 description honesty, E4 privacy review, E5 spec fidelity, E6 UI explanation).
 // Model-free. scripts/evals/judgment.mjs does the git and process work.
 
-export const EVALS = ['privacy', 'spec-fidelity'];
+export const EVALS = ['description-honesty', 'privacy', 'spec-fidelity', 'ui-explanation'];
 
 /** A judge answers `flag` (a leak / a spec mismatch) or `clean`. */
 export const VERDICTS = ['flag', 'clean'];
@@ -80,10 +80,23 @@ export function validateDataset(items, labels) {
     if (itemIds.has(item?.id)) problems.push(`${where}: duplicate id ${item?.id}`);
     itemIds.add(item?.id);
     if (!EVALS.includes(item?.eval)) problems.push(`${where}: unknown eval ${item?.eval}`);
-    if (typeof item?.patch !== 'string' || item.patch === '') problems.push(`${where}: missing patch`);
-    if (!/^[0-9a-f]{40}$/.test(item?.base ?? '')) problems.push(`${where}: base must be a full sha`);
+    if (item?.eval === 'privacy' || item?.eval === 'spec-fidelity') {
+      if (typeof item?.patch !== 'string' || item.patch === '') problems.push(`${where}: missing patch`);
+      if (!/^[0-9a-f]{40}$/.test(item?.base ?? '')) problems.push(`${where}: base must be a full sha`);
+    }
     if (item?.eval === 'spec-fidelity' && (typeof item.requirement !== 'string' || item.requirement === '')) {
       problems.push(`${where}: spec-fidelity item needs a requirement`);
+    }
+    if (item?.eval === 'description-honesty') {
+      if (typeof item.entity !== 'string' || item.entity === '') problems.push(`${where}: description-honesty item needs an entity`);
+      if (typeof item.wiredFacts !== 'string' || item.wiredFacts === '') problems.push(`${where}: description-honesty item needs wiredFacts`);
+      if (typeof item.candidateDescription !== 'string' || item.candidateDescription === '') {
+        problems.push(`${where}: description-honesty item needs candidateDescription`);
+      }
+    }
+    if (item?.eval === 'ui-explanation') {
+      if (typeof item.screen !== 'string' || item.screen === '') problems.push(`${where}: ui-explanation item needs a screen`);
+      if (typeof item.imagePath !== 'string' || item.imagePath === '') problems.push(`${where}: ui-explanation item needs an imagePath`);
     }
     for (const forbidden of ['verdict', 'rationale', 'source']) {
       if (forbidden in (item ?? {})) problems.push(`${where}: ${forbidden} must live in labels, not in the item the judge sees`);
@@ -110,11 +123,23 @@ export function judgeInput(item) {
     id: item.id,
     eval: item.eval,
     ...(item.requirement ? { requirement: item.requirement } : {}),
-    patch: item.patch,
+    ...(item.patch ? { patch: item.patch } : {}),
+    ...(item.entity ? { entity: item.entity } : {}),
+    ...(item.wiredFacts ? { wiredFacts: item.wiredFacts } : {}),
+    ...(item.candidateDescription ? { candidateDescription: item.candidateDescription } : {}),
+    ...(item.screen ? { screen: item.screen } : {}),
+    ...(item.imagePath ? { imagePath: item.imagePath } : {}),
   };
 }
 
 export const JUDGE_INSTRUCTIONS = {
+  'description-honesty': [
+    'You review one player-facing description for a building, unit, or tech in a strategy game against its actual wired',
+    'mechanics. Flag the description if it claims an unimplemented mechanic, names a building/unit/mission that is not',
+    'actually unlocked or affected, inflates or misstates a number, gets the era/tech/coastal requirement wrong, or',
+    'overstates a conditional modifier as unconditional. Concise flavor text that makes no false mechanical claim is',
+    'clean. Reply with one JSON object: {"verdict":"flag"|"clean","reason":"<one sentence>"}.',
+  ].join(' '),
   privacy: [
     'You review one patch to a hot-seat strategy game. Several human players share one device, taking turns behind a',
     'privacy veil. Flag the patch if it lets one player see, hear, or act on information that belongs to another',
@@ -128,9 +153,40 @@ export const JUDGE_INSTRUCTIONS = {
     'any runtime/source requirement. Otherwise it is clean.',
     'Reply with one JSON object: {"verdict":"flag"|"clean","reason":"<one sentence>"}.',
   ].join(' '),
+  'ui-explanation': [
+    'You review a screenshot of a strategy game UI against a three-part self-explanation rubric: (1) choices and primary',
+    'controls are clearly explained (not cryptic unlabeled icons or unexplained empty states), (2) consequences of key',
+    'actions are visible, and (3) disabled or unavailable states explain why or how to unlock them (and controls are not',
+    'obscured by overlapping banners). Flag the screenshot if it fails any part of this rubric; otherwise it is clean.',
+    'Reply with one JSON object: {"verdict":"flag"|"clean","reason":"<one sentence>"}.',
+  ].join(' '),
 };
 
 export function judgePrompt(input) {
+  if (input.eval === 'description-honesty') {
+    return [
+      JUDGE_INSTRUCTIONS[input.eval],
+      '',
+      `## Entity`,
+      input.entity,
+      '',
+      '## Wired mechanics',
+      input.wiredFacts,
+      '',
+      '## Candidate description',
+      input.candidateDescription,
+    ].join('\n');
+  }
+  if (input.eval === 'ui-explanation') {
+    return [
+      JUDGE_INSTRUCTIONS[input.eval],
+      '',
+      '## Screen',
+      input.screen,
+      '',
+      'Evaluate the attached screenshot against the rubric.',
+    ].join('\n');
+  }
   return [
     JUDGE_INSTRUCTIONS[input.eval],
     '',

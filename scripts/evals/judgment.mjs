@@ -14,7 +14,7 @@
 // itself; a spec-fidelity "mismatch" is a fix reverted against its own commit message. This script never calls a model.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -151,6 +151,24 @@ function build() {
       { id: `spec-${sha.slice(0, 8)}-match`, verdict: 'clean', rationale: `The real fix that the requirement describes: ${subject}` },
     );
   }
+  for (const entry of sources['description-honesty'] ?? []) {
+    add(
+      {
+        id: entry.id,
+        eval: 'description-honesty',
+        entity: entry.entity,
+        wiredFacts: entry.wiredFacts,
+        candidateDescription: entry.candidateDescription,
+      },
+      { id: entry.id, verdict: entry.verdict, rationale: entry.rationale },
+    );
+  }
+  for (const entry of sources['ui-explanation'] ?? []) {
+    add(
+      { id: entry.id, eval: 'ui-explanation', screen: entry.screen, imagePath: entry.imagePath },
+      { id: entry.id, verdict: entry.verdict, rationale: entry.rationale },
+    );
+  }
   const problems = validateDataset(items, labels);
   if (problems.length > 0) throw new Error(problems.join('\n'));
   writeJson(`${DATA}/items.json`, items);
@@ -183,14 +201,20 @@ function check() {
   const labels = readJson(`${DATA}/labels.json`);
   const problems = validateDataset(items, labels);
   for (const item of Array.isArray(items) ? items : []) {
-    const failure = appliesCleanly(item);
-    if (failure) problems.push(`${item.id}: patch does not apply to ${item.base.slice(0, 9)}: ${failure}`);
+    if (item.eval === 'privacy' || item.eval === 'spec-fidelity') {
+      const failure = appliesCleanly(item);
+      if (failure) problems.push(`${item.id}: patch does not apply to ${item.base.slice(0, 9)}: ${failure}`);
+    } else if (item.eval === 'ui-explanation') {
+      if (!existsSync(resolve(REPO_ROOT, item.imagePath))) {
+        problems.push(`${item.id}: missing screenshot ${item.imagePath}`);
+      }
+    }
   }
   if (problems.length > 0) {
     console.error(problems.join('\n'));
     process.exit(1);
   }
-  console.log(`dataset ok: ${items.length} items, every patch applies to its base commit`);
+  console.log(`dataset ok: ${items.length} items, every patch applies and every screenshot exists`);
 }
 
 function report(label, labels, answers) {
@@ -229,6 +253,12 @@ function run(flags) {
       encoding: 'utf8',
       maxBuffer: GIT_BUFFER,
       timeout: 5 * 60 * 1000,
+      env: {
+        ...process.env,
+        JUDGMENT_EVAL: item.eval,
+        JUDGMENT_ITEM_ID: item.id,
+        ...(item.imagePath ? { JUDGMENT_IMAGE_PATH: resolve(REPO_ROOT, item.imagePath) } : {}),
+      },
     });
     const parsed = parseJudgeOutput(result.stdout ?? '');
     answers.push({ id: item.id, verdict: parsed?.verdict ?? 'clean', reason: parsed?.reason ?? '', parsed: parsed !== null });

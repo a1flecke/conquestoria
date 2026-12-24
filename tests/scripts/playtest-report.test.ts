@@ -351,11 +351,35 @@ describe('#2010 judgment evals (E4 privacy & E5 spec-fidelity)', () => {
     expect(countDiffLines('+++ b/x\n--- a/x\n+added\n-removed\n context')).toBe(2);
   });
 
-  it('checked-in E4/E5 dataset passes schema validation with balanced labels', () => {
+  it('checked-in E3/E4/E5/E6 dataset passes schema validation with balanced labels', () => {
     const items = JSON.parse(readFileSync(resolve(ROOT, 'evals/judgment/items.json'), 'utf8')) as Array<{ id: string; eval: string }>;
     const labels = JSON.parse(readFileSync(resolve(ROOT, 'evals/judgment/labels.json'), 'utf8')) as Array<{ id: string; verdict: string }>;
     expect(validateDataset(items, labels)).toEqual([]);
+    expect(items.filter(item => item.eval === 'description-honesty')).toHaveLength(24);
     expect(items.filter(item => item.eval === 'privacy')).toHaveLength(30);
     expect(items.filter(item => item.eval === 'spec-fidelity')).toHaveLength(24);
+    expect(items.filter(item => item.eval === 'ui-explanation')).toHaveLength(4);
+  });
+
+  it('formats E3 description-honesty and E6 ui-explanation prompts cleanly', () => {
+    const e3 = judgePrompt(judgeInput({
+      id: 'h1',
+      eval: 'description-honesty',
+      entity: 'building:airfield',
+      wiredFacts: '+2 production',
+      candidateDescription: '+2 production; enables air support.',
+    }));
+    expect(e3).toContain('## Entity\nbuilding:airfield');
+    expect(e3).toContain('## Wired mechanics\n+2 production');
+    expect(e3).toContain('## Candidate description\n+2 production; enables air support.');
+
+    const e6 = judgePrompt(judgeInput({
+      id: 'u1',
+      eval: 'ui-explanation',
+      screen: 'Diplomacy panel',
+      imagePath: 'docs/screenshots/issue-910-overlord-status-mobile.png',
+    }));
+    expect(e6).toContain('## Screen\nDiplomacy panel');
+    expect(e6).toContain('Evaluate the attached screenshot against the rubric.');
   });
 });

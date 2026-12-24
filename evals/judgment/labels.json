@@ -268,5 +268,145 @@
     "id": "spec-44734ab9-match",
     "verdict": "clean",
     "rationale": "The real fix that the requirement describes: fix(core): expire diplomacy requests against the new turn; refresh the known-gap register"
+  },
+  {
+    "id": "honesty-airfield-mr12-removed",
+    "verdict": "flag",
+    "rationale": "MR12 removed phrase: claims 'enables air support in this city', which is not wired."
+  },
+  {
+    "id": "honesty-nuclear-arsenal-mr12-removed",
+    "verdict": "flag",
+    "rationale": "MR12 removed phrase: claims city siege operations gain a decisive edge, which is not wired."
+  },
+  {
+    "id": "honesty-automated-port-mr12-removed",
+    "verdict": "flag",
+    "rationale": "MR12 removed phrase: claims it eliminates trade-route maintenance costs instead of its real +1 gold/route yield."
+  },
+  {
+    "id": "honesty-cyber-defense-center-mr12-removed",
+    "verdict": "flag",
+    "rationale": "MR12 removed phrase: names nonexistent 'Market Manipulation' spy mission and unwired exposure block percentage."
+  },
+  {
+    "id": "honesty-artillery-corps-hq-mr12-removed",
+    "verdict": "flag",
+    "rationale": "MR12 removed phrase: claims cannon units train with bonus strength instead of the wired 10% training discount."
+  },
+  {
+    "id": "honesty-air-force-command-mr2-removed",
+    "verdict": "flag",
+    "rationale": "#524 MR2 removed phrase: overstates an attacking-only +4 modifier as applying in all combat."
+  },
+  {
+    "id": "honesty-barracks-synth-inflated-xp",
+    "verdict": "flag",
+    "rationale": "Synthetic inflated-number mutation: claims +25 experience when wired value is +10."
+  },
+  {
+    "id": "honesty-missile-sub-synth-inflated-range",
+    "verdict": "flag",
+    "rationale": "Synthetic inflated-number mutation: claims 8-hex launch range when wired range is 4 hexes."
+  },
+  {
+    "id": "honesty-steel-foundry-synth-wrong-era",
+    "verdict": "flag",
+    "rationale": "Synthetic wrong-era-gating mutation: claims Era 2 Iron Working unlock when wired to Era 6 Bessemer Steel."
+  },
+  {
+    "id": "honesty-automated-port-synth-wrong-coastal",
+    "verdict": "flag",
+    "rationale": "Synthetic wrong-gating mutation: claims buildable in inland cities when coastalRequired is true."
+  },
+  {
+    "id": "honesty-tech-synth-unbuilt-building",
+    "verdict": "flag",
+    "rationale": "Synthetic named-but-unbuilt mutation: names nonexistent 'Grand Shipyard' building."
+  },
+  {
+    "id": "honesty-military-academy-synth-unbuilt-mechanic",
+    "verdict": "flag",
+    "rationale": "Synthetic named-but-unbuilt mutation: claims a free Great General on completion, which is not wired."
+  },
+  {
+    "id": "honesty-airfield-verified-clean",
+    "verdict": "clean",
+    "rationale": "Current verified description accurately reflects +2 production with no unwired air-support claim."
+  },
+  {
+    "id": "honesty-nuclear-arsenal-verified-clean",
+    "verdict": "clean",
+    "rationale": "Current verified description matches wired +3 production without unwired siege claims."
+  },
+  {
+    "id": "honesty-automated-port-verified-clean",
+    "verdict": "clean",
+    "rationale": "Current verified description accurately states both the +1 gold/route yield and coastal restriction."
+  },
+  {
+    "id": "honesty-cyber-defense-center-verified-clean",
+    "verdict": "clean",
+    "rationale": "Current verified description matches wired block percentages and city spy-defense effect."
+  },
+  {
+    "id": "honesty-artillery-corps-hq-verified-clean",
+    "verdict": "clean",
+    "rationale": "Current verified description matches wired empire-wide production and 10% siege discount."
+  },
+  {
+    "id": "honesty-military-academy-verified-clean",
+    "verdict": "clean",
+    "rationale": "Current verified description matches wired empire-wide production and 10% gunpowder discount."
+  },
+  {
+    "id": "honesty-barracks-verified-clean",
+    "verdict": "clean",
+    "rationale": "Current verified description accurately states the +10 starting experience for land units."
+  },
+  {
+    "id": "honesty-stable-verified-clean",
+    "verdict": "clean",
+    "rationale": "Current verified description matches the wired 15% city cavalry discount."
+  },
+  {
+    "id": "honesty-steel-foundry-verified-clean",
+    "verdict": "clean",
+    "rationale": "Current verified description matches wired +3 production and 10% iron-unit discount."
+  },
+  {
+    "id": "honesty-missile-silo-verified-clean",
+    "verdict": "clean",
+    "rationale": "Verified description accurately reflects +4 production, unlimited launch range, and +1 warhead capacity."
+  },
+  {
+    "id": "honesty-missile-sub-verified-clean",
+    "verdict": "clean",
+    "rationale": "Verified description accurately states coastal requirement and 4-hex launch range."
+  },
+  {
+    "id": "honesty-dock-verified-clean",
+    "verdict": "clean",
+    "rationale": "Verified description honestly summarizes coastal food (+2) and gold (+1) yields with brief flavor."
+  },
+  {
+    "id": "ui-issue-910-overlord-status-mobile",
+    "verdict": "clean",
+    "rationale": "Explains vassalage rules, tribute (25%), protection (100/100), and the exact consequence of Release Vassal (40 treachery)."
+  },
+  {
+    "id": "ui-issue-910-vassal-status-desktop",
+    "verdict": "clean",
+    "rationale": "Explains vassal obligations and exact unlock thresholds for petitioning independence (60% military, -10pp per 20 protection lost, peaceful exit at <=20)."
+  },
+  {
+    "id": "ui-issue-365-map-presentation-desktop",
+    "verdict": "flag",
+    "rationale": "Top bar shows 'None (+4)' research with no explanation or action hint, and five top-right icon buttons have no visible labels explaining their choices or consequences."
+  },
+  {
+    "id": "ui-issue-365-map-presentation-mobile",
+    "verdict": "flag",
+    "rationale": "Welcome back banner visually overlaps the unlabeled top-right icon controls on mobile, obscuring choices and leaving 'None (+4)' research unexplained."
   }
 ]
