@@ -1923,6 +1923,43 @@ describe('#1064 settler movement', () => {
     );
   });
 
+  // #2298: the minimal shape of the settlers that stood still for 10+ rounds in the long campaigns
+  // (lh-standard-small ai-2, rounds 44-56). The route is planned through the civ's own units, and its own idle soldiers
+  // stand on every route tile the settler can reach this turn. The settler branch looks at the route's first tile only
+  // and `rankMoves` accepts only tiles on the route, so the settler holds beside a free way round.
+  function settlerBehindOwnSoldiers(soldiers: number) {
+    const state = makeState();
+    addCity(state, 'home', AI, { q: 0, r: 0 });
+    const settler = addUnit(state, 'settler-1', 'settler', AI, { q: 0, r: 0 });
+    const anchor = { q: 6, r: 0 };
+    const taken = [{ q: 1, r: 0 }, { q: 2, r: 0 }].slice(0, soldiers);
+    taken.forEach((position, index) => addUnit(state, `guard-${index}`, 'warrior', AI, position));
+    const plan = makePlan(
+      { kind: 'region', id: `settle:${hexKey(anchor)}`, anchor },
+      [settler.id],
+      { objective: 'expand', requiredRoles: { settlement: 1 } },
+    );
+    const wayRound = findPath(settler.position, anchor, state.map, 'land', {
+      unit: settler,
+      completedTechs: fixtureValue(state.civilizations[AI]).techState.completed,
+      blockedHexKeys: new Set(taken.map(hexKey)),
+    });
+    return { wayRound, chosen: chooseUnitTacticalAction(context(state, plan), settler.id) };
+  }
+
+  it('walks past one of its own soldiers', () => {
+    expect(settlerBehindOwnSoldiers(1).chosen).toMatchObject({ kind: 'move', unitId: 'settler-1' });
+  });
+
+  it('has a free way round two of them', () => {
+    expect(settlerBehindOwnSoldiers(2).wayRound).not.toBeNull();
+  });
+
+  // Known defect, fixed under #2309: make this a plain `it` there.
+  it.fails('takes the way round instead of waiting behind them', () => {
+    expect(settlerBehindOwnSoldiers(2).chosen).toMatchObject({ kind: 'move', unitId: 'settler-1' });
+  });
+
   it('prefers founding over moving when the tile is legal', () => {
     const state = makeState();
     addCity(state, 'home', AI, { q: 0, r: 0 });
