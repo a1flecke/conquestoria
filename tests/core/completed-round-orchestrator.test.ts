@@ -1,6 +1,6 @@
 import { workingStateOf } from '@/core/working-state';
 import type { GameState } from '@/core/types';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
@@ -8,6 +8,7 @@ import { GameStateInvariantError } from '@/systems/state-invariants';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { withoutOwnedAssets } from '../systems/helpers/civilization-liveness-fixture';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
+import { isWholeState } from '../helpers/whole-state';
 
 describe('runCompletedRound', () => {
   it('threads immutable completed-round phases in canonical order', () => {
@@ -170,34 +171,47 @@ describe('runCompletedRound', () => {
     },
   );
 
-  it('#1830: clones GameState only once per completed round while keeping beforeRound immutable', () => {
-    const state = createNewGame(undefined, 'round-single-clone', 'small');
-    const originalClone = globalThis.structuredClone;
-    let cloneCalls = 0;
-    globalThis.structuredClone = ((value: unknown, options?: StructuredSerializeOptions) => {
-      cloneCalls += 1;
-      return originalClone(value, options);
-    }) as typeof structuredClone;
-
+  it('#1830, #1976: hands the phases the input itself and never copies a GameState', () => {
+    const state = createNewGame(undefined, 'round-no-clone', 'small');
+    const clone = vi.spyOn(globalThis, 'structuredClone');
     try {
-      let seenBeforeTurn = -1;
+      let firstPhaseInput: GameState | null = null;
+      let seenBefore: Readonly<GameState> | null = null;
       const result = runCompletedRound(state, new EventBus(), {
         improvements: current => {
+          firstPhaseInput = current;
           return { ...current, turn: 99 };
         },
         majors: current => current,
         world: current => current,
         postprocess: (before, current) => {
-          seenBeforeTurn = before.turn;
+          seenBefore = before;
           return current;
         },
       });
       expect(result.ok).toBe(true);
-      expect(cloneCalls).toBe(1);
-      expect(seenBeforeTurn).toBe(1);
+      expect(clone.mock.calls.filter(([value]) => isWholeState(value))).toHaveLength(0);
+      expect(firstPhaseInput).toBe(state);
+      expect(seenBefore).toBe(state);
       expect(state.turn).toBe(1);
     } finally {
-      globalThis.structuredClone = originalClone;
+      clone.mockRestore();
     }
+  });
+
+  it('#1976: a phase that writes its input fails the round and leaves the input as it was', () => {
+    const state = createNewGame(undefined, 'round-frozen-phase-input', 'small');
+    const result = runCompletedRound(state, new EventBus(), {
+      improvements: current => {
+        (current as { turn: number }).turn = 99;
+        return current;
+      },
+      majors: current => current,
+      world: current => current,
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(TypeError);
+    expect(state.turn).toBe(1);
   });
 });

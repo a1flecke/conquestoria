@@ -1,5 +1,5 @@
 import { workingStateOf } from '@/core/working-state';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
@@ -13,6 +13,7 @@ import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentati
 import { runCampaignRound } from '@/app/controllers/turn-round-replay';
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
 import { simTimeout } from '../../helpers/sim-timeout';
+import { isWholeState } from '../../helpers/whole-state';
 
 /** The campaign round built from its steps by hand, one after the other, with no round runner around them. */
 function runPhasesRound(state: ReturnType<typeof createNewGame>, bus: EventBus) {
@@ -52,7 +53,11 @@ describe('campaign round (#1934)', () => {
     for (let round = 0; round < 8; round += 1) {
       const expected = runPhasesRound(structuredClone(state), new EventBus());
       const before = structuredClone(state);
+      const clone = vi.spyOn(globalThis, 'structuredClone');
       const result = runCampaignRound(state, new EventBus());
+      const wholeStateCopies = clone.mock.calls.filter(([value]) => isWholeState(value)).length;
+      clone.mockRestore();
+      expect(wholeStateCopies, `round ${round}: whole-state copies`).toBe(0);
       if (!expected.ok || !result.ok) throw new Error(`round ${round} failed`);
       assertSimulationEquivalent(state, before, `round ${round}: caller's state untouched`);
       assertSimulationEquivalent(result.state, expected.state, `round ${round}: same result`);

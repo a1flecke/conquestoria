@@ -25,25 +25,21 @@ export function runCompletedRound(
   _bus: EventBus,
   phases: CompletedRoundPhases,
 ): CompletedRoundResult {
-  // `working` is a full deep clone of `state`, so `state` itself is never mutated by the
-  // phases and serves directly as the immutable `beforeRound` snapshot (#1830).
-  // #1996: frozen in development and tests, so a phase that writes the input (or `postprocess`
-  // writing `beforeRound`) throws at the offending line.
-  const beforeRound: Readonly<GameState> = freezePublishedState(state);
+  // #1976: no phase writes its input, so the round needs no copy: `state` is the first phase's input and also
+  // the `beforeRound` snapshot. #1996: it is frozen in development and tests, so a write to it throws at that line.
+  const beforeRound = freezePublishedState(state);
   const events = new GameEventBuffer();
   // #1934: every full-map walk in the round reuses one key list per tile record (`map-tile-keys.ts`).
-  return withMapTileKeyCache(() => runPhases(state, beforeRound, events, phases));
+  return withMapTileKeyCache(() => runPhases(beforeRound, events, phases));
 }
 
 function runPhases(
-  state: GameState,
-  beforeRound: Readonly<GameState>,
+  beforeRound: GameState,
   events: GameEventBuffer,
   phases: CompletedRoundPhases,
 ): CompletedRoundResult {
   try {
-    let working = structuredClone(state);
-    working = phases.improvements(working, events);
+    let working = phases.improvements(beforeRound, events);
     working = phases.majors(working, events);
     working = phases.world(working, events);
     if (phases.postprocess) {
@@ -54,6 +50,6 @@ function runPhases(
     return { ok: true, state: working, events };
   } catch (error) {
     events.discard();
-    return { ok: false, state, error };
+    return { ok: false, state: beforeRound, error };
   }
 }

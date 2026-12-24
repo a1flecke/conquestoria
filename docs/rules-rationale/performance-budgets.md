@@ -5,8 +5,9 @@ item. A snapshot: code and tests are authoritative.
 
 ## Whole-state `structuredClone` discipline (#1830)
 
-`runCompletedRound` copies the caller's state once and keeps the input as `beforeRound`. Nothing under it copies the
-whole state again. Pinned by `tests/core/round-phases-structure.test.ts`, `tests/systems/fog-of-war.test.ts` and
+`runCompletedRound` hands the caller's state to the first phase and keeps it as `beforeRound`; neither it nor anything
+under it copies the whole state (#1976). Pinned by `tests/core/completed-round-orchestrator.test.ts`,
+`tests/app/controllers/turn-round-replay.test.ts`, `tests/core/round-phases-structure.test.ts`, `tests/systems/fog-of-war.test.ts` and
 `tests/perf/algorithmic-budgets.test.ts`.
 
 **No step writes its input (#1976).** Before `GameState` was readonly, each step cloned its input so that its own
