@@ -1,7 +1,7 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import type { CombatContext } from './combat-system';
 import { resolveCivDefinition } from './civ-registry';
-import { hexKey, mapDistance } from './hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { isCityCoastal } from './city-system';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getActiveNationalProjectsForCiv } from './national-project-system';

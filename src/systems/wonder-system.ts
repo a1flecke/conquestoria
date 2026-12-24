@@ -4,7 +4,7 @@ import { updateMajorCiv } from '@/systems/civilization-liveness';
 import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, HexTile, ResourceYield } from '@/core/types';
 import { WONDER_DEFINITIONS, getWonderDefinition } from './wonder-definitions';
-import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
+import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { createRng } from './deterministic-rng';
 import { applyResearchBonus } from './tech-system';
 import { recordLegendaryWonderDiscoverySite } from './legendary-wonder-history';

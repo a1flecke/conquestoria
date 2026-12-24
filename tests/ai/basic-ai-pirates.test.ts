@@ -8,8 +8,8 @@ import { createNewGame } from '@/core/game-state';
 import type { Draft } from '@/core/types/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import type { HexCoord, UnitType } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
-import { hexDistance } from '@/systems/deterministic-hex-plane';
+import { hexKey } from '@/kernel/hex-utils';
+import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 

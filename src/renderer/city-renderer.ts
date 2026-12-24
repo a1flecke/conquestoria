@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord } from '@/core/types';
-import { parseHexKey, hexToPixel } from '@/systems/hex-utils';
+import { parseHexKey, hexToPixel } from '@/kernel/hex-utils';
 import { getVisibility } from '@/systems/fog-of-war';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { getGrandContestTrophyMapEntries, type GrandContestTrophyMapEntry } from '@/systems/grand-contest-presentation';

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameMap, HexTile, TerrainType } from '@/core/types';
 import { generateMap, findStartPositions } from '@/systems/map-generator';
 import { MIN_MAJOR_CIV_START_DISTANCE } from '@/systems/start-spacing';
-import { hexDistance, wrappedHexDistance } from '@/systems/deterministic-hex-plane';
+import { hexDistance, wrappedHexDistance } from '@/kernel/deterministic-hex-plane';
 import { createStartQualityIndex } from '@/systems/start-quality';
 import { assignHomelandRoom, describeHomelandSite, selectHomelandOptions } from '@/systems/homeland-options';
 

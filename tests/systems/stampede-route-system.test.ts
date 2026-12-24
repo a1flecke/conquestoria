@@ -8,7 +8,7 @@ import { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
 import { foundCity } from '@/systems/city-system';
 import { registerCrisisForce } from '@/systems/crisis-force-system';
 import { getHerdAvoidanceScore, getHerdRoutePresentationForViewer, planHerdRoute, commitHerdRouteForTurn } from '@/systems/stampede-route-system';
-import { hexDistance } from '@/systems/deterministic-hex-plane';
+import { hexDistance } from '@/kernel/deterministic-hex-plane';
 
 function routeState() {
   const state = createNewGame('rome', 'stampede-route', 'small');

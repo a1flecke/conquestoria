@@ -2,7 +2,7 @@ import { draftOf } from '@/core/types/immutability';
 import type { GameState, Unit } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { resolveCivDefinition } from '@/systems/civ-registry';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { ScenarioError, type UnitStep } from '@/testing/scenario-types';
 
 export function applyUnitStep(state: GameState, step: UnitStep): GameState {

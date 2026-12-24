@@ -8,7 +8,7 @@ import { recordDominationDefeat } from '@/systems/domination-intel';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
 import { makeVassalageFixture } from './helpers/vassalage-fixture';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 
 describe('Domination earned intelligence', () => {

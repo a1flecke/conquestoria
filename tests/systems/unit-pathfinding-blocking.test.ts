@@ -17,7 +17,7 @@ import type { Draft } from '@/core/types/immutability';
 import { describe, it, expect } from 'vitest';
 import type { GameMap, HexTile } from '@/core/types';
 import { findPath } from '@/systems/unit-pathfinding';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 function buildMap(specs: Record<string, HexTile['terrain']>): Draft<GameMap> {
   const tiles: Draft<GameMap['tiles']> = {};

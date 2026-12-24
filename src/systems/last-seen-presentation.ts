@@ -15,7 +15,7 @@ import { isUnitConcealedFrom } from '@/systems/concealment';
 import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
 import { getVisionBonus } from '@/systems/unit-modifier-system';
 import { resolveTileHasRail } from '@/systems/road-network';
-import { hexKey, parseHexKey, wrapHexCoord } from '@/systems/hex-utils';
+import { hexKey, parseHexKey, wrapHexCoord } from '@/kernel/hex-utils';
 import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
 import { canInspectUnitForViewer } from './viewer-intel';
 import { getVisibleUnitsForPlayer } from './espionage-stealth';

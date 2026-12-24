@@ -18,8 +18,8 @@ import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import type { GameState, PersonalityTraits } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
-import { hexKey } from '@/systems/hex-utils';
-import { hexNeighbors } from '@/systems/deterministic-hex-plane';
+import { hexKey } from '@/kernel/hex-utils';
+import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { owned } from '../helpers/owned-state';
 

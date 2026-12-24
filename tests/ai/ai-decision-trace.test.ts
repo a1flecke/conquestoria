@@ -4,7 +4,7 @@ import { createAIDecisionTrace, createAIProductionAttributionTrace } from '@/ai/
 import { createNewGame } from '@/core/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { BEAST_OWNER } from '@/systems/beast-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import {
   diagnoseComputerPlayerRoundStalls,
   formatComputerPlayerAttribution,

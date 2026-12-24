@@ -28,8 +28,8 @@
  */
 import type { GameState, HexCoord, HotSeatConfig, UnitType } from '@/core/types';
 import { createHotSeatGame } from '@/core/game-state';
-import { hexKey } from '@/systems/hex-utils';
-import { hexDistance } from '@/systems/deterministic-hex-plane';
+import { hexKey } from '@/kernel/hex-utils';
+import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { getVisibility } from '@/systems/fog-of-war';
 import { buildScenario } from '@/testing/scenario-builder';
 import type { ScenarioDefinition, ScenarioStep } from '@/testing/scenario-types';

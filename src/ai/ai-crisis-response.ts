@@ -11,7 +11,7 @@ import { canRestoreLand } from '@/systems/improvement-system';
 import { getWorkerChargesRemaining } from '@/systems/worker-action-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
-import { hexKey, mapNeighbors, mapDistance } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors, mapDistance } from '@/kernel/hex-utils';
 import { getHerdRoutePresentationForViewer } from '@/systems/stampede-route-system';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';

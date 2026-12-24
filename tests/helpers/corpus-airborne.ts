@@ -8,7 +8,7 @@ import {
 } from '@/systems/airborne-system';
 import { getAirBaseKind } from '@/systems/air-operations-system';
 import { isVisible } from '@/systems/fog-of-war';
-import { hexKey, mapDistance, mapHexesInRange } from '@/systems/hex-utils';
+import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { deepFreeze } from '@/systems/published-state-freeze';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';

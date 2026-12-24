@@ -4,7 +4,7 @@ import { executeUnitMove } from '@/systems/unit-movement-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getMovementCost } from '@/systems/unit-movement-cost';
 import type { GameState, HexCoord, TerrainType } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 

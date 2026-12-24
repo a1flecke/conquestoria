@@ -6,7 +6,7 @@ import { EventBus } from '@/core/event-bus';
 import { createGameSession } from '@/app/game-session';
 import { createEspionageCivState } from '@/systems/espionage-system';
 import { makeMet } from '../../helpers/viewer-knowledge-fixtures';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import type { GameState, Spy } from '@/core/types';
 import { createPanelActionsController, type PanelActionsControllerDeps } from '@/app/controllers/panel-actions-controller';
 import {

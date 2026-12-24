@@ -82,14 +82,15 @@ describe('#2056 A2: module rules compiled into dependency-cruiser', () => {
     const rule: ModuleRule = {
       id: 'hex-plane-is-internal',
       kind: 'only-imported-by',
-      target: 'src/systems/deterministic-hex-plane',
-      importers: ['src/systems/hex-utils', 'src/systems/map-validation', 'src/systems/river-system'],
+      // The old path is a re-export shim (#2056 B1): guard it too, so it is not a way around the rule.
+      target: ['src/kernel/deterministic-hex-plane', 'src/systems/deterministic-hex-plane'],
+      importers: ['src/kernel/hex-utils', 'src/systems/map-validation', 'src/systems/river-system', 'src/systems/deterministic-hex-plane'],
       why: 'Gameplay must honor horizontal wrapping and map bounds through the map API.',
     };
     const options = await loadCruiseOptions();
     const result = await cruiseSource({ ...options, ruleSet: { forbidden: [compileModuleRule(rule)] } });
     expect(result.summary.violations).toEqual([]);
-    const target = 'src/systems/deterministic-hex-plane.ts';
+    const target = 'src/kernel/deterministic-hex-plane.ts';
     const caller = 'src/ai/routing.ts';
     expect(await cruiseTree({ [caller]: [target] }, [rule])).toEqual([
       { rule: rule.id, from: caller, to: target },

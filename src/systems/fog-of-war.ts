@@ -1,7 +1,7 @@
 import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type { VisibilityMap, VisibilityState, HexCoord, Unit, GameMap, GameState } from '@/core/types';
-import { hexKey, mapDistance, mapHexesInRange, mapNeighbors, wrapHexCoord } from './hex-utils';
+import { hexKey, mapDistance, mapHexesInRange, mapNeighbors, wrapHexCoord } from '@/kernel/hex-utils';
 // #1025 MR4: import from the catalog leaf, not the unit-system barrel — the barrel
 // re-exports unit-movement-queries, which imports unit-movement-validation, which
 // imports this module. Going through the leaf keeps that graph acyclic.

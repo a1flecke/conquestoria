@@ -17,7 +17,7 @@ import {
   recalculateTerritory,
 } from '@/systems/city-territory-system';
 import { resolveCivDefinition } from '@/systems/civ-registry';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { initializeLegendaryWonderProjectsForCity } from '@/systems/legendary-wonder-system';
 import { getFoundingBonusProduction } from '@/systems/tech-yield-definitions';
 import { removeUnits } from '@/systems/unit-removal-system';

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { City } from '@/core/types';
 import { createScenarioState, findVisibleOwnedCity, installAutosave } from './helpers/save-fixture';
 import { openPrimaryPanel, requestEndTurn, revealPrimaryTask } from './helpers/primary-action-bar';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

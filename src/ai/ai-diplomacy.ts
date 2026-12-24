@@ -19,7 +19,7 @@ import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-r
 import { createOperationalRouting, getOperationalRoute } from './ai-operational-routing';
 import { classifyOwner, majorCivWarOpponentIds } from '@/core/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey, mapDistance } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';

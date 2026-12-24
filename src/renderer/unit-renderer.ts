@@ -1,5 +1,5 @@
 import type { Unit, VisibilityMap, GameState } from '@/core/types';
-import { hexToPixel } from '@/systems/hex-utils';
+import { hexToPixel } from '@/kernel/hex-utils';
 import { Camera } from '@/app/view-models/camera';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
 import { spriteCache } from './sprites/sprite-loader';

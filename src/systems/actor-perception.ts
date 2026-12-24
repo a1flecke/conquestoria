@@ -1,5 +1,5 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 
 export function getLocallySensedUnits(
   state: GameState,

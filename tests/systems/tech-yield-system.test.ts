@@ -22,8 +22,8 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { BUILDINGS, foundCity } from '@/systems/city-system';
 import { calculateCityYields } from '@/systems/resource-system';
 import { generateMap } from '@/systems/map-generator';
-import { hexKey } from '@/systems/hex-utils';
-import { hexNeighbors } from '@/systems/deterministic-hex-plane';
+import { hexKey } from '@/kernel/hex-utils';
+import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 

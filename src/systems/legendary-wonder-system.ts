@@ -19,7 +19,7 @@ import {
 } from '@/systems/legendary-wonder-definitions';
 import { applyResearchBonus, getTechById } from '@/systems/tech-system';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { routeMatchesLegendaryWonderRequirement } from '@/systems/trade-route-classification';
 import {
   createHostLocationLegendaryWonderIntelEntry,

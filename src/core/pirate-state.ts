@@ -1,4 +1,4 @@
-import type { HexCoord } from './types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import type { Draft } from './types/immutability';
 
 export const PIRATE_STATE_VERSION = 1;

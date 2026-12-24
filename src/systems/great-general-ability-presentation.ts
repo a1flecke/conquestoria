@@ -7,11 +7,11 @@
  * It is derived from the *difference* the command made (the markers the command itself writes on units), not from
  * the preview, so what is shown is exactly what happened: a command that changed nothing yields `null`.
  */
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import type { GeneralAbilityKind, GeneralAbilityMoment } from '@/core/types/general-presentation';
 import { getHeroicCommandEligibility } from '@/systems/great-general-abilities';
 import { getGeneralIdentityForUnit } from '@/systems/great-general-presentation';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 
 export type { GeneralAbilityKind, GeneralAbilityMoment };
 

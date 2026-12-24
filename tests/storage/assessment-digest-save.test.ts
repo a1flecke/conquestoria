@@ -24,7 +24,7 @@ import {
   readAssessmentDigest,
   recordAssessmentDigest,
 } from '@/systems/assessment-history';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { AI_A, HUMAN_A, HUMAN_B } from '../helpers/viewer-knowledge-fixtures';
 import { twoCityWorld } from '../helpers/assessment-fixtures';
 

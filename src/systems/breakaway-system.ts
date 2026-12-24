@@ -4,7 +4,7 @@ import type { BreakawayMetadata, Civilization, GameState } from '@/core/types';
 import { handOverCity } from './city-handover';
 import { EventBus } from '@/core/event-bus';
 import { isAtWar } from './diplomacy-queries';
-import { hexKey, mapDistance } from './hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { settleStrandedUnits } from './unit-spawn-placement';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { isSpyUnitType } from '@/systems/spy-unit-types';

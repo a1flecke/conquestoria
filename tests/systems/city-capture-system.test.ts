@@ -5,7 +5,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { CombatResult, GameEvents, GameState, GeneralCareerEvent } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { foundCity } from '@/systems/city-system';
 import { resolveCombat } from '@/systems/combat-system';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';

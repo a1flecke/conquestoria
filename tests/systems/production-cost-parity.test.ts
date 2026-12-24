@@ -16,7 +16,7 @@ import { canUpgradeUnit, evaluateUnitUpgrade } from '@/systems/unit-upgrade-syst
 import { processAIResourceMarketplace } from '@/ai/ai-resource-marketplace';
 import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/tech-definitions';
 import { buildProductionCostContext } from '@/systems/production-cost-context';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

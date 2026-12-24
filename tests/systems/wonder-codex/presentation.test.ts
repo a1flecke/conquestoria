@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getWonderCodexViewModel } from '@/systems/wonder-codex/presentation';
 import { isLegendaryWonderVisibleToPlayer } from '@/systems/legendary-wonder-intel-presentation';
 import { makeLegendaryWonderFixture } from '../helpers/legendary-wonder-fixture';

@@ -10,10 +10,10 @@ import { requireIndex } from '@/systems/record-entry';
  * `canDeclareWarGoal` at the call site; this only picks *which* goal to try.
  * No RNG: ties are always broken by ascending city id.
  */
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import type { NationalIntentPosture } from './ai-national-intent-posture';
 import type { WarGoalKind } from '@/core/types/diplomacy';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 
 export interface WarGoalCandidateInput {
   posture: NationalIntentPosture;

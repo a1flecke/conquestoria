@@ -1,6 +1,6 @@
 /** How far apart major civilizations start, for every placer and for the homeland choice (#2056). */
-import type { HexCoord } from '@/core/types/hex';
-import { mapDistance } from './hex-utils';
+import type { HexCoord } from '@/kernel/hex';
+import { mapDistance } from '@/kernel/hex-utils';
 
 export const MIN_MAJOR_CIV_START_DISTANCE = 9;
 

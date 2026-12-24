@@ -1,5 +1,5 @@
 /** Where each civilization starts on the real-world maps: a catalog lookup, not map generation (#2056). */
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import { EARTH_START_POSITIONS } from './earth-start-anchors';
 import type { GeographicMapScript } from './geo-map-data';
 import { NEW_WORLD_START_POSITIONS } from './new-world-start-anchors';

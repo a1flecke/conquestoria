@@ -3,7 +3,7 @@ import { owned, ownedAll } from './owned-state';
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/systems/improvement-system';
 import { applyPillageToState, getPillagePreview } from '@/systems/pillage-system';
 import { deepFreeze } from '@/systems/published-state-freeze';

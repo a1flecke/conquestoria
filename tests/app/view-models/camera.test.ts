@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Camera } from '@/app/view-models/camera';
-import { hexToPixel } from '@/systems/hex-utils';
+import { hexToPixel } from '@/kernel/hex-utils';
 
 describe('Camera.setMinZoomForMap', () => {
   it('sets minZoom to camera.width / mapWidthPx', () => {

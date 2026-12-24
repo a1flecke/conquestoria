@@ -10,7 +10,7 @@ import {
   mapNeighbors,
   mapHexesInRange,
   isInMapBounds,
-} from '@/systems/hex-utils';
+} from '@/kernel/hex-utils';
 import {
   hexNeighbors,
   hexDistance,
@@ -19,7 +19,7 @@ import {
   hexRing,
   hexesInRange,
   wrappedHexDistance,
-} from '@/systems/deterministic-hex-plane';
+} from '@/kernel/deterministic-hex-plane';
 import type { GameMap } from '@/core/types';
 
 function makeMap(width: number, wrapsHorizontally: boolean): GameMap {

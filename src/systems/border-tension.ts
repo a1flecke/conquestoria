@@ -1,5 +1,5 @@
-import type { HexCoord } from '@/core/types/hex';
-import { mapDistance } from './hex-utils';
+import type { HexCoord } from '@/kernel/hex';
+import { mapDistance } from '@/kernel/hex-utils';
 import { classifyTerritorialRelation } from './territorial-access';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 

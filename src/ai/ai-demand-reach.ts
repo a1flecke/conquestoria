@@ -1,7 +1,7 @@
 import { classifyOwner } from '@/core/owner-kind';
 import type { AIStrategicPlan, AIStrategicRole } from '@/core/types/ai';
-import type { HexCoord } from '@/core/types/hex';
-import { hexKey } from '@/systems/hex-utils';
+import type { HexCoord } from '@/kernel/hex';
+import { hexKey } from '@/kernel/hex-utils';
 import { areTaggedLandmassesConnected } from '@/systems/landmass-tagger';
 import { tilesReachingByLand } from './ai-amphibious-routing';
 import type { AIForceDemand } from './ai-unit-assignment';

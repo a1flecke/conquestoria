@@ -4,7 +4,7 @@ import type { GameState, HexCoord } from '@/core/types';
 import { BUILDINGS } from '@/systems/city-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getEligibleStrategicLaunchPlatforms } from '@/systems/strategic-launch-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 function visibleAt(...coords: HexCoord[]) {
   return { tiles: Object.fromEntries(coords.map(c => [hexKey(c), 'visible' as const])), lastSeen: {} };

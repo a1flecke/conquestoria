@@ -14,7 +14,7 @@ import type { GameMap, GameState, HexCoord } from '@/core/types';
 import { getTributeDemandEligibility, getTributeDemandStanding, getTributeStrengthDenial } from '@/systems/diplomacy-tribute';
 import { estimatePerceivedCivStrength, type ViewerMilitaryIntel } from '@/systems/diplomatic-strength';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
-import { hexKey, mapDistance, mapHexesInRange } from '@/systems/hex-utils';
+import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { getMovementCost } from '@/systems/unit-movement-cost';
 import { findPath } from '@/systems/unit-pathfinding';
 import { tilesReachingByLand } from './ai-amphibious-routing';

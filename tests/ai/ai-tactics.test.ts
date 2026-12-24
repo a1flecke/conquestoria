@@ -33,10 +33,10 @@ import {
   isCityCenterTerrain,
   MIN_CITY_CENTER_DISTANCE,
 } from '@/systems/city-territory-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getMajorCivBlockadeCityIds } from '@/systems/blockade-system';
 import { canUnloadUnitFromTransport } from '@/systems/transport-system';
-import { hexDistance } from '@/systems/deterministic-hex-plane';
+import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { findPath } from '@/systems/unit-pathfinding';

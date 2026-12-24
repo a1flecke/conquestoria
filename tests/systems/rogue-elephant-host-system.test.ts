@@ -15,7 +15,7 @@ import {
 import { getRogueElephantCommandFact } from '@/systems/world-actor-queries';
 import { createNewGame } from '@/core/game-state';
 import { TECH_TREE } from '@/systems/tech-definitions';
-import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { executeAIUnitAttack } from '@/ai/ai-unit-attack-execution';

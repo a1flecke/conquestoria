@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { GameMap, Unit } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 
 /**

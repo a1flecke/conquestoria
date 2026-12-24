@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import { EventBus } from '@/core/event-bus';
-import type { HexCoord } from '@/core/types/hex';
-import { hexKey } from '@/systems/hex-utils';
+import type { HexCoord } from '@/kernel/hex';
+import { hexKey } from '@/kernel/hex-utils';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { enqueueCityProduction } from '@/systems/planning-system';
 import { getProductionCostForCivItem } from '@/systems/production-cost-context';

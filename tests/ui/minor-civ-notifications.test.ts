@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import type { GameState, Quest } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getMinorCivNotification } from '@/ui/minor-civ-notifications';
 
 function getFirstMinorCivId(state: GameState): string {

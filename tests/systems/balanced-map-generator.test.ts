@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { generateBalancedMap } from '@/systems/balanced-map-generator';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 describe('generateBalancedMap', () => {
   it('leaves late strategic resources until game setup knows every protected tile', () => {

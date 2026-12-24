@@ -16,7 +16,7 @@ import { resolveCivilizationEra } from './tech-definitions';
 import type { CivilizationEra } from './era-types';
 import { hasDiscoveredCity, hasDiscoveredMinorCiv } from './discovery-system';
 import { getVisibility } from './fog-of-war';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { findPath } from './unit-pathfinding';
 import { canEstablishRoute } from './trade-caravan-system';
 import { isMinorCivAtWar, withMinorCiv } from './minor-civ-diplomacy';

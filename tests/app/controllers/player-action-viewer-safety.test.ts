@@ -6,7 +6,7 @@ import { EventBus } from '@/core/event-bus';
 import { createGameSession } from '@/app/game-session';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import type { GameState, HexCoord, Spy } from '@/core/types';
 import {
   createPlayerActionController,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameMap, TerrainType, Unit } from '@/core/types';
 import { findNearestDockingShore, findRegionCrossings, waterNavigableBy } from '@/ai/ai-amphibious-routing';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 /** A flat map. Only the tiles listed exist -- matches ai-expansion-sites.test.ts's `knownMap` convention. */
 function testMap(

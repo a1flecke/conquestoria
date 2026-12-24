@@ -3,9 +3,9 @@
  * `handleHexLongPress` and the territory-inspection-panel lifecycle (with its
  * natural-wonder ambient). Normalizes wrapped coordinates at its own input boundary.
  */
-import type { HexCoord } from '@/core/types/hex';
-import { hexKey } from '@/systems/hex-utils';
-import { wrapHexCoord } from '@/systems/hex-utils';
+import type { HexCoord } from '@/kernel/hex';
+import { hexKey } from '@/kernel/hex-utils';
+import { wrapHexCoord } from '@/kernel/hex-utils';
 import { resolveNaturalWonderAudioFocus } from '@/app/map-intents/natural-wonder-audio-focus';
 import { getVisibility } from '@/systems/fog-of-war';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';

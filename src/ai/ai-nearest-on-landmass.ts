@@ -1,5 +1,5 @@
-import type { HexCoord } from '@/core/types/hex';
-import { hexKey, mapDistance } from '@/systems/hex-utils';
+import type { HexCoord } from '@/kernel/hex';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { entryOf } from '@/systems/record-entry';
 
 interface LandmassMap {

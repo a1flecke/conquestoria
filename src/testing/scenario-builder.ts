@@ -8,7 +8,7 @@ import { withMajorCiv } from '@/systems/civilization-liveness';
  */
 import type { GameState, Unit } from '@/core/types';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { updateVisibility } from '@/systems/fog-of-war';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';

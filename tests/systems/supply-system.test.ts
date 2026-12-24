@@ -3,7 +3,7 @@ import { draftOf, type Draft } from '@/core/types/immutability';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, Unit } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { resolveLandSupplyForCiv } from '@/systems/supply-system';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 

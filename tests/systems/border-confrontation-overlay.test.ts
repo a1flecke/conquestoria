@@ -5,7 +5,7 @@ import type { City, GameState, HexTile, Unit } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { BORDER_TENSION_RADIUS } from '@/systems/border-tension';
 import { getBorderTensionPresentationForViewer } from '@/systems/border-confrontation';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 const WIDTH = 24;
 

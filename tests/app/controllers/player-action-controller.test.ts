@@ -10,7 +10,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { projectUnitForPlayer } from '@/systems/espionage-stealth';
 import { foundReligion } from '@/systems/religion-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { foundCity } from '@/systems/city-system';
 import { applyPillageToState } from '@/systems/pillage-system';
 import { getEmbarkedAssaultTarget } from '@/systems/transport-system';

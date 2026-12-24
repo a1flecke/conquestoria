@@ -7,7 +7,7 @@ import { createNewGame } from '@/core/game-state';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { BUILDINGS } from '@/systems/city-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import {
   isSubmarineConcealedFrom,
   isUnitConcealedFrom,

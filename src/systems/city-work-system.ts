@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { City, CityFocus, CivBonusEffect, GameState, HexCoord, ResourceYield } from '@/core/types';
-import { hexKey } from './hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { calculateCityYields } from './resource-system';
 import { getTileYield } from './tile-yield';
 import { getNetworkCityYieldBonus } from './network-infrastructure-plans';

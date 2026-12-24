@@ -1,4 +1,4 @@
-import type { HexCoord } from './types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import type { Draft } from './types/immutability';
 
 export type NetworkPlanTarget =

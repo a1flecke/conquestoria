@@ -13,7 +13,7 @@ import { getEconomyStatusForCiv, getRushBuyQuote } from './economy-system';
 import { getCivHappinessFromResources, getCivAvailableResources } from './resource-acquisition-system';
 import { resolveCivilizationEra } from './tech-definitions';
 import { UNIT_DEFINITIONS } from './unit-definitions';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { canConnectCityToCapitalByOwnedRoad, getCitiesConnectedToCapital } from './road-network';
 import { getCapitalCityId } from './capital-system';
 import { getReservedNationalProjectKeys } from './national-project-system';

@@ -2,7 +2,7 @@ import type { City, GameMap, GameState, HexCoord } from '@/core/types';
 import { createNeutralCityProductionMaterials } from '@/core/types/commerce';
 import type { IdCounters } from '@/core/types/ids';
 import type { Draft } from '@/core/types/immutability';
-import { hexKey, mapHexesInRange, mapNeighbors, wrapHexCoord } from './hex-utils';
+import { hexKey, mapHexesInRange, mapNeighbors, wrapHexCoord } from '@/kernel/hex-utils';
 import { drawNextCityName, DEFAULT_CITY_NAMES } from './city-name-system';
 import { INITIAL_CITY_FOCUS, INITIAL_CITY_MATURITY } from './city-maturity-system';
 import { getFoundingBonusFood } from './tech-yield-definitions';

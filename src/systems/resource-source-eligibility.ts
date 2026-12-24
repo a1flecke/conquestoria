@@ -14,7 +14,7 @@ import { requireIndex } from '@/systems/record-entry';
 // tile contributes once even when several cities list it in `ownedTiles`.
 import type { GameState, HexCoord, ResourceType } from '@/core/types';
 import { isAlwaysHostilePair } from '@/core/owner-kind';
-import { hexKey } from './hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { mapResourceOutpostKeys, mapUnitsByHexKey } from './map-tile-keys';
 import { isAtWar } from './diplomacy-queries';
 import { RESOURCE_DEFINITIONS, type ResourceDefinition } from './resource-definitions';

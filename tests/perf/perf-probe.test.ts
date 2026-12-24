@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BinaryHeap } from '@/systems/binary-heap';
+import { BinaryHeap } from '@/kernel/binary-heap';
 import { findPath } from '@/systems/unit-pathfinding';
 import { createNewGame } from '@/core/game-state';
 import * as economySystem from '@/systems/economy-system';

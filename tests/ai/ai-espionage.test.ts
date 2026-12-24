@@ -25,7 +25,7 @@ import { EXPOSE_SCANDAL_PENALTY } from '@/systems/espionage-missions';
 import type { EspionageCivState, GameState } from '@/core/types';
 import { createEspionageCivState, createSpyFromUnit, missionRequiresPlacedSpy } from '@/systems/espionage-system';
 import { EventBus } from '@/core/event-bus';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { completeUnitProduction } from '@/systems/unit-production-completion';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';

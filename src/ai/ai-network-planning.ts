@@ -3,7 +3,7 @@ import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
 import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
 import { createRng } from '@/systems/deterministic-rng';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { isMilitaryUnitType } from '@/systems/unit-modifier-definitions';
 import {
   assignNetworkPlan,

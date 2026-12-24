@@ -2,8 +2,8 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from './fixture-value';
 import type { City, GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
-import { hexKey } from '@/systems/hex-utils';
-import { hexDistance } from '@/systems/deterministic-hex-plane';
+import { hexKey } from '@/kernel/hex-utils';
+import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { HUMAN_A, createTwoViewerWorld } from './viewer-knowledge-fixtures';
 import { owned, ownedAll } from './owned-state';
 

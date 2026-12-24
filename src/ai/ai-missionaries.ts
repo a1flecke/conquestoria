@@ -1,7 +1,7 @@
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import { cityFollowsOwnFaith } from '@/systems/city-availability';
 import { hasDiscoveredMinorCiv } from '@/systems/discovery-system';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { areTaggedLandmassesConnected } from '@/systems/landmass-tagger';
 import { isPreachTargetEligible } from '@/systems/religion-system';
 import { takeFeasible } from './ai-feasible-shortlist';

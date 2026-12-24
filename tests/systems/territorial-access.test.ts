@@ -14,7 +14,7 @@ import { describe, it, expect } from 'vitest';
 import type { GameState, UnitType } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import {
   BORDER_OBEDIENCE,
   classifyBorderMover,

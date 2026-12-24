@@ -2,7 +2,7 @@ import type { GameState, HexTile, ImprovementType, Unit } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import { IMPROVEMENT_BUILD_TURNS } from '@/systems/improvement-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { classifyOwner } from '@/core/owner-kind';
 import { isAtWar } from '@/systems/diplomacy-queries';
 

@@ -25,7 +25,7 @@ import { modifyRelationship } from '@/systems/diplomacy-state';
 import { recordWarGoalCityCapture, applyWarGoalOverreachIfNeeded } from '@/systems/war-goal-system';
 import { recordCityCaptured } from '@/systems/war-history-system';
 import { getCapitalCityId } from '@/systems/capital-system';
-import { mapDistance, hexKey } from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { findStrandedUnitExit } from '@/systems/unit-spawn-placement';
 import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { executeUnitMove } from '@/systems/unit-movement-system';

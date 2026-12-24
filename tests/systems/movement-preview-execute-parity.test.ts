@@ -13,7 +13,7 @@ import { describe, it, expect } from 'vitest';
 import type { GameMap, GameState, HexCoord } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { createUnit } from '@/systems/unit-lifecycle';

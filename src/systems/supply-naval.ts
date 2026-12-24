@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { hexKey, mapDistance } from './hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getShoreSupplyCapability, getUnitLandSupplyCost, unitParticipatesInLandSupply } from './supply-participation';
 import { isLandUnitCompatibleWithShip } from './transport-system';
 

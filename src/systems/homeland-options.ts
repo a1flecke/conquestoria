@@ -1,9 +1,9 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import type { HomelandBand, HomelandOption } from '@/core/types/homeland';
 import { createRng } from '@/systems/deterministic-rng';
 import { MIN_MAJOR_CIV_START_DISTANCE } from '@/systems/start-spacing';
-import { mapDistance, hexKey, mapHexesInRange } from '@/systems/hex-utils';
+import { mapDistance, hexKey, mapHexesInRange } from '@/kernel/hex-utils';
 import { isValidStartTile } from '@/systems/map-validation';
 import type { PolarRowBand } from '@/systems/geo-latitude';
 import { createStartQualityIndex, type StartQualityIndex, type StartQualityMap } from '@/systems/start-quality';

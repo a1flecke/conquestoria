@@ -5,7 +5,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { recordAssessmentDigest } from '@/systems/assessment-history';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createCouncilPanel } from '@/ui/council-panel';
 import { HUMAN_A, HUMAN_B } from '../helpers/viewer-knowledge-fixtures';
 import { twoCityWorld } from '../helpers/assessment-fixtures';

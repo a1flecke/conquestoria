@@ -1,6 +1,6 @@
 import type { GameState, Unit, UnitType } from '@/core/types';
-import type { HexCoord } from '@/core/types/hex';
-import { hexKey, isInMapBounds, mapDistance, mapHexesInRange, mapNeighbors, wrapHexCoord } from './hex-utils';
+import type { HexCoord } from '@/kernel/hex';
+import { hexKey, isInMapBounds, mapDistance, mapHexesInRange, mapNeighbors, wrapHexCoord } from '@/kernel/hex-utils';
 import { isPassableForParams, movementStepCostParamsForType } from './unit-movement-cost';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import { isCityCoastal } from './city-lifecycle';

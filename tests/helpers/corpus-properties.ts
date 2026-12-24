@@ -4,7 +4,7 @@ import type { GameState } from '@/core/types';
 import { calculateCivEconomy } from '@/systems/economy-system';
 import { getGovernanceLoad } from '@/systems/governance-capacity';
 import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
-import { mapDistance, mapHexesInRange, mapNeighbors } from '@/systems/hex-utils';
+import { mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { canInspectCityForViewer, canInspectUnitForViewer } from '@/systems/viewer-intel';
 import { buildEventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
 import { assertSimulationEquivalent } from './deterministic-state';

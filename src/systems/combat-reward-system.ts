@@ -26,7 +26,7 @@ import { entryOf } from './record-entry';
 import { recordCampPressureFromCombatOutcome } from '@/systems/barbarian-pressure';
 import { normalizeCrisisForces } from '@/systems/crisis-force-system';
 import { resolveRogueElephantHostHandlerDeaths } from '@/systems/rogue-elephant-host-system';
-import { hexKey, mapDistance, mapHexesInRange } from '@/systems/hex-utils';
+import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { findLegalSpawnTile, settleStrandedUnits } from '@/systems/unit-spawn-placement';
 import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { recordBeastSlain, type BeastSlainPayload } from '@/systems/beast-system';

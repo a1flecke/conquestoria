@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
-import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { resetUnitTurn } from '@/systems/unit-lifecycle';
 import { completeUnitProduction } from '@/systems/unit-production-completion';
 import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';

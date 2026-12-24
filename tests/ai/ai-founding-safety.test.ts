@@ -7,7 +7,7 @@ import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { isFoundingSiteExposed } from '@/ai/ai-founding-safety';
 import { declareMajorWar } from '@/systems/diplomacy-war';
 import { canFoundCityAt } from '@/systems/city-territory-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-system';
 

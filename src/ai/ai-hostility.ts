@@ -4,7 +4,7 @@ import { canAttackUnitDomain, getUnitAttackProfile } from '@/systems/attack-targ
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey, mapDistance } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getNavalPorts } from '@/systems/naval-operations';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

@@ -10,10 +10,10 @@ import { requireIndex } from '@/systems/record-entry';
  * This decides, from the civilization's own units and cities only, which unit should stand in which
  * city. It is pure; basic-ai.ts turns each order into the existing `journey` standing order.
  */
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { takeFeasible } from '@/ai/ai-feasible-shortlist';
-import { mapDistance, hexKey } from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
 type GuardUnitType = Parameters<typeof getAIStrategicRoles>[0];

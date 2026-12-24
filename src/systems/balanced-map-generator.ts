@@ -5,7 +5,7 @@ import { tagLandmassRegions } from './landmass-tagger';
 import { generateBaseTerrain, findStartPositions, placeResources } from './map-generator';
 import { createRng } from './deterministic-rng';
 import { RESOURCE_DEFINITIONS } from './resource-definitions';
-import { hexKey, mapNeighbors, mapDistance } from './hex-utils';
+import { hexKey, mapNeighbors, mapDistance } from '@/kernel/hex-utils';
 import { generateRivers, applyRiversToMap } from './river-system';
 
 // S2a: extended with all 10 luxury resources so the hotspot/equalization passes

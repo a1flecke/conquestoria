@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '../../../src/core/game-state';
 import type { VisibilityMap } from '../../../src/core/types';
 import { resolveNaturalWonderAudioFocus } from '../../../src/app/map-intents/natural-wonder-audio-focus';
-import { hexKey } from '../../../src/systems/hex-utils';
+import { hexKey } from '../../../src/kernel/hex-utils';
 
 function stateWithWonder(): WorkingState {
   const state = createNewGame(undefined, 'natural-wonder-audio-focus-test');

@@ -1,6 +1,6 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { getStrategicStrikeBlastRadiusPreview } from '@/systems/strategic-strike-system';
-import { parseHexKey } from '@/systems/hex-utils';
+import { parseHexKey } from '@/kernel/hex-utils';
 
 export interface StrategicLaunchPreviewPresentation {
   tiles: Array<{ coord: HexCoord }>;

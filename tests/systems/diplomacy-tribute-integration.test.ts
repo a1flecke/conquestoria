@@ -19,7 +19,7 @@ import {
   type TributeDenialReason,
 } from '@/systems/diplomacy-tribute';
 import { buildViewerMilitaryIntel } from '@/systems/diplomatic-strength';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import {
   routeTributeAccepted,
   routeTributeDemanded,

@@ -1,7 +1,7 @@
 import type { City, GameState, HexCoord, HexTile } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createMarketplaceState } from '@/systems/marketplace-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 const LANDMASS = 'landmass-1';
 

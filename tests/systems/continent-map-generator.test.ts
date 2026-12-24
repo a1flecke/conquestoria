@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { generateContinentMap } from '@/systems/continent-map-generator';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 describe('generateContinentMap', () => {
   it('leaves late strategic resources until game setup knows every protected tile', () => {

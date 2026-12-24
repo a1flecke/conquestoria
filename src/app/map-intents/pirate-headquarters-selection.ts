@@ -1,6 +1,6 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 export type PirateHeadquartersSelectionIntent =
   | { kind: 'faction'; factionId: string }

@@ -5,7 +5,7 @@ import type { GameState } from '@/core/types';
 import type { ReserveLedger, TradeGoodId } from '@/core/types/commerce';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { enqueueCityProduction } from '@/systems/planning-system';
 import { getCityMaterialProjection, releaseCityMaterialCommitment } from '@/systems/city-production-materials';
 import { getProductionDecision } from '@/systems/production-decision';

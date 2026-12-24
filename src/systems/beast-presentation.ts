@@ -2,7 +2,7 @@ import type { GameState, UnitType } from '@/core/types';
 import type { BeastId } from '@/core/types/world';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { BEAST_OWNER } from '@/systems/beast-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 export type BestiaryStatus = 'unknown' | 'sighted' | 'slain';
 

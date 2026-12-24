@@ -5,7 +5,7 @@ import type { GeneralAbilityKind } from '@/core/types/general-presentation';
 import { resolveGeneralDefinition, type GeneralDefinition } from '@/systems/great-general-definitions';
 import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import { GENERAL_SPECIALTY_ASSIGNMENTS, resolveGeneralMechanics } from '@/systems/great-general-specialties';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { getCapitalCity } from '@/systems/capital-system';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';

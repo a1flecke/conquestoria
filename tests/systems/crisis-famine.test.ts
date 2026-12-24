@@ -4,7 +4,7 @@ import { EventBus } from '@/core/event-bus';
 import type { ActiveCrisis, GameState, HexTile } from '@/core/types';
 import { processCrisisTurn, FAMINE_CONTAINMENT_SURPLUS_TURNS } from '@/systems/crisis-system';
 import { makeCrisisFixture } from './helpers/crisis-fixture';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 // makeCrisisFixture's c1 only owns its own city-center tile (food yield 1, no worked
 // tiles possible) — too food-starved to ever show a positive surplus regardless of

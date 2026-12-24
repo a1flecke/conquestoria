@@ -15,7 +15,7 @@ import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
 import { deepFreeze } from '@/systems/published-state-freeze';
 import { collectGameStateViolations, formatGameStateViolations } from '@/systems/state-invariants';
-import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { getPlayerMovementRange } from '@/systems/unit-movement-explainer';
 import { executeUnitMove } from '@/systems/unit-movement-system';

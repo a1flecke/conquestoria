@@ -13,7 +13,7 @@ vi.mock('@/storage/db', () => ({
 
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
-import { hexDistance } from '@/systems/deterministic-hex-plane';
+import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { isPassableForParams, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 import { isUnitOnEnterableTerrain } from '@/systems/unit-spawn-placement';
 import type { Draft } from '@/core/types/immutability';

@@ -12,7 +12,7 @@ import {
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { foundCity } from '@/systems/city-system';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import {
   conquestMinorCiv,
   peacefullyAbsorbMinorCiv,

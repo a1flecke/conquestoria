@@ -1,5 +1,5 @@
 import type { City, GameState, HexCoord, Unit } from '@/core/types';
-import { hexKey } from './hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { isPirateOwner } from '@/core/owner-kind';
 import { hasAllianceTreaty } from './diplomacy-queries';
 import { isSpyUnitType } from './spy-unit-types';

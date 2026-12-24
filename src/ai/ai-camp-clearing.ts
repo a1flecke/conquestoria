@@ -1,8 +1,8 @@
 import { landmassOf, nearestOnLandmass } from './ai-nearest-on-landmass';
 import { requireIndex } from '@/systems/record-entry';
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey, mapDistance } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { EXPANSION_SEARCH_RADIUS } from './ai-expansion-sites';
 import type { AIObjectiveCandidate } from './ai-objective-scoring';

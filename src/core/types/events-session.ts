@@ -1,6 +1,6 @@
 // SessionEvents: the session slice of the GameEvents map (#1361). GameEvents in core/types.ts extends this interface; keys, payloads and
 // emit/listen behavior are unchanged. Leaf: type-only imports of other leaves, never the barrel.
-import type { HexCoord } from './hex';
+import type { HexCoord } from '@/kernel/hex';
 import type { ResourceType } from './resources';
 
 export interface SessionEvents {

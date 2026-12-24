@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { City, GameState, HexCoord } from '@/core/types';
-import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
+import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { getFortificationTier } from './fortification-system';
 import { getOwnedCities } from './city-ownership';
 

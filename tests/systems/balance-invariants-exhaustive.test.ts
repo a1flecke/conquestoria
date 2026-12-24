@@ -15,7 +15,7 @@ import {
   RAILWAY_ADMINISTRATION_TECH_ID,
   UNREST_RELIEF_SOURCES,
 } from '@/systems/faction-relief';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createUnrestEvaluationContext, type UnrestPressureRow } from '@/systems/faction-unrest-model';
 import { FEDERALISM_TECH_ID } from '@/systems/faction-federalism';
 import { resolveGeneralMechanics, type GeneralSpecialtyId } from '@/systems/great-general-specialties';

@@ -7,7 +7,7 @@ import type { GameState, HexCoord } from '@/core/types';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { foundCity } from '@/systems/city-system';
 import { canFoundCityAt, cityDistance } from '@/systems/city-territory-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { tagLandmassRegions } from '@/systems/landmass-tagger';
 import { owned, withOwnedState } from '../helpers/owned-state';
 

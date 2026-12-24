@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { City, GameMap, GameState, ResourceYield, Unit } from '@/core/types';
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import type { ResourceType, WorkerActionType } from '@/core/types/resources';
 import type { EventBus } from '@/core/event-bus';
 import { getWorkableTilesForCity } from '@/systems/city-work-system';
@@ -14,7 +14,7 @@ import { executeUnitMove, isWorkerBusy, resolveUnitMoveIntent } from '@/systems/
 import { getBlockingMapEntityKeys } from '@/systems/unit-movement-legality';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { findPath } from '@/systems/unit-pathfinding';
-import { hexKey, mapDistance, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
 import { getVisibility } from '@/systems/fog-of-war';
 import { getVisibleUnitsForPlayer } from '@/systems/espionage-stealth';

@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, HexTile, Unit, UnitType, VisibilityMap } from '@/core/types';
 import type { FreightPassage } from '@/core/types/commerce';
-import { hexKey } from './hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { isRiverBetween } from './river-system';
 import { isTradeUnitTypeInDomain } from './trade-role-targeting';
 import { UNIT_DEFINITIONS } from './unit-definitions';

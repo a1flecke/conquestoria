@@ -2,7 +2,7 @@
  * General-ability and panel-chrome commands: close, tutorials, hall of fame, rally, seize the moment, last stand, strategic launch (#1243), split out of `selection-unit-commands.ts`.
  * Callbacks are moved verbatim; each reaches selection through the `SelectionCore` handle.
  */
-import { hexKey, mapHexesInRange } from '@/systems/hex-utils';
+import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
 import { getRallyPreview, issueRally, getSeizeTheMomentEligibleUnits, issueSeizeTheMoment, getBreachPreview, getBreachTargetCityIds, issueBreach } from '@/systems/great-general-abilities';
 import { getGeneralIdentityForUnit } from '@/systems/great-general-presentation';
 import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-presentation';

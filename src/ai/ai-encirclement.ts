@@ -1,6 +1,6 @@
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { GameState, HexCoord, Unit } from './ai-perception';
-import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getOperationalRoute, type AIOperationalRouting } from './ai-operational-routing';
 

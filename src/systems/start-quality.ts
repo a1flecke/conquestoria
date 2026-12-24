@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import { TERRAIN_YIELDS } from '@/systems/terrain-yields';
 import { createStartViabilityIndex, type StartViabilityMap } from '@/systems/start-viability';
 import { isPolarRow, type PolarRowBand } from '@/systems/geo-latitude';

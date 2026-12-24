@@ -16,7 +16,7 @@ import {
 } from '@/systems/city-siege-system';
 import { resolveChallengeForCiv, resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
-import { hexKey, mapHexesInRange } from '@/systems/hex-utils';
+import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
 
 // #545 spec §7: "an overwhelming, deterministic rawDamage value (large enough to
 // floor almost any target)". Worst realistic stacked city defense against an 'air'

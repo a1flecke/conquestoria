@@ -6,7 +6,7 @@ import type { HexCoord, Unit, UnitType } from '@/core/types';
 import {
   canAttackByProfileOnMap, canUnitAttackTarget, getAttackTargets, getUnitAttackProfile, resolveUnitVsUnitAttack,
 } from '@/systems/attack-targeting';
-import { hexKey, mapHexesInRange } from '@/systems/hex-utils';
+import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

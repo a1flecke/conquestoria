@@ -1,5 +1,5 @@
 import type { GameState, TradeRoute } from '@/core/types';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 
 function isCityCoastal(state: GameState, cityId: string): boolean {
   const city = state.cities[cityId];

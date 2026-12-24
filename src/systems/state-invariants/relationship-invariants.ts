@@ -6,7 +6,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { isUnitOnEnterableTerrain } from '@/systems/unit-spawn-placement';
 import { isPassableForParams, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
-import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { isBasedAirUnit } from '@/systems/air-base-state';
 import { buildUnitOccupancy } from '@/systems/unit-occupancy';
 import { validateReserveLedger } from '@/systems/resource-reserve-system';

@@ -24,7 +24,7 @@ export default {
   incremental: true,
   incrementalFile: '.verification/stryker-incremental.json',
   mutate: [
-    'src/systems/hex-utils.ts',
+    'src/kernel/hex-utils.ts',
     'src/systems/city-interaction.ts',
     'src/systems/unit-movement-validation.ts',
     'src/systems/city-turn.ts',

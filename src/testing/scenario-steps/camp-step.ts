@@ -1,6 +1,6 @@
 import { draftOf } from '@/core/types/immutability';
 import type { BarbarianCamp, GameState } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { ScenarioError, type CampStep } from '@/testing/scenario-types';
 
 export function applyCampStep(state: GameState, step: CampStep): GameState {

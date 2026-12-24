@@ -22,8 +22,8 @@ import {
   MIN_CITY_CENTER_DISTANCE,
 } from '@/systems/city-territory-system';
 import { tagLandmassRegions } from '@/systems/landmass-tagger';
-import { hexKey } from '@/systems/hex-utils';
-import { hexDistance } from '@/systems/deterministic-hex-plane';
+import { hexKey } from '@/kernel/hex-utils';
+import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { findPath } from '@/systems/unit-pathfinding';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-system';

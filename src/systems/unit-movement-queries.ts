@@ -2,7 +2,7 @@ import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import {
   hexKey,
   mapNeighbors,
-} from './hex-utils';
+} from '@/kernel/hex-utils';
 import { isHostileOwnerTo } from './owner-hostility';
 import { createZoneOfControlProbe } from './zone-of-control-system';
 import {

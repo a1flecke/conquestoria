@@ -20,7 +20,7 @@ export default defineConfig(configEnv => {
         'tests/systems/faction-happiness.test.ts',
         'tests/systems/faction-modules.test.ts',
         'tests/systems/faction-system.test.ts',
-        'tests/systems/hex-utils.test.ts',
+        'tests/kernel/hex-utils.test.ts',
         'tests/systems/unit-movement*.test.ts',
       ],
       exclude: ['e2e/**'],

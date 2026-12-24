@@ -2,7 +2,7 @@ import type { GameState, HexCoord, WorkerActionType } from '@/core/types';
 import type { HexHighlight } from '@/app/view-models/hex-highlight';
 import { getAttackTargets, type AttackTarget } from '@/systems/attack-targeting';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey, mapDistance } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getAvailableWorkerActions, getKnownTileResourceForWorkerAction } from '@/systems/improvement-system';
 import { getPlayerMovementRange } from '@/systems/unit-movement-explainer';
 import {
@@ -15,7 +15,7 @@ import { resolveCityInteraction } from '@/systems/city-interaction';
 import { getShoreSupplyCapability } from '@/systems/supply-participation';
 import { LAND_SUPPLY_RADII } from '@/systems/supply-sources';
 import { getFortificationPlacement, getFortificationTier } from '@/systems/fortification-system';
-import { mapHexesInRange } from '@/systems/hex-utils';
+import { mapHexesInRange } from '@/kernel/hex-utils';
 
 export interface SelectedUnitHighlightResult {
   movementRange: HexCoord[];

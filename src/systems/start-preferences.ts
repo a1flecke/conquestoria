@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import type { StartPreference } from '@/core/types/start-style';
-import { mapDistance, hexKey, mapHexesInRange } from '@/systems/hex-utils';
+import { mapDistance, hexKey, mapHexesInRange } from '@/kernel/hex-utils';
 import { solveMinCostAssignment } from '@/systems/min-cost-assignment';
 
 /**

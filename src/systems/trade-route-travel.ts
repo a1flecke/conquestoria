@@ -13,7 +13,7 @@ import { findPathToCity } from './unit-pathfinding';
 import { getMovementStepCost, isPassableForParams, movementStepCostParamsForType } from './unit-movement-cost';
 import { getBlockingMapEntityAt } from './unit-movement-legality';
 import { resetUnitTurn } from './unit-lifecycle';
-import { hexKey, mapDistance } from './hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 
 /** Whether this route runner uses naval service points and travel. */
 export function isNavalRouteRunner(unit: Unit): boolean {

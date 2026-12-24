@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 
 describe('processImprovementTurns', () => {

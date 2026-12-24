@@ -2,8 +2,8 @@ import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import { rolling31Signed } from './deterministic-hash';
 import type { GameMap, HexCoord, ResourceYield } from '@/core/types';
-import { hexKey } from './hex-utils';
-import { hexNeighbors as planarNeighborsForGeneration } from './deterministic-hex-plane';
+import { hexKey } from '@/kernel/hex-utils';
+import { hexNeighbors as planarNeighborsForGeneration } from '@/kernel/deterministic-hex-plane';
 
 export function generateRivers(
   map: GameMap,

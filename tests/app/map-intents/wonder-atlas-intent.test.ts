@@ -5,7 +5,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { VisibilityMap } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { resolveWonderAtlasIntent } from '@/app/map-intents/wonder-atlas-intent';
 
 function makeState(): WorkingState {

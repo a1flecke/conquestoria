@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { autonomyForCivilizations } from '@/core/autonomy-state';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { assignNetworkPlan, isAutonomyActivated } from '@/systems/network-plan-system';
 
 /**

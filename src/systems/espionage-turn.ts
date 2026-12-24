@@ -15,7 +15,7 @@ import type {
 import type { AdvisorType } from '@/core/types/council';
 import type { EventBus } from '@/core/event-bus';
 import { createRng } from './deterministic-rng';
-import { mapDistance, parseHexKey } from './hex-utils';
+import { mapDistance, parseHexKey } from '@/kernel/hex-utils';
 import { seeTilesWithOtherEyes } from './last-seen-presentation';
 import { modifyRelationship } from './diplomacy-state';
 import { transferCapturedCityOwnership } from './city-capture-system';

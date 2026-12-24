@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { startRecoveryJourneys, startSideSettlerJourney, stationHomeGuards } from '@/ai/ai-standing-journeys';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
-import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { HexCoord, UnitLandSupplyStatus } from '@/core/types';
 import { createLastSeenTilePresentation } from '@/systems/last-seen-presentation';

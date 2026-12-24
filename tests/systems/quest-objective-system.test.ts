@@ -5,7 +5,7 @@ import { createNewGame } from '@/core/game-state';
 import { QUEST_TYPES } from '@/core/types';
 import { emptyIdCounters } from '@/core/id-counters';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';
 import { buildReferenceEconomyCity } from './helpers/pacing-reference-economy';

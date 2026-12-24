@@ -8,7 +8,7 @@ import type {
 } from '@/core/types';
 import { createRng } from './deterministic-rng';
 import { isVisible } from './fog-of-war';
-import { parseHexKey } from './hex-utils';
+import { parseHexKey } from '@/kernel/hex-utils';
 
 /**
  * Interrogation (#1009): starting an interrogation, ticking its reveal rolls

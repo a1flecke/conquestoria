@@ -1,6 +1,6 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { getCapitalCity } from '@/systems/capital-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { findSpyReturnTile } from '@/systems/unit-spawn-placement';
 

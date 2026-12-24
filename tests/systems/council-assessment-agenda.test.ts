@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { ActiveEventChain, CouncilAgenda, CouncilCard, } from '@/core/types';
 import { buildCouncilAgenda } from '@/systems/council-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { EVENT_CHAIN_CARD_ID_PREFIX } from '@/systems/event-chain-presentation';
 import { buildStrategicAssessment } from '@/systems/strategic-assessment';
 import { AI_A, AI_B, HUMAN_A, HUMAN_B, setNationalIntent } from '../helpers/viewer-knowledge-fixtures';

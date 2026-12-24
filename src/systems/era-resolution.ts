@@ -3,7 +3,7 @@ import type { GameState, HexCoord, Unit } from '@/core/types';
 import { classifyOwner } from '@/core/owner-kind';
 import { getCivilizationLiveness } from './civilization-liveness';
 import { resolveCivilizationEra } from './tech-definitions';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 
 export const NEUTRAL_PRESSURE_LOCAL_RADIUS = 7;
 

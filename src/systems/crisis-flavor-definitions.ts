@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { City, CrisisArchetype, GameState, HexCoord, HexTile, TerrainType } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
-import { hexKey, mapNeighbors } from './hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 
 export interface CrisisSeverity {
   yieldPenalty: number;                 // 0.25 = city yields ×0.75 while afflicted

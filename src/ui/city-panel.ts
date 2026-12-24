@@ -17,7 +17,7 @@ import { getCityWorkedResourceEffects } from '@/systems/resource-system';
 import { getCityFuelStatus } from '@/systems/resource-fuel-system';
 import { getResourceAdvantagesForItem } from '@/systems/resource-advantages';
 import { SESSION_SHOWN_TIPS } from '@/app/advisor-system';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { getVisibility } from '@/systems/fog-of-war';
 import { createGameButton } from './ui-kit';
 import { mountCityContestPrizes } from './city-panel-contest-prizes';

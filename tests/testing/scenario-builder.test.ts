@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { buildScenario } from '@/testing/scenario-builder';
 import { ScenarioError, type ScenarioDefinition, type ScenarioStep } from '@/testing/scenario-types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { getFreightCourseForViewer } from '@/app/view-models/tile-presentation';
 import type { GameState } from '@/core/types';

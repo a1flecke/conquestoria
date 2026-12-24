@@ -1,6 +1,6 @@
 import type { AirDefenseCoverageProvider, GameMap } from '@/core/types';
 import type { Camera } from '@/app/view-models/camera';
-import { hexToPixel } from '@/systems/hex-utils';
+import { hexToPixel } from '@/kernel/hex-utils';
 
 export function drawAirDefenseOverlay(ctx: CanvasRenderingContext2D, camera: Camera, _map: GameMap, providers: AirDefenseCoverageProvider[]): void {
   ctx.save(); ctx.strokeStyle = 'rgba(93,213,255,.8)'; ctx.fillStyle = 'rgba(93,213,255,.12)'; ctx.lineWidth = 2;

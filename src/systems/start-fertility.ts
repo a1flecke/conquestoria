@@ -1,5 +1,5 @@
-import type { HexCoord } from '@/core/types/hex';
-import { hexKey, mapHexesInRange } from '@/systems/hex-utils';
+import type { HexCoord } from '@/kernel/hex';
+import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
 import { TERRAIN_YIELDS } from '@/systems/terrain-yields';
 
 /**

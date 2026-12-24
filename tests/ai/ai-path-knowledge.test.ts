@@ -6,7 +6,7 @@ import { buildKnownPathMap, findLandFrontier, findSeaFrontier, lastStepInSight, 
 import { createNewGame } from '@/core/game-state';
 import type { GameMap, GameState, HexCoord } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey, parseHexKey } from '@/systems/hex-utils';
+import { hexKey, parseHexKey } from '@/kernel/hex-utils';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
 
 const AI = 'ai-1';

@@ -1,6 +1,6 @@
 import type { Draft } from '@/core/types/immutability';
 import type { GameMap, HexTile, TerrainType, Elevation } from '@/core/types';
-import { hexKey } from './hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { applyRiversToMap } from './river-system';
 
 export type GeoTile = {

@@ -8,8 +8,8 @@ import { issueSeizeTheMoment } from '@/systems/great-general-abilities';
 import { resetUnitTurn } from '@/systems/unit-lifecycle';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
-import { hexKey } from '@/systems/hex-utils';
-import { hexNeighbors } from '@/systems/deterministic-hex-plane';
+import { hexKey } from '@/kernel/hex-utils';
+import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function city(id: string, owner: string, q: number): City {

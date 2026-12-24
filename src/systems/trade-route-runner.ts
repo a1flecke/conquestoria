@@ -32,7 +32,7 @@ import {
   getRouteLegRounds,
   isAtRouteServicePoint,
 } from './trade-route-travel';
-import { hexKey } from './hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 /** The trader committed to this route, if it still exists. */
 export function getRouteRunner(state: GameState, routeId: string): Unit | null {

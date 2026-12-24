@@ -18,7 +18,7 @@ import {
   createSpyFromUnit,
   setDisguise,
 } from '@/systems/espionage-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { updateVisibility } from '@/systems/fog-of-war';
 import { getOwnedUnits } from '@/systems/unit-ownership';
 import type { GameState } from '@/core/types';

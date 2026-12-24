@@ -7,7 +7,7 @@ import {
   normalizeCityWorkClaims,
   normalizeWorkClaimsForCity,
 } from '@/systems/city-territory-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 /**
  * #1934: `normalizeCityWorkClaims` keys each tile once, takes a shortcut for a tile one city claims and compares the

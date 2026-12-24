@@ -3,7 +3,7 @@ import type { BeastLair, BeastsMode, GameMap, GameState, HexCoord, Unit, UnitTyp
 import type { BeastHoardChoice, BeastId } from '@/core/types/world';
 import type { EventBus } from '@/core/event-bus';
 import { BEAST_DEFINITIONS, getBeastDefinitionByUnitType, type BeastDefinition } from '@/systems/beast-definitions';
-import { hexKey, mapDistance, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { createRng } from '@/systems/deterministic-rng';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { VETERANCY_TIERS } from '@/systems/veterancy-tiers';

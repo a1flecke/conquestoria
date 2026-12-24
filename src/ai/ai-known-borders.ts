@@ -2,7 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import { classifyOwner } from '@/core/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { mapTileKeys } from '@/systems/map-tile-keys';
 
 /**

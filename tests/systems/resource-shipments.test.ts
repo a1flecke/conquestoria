@@ -13,7 +13,7 @@ import { foundCity, processCity } from '@/systems/city-system';
 import { reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { applyEconomyTurn, getRushBuyQuote } from '@/systems/economy-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { getEntitledTradeDestinations } from '@/systems/commerce-projection';
 import { enqueueCityProduction } from '@/systems/planning-system';

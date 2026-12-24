@@ -1,4 +1,4 @@
-import type { HexCoord } from './hex';
+import type { HexCoord } from '@/kernel/hex';
 
 /**
  * Turn-1 homeland choice (design 2026-11-25, Phase C). A human civilization is offered up to three reserved starts: the

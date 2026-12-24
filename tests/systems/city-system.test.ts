@@ -29,7 +29,7 @@ import type { City, GameMap, GameState, HexCoord, ResourceType, UnitType } from 
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
 import { generateMap } from '@/systems/map-generator';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { createNewGame } from '@/core/game-state';
 import { civilizationEraFromNumber } from '@/systems/era-types';

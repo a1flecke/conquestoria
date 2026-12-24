@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { isAtWar } from '@/systems/diplomacy-queries';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 
 export type PropagandistAction = 'rally' | 'undermine';
 export type PropagandistActionFailure =

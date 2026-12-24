@@ -14,7 +14,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { generateMap } from '@/systems/map-generator';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
-import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { processRogueElephantHostTurn, startRogueElephantHostWarning } from '@/systems/rogue-elephant-host-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { foundCity } from '@/systems/city-system';

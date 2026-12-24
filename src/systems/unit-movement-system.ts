@@ -8,7 +8,7 @@ import { getActiveNationalProjectsForCiv } from '@/systems/national-project-syst
 import { getVisionBonus } from '@/systems/unit-modifier-system';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { hasOwnKey, invariant } from '@/systems/invariant';
 import { getFreeStandingOwnedUnits } from '@/systems/unit-ownership';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

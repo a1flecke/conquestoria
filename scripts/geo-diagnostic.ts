@@ -9,7 +9,7 @@
 import { EARTH_TILES, EARTH_RIVERS } from './geo-data-reader.js';
 import { EARTH_START_POSITIONS } from '../src/systems/earth-start-anchors.js';
 import { loadGeoMap } from '../src/systems/geo-map-loader.js';
-import { hexKey } from '../src/systems/hex-utils.js';
+import { hexKey } from '../src/kernel/hex-utils.js';
 
 const MAP_DIMS = {
   small:  { width: 30, height: 30 },

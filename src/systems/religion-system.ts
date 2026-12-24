@@ -10,7 +10,7 @@ import {
   MISSIONARY_ACTION_COOLDOWN_TURNS,
 } from './religion-definitions';
 import { getCapitalCityId } from './capital-system';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { hasDiscoveredCity } from './discovery-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 

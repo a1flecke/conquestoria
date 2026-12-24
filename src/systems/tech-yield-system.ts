@@ -1,6 +1,6 @@
 import type { City, GameMap, HexCoord, ResourceYield, TerrainType, TradeRoute } from '@/core/types';
 import { BUILDINGS, isCityCoastal } from './city-system';
-import { hexKey, wrapHexCoord } from './hex-utils';
+import { hexKey, wrapHexCoord } from '@/kernel/hex-utils';
 import { TECH_YIELD_MODIFIERS, type YieldKind } from './tech-yield-definitions';
 
 function canonicalizeCoord(coord: HexCoord, map: GameMap): HexCoord {

@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, Unit, UnitType } from '@/core/types';
-import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
+import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { getRoundTerrainComponentsBucket, mapTileKeys } from './map-tile-keys';
 import {
   movementStepCostParamsForType,
@@ -12,7 +12,7 @@ import {
   type MovementStepCostParams,
   type UnitMovementContext,
 } from './unit-movement-cost';
-import { BinaryHeap } from './binary-heap';
+import { BinaryHeap } from '@/kernel/binary-heap';
 
 /**
  * Cost-aware pathfinding (#1010 / #1042). "What is the cheapest route?" — A*

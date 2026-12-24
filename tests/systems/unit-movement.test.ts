@@ -11,7 +11,7 @@ import { EventBus } from '@/core/event-bus';
 import { createHotSeatGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
 import type { GameMap } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { explainerState } from './helpers/movement-explainer-fixture';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

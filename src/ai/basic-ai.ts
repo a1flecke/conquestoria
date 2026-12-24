@@ -9,7 +9,7 @@ import type {
   UnitType,
 } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { chooseMissionaryStep } from './ai-missionaries';
 import { preach } from '@/systems/religion-system';
 import { foundCityInState } from '@/systems/city-founding-system';

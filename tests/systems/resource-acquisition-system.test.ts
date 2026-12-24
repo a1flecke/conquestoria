@@ -10,7 +10,7 @@ import {
   performEstablishOutpost,
 } from '@/systems/resource-acquisition-system';
 import type { GameState } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 // Minimal GameState builder — only the fields getCivAvailableResources reads.
 function makeTechState(completed: string[] = []) {

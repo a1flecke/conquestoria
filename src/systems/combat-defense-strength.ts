@@ -4,7 +4,7 @@
 // turn all need "who defends this tile?" without the combat *resolver* (modifier facts, exchanges, rewards).
 // Moved verbatim from combat-system.ts, which now imports them from here.
 import type { GameMap, Unit } from '@/core/types';
-import { hexKey } from './hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getWonderCombatBonus } from './wonder-system';
 

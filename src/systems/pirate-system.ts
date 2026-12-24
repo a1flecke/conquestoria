@@ -17,7 +17,7 @@ import { getOwnedCityCount } from './city-ownership';
 import { resolveCoastalBatteryCounterfire } from './coastal-defense-system';
 import { createSimulationRng } from './simulation-rng';
 import type { PirateEconomyModifiers } from './economy-system';
-import { mapDistance, hexKey, mapNeighbors } from './hex-utils';
+import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import {
   applyBlockadeStreaks,
   applyPlannedRelocation,

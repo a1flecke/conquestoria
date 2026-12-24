@@ -1,5 +1,5 @@
 import type { AirBaseRef, GameState, Unit } from '@/core/types';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
 /**

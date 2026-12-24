@@ -8,7 +8,7 @@ import { rankUnitTacticalActions } from '@/ai/ai-tactics';
 import { createNewGame } from '@/core/game-state';
 import type { AIStrategicPlan, GameState, HexCoord } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
-import { hexKey, mapDistance } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 
 const AI = 'ai-1';

@@ -11,7 +11,7 @@ import { getNavalRouteTripRounds, getRouteRoundsBetween, isNavalRouteRunner } fr
 import { getTradeDangerFacts, getRouteDangerConsequences, isRouteServiceSuspended, type TradeDangerFacts } from './trade-danger-adapters';
 import { getRouteModeId, getTradeRouteMode } from './trade-route-modes';
 import type { TradeRouteDelivery } from './trade-route-delivery';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { getLegacyExtraTradeRouteCap, getLegacyTradeGoldMultiplier } from './legacy-victory-rewards';
 
 export function calculateTradeRouteGold(

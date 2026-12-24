@@ -7,7 +7,7 @@ import { createNewGame } from '@/core/game-state';
 import { generateMap } from '@/systems/map-generator';
 import { foundCity, BUILDINGS } from '@/systems/city-system';
 import { recalculateTerritory } from '@/systems/city-territory-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { calculateWorkedTileYield } from '@/systems/city-work-system';
 import type { GameState } from '@/core/types';
 

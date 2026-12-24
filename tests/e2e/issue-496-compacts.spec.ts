@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { expect, test, type ConsoleMessage, type Page, type TestInfo } from '@playwright/test';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getAvailableTechs } from '@/systems/tech-system';
 import { installAutosave } from './helpers/save-fixture';
 import { openPrimaryPanel } from './helpers/primary-action-bar';

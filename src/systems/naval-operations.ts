@@ -11,7 +11,7 @@ import { isCityCoastal } from './city-lifecycle';
 import { getOwnedCities } from './city-ownership';
 import { getFreeStandingOwnedUnits } from './unit-ownership';
 import { isCityStabilized } from './supply-sources';
-import { hexKey, mapDistance } from './hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 
 /**
  * Naval operational endurance (#883) -- the ONE owner of "can this fleet keep operating here".

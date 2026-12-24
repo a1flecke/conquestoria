@@ -3,7 +3,7 @@
 // and the city-panel breakdown build from, plus contagion and building happiness. Pure queries: it
 // reads the relief table but never imports the commands or the turn orchestration.
 import type { GameState, City } from '../core/types';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { getEconomyStatusForCiv } from './economy-system';
 import { getCapitalCity } from './capital-system';
 import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { foundCity, TRAINABLE_UNITS } from '@/systems/city-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { estimateTurnsToComplete } from '@/systems/pacing-model';
 import { enqueueResearch } from '@/systems/planning-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';

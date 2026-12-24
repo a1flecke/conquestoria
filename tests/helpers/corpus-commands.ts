@@ -15,7 +15,7 @@ import {
 import { isCityBreachedBy } from '@/systems/city-breach';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { getEffectiveCommandStats } from '@/systems/great-general-system';
-import { hexKey, mapHexesInRange, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { deepFreeze } from '@/systems/published-state-freeze';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/systems/unit-spawn-placement';

@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { GameState, UnitLandSupplyStatus } from '@/core/types';
-import { hexKey } from './hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { unitParticipatesInLandSupply } from './supply-participation';
 import { classifyLandSupplyTerritory } from './supply-territory';
 import { getCivSupplySourceCandidates, getLandSupplySourceCoverage } from './supply-sources';

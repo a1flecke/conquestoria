@@ -8,8 +8,8 @@ import { resolveMajorCityCapture, transferCapturedCityOwnership } from '@/system
 import { applyCitySiegeOutcome } from '@/systems/city-siege-system';
 import { foundCity } from '@/systems/city-lifecycle';
 import { EventBus } from '@/core/event-bus';
-import { hexKey, mapDistance } from '@/systems/hex-utils';
-import { hexDistance, hexNeighbors } from '@/systems/deterministic-hex-plane';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
+import { hexDistance, hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { executeSettlement } from '@/systems/settlement-system';
 import { getNationalProjectCivYieldBonus } from '@/systems/national-project-system';
 import { createUnit } from '@/systems/unit-lifecycle';

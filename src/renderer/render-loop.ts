@@ -14,7 +14,7 @@ import { drawBreachedCityMarkers, drawLastStandHoldMarkers, FINAL_COMMAND_GOLD, 
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import { onCanvasAssetReady } from './canvas-asset-ready';
 import { beginPaintTracking, paintAmbientRegion, paintWasTimeVarying, type PaintBounds } from './paint-clock';
-import { hexToPixel, hexKey, isInMapBounds } from '@/systems/hex-utils';
+import { hexToPixel, hexKey, isInMapBounds } from '@/kernel/hex-utils';
 import { collectVisibleMapTiles, getHorizontalWrapRenderCoords, nearestWrappedCoord } from './wrap-rendering';
 import { getVisibility } from '@/systems/fog-of-war';
 import { getFreightCourseForViewer, type FreightCoursePresentation } from '@/app/view-models/tile-presentation';

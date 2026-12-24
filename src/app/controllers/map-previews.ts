@@ -5,8 +5,8 @@ import { requireIndex } from '@/systems/record-entry';
  * assault/bombard preview (#966 single resolver) and the barbarian camp assault
  * card. Bodies are moved verbatim.
  */
-import type { HexCoord } from '@/core/types/hex';
-import { hexKey } from '@/systems/hex-utils';
+import type { HexCoord } from '@/kernel/hex';
+import { hexKey } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
 import { classifyOwner, isAlwaysHostilePair } from '@/core/owner-kind';

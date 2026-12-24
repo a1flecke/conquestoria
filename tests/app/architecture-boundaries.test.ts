@@ -3,6 +3,14 @@ import { beforeEach, describe, it, expect } from 'vitest';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync as spawnProcess } from 'node:child_process';
 import { rawImportsOf } from './architecture/import-graph';
+import * as hexShim from '@/core/types/hex';
+import * as binaryHeapShim from '@/systems/binary-heap';
+import * as hexPlaneShim from '@/systems/deterministic-hex-plane';
+import * as hexUtilsShim from '@/systems/hex-utils';
+import * as hexKernel from '@/kernel/hex';
+import * as binaryHeapKernel from '@/kernel/binary-heap';
+import * as hexPlaneKernel from '@/kernel/deterministic-hex-plane';
+import * as hexUtilsKernel from '@/kernel/hex-utils';
 import * as unitMovementSystem from '@/systems/unit-movement-system';
 import * as unitSystem from '@/systems/unit-system';
 import * as unitMovementExplainer from '@/systems/unit-movement-explainer';
@@ -39,6 +47,22 @@ it('loads runtime export surfaces during collection, outside individual test dea
 });
 
 const main = readFileSync(resolve(__dirname, '../../src/main.ts'), 'utf8');
+
+describe('#2056 B1 re-export shims', () => {
+  // Old paths kept so branches in flight still compile. This list may only shrink;
+  // the last B1 PR deletes the shims and this block.
+  const shims = [
+    ['src/core/types/hex.ts', 'hex', hexShim, hexKernel],
+    ['src/systems/binary-heap.ts', 'binary-heap', binaryHeapShim, binaryHeapKernel],
+    ['src/systems/deterministic-hex-plane.ts', 'deterministic-hex-plane', hexPlaneShim, hexPlaneKernel],
+    ['src/systems/hex-utils.ts', 'hex-utils', hexUtilsShim, hexUtilsKernel],
+  ] as const;
+
+  it.each(shims)('%s only re-exports its kernel module', (path, name, shim, kernel) => {
+    expect(readFileSync(resolve(__dirname, '../..', path), 'utf8')).toBe(`export * from '@/kernel/${name}';\n`);
+    expect(Object.keys(shim).sort()).toEqual(Object.keys(kernel).sort());
+  });
+});
 
 describe('composition root boundaries', () => {
   it('main.ts stays a composition root, not an application', () => {
@@ -259,8 +283,8 @@ describe('#1010 — unit-system decomposition boundaries', () => {
     // so it is NOT in MOVEMENT_MODULES — it must import nothing at all (types are structural).
     // If it ever genuinely needs @/core/types, relax this to `.toEqual(['@/core/types'])` —
     // never to allow a @/systems / @/app import.
-    expect(importsOf('binary-heap.ts')).toEqual([]);
-    expect(importsOf('unit-pathfinding.ts')).toContain('binary-heap');
+    expect(rawImportsOf('binary-heap.ts', readFileSync(resolve(__dirname, '../../src/kernel/binary-heap.ts'), 'utf8'))).toEqual([]);
+    expect(importsOf('unit-pathfinding.ts')).toContain('@/kernel/binary-heap');
   });
 
   it('unit-system.ts is a shrink-only deprecated facade: exact export list, guarded movers and cycle-prone modules excluded', () => {
@@ -1003,7 +1027,7 @@ describe('#871 — territorial access is one peer rule, consumed everywhere move
   it('territorial-access.ts is a leaf: no movement-subsystem, integration-layer or UI import', () => {
     const imports = [...readSrc('systems/territorial-access.ts').matchAll(/from\s+'([^']+)'/g)].map(m => fixtureValue(m[1]));
     const allowed = new Set([
-      '@/core/types', '@/core/event-bus', '@/core/owner-kind', '@/systems/hex-utils',
+      '@/core/types', '@/core/event-bus', '@/core/owner-kind', '@/kernel/hex-utils',
       '@/systems/diplomacy-queries', '@/systems/unit-definitions', '@/systems/unit-modifier-definitions',
     ]);
     expect(imports.filter(spec => !allowed.has(fixtureValue(spec))), 'unexpected import in territorial-access.ts').toEqual([]);

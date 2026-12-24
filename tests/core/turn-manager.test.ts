@@ -12,7 +12,7 @@ import { foundCity } from '@/systems/city-system';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createVisibilityMap, getVisibility } from '@/systems/fog-of-war';
 import { getAvailableTechs, getEffectiveTechCost, getTechById } from '@/systems/tech-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import * as movementModule from '@/systems/unit-movement-system';
 import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
 import { resolveCivDefinition } from '@/systems/civ-registry';
@@ -2547,7 +2547,7 @@ describe('deriveGeneralCandidateSeed — candidate-draw isolation across playthr
 describe('resource outposts survive the turn', () => {
   it('an Expedition outpost outside city territory completes, stays owned and grants its resource', async () => {
     const { canEstablishOutpost, performEstablishOutpost, getCivAvailableResources } = await import('@/systems/resource-acquisition-system');
-    const { mapDistance } = await import('@/systems/hex-utils');
+    const { mapDistance } = await import('@/kernel/hex-utils');
     let state = createNewGame(undefined, 'outpost-survives-turns', 'small');
     const civId = state.currentPlayer;
     const anchors = [

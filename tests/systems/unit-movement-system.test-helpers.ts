@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import type { GameMap, Unit } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 function createWrappedGrasslandMap(width: number, height: number): Draft<GameMap> {
   const tiles: Draft<GameMap['tiles']> = {};

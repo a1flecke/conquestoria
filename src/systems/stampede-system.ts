@@ -8,7 +8,7 @@ import { countActiveCrisesForCiv } from '@/systems/crisis-scheduling';
 import { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
 import { normalizeCrisisForces, registerCrisisForce } from '@/systems/crisis-force-system';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { commitHerdRouteForTurn } from '@/systems/stampede-route-system';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';

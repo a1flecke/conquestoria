@@ -28,7 +28,7 @@ import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/tech-definitions';
 import { civilizationEraFromNumber } from '@/systems/era-types';
 import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { owned } from '../helpers/owned-state';
 
 const LAGGARD = 'player';

@@ -12,7 +12,7 @@ import {
 } from '@/systems/map-tile-keys';
 import { getCitiesConnectedToCapital } from '@/systems/road-network';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
-import { hexKey, parseHexKey } from '@/systems/hex-utils';
+import { hexKey, parseHexKey } from '@/kernel/hex-utils';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';

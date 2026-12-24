@@ -14,7 +14,7 @@ import {
   MINOR_CIV_LEAGUE_TIMING,
 } from './minor-civ-league-definitions';
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { createRng } from './deterministic-rng';
 import { resolveNeutralPressureEra } from './era-resolution';
 import { getCivilizationLiveness } from './civilization-liveness';

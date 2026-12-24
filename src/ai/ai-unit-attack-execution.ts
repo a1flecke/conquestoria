@@ -12,7 +12,7 @@ import {
   recordCityCaptureCareerEvents,
   resolveMajorCityCapture,
 } from '@/systems/city-capture-system';
-import { hexKey, mapDistance } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { getUnitIdsAtCoord, buildUnitOccupancy } from '@/systems/unit-occupancy';
 import { buildCombatPresentation, buildCombatSpyIdentifications } from '@/systems/viewer-event-presentation';

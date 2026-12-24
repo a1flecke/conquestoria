@@ -4,7 +4,7 @@ import type { MajorCivPlanPortfolio } from '@/core/types/ai';
 import { getOwnedCities, getOwnedCityCount } from '@/systems/city-ownership';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { isSpyUnitType } from '@/systems/espionage-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { removePlayerUnitFromState } from '@/systems/unit-lifecycle-system';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';

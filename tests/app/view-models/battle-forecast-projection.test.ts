@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { buildBattleForecastView, type BattleForecastView } from '@/app/view-models/battle-forecast-projection';
 import { expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } from '../../helpers/viewer-safety';
 import { calculateCombatStrengths } from '@/systems/combat-system';

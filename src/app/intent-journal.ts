@@ -5,7 +5,7 @@
  * player intent in deterministic sequence order, so `save(N - K) + intents` can reproduce
  * a failure without persisting extra data into normal game saves.
  */
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 
 /** Narrow structural view of a serialized GameState; avoids importing the core/types barrel (#1361). */
 export interface IntentJournalStateSnapshot {

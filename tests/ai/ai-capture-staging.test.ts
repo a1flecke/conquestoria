@@ -5,7 +5,7 @@ import { captureRallyPoint, captureStagingPoint, stagedUnitIds, CAPTURE_STAGING_
 import { createNewGame } from '@/core/game-state';
 import type { AIStrategicPlan, HexCoord } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 
 const AI = 'ai-1';

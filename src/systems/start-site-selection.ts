@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { HexCoord } from '@/core/types/hex';
-import { mapDistance, hexKey } from '@/systems/hex-utils';
+import type { HexCoord } from '@/kernel/hex';
+import { mapDistance, hexKey } from '@/kernel/hex-utils';
 
 /**
  * Shared start-site selection (design 2026-11-25, "Start Quality Model and Homeland Choice", B2).

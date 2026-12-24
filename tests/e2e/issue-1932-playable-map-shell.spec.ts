@@ -4,7 +4,7 @@ import { clickVisibleHex } from './helpers/canvas-interaction';
 import { requestEndTurn, revealPrimaryTask } from './helpers/primary-action-bar';
 import { getProductionDisplayName } from '../../src/systems/city-production-presentation';
 import { getTechById } from '../../src/systems/tech-system';
-import { mapDistance } from '../../src/systems/hex-utils';
+import { mapDistance } from '../../src/kernel/hex-utils';
 import { getMovementStepCost } from '../../src/systems/unit-movement-cost';
 import { getMovementRangeDetails } from '../../src/systems/unit-movement-queries';
 import { buildScenario } from '../../src/testing/scenario-builder';

@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, GameState, HexCoord, HexTile, LastSeenTilePresentation, TerrainType, VisibilityMap } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey, mapNeighborEdges, wrapHexCoord } from '@/systems/hex-utils';
+import { hexKey, mapNeighborEdges, wrapHexCoord } from '@/kernel/hex-utils';
 import { resolveTileHasRail } from '@/systems/road-network';
 import { getRoutePathBetween, isNavalRouteRunner } from '@/systems/trade-route-travel';
 

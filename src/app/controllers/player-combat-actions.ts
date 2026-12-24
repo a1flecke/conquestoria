@@ -7,7 +7,7 @@
 import { fireFirstBombardmentTip } from '@/app/advisor-system';
 import type { CivBonusEffect, CombatResult, HexCoord } from '@/core/types';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
-import { hexKey, parseHexKey, mapDistance } from '@/systems/hex-utils';
+import { hexKey, parseHexKey, mapDistance } from '@/kernel/hex-utils';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { buildCombatContextForDefender, getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
 import { canUnitAttackTarget } from '@/systems/attack-targeting';

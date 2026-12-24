@@ -6,8 +6,8 @@
  */
 import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import type { AIPlanReason, AIStrategicPlan } from '@/core/types/ai';
-import { BinaryHeap } from '@/systems/binary-heap';
-import { mapDistance, hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { BinaryHeap } from '@/kernel/binary-heap';
+import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import {
   getMovementCostForUnit, getMovementCostForUnitInContext, getMovementStepCost, getMovementStepCostFor,
   movementStepCostParamsForType,

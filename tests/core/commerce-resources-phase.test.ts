@@ -10,7 +10,7 @@ import { createRoundPhaseContext } from '@/core/round-phases/types';
 import { processCity } from '@/systems/city-turn';
 import { foundCity } from '@/systems/city-system';
 import { buildProductionCostContext } from '@/systems/production-cost-context';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getCityMaterialProjection, consumeCityMaterialCommitment } from '@/systems/city-production-materials';
 import { getCommittedQuantity, getReserveBalance } from '@/systems/resource-reserve-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';

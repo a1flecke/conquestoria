@@ -6,7 +6,7 @@ import {
   type AttackTargetOptions,
   type AttackTargetResult,
 } from '@/systems/attack-targeting';
-import { mapDistance, hexKey, mapNeighbors, wrapHexCoord } from '@/systems/hex-utils';
+import { mapDistance, hexKey, mapNeighbors, wrapHexCoord } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getMovementCostForUnit } from '@/systems/unit-movement-cost';
 import { getBlockingMapEntityAt, getBlockingMapEntityMessage } from '@/systems/unit-movement-legality';

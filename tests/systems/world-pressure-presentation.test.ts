@@ -4,7 +4,7 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getWorldPressurePresentationForViewer } from '@/systems/world-pressure-presentation';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import type { GameState } from '@/core/types';
 import { expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
 
