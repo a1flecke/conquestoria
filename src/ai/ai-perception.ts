@@ -1,7 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type {
   City,
-  GameMap,
   GameState,
   HexCoord,
   ResourceType,
@@ -14,7 +13,8 @@ import type {
   TrainableUnitEntry,
   WorkerActionType,
 } from '@/core/types';
-export type { AirBaseRef, City, EspionageCivState, GameMap, GameState, HexCoord, PersonalityTraits, SpyMissionType, TrainableUnitEntry, Unit, UnitType, WorkerActionType };
+export type { AirBaseRef, City, EspionageCivState, GameState, HexCoord, PersonalityTraits, SpyMissionType, TrainableUnitEntry, Unit, UnitType, WorkerActionType };
+import type { MajorCivPerception, MajorCivView, PerceivedCity, PerceivedUnit } from '@/systems/actor-perception';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/kernel/hex-utils';
@@ -28,38 +28,8 @@ import {
   collectPerceivedUnits,
   getContactedCivIds,
   getTrustedLastSeenSnapshots,
-  type PerceivedCity,
-  type PerceivedUnit,
-  type PerceptionConfidence,
 } from '@/systems/viewer-military-intel';
 import { getOwnHuntFoeUnitIds, isAIHostileOwner } from './ai-hostility';
-
-/** #1334: the unit/city collection and its confidence vocabulary live in `src/systems/viewer-military-intel.ts`. */
-export type AIPerceptionConfidence = PerceptionConfidence;
-export type AIPerceivedUnit = PerceivedUnit;
-
-export interface MajorCivPerception {
-  actorId: string;
-  turn: number;
-  ownCities: ReadonlyArray<Readonly<City>>;
-  ownUnits: ReadonlyArray<Readonly<Unit>>;
-  knownCities: PerceivedCity[];
-  units: AIPerceivedUnit[];
-  cityStateIntel: { cities: PerceivedCity[]; units: AIPerceivedUnit[] };
-  knownCivIds: string[];
-  knownResources: Array<{
-    resource: ResourceType;
-    position: HexCoord;
-    owner: string | null;
-    confidence: 'visible' | 'remembered';
-    observedTurn: number;
-  }>;
-  knownOpponentCapabilities: Record<string, {
-    observedUnitTypes: UnitType[];
-    inferredEraMin: number;
-    inferredEraMax: number;
-  }>;
-}
 
 const KNOWN_RESOURCE_TYPES = new Set<string>(
   RESOURCE_DEFINITIONS.map(definition => definition.id),
@@ -108,7 +78,7 @@ function createRelevantOwnerPredicate(
  * Exactly `buildMajorCivPerception(state, actorId).units`, without the cities, resources and own-roster copies the
  * full perception also builds (#1934). For a caller that only asks about the units the civ knows of.
  */
-export function buildMajorCivPerceivedUnits(state: GameState, actorId: string): AIPerceivedUnit[] {
+export function buildMajorCivPerceivedUnits(state: GameState, actorId: string): PerceivedUnit[] {
   if (!state.civilizations[actorId]) {
     throw new Error(`Cannot build perception for missing civilization: ${actorId}`);
   }
@@ -133,7 +103,7 @@ export function buildMajorCivKnownCities(state: GameState, actorId: string): Per
 export function buildMajorCivPerception(
   state: GameState,
   actorId: string,
-): MajorCivPerception {
+): MajorCivView {
   const actor = state.civilizations[actorId];
   if (!actor) {
     throw new Error(`Cannot build perception for missing civilization: ${actorId}`);
@@ -161,7 +131,7 @@ export function buildMajorCivPerception(
     relevantOwner(ownerId) || knownCityStateIds.has(ownerId));
   const units = observedUnits.filter(unit => relevantOwner(unit.owner));
 
-  const rememberedResources = new Map<string, MajorCivPerception['knownResources'][number]>();
+  const rememberedResources = new Map<string, MajorCivView['knownResources'][number]>();
   for (const { key, snapshot } of getTrustedLastSeenSnapshots(state, actorId)) {
     if (isKnownResourceType(snapshot.resource)) {
       rememberedResources.set(key, {
@@ -223,7 +193,7 @@ export function buildMajorCivPerception(
     .sort((left, right) => left.positionKey.localeCompare(right.positionKey))
     .map(entry => entry.resource);
 
-  const knownOpponentCapabilities: MajorCivPerception['knownOpponentCapabilities'] = {};
+  const knownOpponentCapabilities: Record<string, MajorCivView['knownOpponentCapabilities'][string]> = {};
   for (const civId of contacted) {
     const observedUnitTypes = [...new Set(
       units.filter(unit => unit.owner === civId && unit.type !== null)
@@ -240,7 +210,7 @@ export function buildMajorCivPerception(
     };
   }
 
-  return {
+  const perception: MajorCivPerception = {
     actorId,
     turn: state.turn,
     ownCities,
@@ -255,4 +225,5 @@ export function buildMajorCivPerception(
     knownResources: sortedResources,
     knownOpponentCapabilities,
   };
+  return perception as MajorCivView;
 }

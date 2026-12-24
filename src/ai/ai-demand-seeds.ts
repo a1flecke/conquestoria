@@ -5,7 +5,7 @@ import { HOME_GUARD_ROAMERS, HOME_GUARD_SOFT_CAP } from './ai-home-guard';
 import { hasAITradeProcurementNeed } from './ai-trade-strategy';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
-import type { MajorCivPerception } from './ai-perception';
+import type { MajorCivView } from '@/systems/actor-perception';
 import type { AIForceDemand } from './ai-unit-assignment';
 import {
   canUnitFulfillAIStrategicRole,
@@ -212,7 +212,7 @@ export function concurrentExpansionDemandSeeds(params: {
 export function homeGuardDemandSeeds(params: {
   challenge: DemandChallenge;
   atMajorWar: boolean;
-  perception: MajorCivPerception;
+  perception: MajorCivView;
   /** #1934: the units that count as guarding (a soldier away on an attack does not). Defaults to every own unit. */
   guardUnits?: readonly { type: UnitType; transportId?: string }[];
 }): PreparedForceDemandSeed[] {
@@ -291,7 +291,7 @@ export function blocksSpyProcurement(
 
 export function spyProcurementDemand(
   state: Readonly<GameState>,
-  perception: MajorCivPerception,
+  perception: MajorCivView,
 ): PreparedForceDemandSeed[] {
   const espionage = state.espionage?.[perception.actorId];
   if (!espionage?.maxSpies || perception.ownCities.length === 0) return [];
@@ -312,7 +312,7 @@ export function spyProcurementDemand(
 
 export function observedArmorDemand(
   state: Readonly<GameState>,
-  perception: MajorCivPerception,
+  perception: MajorCivView,
   profile: ReturnType<typeof getPreparedAssignmentProfile>,
 ): PreparedForceDemandSeed[] {
   const armor = perception.units.filter(unit =>
@@ -340,7 +340,7 @@ export function observedArmorDemand(
 
 export function observedAirDefenseDemand(
   state: Readonly<GameState>,
-  perception: MajorCivPerception,
+  perception: MajorCivView,
 ): PreparedForceDemandSeed[] {
   const hostileAir = perception.units.filter(unit => unit.type !== null
     && isAIHostileOwner(state, perception.actorId, unit.owner)
@@ -363,7 +363,7 @@ export function observedAirDefenseDemand(
  */
 export function tradeProcurementDemand(
   state: Readonly<GameState>,
-  perception: MajorCivPerception,
+  perception: MajorCivView,
 ): PreparedForceDemandSeed[] {
   if (perception.ownCities.length === 0) return [];
   if (!hasAITradeProcurementNeed(state, perception.actorId)) return [];

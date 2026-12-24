@@ -939,11 +939,12 @@ describe('processMajorCivStrategicTurn', () => {
         requiredRoles: { recon: 1 },
       },
     );
-    const preparedTurn = prepared(state, plan);
-    preparedTurn.perception.knownCities = preparedTurn.perception.knownCities
+    const seen = prepared(state, plan);
+    const knownCities = seen.perception.knownCities
       .map(city => city.id === target.id
         ? { ...city, confidence: 'rumored' as const }
         : city);
+    const preparedTurn = { ...seen, perception: { ...seen.perception, knownCities } };
 
     const result = runStrategicTurn(
       state,

@@ -17,15 +17,13 @@ import { TRAINABLE_UNITS } from './city-system';
 import { getTechById } from './tech-system';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { UNIT_CLASS_BY_TYPE, isMilitaryUnitType } from './unit-modifier-definitions';
-import { decayRememberedConfidence } from './actor-perception';
+import { decayRememberedConfidence, type PerceivedCity, type PerceivedUnit } from './actor-perception';
 import {
   HEALTH_BAND_MIDPOINTS,
   collectPerceivedCities,
   collectPerceivedUnits,
   getContactedCivIds,
   getOwnUnits,
-  type PerceivedCity,
-  type PerceivedUnit,
 } from './viewer-military-intel';
 import type { GameState } from '@/core/types';
 
@@ -56,7 +54,7 @@ export interface MilitaryStrengthEstimate {
   hasUsableObservation: boolean;
 }
 
-/** The slice of a viewer's knowledge strength needs. `MajorCivPerception` satisfies it structurally. */
+/** The slice of a viewer's knowledge strength needs. `MajorCivView` satisfies it structurally. */
 export interface ViewerMilitaryIntel {
   actorId: string;
   turn: number;

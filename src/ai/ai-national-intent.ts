@@ -7,7 +7,7 @@ import type {
   OpponentChallenge,
 } from '@/core/types/ai';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
-import type { MajorCivPerception } from './ai-perception';
+import type { MajorCivView } from '@/systems/actor-perception';
 import type { AICityThreat } from './ai-plan-portfolio';
 import type { DominationDoctrine } from './ai-domination';
 import { getExpansionCitySoftCap } from './ai-expansion-sites';
@@ -29,7 +29,7 @@ type AmbitionIntent = Exclude<NationalIntent, 'recover'>;
 export interface NationalIntentInput {
   turn: number;
   previous: NationalIntentState | null;
-  perception: Pick<MajorCivPerception, 'ownCities'>;
+  perception: Pick<MajorCivView, 'ownCities'>;
   personality: PersonalityTraits;
   doctrine: DominationDoctrine;
   cityThreats: readonly Pick<AICityThreat, 'captureRisk' | 'isLastCity'>[];

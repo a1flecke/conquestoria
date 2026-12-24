@@ -1,5 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { BeastLair, BeastsMode, GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types';
+import { perceiveLocally, type BeastLairView } from './actor-perception';
 import type { BeastHoardChoice, BeastId } from '@/core/types/world';
 import type { EventBus } from '@/kernel/event-bus';
 import { BEAST_DEFINITIONS, getBeastDefinitionByUnitType, type BeastDefinition } from '@/systems/beast-definitions';
@@ -122,6 +123,11 @@ export function canUnitAttackBeast(attacker: Unit, target: Unit): BeastAttackEli
   return { allowed: false, reason: `Only ships and ranged units can fight the ${def.name}.` };
 }
 
+function nearestIntruder(map: GameMap, view: BeastLairView, from: HexCoord): Unit | undefined {
+  return [...view.foreignUnits]
+    .sort((a, b) => mapDistance(map, a.position, from) - mapDistance(map, b.position, from))[0];
+}
+
 export function processBeasts(
   lairs: BeastLair[],
   map: GameMap,
@@ -201,10 +207,12 @@ export function processBeasts(
     const def = BEAST_DEFINITIONS[lair.beastId];
 
     const inLeash = (c: HexCoord) => mapDistance(map, c, lair.position) <= def.leashRadius;
-    const targets = intruderUnits
-      .filter(u => inLeash(u.position))
-      .sort((a, b) => mapDistance(map, a.position, beast.position) - mapDistance(map, b.position, beast.position));
-    const target = targets[0];
+    const target = nearestIntruder(map, perceiveLocally('beast', map, intruderUnits, {
+      actorId: lair.id,
+      origins: [lair.position],
+      radius: def.leashRadius,
+      isOwn: owner => owner === BEAST_OWNER,
+    }), beast.position);
 
     const attackRange = UNIT_DEFINITIONS[beast.type].attackProfile?.kind === 'ranged'
       ? UNIT_DEFINITIONS[beast.type].attackProfile!.range

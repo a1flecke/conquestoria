@@ -1,3 +1,4 @@
+import { fullyKnown } from '../helpers/known-map';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexCoord } from '@/core/types';
@@ -182,7 +183,7 @@ describe('AI objective scoring', () => {
     inputs.push({ ...first, ...aimAt(first.target, 'raid') });
     let queries = 0;
 
-    const resolved = resolveObjectiveTravelCandidates(map, inputs, undefined, (from, to) => {
+    const resolved = resolveObjectiveTravelCandidates(fullyKnown(map), inputs, undefined, (from, to) => {
       queries += 1;
       return [from, to];
     });
@@ -211,7 +212,7 @@ describe('AI objective scoring', () => {
     });
     const inputs = [...island.map((coord, index) => input(`island-${index}`, coord)), input('home', { q: 12, r: 0 })];
 
-    const resolved = resolveObjectiveTravelCandidates(map, inputs, () => [], (from, to) =>
+    const resolved = resolveObjectiveTravelCandidates(fullyKnown(map), inputs, () => [], (from, to) =>
       (map.tiles[hexKey(to)]?.regionKey === 'home' ? [from, to] : null));
 
     expect(resolved.find(entry => entry.target.kind === 'city' && entry.target.id === 'home')?.travelTurns).toBe(1);
@@ -249,7 +250,7 @@ describe('AI objective scoring', () => {
       return [from, to];
     };
 
-    const [resolved] = resolveObjectiveTravelCandidates(map, [input], (_, region) => crossings.get(region) ?? [], fakePathfinder);
+    const [resolved] = resolveObjectiveTravelCandidates(fullyKnown(map), [input], (_, region) => crossings.get(region) ?? [], fakePathfinder);
 
     // land(0,0->embark 0,0)=0 turns (start IS the embark tile) + embark
     // overhead 1 + naval(1 tile / 2mp)=ceil(1/2)=1 turn +
@@ -285,7 +286,7 @@ describe('AI objective scoring', () => {
       completedMovementTechHash: 'none',
     };
 
-    const [resolved] = resolveObjectiveTravelCandidates(map, [input], () => landfalls);
+    const [resolved] = resolveObjectiveTravelCandidates(fullyKnown(map), [input], () => landfalls);
 
     // embark overhead 1 + 30 sea tiles / 2 = 15 + the 2-step inland leg / 2 = 1.
     expect(fixtureValue(resolved).travelTurns).toBe(17);
@@ -302,7 +303,7 @@ describe('AI objective scoring', () => {
       completedMovementTechHash: 'none',
     };
 
-    const [resolved] = resolveObjectiveTravelCandidates(map, [input], undefined, () => null);
+    const [resolved] = resolveObjectiveTravelCandidates(fullyKnown(map), [input], undefined, () => null);
 
     expect(fixtureValue(resolved).travelTurns).toBe(Number.POSITIVE_INFINITY);
     expect(fixtureValue(resolved).requiredRoles).toEqual({ capture: 1 });
@@ -326,7 +327,7 @@ describe('AI objective scoring', () => {
       completedMovementTechHash: 'none',
     };
 
-    const [resolved] = resolveObjectiveTravelCandidates(map, [input], (_, region) => crossings.get(region) ?? [], () => null);
+    const [resolved] = resolveObjectiveTravelCandidates(fullyKnown(map), [input], (_, region) => crossings.get(region) ?? [], () => null);
 
     expect(fixtureValue(resolved).travelTurns).toBe(Number.POSITIVE_INFINITY);
     expect(fixtureValue(resolved).requiredRoles).toEqual({ capture: 1 });

@@ -1,5 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { CombatResult, GameState, HexCoord, Unit, UnitType } from '@/core/types';
+import { perceiveLocally, type PirateFactionView } from './actor-perception';
 import type {
   PirateFactionId,
   PirateFactionState,
@@ -231,12 +232,13 @@ export function choosePirateIntent(state: GameState, factionId: string): PirateI
   const from = factionReferencePosition(state, factionId);
   if (!faction || !from) return null;
 
-  const allUnits = Object.values(state.units);
+  // One hex past the raid radius: a prize at its edge may have its escort just outside.
+  const view = pirateView(state, factionId, from, PIRATE_BEHAVIOR_SEARCH_LIMITS.radius + 1);
   const transports: Unit[] = [];
   const merchantHulls: Unit[] = [];
   const combatNaval: Unit[] = [];
   const navalUnits: Unit[] = [];
-  for (const unit of allUnits) {
+  for (const unit of view.foreignUnits) {
     // Read the candidate's type once: a suspiciously cheap getter (or an expensively resolved unit)
     // must not be read twice per faction, and the end-to-end budget test pins that.
     const type = unit.type;
@@ -269,8 +271,7 @@ export function choosePirateIntent(state: GameState, factionId: string): PirateI
   // #2251: restrict targets to the connected water basin reachable by this pirate fleet so pirates never lock onto
   // inland-lake ships or cities across an isthmus.
   const victimUnits = navalUnits.filter(unit =>
-    !unit.transportId
-    && mapDistance(state.map, from, unit.position) <= PIRATE_BEHAVIOR_SEARCH_LIMITS.radius
+    mapDistance(state.map, from, unit.position) <= PIRATE_BEHAVIOR_SEARCH_LIMITS.radius
     && reachableWater.has(hexKey(unit.position))
     && isEligibleVictim(state, factionId, unit.owner)
     && isAlwaysHostilePair(factionId, unit.owner),
@@ -368,6 +369,26 @@ function hasPiratePathToIntent(
     Boolean(findPath(leader.position, position, state.map, 'naval', { unit: leader })));
 }
 
+const PIRATE_HEADQUARTERS_WATCH_RADIUS = 2;
+const PIRATE_LOCAL_RISK_RADIUS = 7;
+
+/** What a pirate faction perceives around `from`: every foreign unit on the map there (#2311 narrows it to its senses). */
+function pirateView(state: GameState, factionId: string, from: HexCoord, radius: number): PirateFactionView {
+  return perceiveLocally('pirate', state.map, Object.values(state.units), {
+    actorId: factionId,
+    origins: [from],
+    radius,
+    isOwn: owner => owner === factionId,
+  });
+}
+
+function hostileWarships(state: GameState, view: PirateFactionView): Unit[] {
+  return view.foreignUnits.filter(unit =>
+    isCombatNaval(unit)
+    && isEligibleVictim(state, view.actorId, unit.owner)
+    && isAlwaysHostilePair(view.actorId, unit.owner));
+}
+
 function headquartersDefenseIntent(
   state: GameState,
   factionId: string,
@@ -378,13 +399,7 @@ function headquartersDefenseIntent(
   const headquartersPosition = faction.headquarters.kind === 'coastal-enclave'
     ? faction.headquarters.position
     : leader.position;
-  const threat = Object.values(state.units)
-    .filter(unit =>
-      !unit.transportId
-      && isCombatNaval(unit)
-      && isEligibleVictim(state, factionId, unit.owner)
-      && isAlwaysHostilePair(factionId, unit.owner)
-      && mapDistance(state.map, headquartersPosition, unit.position) <= 2)
+  const threat = hostileWarships(state, pirateView(state, factionId, headquartersPosition, PIRATE_HEADQUARTERS_WATCH_RADIUS))
     .sort((a, b) =>
       mapDistance(state.map, headquartersPosition, a.position) - mapDistance(state.map, headquartersPosition, b.position)
       || a.id.localeCompare(b.id))[0];
@@ -417,19 +432,11 @@ export function shouldPirateFleetWithdraw(state: GameState, factionId: string): 
     (total, unit) => total + UNIT_DEFINITIONS[unit.type].strength,
     0,
   );
-  const hostileStrength = Object.values(state.units)
-    .filter(unit =>
-      !unit.transportId
-      && isCombatNaval(unit)
-      && isEligibleVictim(state, factionId, unit.owner)
-      && isAlwaysHostilePair(factionId, unit.owner)
-      && mapDistance(state.map, leader.position, unit.position) <= PIRATE_LOCAL_RISK_RADIUS)
+  const hostileStrength = hostileWarships(state, pirateView(state, factionId, leader.position, PIRATE_LOCAL_RISK_RADIUS))
     .reduce((total, unit) => total + UNIT_DEFINITIONS[unit.type].strength, 0);
   const minimumRatio = faction.contract ? 0.45 : 0.7;
   return hostileStrength > 0 && fleetStrength < hostileStrength * minimumRatio;
 }
-
-const PIRATE_LOCAL_RISK_RADIUS = 7;
 
 function isPersistentPirateIntentValid(
   state: GameState,

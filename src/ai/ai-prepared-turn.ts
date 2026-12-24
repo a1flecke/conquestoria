@@ -1,5 +1,6 @@
 import type { EventBus } from '@/kernel/event-bus';
-import type { GameMap, GameState, PersonalityTraits, Unit, UnitType } from '@/core/types';
+import type { GameState, PersonalityTraits, Unit, UnitType } from '@/core/types';
+import type { KnownMap, MajorCivView } from '@/systems/actor-perception';
 import { lazyRecord } from './ai-lazy-record';
 import { chooseWarGarrisons } from '@/ai/ai-home-guard';
 import { crossingExpansionOutranked } from '@/ai/ai-crossing-expansion';
@@ -52,7 +53,6 @@ import { buildDominationKnowledge } from '@/systems/domination-knowledge';
 import { estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
 import {
   buildMajorCivPerception,
-  type MajorCivPerception,
 } from './ai-perception';
 import { createAIDecisionTrace, type AIDecisionTrace } from './ai-decision-trace';
 import {
@@ -110,7 +110,7 @@ import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
 
 export interface PreparedMajorCivPlan {
   civId: string;
-  perception: MajorCivPerception;
+  perception: MajorCivView;
   portfolio: MajorCivPlanPortfolio;
   assignments: AIUnitAssignmentResult;
   forceDemands: AIForceDemand[];
@@ -184,8 +184,8 @@ export {
 function objectiveCandidates(
   state: Readonly<GameState>,
   civId: string,
-  perception: MajorCivPerception,
-  knownMap: GameMap,
+  perception: MajorCivView,
+  knownMap: KnownMap,
   doctrine: DominationDoctrine,
   knowledge: ReturnType<typeof buildDominationKnowledge>,
   personality: PersonalityTraits,
@@ -633,7 +633,7 @@ function planTargetPosition(plan: AIStrategicPlan): { q: number; r: number } {
  * demand trained a second settler while the first sat aboard. A unit aboard a ship the civ does not own is not its to
  * send.
  */
-export function availableRoleCounts(perception: Pick<MajorCivPerception, 'ownUnits'>) {
+export function availableRoleCounts(perception: Pick<MajorCivView, 'ownUnits'>) {
   const roles = [...new Set((Object.keys(UNIT_DEFINITIONS) as Array<keyof typeof UNIT_DEFINITIONS>)
     .flatMap(type => getAIStrategicRoles(type)))];
   const ownIds = new Set(perception.ownUnits.map(unit => unit.id));
@@ -769,8 +769,8 @@ function crisisDispatchPlanCandidates(
  */
 function crossingStaffing(
   state: Readonly<GameState>,
-  perception: MajorCivPerception,
-  knownMap: GameMap,
+  perception: MajorCivView,
+  knownMap: KnownMap,
 ): (crossing: RegionCrossing) => boolean {
   const completedTechs = state.civilizations[perception.actorId]?.techState.completed ?? [];
   const hulls = perception.ownUnits.filter(unit => !unit.transportId
@@ -804,8 +804,8 @@ function crossingStaffing(
  */
 function crossingHullProduction(
   state: Readonly<GameState>,
-  perception: MajorCivPerception,
-  knownMap: GameMap,
+  perception: MajorCivView,
+  knownMap: KnownMap,
   crossing: RegionCrossing,
 ): Record<string, UnitType[]> {
   const owner = perception.actorId;
@@ -832,7 +832,7 @@ function crossingHullProduction(
 
 function reachableCrisisProduction(
   state: GameState,
-  perception: MajorCivPerception,
+  perception: MajorCivView,
   targets: readonly { position: HexCoord; score: number }[],
   navalTravelTurns: (unit: Pick<Unit, 'owner' | 'type' | 'position'>, to: HexCoord) => number,
 ): AIForceDemand['eligibleUnitTypesByCity'] {
@@ -861,7 +861,7 @@ function reachableCrisisProduction(
 function cityThreats(
   state: Readonly<GameState>,
   civId: string,
-  perception: MajorCivPerception,
+  perception: MajorCivView,
 ): AICityThreat[] {
   const actor = state.civilizations[civId];
   if (!actor) return [];

@@ -6,7 +6,8 @@ import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { EXPANSION_SEARCH_RADIUS } from './ai-expansion-sites';
 import type { AIObjectiveCandidate } from './ai-objective-scoring';
-import type { buildMajorCivPerception, MajorCivPerception } from './ai-perception';
+import type { KnownMap, MajorCivView } from '@/systems/actor-perception';
+import type { buildMajorCivPerception } from './ai-perception';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 
 type GameState = Parameters<typeof buildMajorCivPerception>[0];
@@ -31,9 +32,9 @@ export const CAMP_CLEARING_STRATEGIC_VALUE = 50;
 export function campClearingCandidate(
   state: Readonly<GameState>,
   actor: Readonly<GameState['civilizations'][string]>,
-  perception: MajorCivPerception,
+  perception: MajorCivView,
   trainableTypes: readonly UnitType[],
-  knownMap: Parameters<typeof nearestOnLandmass>[0],
+  knownMap: KnownMap,
 ): { candidate: AIObjectiveCandidate; anchor: HexCoord } | null {
   if (perception.ownCities.length === 0) return null;
   const canClear = (type: UnitType) => getAIStrategicRoles(type).includes('frontline')

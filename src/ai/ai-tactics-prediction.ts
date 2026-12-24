@@ -1,5 +1,6 @@
 import { draftOf } from '@/kernel/immutability';
-import type { AirBaseRef, GameMap, GameState, HexCoord, Unit, WorkerActionType } from './ai-perception';
+import type { AirBaseRef, GameState, HexCoord, Unit, WorkerActionType } from './ai-perception';
+import type { KnownMap } from '@/systems/actor-perception';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { AIOperationalRouting } from './ai-operational-routing';
 import { getObservedUnitForViewer } from '@/systems/viewer-intel';
@@ -67,7 +68,7 @@ export interface AITacticalContext {
   shippingKnownMap?: KnownMapSource;
 }
 
-export type KnownMapSource = (state: GameState) => GameMap;
+export type KnownMapSource = (state: GameState) => KnownMap;
 
 export function observedDefender(state: GameState, actorId: string, unitId: string): Unit | undefined {
   const unit = state.units[unitId];

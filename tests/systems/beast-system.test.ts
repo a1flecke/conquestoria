@@ -457,6 +457,16 @@ describe('beast passability', () => {
     expect(isTerrainPassableForBeast('beast_boar', 'mountain')).toBe(false);
   });
 
+  it('attacks the ship, never the passenger aboard it (#2299)', () => {
+    const map = tinyMap({ '10,10': 'ocean', '11,10': 'ocean' });
+    const lair = makeLair({ id: 'lair-sea_serpent', beastId: 'sea_serpent', position: { q: 10, r: 10 }, status: 'awake', unitIds: ['serp-1'] });
+    const serpent = makeUnit({ id: 'serp-1', type: 'beast_sea_serpent', owner: 'beasts', position: { q: 10, r: 10 } });
+    const passenger = makeUnit({ id: 'a-passenger', type: 'warrior', position: { q: 11, r: 10 }, transportId: 'b-ship' });
+    const ship = makeUnit({ id: 'b-ship', type: 'galley', position: { q: 11, r: 10 } });
+    const { attackOrders } = processBeasts([lair], map, [passenger, ship], [serpent], 3, 'wild', 7);
+    expect(attackOrders).toEqual([{ attackerUnitId: 'serp-1', defenderUnitId: 'b-ship' }]);
+  });
+
   it('serpent move orders never target land (no beaching)', () => {
     const map = tinyMap({
       '10,10': 'ocean', '11,10': 'ocean', '12,10': 'grassland',

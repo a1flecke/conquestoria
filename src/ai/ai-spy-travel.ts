@@ -6,7 +6,8 @@ import { requireIndex } from '@/systems/record-entry';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { takeFeasible } from './ai-feasible-shortlist';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from './ai-operational-routing';
-import type { GameState, MajorCivPerception } from './ai-perception';
+import type { GameState } from './ai-perception';
+import type { MajorCivView } from '@/systems/actor-perception';
 
 /** Route searches an idle spy may spend finding a city it can walk to. */
 const SPY_TARGET_ROUTE_CHECKS = 6;
@@ -15,7 +16,7 @@ const SPY_TARGET_ROUTE_CHECKS = 6;
 export function moveIdleSpies(
   state: GameState,
   civId: string,
-  knownCities: MajorCivPerception['knownCities'],
+  knownCities: MajorCivView['knownCities'],
   bus: EventBus,
 ): GameState {
   let current = state;

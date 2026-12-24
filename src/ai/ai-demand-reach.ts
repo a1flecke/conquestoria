@@ -1,12 +1,12 @@
 import { classifyOwner } from '@/kernel/owner-kind';
 import type { AIStrategicPlan, AIStrategicRole } from '@/core/types/ai';
+import type { KnownMap } from '@/systems/actor-perception';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
 import { areTaggedLandmassesConnected } from '@/systems/landmass-tagger';
 import { tilesReachingByLand } from './ai-amphibious-routing';
 import type { AIForceDemand } from './ai-unit-assignment';
 
-type KnownMap = Parameters<typeof areTaggedLandmassesConnected>[0];
 
 /** The roles a land unit fills as an army, which closed borders stop (`territorial-access`); civilians and scouts pass. */
 const ARMY_ROLES: ReadonlySet<AIStrategicRole> = new Set<AIStrategicRole>([

@@ -9,7 +9,8 @@ import { HEAL_IN_CITY } from '@/systems/unit-healing';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
-import { HEALTH_BAND_MIDPOINTS, type PerceivedCity, type PerceivedUnit } from '@/systems/viewer-military-intel';
+import type { PerceivedCity, PerceivedUnit } from '@/systems/actor-perception';
+import { HEALTH_BAND_MIDPOINTS } from '@/systems/viewer-military-intel';
 
 const MIN_FRONTLINE = 2;
 /** The force asked for is difficulty-invariant: priced at one retreat line and capped at the smallest tier's

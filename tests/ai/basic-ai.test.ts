@@ -426,8 +426,7 @@ describe('purposeful AI administrative intel', () => {
     state.cities[city.id] = city;
     owned(state.civilizations, 'player').cities = [city.id];
     owned(state.civilizations, aiId).knownCivilizations = ['player'];
-    const perception = buildMajorCivPerception(state, aiId);
-    perception.knownCities = [];
+    const perception = { ...buildMajorCivPerception(state, aiId), knownCities: [] };
 
     expect(chooseAiSpyTarget(state, aiId, perception)).toBeNull();
   });

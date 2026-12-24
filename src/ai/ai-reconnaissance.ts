@@ -13,20 +13,19 @@ import { findPath } from '@/systems/unit-pathfinding';
 import { knownStructureBlockedHexKeys } from './ai-operational-routing';
 import { chooseWarScoutTarget, WAR_SCOUT_SIGHT_RANGE } from './ai-tribute';
 import { incrementalDemandSeed, type PreparedForceDemandSeed } from './ai-demand-seeds';
-import type { MajorCivPerception } from './ai-perception';
+import type { KnownMap, MajorCivView } from '@/systems/actor-perception';
 import {
   isLandPathfinderHull, isNavalReconnaissanceHull,
 } from '@/systems/unit-strategic-roles';
 import { entryOf, requireIndex } from '@/systems/record-entry';
 
 type GameState = Parameters<typeof chooseWarScoutTarget>[0];
-type KnownMap = Parameters<typeof chooseWarScoutTarget>[3];
 type UnitType = Parameters<typeof isLandPathfinderHull>[0];
 
 export interface ReconnaissanceInput {
   state: GameState;
   civId: string;
-  perception: MajorCivPerception;
+  perception: MajorCivView;
   knownMap: KnownMap;
   trainableTypes: readonly UnitType[];
   /** The round's force demands; an unmet naval-combat demand already asks for a ship. */

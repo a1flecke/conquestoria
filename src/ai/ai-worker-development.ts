@@ -1,5 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { City, GameMap, GameState, ResourceYield, Unit } from '@/core/types';
+import type { City, GameState, ResourceYield, Unit } from '@/core/types';
+import type { KnownMap } from '@/systems/actor-perception';
 import type { HexCoord } from '@/kernel/hex';
 import type { ResourceType, WorkerActionType } from '@/core/types/resources';
 import type { EventBus } from '@/kernel/event-bus';
@@ -57,7 +58,7 @@ function weightedYield(yields: ResourceYield, city: City, foodStrained: boolean,
 }
 
 /** Pure inventory: canonical workable claims and yield deltas, never catalog order. */
-export function collectWorkerDevelopmentJobs(state: GameState, civId: string, knownMap?: GameMap): WorkerDevelopmentJob[] {
+export function collectWorkerDevelopmentJobs(state: GameState, civId: string, knownMap?: KnownMap): WorkerDevelopmentJob[] {
   return collectJobs(state, civId, knownMap, visibleForeignUnitsForWorker(state, civId));
 }
 
@@ -75,7 +76,7 @@ function visibleForeignUnitsForWorker(state: GameState, civId: string): Unit[] {
   return Object.values(getVisibleUnitsForPlayer(visible, state, civId));
 }
 
-function collectJobs(state: GameState, civId: string, knownMap: GameMap | undefined, visibleForeignUnits: readonly Unit[]): WorkerDevelopmentJob[] {
+function collectJobs(state: GameState, civId: string, knownMap: KnownMap | undefined, visibleForeignUnits: readonly Unit[]): WorkerDevelopmentJob[] {
   const civ = state.civilizations[civId];
   if (!civ || civ.isHuman || civ.isEliminated) return [];
   const cities = civ.cities.map(id => state.cities[id]).filter((city): city is City => city?.owner === civId);

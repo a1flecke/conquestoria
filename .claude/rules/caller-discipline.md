@@ -33,7 +33,7 @@ Before writing "callers must…" anywhere, build the strongest row that fits:
 | **A single legal entry point** | A source lint rule with violation and owner fixtures **and** an `only-imported-by` rule in `architecture/module-rules.mjs` | `resolveStrategicStrike`; the low-level unit movers |
 | **Two parts of state that must agree** | A `SAVE_STATE_INVARIANTS` assert with an earned-control test per violation, wired into the AI-playability fixture | `cargo-reciprocity`, `bilateral-war` |
 | **A table the AI/UI must consult** | A data table read generically, plus a completeness test | `UNREST_RELIEF_SOURCES` |
-| **Same-representation values in different roles** | Required-field options object, or a one-constructor brand (below) | `SensedUnits` (#1022) |
+| **Same-representation values in different roles** | Required-field options object, or a one-constructor brand (below) | `ActorPerception<K>` (#2299) |
 | **A note about a fact** | Leave it; say why it is safe | — |
 
 Do not convert a contract whose enforcement would cost more than the bug it prevents, and say so
@@ -48,7 +48,7 @@ Import-direction, cycle, `only-imported-by`, and leaf constraints belong in `MOD
 
 Name roles of same-representation values only when misuse is plausible ([`docs/type-safety-inventory.md`](../../docs/type-safety-inventory.md)):
 - Adjacent same-typed arguments → **required**-field options object (`getEspionageModifierBreakdown(state, { actingCivId, targetCivId, targetCityId })`).
-- Single-source capability → one-constructor brand (`SensedUnits` via `campSensedUnits`).
+- Single-source capability → one-constructor brand (`BarbarianCampView` via `perceiveLocally`).
 - **Do not brand** when casts outnumber mistakes (`UnitId`, `HexKey`, `TurnNumber`) or a canonical query covers it (`getCivilizationLiveness`, `classifyOwner`, `WorldAge`/`CivilizationEra`).
 - Compile-time only (no runtime/save change); ship a `@ts-expect-error` negative fixture per change.
 

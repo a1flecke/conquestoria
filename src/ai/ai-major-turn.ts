@@ -49,7 +49,7 @@ import {
   type AIDecisionTrace,
 } from './ai-decision-trace';
 import { knownCampKeys } from './ai-path-knowledge';
-import type { MajorCivPerception } from './ai-perception';
+import type { MajorCivView } from '@/systems/actor-perception';
 import type { PreparedMajorCivPlan } from './ai-prepared-turn';
 import {
   chooseAttackActionForUnit,
@@ -594,7 +594,7 @@ function isOffensivePlan(plan: AIStrategicPlan): boolean {
 
 function hasSufficientTargetConfidence(
   state: GameState,
-  perception: MajorCivPerception,
+  perception: MajorCivView,
   plan: AIStrategicPlan,
 ): boolean {
   const target = plan.target;
@@ -677,7 +677,7 @@ export function nextPlanPhase(
   plan: AIStrategicPlan,
   assignedUnitIds: readonly string[],
   actions: readonly AITacticalAction[],
-  perception: MajorCivPerception,
+  perception: MajorCivView,
 ): AIStrategicPlan['phase'] {
   if (actions.some(action => action.kind === 'capture-city')) {
     return 'consolidating';
