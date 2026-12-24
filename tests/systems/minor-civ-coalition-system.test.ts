@@ -9,6 +9,7 @@ import {
   applyRegionalGrievanceForMinorCivConquest,
   MINOR_CIV_REGIONAL_GRIEVANCE_RADIUS,
   processMinorCivCoalitionsTurn,
+  processMinorCivRegionalGrievanceTurn,
 } from '@/systems/minor-civ-coalition-system';
 
 it.each([false, true])('conquest across opposite edges respects wrapsHorizontally=%s', wrapsHorizontally => {
@@ -85,3 +86,93 @@ describe('a coalition whose war is over cools', () => {
     expect(blocking).toEqual([]);
   });
 });
+
+describe('coalition war activation and grievance lifecycle (Round 3)', () => {
+  it('cools immediately instead of declaring war when the coalition target is already eliminated', () => {
+    let state = createNewGame(undefined, 'coalition-dead-target', 'small');
+    const members = Object.keys(state.minorCivs).filter(id => !fixtureValue(state.minorCivs[id]).isDestroyed).slice(0, 2);
+    const deadTarget = 'ai-1';
+    for (const unitId of [...fixtureValue(state.civilizations[deadTarget]).units]) delete state.units[unitId];
+    for (const cityId of [...fixtureValue(state.civilizations[deadTarget]).cities]) delete state.cities[cityId];
+    owned(state.civilizations, deadTarget).units = [];
+    owned(state.civilizations, deadTarget).cities = [];
+    owned(state.civilizations, deadTarget).isEliminated = true;
+    state = {
+      ...state,
+      minorCivCoalitions: {
+        'coalition-dead': {
+          id: 'coalition-dead', targetCivId: deadTarget, memberIds: members,
+          status: 'forming', createdTurn: state.turn, updatedTurn: state.turn, cooldownUntilTurn: state.turn,
+        },
+      },
+    };
+
+    const next = processMinorCivCoalitionsTurn(state);
+    expect(fixtureValue(next.minorCivCoalitions?.['coalition-dead']).status).toBe('cooling');
+    for (const memberId of members) {
+      expect(fixtureValue(next.minorCivs[memberId]).diplomacy.atWarWith).not.toContain(deadTarget);
+    }
+  });
+
+  it('does not double-penalize an already-at-war member and ends active quests when activating coalition war', () => {
+    let state = createNewGame(undefined, 'coalition-war-side-effects', 'small');
+    const members = Object.keys(state.minorCivs).filter(id => !fixtureValue(state.minorCivs[id]).isDestroyed).slice(0, 2);
+    const [alreadyAtWarMember, questMember] = members as [string, string];
+    state = workingStateOf(setMinorCivWarState(state, 'player', alreadyAtWarMember, true).state);
+    const relBefore = fixtureValue(state.minorCivs[alreadyAtWarMember]).diplomacy.relationships.player ?? 0;
+    const eventsBefore = fixtureValue(state.minorCivs[alreadyAtWarMember]).diplomacy.events.length;
+    owned(state.minorCivs, questMember).activeQuests = {
+      player: {
+        id: 'quest-1',
+        type: 'clear_barbarians',
+        issuedTurn: state.turn,
+        expiresTurn: state.turn + 15,
+        rewardInfluence: 30,
+      } as unknown as NonNullable<GameState['minorCivs'][string]['activeQuests']>[string],
+    };
+    owned(state.minorCivs, questMember).chainStatusByCiv = {
+      player: { chainId: 'chain-1', status: 'allied', statusTurn: state.turn, earnedTurn: state.turn },
+    };
+    state = {
+      ...state,
+      minorCivCoalitions: {
+        'coalition-active': {
+          id: 'coalition-active', targetCivId: 'player', memberIds: members,
+          status: 'forming', createdTurn: state.turn, updatedTurn: state.turn, cooldownUntilTurn: state.turn,
+        },
+      },
+    };
+
+    const next = processMinorCivCoalitionsTurn(state);
+    expect(fixtureValue(next.minorCivCoalitions?.['coalition-active']).status).toBe('active');
+    expect(fixtureValue(next.minorCivs[alreadyAtWarMember]).diplomacy.relationships.player).toBe(relBefore);
+    expect(fixtureValue(next.minorCivs[alreadyAtWarMember]).diplomacy.events.length).toBe(eventsBefore);
+    expect(fixtureValue(next.minorCivs[questMember]).diplomacy.atWarWith).toContain('player');
+    expect(fixtureValue(next.minorCivs[questMember]).activeQuests?.player).toBeUndefined();
+    expect(fixtureValue(next.minorCivs[questMember]).chainStatusByCiv?.player?.status).toBe('broken');
+  });
+
+  it('prunes regional grievances belonging to eliminated civilizations', () => {
+    const state = createNewGame(undefined, 'coalition-prune-grievance', 'small');
+    const [observer] = Object.values(state.minorCivs).filter(minor => !minor.isDestroyed);
+    const deadTarget = 'ai-1';
+    for (const unitId of [...fixtureValue(state.civilizations[deadTarget]).units]) delete state.units[unitId];
+    for (const cityId of [...fixtureValue(state.civilizations[deadTarget]).cities]) delete state.cities[cityId];
+    owned(state.civilizations, deadTarget).units = [];
+    owned(state.civilizations, deadTarget).cities = [];
+    owned(state.civilizations, deadTarget).isEliminated = true;
+    owned(state.minorCivs, fixtureValue(observer).id).regionalGrievanceByCiv = {
+      [deadTarget]: {
+        targetCivId: deadTarget,
+        pressure: 80,
+        status: 'coalition-talks',
+        lastUpdatedTurn: state.turn,
+        causes: [],
+      },
+    };
+
+    const next = processMinorCivRegionalGrievanceTurn(state, fixtureValue(observer).id);
+    expect(fixtureValue(next.minorCivs[fixtureValue(observer).id]).regionalGrievanceByCiv?.[deadTarget]).toBeUndefined();
+  });
+});
+

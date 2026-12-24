@@ -12,10 +12,12 @@ import type {
   MinorCivRegionalGrievanceStatus,
 } from '@/core/types';
 import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
+import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { modifyRelationship } from '@/systems/diplomacy-state';
 import { declareWar } from '@/systems/diplomacy-war';
 import { mapDistance } from '@/kernel/hex-utils';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { endMinorCivQuestForWar } from '@/systems/minor-civ-diplomacy';
 import { resolveNeutralPressureEra } from '@/systems/era-resolution';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';
 
@@ -221,7 +223,7 @@ export function processMinorCivRegionalGrievanceTurn(
   let nextState = state;
   const grievanceByCiv = { ...(minorCiv.regionalGrievanceByCiv ?? {}) };
   for (const [targetCivId, grievance] of Object.entries(minorCiv.regionalGrievanceByCiv ?? {})) {
-    if (!nextState.civilizations[targetCivId]) {
+    if (!nextState.civilizations[targetCivId] || !getCivilizationLiveness(nextState, targetCivId).living) {
       delete grievanceByCiv[targetCivId];
       continue;
     }
@@ -281,26 +283,44 @@ function hasBlockingRegionalCooldown(state: GameState, targetCivId: string, memb
 }
 
 function activateCoalitionWar(state: GameState, coalition: MinorCivCoalitionRecord): GameState {
+  if (!getCivilizationLiveness(state, coalition.targetCivId).living) {
+    return {
+      ...state,
+      minorCivCoalitions: {
+        ...(state.minorCivCoalitions ?? {}),
+        [coalition.id]: {
+          ...coalition,
+          status: 'cooling',
+          updatedTurn: state.turn,
+        },
+      },
+    };
+  }
   let nextState = state;
   for (const memberId of coalition.memberIds) {
     const minorCiv = nextState.minorCivs[memberId];
     const target = nextState.civilizations[coalition.targetCivId];
     if (!minorCiv || minorCiv.isDestroyed || !target) continue;
+    const targetAtWar = target.diplomacy.atWarWith.includes(memberId);
+    const minorAtWar = minorCiv.diplomacy.atWarWith.includes(coalition.targetCivId);
+    const nextMinorDip = minorAtWar
+      ? minorCiv.diplomacy
+      : declareWar(minorCiv.diplomacy, coalition.targetCivId, nextState.turn);
+    const ended = endMinorCivQuestForWar({ ...minorCiv, diplomacy: nextMinorDip }, coalition.targetCivId, nextState.turn);
     nextState = {
       ...nextState,
-      civilizations: {
-        ...nextState.civilizations,
-        [coalition.targetCivId]: {
-          ...target,
-          diplomacy: declareWar(target.diplomacy, memberId, nextState.turn, false),
+      civilizations: targetAtWar
+        ? nextState.civilizations
+        : {
+          ...nextState.civilizations,
+          [coalition.targetCivId]: {
+            ...target,
+            diplomacy: declareWar(target.diplomacy, memberId, nextState.turn, false),
+          },
         },
-      },
       minorCivs: {
         ...nextState.minorCivs,
-        [memberId]: {
-          ...minorCiv,
-          diplomacy: declareWar(minorCiv.diplomacy, coalition.targetCivId, nextState.turn),
-        },
+        [memberId]: ended.minor,
       },
     };
   }

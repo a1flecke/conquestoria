@@ -5,7 +5,7 @@ import { EventBus } from '@/kernel/event-bus';
 import type { City, GameState, HexCoord, HexTile } from '@/core/types';
 import {
   foundReligion, chooseBoon, preach, canPreachTarget, getCityConversionPoints,
-  processReligionTurn,
+  getReligionTithesGold, processReligionTurn,
 } from '@/systems/religion-system';
 import {
   OCCUPATION_ACCRUAL, MISSIONARY_ACTION_COOLDOWN_TURNS,
@@ -420,4 +420,57 @@ describe('occupation passive pressure (#592)', () => {
     const after = getCityConversionPoints(next.cityFaith?.['occupied-city'], `religion-${civId}`);
     expect(after).toBe(before);
   });
+
+  it('occupation accrual skips an occupied city that already follows the occupier religion', () => {
+    const bus = new EventBus();
+    const fixture = makeReligionFixture();
+    const { civId, otherCivId } = fixture;
+    let state = foundReligion(fixture.state, civId, fixture.templeCity, bus);
+    const targetPos: HexCoord = { q: 20, r: 20 };
+    state = addCity(state, 'occupied-same-faith', civId, targetPos, { occupation: { originalOwnerId: otherCivId, turnsRemaining: 5 } });
+    state = {
+      ...state,
+      cityFaith: {
+        ...state.cityFaith,
+        'occupied-same-faith': { religionId: `religion-${civId}` },
+      },
+    };
+    const convertedEvents: unknown[] = [];
+    bus.on('religion:city-converted', e => convertedEvents.push(e));
+
+    const next = processReligionTurn(state, bus);
+    expect(getCityConversionPoints(next.cityFaith?.['occupied-same-faith'], `religion-${civId}`)).toBe(0);
+    expect(convertedEvents).toEqual([]);
+  });
+
+  it('getReligionTithesGold ignores razed or missing cities still present in cityFaith', () => {
+    const bus = new EventBus();
+    const fixture = makeReligionFixture();
+    const { civId } = fixture;
+    let state = foundReligion(fixture.state, civId, fixture.templeCity, bus);
+    state = chooseBoon(state, civId, 'tithes');
+    state = {
+      ...state,
+      cityFaith: {
+        ...state.cityFaith,
+        'razed-ghost-city': { religionId: `religion-${civId}` },
+      },
+    };
+    expect(getReligionTithesGold(state, civId)).toBe(0);
+  });
+
+  it('rejects embarked missionaries in both canPreachTarget and preach', () => {
+    const { state, bus, unitId, cityId } = seedPreachScenario();
+    const embarked: GameState = {
+      ...state,
+      units: {
+        ...state.units,
+        [unitId]: { ...fixtureValue(state.units[unitId]), transportId: 'transport-1' },
+      },
+    };
+    expect(canPreachTarget(embarked, fixtureValue(embarked.units[unitId]), cityId)).toBe(false);
+    const result = preach(embarked, unitId, cityId, bus);
+    expect(result).toEqual({ ok: false, state: embarked, reason: 'out-of-range' });
+  });
 });
+

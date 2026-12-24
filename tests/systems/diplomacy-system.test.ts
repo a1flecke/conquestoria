@@ -6,7 +6,7 @@ import { enqueuePeaceRequest, getPendingPeaceRequestForPair, enqueueTreatyPropos
 import { createDiplomacyState, modifyRelationship, processRelationshipDrift, decayEvents } from '@/systems/diplomacy-state';
 import { acceptDiplomaticRequest, applyDiplomaticAction, getAvailableActions, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
 import { TRADE_TECHS, ALLIANCE_TECHS, NAP_TECHS } from '@/systems/diplomacy-actions';
-import { signTreaty, breakTreaty, hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
+import { signTreaty, breakTreaty, hasArmsControlTreaty, commitTreatyAgreement } from '@/systems/diplomacy-treaties';
 import { proposeVassalage } from '@/systems/diplomacy-vassalage';
 import { declareWar, makePeace, recordMilitaryAttack } from '@/systems/diplomacy-war';
 import { civilizationEraFromNumber } from '@/systems/era-types';
@@ -610,10 +610,17 @@ describe('diplomacy-system', () => {
       const bus = new EventBus();
       const state = {
         turn: 12,
+        cities: {
+          'c-player': { id: 'c-player', owner: 'player' },
+          'c-egypt': { id: 'c-egypt', owner: 'ai-egypt' },
+        },
+        units: {},
         civilizations: {
           player: {
             id: 'player',
             civType: 'narnia',
+            cities: ['c-player'],
+            units: [],
             techState: { completed: [...ALLIANCE_TECHS] },
             knownCivilizations: ['ai-egypt'],
             diplomacy: createDiplomacyState(['player', 'ai-egypt'], 'player'),
@@ -621,6 +628,8 @@ describe('diplomacy-system', () => {
           'ai-egypt': {
             id: 'ai-egypt',
             civType: 'egypt',
+            cities: ['c-egypt'],
+            units: [],
             knownCivilizations: ['player'],
             diplomacy: createDiplomacyState(['player', 'ai-egypt'], 'ai-egypt'),
           },
@@ -687,6 +696,24 @@ describe('diplomacy-system', () => {
       const result = applyDiplomaticAction(state, 'player', 'ai-1', 'arms_control_pact', new EventBus()).state;
       expect(result).toBe(state); // unchanged -- guard returns the input state verbatim
       expect(fixtureValue(result.civilizations.player).diplomacy.treaties).toHaveLength(0);
+    });
+
+    it('rejects diplomatic actions and treaty commits involving an eliminated civilization', () => {
+      const state = createNewGame(undefined, 'eliminated-diplomacy-test', 'small');
+      owned(state.civilizations, 'player').knownCivilizations = ['ai-1'];
+      owned(state.civilizations, 'ai-1').knownCivilizations = ['player'];
+      for (const unitId of [...fixtureValue(state.civilizations['ai-1']).units]) delete state.units[unitId];
+      for (const cityId of [...fixtureValue(state.civilizations['ai-1']).cities]) delete state.cities[cityId];
+      owned(state.civilizations, 'ai-1').units = [];
+      owned(state.civilizations, 'ai-1').cities = [];
+      owned(state.civilizations, 'ai-1').isEliminated = true;
+
+      const action = applyDiplomaticAction(state, 'player', 'ai-1', 'open_borders', new EventBus());
+      expect(action).toEqual({ ok: false, state, reason: 'not-alive' });
+
+      const committed = commitTreatyAgreement(state, 'player', 'ai-1', 'open_borders', new EventBus());
+      expect(committed).toBe(state);
+      expect(fixtureValue(committed.civilizations.player).diplomacy.treaties).toHaveLength(0);
     });
   });
 

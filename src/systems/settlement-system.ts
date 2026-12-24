@@ -6,6 +6,8 @@ import { isDiplomaticRequestLive, isWarResolutionRequestPair } from '@/systems/d
 import { makeMajorPeace, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
 import { getVassalageEligibility } from '@/systems/diplomacy-vassal-rules';
 import { commitVassalageAgreement, releaseVassal } from '@/systems/diplomacy-vassalage';
+import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getOwnedCityCount } from '@/systems/city-ownership';
 import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
 import { evaluateSettlementConsent } from '@/systems/settlement-consent';
@@ -91,7 +93,9 @@ export function validateSettlementOffer(
 ): SettlementEligibility {
   const proposer = state.civilizations[proposerCivId];
   const recipient = state.civilizations[recipientCivId];
-  if (!proposer || !recipient || proposerCivId === recipientCivId) {
+  if (!proposer || !recipient || proposerCivId === recipientCivId
+    || !getCivilizationLiveness(state, proposerCivId).living
+    || !getCivilizationLiveness(state, recipientCivId).living) {
     return { ok: false, reason: 'Both civilizations must exist.' };
   }
   if (proposer.diplomacy.vassalage.overlord || recipient.diplomacy.vassalage.overlord) {
@@ -104,13 +108,39 @@ export function validateSettlementOffer(
   // Reserve each payer's starting gold once. Incoming payments cannot fund
   // another term, so affordability is independent of the order of the offer.
   const remaining = new Map([[proposerCivId, proposer.gold], [recipientCivId, recipient.gold]]);
+  const transferredCityIds = new Set<string>();
+  const cityCountByCiv = new Map([
+    [proposerCivId, getOwnedCityCount(postPeaceState, proposerCivId)],
+    [recipientCivId, getOwnedCityCount(postPeaceState, recipientCivId)],
+  ]);
+  const vassalizeTerms: SettlementTerm[] = [];
   for (const term of terms) {
     const result = validateSettlementTerm(postPeaceState, proposerCivId, recipientCivId, term);
     if (!result.ok) return result;
-    if (term.kind === 'reparations' && term.fromCivId && term.goldAmount) {
+    if (term.kind === 'transfer_city' && term.cityId && term.fromCivId && term.toCivId) {
+      if (transferredCityIds.has(term.cityId)) {
+        return { ok: false, reason: 'That city is already included in this settlement.' };
+      }
+      transferredCityIds.add(term.cityId);
+      cityCountByCiv.set(term.fromCivId, (cityCountByCiv.get(term.fromCivId) ?? 0) - 1);
+      cityCountByCiv.set(term.toCivId, (cityCountByCiv.get(term.toCivId) ?? 0) + 1);
+    } else if (term.kind === 'reparations' && term.fromCivId && term.goldAmount) {
       const available = remaining.get(term.fromCivId) ?? 0;
       if (term.goldAmount > available) return { ok: false, reason: 'The paying civilization cannot afford this.' };
       remaining.set(term.fromCivId, available - term.goldAmount);
+    } else if (term.kind === 'vassalize') {
+      if (vassalizeTerms.length > 0) {
+        return { ok: false, reason: 'A settlement can include at most one vassalization term.' };
+      }
+      vassalizeTerms.push(term);
+    }
+  }
+  for (const term of vassalizeTerms) {
+    if (term.vassalId && (cityCountByCiv.get(term.vassalId) ?? 0) <= 0) {
+      return { ok: false, reason: 'Both civilizations must still have a city.' };
+    }
+    if (term.overlordId && (cityCountByCiv.get(term.overlordId) ?? 0) <= 0) {
+      return { ok: false, reason: 'Both civilizations must still have a city.' };
     }
   }
   return { ok: true };
@@ -254,7 +284,14 @@ export function proposeSettlement(
     bus.emit('diplomacy:settlement-declined', { proposerCivId: fromCivId, targetCivId: toCivId, reason: consent.reason });
     return state;
   }
-  return executeSettlement(state, fromCivId, toCivId, terms, state.turn, bus);
+  const settled = executeSettlement(state, fromCivId, toCivId, terms, state.turn, bus);
+  if (settled === state) return state;
+  return cancelInvalidNetworkPlans({
+    ...settled,
+    pendingDiplomacyRequests: (settled.pendingDiplomacyRequests ?? []).filter(
+      candidate => !isWarResolutionRequestPair(candidate, fromCivId, toCivId),
+    ),
+  }).state;
 }
 
 /** Human acceptance path for a queued settlement offer, mirroring `acceptDiplomaticRequest`'s peace branch. */

@@ -347,6 +347,7 @@ export function acceptTributeDemand(state: GameState, actingCivId: string, reque
 export function refuseTributeDemand(state: GameState, actingCivId: string, requestId: string, bus?: EventBus): TributeResponseResult {
   const request = findTributeRequest(state, actingCivId, requestId);
   if (!request) return { ok: false, state, reason: 'request-not-found' };
+  if (!isDiplomaticRequestLive(state, request)) return { ok: false, state, reason: 'request-no-longer-valid' };
   let next = removeRequest(state, requestId);
   const demander = next.civilizations[request.fromCivId];
   const payer = next.civilizations[request.toCivId];
@@ -373,9 +374,11 @@ export interface TributeSettlement {
 }
 
 function removeTributeBetween(state: GameState, terms: TributeTerms): GameState {
-  const strip = (holderId: string): GameState['civilizations'][string] => {
-    const civ = requireIndex(state.civilizations, holderId);
-    return {
+  const nextCivilizations = { ...state.civilizations };
+  for (const holderId of [terms.demanderId, terms.payerId]) {
+    const civ = nextCivilizations[holderId];
+    if (!civ) continue;
+    nextCivilizations[holderId] = {
       ...civ,
       diplomacy: {
         ...civ.diplomacy,
@@ -383,14 +386,10 @@ function removeTributeBetween(state: GameState, terms: TributeTerms): GameState 
           && treaty.tribute.demanderId === terms.demanderId && treaty.tribute.payerId === terms.payerId)),
       },
     };
-  };
+  }
   return {
     ...state,
-    civilizations: {
-      ...state.civilizations,
-      [terms.demanderId]: strip(terms.demanderId),
-      [terms.payerId]: strip(terms.payerId),
-    },
+    civilizations: nextCivilizations,
   };
 }
 
@@ -405,6 +404,7 @@ export function settleTributeForCiv(state: GameState, civId: string, bus?: Event
   const goldDeltaByCiv: Record<string, number> = {};
   if (!civ) return { state, goldDeltaByCiv };
   let next = state;
+  let remainingTreasury = Math.max(0, Math.floor(civ.gold));
   for (const treaty of civ.diplomacy.treaties) {
     if (!isTributeTreaty(treaty)) continue;
     const terms = treaty.tribute;
@@ -418,9 +418,9 @@ export function settleTributeForCiv(state: GameState, civId: string, bus?: Event
       continue;
     }
     if (terms.payerId !== civId) continue;
-    const treasury = Math.max(0, Math.floor(requireIndex(next.civilizations, civId).gold));
-    const payment = Math.min(terms.goldPerRound, treasury);
+    const payment = Math.min(terms.goldPerRound, remainingTreasury);
     if (payment > 0) {
+      remainingTreasury -= payment;
       goldDeltaByCiv[civId] = (goldDeltaByCiv[civId] ?? 0) - payment;
       goldDeltaByCiv[terms.demanderId] = (goldDeltaByCiv[terms.demanderId] ?? 0) + payment;
     }

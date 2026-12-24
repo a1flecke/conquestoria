@@ -324,4 +324,24 @@ describe('border-confrontation persistence (#1766)', () => {
     const resolved = reconcileBorderConfrontations({ ...reloaded, turn: 10 + BORDER_WITHDRAWAL_PROMISE_TURNS }, bus());
     expect(fixtureValue(resolved.borderConfrontations?.[0]).status).toBe('broken');
   });
+
+  it('treats an expired unpruned withdrawal demand as non-live in eligibility and refuseWithdrawalDemand', () => {
+    const demand = demanded(makeBorderConfrontationState());
+    const expired: GameState = {
+      ...demand.state,
+      turn: demand.state.turn + Math.max(BORDER_CONFRONTATION_COOLDOWN_TURNS, 15),
+    };
+    const relHostBefore = fixtureValue(expired.civilizations[HOST]).diplomacy.relationships[INTRUDER] ?? 0;
+    const relIntruderBefore = fixtureValue(expired.civilizations[INTRUDER]).diplomacy.relationships[HOST] ?? 0;
+
+    // An expired unpruned request no longer counts as an active confrontation.
+    expect(reason(expired)).toBe('ok');
+
+    // Refusing an expired request fails cleanly without imposing refusal penalties.
+    const refused = refuseWithdrawalDemand(expired, INTRUDER, demand.requestId, bus());
+    expect(refused).toEqual({ ok: false, state: expired, reason: 'request-no-longer-valid' });
+    expect(fixtureValue(refused.state.civilizations[HOST]).diplomacy.relationships[INTRUDER] ?? 0).toBe(relHostBefore);
+    expect(fixtureValue(refused.state.civilizations[INTRUDER]).diplomacy.relationships[HOST] ?? 0).toBe(relIntruderBefore);
+  });
 });
+

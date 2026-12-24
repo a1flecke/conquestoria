@@ -67,7 +67,11 @@ export function getReligionTithesGold(state: GameState, civId: string): number {
   const religion = Object.values(state.religions ?? {}).find(r => r.ownerCivId === civId && r.boon === 'tithes');
   if (!religion) return 0;
   const foreignFollowerCount = Object.entries(state.cityFaith ?? {})
-    .filter(([cityId, faith]) => faith.religionId === religion.id && state.cities[cityId]?.owner !== civId)
+    .filter(([cityId, faith]) => {
+      if (faith.religionId !== religion.id) return false;
+      const city = state.cities[cityId];
+      return city !== undefined && city.owner !== civId;
+    })
     .length;
   return Math.min(TITHES_CAP, foreignFollowerCount);
 }
@@ -232,6 +236,7 @@ function processOccupationAccrual(state: GameState, bus: EventBus): GameState {
     if (!occupierReligion) continue;
     const faith = cityFaith[cityId];
     if (faith?.isHolyCity) continue;
+    if (faith?.religionId === occupierReligion.id && !getCityConversionPoints(faith, occupierReligion.id)) continue;
     // Same anti-flip-flop rule as passive spread and preach: a city that just converted
     // is protected from a DIFFERENT religion's pressure for the cooldown window, and
     // occupation accrual is no exception — otherwise conquering a city the instant it
@@ -307,7 +312,8 @@ export function isPreachTargetEligible(state: GameState, unit: { owner: string }
 // never drift from the actual gate. Does not check charges/cooldown on the unit itself,
 // since callers that already know charges > 0 (e.g. the UI charge check) call this only
 // for the target-city-side conditions; preach() re-checks unit-side conditions itself.
-export function canPreachTarget(state: GameState, unit: { owner: string; position: HexCoord }, cityId: string): boolean {
+export function canPreachTarget(state: GameState, unit: { owner: string; position: HexCoord; transportId?: string; airBase?: unknown }, cityId: string): boolean {
+  if (unit.transportId || unit.airBase) return false;
   const city = state.cities[cityId];
   if (!city) return false;
   if (mapDistance(state.map, unit.position, city.position) > 1) return false;
@@ -327,6 +333,7 @@ export function preach(state: GameState, unitId: string, cityId: string, bus: Ev
   if (!unit || unit.type !== 'missionary' || !city) {
     return { ok: false, state, reason: 'not-missionary' };
   }
+  if (unit.transportId || unit.airBase) return { ok: false, state, reason: 'out-of-range' };
   if ((unit.chargesRemaining ?? 0) <= 0) return { ok: false, state, reason: 'no-charges' };
   if ((unit.missionaryCooldownUntilTurn ?? 0) > state.turn) return { ok: false, state, reason: 'on-cooldown' };
   if (mapDistance(state.map, unit.position, city.position) > 1) return { ok: false, state, reason: 'out-of-range' };

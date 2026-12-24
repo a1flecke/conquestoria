@@ -397,4 +397,17 @@ describe('enclave assault and canonical destruction', () => {
     });
     expect(autonomous.bountyAwarded).toBe(0);
   });
+
+  it('breaks active pirate tribute protection when assaulting a surviving enclave', () => {
+    const state = stateFixture();
+    const current = addFaction(state, faction('raiding'));
+    current.tributeByCiv.player = { paidRound: state.turn - 1, protectedUntilRound: state.turn + 5 };
+    addUnit(state, 'attacker', 'trireme', 'player', { q: 5, r: 4 });
+
+    const result = assaultPirateEnclave(state, current.id, 'attacker');
+    expect(result.success).toBe(true);
+    expect(result.destroyed).toBe(false);
+    expect(result.state.pirates!.factions[current.id]?.tributeByCiv.player).toBeUndefined();
+  });
 });
+

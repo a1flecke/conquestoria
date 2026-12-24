@@ -16,6 +16,7 @@ import {
 import { isAtWar } from '@/systems/diplomacy-queries';
 import { enqueuePeaceRequest } from '@/systems/diplomacy-requests';
 import { makeWarGoalFixture } from './helpers/war-goal-fixture';
+import { TECH_TREE } from '@/systems/tech-definitions';
 import type { SettlementTerm } from '@/core/types';
 
 describe('settlement system (#988)', () => {
@@ -257,4 +258,61 @@ describe('settlement system (#988)', () => {
       expect(next).toBe(state);
     });
   });
+
+  describe('settlement invariants (Round 3)', () => {
+    it('rejects duplicate transfer_city terms for the same city', () => {
+      const bus = new EventBus();
+      const state = makeWarGoalFixture(bus);
+      const cityId = fixtureValue(state.civilizations['defender']).cities[0];
+      const dup: SettlementTerm[] = [
+        { kind: 'transfer_city', cityId, fromCivId: 'defender', toCivId: 'attacker' },
+        { kind: 'transfer_city', cityId, fromCivId: 'defender', toCivId: 'attacker' },
+      ];
+      const check = validateSettlementOffer(state, 'attacker', 'defender', dup);
+      expect(check).toEqual({ ok: false, reason: 'That city is already included in this settlement.' });
+      expect(executeSettlement(state, 'attacker', 'defender', dup, state.turn, bus)).toBe(state);
+    });
+
+    it('rejects a settlement that cedes a civilization\'s last city alongside a vassalize term', () => {
+      const bus = new EventBus();
+      const state = makeWarGoalFixture(bus);
+      const defenderCityId = fixtureValue(fixtureValue(state.civilizations['defender']).cities[0]);
+      owned(state.civilizations, 'defender').cities = [defenderCityId];
+      for (const [cid, city] of Object.entries(state.cities)) {
+        if (cid !== defenderCityId && city.owner === 'defender') {
+          owned(state.cities, cid).owner = 'attacker';
+          owned(state.civilizations, 'attacker').cities.push(cid);
+        }
+      }
+      // Make defender eligible for vassalage on its own (era >= 2, peakCities >= 2, currentCities < peakCities / 2).
+      owned(owned(state.civilizations, 'defender'), 'techState').completed = TECH_TREE.filter(t => t.era <= 2).map(t => t.id);
+      owned(owned(state.civilizations, 'defender'), 'diplomacy').vassalage.peakCities = 3;
+      const vassalOnly: SettlementTerm[] = [{ kind: 'vassalize', vassalId: 'defender', overlordId: 'attacker' }];
+      expect(validateSettlementOffer(state, 'attacker', 'defender', vassalOnly)).toEqual({ ok: true });
+
+      const terms: SettlementTerm[] = [
+        { kind: 'transfer_city', cityId: defenderCityId, fromCivId: 'defender', toCivId: 'attacker' },
+        { kind: 'vassalize', vassalId: 'defender', overlordId: 'attacker' },
+      ];
+      expect(validateSettlementOffer(state, 'attacker', 'defender', terms)).toEqual({
+        ok: false,
+        reason: 'Both civilizations must still have a city.',
+      });
+      expect(executeSettlement(state, 'attacker', 'defender', terms, state.turn, bus)).toBe(state);
+    });
+
+    it('prunes moot pending peace/settlement requests when an AI accepts a settlement synchronously', () => {
+      const bus = new EventBus();
+      let state = makeWarGoalFixture(bus, { defenderHuman: false });
+      state = { ...state, civilizations: { ...state.civilizations, attacker: { ...fixtureValue(state.civilizations['attacker']), gold: 100 } } };
+      state = workingStateOf(enqueuePeaceRequest(state, 'defender', 'attacker', bus));
+      expect(state.pendingDiplomacyRequests ?? []).toHaveLength(1);
+
+      const terms: SettlementTerm[] = [{ kind: 'reparations', fromCivId: 'attacker', toCivId: 'defender', goldAmount: 50 }];
+      const next = proposeSettlement(state, 'attacker', 'defender', terms, bus, { relationship: 10 });
+      expect(isAtWar(fixtureValue(next.civilizations['attacker']).diplomacy, 'defender')).toBe(false);
+      expect(next.pendingDiplomacyRequests ?? []).toHaveLength(0);
+    });
+  });
 });
+

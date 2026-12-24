@@ -209,11 +209,12 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
     nextState = { ...nextState, cities, builtNationalProjects };
   }
 
-  if (!changed) return nextState;
-  let result: GameState = {
-    ...nextState,
-    worldRaces: { ...nextState.worldRaces, [kind]: race },
-  };
+  let result: GameState = changed
+    ? {
+      ...nextState,
+      worldRaces: { ...nextState.worldRaces, [kind]: race },
+    }
+    : nextState;
   for (const cityId of materialTransitionCityIds) {
     result = beginCityMaterialOccurrence(result, cityId);
   }

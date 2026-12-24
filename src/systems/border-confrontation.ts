@@ -112,7 +112,8 @@ function pendingWithdrawalBetween(
   return (state.pendingDiplomacyRequests ?? []).find(request =>
     request.type === 'withdrawal'
     && ((request.fromCivId === civA && request.toCivId === civB)
-      || (request.fromCivId === civB && request.toCivId === civA)));
+      || (request.fromCivId === civB && request.toCivId === civA))
+    && isDiplomaticRequestLive(state, request));
 }
 
 export function getBorderConfrontations(state: GameState): BorderConfrontation[] {
@@ -454,6 +455,7 @@ export function refuseWithdrawalDemand(
 ): BorderWithdrawalResponseResult {
   const request = findWithdrawalRequest(state, actingCivId, requestId);
   if (!request) return { ok: false, state, reason: 'request-not-found' };
+  if (!isDiplomaticRequestLive(state, request)) return { ok: false, state, reason: 'request-no-longer-valid' };
   const host = state.civilizations[request.fromCivId];
   const intruder = state.civilizations[request.toCivId];
   if (!host || !intruder) return { ok: false, state, reason: 'request-no-longer-valid' };

@@ -118,7 +118,7 @@ export function loadRouteManifest(
     const buyerGold = next.civilizations[buyerCivId]?.gold ?? 0;
     const byGold = Math.floor(Math.max(0, buyerGold - policy.treasuryFloor) / unitCost);
     const quantity = service
-      ? 1
+      ? Math.min(1, byCargo)
       : Math.min(remainingTarget, offer.available, byCargo, byBudget, byGold);
     if (quantity <= 0) continue;
 

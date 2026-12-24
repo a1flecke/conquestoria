@@ -11,6 +11,7 @@ import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { withNewOwner } from './unit-trained-movement-bonus';
 import { removeNationalProjectsHostedBy } from './national-project-system';
 import { beginCityMaterialOccurrence, releaseCityMaterialCommitment } from './city-production-materials';
+import { releaseCapturedUnitCommitments } from './unit-removal-system';
 import {
   eliminateCivilization,
   emitCivilizationLivenessTransitions,
@@ -49,7 +50,7 @@ export interface ReunificationRate {
 export function getReunificationRate(state: GameState, breakawayId: string): ReunificationRate | null {
   const breakaway = state.civilizations[breakawayId];
   const meta = breakaway?.breakaway;
-  if (!meta || meta.status !== 'secession') return null;
+  if (!meta || breakaway.isEliminated || meta.status !== 'secession') return null;
   const owner = state.civilizations[meta.originOwnerId];
   if (!owner || owner.isEliminated) return null;
   const atWar = isAtWar(owner.diplomacy, breakawayId) || isAtWar(breakaway.diplomacy, owner.id);
@@ -126,7 +127,7 @@ export function isBreakawayCiv(civ: Civilization): boolean {
  */
 function moveStrandedLoyalUnitsOut(state: GameState, territoryKeys: ReadonlySet<string>, ownerId: string): GameState {
   const loyal = Object.values(state.units)
-    .filter(unit => unit.owner === ownerId && territoryKeys.has(hexKey(unit.position)))
+    .filter(unit => unit.owner === ownerId && !unit.transportId && territoryKeys.has(hexKey(unit.position)))
     .map(unit => unit.id);
   return settleStrandedUnits(state, loyal);
 }
@@ -162,12 +163,20 @@ export function createBreakawayFromCity(
   // A spy is its owner's agent, not part of the local garrison: it stays loyal (its espionage
   // record lives with the old owner, so a seceded spy unit would be a phantom that still fills a
   // spy slot), and one standing on the seceding city steps out, since a spy never stands on a city
-  // its owner does not hold.
+  // its owner does not hold. Keep any transport carrying a loyal spy (and its cargo) loyal too so
+  // cargo reciprocity (transport.owner === cargo.owner) never breaks across owners.
+  const loyalTransportIds = new Set(
+    Object.values(state.units).flatMap(unit =>
+      unit.owner === previousOwner.id && isSpyUnitType(unit.type) && unit.transportId ? [unit.transportId] : []),
+  );
   const transferredUnitIds = Object.values(state.units)
     .filter(unit => unit.owner === previousOwner.id
       && !isSpyUnitType(unit.type)
+      && !loyalTransportIds.has(unit.id)
+      && (!unit.transportId || !loyalTransportIds.has(unit.transportId))
       && cityTerritory.has(`${unit.position.q},${unit.position.r}`))
     .map(unit => unit.id);
+  const released = releaseCapturedUnitCommitments(state, transferredUnitIds).slice;
 
   const updatedCity = {
     ...city,
@@ -176,7 +185,7 @@ export function createBreakawayFromCity(
     unrestTurns: 0,
   };
 
-  const updatedMapTiles = { ...state.map.tiles };
+  const updatedMapTiles = { ...released.map.tiles };
   for (const coord of city.ownedTiles) {
     const key = `${coord.q},${coord.r}`;
     const tile = updatedMapTiles[key];
@@ -190,7 +199,7 @@ export function createBreakawayFromCity(
 
   // The new civilization meets only the living: an eliminated civ is never re-seeded a relationship
   // (#1001), and every living civ gets an entry for the newcomer (Diplomacy Lifecycle).
-  const livingCivIds = Object.keys(state.civilizations).filter(id => !requireIndex(state.civilizations, id).isEliminated);
+  const livingCivIds = Object.keys(released.civilizations).filter(id => !requireIndex(released.civilizations, id).isEliminated);
   const newCivIds = [...livingCivIds, breakawayId];
   const breakawayDiplomacy = createDiplomacyState(newCivIds, breakawayId);
   breakawayDiplomacy.relationships[previousOwner.id] = -80;
@@ -214,7 +223,7 @@ export function createBreakawayFromCity(
     breakaway: metadata,
   };
 
-  const updatedCivilizations = { ...state.civilizations };
+  const updatedCivilizations = { ...released.civilizations };
   for (const civId of livingCivIds) {
     const civ = requireIndex(updatedCivilizations, civId);
     if (civId === previousOwner.id || civ.diplomacy.relationships[breakawayId] !== undefined) continue;
@@ -223,14 +232,15 @@ export function createBreakawayFromCity(
       diplomacy: { ...civ.diplomacy, relationships: { ...civ.diplomacy.relationships, [breakawayId]: 0 } },
     };
   }
+  const previousOwnerAfterRelease = requireIndex(released.civilizations, previousOwner.id);
   updatedCivilizations[previousOwner.id] = {
-    ...previousOwner,
-    cities: previousOwner.cities.filter(id => id !== cityId),
-    units: previousOwner.units.filter(id => !transferredUnitIds.includes(id)),
+    ...previousOwnerAfterRelease,
+    cities: previousOwnerAfterRelease.cities.filter(id => id !== cityId),
+    units: previousOwnerAfterRelease.units.filter(id => !transferredUnitIds.includes(id)),
     diplomacy: {
-      ...previousOwner.diplomacy,
+      ...previousOwnerAfterRelease.diplomacy,
       relationships: {
-        ...previousOwner.diplomacy.relationships,
+        ...previousOwnerAfterRelease.diplomacy.relationships,
         [breakawayId]: -80,
       },
     },
@@ -239,11 +249,11 @@ export function createBreakawayFromCity(
 
   // Each unit takes the breakaway's own bonuses, so they are computed once its record exists.
   const withBreakaway: GameState = {
-    ...state,
+    ...released,
     civilizations: updatedCivilizations,
-    autonomyByCiv: autonomyForCivilizations(updatedCivilizations, state.autonomyByCiv),
+    autonomyByCiv: autonomyForCivilizations(updatedCivilizations, released.autonomyByCiv),
   };
-  const updatedUnits = { ...state.units };
+  const updatedUnits = { ...released.units };
   for (const unitId of transferredUnitIds) {
     updatedUnits[unitId] = withNewOwner(withBreakaway, requireIndex(updatedUnits, unitId), breakawayId);
   }
@@ -252,11 +262,11 @@ export function createBreakawayFromCity(
     ...withBreakaway,
     units: updatedUnits,
     map: {
-      ...state.map,
+      ...released.map,
       tiles: updatedMapTiles,
     },
     cities: {
-      ...state.cities,
+      ...released.cities,
       [cityId]: updatedCity,
     },
   };
@@ -282,7 +292,7 @@ export function processBreakawayTurn(state: GameState, bus: EventBus): GameState
   let next = state;
   for (const civId of Object.keys(state.civilizations).sort()) {
     const civ = next.civilizations[civId];
-    if (!civ?.breakaway || civ.breakaway.status !== 'secession') continue;
+    if (!civ?.breakaway || civ.isEliminated || civ.breakaway.status !== 'secession') continue;
     const meta = civ.breakaway;
 
     const rate = getReunificationRate(next, civId);
