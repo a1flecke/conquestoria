@@ -187,6 +187,18 @@ describe('city-capture-system', () => {
     expect(fixtureValue(capture.state.units.attacker).position).toEqual({ q: 1, r: 0 });
   });
 
+  it('rejects embarked cargo and based aircraft in beginMajorCityAssault without mutating state', () => {
+    const embarked = makeMajorAssaultState();
+    embarked.units.attacker = { ...fixtureValue(embarked.units.attacker), transportId: 'ship-1' };
+    const embarkedResult = beginMajorCityAssault(embarked, 'attacker', 'athens', { actor: 'player', civId: 'player' });
+    expect(embarkedResult).toEqual({ ok: false, state: embarked, reason: 'cannot-capture' });
+
+    const based = makeMajorAssaultState();
+    based.units.attacker = { ...fixtureValue(based.units.attacker), airBase: { kind: 'city', cityId: 'home' } };
+    const basedResult = beginMajorCityAssault(based, 'attacker', 'athens', { actor: 'player', civId: 'player' });
+    expect(basedResult).toEqual({ ok: false, state: based, reason: 'cannot-capture' });
+  });
+
   it('emits capture, territory, and elimination transitions from one shared helper', () => {
     const state = makeMajorAssaultState();
     const settlerId = fixtureValue(state.civilizations['ai-1']).units.find(unitId =>

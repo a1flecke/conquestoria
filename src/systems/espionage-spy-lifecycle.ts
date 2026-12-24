@@ -138,7 +138,7 @@ export function recallSpy(
 ): EspionageCivState {
   const spy = state.spies[spyId];
   if (!spy) throw new Error(`Spy ${spyId} not found`);
-  if (spy.status === 'embedded') return state; // embedded spies must use unembedSpy
+  if (spy.status === 'embedded' || spy.status === 'captured' || spy.status === 'cooldown') return state;
   // Recalling abandons a debrief in progress.
   const { debriefUntilTurn: _abandonedDebrief, ...rest } = spy;
 
@@ -151,6 +151,8 @@ export function recallSpy(
         status: 'idle',
         targetCivId: null,
         targetCityId: null,
+        infiltrationCityId: null,
+        cityVisionTurnsLeft: 0,
         position: null,
         currentMission: null,
       },

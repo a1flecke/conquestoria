@@ -72,7 +72,7 @@ export function applyGeneTherapyRecharge(
   let units: WorkingState['units'] | null = null;
   for (const unitId of unitIds ?? civ.units) {
     const unit = state.units[unitId];
-    if (!unit || unit.geneTherapyReady !== false) continue;
+    if (!unit || unit.geneTherapyReady !== false || unit.transportId) continue;
     // The eligibility predicate guards every writer of this flag: a strength-0 civilian
     // must never re-arm, whatever a buggy writer (or a hand-edited save) left behind.
     if (!isGeneTherapyEligibleUnitType(unit.type)) continue;

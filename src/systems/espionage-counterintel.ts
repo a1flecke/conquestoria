@@ -28,7 +28,12 @@ export function attemptSweep(
   for (const [otherId, otherEsp] of Object.entries(gameState.espionage ?? {})) {
     if (otherId === spy.owner) continue;
     for (const enemySpy of Object.values(otherEsp.spies)) {
-      if (enemySpy.infiltrationCityId !== spy.targetCityId) continue;
+      if (
+        enemySpy.infiltrationCityId !== spy.targetCityId
+        || enemySpy.status === 'captured'
+        || enemySpy.status === 'idle'
+        || enemySpy.status === 'embedded'
+      ) continue;
       if (rng() < baseSweepChance) detected.push(enemySpy.id);
     }
   }

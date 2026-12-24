@@ -265,7 +265,7 @@ function isVisibleHostileTarget(state: GameState, striker: Unit, candidate: Unit
 }
 
 export function getObservedAirStrikeUnit(state: GameState, striker: Unit, candidate: Unit): Unit | undefined {
-  if (candidate.airBase || !isVisibleHostileTarget(state, striker, candidate)) return undefined;
+  if (candidate.airBase || candidate.transportId || !isVisibleHostileTarget(state, striker, candidate)) return undefined;
   return projectUnitForPlayer(candidate, state, striker.owner);
 }
 
@@ -345,8 +345,8 @@ export function resolveAirStrike(
   const currentStriker = requireIndex(nextState.units, striker.id);
   if (targetCity) {
     const currentCity = nextState.cities[targetCity.id];
-    const ownerCiv = currentCity && resolveCitySiegeOwner(nextState, currentCity.owner);
-    if (!currentCity || !ownerCiv) return { ok: false, state, reason: 'missing-target' };
+    if (!currentCity) return { ok: false, state, reason: 'missing-target' };
+    const ownerCiv = resolveCitySiegeOwner(nextState, currentCity.owner) ?? MINOR_CIV_SIEGE_OWNER;
     const cityResult = predicting ? predictAirStrikeCityDamage(nextState, currentStriker, currentCity) : resolveCitySiegeDamage({
       city: currentCity,
       ownerCiv,

@@ -238,6 +238,33 @@ describe('attemptSweep', () => {
     const { detectedSpyIds } = attemptSweep(ownerEsp, 'spy-own', 'sweep-seed', fakeGameState);
     expect(detectedSpyIds).toHaveLength(0);
   });
+
+  it('does not re-detect already-captured or idle enemy spies during a sweep', () => {
+    let ownerEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
+    ({ state: ownerEsp } = createSpyFromUnit(ownerEsp, 'spy-own', 'player', 'spy_scout', 'seed'));
+    ownerEsp = embedSpy(ownerEsp, 'spy-own', 'city-1', { q: 0, r: 0 });
+    ownerEsp = {
+      ...ownerEsp,
+      spies: { 'spy-own': { ...fixtureValue(ownerEsp.spies['spy-own']), experience: 100 } },
+    };
+
+    let enemyEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 2 };
+    ({ state: enemyEsp } = createSpyFromUnit(enemyEsp, 'spy-captured', 'ai', 'spy_scout', 'seed-cap'));
+    ({ state: enemyEsp } = createSpyFromUnit(enemyEsp, 'spy-idle', 'ai', 'spy_scout', 'seed-idle'));
+    enemyEsp = {
+      ...enemyEsp,
+      spies: {
+        'spy-captured': { ...fixtureValue(enemyEsp.spies['spy-captured']), infiltrationCityId: 'city-1', status: 'captured' as const },
+        'spy-idle': { ...fixtureValue(enemyEsp.spies['spy-idle']), infiltrationCityId: 'city-1', status: 'idle' as const },
+      },
+    };
+
+    const fakeGameState = { turn: 5, espionage: { player: ownerEsp, ai: enemyEsp } } as unknown as GameState;
+    for (let i = 0; i < 20; i++) {
+      const { detectedSpyIds } = attemptSweep(ownerEsp, 'spy-own', `sweep-skip-${i}`, fakeGameState);
+      expect(detectedSpyIds).toEqual([]);
+    }
+  });
 });
 
 function makeIntelGameState(spyOwner: string): GameState {

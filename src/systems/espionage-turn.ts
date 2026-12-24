@@ -112,7 +112,9 @@ export function processSpyTurn(
 
       if (mission.turnsRemaining <= 0) {
         // Resolve mission
-        const counterIntel = newState.counterIntelligence[mission.targetCityId] ?? 0;
+        const counterIntel = modifierContext
+          ? (modifierContext.gameState.espionage?.[mission.targetCivId]?.counterIntelligence[mission.targetCityId] ?? 0)
+          : (newState.counterIntelligence[mission.targetCityId] ?? 0);
         const modifierBreakdown = modifierContext && updated.targetCivId
           ? getEspionageModifierBreakdown(modifierContext.gameState, {
             actingCivId: modifierContext.civId,
@@ -159,6 +161,8 @@ export function processSpyTurn(
             updated.cooldownTurns = EXPULSION_COOLDOWN;
             updated.targetCivId = null;
             updated.targetCityId = null;
+            updated.infiltrationCityId = null;
+            updated.cityVisionTurnsLeft = 0;
             updated.position = null;
             updated.currentMission = null;
             events.push({ type: 'spy_expelled', spyId, missionType: mission.type });
@@ -877,6 +881,8 @@ function recallSpiesFromLostTargets(state: GameState, civId: string, bus: EventB
           status: 'idle',
           targetCivId: null,
           targetCityId: null,
+          infiltrationCityId: null,
+          cityVisionTurnsLeft: 0,
           position: null,
           currentMission: null,
         });
@@ -928,7 +934,17 @@ function autoExfiltrateDisplacedSpies(state: GameState, civId: string, bus: Even
           ...requireIndex(state.espionage!, civId),
           spies: {
             ...requireIndex(state.espionage!, civId).spies,
-            [spyId]: { ...spy, status: 'cooldown', cooldownTurns: 5, infiltrationCityId: null, cityVisionTurnsLeft: 0, targetCivId: null },
+            [spyId]: {
+              ...spy,
+              status: 'cooldown',
+              cooldownTurns: 5,
+              infiltrationCityId: null,
+              cityVisionTurnsLeft: 0,
+              targetCivId: null,
+              targetCityId: null,
+              position: null,
+              currentMission: null,
+            },
           },
         },
       },
@@ -999,6 +1015,8 @@ function applyStationedSpyPassiveAbilities(state: GameState, civId: string, bus:
           status: 'idle',
           targetCivId: null,
           targetCityId: null,
+          infiltrationCityId: null,
+          cityVisionTurnsLeft: 0,
           position: null,
           currentMission: null,
         });

@@ -268,6 +268,29 @@ describe('espionage-system', () => {
       expect(fixtureValue(s3.spies[spy.id]).position).toBeNull();
       expect(fixtureValue(s3.spies[spy.id]).currentMission).toBeNull();
     });
+
+    it('clears infiltrationCityId and cityVisionTurnsLeft on recall and refuses captured or cooldown spies', () => {
+      const stationed = makeTestSpy('spy-1', 'player', {
+        status: 'stationed', targetCivId: 'ai-egypt', targetCityId: 'city-1',
+        infiltrationCityId: 'city-1', cityVisionTurnsLeft: 4, position: { q: 5, r: 3 },
+      });
+      const recalled = recallSpy(addSpy(createEspionageCivState(), stationed), stationed.id);
+      expect(fixtureValue(recalled.spies[stationed.id])).toMatchObject({
+        status: 'idle',
+        targetCivId: null,
+        targetCityId: null,
+        infiltrationCityId: null,
+        cityVisionTurnsLeft: 0,
+      });
+
+      const captured = makeTestSpy('spy-cap', 'player', { status: 'captured', targetCivId: 'ai-egypt', targetCityId: 'city-1' });
+      const capturedState = addSpy(createEspionageCivState(), captured);
+      expect(recallSpy(capturedState, captured.id)).toBe(capturedState);
+
+      const cooling = makeTestSpy('spy-cool', 'player', { status: 'cooldown', cooldownTurns: 10 });
+      const coolingState = addSpy(createEspionageCivState(), cooling);
+      expect(recallSpy(coolingState, cooling.id)).toBe(coolingState);
+    });
   });
 
   describe('getSpySuccessChance', () => {
@@ -709,6 +732,53 @@ describe('missions', () => {
       const s1 = addSpy(createEspionageCivState(), spy);
       const { state: s2 } = processSpyTurn(s1, 'turn-seed');
       expect(fixtureValue(s2.spies[spy.id]).status).toBe('captured');
+    });
+
+    it('reads target civ counter-intelligence from modifierContext and clears infiltration fields on expulsion', () => {
+      const spy = makeTestSpy('spy-1', 'player', {
+        status: 'stationed', targetCivId: 'ai-egypt', targetCityId: 'city-1',
+        infiltrationCityId: 'city-1', cityVisionTurnsLeft: 5, position: { q: 5, r: 3 },
+      });
+      const attackerEsp = startMissionState(addSpy(createEspionageCivState(), spy), spy.id, 'scout_area');
+      const makeCtx = (targetCi: number) => ({
+        civId: 'player',
+        gameState: {
+          turn: 5,
+          civilizations: {
+            player: { id: 'player', cities: [], units: [], techState: { completed: [] } },
+            'ai-egypt': { id: 'ai-egypt', cities: ['city-1'], units: [], techState: { completed: [] } },
+          },
+          cities: {
+            'city-1': { id: 'city-1', owner: 'ai-egypt', position: { q: 5, r: 3 }, buildings: [] },
+          },
+          espionage: {
+            player: attackerEsp,
+            'ai-egypt': { ...createEspionageCivState(), counterIntelligence: { 'city-1': targetCi } },
+          },
+        } as unknown as GameState,
+      });
+
+      let zeroCiSuccesses = 0;
+      let maxCiSuccesses = 0;
+      let expelledSpy: ReturnType<typeof makeTestSpy> | null = null;
+      for (let i = 0; i < 60; i++) {
+        const low = processSpyTurn(attackerEsp, `ci-seed-${i}`, 1, makeCtx(0));
+        if (low.events.some(e => e.type === 'mission_succeeded')) zeroCiSuccesses++;
+        const high = processSpyTurn(attackerEsp, `ci-seed-${i}`, 1, makeCtx(100));
+        if (high.events.some(e => e.type === 'mission_succeeded')) maxCiSuccesses++;
+        if (!expelledSpy && high.events.some(e => e.type === 'spy_expelled')) {
+          expelledSpy = fixtureValue(high.state.spies[spy.id]);
+        }
+      }
+
+      expect(maxCiSuccesses).toBeLessThan(zeroCiSuccesses);
+      expect(expelledSpy).toMatchObject({
+        status: 'cooldown',
+        targetCivId: null,
+        targetCityId: null,
+        infiltrationCityId: null,
+        cityVisionTurnsLeft: 0,
+      });
     });
   });
 });

@@ -208,6 +208,20 @@ describe('getStrategicLaunchLegality', () => {
     });
     expect(getStrategicLaunchLegality(state, 'p1', 'target')).toEqual({ ok: false, reason: 'no-eligible-platform' });
   });
+
+  it('rejects a hostile city-state target whose owner is not a major civilization', () => {
+    const state = makeLegalityState({
+      civilizations: {
+        p1: makeCiv({ cities: ['c1'], visibility: visibleAt(TARGET_POS), strategicArsenal: 1, diplomacy: { ...AT_PEACE, atWarWith: ['mc-1'] } }),
+      },
+      cities: {
+        c1: { id: 'c1', name: 'C1', owner: 'p1', position: { q: 0, r: 0 }, buildings: ['missile_silo'] } as any,
+        csTarget: { id: 'csTarget', name: 'Minor City', owner: 'mc-1', position: TARGET_POS } as any,
+      },
+    });
+    expect(getStrategicLaunchLegality(state, 'p1', 'csTarget')).toEqual({ ok: false, reason: 'unknown-target-city' });
+    expect(getLegalStrategicLaunchTargets(state, 'p1')).toEqual([]);
+  });
 });
 
 describe('isStrategicStrikeRetaliation (#545 MR4 §11)', () => {

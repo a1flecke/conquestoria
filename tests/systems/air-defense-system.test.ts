@@ -255,4 +255,16 @@ describe('getKnownHostileAirDefenseThreat (#543 paradrop flak preview)', () => {
 
     expect(known.flatDefenseModifier).toBe(8);
   });
+
+  it('deduplicates overlapping visible AA providers in the same stacking group instead of summing them', () => {
+    const next = state();
+    owned(next.cities, 'alpha').buildings = ['anti_air_battery', 'radar_station', 'sam_site'];
+    const droppingUnit = { id: 'para-1', owner: 'attacker', type: 'paratrooper', position: { q: 1, r: 0 } } as Unit;
+
+    const known = getKnownHostileAirDefenseThreat(next, droppingUnit, { q: 1, r: 0 }, 'attacker');
+
+    expect(known.flatDefenseModifier).toBe(12);
+    expect(known.facts).toContainEqual(expect.objectContaining({ label: 'SAM Site', outcome: 'applied', value: 12 }));
+    expect(known.facts).toContainEqual(expect.objectContaining({ label: 'Anti-Air Battery', outcome: 'superseded', value: 8 }));
+  });
 });
