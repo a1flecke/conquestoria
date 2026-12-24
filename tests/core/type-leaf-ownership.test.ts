@@ -18,10 +18,14 @@ const GUARDED_TYPE_LEAVES = ['ai', 'diplomacy', 'council', 'combat', 'ids', 'wor
 
 const BARREL = 'src/core/types';
 
+/** Leaves that moved to the kernel (#2056 B1): still owned there and still re-exported by the barrel. */
+const KERNEL_LEAVES: ReadonlySet<string> = new Set(['ids']);
+
 /** Symbols the barrel re-exports from `./types/<leaf>`. */
 function reexportedFromLeaf(barrelSource: string, leaf: string): string[] {
   const names: string[] = [];
-  const re = new RegExp(`export\\s+(?:type\\s*)?\\{([^}]*)\\}\\s*from\\s*'\\./types/${leaf}'`, 'g');
+  const specifier = KERNEL_LEAVES.has(leaf) ? `@/kernel/${leaf}` : `\\./types/${leaf}`;
+  const re = new RegExp(`export\\s+(?:type\\s*)?\\{([^}]*)\\}\\s*from\\s*'${specifier}'`, 'g');
   let match: RegExpExecArray | null;
   while ((match = re.exec(barrelSource))) {
     for (const part of fixtureValue(match[1]).split(',')) {
@@ -60,7 +64,7 @@ describe('#1361 — moved type contracts have exactly one owner', () => {
   for (const leaf of GUARDED_TYPE_LEAVES) {
     describe(`leaf ${leaf}`, () => {
       const moved = reexportedFromLeaf(barrelSource, leaf);
-      const leafSource = readFileSync(resolve(root, `src/core/types/${leaf}.ts`), 'utf8');
+      const leafSource = readFileSync(resolve(root, KERNEL_LEAVES.has(leaf) ? `src/kernel/${leaf}.ts` : `src/core/types/${leaf}.ts`), 'utf8');
 
       it('the barrel re-exports a non-empty set', () => {
         expect(moved.length).toBeGreaterThan(0);
