@@ -32,7 +32,12 @@ mkdir -p "$suite_dir/matrix"
 : > "$suite_dir/matrix/lh-one.test.ts"
 : > "$suite_dir/short.test.ts"
 export AI_LONG_HORIZON_WORKERS=1
-real_node="$("$ROOT/scripts/run-with-mise.sh" node -p process.execPath)"
+# CI has Node on the PATH and no mise.
+if command -v node >/dev/null 2>&1; then
+  real_node="$(node -p process.execPath)"
+else
+  real_node="$("$ROOT/scripts/run-with-mise.sh" node -p process.execPath)"
+fi
 export REAL_NODE="$real_node"
 printf 'export default {};\n' > "$tmpdir/scripts/run-with-timeout.mjs"
 # Bypass the real mise/PnP adapter entirely -- a plain passthrough, same role
