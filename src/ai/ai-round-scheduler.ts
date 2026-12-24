@@ -3,7 +3,7 @@ import type { EventBus } from '@/core/event-bus';
 import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
 import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import type { GameState } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { buildMajorCivKnownCities, refreshMajorCivIntel, withMapTileKeyCache } from './ai-perception';
 import { assignNetworkIntentsForAI } from './ai-network-intents';
 import { usePropagandistActionsForAI } from './ai-propagandist';

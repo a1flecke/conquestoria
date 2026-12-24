@@ -3,7 +3,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, UnitType } from '@/core/types';
 import { TECH_TREE } from '@/systems/tech-definitions';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 

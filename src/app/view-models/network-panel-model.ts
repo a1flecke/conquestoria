@@ -8,7 +8,7 @@ import { getOwnedCities } from '@/systems/city-ownership';
 import { getAutonomyCapacity, getAutonomyLoad } from '@/systems/autonomy-capacity';
 import { getAutonomySurgeRules } from '@/systems/autonomy-postures';
 import { getNetworkPlanDefinition } from '@/systems/network-plan-definitions';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { isMilitaryUnitType } from '@/systems/unit-modifier-definitions';
 import {
   type NetworkPlanRequest,

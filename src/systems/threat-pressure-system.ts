@@ -7,7 +7,7 @@ import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
 import { BEAST_DEFINITIONS } from './beast-definitions';
-import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
+import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { mapTileKeys } from './map-tile-keys';
 import { createUnit } from './unit-lifecycle';
 import { buildSpawnPlacementIndex, isLegalSpawnTile } from './unit-spawn-placement';

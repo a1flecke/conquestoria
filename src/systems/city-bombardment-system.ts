@@ -17,7 +17,7 @@ import {
   resolveCitySiegeOwner,
 } from '@/systems/city-siege-system';
 import { getOwnedCityCount } from '@/systems/city-ownership';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { createSimulationRng } from '@/systems/simulation-rng';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

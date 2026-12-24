@@ -13,7 +13,7 @@ import { createNewGame } from '@/core/game-state';
 import { createStartQualityIndex } from '@/systems/start-quality';
 import { getPolarRowBand } from '@/systems/geo-latitude';
 import { MIN_CITY_CENTER_DISTANCE } from '@/systems/city-territory-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getGeographicStartCapacity } from '@/systems/geo-start-capacity';
 import { preloadGeoMapData, readGeoMapDataFromDisk } from '../helpers/geo-map-data';
 

@@ -7,7 +7,7 @@ import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
 import type { GameMap, GameState } from '@/core/types';
 import { getKnownSharedBorderOwners } from '@/ai/ai-known-borders';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 type Vis = 'visible' | 'fog' | 'unexplored';
 

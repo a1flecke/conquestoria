@@ -1,6 +1,6 @@
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { GameState, HexCoord } from './ai-perception';
-import { hexKey, mapDistance } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { entryOf } from '@/systems/record-entry';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { countAIStrategicRoleCapabilities } from '@/systems/unit-strategic-roles';

@@ -9,7 +9,7 @@ import { getCombatModifier, type CombatModifierContext } from '@/systems/unit-mo
 import { getTileYield } from '@/systems/tile-yield';
 import { foundCity } from '@/systems/city-system';
 import { generateMap } from '@/systems/map-generator';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 // #1303 (#420 child 2): every Era 1-4 tech text that promises an effect must be backed by a mechanic, and the
 // effects that were unconditional (Tactics) or missing (Advanced Mining, Banking) must now depend on a choice.

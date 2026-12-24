@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { City, GameState, TerrainType } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import {
   buildCityWorkClaimIndex,
   buildTerritoryTileFlippedEvents,

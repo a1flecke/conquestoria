@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { City, EspionageCivState, GameState, Unit } from '@/core/types';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { isSpyUnitType } from './spy-unit-types';
 
 /**

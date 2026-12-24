@@ -4,7 +4,7 @@
  * assault and the busy-worker move warning. Bodies are moved verbatim.
  */
 import type { HexCoord, ImprovementType } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { beginConfirmedForeignCityEntry } from '@/app/map-intents/foreign-city-entry-flow';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';

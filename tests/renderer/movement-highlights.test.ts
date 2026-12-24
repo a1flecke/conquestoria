@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getHexHighlightStyle, type HexHighlight } from '@/renderer/render-loop';
 import type { HexCoord } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 // Mirror the classification logic from main.ts for testability
 function classifyHighlights(

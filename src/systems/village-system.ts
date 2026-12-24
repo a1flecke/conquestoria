@@ -4,7 +4,7 @@ import { updateMajorCiv } from '@/systems/civilization-liveness';
 import type { GameMap, HexCoord, TechState, Unit, TribalVillage } from '@/core/types';
 import type { VillageOutcomeType } from '@/core/types/world';
 import { replaceCity } from './city-ownership';
-import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
+import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { createUnit } from './unit-lifecycle';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from './unit-occupancy';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';

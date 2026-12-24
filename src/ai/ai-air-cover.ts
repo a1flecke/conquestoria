@@ -1,5 +1,5 @@
 import { getAirBasePosition, getLegalRebaseDestinations } from '@/systems/air-base-loss';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getObservedUnitForViewer } from '@/systems/viewer-intel';
 import { isAIHostileOwner } from './ai-hostility';

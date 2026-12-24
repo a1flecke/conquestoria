@@ -1,7 +1,7 @@
 import type { Draft } from '@/core/types/immutability';
 import type { BarbarianCampPressure, GameState, Unit } from '@/core/types';
 import { getUnitRoleDefinition } from './combat-role-definitions';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 
 export type BarbarianPressureKind = 'armor' | 'air';
 

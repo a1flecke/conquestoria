@@ -19,7 +19,7 @@ import {
   cityDistance,
   isCityCenterTerrain,
 } from '@/systems/city-territory-system';
-import { hexKey, mapHexesInRange, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { getMovementStepCostFor, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 import { isPositionCoastal } from '@/systems/city-system';
 import { evaluateExpansionTarget } from './ai-strategy';

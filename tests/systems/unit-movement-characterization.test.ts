@@ -19,7 +19,7 @@ import { getBlockingMapEntityAt, getBlockingMapEntityKeys, isBlockingCityFor, BL
 import { getMovementRange, getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPath, findPathToCity } from '@/systems/unit-pathfinding';
 import type { GameMap, HexCoord, TerrainType, UnitType } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';

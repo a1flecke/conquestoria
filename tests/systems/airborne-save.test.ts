@@ -7,7 +7,7 @@ import { processTurn } from '@/core/turn-manager';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 describe('paradrop save/load round-trip (#543)', () => {
   it('preserves landed position and lockout through a same-turn save/load, then clears correctly next turn', () => {

@@ -1,5 +1,5 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
-import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 // #1010: import from the catalog leaf, not the unit-system barrel — unit-system
 // imports getZoneOfControlAt from here, so this used to be an import cycle.

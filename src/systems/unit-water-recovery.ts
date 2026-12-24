@@ -1,5 +1,5 @@
 import type { GameState, HexCoord } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
 export type LandUnitWaterRecovery =

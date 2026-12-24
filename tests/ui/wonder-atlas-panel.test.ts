@@ -5,7 +5,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createWonderAtlasPanel } from '@/ui/wonder-atlas-panel';
 
 function click(element: Element | null | undefined): void {

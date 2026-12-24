@@ -2,7 +2,7 @@ import { owned } from '../helpers/owned-state';
 import type { Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, Unit } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import {
   NAVAL_DEPLETED_AT,
   NAVAL_EXTENDED_AT,

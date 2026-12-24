@@ -30,7 +30,7 @@ import * as workers from '@/systems/worker-action-system';
 import * as standingOrders from '@/core/round-phases/per-civ/standing-orders';
 import { getSeenForeignOccupiedKeys } from '@/systems/unit-movement-validation';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import type { GameState, HexCoord } from '@/core/types';
 
 export const inventory = {

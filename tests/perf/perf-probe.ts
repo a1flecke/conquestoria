@@ -14,7 +14,7 @@
  * code never imports vitest, uses `vi.*`, or references `tests/perf`.
  */
 import { vi, type MockInstance } from 'vitest';
-import { BinaryHeap } from '@/systems/binary-heap';
+import { BinaryHeap } from '@/kernel/binary-heap';
 import * as pathfinding from '@/systems/unit-pathfinding';
 import * as legality from '@/systems/unit-movement-legality';
 import * as fogOfWar from '@/systems/fog-of-war';

@@ -1,5 +1,5 @@
 import type { ResourceType } from './resources';
-import type { HexCoord } from './hex';
+import type { HexCoord } from '@/kernel/hex';
 import type { Draft } from './immutability';
 
 /** A commissioned short passage with two authored water approaches. */

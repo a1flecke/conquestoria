@@ -9,7 +9,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameEvents, GameState } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { breakTreaty } from '@/systems/diplomacy-treaties';
 import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-war';
 import { commitTreatyAgreement, tickTreaties } from '@/systems/diplomacy-treaties';

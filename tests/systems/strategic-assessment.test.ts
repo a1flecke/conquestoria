@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { buildStrategicAssessment, MAX_STRATEGIC_CONSTRAINTS } from '@/systems/strategic-assessment';
 import {
   AI_A, AI_B, HUMAN_A, HUMAN_B, makeMet, setNationalIntent,

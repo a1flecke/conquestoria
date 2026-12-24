@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { requireIndex } from '@/systems/record-entry';
 import type { City, GameEvents, GameMap, GameState, HexCoord, TerrainType, TerritoryFrontierState } from '@/core/types';
 import { BUILDINGS } from './city-system';
-import { mapDistance, hexKey, mapHexesInRange, wrapHexCoord } from './hex-utils';
+import { mapDistance, hexKey, mapHexesInRange, wrapHexCoord } from '@/kernel/hex-utils';
 import { mapTileKeys } from './map-tile-keys';
 import { resolveCivDefinition } from './civ-registry';
 

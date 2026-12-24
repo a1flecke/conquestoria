@@ -37,7 +37,7 @@ import type { CampaignEntryController } from '@/app/controllers/campaign-entry-c
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import type { City, GameState, HexCoord } from '@/core/types';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
-import { hexToPixel } from '@/systems/hex-utils';
+import { hexToPixel } from '@/kernel/hex-utils';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { installGlobalShortcuts } from '@/app/global-shortcuts';
 import { resolveOpponentChallenge, setPendingOpponentChallenge, resolveChallengeForCiv, setPendingChallengeForCiv } from '@/systems/opponent-challenge';

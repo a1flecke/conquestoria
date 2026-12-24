@@ -1,5 +1,6 @@
 ---
 paths:
+  - "src/kernel/**"
   - "src/systems/**"
   - "src/ai/**"
   - "src/app/controllers/**"

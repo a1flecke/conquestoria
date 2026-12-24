@@ -5,7 +5,7 @@ import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { isBasedAirUnit } from '@/systems/air-base-state';
 import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { calculateCityAssaultStrengths, getCityIntrinsicStrength, getCityOwnerBonus } from '@/systems/city-siege-system';
-import { mapDistance, hexKey } from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 

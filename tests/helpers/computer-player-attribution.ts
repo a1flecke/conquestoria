@@ -11,7 +11,7 @@ import * as rush from '@/systems/rush-buy-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { BEAST_OWNER, isTerrainPassableForBeast } from '@/systems/beast-system';
 import { classifyOwner } from '@/core/owner-kind';
-import { hexKey, mapDistance, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getSeenForeignOccupiedKeys } from '@/systems/unit-movement-validation';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';

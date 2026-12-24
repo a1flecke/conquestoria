@@ -5,7 +5,7 @@
  * imports nothing from it.
  */
 import type { GameState } from '@/core/types';
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import type { OpponentChallenge } from '@/core/types/ai';
 import type { NotificationEntry } from '@/core/notification-log';
 import type { Notifier, SaveFileExportOutcome } from '@/app/ports';

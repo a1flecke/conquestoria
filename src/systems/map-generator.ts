@@ -2,7 +2,7 @@ import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import { createRng } from './deterministic-rng';
 import type { GameMap, HexTile, HexCoord, TerrainType, Elevation, MapScript, ResourceType, LegendaryWonderDefinition } from '@/core/types';
-import { hexKey, mapDistance, mapHexesInRange } from './hex-utils';
+import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { generateRivers, applyRiversToMap } from './river-system';
 import { RESOURCE_DEFINITIONS } from './resource-definitions';
 import { LEGENDARY_WONDER_DEFINITIONS } from './legendary-wonder-definitions';

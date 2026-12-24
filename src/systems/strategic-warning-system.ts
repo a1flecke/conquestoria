@@ -5,7 +5,7 @@ import type { EventBus } from '@/core/event-bus';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { draftOf, type Draft } from '@/core/types/immutability';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
 import {
   getCivAvailableResources,

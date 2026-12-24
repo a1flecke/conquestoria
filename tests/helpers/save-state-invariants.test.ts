@@ -7,8 +7,8 @@ import type { GameState, Unit } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { hexKey, mapNeighbors } from '@/systems/hex-utils';
-import { hexNeighbors } from '@/systems/deterministic-hex-plane';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
+import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { attemptInfiltration, createEspionageCivState, createSpyFromUnit } from '@/systems/espionage-system';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import {

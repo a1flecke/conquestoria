@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
 import type { Draft } from '@/core/types/immutability';
 import type { GameMap, Treaty, TreatyType, Unit, UnitType } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 

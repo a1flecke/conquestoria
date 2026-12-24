@@ -10,7 +10,7 @@ import { createPlayerUnitActions } from '@/app/controllers/player-unit-actions';
 import { createUnitActionCommands } from '@/app/controllers/selection-commands-unit-actions';
 import type { PlayerActionControllerDeps } from '@/app/controllers/player-action-shared';
 import type { SelectionCommonDeps, SelectionCore } from '@/app/controllers/selection-shared';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 

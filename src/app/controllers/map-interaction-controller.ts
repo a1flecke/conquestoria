@@ -14,8 +14,8 @@
  * up via `document.getElementById` -- the port-purity test bans that call in
  * `src/app/controllers/*`.
  */
-import type { HexCoord } from '@/core/types/hex';
-import { hexKey, wrapHexCoord } from '@/systems/hex-utils';
+import type { HexCoord } from '@/kernel/hex';
+import { hexKey, wrapHexCoord } from '@/kernel/hex-utils';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { resolveMapTapIntent } from '@/app/map-intents/map-tap-intent';
 import { handleSelectedUnitMovementBlocker } from '@/app/map-intents/selected-unit-movement-feedback';

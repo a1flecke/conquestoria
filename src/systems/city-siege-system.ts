@@ -6,7 +6,7 @@ import type { OpponentChallenge } from '@/core/types/ai';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 import { getCityDefenseBreakdown } from '@/systems/combat-system';
 import { getVeterancyCombatModifier } from '@/systems/veterancy-tiers';
-import { mapDistance, hexKey } from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { isAlwaysHostilePair } from '@/core/owner-kind';
 import { isAtWar } from '@/systems/diplomacy-queries';
 import { getRiverDefensePenalty, isRiverBetween } from '@/systems/river-system';

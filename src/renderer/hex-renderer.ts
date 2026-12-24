@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, HexTile, TerrainType, VisibilityMap } from '@/core/types';
-import { hexToPixel, mapHexesInRange, mapNeighbors, HEX_CORNERS_POINTY, hexKey } from '@/systems/hex-utils';
+import { hexToPixel, mapHexesInRange, mapNeighbors, HEX_CORNERS_POINTY, hexKey } from '@/kernel/hex-utils';
 import { Camera } from '@/app/view-models/camera';
 import type { PaintBounds } from './paint-clock';
 import { getHorizontalWrapRenderCoords, nearestWrappedCoord, visibleTilesInTerrainDrawOrder, type VisibleMapTile } from './wrap-rendering';

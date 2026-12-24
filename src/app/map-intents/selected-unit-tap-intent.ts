@@ -1,6 +1,6 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
-import { mapDistance, hexKey } from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { buildUnitOccupancy, getStackRelationship } from '@/systems/unit-occupancy';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getBlockingMapEntityKeys } from '@/systems/unit-movement-legality';

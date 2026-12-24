@@ -10,7 +10,7 @@ import {
   type WorkerActionBlockerReason,
   type WorkerActionEligibilityOptions,
 } from '@/systems/improvement-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { canPreachTarget } from '@/systems/religion-system';
 
 export type { AirBaseRef, BuildableImprovementType, DisguiseType, GameState, HexCoord, Unit, WorkerActionType };

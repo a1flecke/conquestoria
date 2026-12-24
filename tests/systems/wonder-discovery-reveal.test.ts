@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameEvents, } from '@/core/types';
 import { buildWonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 function makeState(): WorkingState {
   const state = createNewGame(undefined, 'wonder-discovery-reveal-test');

@@ -8,7 +8,7 @@ import type { GameState, HexCoord, Unit } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { findPath } from './unit-pathfinding';
-import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
+import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { executeValidatedUnitMove, resolveUnitMoveIntent } from './unit-movement-system';
 import { getSeenForeignOccupiedKeys } from './unit-movement-validation';
 import { getDeniedTerritoryOwners } from './territorial-access';

@@ -1,4 +1,4 @@
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 
 /**
  * A map hex the current selection marks for the player (move range, attack target, worker build, …).

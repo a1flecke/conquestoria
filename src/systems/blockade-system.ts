@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState, Unit } from '@/core/types';
 import { isAtWar } from './diplomacy-queries';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { isCityCoastal } from './city-lifecycle';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { derivePirateBlockades } from './pirate-behavior';

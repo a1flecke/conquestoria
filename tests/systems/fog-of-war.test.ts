@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { applyReconReveals, createVisibilityMap, updateVisibility, isVisible, isFog, isUnexplored, getTerrainVisionBonus, revealMinorCivCities, applySharedVision, applySatelliteSurveillance, applyMassSurveillanceReveal, isForestConcealedUnit, getVisibility } from '@/systems/fog-of-war';
 import type { VisibilityMap, GameMap, Unit, GameState, HexCoord } from '@/core/types';
 import { generateMap } from '@/systems/map-generator';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 function createWrappedGrasslandMap(width: number, height: number): Draft<GameMap> {
   const tiles: Draft<GameMap['tiles']> = {};

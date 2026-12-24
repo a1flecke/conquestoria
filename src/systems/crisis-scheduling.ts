@@ -10,7 +10,7 @@ import { getCrisisEligibleCivIds } from './world-pressure-eligibility';
 import { CRISIS_FLAVORS } from './crisis-flavor-definitions';
 import { weightedPick } from './weighted-pick';
 import { createSimulationRng } from './simulation-rng';
-import { hexKey, mapDistance } from './hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { resolveCivDefinition } from './civ-registry';
 import { calculateProjectedCityYields } from './city-work-system';
 import { getOwnedCities, getOwnedCityCount } from './city-ownership';

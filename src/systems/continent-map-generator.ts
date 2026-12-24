@@ -3,7 +3,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, HexTile } from '@/core/types';
 import { getLandTerrain, placeResources, createNoise } from './map-generator';
 import { createRng } from './deterministic-rng';
-import { parseHexKey, hexKey } from './hex-utils';
+import { parseHexKey, hexKey } from '@/kernel/hex-utils';
 import { generateRivers, applyRiversToMap } from './river-system';
 import { tagLandmassRegions } from './landmass-tagger';
 

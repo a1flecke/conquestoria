@@ -1,6 +1,6 @@
 // Great General command presentation contract (#889). Leaf: type-only import of another leaf, never the barrel, so the
 // event map can name it without closing an import cycle through the systems layer.
-import type { HexCoord } from './hex';
+import type { HexCoord } from '@/kernel/hex';
 
 export type GeneralAbilityKind = 'rally' | 'seize' | 'last-stand' | 'breach';
 

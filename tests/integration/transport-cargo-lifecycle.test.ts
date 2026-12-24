@@ -6,7 +6,7 @@ import type { GameState, HexCoord, Unit } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
 import { foundCity } from '@/systems/city-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { loadUnitOntoTransport, unloadUnitFromTransport } from '@/systems/transport-system';
 import { removePlayerUnitFromState } from '@/systems/unit-lifecycle-system';

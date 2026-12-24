@@ -149,7 +149,7 @@ export const MODULE_RULES = [
     id: 'resource-catalog-is-a-leaf',
     kind: 'forbidden-import',
     from: `${S}/resource-definitions`,
-    to: ['src/systems/**', 'src/ui/**', 'src/app/**', 'src/renderer/**'],
+    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/ui/**', 'src/app/**', 'src/renderer/**'],
     why: 'The resource catalog and its derived tables (BASE_PRICES, RESOURCE_ICONS, RESOURCE_TECH) are data every layer reads; a system or UI dependency would make renderers and map generation depend on trade logic again.',
   },
   {
@@ -184,7 +184,7 @@ export const MODULE_RULES = [
     id: 'notification-sink-is-a-type-leaf',
     kind: 'forbidden-import',
     from: `${NR}/notification-sink`,
-    to: ['src/systems/**', 'src/ui/**', 'src/app/**', 'src/renderer/**', 'src/presentation/**'],
+    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/ui/**', 'src/app/**', 'src/renderer/**', 'src/presentation/**'],
     why: 'Every router writes through NotificationSink; the type must stay a leaf (only the notification-log shapes) so it can never pull a domain into the others.',
   },
   {
@@ -269,8 +269,8 @@ export const MODULE_RULES = [
     id: 'camp-placement-is-a-leaf',
     kind: 'allowed-imports',
     from: `${S}/barbarian-camp-placement`,
-    allowed: ['src/core/types', 'src/core/types/ids', 'src/core/types/immutability', `${S}/hex-utils`],
-    pendingAllowed: ['src/kernel/ids', 'src/kernel/hex-utils'],
+    allowed: ['src/core/types', 'src/core/types/ids', 'src/core/types/immutability', 'src/kernel/hex-utils'],
+    pendingAllowed: ['src/kernel/ids'],
     why: 'Camp placement is a pure function of the map, cities, camps and a seed; game creation and the crisis hunt both call it, so it must depend on nothing but map geometry.',
   },
   {
@@ -284,8 +284,7 @@ export const MODULE_RULES = [
     id: 'defense-strength-is-a-closed-leaf',
     kind: 'allowed-imports',
     from: `${S}/combat-defense-strength`,
-    allowed: ['src/core/types', `${S}/hex-utils`, `${S}/unit-definitions`, `${S}/wonder-system`],
-    pendingAllowed: ['src/kernel/hex-utils'],
+    allowed: ['src/core/types', 'src/kernel/hex-utils', `${S}/unit-definitions`, `${S}/wonder-system`],
     why: 'Defender strength and defender selection are read by targeting, the renderer, input and the barbarian turn; the leaf may know units, tiles and wonders but never the resolver, rewards or any executor.',
   },
 
@@ -300,8 +299,7 @@ export const MODULE_RULES = [
     id: 'world-actor-queries-is-a-closed-leaf',
     kind: 'allowed-imports',
     from: `${S}/world-actor-queries`,
-    allowed: ['src/core/types', `${S}/hex-utils`],
-    pendingAllowed: ['src/kernel/hex-utils'],
+    allowed: ['src/core/types', 'src/kernel/hex-utils'],
     why: 'Read-only facts about the Rogue Elephant host and the Stampede (command bonus, discount eligibility) are asked by combat and production pricing; the leaf stays a function of GameState so neither has to import the world-actor turns.',
   },
   {

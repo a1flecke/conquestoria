@@ -2,7 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { projectUnitForPlayer } from './espionage-stealth';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
 
 function hasVisibleCoord(state: GameState, viewerCivId: string, coord: HexCoord): boolean {

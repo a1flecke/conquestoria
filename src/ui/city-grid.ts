@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { City, CityFocus, GameMap, GameState, HexCoord, ResourceYield } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getImprovementYieldBonus } from '@/systems/improvement-system';
 import {
   assignCityFocus,

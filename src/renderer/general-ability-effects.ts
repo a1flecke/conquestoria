@@ -9,7 +9,7 @@
  *   final-command the last-stand/rally language doubled and slowed, in gold (the General's last order)
  *   static        one steady ring, drawn instead of any motion when the player prefers reduced motion
  */
-import { hexToPixel } from '@/systems/hex-utils';
+import { hexToPixel } from '@/kernel/hex-utils';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { getGeneralPresentation } from '@/systems/great-general-presentation';
 import type { Camera } from '@/app/view-models/camera';

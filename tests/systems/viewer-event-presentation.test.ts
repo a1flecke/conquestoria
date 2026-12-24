@@ -9,7 +9,7 @@ import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/syste
 import { projectUnitForPlayer } from '@/systems/espionage-stealth';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 
 const HOT_SEAT_CONFIG = {

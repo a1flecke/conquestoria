@@ -11,14 +11,14 @@
  * kept off the site list (`knownCampKeys`), and counting every passing raider would stop expansion outright.
  * Fog-safe: only units the actor sees now, and not concealed from it.
  */
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { isCityBombardmentCapable } from '@/systems/city-bombardment-system';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { isPositionCoastal } from '@/systems/city-lifecycle';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { isVisible } from '@/systems/fog-of-war';
-import { hexKey, mapDistance } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getMajorCiv } from '@/systems/civilization-liveness';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';

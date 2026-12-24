@@ -33,7 +33,7 @@ import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import * as cityWorkSystem from '@/systems/city-work-system';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getMajorCivBlockadeCityIds } from '@/systems/blockade-system';
 import { CITY_LEVY_GOLD_BONUS } from '@/systems/city-levy-system';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

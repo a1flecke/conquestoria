@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getSupplyOverlayPresentationForViewer } from '@/systems/supply-overlay-presentation';
 import { deriveSupplyWarningTransitions } from '@/systems/supply-warning-system';
 

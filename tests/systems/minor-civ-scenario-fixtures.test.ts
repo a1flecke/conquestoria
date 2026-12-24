@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import * as fixtures from './helpers/minor-civ-scenario-fixtures';
 import type { MinorCivFixture } from './helpers/minor-civ-scenario-fixtures';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';

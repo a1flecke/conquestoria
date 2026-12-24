@@ -13,7 +13,7 @@ import { EXPANSION_SEARCH_RADIUS } from '@/ai/ai-expansion-sites';
 import { chooseAutoExploreMove, type AutoExploreLeash } from '@/systems/auto-explore-system';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { isLandPathfinderHull, isNavalReconnaissanceHull } from '@/systems/unit-strategic-roles';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
 /**

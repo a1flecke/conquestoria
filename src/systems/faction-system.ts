@@ -9,7 +9,7 @@ import type { EventBus } from '../core/event-bus';
 import { createSimulationRng } from './simulation-rng';
 import { createUnit } from './unit-lifecycle';
 import { REBEL_SPAWN_OFFSETS, filterLegalSpawnTiles, spawnNeighbours } from './unit-spawn-placement';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { createBreakawayFromCity } from './breakaway-system';
 import { getCivTotalHappiness } from './civ-happiness';
 import { resolveCivilizationEra } from './tech-definitions';

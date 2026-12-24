@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { City, GameState, HexCoord } from '@/core/types';
-import { hexKey, mapNeighbors } from './hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getRoundRoadConnectivityBucket, mapTileKeys } from './map-tile-keys';
 import { getCapitalCityId } from './capital-system';
 import { canBuildRoad } from './road-system';

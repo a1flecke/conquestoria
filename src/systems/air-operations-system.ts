@@ -2,7 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 import { getOwnedCityCount } from '@/systems/city-ownership';
 import type { EventBus } from '@/core/event-bus';
 import type { AirBaseRef, AirMission, City, CombatResult, GameEvents, GameState, HexCoord, Unit, UnitType } from '@/core/types';
-import { mapHexesInRange, hexKey } from './hex-utils';
+import { mapHexesInRange, hexKey } from '@/kernel/hex-utils';
 import { projectUnitForPlayer } from './espionage-stealth';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { deterministicCombatSeed, resolveCombat } from './combat-system';

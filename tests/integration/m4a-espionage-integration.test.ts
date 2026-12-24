@@ -32,8 +32,8 @@ function addSpy(esp: EspionageCivState, spy: Spy): EspionageCivState {
 import { getCivDefinition } from '@/systems/civ-definitions';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
-import { hexKey } from '@/systems/hex-utils';
-import { hexNeighbors } from '@/systems/deterministic-hex-plane';
+import { hexKey } from '@/kernel/hex-utils';
+import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { owned } from '../helpers/owned-state';
 
 /** #1724: the fixture's cities need real, enterable tiles; production is no longer

@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import type { GameState, HexCoord, HexTile, Unit } from '@/core/types';
 import { getVisibility } from './fog-of-war';
-import { hexKey, mapDistance } from './hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getZoneOfControlAt } from './zone-of-control-system';
 import { isUnitConcealedFrom } from './concealment';
 import { resolveUnitMoveIntent, type MovementRejection } from './unit-movement-validation';

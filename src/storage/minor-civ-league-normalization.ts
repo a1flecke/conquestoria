@@ -12,7 +12,7 @@ import {
   MINOR_CIV_LEAGUE_TIMING,
 } from '@/systems/minor-civ-league-definitions';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 
 const CHARTERS = new Set<MinorCivLeagueCharter>([
   'commerce', 'learning', 'security', 'cooperation',

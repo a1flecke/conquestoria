@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { GameState, HexCoord, HexTile } from '@/core/types';
 import { getStrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';
-import { hexKey } from '@/systems/hex-utils';
-import { hexesInRange } from '@/systems/deterministic-hex-plane';
+import { hexKey } from '@/kernel/hex-utils';
+import { hexesInRange } from '@/kernel/deterministic-hex-plane';
 
 function makeTile(coord: HexCoord, owner: string | null): HexTile {
   return { coord, terrain: 'hills', elevation: 'lowland', resource: null, improvement: 'none', owner, improvementTurnsLeft: 0, hasRiver: false, wonder: null };

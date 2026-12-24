@@ -1,6 +1,6 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { getVeterancyTier } from '@/systems/veterancy-tiers';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { sortUnitsForStackPicker } from '@/systems/unit-occupancy';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';

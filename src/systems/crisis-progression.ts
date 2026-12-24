@@ -15,7 +15,7 @@ import { resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
 import { createPirateFleetNear, pickBanditName } from './threat-pressure-system';
 import { getCrisisFlavor, type CrisisFlavor } from './crisis-flavor-definitions';
 import { createSimulationRng } from './simulation-rng';
-import { hexKey, mapDistance, mapHexesInRange } from './hex-utils';
+import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { spawnBarbarianCamp } from './barbarian-camp-placement';
 import { BEAST_DEFINITIONS } from './beast-definitions';
 import { BEAST_OWNER, isTerrainPassableForBeast } from './beast-system';

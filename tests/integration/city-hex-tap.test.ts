@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import type { GameState, HexCoord, City } from '@/core/types';
 
 /**

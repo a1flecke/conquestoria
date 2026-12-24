@@ -21,7 +21,7 @@ import {
   quoteMarketLoad,
   refreshMarketOffers,
 } from './resource-market-offers';
-import { hexKey } from './hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getCivMaterialLedger } from './resource-material-state';
 import {
   deliverIncomingStock,

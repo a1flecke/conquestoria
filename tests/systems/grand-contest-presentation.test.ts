@@ -9,7 +9,7 @@ import {
 } from '@/systems/grand-contest-presentation';
 import { getGoldToReachShare } from '@/systems/grand-contest-scoring';
 import { TECH_TREE } from '@/systems/tech-definitions';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import type { GrandContestAward } from '@/core/types/grand-contests';
 import {
   ERA_8_TECHS, EXHIBITION_ONLY_TECHS, createContestGame, entrant, giveCapital, majorIds, setActiveContest, setGold, setTechs,

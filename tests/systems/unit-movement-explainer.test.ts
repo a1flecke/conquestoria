@@ -10,7 +10,7 @@ import {
 } from '@/systems/unit-movement-explainer';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import type { GameMap, GameState } from '@/core/types';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
 import { expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';

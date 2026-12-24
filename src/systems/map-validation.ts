@@ -1,6 +1,6 @@
 import type { HexTile, HexCoord, GameMap } from '@/core/types';
-import { hexKey } from './hex-utils';
-import { hexNeighbors as planarNeighborsForGeneration } from './deterministic-hex-plane';
+import { hexKey } from '@/kernel/hex-utils';
+import { hexNeighbors as planarNeighborsForGeneration } from '@/kernel/deterministic-hex-plane';
 
 const INVALID_START_TERRAINS = new Set([
   'ocean', 'coast', 'mountain', 'snow', 'volcanic',

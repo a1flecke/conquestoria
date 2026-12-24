@@ -9,7 +9,7 @@
  * No behaviour change: same commits, same events, same copy.
  */
 import { getVisibility } from '@/systems/fog-of-war';
-import { parseHexKey } from '@/systems/hex-utils';
+import { parseHexKey } from '@/kernel/hex-utils';
 import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
 import { fireResourceDiscoveredTip } from '@/app/advisor-system';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';

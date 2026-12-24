@@ -4,7 +4,7 @@
 // Depends on the model leaf and the federalism constants only; it never imports the pressure model, the
 // commands or the turn orchestration.
 import type { GameState, City } from '../core/types';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { getCapitalCity } from './capital-system';
 import { getOwnedCityCount } from './city-ownership';
 import { canConnectCityToCapitalByOwnedRoad, getCitiesConnectedToCapital } from './road-network';

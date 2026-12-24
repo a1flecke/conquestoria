@@ -1,4 +1,4 @@
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations } from './ai-home-guard';
 import { isStruckBy, visibleWarStrikers } from './ai-founding-safety';
@@ -8,11 +8,11 @@ import { findPath } from '@/systems/unit-pathfinding';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { buildKnownPathMap, lastStepInSight, visibleForeignUnitKeys } from './ai-path-knowledge';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { knownStructureBlockedHexKeys } from './ai-operational-routing';
 import { getRestAvailability } from '@/systems/supply-combat';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 
 type GameState = Parameters<typeof advanceJourney>[0];
 type GameMap = ReturnType<typeof buildKnownPathMap>;

@@ -2,7 +2,7 @@
 import type { GameState, Unit } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import { UNIT_DEFINITIONS } from './unit-definitions';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { createSimulationRng } from './simulation-rng';
 import { isSpyUnitType } from './spy-unit-types';
 

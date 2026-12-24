@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { City, GameMap, HexCoord, TerrainType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { generateMap } from '@/systems/map-generator';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import {
   getCityTechYields,

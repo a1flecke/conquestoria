@@ -4,7 +4,7 @@ import type { OpponentChallenge } from '@/core/types/ai';
 import { getCapitalCity } from '@/systems/capital-system';
 import { getLegalStrategicLaunchTargets, isStrategicStrikeRetaliation } from '@/systems/strategic-launch-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 

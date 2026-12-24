@@ -7,7 +7,7 @@ import {
   getExpansionCitySoftCap,
   getKnownExpansionSites,
 } from '@/ai/ai-expansion-sites';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { MAX_CULTURAL_TERRITORY_RADIUS, MIN_CITY_CENTER_DISTANCE } from '@/systems/city-territory-system';
 
 /** A flat known map. Only the tiles listed exist — absence models fog. */

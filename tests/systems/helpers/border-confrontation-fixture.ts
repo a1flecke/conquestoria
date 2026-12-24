@@ -2,7 +2,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
 import type { City, GameMap, GameState, HexTile, Unit, UnitType } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 /**
  * #1766: a small synthetic world for border-confrontation tests.

@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { getLegendaryWonderDefinitions } from '@/systems/legendary-wonder-definitions';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getWonderAtlasEntries } from '@/systems/wonder-atlas-presentation';
 import { makeLegendaryWonderFixture } from './helpers/legendary-wonder-fixture';
 import { owned } from '../helpers/owned-state';

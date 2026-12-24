@@ -1,6 +1,6 @@
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import { requireIndex, entryOf } from '@/systems/record-entry';
-import { hexKey, mapDistance, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 
 interface SeaMap {
   readonly width: number;

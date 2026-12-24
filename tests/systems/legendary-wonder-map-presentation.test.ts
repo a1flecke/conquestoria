@@ -2,7 +2,7 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { getLegendaryWonderMapEntries } from '@/systems/legendary-wonder-map-presentation';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { makeLegendaryWonderFixture } from './helpers/legendary-wonder-fixture';
 
 describe('legendary-wonder-map-presentation', () => {

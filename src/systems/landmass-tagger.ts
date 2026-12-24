@@ -1,7 +1,7 @@
 import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, HexTile } from '@/core/types';
-import { hexKey, mapNeighbors } from './hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 
 const MIN_CONTINENT_TILES = 9;
 

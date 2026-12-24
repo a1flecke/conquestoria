@@ -17,7 +17,7 @@ import type {
 export type { AirBaseRef, City, EspionageCivState, GameMap, GameState, HexCoord, PersonalityTraits, SpyMissionType, TrainableUnitEntry, Unit, UnitType, WorkerActionType };
 import { classifyOwner } from '@/core/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { mapResourceTileKeys, withMapTileKeyCache } from '@/systems/map-tile-keys';
 export { withMapTileKeyCache };
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';

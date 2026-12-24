@@ -1,6 +1,6 @@
 import type { GameMap, HexCoord } from '@/core/types';
 import type { AIPlanReason, AIStrategicObjective, AIStrategicRole, AITarget } from '@/core/types/ai';
-import { mapDistance, hexKey } from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { findPath } from '@/systems/unit-pathfinding';
 import { createAIDecisionTrace, type AIDecisionTrace } from './ai-decision-trace';
 import {

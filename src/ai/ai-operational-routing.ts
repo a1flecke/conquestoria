@@ -1,8 +1,8 @@
 import type { GameMap, GameState, Unit } from '@/core/types';
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import { hasPotentiallyConcealableForeignUnit, isUnitConcealedFrom } from '@/systems/concealment';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { getBlockingMapEntitiesByHex, isBlockingCityFor } from '@/systems/unit-movement-legality';

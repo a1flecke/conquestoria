@@ -7,7 +7,7 @@ import { EventBus } from '@/core/event-bus';
 import { processTurn } from '@/core/turn-manager';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { foundCity } from '@/systems/city-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { simulateResearchQueueTiming } from '@/systems/tech-progression';
 import { owned } from '../helpers/owned-state';

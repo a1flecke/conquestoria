@@ -1,7 +1,7 @@
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { isThreatenedByVisibleHostiles } from '@/systems/movement-safety';
 import { buildUnitOccupancy, getStackRelationship, type UnitOccupancyIndex } from '@/systems/unit-occupancy';
 import { getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';

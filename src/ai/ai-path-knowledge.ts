@@ -1,5 +1,5 @@
 import type { GameMap, GameState, HexCoord, HexTile, UnitType } from '@/core/types';
-import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getMovementCost, getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';

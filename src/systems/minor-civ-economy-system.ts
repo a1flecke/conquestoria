@@ -23,7 +23,7 @@ import {
   TRAINABLE_UNITS,
 } from '@/systems/city-system';
 import { assignCityFocus, normalizeWorkedTilesForCity } from '@/systems/city-work-system';
-import { mapDistance, hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getMinorCivMobilizationBudget, MINOR_CIV_COALITION_TUNING } from '@/systems/minor-civ-coalition-system';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';

@@ -8,7 +8,7 @@ import { weightedPick } from '@/systems/weighted-pick';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { getOwnedUnits } from '@/systems/unit-ownership';
 import {
   describeGeneralCareerHighlights,

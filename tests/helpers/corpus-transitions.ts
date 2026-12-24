@@ -12,7 +12,7 @@ import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system'
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { resolveCombatEra } from '@/systems/era-resolution';
 import { createVisibilityMap, updateVisibility } from '@/systems/fog-of-war';
-import { mapNeighbors } from '@/systems/hex-utils';
+import { mapNeighbors } from '@/kernel/hex-utils';
 import { getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
 import { graduateMinorCiv } from '@/systems/minor-civ-graduation-conversion';
 import { MINOR_CIV_GRADUATION_TUNING } from '@/systems/minor-civ-graduation-rules';

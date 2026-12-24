@@ -14,7 +14,7 @@ import {
 import { getQuestOriginLabel, isQuestVisibleToPlayer } from '@/systems/quest-presentation';
 import { canPursueMinorCivTradeRoute } from '@/systems/quest-objective-system';
 import type { HexTile, Quest } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { withPerfProbe } from '../perf/perf-probe';
 import { owned } from '../helpers/owned-state';

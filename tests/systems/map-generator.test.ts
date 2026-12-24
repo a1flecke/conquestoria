@@ -13,8 +13,8 @@ import { createRng } from '@/systems/deterministic-rng';
 import { getMinimumStartDistance, getStartPositionDistance } from '@/systems/start-spacing';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import type { GameMap, HexCoord, HexTile, ResourceType, TerrainType } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
-import { getWrappedHexesInRange } from '@/systems/deterministic-hex-plane';
+import { hexKey } from '@/kernel/hex-utils';
+import { getWrappedHexesInRange } from '@/kernel/deterministic-hex-plane';
 import { simTimeout } from '../helpers/sim-timeout';
 
 const SUPPORTED_START_CASES = [

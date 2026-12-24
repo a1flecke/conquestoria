@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import type { GameState, Quest } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { registerMinorCivNotificationListeners } from '@/ui/minor-civ-notification-listeners';
 import { createNotificationDelivery } from '@/ui/notification-delivery';

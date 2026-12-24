@@ -1,4 +1,4 @@
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import type { Draft } from '@/core/types/immutability';
 import type {
   AIPlanReason,
@@ -8,7 +8,7 @@ import type {
   AITarget,
   MajorCivPlanPortfolio,
 } from '@/core/types/ai';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import type { CivilizationEra, WorldAge } from '@/systems/era-types';
 import { targetStableKey } from './ai-objective-scoring';
 import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';

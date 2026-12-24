@@ -5,7 +5,7 @@ import { openPrimaryPanel, requestEndTurn, revealPrimaryTask } from './helpers/p
 import { buildScenario } from '../../src/testing/scenario-builder';
 import { SCENARIOS } from '../../src/testing/scenarios';
 import { buildSelectedUnitHighlights } from '../../src/app/map-intents/selected-unit-highlights';
-import { mapDistance } from '../../src/systems/hex-utils';
+import { mapDistance } from '../../src/kernel/hex-utils';
 
 function turnLabel(page: Page, turn: number) {
   return page.locator('#hud').getByText(new RegExp(`^Turn ${turn} ·`));

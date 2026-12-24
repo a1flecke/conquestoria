@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import type { ActiveCrisis, City, HexCoord, HexTile, OpponentChallenge } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { owned } from '../../helpers/owned-state';

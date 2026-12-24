@@ -12,7 +12,7 @@ import { hasExploredCoord } from '@/systems/discovery-system';
 import { STRATEGIC_CONSTRAINT_PRESENTATION } from '@/systems/strategic-constraint-presentation';
 import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { isTributeContractLive } from '@/systems/diplomacy-tribute';
-import { mapNeighbors } from '@/systems/hex-utils';
+import { mapNeighbors } from '@/kernel/hex-utils';
 import { findReadyScoutUnitId } from '@/systems/scout-readiness';
 import {
   buildStrategicAssessment,

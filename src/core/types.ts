@@ -6,7 +6,7 @@ import type { GovernancePolicyId } from '@/systems/governance-types';
 
 // Compatibility re-exports: the definitions live in bounded-context leaves (#1361). New production code imports
 // these from the leaf; docs/core-types-barrel-ratchet.json keeps the barrel shrink-only.
-import type { HexCoord } from './types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import type { HomelandChoice } from './types/homeland';
 export type { HomelandChoice, HomelandOption } from './types/homeland';
 import type { StartPreference, StartStyle } from './types/start-style';
@@ -43,7 +43,7 @@ export type {
   GrandContestMedal, GrandContestStanding, GrandContestState,
 } from './types/grand-contests';
 export type { BeastHoardChoice, BeastId, CrisisOutcome, CrisisStage, RogueElephantHostOutcome, StampedeOutcome, VillageOutcomeType, WorldRaceKind } from './types/world';
-export type { HexCoord } from './types/hex';
+export type { HexCoord } from '@/kernel/hex';
 export type { LuxuryResource, ResourceType, StrategicResource, ImprovementType, BuildableImprovementType, WorkerActionType } from './types/resources';
 export type {
   AIPlanPhase, AIPlanReason, AIStrategicObjective, AIStrategicPlan, AIStrategicRole, AITarget,

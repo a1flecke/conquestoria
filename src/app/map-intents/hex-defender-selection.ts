@@ -1,5 +1,5 @@
 import type { GameState, Unit } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getObservedUnitForViewer } from '@/systems/viewer-intel';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 

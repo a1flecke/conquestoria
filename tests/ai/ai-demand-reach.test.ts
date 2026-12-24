@@ -2,7 +2,7 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { hasServiceableShortage, restrictLandDemandsToReach } from '@/ai/ai-demand-reach';
 import { mergePreparedForceDemands } from '@/ai/ai-demand-seeds';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';

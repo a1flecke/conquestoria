@@ -12,8 +12,8 @@ import {
 } from '@/systems/barbarian-system';
 import type { GameMap, BarbarianCamp, UnitType, HexCoord, MinorCivState } from '@/core/types';
 import { generateMap } from '@/systems/map-generator';
-import { hexKey, mapDistance } from '@/systems/hex-utils';
-import { hexDistance } from '@/systems/deterministic-hex-plane';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
+import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { checkCampEvolution, conquestMinorCiv } from '@/systems/minor-civ-system';
 import { createNewGame } from '@/core/game-state';
 import { hasCityGarrison } from '@/systems/city-siege-system';

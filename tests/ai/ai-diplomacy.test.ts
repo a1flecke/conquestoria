@@ -11,7 +11,7 @@ import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
-import { hexKey, mapDistance } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import type { GameState } from '@/core/types';
 import type { MilitaryStrengthEstimate } from '@/systems/diplomatic-strength';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

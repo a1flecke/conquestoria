@@ -4,7 +4,7 @@ import { loadGeoMap } from '@/systems/geo-map-loader';
 import { readGeoMapDataFromDisk } from '../helpers/geo-map-data';
 import { EARTH_START_POSITIONS } from '@/systems/earth-start-anchors';
 import { isValidStartTile, hasWorkableSurroundings } from '@/systems/map-validation';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 const MAP_DIMS = {
   small:  { width: 30, height: 30 },

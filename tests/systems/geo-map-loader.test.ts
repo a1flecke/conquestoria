@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { loadGeoMap } from '@/systems/geo-map-loader';
 import type { GeoTile } from '@/systems/geo-map-loader';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 function makeGeoTiles(width: number, height: number): GeoTile[] {
   const tiles: GeoTile[] = [];

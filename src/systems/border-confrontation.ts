@@ -34,12 +34,12 @@ import { applyTreachery, broadcastTreacheryPenalty } from './diplomacy-treachery
 import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from './diplomatic-strength';
 import { BORDER_TENSION_RADIUS, getBorderTensionCities, hasBorderTension, type BorderTensionKnowledge } from './border-tension';
 import { classifyTerritorialRelation } from './territorial-access';
-import { hexKey, mapDistance, mapHexesInRange } from './hex-utils';
+import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from './tech-definitions';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { findPath } from './unit-pathfinding';
 import { evaluateBorderWithdrawalConsent } from '@/systems/border-withdrawal-consent';
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 
 /** Turns the intruder has to clear the disputed radius after accepting a demand. */
 export const BORDER_WITHDRAWAL_PROMISE_TURNS = 5;

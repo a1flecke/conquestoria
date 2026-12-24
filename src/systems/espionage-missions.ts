@@ -12,7 +12,7 @@ import type { AdvisorType } from '@/core/types/council';
 import type { Treaty } from '@/core/types/diplomacy';
 import type { OperationEffect, OperationMissionType } from '@/core/types/espionage-incident';
 import { createSimulationRng } from './simulation-rng';
-import { parseHexKey, mapDistance } from './hex-utils';
+import { parseHexKey, mapDistance } from '@/kernel/hex-utils';
 import { REBEL_SPAWN_OFFSETS, filterLegalSpawnTiles, spawnNeighbours, type SpawnPlacementQuery } from './unit-spawn-placement';
 import { getCapitalCityId } from './capital-system';
 import { resolveWorldPressureFlags } from './world-pressure-flags';

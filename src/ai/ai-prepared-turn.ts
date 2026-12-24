@@ -12,8 +12,8 @@ import type {
   MajorCivPlanPortfolio,
   NationalIntentState,
 } from '@/core/types/ai';
-import { mapDistance, hexKey } from '@/systems/hex-utils';
-import type { HexCoord } from '@/core/types/hex';
+import { mapDistance, hexKey } from '@/kernel/hex-utils';
+import type { HexCoord } from '@/kernel/hex';
 import {
   civHasCoastalCity,
   cityFollowsOwnFaith,

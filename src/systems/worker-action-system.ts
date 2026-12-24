@@ -11,7 +11,7 @@ import type {
   WorkerActionType,
 } from '@/core/types';
 import { createRng } from './deterministic-rng';
-import { hexKey, mapDistance } from './hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import {
   IMPROVEMENT_BUILD_TURNS,
   getKnownTileResourceForWorkerAction,

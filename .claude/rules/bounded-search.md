@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/ai/**"
+  - "src/kernel/**"
   - "src/systems/**"
   - "src/core/**"
   - "tests/helpers/shortlist-cut-boundaries.ts"

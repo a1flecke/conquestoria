@@ -14,7 +14,7 @@ import type {
 import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { modifyRelationship } from '@/systems/diplomacy-state';
 import { declareWar } from '@/systems/diplomacy-war';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { resolveNeutralPressureEra } from '@/systems/era-resolution';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';

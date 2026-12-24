@@ -4,7 +4,7 @@ paths:
   - "src/core/round-phases/**"
   - "src/core/completed-round-orchestrator.ts"
   - "src/systems/unit-pathfinding.ts"
-  - "src/systems/binary-heap.ts"
+  - "src/kernel/binary-heap.ts"
   - "src/systems/unit-movement-cost.ts"
   - "src/systems/unit-movement-legality.ts"
   - "src/systems/unit-movement-queries.ts"

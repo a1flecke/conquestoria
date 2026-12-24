@@ -20,7 +20,7 @@ import { getPolarRowBand } from '@/systems/geo-latitude';
 import { createStartQualityIndex } from '@/systems/start-quality';
 import { getStartPositionDistance } from '@/systems/start-spacing';
 import { MIN_CITY_CENTER_DISTANCE } from '@/systems/city-territory-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
 import { KNOWN_START_VIOLATIONS, startViolationKey } from './start-outcome-known-violations';

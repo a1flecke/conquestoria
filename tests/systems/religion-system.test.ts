@@ -11,7 +11,7 @@ import {
   OCCUPATION_ACCRUAL, MISSIONARY_ACTION_COOLDOWN_TURNS,
 } from '@/systems/religion-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { makeReligionFixture } from './helpers/religion-fixture';
 
 describe('#591 MR4 — foundReligion', () => {

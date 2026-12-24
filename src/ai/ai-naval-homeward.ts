@@ -1,5 +1,5 @@
-import type { HexCoord } from '@/core/types/hex';
-import { hexKey, mapDistance } from '@/systems/hex-utils';
+import type { HexCoord } from '@/kernel/hex';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { takeFeasible } from './ai-feasible-shortlist';
 import { createOperationalRouting, getKnownPathMap, getOperationalRoute, type AIOperationalRouting } from './ai-operational-routing';
 import { isOnSea, knownSeaKeys, nearestSeaTarget } from './ai-known-sea';

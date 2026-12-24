@@ -1,6 +1,6 @@
 import type { Camera } from '@/app/view-models/camera';
 import type { HerdRoutePresentationItem } from '@/systems/stampede-route-system';
-import { hexToPixel } from '@/systems/hex-utils';
+import { hexToPixel } from '@/kernel/hex-utils';
 
 export function drawStampedeRouteOverlay(ctx: CanvasRenderingContext2D, camera: Camera, routes: readonly HerdRoutePresentationItem[]): void {
   ctx.save(); ctx.fillStyle = '#f6d365'; ctx.strokeStyle = '#4b2e12'; ctx.lineWidth = 2;

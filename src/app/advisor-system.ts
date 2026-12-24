@@ -6,7 +6,7 @@ import { getOwnedUnitCount } from '@/systems/unit-ownership';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { resolveGeneralMechanics } from '@/systems/great-general-specialties';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { hasCityGarrison } from '@/systems/city-siege-system';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { isUnitConcealedFrom } from '@/systems/concealment';

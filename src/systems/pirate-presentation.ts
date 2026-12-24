@@ -7,7 +7,7 @@ import type {
   PirateRelocationDirection,
 } from '@/core/pirate-state';
 import type { GameState, HexCoord } from '@/core/types';
-import { hexKey } from './hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { isVisible } from './fog-of-war';
 import { getPirateContractQuote, getPirateTributeQuote, type PirateActionQuote } from './pirate-actions';
 

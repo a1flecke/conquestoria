@@ -2,7 +2,7 @@ import { draftOf } from '@/core/types/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { EventBus } from '@/core/event-bus';
 import {
   TRADE_ROUTE_DENIAL_MESSAGES,

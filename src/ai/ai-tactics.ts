@@ -16,7 +16,7 @@ import { getMajorCivBlockadeCityIds, MAJOR_CIV_BLOCKADE_RADIUS } from '@/systems
 import { canFoundCityAt } from '@/systems/city-territory-system';
 import { isFoundingSiteExposed } from './ai-founding-safety';
 import { getVisibility } from '@/systems/fog-of-war';
-import { mapDistance, mapNeighbors, hexKey } from '@/systems/hex-utils';
+import { mapDistance, mapNeighbors, hexKey } from '@/kernel/hex-utils';
 import { getAvailableWorkerActions, getKnownTileResourceForWorkerAction } from '@/systems/improvement-system';
 import { createRng } from '@/systems/deterministic-rng';
 import { canEstablishOutpost } from '@/systems/resource-acquisition-system';

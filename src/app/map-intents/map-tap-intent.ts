@@ -3,7 +3,7 @@ import type { PendingMapIntent, SelectionSnapshot } from '@/app/ports';
 import type { MovementBlockerReason } from '@/systems/unit-movement-queries';
 import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
 import { isWorkerBusy } from '@/systems/unit-movement-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { canUnitAttackBeast } from '@/systems/beast-system';
 import { resolvePirateHeadquartersSelection } from '@/app/map-intents/pirate-headquarters-selection';
 import { findBoardableTransportAtHex } from '@/app/map-intents/selected-unit-highlights';

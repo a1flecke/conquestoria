@@ -5,7 +5,7 @@ import type {
   LegendaryWonderResourceScope,
   ResourceType,
 } from '@/core/types';
-import { hexKey } from './hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getRoundCivResourcesBucket, mapResourceOutpostKeys } from './map-tile-keys';
 import { RESOURCE_DEFINITIONS, getResourceAccessBenefit } from './resource-definitions';
 import { findTradeGood } from './trade-good-definitions';

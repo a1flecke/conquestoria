@@ -1,6 +1,6 @@
 import type { GameMap, GameState, HexCoord, Unit, UnitAttackProfile, UnitType } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey, mapHexesInRange, mapDistance } from '@/systems/hex-utils';
+import { hexKey, mapHexesInRange, mapDistance } from '@/kernel/hex-utils';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { canUnitAttackBeast } from '@/systems/beast-system';

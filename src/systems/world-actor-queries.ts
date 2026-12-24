@@ -5,7 +5,7 @@
 // rogue-elephant-host-system.ts and stampede-system.ts, which import these back. A leaf, so combat resolution
 // and production pricing no longer import the world-actor turns (movement, pathfinding, combat) to ask a question.
 import type { GameState } from '@/core/types';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 
 /** One viewer-independent combat fact; callers may present it only after visibility checks. */
 export function getRogueElephantCommandFact(

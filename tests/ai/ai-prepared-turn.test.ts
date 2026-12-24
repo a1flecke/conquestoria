@@ -45,8 +45,8 @@ import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { processPreparedAITurn } from '@/ai/basic-ai';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
-import { hexKey, mapDistance, mapHexesInRange } from '@/systems/hex-utils';
-import { getWrappedHexNeighbors, hexDistance } from '@/systems/deterministic-hex-plane';
+import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
+import { getWrappedHexNeighbors, hexDistance } from '@/kernel/deterministic-hex-plane';
 import { foundCity } from '@/systems/city-system';
 import { getTrainableUnitsForCity } from '@/systems/city-availability';
 import {

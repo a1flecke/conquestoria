@@ -20,7 +20,7 @@ import { routeStrategicWarning } from '@/ui/notification-routes/world-routes';
 import { generateSummary } from '@/core/hotseat-events';
 import { createLastSeenTilePresentation } from '@/systems/last-seen-presentation';
 import { isUnitConcealedFrom } from '@/systems/concealment';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
 import {
   AI_A,

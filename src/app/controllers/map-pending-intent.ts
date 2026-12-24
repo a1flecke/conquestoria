@@ -5,7 +5,7 @@
  * and Great General Last Stand. Bodies are moved verbatim; legality stays in the
  * canonical systems (#1223 typed air failures).
  */
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';

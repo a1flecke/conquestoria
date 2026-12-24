@@ -4,7 +4,7 @@ import { requireIndex } from '@/systems/record-entry';
  * Callbacks are moved verbatim; each reaches selection through the `SelectionCore` handle.
  */
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { AIR_MISSION_FAILURE_MESSAGES, startIntercept, getInterceptCoverage, getLegalRebaseDestinations, getAirBaseRoster, getAirBaseCapacity, rebaseAircraft, getLegalAirMissionTargets } from '@/systems/air-operations-system';
 import {
   getParadropLaunchState, getParadropTargets, PARADROP_FAILURE_MESSAGES,

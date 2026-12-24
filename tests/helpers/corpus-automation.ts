@@ -1,7 +1,7 @@
 import { EventBus } from '@/core/event-bus';
 import type { GameState, Unit } from '@/core/types';
 import { applyAutoExploreOrder, chooseAutoExploreMove } from '@/systems/auto-explore-system';
-import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { deepFreeze } from '@/systems/published-state-freeze';
 import { advanceJourney, planJourneyPath } from '@/systems/unit-journey';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-system';

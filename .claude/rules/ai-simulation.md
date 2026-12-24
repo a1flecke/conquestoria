@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/ai/**"
+  - "src/kernel/**"
   - "src/core/**"
   - "tests/simulation/**"
 ---
@@ -36,7 +37,7 @@ orchestration. Skip it for docs, assets, CSS, copy and unrelated test refactors.
 
 ## AI expansion (#1064)
 
-Expansion is a real strategic-plan objective, not an administrative side-channel.
+Expansion is a real strategic-plan objective.
 
 - `objectiveCandidates()` (`src/ai/ai-prepared-turn.ts`) emits an `expand` candidate with
   `requiredRoles: { settlement: 1 }` and a `region` target. With no settler the candidate

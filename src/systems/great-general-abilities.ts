@@ -4,7 +4,7 @@ import { resolveGeneralDefinition, type GeneralDefinition } from '@/systems/grea
 import { BASELINE_GENERAL_MECHANICS, resolveGeneralMechanics } from '@/systems/great-general-specialties';
 import { getEffectiveCommandStats } from '@/systems/great-general-system';
 import { appendGeneralCareerEvent } from '@/systems/great-general-career';
-import { hexKey, mapDistance, mapHexesInRange } from '@/systems/hex-utils';
+import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { hasCityGarrison } from '@/systems/city-siege-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';

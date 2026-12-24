@@ -1,4 +1,4 @@
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import { getOwnedCities } from '@/systems/city-ownership';
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

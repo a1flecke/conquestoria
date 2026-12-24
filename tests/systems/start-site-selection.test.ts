@@ -2,8 +2,8 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { HexCoord } from '@/core/types';
 import { createRng } from '@/systems/deterministic-rng';
-import { hexKey } from '@/systems/hex-utils';
-import { hexDistance, wrappedHexDistance } from '@/systems/deterministic-hex-plane';
+import { hexKey } from '@/kernel/hex-utils';
+import { hexDistance, wrappedHexDistance } from '@/kernel/deterministic-hex-plane';
 import { START_SELECTION, selectStartSites, type ScoredSite, type SiteSelectionInput } from '@/systems/start-site-selection';
 
 const FLAT = { width: 60, wrapsHorizontally: false };

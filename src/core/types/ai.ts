@@ -1,7 +1,7 @@
 // AI planning and national-intent contracts (#1361). Persisted via OpponentAIState; shapes are save-stable.
 // Contract/data types only: no behavior lives here.
 import type { AutonomyCivState } from '../autonomy-state';
-import type { HexCoord } from './hex';
+import type { HexCoord } from '@/kernel/hex';
 import type { ResourceType } from './resources';
 
 export type OpponentChallenge = 'explorer' | 'standard' | 'veteran';

@@ -3,7 +3,7 @@
 import type { AdvisorType, CouncilCallbackTone } from './council';
 import type { CivilizationEra, WorldAge } from '@/systems/era-types';
 import type { GeneralAbilityMoment } from './general-presentation';
-import type { HexCoord } from './hex';
+import type { HexCoord } from '@/kernel/hex';
 
 export interface CivilizationEvents {
   'supply:warning': {

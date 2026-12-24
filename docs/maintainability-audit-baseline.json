@@ -48,8 +48,12 @@
    "count": 22
   },
   {
+   "pair": "ai -> kernel",
+   "count": 49
+  },
+  {
    "pair": "ai -> systems",
-   "count": 601
+   "count": 552
   },
   {
    "pair": "app -> ai",
@@ -60,12 +64,16 @@
    "count": 20
   },
   {
+   "pair": "app -> kernel",
+   "count": 23
+  },
+  {
    "pair": "app -> presentation",
    "count": 4
   },
   {
    "pair": "app -> systems",
-   "count": 348
+   "count": 325
   },
   {
    "pair": "app -> ui",
@@ -84,6 +92,10 @@
    "count": 3
   },
   {
+   "pair": "core -> kernel",
+   "count": 1
+  },
+  {
    "pair": "core -> storage",
    "count": 1
   },
@@ -96,8 +108,12 @@
    "count": 4
   },
   {
+   "pair": "input -> kernel",
+   "count": 1
+  },
+  {
    "pair": "input -> systems",
-   "count": 3
+   "count": 2
   },
   {
    "pair": "main.ts -> app",
@@ -160,24 +176,40 @@
    "count": 5
   },
   {
+   "pair": "renderer -> kernel",
+   "count": 15
+  },
+  {
    "pair": "renderer -> systems",
-   "count": 78
+   "count": 63
   },
   {
    "pair": "storage -> core",
    "count": 15
   },
   {
+   "pair": "storage -> kernel",
+   "count": 6
+  },
+  {
    "pair": "storage -> systems",
-   "count": 83
+   "count": 77
   },
   {
    "pair": "systems -> core",
    "count": 92
   },
   {
+   "pair": "systems -> kernel",
+   "count": 143
+  },
+  {
    "pair": "testing -> core",
    "count": 6
+  },
+  {
+   "pair": "testing -> kernel",
+   "count": 7
   },
   {
    "pair": "testing -> storage",
@@ -185,7 +217,7 @@
   },
   {
    "pair": "testing -> systems",
-   "count": 55
+   "count": 48
   },
   {
    "pair": "ui -> app",
@@ -196,12 +228,16 @@
    "count": 10
   },
   {
+   "pair": "ui -> kernel",
+   "count": 7
+  },
+  {
    "pair": "ui -> storage",
    "count": 1
   },
   {
    "pair": "ui -> systems",
-   "count": 313
+   "count": 306
   }
  ]
 }

@@ -13,7 +13,7 @@ import { getUnmovedUnits } from '@/systems/unit-order-state';
 import { findPath, findPathToCity } from '@/systems/unit-pathfinding';
 import type { GameMap, GameState } from '@/core/types';
 import { generateMap } from '@/systems/map-generator';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { TRAINABLE_UNITS, foundCity } from '@/systems/city-system';
 import { PIRATE_HULL_TYPES } from '@/systems/pirate-definitions';
 import { createEmptyPirateState } from '@/core/pirate-state';

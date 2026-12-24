@@ -17,7 +17,7 @@ import { getUnitUnlockTech } from '@/systems/tech-unlock-index';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { buildDiplomaticStrengthEstimates, estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-lifecycle';
 import {

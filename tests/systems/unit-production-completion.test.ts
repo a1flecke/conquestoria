@@ -16,7 +16,7 @@ import { applyGeneTherapyRecharge } from '@/systems/gene-therapy-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { isNavalTransportUnit } from '@/systems/transport-system';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { assertAirBaseIntegrity, assertCargoReciprocity, assertUnitRosters } from '../helpers/save-state-invariants';
 import { owned } from '../helpers/owned-state';
 

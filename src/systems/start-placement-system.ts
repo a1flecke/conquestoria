@@ -17,7 +17,7 @@ import { withCivilizationContactsFromVisibility } from '@/systems/discovery-syst
 import { hasCurrentVisibleEvidence } from '@/systems/viewer-intel';
 import { isLegalSpawnTile } from '@/systems/unit-spawn-placement';
 import { solveMinCostAssignment } from '@/systems/min-cost-assignment';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createRng } from '@/systems/deterministic-rng';
 import { getGeographicStartAnchor } from '@/systems/geographic-start-anchors';
 import { getStartPositionDistance, MIN_MAJOR_CIV_START_DISTANCE } from '@/systems/start-spacing';

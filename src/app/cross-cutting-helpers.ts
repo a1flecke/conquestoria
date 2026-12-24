@@ -56,7 +56,7 @@ import { getVisibility, isVisible } from '@/systems/fog-of-war';
 import { formatNotificationTargetFocusMessage } from '@/app/notifications/notification-targets';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { recordBeastSightings } from '@/systems/beast-presentation';
-import { hexKey, parseHexKey } from '@/systems/hex-utils';
+import { hexKey, parseHexKey } from '@/kernel/hex-utils';
 
 export function getCurrentCiv(session: GameStateReader): Civilization {
   return requireIndex(session.getState().civilizations, session.getState().currentPlayer);

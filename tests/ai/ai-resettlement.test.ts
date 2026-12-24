@@ -7,7 +7,7 @@ import { createNewGame } from '@/core/game-state';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { foundCity } from '@/systems/city-system';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { processAIResettlement } from '@/ai/ai-resettlement';
 
 function citylessAiState() {

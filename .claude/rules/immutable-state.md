@@ -2,6 +2,7 @@
 paths:
   - "src/core/types.ts"
   - "src/core/types/**"
+  - "src/kernel/**"
   - "src/core/working-state.ts"
   - "src/core/pirate-state.ts"
   - "src/core/notification-log.ts"

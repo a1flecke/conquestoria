@@ -12,7 +12,7 @@ import {
   resolveOpponentChallenge,
 } from '@/systems/opponent-challenge';
 import { isAlwaysHostilePair } from '@/core/owner-kind';
-import { mapDistance, hexKey, mapNeighbors, wrapHexCoord } from './hex-utils';
+import { mapDistance, hexKey, mapNeighbors, wrapHexCoord } from '@/kernel/hex-utils';
 import { createRng } from './deterministic-rng';
 import {
   PIRATE_PLUNDER_CAP,

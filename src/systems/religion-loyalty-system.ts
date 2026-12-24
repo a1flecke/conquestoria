@@ -2,7 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { City, GameState, Religion } from '@/core/types';
 import type { AiGameState } from '@/core/types/ai';
 import type { EventBus } from '@/core/event-bus';
-import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { canGarrisonCity } from '@/systems/faction-unrest-model';
 import {
   LOYALTY_BASE_TICK, LOYALTY_THRESHOLD_BY_CHALLENGE, FERVOR_MULTIPLIER,

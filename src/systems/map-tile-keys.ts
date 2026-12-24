@@ -11,8 +11,8 @@
  * an existing record: a map's tile keys are fixed when it is generated. Outside a round (the UI, tests that build a
  * map tile by tile) nothing is saved and every call lists the record afresh.
  */
-import type { HexCoord } from '@/core/types/hex';
-import { hexKey, parseHexKey } from '@/systems/hex-utils';
+import type { HexCoord } from '@/kernel/hex';
+import { hexKey, parseHexKey } from '@/kernel/hex-utils';
 
 let roundKeys: WeakMap<object, readonly string[]> | null = null;
 let roundCoordKeys: WeakMap<object, CoordKeySlots> | null = null;

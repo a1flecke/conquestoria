@@ -6,7 +6,7 @@ import { describe, it, expect, expectTypeOf, beforeEach, afterEach, vi } from 'v
 import { renderSelectedUnitInfo, type SelectedUnitInfoCallbacks } from '@/ui/selected-unit-info';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createNewGame } from '@/core/game-state';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { resolveTradeOrigin } from '@/systems/trade-route-contract';

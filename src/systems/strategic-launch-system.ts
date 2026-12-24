@@ -4,7 +4,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getStrategicArsenal } from '@/systems/strategic-arsenal-system';
 import { hasDiscoveredCity } from '@/systems/discovery-system';
 import { isAtWar } from '@/systems/diplomacy-queries';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
 
 export type StrategicLaunchPlatform =

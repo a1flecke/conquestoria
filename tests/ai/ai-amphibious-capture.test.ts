@@ -21,7 +21,7 @@ import type { AIStrategicPlan, GameState, HexCoord, Unit, UnitType } from '@/cor
 import { foundCity } from '@/systems/city-system';
 import { updateVisibility } from '@/systems/fog-of-war';
 import { declareMajorWar } from '@/systems/diplomacy-war';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { loadUnitOntoTransport, syncTransportCargoPositions } from '@/systems/transport-system';
 import { TECH_TREE } from '@/systems/tech-definitions';

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BinaryHeap } from '@/systems/binary-heap';
+import { BinaryHeap } from '@/kernel/binary-heap';
 import { seededLcg } from '@/systems/deterministic-rng';
 
 const numAsc = (a: number, b: number) => a - b;

@@ -7,7 +7,7 @@
 import type { Draft } from '@/core/types/immutability';
 import { describe, it, expect } from 'vitest';
 import type { GameMap, GameState } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { createUnit } from '@/systems/unit-lifecycle';

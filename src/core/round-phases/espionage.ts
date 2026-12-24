@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import { applyResearchBonus, getTechById, getEffectiveTechCost } from '@/systems/tech-system';
 import { refreshLastSeenPresentationsForCiv, rememberTilesLearnedSecondHand, seeTilesWithOtherEyes } from '@/systems/last-seen-presentation';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';

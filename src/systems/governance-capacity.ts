@@ -2,7 +2,7 @@ import type { GameState } from '../core/types';
 import type { GovernancePosture } from './governance-types';
 import { GOVERNANCE_POLICY_DEFINITIONS } from './governance-policy-definitions';
 import { getCapitalCity } from './capital-system';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 
 /**
  * #987 — administrative capacity, modeled on `autonomy-capacity.ts`'s

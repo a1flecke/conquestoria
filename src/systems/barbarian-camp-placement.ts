@@ -7,7 +7,7 @@
 import type { Draft } from '@/core/types/immutability';
 import type { BarbarianCamp, GameMap, HexCoord } from '@/core/types';
 import type { IdCounters } from '@/core/types/ids';
-import { hexKey, mapDistance } from './hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 
 // Seeded LCG — avoids Math.random() per project rules
 export function lcg(seed: number): () => number {

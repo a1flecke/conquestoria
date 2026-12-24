@@ -1,7 +1,7 @@
 import type { Draft } from '@/core/types/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type { HexCoord, HexTile, ResourceType } from '@/core/types';
-import { hexKey } from './hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { RESOURCE_DEFINITIONS } from './resource-definitions';
 
 const LATE_RESOURCE_DENSITIES: Readonly<Record<string, number>> = {

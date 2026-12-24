@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { City, GameState } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
 import { foundCity, processCity } from '@/systems/city-system';
-import { hexKey } from '@/systems/hex-utils';
-import { hexNeighbors } from '@/systems/deterministic-hex-plane';
+import { hexKey } from '@/kernel/hex-utils';
+import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { getIdleProductionDecision, getProductionDecision, projectActiveProduction } from '@/systems/production-decision';
 
 import { buildProductionCostContext, getProductionCostForCivItem } from '@/systems/production-cost-context';

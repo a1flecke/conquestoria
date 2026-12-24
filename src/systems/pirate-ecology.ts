@@ -9,7 +9,7 @@ import {
   type PirateMaritimeStage,
 } from '@/core/pirate-state';
 import { isValidStartTile } from './map-validation';
-import { mapDistance, hexKey, mapHexesInRange, mapNeighbors, parseHexKey, wrapHexCoord } from './hex-utils';
+import { mapDistance, hexKey, mapHexesInRange, mapNeighbors, parseHexKey, wrapHexCoord } from '@/kernel/hex-utils';
 import {
   deriveHumansMateriallyAffectedByPosition,
   reserveIndependentThreatForHumans,

@@ -3,7 +3,7 @@ import type { EventBus } from '@/core/event-bus';
 import { getCommercialPassagePermission } from '@/systems/commerce-permissions';
 import { hasDiscoveredCity, hasExploredCoord } from '@/systems/discovery-system';
 import { calculateCityBuildingMaintenance, getRushBuyQuote } from '@/systems/economy-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { getMarketProcurementPolicy } from '@/systems/resource-market-offers';
 import { getCityFuelStatus, getFuelRunway } from '@/systems/resource-fuel-system';
 import { getReserveBalance } from '@/systems/resource-reserve-system';

@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, HexTile, Unit } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { BLOCKING_MAP_ENTITY_MESSAGES } from '@/systems/unit-movement-legality';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import {

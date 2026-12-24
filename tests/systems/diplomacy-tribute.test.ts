@@ -26,7 +26,7 @@ import { tickTreaties } from '@/systems/diplomacy-treaties';
 import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 import { DEMANDER, HIDDEN_SPOT, TARGET, TARGET_SPOT, addUnit, makeTributeState as makeState, techsThroughEra } from './helpers/tribute-fixture';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

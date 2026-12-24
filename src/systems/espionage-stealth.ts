@@ -2,7 +2,7 @@
 import type { GameMap, Unit, GameState, UnitType } from '@/core/types';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { isSpyUnitType } from './spy-unit-types';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { isUnitConcealedFrom } from './concealment';
 
 function hasNearbyDetector(map: GameMap, units: Record<string, Unit>, viewerCivId: string, spyPosition: { q: number; r: number }): boolean {

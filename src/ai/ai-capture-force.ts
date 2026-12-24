@@ -4,7 +4,7 @@ import type { GameState, HexCoord, UnitType } from './ai-perception';
 import { forecastCombat } from '@/systems/battle-forecast';
 import { buildObservedCombatContext } from '@/systems/combat-context';
 import { estimateCombatEraForViewer } from '@/systems/era-resolution';
-import { mapNeighbors } from '@/systems/hex-utils';
+import { mapNeighbors } from '@/kernel/hex-utils';
 import { HEAL_IN_CITY } from '@/systems/unit-healing';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

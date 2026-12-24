@@ -30,7 +30,7 @@ import {
   hexKey,
   mapDistance,
   mapNeighbors,
-} from './hex-utils';
+} from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { createUnit, resetUnitTurn } from './unit-lifecycle';
 import { findCityUnitSpawnTile } from './unit-spawn-placement';

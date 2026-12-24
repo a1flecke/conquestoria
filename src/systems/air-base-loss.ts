@@ -2,7 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { AirBaseRef, GameState, Unit } from '@/core/types';
 import { withNotification } from '@/core/notification-log';
 import { fnv1a32CodePointLead } from './deterministic-hash';
-import { mapDistance } from './hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { withNewOwner } from './unit-trained-movement-bonus';
 import { removeUnits } from '@/systems/unit-removal-system';

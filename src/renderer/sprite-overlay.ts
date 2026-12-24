@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import { djb2XorUnsigned } from '@/systems/deterministic-hash';
 import { isSafeHexColor } from '@/core/html-safety';
-import { hexToPixel } from '@/systems/hex-utils';
+import { hexToPixel } from '@/kernel/hex-utils';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
 import { LOD_SPRITE_ZOOM_THRESHOLD } from './sprites/sprite-system';
 import { FACTION_SPRITE_ACCENT } from './sprites/faction-accent-colors';
@@ -15,7 +15,7 @@ import { getPngUnitManifest } from './sprites/png/png-sprite-catalog';
 import { applyPngPlayback } from './sprites/png/png-sprite-playback';
 import type { PngUnitSprite } from './sprites/png/png-sprite-types';
 import type { Camera } from '@/app/view-models/camera';
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import { applyUnitAnchorOffset, getUnitLayoutMetrics } from './unit-map-presentation';
 import type { UnitRoleMarker } from './unit-visual-resolver';
 import {

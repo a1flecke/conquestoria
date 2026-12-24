@@ -12,7 +12,7 @@ import {
   hexKey,
   mapDistance,
   mapNeighbors,
-} from './hex-utils';
+} from '@/kernel/hex-utils';
 import { selectDefenderForAttack } from './combat-defense-strength';
 import { getCityGarrisonUnit } from './city-siege-system';
 import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-system';

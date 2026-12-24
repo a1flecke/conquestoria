@@ -2,8 +2,8 @@
  * The planner's scouting (#1866, #1934): which scouts a civ asks for, and where its free scouts go beyond the reach of
  * auto-explore. It reads only the civ's own perception and known map (fog-safe), and is difficulty-invariant.
  */
-import type { HexCoord } from '@/core/types/hex';
-import { hexKey, mapDistance } from '@/systems/hex-utils';
+import type { HexCoord } from '@/kernel/hex';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { EXPLORE_TARGET_SEARCH_RADIUS } from '@/systems/auto-explore-system';
 import { civHasCoastalCity } from '@/systems/city-system';
 import { getVisibility } from '@/systems/fog-of-war';

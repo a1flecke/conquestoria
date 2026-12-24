@@ -1,5 +1,5 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
-import { mapDistance, hexKey, mapNeighbors } from './hex-utils';
+import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { isAtWar } from './diplomacy-queries';
 import { getOwnedCityCount } from './city-ownership';

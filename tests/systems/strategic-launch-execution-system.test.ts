@@ -3,8 +3,8 @@ import { describe, it, expect } from 'vitest';
 import type { City, Civilization, GameState, HexCoord, HexTile } from '@/core/types';
 import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
 import { getRelationship } from '@/systems/diplomacy-queries';
-import { hexKey } from '@/systems/hex-utils';
-import { hexesInRange } from '@/systems/deterministic-hex-plane';
+import { hexKey } from '@/kernel/hex-utils';
+import { hexesInRange } from '@/kernel/deterministic-hex-plane';
 
 const ACTOR_CITY_POS: HexCoord = { q: -10, r: -10 };
 const TARGET_POS: HexCoord = { q: 0, r: 0 };

@@ -15,7 +15,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { executeValidatedUnitMove } from '@/systems/unit-movement-system';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
 import { removeUnits } from '@/systems/unit-removal-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 afterEach(() => {
   installInvariantThrowDefault(true);

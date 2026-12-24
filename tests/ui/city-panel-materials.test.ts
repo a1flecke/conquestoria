@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createCityPanel, createCityPanelView } from '../helpers/city-panel';
 import { beginCityMaterialOccurrence } from '@/systems/city-production-materials';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { makeLegendaryWonderFixture } from '../systems/helpers/legendary-wonder-fixture';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';

@@ -8,7 +8,7 @@ import {
   normalizeCityWorkAfterTerritoryChange,
   projectWorkedCity,
 } from '@/systems/city-work-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 /**
  * #1934: a city's yield projection settles its worked tiles against the other cities' claims for that one city

@@ -11,7 +11,7 @@ import {
 } from '@/renderer/city-renderer';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
-import { hexKey, hexToPixel } from '@/systems/hex-utils';
+import { hexKey, hexToPixel } from '@/kernel/hex-utils';
 import { getLegendaryWonderMapEntries } from '@/systems/legendary-wonder-map-presentation';
 import { makeBreakawayFixture } from '../systems/helpers/breakaway-fixture';
 import { getWorldPressurePresentationForViewer } from '@/systems/world-pressure-presentation';

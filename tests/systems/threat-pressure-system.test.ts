@@ -6,7 +6,7 @@ import { generateBalancedMap } from '@/systems/balanced-map-generator';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
 import { resolveBarbarianArchetype } from '@/systems/barbarian-archetype';
 import { generateContinentMap } from '@/systems/continent-map-generator';
-import { mapDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/kernel/hex-utils';
 import { areTaggedLandmassesConnected, tagLandmassRegions } from '@/systems/landmass-tagger';
 import {
   canStartIndependentThreat,

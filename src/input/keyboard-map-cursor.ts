@@ -20,7 +20,7 @@ import type { KeyboardMapCursor, KeyboardMapCursorDeps } from '@/app/ports';
  */
 import type { GameMap, GameState, HexCoord } from '@/core/types';
 import { resolveTilePresentationForViewer } from '@/app/view-models/tile-presentation';
-import { hexKey, wrapHexCoord } from '@/systems/hex-utils';
+import { hexKey, wrapHexCoord } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { visibleUnitEntriesAtKey } from '@/app/map-intents/hex-defender-selection';
 

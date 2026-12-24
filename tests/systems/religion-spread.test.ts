@@ -5,7 +5,7 @@ import type { City, GameState, HexCoord, HexTile } from '@/core/types';
 import { foundReligion, getStrongestPressure, processReligionTurn } from '@/systems/religion-system';
 import { CONVERSION_THRESHOLD, CITY_CONVERSION_COOLDOWN_TURNS } from '@/systems/religion-definitions';
 import { makeReligionFixture } from './helpers/religion-fixture';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 
 function addCity(state: GameState, id: string, owner: string, coord: HexCoord, overrides: Partial<City> = {}): GameState {
   const tile: HexTile = {

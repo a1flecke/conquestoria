@@ -11,8 +11,8 @@ import { requireIndex } from '@/systems/record-entry';
  * Reads only the civ's own units and cities: nothing here can see through fog.
  */
 import { entryOf } from '@/systems/record-entry';
-import type { HexCoord } from '@/core/types/hex';
-import { hexKey } from '@/systems/hex-utils';
+import type { HexCoord } from '@/kernel/hex';
+import { hexKey } from '@/kernel/hex-utils';
 import { getRestAvailability } from '@/systems/supply-combat';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { restUnit } from '@/systems/unit-healing';

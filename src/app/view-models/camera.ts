@@ -1,5 +1,5 @@
-import { hexToPixel, pixelToHex } from '@/systems/hex-utils';
-import type { HexCoord } from '@/core/types/hex';
+import { hexToPixel, pixelToHex } from '@/kernel/hex-utils';
+import type { HexCoord } from '@/kernel/hex';
 
 type CameraListener = () => void;
 const DEFAULT_MIN_ZOOM = 0.3;

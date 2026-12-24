@@ -11,7 +11,7 @@
  * choice). It is pure; basic-ai.ts turns the order into the existing `journey` standing order, and the
  * founding step founds on arrival when `canFoundCityAt` agrees.
  */
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 
 export interface SideSettlementWorld {
   civilizations: Record<string, { readonly units: readonly string[] } | undefined>;

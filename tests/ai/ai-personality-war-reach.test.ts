@@ -11,7 +11,7 @@ import { choosePrimaryObjective, scoreObjectiveCandidate, type AIObjectiveCandid
 import { createNewGame } from '@/core/game-state';
 import type { AIPlanReason, AIStrategicPlan, GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 
 /**

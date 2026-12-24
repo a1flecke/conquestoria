@@ -4,7 +4,7 @@ import { createHotSeatGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
 import { EventBus } from '@/core/event-bus';
 
-import { hexDistance } from '@/systems/deterministic-hex-plane';
+import { hexDistance } from '@/kernel/deterministic-hex-plane';
 
 const config = {
   playerCount: 2,

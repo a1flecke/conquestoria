@@ -4,7 +4,7 @@ import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { canFoundCityAt, isCityCenterTerrain } from '@/systems/city-territory-system';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey, mapDistance } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { getUnloadDestinations, unloadUnitFromTransport } from '@/systems/transport-system';
 import { findPath } from '@/systems/unit-pathfinding';

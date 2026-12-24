@@ -12,7 +12,7 @@ import type { PendingMapIntent, SelectionSnapshot } from '@/app/ports';
 import { resolveMapTapIntent } from '@/app/map-intents/map-tap-intent';
 import { handleSelectedUnitMovementBlocker } from '@/app/map-intents/selected-unit-movement-feedback';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { explainerState } from '../../systems/helpers/movement-explainer-fixture';
 import { owned, ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';
 

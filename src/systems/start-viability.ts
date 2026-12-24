@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { HexCoord } from '@/core/types/hex';
+import type { HexCoord } from '@/kernel/hex';
 import {
   isCityCenterTerrain,
   MIN_CITY_CENTER_DISTANCE,

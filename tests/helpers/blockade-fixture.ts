@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from './fixture-value';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
-import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { AI_A, HUMAN_A } from './viewer-knowledge-fixtures';
 import { owned, ownedDiplomacy } from './owned-state';
 

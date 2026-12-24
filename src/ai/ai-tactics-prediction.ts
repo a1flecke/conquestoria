@@ -12,7 +12,7 @@ import { resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { collectUsedCityNames } from '@/systems/city-name-system';
 import { foundCity } from '@/systems/city-system';
 import { canFoundCityAt } from '@/systems/city-territory-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { performEstablishOutpost } from '@/systems/resource-acquisition-system';
 import {
   detachCargoForEmbarkedAssault,
