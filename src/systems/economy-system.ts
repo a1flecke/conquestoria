@@ -448,10 +448,10 @@ function getUnitMaintenancePriority(unit: Unit): number {
 }
 
 function compareBuildingSupportCandidates(
-  left: { id: string; upkeep: number },
-  right: { id: string; upkeep: number },
+  left: { id: string; upkeep: number; priority: number },
+  right: { id: string; upkeep: number; priority: number },
 ): number {
-  const priorityDelta = getBuildingMaintenancePriority(left.id) - getBuildingMaintenancePriority(right.id);
+  const priorityDelta = left.priority - right.priority;
   if (priorityDelta !== 0) return priorityDelta;
   if (left.upkeep !== right.upkeep) return left.upkeep - right.upkeep;
   return left.id.localeCompare(right.id);
@@ -474,7 +474,8 @@ export function calculateCityBuildingMaintenance(state: GameState, cityOrId: Cit
 
   const freeSupport = getFreeBuildingSlots(city);
   const exemptBuildings: MaintenanceRow[] = [];
-  const candidates: MaintenanceRow[] = [];
+  // The sort key is worked out once per building, not once per comparison (#2303).
+  const candidates: Array<MaintenanceRow & { priority: number }> = [];
   const owner = state.civilizations[city.owner];
 
   for (const buildingId of city.buildings) {
@@ -493,13 +494,16 @@ export function calculateCityBuildingMaintenance(state: GameState, cityOrId: Cit
       label: getBuildingLabel(buildingId),
       upkeep: getBuildingUpkeep(buildingId),
       reason: 'paid',
+      priority: getBuildingMaintenancePriority(buildingId),
     });
   }
 
   candidates.sort(compareBuildingSupportCandidates);
 
-  const supportedBuildings = candidates.slice(0, freeSupport).map(row => ({ ...row, upkeep: 0, reason: 'free-support' as const }));
-  const paidBuildings = candidates.slice(freeSupport).map(row => ({ ...row, reason: 'paid' as const }));
+  const supportedBuildings = candidates.slice(0, freeSupport)
+    .map(({ priority: _priority, ...row }) => ({ ...row, upkeep: 0, reason: 'free-support' as const }));
+  const paidBuildings = candidates.slice(freeSupport)
+    .map(({ priority: _priority, ...row }) => ({ ...row, reason: 'paid' as const }));
   const maintenanceMultiplier = getMaintenanceDiscountMultiplier(owner?.techState.completed ?? [], city.buildings.length);
   const upkeep = Math.round(paidBuildings.reduce((sum, row) => sum + row.upkeep, 0) * maintenanceMultiplier);
 

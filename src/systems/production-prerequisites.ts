@@ -21,13 +21,15 @@ export function evaluateProductionPrerequisites(
   definition: ProductionPrerequisiteDefinition,
   completedTechs: readonly string[] | ReadonlySet<string>,
 ): ProductionPrerequisiteEvaluation {
-  const completed = completedTechs instanceof Set ? completedTechs : new Set(completedTechs);
   const required = getRequiredTechIds(definition);
-  const satisfied = required.filter(techId => completed.has(techId));
+  // An item needs few techs and is checked for every item in every city, so a list is searched as it is (#2303).
+  const completed = (techId: string): boolean => completedTechs instanceof Set
+    ? completedTechs.has(techId)
+    : (completedTechs as readonly string[]).includes(techId);
   return {
     required,
-    satisfied,
-    missing: required.filter(techId => !completed.has(techId)),
+    satisfied: required.filter(completed),
+    missing: required.filter(techId => !completed(techId)),
   };
 }
 

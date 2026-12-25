@@ -48,7 +48,7 @@ import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-b
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import {
   carryKnownPathMaps, createOperationalRouting, getCachedUnitOccupancy, getKnownOperationalRange, getKnownPathMap,
-  getKnownPerceivedUnits, getOperationalRoute, getPickupShore, knownBlockedHexKeys, knownStructureBlockedHexKeys,
+  getKnownPerceivedUnits, getOperationalRoute, getPickupShore, isKnownStructureBlocked, knownBlockedHexKeys,
   liveBlockingEntityHexKeys, planTransportShips, withKnownMapSession, type AIOperationalRouting,
 } from './ai-operational-routing';
 import { buildKnownPathMap } from './ai-path-knowledge';
@@ -188,7 +188,7 @@ function isBlockedMoveDestination(
   routing?: AIOperationalRouting,
 ): boolean {
   if (hasExploredVisibility(state, unit.owner)) {
-    return knownStructureBlockedHexKeys(state, unit).has(hexKey(destination));
+    return isKnownStructureBlocked(state, unit, hexKey(destination), routing);
   }
   return liveBlockingEntityHexKeys(state, unit, routing).has(hexKey(destination));
 }
@@ -1255,7 +1255,7 @@ function routedTacticalDestinations(
       ? findPathToCity(unit.position, goal, state.map, 'naval', { unit })
       : findPath(unit.position, goal, state.map, 'land', { unit });
   const range = movementRange(state, context.actorId, unit, routing)
-    .filter(destination => !isBlockedMoveDestination(state, unit, destination));
+    .filter(destination => !isBlockedMoveDestination(state, unit, destination, routing));
 
   if (route && route.length > 1) {
     const progressByKey = new Map(route.slice(1).map((coord, index) => [hexKey(coord), index + 1]));

@@ -467,6 +467,16 @@ function cachedStructureBlockedHexKeys(
   return blocked;
 }
 
+/** Whether `key` is in `knownStructureBlockedHexKeys`, read from the cached set without copying it. */
+export function isKnownStructureBlocked(
+  state: GameState,
+  unit: Unit,
+  key: string,
+  routing?: AIOperationalRouting,
+): boolean {
+  return cachedStructureBlockedHexKeys(state, unit, routing).has(key);
+}
+
 /**
  * The tiles `unit` may never enter that its civ knows of: a blocking city, camp or enclave it sees, and a blocking city
  * it last saw in fog. Unlike `knownBlockedHexKeys` it leaves out units, which move.

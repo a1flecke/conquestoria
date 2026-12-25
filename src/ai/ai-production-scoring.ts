@@ -3,7 +3,9 @@ import type { GameState, TrainableUnitEntry } from './ai-perception';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
 import { getAllWorldRaceKinds, getWorldRaceDefinition } from '@/systems/world-race-definitions';
 import { hasCompletedWorldRaceComponent } from '@/systems/world-race-system';
-import { calculateCivUnitMaintenance, calculateMaintenance, getEconomyStatusForCiv } from '@/systems/economy-system';
+import {
+  calculateCityBuildingMaintenance, calculateCivUnitMaintenance, calculateMaintenance, getEconomyStatusForCiv,
+} from '@/systems/economy-system';
 import { getCivHappinessFromResources } from '@/systems/resource-acquisition-system';
 import { computeUnrestPressure } from '@/systems/faction-pressure';
 import { UNREST_RELIEF_SOURCES } from '@/systems/faction-relief';
@@ -55,24 +57,11 @@ export function projectedBuildingMaintenanceImpact(
   buildingId: string,
 ): number {
   const city = state.cities[cityId];
-  if (!city) return 0;
-  const before = calculateMaintenance(state, civId);
-  const projected: GameState = {
-    ...state,
-    cities: {
-      ...state.cities,
-      [cityId]: {
-        ...city,
-        buildings: [...city.buildings, buildingId],
-      },
-    },
-  };
-  const after = calculateMaintenance(projected, civId);
-  return Math.max(
-    0,
-    after.buildingUpkeep + after.unitUpkeep
-      - before.buildingUpkeep - before.unitUpkeep,
-  );
+  if (!city || !state.civilizations[civId]?.cities.includes(cityId)) return 0;
+  // Only this city's building upkeep can change: unit upkeep reads no building, and other cities price their own.
+  const before = calculateCityBuildingMaintenance(state, city).upkeep;
+  const after = calculateCityBuildingMaintenance(state, { ...city, buildings: [...city.buildings, buildingId] }).upkeep;
+  return Math.max(0, after - before);
 }
 
 // A milestone national project (#591 MR4) has no civYieldBonus by contract -- its
