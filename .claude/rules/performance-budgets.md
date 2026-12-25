@@ -94,6 +94,10 @@ Each rule below is pinned by the named test; how each optimisation works is in
   itself (`game-event-buffer.test.ts` fails to compile otherwise).
 - **The idle-queue pass** reuses one research baseline and ranking per state; a change that makes scoring read anything
   but the state and the residual demands drops the ranking reuse (`ai-production.test.ts`).
+- **A forecast recomputes only what it changes** (#2303): a building forecast reuses the city's land yields
+  (`calculateCityLandYields` reads no building; counted as `cityLandYieldCalls`) and prices one city's upkeep, and a
+  queue pass carries its reserve check across enqueues (`research-output-system-baseline.test.ts`,
+  `ai-production.test.ts`).
 - **Full-map walks inside a round** use `mapTileKeys(tiles)` (and `mapTileCoordKeys` for coordinate lookups); nothing
   adds or deletes a tile key inside the cache (`map-tile-keys.test.ts`).
 - **A city's projection** settles only that city: change `normalizeWorkClaimsForCity` with `normalizeCityWorkClaims`
