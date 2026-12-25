@@ -14,14 +14,31 @@
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey, parseHexKey } from '@/kernel/hex-utils';
 
-let roundKeys: WeakMap<object, readonly string[]> | null = null;
-let roundCoordKeys: WeakMap<object, CoordKeySlots> | null = null;
-let roundOutpostKeys: WeakMap<object, readonly string[]> | null = null;
-let roundResourceKeys: WeakMap<object, readonly string[]> | null = null;
-let roundUnitBuckets: WeakMap<object, Map<string, readonly OccupiedUnitEntry[]>> | null = null;
-let roundCivResources: WeakMap<object, Map<string, readonly string[]>> | null = null;
-let roundRoadConnectivity: WeakMap<object, Map<string, readonly string[]>> | null = null;
-let roundTerrainComponents: WeakMap<object, Map<string, Map<string, number>>> | null = null;
+interface RoundTileCache {
+  readonly keys: WeakMap<object, readonly string[]>;
+  readonly coordKeys: WeakMap<object, CoordKeySlots>;
+  readonly outpostKeys: WeakMap<object, readonly string[]>;
+  readonly resourceKeys: WeakMap<object, readonly string[]>;
+  readonly unitBuckets: WeakMap<object, Map<string, readonly OccupiedUnitEntry[]>>;
+  readonly civResources: WeakMap<object, Map<string, readonly string[]>>;
+  readonly roadConnectivity: WeakMap<object, Map<string, readonly string[]>>;
+  readonly terrainComponents: WeakMap<object, Map<string, Map<string, number>>>;
+}
+
+let activeRoundCache: RoundTileCache | null = null;
+
+function createRoundTileCache(): RoundTileCache {
+  return {
+    keys: new WeakMap(),
+    coordKeys: new WeakMap(),
+    outpostKeys: new WeakMap(),
+    resourceKeys: new WeakMap(),
+    unitBuckets: new WeakMap(),
+    civResources: new WeakMap(),
+    roadConnectivity: new WeakMap(),
+    terrainComponents: new WeakMap(),
+  };
+}
 
 export interface OccupiedUnitEntry {
   readonly id: string;
@@ -39,36 +56,22 @@ interface CoordKeySlots {
 
 /** Runs `run` with tile key lists saved per record; nested calls share the outer one's saved lists. */
 export function withMapTileKeyCache<T>(run: () => T): T {
-  if (roundKeys) return run();
-  roundKeys = new WeakMap();
-  roundCoordKeys = new WeakMap();
-  roundOutpostKeys = new WeakMap();
-  roundResourceKeys = new WeakMap();
-  roundUnitBuckets = new WeakMap();
-  roundCivResources = new WeakMap();
-  roundRoadConnectivity = new WeakMap();
-  roundTerrainComponents = new WeakMap();
+  if (activeRoundCache) return run();
+  activeRoundCache = createRoundTileCache();
   try {
     return run();
   } finally {
-    roundKeys = null;
-    roundCoordKeys = null;
-    roundOutpostKeys = null;
-    roundResourceKeys = null;
-    roundUnitBuckets = null;
-    roundCivResources = null;
-    roundRoadConnectivity = null;
-    roundTerrainComponents = null;
+    activeRoundCache = null;
   }
 }
 
 /** The record's own keys in `Object.keys` order (equal to `for…in` and `Object.values` order for a tile record). */
 export function mapTileKeys(tiles: Readonly<Record<string, unknown>>): readonly string[] {
-  if (!roundKeys) return Object.keys(tiles);
-  let keys = roundKeys.get(tiles);
+  if (!activeRoundCache) return Object.keys(tiles);
+  let keys = activeRoundCache.keys.get(tiles);
   if (!keys) {
     keys = Object.keys(tiles);
-    roundKeys.set(tiles, keys);
+    activeRoundCache.keys.set(tiles, keys);
   }
   return keys;
 }
@@ -82,15 +85,15 @@ export function mapTileKeys(tiles: Readonly<Record<string, unknown>>): readonly 
 export function mapResourceOutpostKeys(
   tiles: Readonly<Record<string, { readonly improvement?: string } | undefined>>,
 ): readonly string[] {
-  if (!roundOutpostKeys) return mapTileKeys(tiles);
-  let keys = roundOutpostKeys.get(tiles);
+  if (!activeRoundCache) return mapTileKeys(tiles);
+  let keys = activeRoundCache.outpostKeys.get(tiles);
   if (!keys) {
     const outposts: string[] = [];
     for (const key of mapTileKeys(tiles)) {
       if (tiles[key]?.improvement === 'resource_outpost') outposts.push(key);
     }
     keys = outposts;
-    roundOutpostKeys.set(tiles, keys);
+    activeRoundCache.outpostKeys.set(tiles, keys);
   }
   return keys;
 }
@@ -103,8 +106,8 @@ export function mapResourceOutpostKeys(
 export function mapResourceTileKeys(
   tiles: Readonly<Record<string, { readonly resource?: string | null } | undefined>>,
 ): readonly string[] {
-  if (!roundResourceKeys) return mapTileKeys(tiles);
-  let keys = roundResourceKeys.get(tiles);
+  if (!activeRoundCache) return mapTileKeys(tiles);
+  let keys = activeRoundCache.resourceKeys.get(tiles);
   if (!keys) {
     const resources: string[] = [];
     for (const key of mapTileKeys(tiles)) {
@@ -112,7 +115,7 @@ export function mapResourceTileKeys(
       if (resource !== null && resource !== undefined) resources.push(key);
     }
     keys = resources;
-    roundResourceKeys.set(tiles, keys);
+    activeRoundCache.resourceKeys.set(tiles, keys);
   }
   return keys;
 }
@@ -132,11 +135,11 @@ function coordKeyUncached(_index: number, key: string, tile: { readonly coord?: 
  * always the one the expression gives now. Outside a round nothing is saved.
  */
 export function mapTileCoordKeys(tiles: Readonly<Record<string, unknown>>): MapTileCoordKey {
-  if (!roundCoordKeys) return coordKeyUncached;
-  let slots = roundCoordKeys.get(tiles);
+  if (!activeRoundCache) return coordKeyUncached;
+  let slots = activeRoundCache.coordKeys.get(tiles);
   if (!slots) {
     slots = { q: [], r: [], key: [] };
-    roundCoordKeys.set(tiles, slots);
+    activeRoundCache.coordKeys.set(tiles, slots);
   }
   const saved = slots;
   return (index, key, tile) => {
@@ -160,8 +163,8 @@ export function mapTileCoordKeys(tiles: Readonly<Record<string, unknown>>): MapT
 export function mapUnitsByHexKey(
   units: Readonly<Record<string, OccupiedUnitEntry | undefined>> | undefined,
 ): ReadonlyMap<string, readonly OccupiedUnitEntry[]> | null {
-  if (!roundUnitBuckets || !units) return null;
-  let buckets = roundUnitBuckets.get(units);
+  if (!activeRoundCache || !units) return null;
+  let buckets = activeRoundCache.unitBuckets.get(units);
   if (!buckets) {
     const built = new Map<string, OccupiedUnitEntry[]>();
     for (const id in units) {
@@ -173,7 +176,7 @@ export function mapUnitsByHexKey(
       else built.set(key, [unit]);
     }
     buckets = built;
-    roundUnitBuckets.set(units, buckets);
+    activeRoundCache.unitBuckets.set(units, buckets);
   }
   return buckets;
 }
@@ -183,11 +186,11 @@ export function mapUnitsByHexKey(
  * object identity and `civId`. Returns null outside `withMapTileKeyCache`.
  */
 export function getRoundCivResourcesBucket(state: object): Map<string, readonly string[]> | null {
-  if (!roundCivResources) return null;
-  let byCiv = roundCivResources.get(state);
+  if (!activeRoundCache) return null;
+  let byCiv = activeRoundCache.civResources.get(state);
   if (!byCiv) {
     byCiv = new Map();
-    roundCivResources.set(state, byCiv);
+    activeRoundCache.civResources.set(state, byCiv);
   }
   return byCiv;
 }
@@ -198,11 +201,11 @@ export function getRoundCivResourcesBucket(state: object): Map<string, readonly 
  * `withMapTileKeyCache`.
  */
 export function getRoundRoadConnectivityBucket(tiles: object): Map<string, readonly string[]> | null {
-  if (!roundRoadConnectivity) return null;
-  let byKey = roundRoadConnectivity.get(tiles);
+  if (!activeRoundCache) return null;
+  let byKey = activeRoundCache.roadConnectivity.get(tiles);
   if (!byKey) {
     byKey = new Map();
-    roundRoadConnectivity.set(tiles, byKey);
+    activeRoundCache.roadConnectivity.set(tiles, byKey);
   }
   return byKey;
 }
@@ -213,11 +216,11 @@ export function getRoundRoadConnectivityBucket(tiles: object): Map<string, reado
  * reject unreachable cross-island or cross-sea queries in O(1) without expanding the whole component.
  */
 export function getRoundTerrainComponentsBucket(tiles: object): Map<string, Map<string, number>> | null {
-  if (!roundTerrainComponents) return null;
-  let byKey = roundTerrainComponents.get(tiles);
+  if (!activeRoundCache) return null;
+  let byKey = activeRoundCache.terrainComponents.get(tiles);
   if (!byKey) {
     byKey = new Map();
-    roundTerrainComponents.set(tiles, byKey);
+    activeRoundCache.terrainComponents.set(tiles, byKey);
   }
   return byKey;
 }

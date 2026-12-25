@@ -20,6 +20,54 @@ function appendText(
   return element;
 }
 
+interface HandoffRecipient {
+  readonly civId: string;
+  readonly name: string;
+  readonly color: string;
+}
+
+type HandoffViewState =
+  | {
+      readonly kind: 'preparing';
+      readonly state: GameState;
+      readonly recipient: HandoffRecipient | null;
+      readonly confirmButton: HTMLButtonElement | null;
+    }
+  | {
+      readonly kind: 'pass-to-ready';
+      readonly state: GameState;
+      readonly recipient: HandoffRecipient;
+      readonly confirmButton: HTMLButtonElement;
+    }
+  | {
+      readonly kind: 'summary';
+      readonly state: GameState;
+      readonly recipient: HandoffRecipient;
+      readonly opening: boolean;
+    }
+  | {
+      readonly kind: 'error';
+      readonly state: GameState;
+      readonly recipient: HandoffRecipient | null;
+      readonly actionStarted: boolean;
+    }
+  | { readonly kind: 'removed' };
+
+function resolveRecipient(
+  state: GameState,
+  civId: string | null,
+  playerName: string | null,
+): HandoffRecipient | null {
+  if (!civId || !playerName) return null;
+  const civ = state.civilizations[civId];
+  const civDef = resolveCivDefinition(state, civ?.civType ?? '');
+  return {
+    civId,
+    name: playerName,
+    color: civ?.color ?? civDef?.color ?? '#e8c170',
+  };
+}
+
 export function showTurnHandoff(
   container: HTMLElement,
   state: GameState,
@@ -29,21 +77,14 @@ export function showTurnHandoff(
 ): TurnHandoffController {
   activeHandoffController?.remove();
 
-  let currentState = state;
-  let currentNextCivId = nextCivId;
-  let currentPlayerName = playerName;
-  let ready = options.initiallyReady;
-  let removed = false;
   let controller: TurnHandoffController;
-  let color = '#e8c170';
-  const updateColor = (): void => {
-    const civ = currentNextCivId
-      ? currentState.civilizations[currentNextCivId]
-      : undefined;
-    const civDef = resolveCivDefinition(currentState, civ?.civType ?? '');
-    color = civ?.color ?? civDef?.color ?? '#e8c170';
+  let view: HandoffViewState = {
+    kind: 'preparing',
+    state,
+    recipient: resolveRecipient(state, nextCivId, playerName),
+    confirmButton: null,
   };
-  updateColor();
+
   const accessibilityRoot = container.closest<HTMLElement>('#game-shell') ?? container;
   const previousAriaHidden = accessibilityRoot.getAttribute('aria-hidden');
   const previousInert = Boolean(accessibilityRoot.inert);
@@ -106,8 +147,8 @@ export function showTurnHandoff(
   };
 
   const remove = (): void => {
-    if (removed) return;
-    removed = true;
+    if (view.kind === 'removed') return;
+    view = { kind: 'removed' };
     overlay.remove();
     restoreAccessibility();
     if (activeHandoffController === controller) activeHandoffController = null;
@@ -135,13 +176,11 @@ export function showTurnHandoff(
   };
   overlay.addEventListener('keydown', trapFocus);
 
-  let confirmButton: HTMLButtonElement;
-
-  const renderOutOfGameRoster = (before?: Node | null): void => {
+  const renderOutOfGameRoster = (targetState: GameState, before?: Node | null): void => {
     card.querySelector('[data-role="out-of-game-players"]')?.remove();
-    const outOfGameNames = (currentState.hotSeat?.players ?? [])
+    const outOfGameNames = (targetState.hotSeat?.players ?? [])
       .filter(player => player.isHuman
-        && !getCivilizationLiveness(currentState, player.slotId).living)
+        && !getCivilizationLiveness(targetState, player.slotId).living)
       .map(player => player.name)
       .sort();
     if (outOfGameNames.length === 0) return;
@@ -152,9 +191,14 @@ export function showTurnHandoff(
     card.insertBefore(outOfGame, before ?? null);
   };
 
-  const renderPassTo = (): void => {
+  const renderPassTo = (
+    targetState: GameState,
+    recipient: HandoffRecipient | null,
+    ready: boolean,
+  ): void => {
     card.replaceChildren();
-    if (!currentNextCivId || !currentPlayerName) {
+    if (!recipient) {
+      view = { kind: 'preparing', state: targetState, recipient: null, confirmButton: null };
       const title = appendText(card, 'h2', options.preparingLabel ?? 'Preparing next turn…');
       title.id = 'turn-handoff-title';
       title.tabIndex = -1;
@@ -163,40 +207,43 @@ export function showTurnHandoff(
       return;
     }
     const avatar = appendText(card, 'div', '👤');
-    avatar.style.cssText = `width:60px;height:60px;border-radius:50%;background:${color};margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:24px;`;
+    avatar.style.cssText = `width:60px;height:60px;border-radius:50%;background:${recipient.color};margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:24px;`;
     const title = appendText(card, 'h2', 'Pass to');
     title.id = 'turn-handoff-title';
     title.tabIndex = -1;
     title.style.cssText = 'font-size:20px;margin:0 0 8px;color:#e8c170;';
-    const name = appendText(card, 'h1', currentPlayerName);
-    name.style.cssText = `font-size:clamp(22px, 7vw, 30px);margin:0 0 24px;color:${color};`;
-    confirmButton = createGameButton(
-      ready ? `I'm ${currentPlayerName}` : (options.preparingLabel ?? 'Preparing next turn…'),
+    const name = appendText(card, 'h1', recipient.name);
+    name.style.cssText = `font-size:clamp(22px, 7vw, 30px);margin:0 0 24px;color:${recipient.color};`;
+    const confirmButton = createGameButton(
+      ready ? `I'm ${recipient.name}` : (options.preparingLabel ?? 'Preparing next turn…'),
       'primary',
       { disabled: !ready },
     );
     confirmButton.id = 'handoff-confirm';
     confirmButton.style.width = '100%';
     confirmButton.addEventListener('click', () => {
-      if (ready) renderSummary();
+      if (view.kind === 'pass-to-ready') renderSummary(view.state, view.recipient);
     });
     card.appendChild(confirmButton);
-    renderOutOfGameRoster(confirmButton);
+    renderOutOfGameRoster(targetState, confirmButton);
+    view = ready
+      ? { kind: 'pass-to-ready', state: targetState, recipient, confirmButton }
+      : { kind: 'preparing', state: targetState, recipient, confirmButton };
     if (ready) confirmButton.focus();
     else title.focus();
   };
 
-  const renderSummary = (): void => {
-    if (!currentNextCivId || !currentPlayerName) return;
-    const summary = generateSummary(currentState, currentNextCivId);
-    const summaryCiv = currentState.civilizations[currentNextCivId];
-    const warNames = summary.atWarWith.map(id => currentState.civilizations[id]?.name ?? id);
-    const allyNames = summary.allies.map(id => currentState.civilizations[id]?.name ?? id);
+  const renderSummary = (targetState: GameState, recipient: HandoffRecipient): void => {
+    view = { kind: 'summary', state: targetState, recipient, opening: false };
+    const summary = generateSummary(targetState, recipient.civId);
+    const summaryCiv = targetState.civilizations[recipient.civId];
+    const warNames = summary.atWarWith.map(id => targetState.civilizations[id]?.name ?? id);
+    const allyNames = summary.allies.map(id => targetState.civilizations[id]?.name ?? id);
     card.replaceChildren();
 
-    const title = appendText(card, 'h2', currentPlayerName);
+    const title = appendText(card, 'h2', recipient.name);
     title.id = 'turn-handoff-title';
-    title.style.cssText = `font-size:20px;color:${color};margin:0 0 4px;`;
+    title.style.cssText = `font-size:20px;color:${recipient.color};margin:0 0 4px;`;
     appendText(card, 'p', `Turn ${summary.turn} · Era ${summary.era}`)
       .style.cssText = 'font-size:13px;opacity:0.7;margin:0 0 16px;';
 
@@ -245,7 +292,8 @@ export function showTurnHandoff(
     start.id = 'handoff-start';
     start.style.width = '100%';
     start.addEventListener('click', () => {
-      if (start.disabled) return;
+      if (start.disabled || view.kind !== 'summary' || view.opening) return;
+      view = { ...view, opening: true };
       setButtonDisabled(start, true);
       start.textContent = 'Opening turn…';
       openError.replaceChildren();
@@ -253,6 +301,7 @@ export function showTurnHandoff(
       void Promise.resolve()
         .then(() => options.onReady(summary))
         .then(() => {
+          if (view.kind === 'removed') return;
           remove();
           const doc = container.ownerDocument;
           const active = doc.activeElement;
@@ -268,6 +317,8 @@ export function showTurnHandoff(
         })
         .catch((error: unknown) => {
           reportHandledFailure(error, 'turn-handoff:start-turn');
+          if (view.kind !== 'summary') return;
+          view = { ...view, opening: false };
           openError.textContent = 'Could not open the turn. Please try again.';
           openError.hidden = false;
           start.textContent = 'Try Again';
@@ -282,7 +333,8 @@ export function showTurnHandoff(
   };
 
   const setError: TurnHandoffController['setError'] = (message, callbacks) => {
-    ready = false;
+    if (view.kind === 'removed') return;
+    view = { kind: 'error', state: view.state, recipient: view.recipient, actionStarted: false };
     card.replaceChildren();
     const title = appendText(card, 'h2', 'Handoff paused');
     title.id = 'turn-handoff-title';
@@ -291,12 +343,11 @@ export function showTurnHandoff(
     appendText(card, 'p', message).style.cssText = 'margin:0 0 16px;line-height:1.45;';
     const actions = document.createElement('div');
     actions.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;';
-    let actionStarted = false;
     const retry = createGameButton('Retry', 'primary');
     retry.dataset.action = 'retry-handoff';
     retry.addEventListener('click', () => {
-      if (actionStarted) return;
-      actionStarted = true;
+      if (view.kind !== 'error' || view.actionStarted) return;
+      view = { ...view, actionStarted: true };
       setButtonDisabled(retry, true);
       setButtonDisabled(returnButton, true);
       retry.textContent = 'Retrying…';
@@ -305,8 +356,8 @@ export function showTurnHandoff(
     const returnButton = createGameButton('Return to Saves', 'ghost');
     returnButton.dataset.action = 'return-to-saves';
     returnButton.addEventListener('click', () => {
-      if (actionStarted) return;
-      actionStarted = true;
+      if (view.kind !== 'error' || view.actionStarted) return;
+      view = { ...view, actionStarted: true };
       setButtonDisabled(retry, true);
       setButtonDisabled(returnButton, true);
       remove();
@@ -319,27 +370,28 @@ export function showTurnHandoff(
 
   const mount = container.ownerDocument.body ?? container;
   mount.appendChild(overlay);
-  renderPassTo();
+  renderPassTo(state, view.recipient, options.initiallyReady);
 
   controller = {
     setRecipient(updatedState, recipientId, recipientName) {
-      currentState = updatedState;
-      currentNextCivId = recipientId;
-      currentPlayerName = recipientName;
-      ready = true;
-      updateColor();
-      renderPassTo();
+      if (view.kind === 'removed') return;
+      const recipient = resolveRecipient(updatedState, recipientId, recipientName);
+      renderPassTo(updatedState, recipient, true);
     },
     setReady(updatedState) {
-      currentState = updatedState;
-      ready = true;
-      if (confirmButton?.isConnected) {
-        renderOutOfGameRoster(confirmButton);
-        confirmButton.textContent = `I'm ${currentPlayerName ?? 'Player'}`;
+      if (view.kind === 'removed') return;
+      if (view.kind === 'preparing' && view.recipient && view.confirmButton) {
+        const { recipient, confirmButton } = view;
+        renderOutOfGameRoster(updatedState, confirmButton);
+        confirmButton.textContent = `I'm ${recipient.name}`;
         setButtonDisabled(confirmButton, false);
+        view = { kind: 'pass-to-ready', state: updatedState, recipient, confirmButton };
         confirmButton.focus();
       } else {
-        renderPassTo();
+        const refreshed = view.recipient
+          ? resolveRecipient(updatedState, view.recipient.civId, view.recipient.name)
+          : null;
+        renderPassTo(updatedState, refreshed, true);
       }
     },
     setError,

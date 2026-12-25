@@ -293,6 +293,15 @@ describe('StreamedLoopPlayer', () => {
     player.start();
     expect(ctx.nodes.length).toBe(count);
   });
+
+  it('stop() clears the pump interval immediately while scheduled nodes are still finishing', async () => {
+    const { ctx, player } = await started();
+    expect(vi.getTimerCount()).toBe(1);
+
+    player.stop(ctx.currentTime + 2);
+    expect(player.playing).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });
 
 describe('PreparedStreamedLoop', () => {

@@ -122,4 +122,31 @@ describe('TouchHandler tap and long-press timing', () => {
     expect(onHexTap).not.toHaveBeenCalled();
     expect(onHexLongPress).not.toHaveBeenCalled();
   });
+
+  it('a second single-finger touchstart cancels the prior long-press timer instead of leaking it', () => {
+    const first = touchAt(10, 20);
+    const second = touchAt(80, 90);
+    dispatchTouch(canvas, 'touchstart', { touches: [first], changedTouches: [first], timeStamp: 1_000 });
+    vi.advanceTimersByTime(LONG_PRESS_MS - 100);
+    dispatchTouch(canvas, 'touchstart', { touches: [second], changedTouches: [second], timeStamp: 1_400 });
+    vi.advanceTimersByTime(150);
+
+    expect(onHexLongPress).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(LONG_PRESS_MS);
+    expect(onHexLongPress).toHaveBeenCalledTimes(1);
+    expect(onHexLongPress).toHaveBeenCalledWith({ q: 80, r: 90 });
+  });
+
+  it('a 3-finger touchstart cancels an active tap-candidate long-press timer', () => {
+    const a = touchAt(10, 20);
+    const b = touchAt(30, 40);
+    const c = touchAt(50, 60);
+    dispatchTouch(canvas, 'touchstart', { touches: [a], changedTouches: [a], timeStamp: 1_000 });
+    dispatchTouch(canvas, 'touchstart', { touches: [a, b, c], changedTouches: [b, c], timeStamp: 1_100 });
+    vi.advanceTimersByTime(LONG_PRESS_MS * 2);
+
+    expect(onHexLongPress).not.toHaveBeenCalled();
+    expect(handler.isPinching).toBe(true);
+  });
 });

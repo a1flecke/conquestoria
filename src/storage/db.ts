@@ -2,9 +2,21 @@ const DB_NAME = 'conquestoria';
 const DB_VERSION = 1;
 const STORE_NAME = 'saves';
 
+type DbConnectionState =
+  | { readonly kind: 'closed' }
+  | { readonly kind: 'opening'; readonly promise: Promise<IDBDatabase> }
+  | { readonly kind: 'open'; readonly db: IDBDatabase };
+
+const CLOSED_DB_CONNECTION: DbConnectionState = { kind: 'closed' };
+
 let persistRequested = false;
-let cachedDb: IDBDatabase | null = null;
-let openingPromise: Promise<IDBDatabase> | null = null;
+let connection: DbConnectionState = CLOSED_DB_CONNECTION;
+
+function invalidateConnection(db: IDBDatabase): void {
+  if (connection.kind === 'open' && connection.db === db) {
+    connection = CLOSED_DB_CONNECTION;
+  }
+}
 
 function requestPersistentStorage(): void {
   if (persistRequested) return;
@@ -18,17 +30,16 @@ function requestPersistentStorage(): void {
 }
 
 function openDB(): Promise<IDBDatabase> {
-  if (cachedDb) {
-    return Promise.resolve(cachedDb);
+  if (connection.kind === 'open') {
+    return Promise.resolve(connection.db);
   }
-
-  if (openingPromise) {
-    return openingPromise;
+  if (connection.kind === 'opening') {
+    return connection.promise;
   }
 
   requestPersistentStorage();
 
-  openingPromise = new Promise((resolve, reject) => {
+  const opening = new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
@@ -37,29 +48,33 @@ function openDB(): Promise<IDBDatabase> {
       }
     };
     request.onsuccess = () => {
-      cachedDb = request.result;
-      openingPromise = null;
+      const opened = request.result;
+      connection = { kind: 'open', db: opened };
       // Clear cache if connection is closed unexpectedly
-      const opened = cachedDb;
-      opened.onclose = () => { if (cachedDb === opened) cachedDb = null; };
+      opened.onclose = () => invalidateConnection(opened);
       // Another tab upgrading the DB must not be blocked by this connection.
       opened.onversionchange = () => {
-        if (cachedDb === opened) cachedDb = null;
+        invalidateConnection(opened);
         opened.close();
       };
-      resolve(cachedDb);
+      resolve(opened);
     };
     request.onerror = () => {
-      openingPromise = null;
+      if (connection.kind === 'opening' && connection.promise === opening) {
+        connection = CLOSED_DB_CONNECTION;
+      }
       reject(request.error);
     };
     request.onblocked = () => {
-      openingPromise = null;
+      if (connection.kind === 'opening' && connection.promise === opening) {
+        connection = CLOSED_DB_CONNECTION;
+      }
       reject(new Error('IndexedDB open blocked by another tab or open connection'));
     };
   });
 
-  return openingPromise;
+  connection = { kind: 'opening', promise: opening };
+  return opening;
 }
 
 function isClosedConnectionError(error: unknown): boolean {
@@ -86,8 +101,8 @@ function runReadTransaction<T>(
       request.onsuccess = () => finish(() => resolve(request.result));
       request.onerror = () => finish(() => reject(request.error));
     } catch (error) {
-      if (isClosedConnectionError(error) && cachedDb === db) {
-        cachedDb = null;
+      if (isClosedConnectionError(error)) {
+        invalidateConnection(db);
       }
       finish(() => reject(error));
     }
@@ -100,7 +115,7 @@ async function dbRead<T>(createRequest: (store: IDBObjectStore) => IDBRequest<T>
     return await runReadTransaction(db, createRequest);
   } catch (error) {
     if (!isClosedConnectionError(error)) throw error;
-    if (cachedDb === db) cachedDb = null;
+    invalidateConnection(db);
     const reopened = await openDB();
     return runReadTransaction(reopened, createRequest);
   }
@@ -169,8 +184,8 @@ export async function dbBatch(ops: readonly DbWriteOp[]): Promise<void> {
       // Synchronous construction failure (closed connection, DataCloneError,
       // inactive transaction). An already-created tx is aborted so nothing of a
       // half-enqueued batch can commit.
-      if (error instanceof DOMException && error.name === 'InvalidStateError') {
-        cachedDb = null;
+      if (isClosedConnectionError(error)) {
+        invalidateConnection(db);
       }
       fail(error);
       try { tx?.abort(); } catch { /* already finished */ }

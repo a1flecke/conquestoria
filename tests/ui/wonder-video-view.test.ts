@@ -110,4 +110,27 @@ describe('createWonderVideoView', () => {
 
     play.mockRestore();
   });
+
+  it('ignores a stale play() rejection after the user pauses playback', async () => {
+    let rejectPlay!: (error: Error) => void;
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(
+      () => new Promise<void>((_resolve, reject) => { rejectPlay = reject; }),
+    );
+
+    const element = createWonderVideoView({ preview: preview(), autoplay: 'immediate' });
+    element.querySelector<HTMLButtonElement>('[data-wonder-video-toggle]')?.click();
+    expect(element.dataset.wonderVideoState).toBe('paused');
+
+    rejectPlay(new Error('aborted by pause'));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(element.dataset.wonderVideoState).toBe('paused');
+    expect(element.querySelector('video')).not.toBeNull();
+    expect(element.querySelector('img')).toBeNull();
+
+    pause.mockRestore();
+    play.mockRestore();
+  });
 });

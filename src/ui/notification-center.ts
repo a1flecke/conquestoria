@@ -24,20 +24,52 @@ export function toastDurationMs(waitingBehind: number): number {
   return 1500;
 }
 
+type ToastDisplayState =
+  | { readonly kind: 'idle' }
+  | {
+      readonly kind: 'showing';
+      readonly element: HTMLElement;
+      readonly shownAt: number;
+      readonly timer: ReturnType<typeof setTimeout>;
+    }
+  | {
+      readonly kind: 'fading';
+      readonly element: HTMLElement;
+      readonly timer: ReturnType<typeof setTimeout>;
+    };
+
+const IDLE_TOAST_DISPLAY: ToastDisplayState = { kind: 'idle' };
+
 /** Moved verbatim from main.ts's module-scope notification queue (#787 phase 4). */
 export function createNotificationCenter(deps: NotificationCenterDeps): Notifier {
   const queue: QueuedToast[] = [];
-  let isShowingNotification = false;
-  let currentDismissTimer: ReturnType<typeof setTimeout> | null = null;
-  /** The toast on screen: when it appeared and how to dismiss it, so a growing backlog can shorten its stay. */
-  let current: { shownAt: number; dismiss: () => void } | null = null;
+  let display: ToastDisplayState = IDLE_TOAST_DISPLAY;
+
+  function dismissToast(element: HTMLElement): void {
+    if (display.kind !== 'showing' || display.element !== element) return;
+    clearTimeout(display.timer);
+    if (!element.parentNode) {
+      display = IDLE_TOAST_DISPLAY;
+      displayNext();
+      return;
+    }
+    element.style.opacity = '0';
+    const fadeTimer = setTimeout(() => {
+      if (display.kind !== 'fading' || display.element !== element) return;
+      element.remove();
+      display = IDLE_TOAST_DISPLAY;
+      displayNext();
+    }, 200);
+    display = { kind: 'fading', element, timer: fadeTimer };
+  }
 
   function scheduleCurrentDismiss(): void {
-    if (!current) return;
-    if (currentDismissTimer) clearTimeout(currentDismissTimer);
-    const remaining = Math.max(0, toastDurationMs(queue.length) - (Date.now() - current.shownAt));
-    const { dismiss } = current;
-    currentDismissTimer = setTimeout(dismiss, remaining);
+    if (display.kind !== 'showing') return;
+    clearTimeout(display.timer);
+    const { element, shownAt } = display;
+    const remaining = Math.max(0, toastDurationMs(queue.length) - (Date.now() - shownAt));
+    const timer = setTimeout(() => dismissToast(element), remaining);
+    display = { kind: 'showing', element, shownAt, timer };
   }
 
   function displayNext(): void {
@@ -46,12 +78,11 @@ export function createNotificationCenter(deps: NotificationCenterDeps): Notifier
     let next = queue.shift();
     while (next && next.viewerId !== viewerId) next = queue.shift();
     if (!next) {
-      isShowingNotification = false;
+      display = IDLE_TOAST_DISPLAY;
       return;
     }
     const { viewerId: toastViewerId, target } = next;
 
-    isShowingNotification = true;
     const notif = document.createElement('div');
     notif.style.cssText = `background:${TOAST_COLORS[next.type]}ee;color:#1a1a2e;padding:10px 14px;border-radius:10px;font-size:12px;cursor:pointer;pointer-events:auto;align-self:flex-start;transition:opacity 0.3s;max-width:90%;`;
     notif.textContent = next.message;
@@ -63,29 +94,19 @@ export function createNotificationCenter(deps: NotificationCenterDeps): Notifier
       notif.appendChild(badge);
     }
 
-    const dismiss = (): void => {
-      if (currentDismissTimer) clearTimeout(currentDismissTimer);
-      currentDismissTimer = null;
-      current = null;
-      if (!notif.parentNode) return;
-      notif.style.opacity = '0';
-      setTimeout(() => {
-        notif.remove();
-        displayNext();
-      }, 200);
-    };
-
     notif.addEventListener('click', () => {
+      if (display.kind !== 'showing' || display.element !== notif) return;
       if (!deps.isSuppressed() && deps.getState().currentPlayer === toastViewerId) {
         deps.onFocusTarget(target);
       }
-      dismiss();
+      dismissToast(notif);
     });
     deps.layer.innerHTML = '';
     deps.layer.appendChild(notif);
 
-    current = { shownAt: Date.now(), dismiss };
-    scheduleCurrentDismiss();
+    const shownAt = Date.now();
+    const timer = setTimeout(() => dismissToast(notif), toastDurationMs(queue.length));
+    display = { kind: 'showing', element: notif, shownAt, timer };
 
     deps.playCue(next.sfxCue);
   }
@@ -98,9 +119,9 @@ export function createNotificationCenter(deps: NotificationCenterDeps): Notifier
   ): void {
     if (deps.isSuppressed()) return;
     queue.push({ message, type, target, sfxCue, viewerId: deps.getState().currentPlayer });
-    if (!isShowingNotification) displayNext();
+    if (display.kind === 'idle') displayNext();
     // A toast that was alone when it appeared must not hold the newcomers up for its full six seconds.
-    else scheduleCurrentDismiss();
+    else if (display.kind === 'showing') scheduleCurrentDismiss();
   }
 
   const delivery = createNotificationDelivery({

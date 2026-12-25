@@ -1,15 +1,24 @@
 import { Camera } from '@/app/view-models/camera';
 import type { InputCallbacks } from './touch-handler';
 
+interface MousePoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+type MouseGestureState =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'pressed'; readonly downPos: MousePoint; readonly lastPos: MousePoint }
+  | { readonly kind: 'dragging'; readonly lastPos: MousePoint };
+
+const IDLE_MOUSE_GESTURE: MouseGestureState = { kind: 'idle' };
+
 export class MouseHandler {
   private camera: Camera;
   private callbacks: InputCallbacks;
   private canvas: HTMLCanvasElement;
   private canInteract: () => boolean;
-  private isPointerDown = false;
-  private isDragging = false;
-  private mouseDownPos = { x: 0, y: 0 };
-  private lastMouse = { x: 0, y: 0 };
+  private gesture: MouseGestureState = IDLE_MOUSE_GESTURE;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -35,48 +44,49 @@ export class MouseHandler {
     this.canvas.removeEventListener('mouseup', this.onMouseUp);
     this.canvas.removeEventListener('wheel', this.onWheel);
     this.canvas.removeEventListener('contextmenu', this.onContextMenu);
+    this.gesture = IDLE_MOUSE_GESTURE;
   }
 
   private onMouseDown = (e: MouseEvent): void => {
     if (e.button === 0) {
-      this.isPointerDown = true;
-      this.isDragging = false;
-      this.mouseDownPos = { x: e.clientX, y: e.clientY };
-      this.lastMouse = { x: e.clientX, y: e.clientY };
+      const pos: MousePoint = { x: e.clientX, y: e.clientY };
+      this.gesture = { kind: 'pressed', downPos: pos, lastPos: pos };
     }
   };
 
   private onMouseMove = (e: MouseEvent): void => {
     if (!(e.buttons & 1)) {
-      this.isPointerDown = false;
+      this.gesture = IDLE_MOUSE_GESTURE;
       return;
     }
-    if (!this.isPointerDown) {
+    if (this.gesture.kind === 'idle') {
       return;
     }
 
-    const dx = e.clientX - this.lastMouse.x;
-    const dy = e.clientY - this.lastMouse.y;
-    const totalDx = e.clientX - this.mouseDownPos.x;
-    const totalDy = e.clientY - this.mouseDownPos.y;
+    const pos: MousePoint = { x: e.clientX, y: e.clientY };
+    const dx = pos.x - this.gesture.lastPos.x;
+    const dy = pos.y - this.gesture.lastPos.y;
 
-    if (Math.abs(totalDx) > 3 || Math.abs(totalDy) > 3) {
-      this.isDragging = true;
+    if (this.gesture.kind === 'pressed') {
+      const totalDx = pos.x - this.gesture.downPos.x;
+      const totalDy = pos.y - this.gesture.downPos.y;
+      this.gesture = Math.abs(totalDx) > 3 || Math.abs(totalDy) > 3
+        ? { kind: 'dragging', lastPos: pos }
+        : { kind: 'pressed', downPos: this.gesture.downPos, lastPos: pos };
+    } else {
+      this.gesture = { kind: 'dragging', lastPos: pos };
     }
 
     this.camera.pan(dx, dy);
-    this.lastMouse = { x: e.clientX, y: e.clientY };
   };
 
   private onMouseUp = (e: MouseEvent): void => {
-    const wasPointerDown = this.isPointerDown;
-    const wasDragging = this.isDragging;
-    this.isPointerDown = false;
-    this.isDragging = false;
+    const previous = this.gesture;
+    this.gesture = IDLE_MOUSE_GESTURE;
     if (!this.canInteract()) {
       return;
     }
-    if (e.button === 0 && wasPointerDown && !wasDragging) {
+    if (e.button === 0 && previous.kind === 'pressed') {
       const coord = this.camera.screenToHex(e.clientX, e.clientY);
       this.callbacks.onHexTap(coord);
     }

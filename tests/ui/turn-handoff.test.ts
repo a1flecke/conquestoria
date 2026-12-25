@@ -289,4 +289,53 @@ describe('turn handoff', () => {
     expect(confirm.style.minHeight).toBe('44px');
     expect(document.querySelector('#turn-handoff style')?.textContent).toContain('safe-area-inset');
   });
+
+  it('ignores late setReady, setRecipient, and setError calls after remove()', () => {
+    const { state, layer } = makeFixture();
+    const externalButton = document.createElement('button');
+    externalButton.textContent = 'External';
+    document.body.appendChild(externalButton);
+
+    const controller = showTurnHandoff(layer, state, null, null, {
+      initiallyReady: false,
+      onReady: vi.fn(),
+    });
+    controller.remove();
+    externalButton.focus();
+
+    controller.setRecipient(state, 'player-2', 'Bob');
+    controller.setReady(state);
+    controller.setError('late error', { onRetry: vi.fn(), onReturnToSaves: vi.fn() });
+
+    expect(document.querySelector('#turn-handoff')).toBeNull();
+    expect(document.activeElement).toBe(externalButton);
+  });
+
+  it('ignores a rejected onReady settlement if the handoff was removed while opening', async () => {
+    const { state, layer } = makeFixture();
+    let rejectReady!: (error: Error) => void;
+    const onReady = vi.fn(() => new Promise<void>((_resolve, reject) => {
+      rejectReady = reject;
+    }));
+    const externalButton = document.createElement('button');
+    externalButton.textContent = 'External';
+    document.body.appendChild(externalButton);
+
+    const controller = showTurnHandoff(layer, state, 'player-2', 'Bob', {
+      initiallyReady: true,
+      onReady,
+    });
+    document.querySelector<HTMLButtonElement>('#handoff-confirm')!.click();
+    document.querySelector<HTMLButtonElement>('#handoff-start')!.click();
+    await Promise.resolve();
+    controller.remove();
+    externalButton.focus();
+
+    rejectReady(new Error('late rejection'));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(document.querySelector('#turn-handoff')).toBeNull();
+    expect(document.activeElement).toBe(externalButton);
+  });
 });

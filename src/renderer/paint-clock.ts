@@ -22,15 +22,24 @@ export interface PaintBounds {
   y1: number;
 }
 
-let timeVarying = false;
-let unbounded = false;
-let bounds: PaintBounds[] = [];
-let scope: { bounds: PaintBounds; marked: boolean } | null = null;
+type PaintClockStatus =
+  | { readonly kind: 'static' }
+  | { readonly kind: 'bounded'; readonly bounds: PaintBounds[] }
+  | { readonly kind: 'unbounded' };
+
+const STATIC_PAINT_STATUS: PaintClockStatus = { kind: 'static' };
+const UNBOUNDED_PAINT_STATUS: PaintClockStatus = { kind: 'unbounded' };
+
+let status: PaintClockStatus = STATIC_PAINT_STATUS;
+let scope: { readonly bounds: PaintBounds; marked: boolean } | null = null;
 
 export function markTimeVaryingPaint(): void {
-  timeVarying = true;
-  if (scope) scope.marked = true;
-  else unbounded = true;
+  if (scope) {
+    scope.marked = true;
+    if (status.kind === 'static') status = { kind: 'bounded', bounds: [] };
+  } else {
+    status = UNBOUNDED_PAINT_STATUS;
+  }
 }
 
 /**
@@ -45,19 +54,17 @@ export function withAmbientBounds(cx: number, cy: number, radius: number, draw: 
     draw();
   } finally {
     scope = outer;
-    if (own.marked) bounds.push(own.bounds);
+    if (own.marked && status.kind === 'bounded') status.bounds.push(own.bounds);
   }
 }
 
 export function beginPaintTracking(): void {
-  timeVarying = false;
-  unbounded = false;
-  bounds = [];
+  status = STATIC_PAINT_STATUS;
   scope = null;
 }
 
 export function paintWasTimeVarying(): boolean {
-  return timeVarying;
+  return status.kind !== 'static';
 }
 
 /**
@@ -65,6 +72,5 @@ export function paintWasTimeVarying(): boolean {
  * any of it was unbounded (the next frame must then be a full repaint).
  */
 export function paintAmbientRegion(): readonly PaintBounds[] | null {
-  if (!timeVarying || unbounded || bounds.length === 0) return null;
-  return bounds;
+  return status.kind === 'bounded' && status.bounds.length > 0 ? status.bounds : null;
 }

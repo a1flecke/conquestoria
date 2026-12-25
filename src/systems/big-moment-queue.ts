@@ -50,24 +50,34 @@ export interface BigMomentQueue<TItem> {
   reset(): void;
 }
 
+type QueuePhase =
+  | { readonly kind: 'idle'; readonly actionSettled: boolean }
+  | { readonly kind: 'presenting'; readonly epoch: number; readonly actionSettled: boolean };
+
 export function createBigMomentQueue<TItem>(options: BigMomentQueueOptions<TItem>): BigMomentQueue<TItem> {
   const pending: TItem[] = [];
   const seen = new Set<string>();
-  let presenting = false;
-  let actionSettled = false;
+  let epoch = 0;
+  let phase: QueuePhase = { kind: 'idle', actionSettled: false };
+
+  const currentPhase = (): QueuePhase => phase;
 
   async function play(item: TItem): Promise<void> {
-    presenting = true;
+    const playEpoch = epoch;
+    phase = { kind: 'presenting', epoch: playEpoch, actionSettled: phase.actionSettled };
     try {
       await options.present(item);
     } finally {
-      presenting = false;
+      const live = currentPhase();
+      if (live.kind === 'presenting' && live.epoch === playEpoch) {
+        phase = { kind: 'idle', actionSettled: live.actionSettled };
+      }
     }
-    pump();
+    if (epoch === playEpoch) pump();
   }
 
   function pump(): void {
-    if (!actionSettled || presenting || options.isInteractionBlocked()) return;
+    if (phase.kind !== 'idle' || !phase.actionSettled || options.isInteractionBlocked()) return;
     const next = pending.shift();
     if (!next) return;
     void play(next);
@@ -79,14 +89,16 @@ export function createBigMomentQueue<TItem>(options: BigMomentQueueOptions<TItem
       const key = options.keyFor(item);
       if (seen.has(key)) return;
       seen.add(key);
-      if (!presenting && pending.length === 0) {
-        actionSettled = false;
+      if (phase.kind === 'idle' && pending.length === 0) {
+        phase = { kind: 'idle', actionSettled: false };
       }
       pending.push(item);
       pump();
     },
     notifyActionSettled() {
-      actionSettled = true;
+      phase = phase.kind === 'presenting'
+        ? { ...phase, actionSettled: true }
+        : { kind: 'idle', actionSettled: true };
       pump();
     },
     pump,
@@ -98,13 +110,15 @@ export function createBigMomentQueue<TItem>(options: BigMomentQueueOptions<TItem
         seen.delete(options.keyFor(dropped));
       }
       pending.length = 0;
-      actionSettled = false;
+      phase = phase.kind === 'presenting'
+        ? { ...phase, actionSettled: false }
+        : { kind: 'idle', actionSettled: false };
     },
     reset() {
+      epoch += 1;
       pending.length = 0;
       seen.clear();
-      presenting = false;
-      actionSettled = false;
+      phase = { kind: 'idle', actionSettled: false };
     },
   };
 }

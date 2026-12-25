@@ -265,7 +265,6 @@ src/ui/espionage-panel.ts	ojkknhntUlv6ke8wqE_BfC
 src/ui/establish-route-panel.ts	74WZm-9TKmDywyu3SqAUct j95xvtEeHJmqoR6rMKHuVx
 src/ui/general-portrait.ts	3jFKmjOkf-RHzAVUVhaQOX
 src/ui/hotseat-setup.ts	EFtOA921GB69zhIHrG7Aaj EIKY_LoJ8PtV7R2oe1Z5vf GCyXjzbe-myBmbhx-GGJI2 J2LrcVN1zc2QhPk6IYQe3k LdjlQF6DcPqnle2CAJ0Rt- TRZdVhyJB8WjKEd6FgeBvG ZMg3KPdw4J_aZFfZC7XIRB io08fbLChtzIawCFEvu2EK sqC5wVpTqrwQgWZw14U9Uo
-src/ui/legacy-opponent-challenge-prompt.ts	jbw2IOcDf_Loi4XkFnDQWa
 src/ui/marketplace-panel.ts	MDT-eeAjQe1yJs27dMcfzj MGia27tEGvi6yVJUmXP2oS OD_fDdKNqndaXE9IN_7HzB
 src/ui/network-intent-panel.ts	AfuLP73OXRXslAqsyUqL9V kRA2noQp7ywDLdtzPv234b
 src/ui/notification-routes/combat-routes.ts	18PF_MwiVT46BulSq8gLQl MsBkn3JUJ-49WcGov2XrCW ibJTURgQYyoghZvAVsVdZd lGVHBG_FB_ogTVEeQzXOdF
@@ -284,7 +283,7 @@ src/ui/tech-panel.ts	MawUedr_GdxqFym0QoDW5e
 src/ui/territory-inspection-panel.ts	9RBWDH6fG5w3gsQAhesg4v
 src/ui/trade-route-presentation.ts	eRNCMU-gh2pv6YN6ETTHDu
 src/ui/treasury-drawer.ts	L0vQEkuoK7NW7HbOe1YkIW PBeO5q-EJQL32ibfpTXThm
-src/ui/turn-handoff.ts	-fJhtW68iWv60juwFLlLXY ayBH8VHYUCaU9D3K13QKb7 ieZQmkHFJekDyvbVjTIZp0
+src/ui/turn-handoff.ts	ayBH8VHYUCaU9D3K13QKb7 ieZQmkHFJekDyvbVjTIZp0
 src/ui/unit-stack-panel.ts	k3hSjlg3krRhvB8s-9zZCw uvyEbu0K9UrkoJdv7cJhQt
 src/ui/wonder-codex-page.ts	GIWAZdP-G2vkz7WKU4B2R6 Mm0NGkzsY0Tk9w-TTLYS1e
 src/ui/wonder-video-view.ts	WgyqriN3w1IYadi_GwYVP1 bfdmazHXf-P8noHrUKL5xg

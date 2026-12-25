@@ -40,8 +40,11 @@ export function createStrategicLaunchFlow(
   card.style.cssText = 'position:relative;max-width:480px;width:100%;max-height:90vh;overflow-y:auto;background:rgba(30,18,16,0.98);border:1px solid rgba(200,60,40,0.45);border-radius:18px;padding:20px;color:#f5e7c9;';
   root.appendChild(card);
 
-  let selectedTargetId: string | null = null;
-  let stage: 'select-target' | 'confirm' = 'select-target';
+  type StrategicLaunchStage =
+    | { readonly kind: 'select-target'; readonly selectedTargetId: string | null }
+    | { readonly kind: 'confirm'; readonly targetId: string };
+
+  let stage: StrategicLaunchStage = { kind: 'select-target', selectedTargetId: null };
 
   function close(): void {
     callbacks.onSetPreview(null);
@@ -58,11 +61,11 @@ export function createStrategicLaunchFlow(
     closeButton.addEventListener('click', close);
     card.appendChild(closeButton);
 
-    if (stage === 'select-target') renderSelectTarget(closeButton);
-    else renderConfirm(closeButton);
+    if (stage.kind === 'select-target') renderSelectTarget(closeButton, stage.selectedTargetId);
+    else renderConfirm(closeButton, stage.targetId);
   }
 
-  function renderSelectTarget(closeButton: HTMLButtonElement): void {
+  function renderSelectTarget(closeButton: HTMLButtonElement, selectedTargetId: string | null): void {
     const title = document.createElement('h2');
     title.id = 'strategic-launch-flow-title';
     title.textContent = 'Select Strategic Launch Target';
@@ -111,7 +114,7 @@ export function createStrategicLaunchFlow(
   }
 
   function selectTarget(city: City): void {
-    selectedTargetId = city.id;
+    stage = { kind: 'select-target', selectedTargetId: city.id };
     callbacks.onSetPreview(getStrategicLaunchPreviewPresentation(state, city.id));
     render();
   }
@@ -174,14 +177,14 @@ export function createStrategicLaunchFlow(
     const advanceButton = createGameButton('Continue', 'danger');
     advanceButton.dataset.action = 'advance-to-confirm';
     advanceButton.addEventListener('click', () => {
-      stage = 'confirm';
+      stage = { kind: 'confirm', targetId: city.id };
       callbacks.onSetPreview(null);
       render();
     });
     card.appendChild(advanceButton);
   }
 
-  function renderConfirm(closeButton: HTMLButtonElement): void {
+  function renderConfirm(closeButton: HTMLButtonElement, targetId: string): void {
     const title = document.createElement('h2');
     title.id = 'strategic-launch-flow-title';
     title.textContent = 'Confirm Strategic Launch';
@@ -203,14 +206,13 @@ export function createStrategicLaunchFlow(
     const backButton = createGameButton('Back', 'ghost');
     backButton.dataset.action = 'back-to-select';
     backButton.addEventListener('click', () => {
-      stage = 'select-target';
+      stage = { kind: 'select-target', selectedTargetId: targetId };
       render();
     });
 
     const confirmButton = createGameButton('Launch', 'danger');
     confirmButton.dataset.action = 'confirm-launch';
     confirmButton.addEventListener('click', () => {
-      const targetId = selectedTargetId!;
       close();
       callbacks.onConfirmLaunch(targetId);
     });
