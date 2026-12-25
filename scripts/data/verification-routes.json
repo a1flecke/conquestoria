@@ -13,7 +13,7 @@
     },
     {
       "route": "package.json#test:deep-sweeps",
-      "admission": "lease",
+      "admission": "scheduler",
       "reason": "Runs the 160-round corpus and the full-length minor-civ longruns (#2305); explicit-run and the manual diagnostics workflow only, through run-with-capacity-slot.sh."
     },
     {
@@ -68,7 +68,7 @@
     },
     {
       "route": "scripts/run-ai-micro-arena.sh",
-      "admission": "lease",
+      "admission": "scheduler",
       "reason": "Sixty paired games against a frozen AI and their report, inside one slot from run-with-capacity-slot.sh."
     },
     {
