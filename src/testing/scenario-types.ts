@@ -5,7 +5,6 @@
  * 2026-08-16-issue-846-scenario-infrastructure-design.md for the full design.
  */
 import type { City, GameState, HexCoord, HexTile, HotSeatConfig, SoloSetupConfig, Unit, UnitType } from '@/core/types';
-import type { TreatyType } from '@/core/types/diplomacy';
 import type { FreightCoast } from './scenario-steps/freight-study-sites';
 
 export type ScenarioState = GameState;
@@ -17,7 +16,7 @@ export class ScenarioError extends Error {
   }
 }
 
-export interface TerrainStep {
+interface TerrainStep {
   readonly kind: 'terrain';
   readonly position: HexCoord;
   readonly terrain: HexTile['terrain'];
@@ -78,7 +77,7 @@ export type ScenarioStep =
   | { readonly kind: 'freight-coast'; readonly coast: FreightCoast }
   | { readonly kind: 'freight-replay'; readonly shortDetour: boolean };
 
-export type ScenarioBase =
+type ScenarioBase =
   | { readonly kind: 'solo'; readonly config: SoloSetupConfig }
   | { readonly kind: 'hotSeat'; readonly config: HotSeatConfig };
 
@@ -90,5 +89,3 @@ export interface ScenarioDefinition {
   readonly steps: readonly ScenarioStep[];
 }
 
-/** TreatyType re-exported for callers building diplomacy assertions in tests. */
-export type { TreatyType };
