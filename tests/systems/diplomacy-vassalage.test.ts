@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { canOfferVassalage, acceptVassalage, endVassalage, processVassalageTribute, processProtectionTimers, checkIndependenceThreshold, petitionIndependence, onVassalAttacked, isVassalBlocked } from '@/systems/diplomacy-vassal-rules';
 import { defendVassal } from '@/systems/diplomacy-vassalage';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 import { civilizationEraFromNumber } from '@/systems/era-types';
