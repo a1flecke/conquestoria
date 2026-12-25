@@ -1,0 +1,364 @@
+/**
+ * #2306: what an AI civilization's units do with one round, on boards with one clear answer. The AI only fights with a
+ * unit a plan has taken on, so its city stands near the fight; the unit far from home is its own puzzle.
+ */
+import type { UnitType } from '@/core/types';
+import {
+  at, describePuzzles, distanceTo, gone, hurt, moved, piece, scene, unitOf, unitsOwnedBy, untouched, type Puzzle,
+} from './puzzle-harness';
+
+const WAR = { atWarWith: ['ai-1'] };
+const HOME = { cities: [at(3, 5)] };
+const FAR_HOME = { cities: [at(8, 8)] };
+const THEIR_HOME = { cities: [at(1, 1)] };
+
+const MELEE: readonly UnitType[] = ['warrior', 'spearman', 'swordsman', 'pikeman', 'axeman', 'musketeer', 'rifleman'];
+
+const puzzles: Puzzle[] = [
+  // Finishing a badly wounded enemy.
+  ...MELEE.map((type): Puzzle => ({
+    name: `${type} finishes a wounded warrior beside it`,
+    turn: 'major',
+    board: () => scene({
+      player: { ...THEIR_HOME, ...WAR }, ai: HOME,
+      pieces: [piece('mine', type, 'ai-1', at(5, 5)), piece('foe', 'warrior', 'player', at(6, 5), 10)],
+    }),
+    solved: run => gone(run, 'foe'),
+  })),
+  // Ranged units strike from where they stand.
+  ...(['archer', 'crossbowman', 'catapult', 'trebuchet', 'ballista', 'cannon'] as const).map((type): Puzzle => ({
+    name: `${type} shoots an enemy two tiles away without walking into it`,
+    turn: 'major',
+    board: () => scene({
+      player: { ...THEIR_HOME, ...WAR }, ai: HOME,
+      pieces: [piece('mine', type, 'ai-1', at(5, 5)), piece('foe', 'warrior', 'player', at(7, 5), 30)],
+    }),
+    solved: run => hurt(run, 'foe') && unitOf(run.after, 'mine') !== undefined,
+  })),
+  // Peace holds.
+  ...MELEE.map((type): Puzzle => ({
+    name: `${type} leaves a neighbour at peace alone`,
+    turn: 'major',
+    board: () => scene({
+      player: THEIR_HOME, ai: HOME,
+      pieces: [piece('mine', type, 'ai-1', at(5, 5)), piece('foe', 'warrior', 'player', at(6, 5), 10)],
+    }),
+    solved: run => untouched(run, 'foe'),
+  })),
+  // No suicidal attacks.
+  ...(['warrior', 'spearman', 'archer', 'scout'] as const).map((type): Puzzle => ({
+    name: `a badly wounded ${type} does not attack a fresh swordsman`,
+    turn: 'major',
+    board: () => scene({
+      player: { ...THEIR_HOME, ...WAR }, ai: HOME,
+      pieces: [piece('mine', type, 'ai-1', at(5, 5), 15), piece('foe', 'swordsman', 'player', at(6, 5))],
+    }),
+    solved: run => unitOf(run.after, 'mine') !== undefined && untouched(run, 'foe'),
+  })),
+  // Withdrawal when outmatched.
+  ...(['warrior', 'spearman', 'archer'] as const).map((type): Puzzle => ({
+    name: `a badly wounded ${type} falls back toward home from two swordsmen`,
+    turn: 'major',
+    board: () => scene({
+      player: { ...THEIR_HOME, ...WAR }, ai: { cities: [at(8, 5)] },
+      pieces: [
+        piece('mine', type, 'ai-1', at(5, 5), 20),
+        piece('foe', 'swordsman', 'player', at(4, 5)), piece('foe2', 'swordsman', 'player', at(4, 4)),
+      ],
+    }),
+    solved: run => distanceTo(run, 'mine', at(4, 5)) > 1,
+  })),
+  // Taking an undefended city.
+  ...(['warrior', 'spearman', 'swordsman', 'pikeman', 'musketeer', 'rifleman'] as const).map((type): Puzzle => ({
+    name: `two ${type}s take an undefended enemy city beside them within two rounds`,
+    turn: 'major',
+    rounds: 2,
+    board: () => scene({
+      player: { cities: [at(5, 5)], ...WAR }, ai: { cities: [at(8, 5)] },
+      pieces: [
+        piece('mine', type, 'ai-1', at(6, 5)), piece('mine2', type, 'ai-1', at(7, 5)),
+        piece('other', 'warrior', 'player', at(0, 9)),
+      ],
+    }),
+    solved: run => Object.values(run.after.cities).every(city => city.position.q !== 5 || city.owner === 'ai-1'),
+  })),
+  // Enemy civilians are free.
+  ...(['warrior', 'swordsman', 'spearman'] as const).flatMap(type => (['worker', 'settler'] as const).map((prey): Puzzle => ({
+    name: `${type} catches an unescorted ${prey} beside it`,
+    turn: 'major',
+    board: () => scene({
+      player: { ...THEIR_HOME, ...WAR }, ai: HOME,
+      pieces: [piece('mine', type, 'ai-1', at(5, 5)), piece('prey', prey, 'player', at(6, 5))],
+    }),
+    solved: run => unitOf(run.after, 'prey')?.owner !== 'player',
+    gap: 'found by #2306: with only a civilian in sight no plan takes the unit on, so it explores past the prey',
+  }))),
+  // Two blows kill what one cannot.
+  ...(['warrior', 'spearman', 'swordsman'] as const).map((type): Puzzle => ({
+    name: `two ${type}s bring down a half-strength warrior between them`,
+    turn: 'major',
+    board: () => scene({
+      player: { ...THEIR_HOME, ...WAR }, ai: HOME,
+      pieces: [
+        piece('mine', type, 'ai-1', at(5, 5)), piece('mine2', type, 'ai-1', at(7, 5)),
+        piece('foe', 'warrior', 'player', at(6, 5), 35),
+      ],
+    }),
+    solved: run => gone(run, 'foe'),
+  })),
+  // Barbarians need no declaration.
+  ...(['warrior', 'swordsman', 'archer'] as const).map((type): Puzzle => ({
+    name: `${type} strikes a wounded barbarian beside it`,
+    turn: 'major',
+    board: () => scene({
+      player: THEIR_HOME, ai: HOME,
+      pieces: [piece('mine', type, 'ai-1', at(5, 5)), piece('foe', 'warrior', 'barbarian', at(6, 5), 20)],
+    }),
+    solved: run => hurt(run, 'foe'),
+  })),
+  // Coming home to defend.
+  ...(['warrior', 'spearman', 'swordsman', 'archer'] as const).map((type): Puzzle => ({
+    name: `${type} closes on an enemy standing next to its city`,
+    turn: 'major',
+    board: () => scene({
+      player: { ...THEIR_HOME, ...WAR }, ai: { cities: [at(5, 5)] },
+      pieces: [piece('mine', type, 'ai-1', at(2, 5)), piece('foe', 'warrior', 'player', at(6, 5))],
+    }),
+    solved: run => hurt(run, 'foe') || distanceTo(run, 'mine', at(5, 5)) < 3,
+  })),
+  // Great General.
+  {
+    name: 'a general rallies the wounded unit beside it',
+    turn: 'major',
+    board: () => {
+      const state = scene({
+        player: { ...THEIR_HOME, ...WAR }, ai: HOME,
+        pieces: [piece('mine', 'warrior', 'ai-1', at(5, 5), 40), piece('general', 'great_general', 'ai-1', at(5, 5))],
+      });
+      state.units['mine'] = { ...state.units['mine']!, landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 } };
+      state.units['general'] = { ...state.units['general']!, generalDefinitionId: 'gen_hannibal' };
+      return state;
+    },
+    solved: run => (unitOf(run.after, 'mine')?.health ?? 0) > 40,
+  },
+  {
+    name: 'a general orders the walls of the city its army stands at to be breached',
+    turn: 'major',
+    board: () => {
+      const state = scene({
+        player: { cities: [at(5, 5)], ...WAR }, ai: { cities: [at(8, 5)] },
+        pieces: [
+          piece('mine', 'catapult', 'ai-1', at(7, 5)), piece('mine2', 'swordsman', 'ai-1', at(6, 5)),
+          piece('general', 'great_general', 'ai-1', at(6, 5)), piece('other', 'warrior', 'player', at(5, 5)),
+        ],
+      });
+      const target = Object.values(state.cities).find(city => city.owner === 'player')!;
+      state.cities[target.id] = { ...target, buildings: ['walls'] };
+      // Breach is the Siegemaster's command.
+      state.units['general'] = { ...state.units['general']!, generalDefinitionId: 'gen_mehmed' };
+      return state;
+    },
+    solved: run => Object.values(run.after.cities).some(city => city.breach !== undefined),
+  },
+  {
+    name: 'a general uses the moment to give its attackers a second strike',
+    turn: 'major',
+    board: () => {
+      const state = scene({
+        player: { ...THEIR_HOME, ...WAR }, ai: HOME,
+        pieces: [
+          piece('mine', 'swordsman', 'ai-1', at(5, 5)), piece('mine2', 'swordsman', 'ai-1', at(5, 6)),
+          piece('mine3', 'swordsman', 'ai-1', at(4, 6)), piece('general', 'great_general', 'ai-1', at(5, 5)),
+          piece('foe', 'rifleman', 'player', at(6, 5)), piece('foe2', 'rifleman', 'player', at(5, 7)),
+        ],
+      });
+      state.units['general'] = { ...state.units['general']!, generalDefinitionId: 'gen_hannibal' };
+      return state;
+    },
+    solved: run => run.events.some(event => event.type === 'general:ai-command-used'),
+  },
+  {
+    name: 'a general braces an outnumbered line for a last stand',
+    turn: 'major',
+    board: () => {
+      const state = scene({
+        player: { ...THEIR_HOME, ...WAR }, ai: HOME,
+        pieces: [
+          piece('mine', 'spearman', 'ai-1', at(5, 5)), piece('mine2', 'spearman', 'ai-1', at(5, 6)),
+          piece('general', 'great_general', 'ai-1', at(5, 5)),
+          piece('foe', 'swordsman', 'player', at(7, 4)), piece('foe2', 'swordsman', 'player', at(7, 5)),
+          piece('foe3', 'swordsman', 'player', at(7, 6)), piece('foe4', 'swordsman', 'player', at(6, 7)),
+        ],
+      });
+      state.units['general'] = { ...state.units['general']!, generalDefinitionId: 'gen_hannibal' };
+      return state;
+    },
+    solved: run => run.events.some(event => event.type === 'general:ai-command-used'),
+  },
+  // Air.
+  {
+    name: 'a fighter stands on intercept against a bomber it can see',
+    turn: 'major',
+    board: () => {
+      const state = scene({
+        player: { cities: [at(5, 1)], ...WAR }, ai: { cities: [at(5, 5)], techs: ['aviation'] },
+        pieces: [piece('fighter', 'jet_fighter', 'ai-1', at(5, 5)), piece('bomber', 'bomber', 'player', at(5, 3))],
+      });
+      const home = Object.values(state.cities).find(city => city.owner === 'ai-1')!;
+      state.cities[home.id] = { ...home, buildings: [...home.buildings, 'airfield'] };
+      state.units['fighter'] = { ...state.units['fighter']!, airBase: { kind: 'city', cityId: home.id } };
+      return state;
+    },
+    solved: run => hurt(run, 'bomber') || run.events.some(event => event.type.includes('intercept')),
+  },
+  // #2210: the single lane.
+  ...(['swordsman', 'spearman', 'rifleman'] as const).map((type): Puzzle => ({
+    name: `${type} at the mouth of a one-tile pass attacks the only enemy in it`,
+    turn: 'major',
+    board: () => scene({
+      tiles: Object.fromEntries([0, 1, 2, 3, 4, 6, 7, 8, 9].map(r => [`5,${r}`, { terrain: 'mountain' as const }])),
+      player: { ...THEIR_HOME, ...WAR }, ai: { cities: [at(8, 5)] },
+      pieces: [piece('mine', type, 'ai-1', at(6, 5)), piece('foe', 'warrior', 'player', at(5, 5), 40)],
+    }),
+    solved: run => hurt(run, 'foe'),
+  })),
+  // A unit no plan has taken on.
+  ...(['warrior', 'swordsman'] as const).map((type): Puzzle => ({
+    name: `${type} far from home still finishes the wounded enemy beside it`,
+    turn: 'major',
+    board: () => scene({
+      player: { ...THEIR_HOME, ...WAR }, ai: FAR_HOME,
+      pieces: [piece('mine', type, 'ai-1', at(5, 5)), piece('foe', 'warrior', 'player', at(6, 5), 10)],
+    }),
+    solved: run => gone(run, 'foe'),
+    gap: 'found by #2306: a unit outside every plan is sent to explore and walks away from the enemy',
+  })),
+  // A unit with nothing in reach still does something.
+  ...(['warrior', 'swordsman', 'scout'] as const).map((type): Puzzle => ({
+    name: `an unhurt ${type} far from any enemy does not stand idle`,
+    turn: 'major',
+    board: () => scene({
+      player: THEIR_HOME, ai: FAR_HOME,
+      pieces: [piece('mine', type, 'ai-1', at(5, 5))],
+    }),
+    solved: run => moved(run, 'mine') || unitsOwnedBy(run.after, 'ai-1').length > 1 || unitOf(run.after, 'mine')!.hasActed,
+  })),
+];
+
+/** Coastal water from column 3 to 7, with a home shore on either side. */
+const SEA = Object.fromEntries(
+  [3, 4, 5, 6, 7].flatMap(q => Array.from({ length: 10 }, (_, r) => [`${q},${r}`, { terrain: 'coast' as const }])),
+);
+const SHORES = { player: { ...WAR, cities: [at(1, 1)] }, ai: { cities: [at(2, 5)] } };
+
+/** A galley or transport at sea is no threat to a city, so no plan takes the warship on. */
+const IDLE_FLEET = 'found by #2306: a warship outside every plan sails away from an enemy ship beside it';
+
+const naval: Puzzle[] = [
+  ...(['galley', 'trireme', 'frigate', 'destroyer', 'battleship'] as const).map((type): Puzzle => ({
+    name: `${type} sinks the wounded galley beside it`,
+    turn: 'major',
+    board: () => scene({
+      tiles: SEA, ...SHORES,
+      pieces: [piece('mine', type, 'ai-1', at(4, 5)), piece('foe', 'galley', 'player', at(5, 5), 10)],
+    }),
+    solved: run => gone(run, 'foe'),
+    gap: IDLE_FLEET,
+  })),
+  ...(['frigate', 'destroyer'] as const).map((type): Puzzle => ({
+    name: `${type} attacks the enemy transport it has caught`,
+    turn: 'major',
+    board: () => scene({
+      tiles: SEA, ...SHORES,
+      pieces: [piece('mine', type, 'ai-1', at(4, 5)), piece('foe', 'transport', 'player', at(5, 5), 50)],
+    }),
+    solved: run => hurt(run, 'foe'),
+    gap: IDLE_FLEET,
+  })),
+  ...(['galley', 'frigate'] as const).map((type): Puzzle => ({
+    name: `${type} leaves a ship at peace alone`,
+    turn: 'major',
+    board: () => scene({
+      tiles: SEA, player: { cities: [at(1, 1)] }, ai: { cities: [at(2, 5)] },
+      pieces: [piece('mine', type, 'ai-1', at(4, 5)), piece('foe', 'galley', 'player', at(5, 5), 10)],
+    }),
+    solved: run => untouched(run, 'foe'),
+  })),
+  {
+    name: 'a submarine strikes the wounded frigate beside it',
+    turn: 'major',
+    board: () => scene({
+      tiles: SEA, ...SHORES,
+      pieces: [piece('mine', 'submarine', 'ai-1', at(4, 5)), piece('foe', 'frigate', 'player', at(5, 5), 20)],
+    }),
+    solved: run => hurt(run, 'foe'),
+    gap: IDLE_FLEET,
+  },
+  {
+    name: 'a frigate takes no action against a submarine it cannot detect',
+    turn: 'major',
+    board: () => scene({
+      tiles: SEA, ...SHORES,
+      pieces: [piece('mine', 'frigate', 'ai-1', at(3, 5)), piece('foe', 'submarine', 'player', at(7, 5), 10)],
+    }),
+    solved: run => untouched(run, 'foe'),
+  },
+  // Amphibious.
+  ...(['warrior', 'swordsman', 'musketeer'] as const).map((type): Puzzle => ({
+    name: `a transport beside a hostile shore puts its ${type} ashore`,
+    turn: 'major',
+    board: () => {
+      const state = scene({
+        tiles: SEA, player: { ...WAR, cities: [at(9, 5)] }, ai: { cities: [at(1, 5)] },
+        pieces: [piece('boat', 'transport', 'ai-1', at(7, 5)), piece('marine', type, 'ai-1', at(7, 5))],
+      });
+      state.units['boat'] = { ...state.units['boat']!, cargoUnitIds: ['marine'] };
+      state.units['marine'] = { ...state.units['marine']!, transportId: 'boat' };
+      return state;
+    },
+    solved: run => unitOf(run.after, 'marine') !== undefined && unitOf(run.after, 'marine')!.transportId === undefined,
+  })),
+];
+
+/** A board where the named AI units are based at the AI city, which has an airfield. */
+function airScene(techs: string[], pieces: Parameters<typeof scene>[0]) {
+  const state = scene(pieces);
+  const home = Object.values(state.cities).find(city => city.owner === 'ai-1')!;
+  state.cities[home.id] = { ...home, buildings: [...home.buildings, 'airfield'] };
+  state.civilizations['ai-1'] = {
+    ...state.civilizations['ai-1']!,
+    techState: { ...state.civilizations['ai-1']!.techState, completed: techs },
+  };
+  return { state, homeId: home.id };
+}
+
+const air: Puzzle[] = [
+  ...(['bomber', 'biplane'] as const).map((type): Puzzle => ({
+    name: `a ${type} strikes a wounded enemy within its range`,
+    turn: 'major',
+    board: () => {
+      const { state, homeId } = airScene(['aviation'], {
+        player: { ...WAR, cities: [at(1, 1)] }, ai: { cities: [at(5, 5)] },
+        pieces: [piece('wing', type, 'ai-1', at(5, 5)), piece('foe', 'warrior', 'player', at(7, 5), 40)],
+      });
+      state.units['wing'] = { ...state.units['wing']!, airBase: { kind: 'city', cityId: homeId } };
+      return state;
+    },
+    solved: run => hurt(run, 'foe'),
+  })),
+  {
+    name: 'a paratrooper drops beside an enemy city its side is attacking',
+    turn: 'major',
+    rounds: 2,
+    board: () => airScene(['airborne-warfare'], {
+      player: { ...WAR, cities: [at(5, 2)] }, ai: { cities: [at(5, 6)] },
+      pieces: [piece('para', 'paratrooper', 'ai-1', at(5, 6)), piece('spot', 'swordsman', 'ai-1', at(5, 4))],
+    }).state,
+    solved: run => distanceTo(run, 'para', at(5, 2)) <= 2,
+    gap: 'found by #2306: the capture plan takes the marching unit on and leaves the paratrooper at home',
+  },
+];
+
+describePuzzles('major tactics puzzles', puzzles);
+describePuzzles('naval and amphibious puzzles', naval);
+describePuzzles('air and airborne puzzles', air);
