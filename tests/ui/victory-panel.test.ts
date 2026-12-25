@@ -30,19 +30,20 @@ describe('showVictoryPanel', () => {
     expect(container.querySelector('#victory-panel')!.textContent).toContain('B');
   });
 
-  it('calls onNewGame callback when New Game button is clicked', () => {
+  it('calls onNewGame callback once when New Game button is clicked', () => {
     const container = document.createElement('div');
-    let called = false;
+    let callCount = 0;
     showVictoryPanel(container, {
       winnerName: 'Rome',
       victoryType: 'Domination',
       turn: 10,
-      onNewGame: () => { called = true; },
+      onNewGame: () => { callCount += 1; },
     });
     const btn = container.querySelector<HTMLButtonElement>('#victory-new-game-btn');
     expect(btn).not.toBeNull();
     btn!.click();
-    expect(called).toBe(true);
+    btn!.click();
+    expect(callCount).toBe(1);
   });
 
   it('XSS safe: script tag in winner name is not executed', () => {

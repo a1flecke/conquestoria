@@ -108,6 +108,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
     audio.setMasterVolume(0);
     deps.setBlockingOverlay('turn-handoff');
     roundPresentationGate.suppress();
+    let readyState: 'pending' | 'started' = 'pending';
     const controller = deps.panelViews.turnFlow.handoff(
       uiLayer,
       preSimulationState,
@@ -117,7 +118,8 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
         initiallyReady: false,
         preparingLabel: 'Preparing next turn…',
         onReady: async summary => {
-          if (!resolvedNextSlotId) return;
+          if (readyState !== 'pending' || !resolvedNextSlotId) return;
+          readyState = 'started';
           const acknowledgement = acknowledgeTurnHandoffSummary(
             session.getState(),
             resolvedNextSlotId,
@@ -159,7 +161,17 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
       deps.reloadPage();
     };
 
-    const persistIntermediateHandoff = async (): Promise<void> => {
+    let activeHandoffWork: Promise<void> | null = null;
+    const runHandoffStep = (step: () => Promise<void>): Promise<void> => {
+      if (activeHandoffWork) return activeHandoffWork;
+      const run = step().finally(() => {
+        if (activeHandoffWork === run) activeHandoffWork = null;
+      });
+      activeHandoffWork = run;
+      return run;
+    };
+
+    const persistIntermediateHandoff = (): Promise<void> => runHandoffStep(async () => {
       try {
         await deps.saves.autoSave(session.getState());
         controller.setReady(session.getState());
@@ -172,7 +184,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
           },
         );
       }
-    };
+    });
 
     if (!completesRound) {
       if (!resolvedNextSlotId) {
@@ -206,7 +218,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
       },
     });
 
-    const persistCompletedHandoff = async (): Promise<void> => {
+    const persistCompletedHandoff = (): Promise<void> => runHandoffStep(async () => {
       const outcome = await transaction.persistCompletedRoundHandoff();
       if (outcome.status === 'ready') {
         if (outcome.state.gameOver) {
@@ -226,9 +238,9 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
           onReturnToSaves: returnToSaves,
         },
       );
-    };
+    });
 
-    const simulate = async (): Promise<void> => {
+    const simulate = (): Promise<void> => runHandoffStep(async () => {
       const outcome = await notifier.withHappenedTurn(
         preSimulationState.turn,
         () => transaction.runCompletedRoundSimulation(),
@@ -261,7 +273,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
       resolvedNextSlotId = outcome.state.currentPlayer;
       const recipient = hotSeat.players.find(player => player.slotId === resolvedNextSlotId);
       controller.setRecipient(outcome.state, resolvedNextSlotId, recipient?.name ?? 'Player');
-    };
+    });
     void simulate();
   }
 

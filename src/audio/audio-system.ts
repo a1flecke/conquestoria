@@ -524,8 +524,11 @@ export class AudioSystem implements GameAudio {
   }
 
   private resumeAndDisarmGestureOnSuccess(): void {
+    const active = this.resumeListeners;
     void this.tryResume().then(resumed => {
-      if (resumed) this.disarmGestureResume();
+      if (resumed && active !== null && this.resumeListeners === active) {
+        this.disarmGestureResume();
+      }
     });
   }
 

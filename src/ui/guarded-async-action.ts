@@ -34,12 +34,13 @@ export interface GuardedAsyncAction {
 }
 
 export function createGuardedAsyncAction(options: GuardedAsyncActionOptions): GuardedAsyncAction {
-  let pending = false;
+  type AsyncActionState = 'idle' | 'pending';
+  let actionState: AsyncActionState = 'idle';
   return {
-    isPending: () => pending,
+    isPending: () => actionState === 'pending',
     run: async task => {
-      if (pending) return false;
-      pending = true;
+      if (actionState !== 'idle') return false;
+      actionState = 'pending';
       const controls = options.controls();
       const priorDisabled = controls.map(control => control.disabled);
       controls.forEach(control => { control.disabled = true; });
@@ -68,7 +69,7 @@ export function createGuardedAsyncAction(options: GuardedAsyncActionOptions): Gu
         options.focusOnError()?.focus();
         return false;
       } finally {
-        pending = false;
+        actionState = 'idle';
       }
     },
   };

@@ -19,6 +19,10 @@ describe('#591 MR4 — religion boon modal', () => {
     const button = container.querySelector<HTMLButtonElement>('[data-choose-boon="fervor"]');
     expect(button).toBeTruthy();
     button!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    button!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    container.querySelector<HTMLButtonElement>('[data-choose-boon="tithes"]')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onChooseBoon).toHaveBeenCalledTimes(1);
     expect(onChooseBoon).toHaveBeenCalledWith('fervor');
   });
 

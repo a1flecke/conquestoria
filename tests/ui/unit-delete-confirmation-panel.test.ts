@@ -27,15 +27,19 @@ describe('unit-delete-confirmation-panel', () => {
   it('calls onConfirm only when the confirmation delete button is clicked', () => {
     const onConfirm = vi.fn();
 
+    const onCancel = vi.fn();
     createUnitDeleteConfirmationPanel(document.body, {
       unitName: 'Warrior',
       onConfirm,
-      onCancel: vi.fn(),
+      onCancel,
     });
 
     clickButtonWithText(document.body, 'Delete Unit');
+    clickButtonWithText(document.body, 'Delete Unit');
+    clickButtonWithText(document.body, 'Cancel');
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
   });
 
   it('calls onCancel when Cancel is clicked', () => {

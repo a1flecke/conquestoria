@@ -108,6 +108,21 @@ describe('db transaction lifecycle (#1450)', () => {
     await expect(db.dbGetAllKeys()).resolves.toEqual(['k1']);
   });
 
+  it('dbBatch recovers and retries once after a closed-connection InvalidStateError', async () => {
+    await db.dbPut('seed', { ok: true });
+    let closedOnce = false;
+    idb.faults.throwOnRequest = () => {
+      if (!closedOnce) {
+        closedOnce = true;
+        return new DOMException('connection closing', 'InvalidStateError');
+      }
+      return undefined;
+    };
+
+    await expect(db.dbPut('k2', { value: 99 })).resolves.toBeUndefined();
+    await expect(db.dbGet<{ value: number }>('k2')).resolves.toEqual({ value: 99 });
+  });
+
   it('openDB rejects cleanly when onblocked fires instead of hanging forever (#1899)', async () => {
     vi.resetModules();
     let blockNext = true;

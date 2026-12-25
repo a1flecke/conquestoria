@@ -23,7 +23,7 @@ src/engine/ai/ai-trade-strategy.ts	PanXLCREL_GCAWHPTuKmT5 jtcdGZWZTVcV9OPrO-fafE
 src/engine/ai/ai-unit-assignment.ts	R5fs2qnLTMu6d69dSLytSI
 src/engine/ai/basic-ai.ts	-ecHNJXVsLhwWViLIBZm6b 096lhGfoUBQbetjQJa7SsM 261Fskur6Uw4wYYkKjH-Ju 4fuD23KMgXsb75CMKgjAac Cdo1DfCB1_6jL25T6vhx5y EwA2hrnU3gkHbwOJOrsTdk FY2iH8VVzn1EWElao2SLxo H-bpGec7FAIYowiJ5r2ceE Ovlu8XhGFLvUevyfQ6BLwv PteG8TvjLysXSnP2PsFrsu QVDWa7JnkhdKNnOveVoYXD RXTiwAbQKgaV2o4-zfQBE9 Vu7wknGbK2h0twawa6EH-t XMe3c-Uk3oxcr4rC7-8-Sf*2 Z_NQhQCqrhi6bkRxNhU9Jm e8BButTn9CqriEQyPDRMYc eNkfyhqfq1c6HtxcdnrCk6 hPfPu-Yy_AKYLmlWgoMs9u tEB8CvURXOSn7TmygxBkGf
 src/app/advisor-system.ts	0OP7zhGGR2TEyuxr7pjK48*2 9ZCnhQG_Citvn_YdkI3wCk CANJ3H9_dlLPKBJAUi0v_b*2 QLxgYu6oF_gBpgzmindQny*4 TDDxeS5KqlbYNsToB7RMO8 nJYJVN33ctsQIP6OO3KyqL
-src/app/controllers/campaign-entry-controller.ts	4Kjywwh0j3ZZULlF21ynSu*2 7H_KmWNWUKqhjXIao6zwXj Al-UuLtZNipqT7Jzk-xlbb FzwAB3juDtQYxEhh_gr-By ZXI5XKEmwV4WGPfJhwhEjh aZ4PMRDRUwZNmfRcYZ6RtL bLTVdCa1XAmz0DnSKEnhvC
+src/app/controllers/campaign-entry-controller.ts	4Kjywwh0j3ZZULlF21ynSu*2 7H_KmWNWUKqhjXIao6zwXj Al-UuLtZNipqT7Jzk-xlbb FzwAB3juDtQYxEhh_gr-By aZ4PMRDRUwZNmfRcYZ6RtL
 src/app/controllers/espionage-panel-actions-controller.ts	3m9hwl6TcxPY1e1cKjz9wZ
 src/app/controllers/map-long-press.ts	6r6D80ht6OfPI3y8Ug8aWd ux1aqEOl2m5Q0fCR3bhHym
 src/app/controllers/map-pending-intent.ts	1ViiNfLOH813N7-DYNwGNr LYFUx99-N4lDljsXypDrmh WUdaOwlFUp1myVL_t2rRq1 YOOFDnmBkTnW7AGZIR0HtF ukqku9_UUbB_zVYLaoj_Hg
@@ -275,7 +275,6 @@ src/ui/notification-routes/espionage-routes.ts	o_ZgkfjMptnsJ3PKsEyp81
 src/ui/notification-routes/map-routes.ts	CVQRL6iDA2BolGS_eqsfly QWP52C2CZWKW4eJbgIw3ar VjJmFigj0SkQ0EOcT9nJy5 fq0HMddlTwP61saZIKpzlY
 src/ui/notification-routes/notification-audience.ts	6opSKNnWCKiY6KctvR1H_b rQhXZhAhrD6x5nRaHYz40J
 src/ui/pause-menu-panel.ts	zsJcylXo1BbN-ng7SVqOqv
-src/ui/primary-action-bar.ts	hX4Qw_k5qPk0rPNicZh5hp
 src/ui/save-panel.ts	RTLEYreYxTYli0tD5XqFZw nRRGO1uHoMKzaPg9B7IPMI
 src/ui/selected-unit-info-helpers.ts	_TgHi692yyIp3geLoRCEr4
 src/ui/selected-unit-info.ts	55-OM8rQaYJMcw_7qSrs5B 8IOi4Z4sPFToqnMKosG06M FLZok6bEkCn1M-AivqVb4H I20OKRt32JvjtldYYSwDIK cKIU-jo467QBDWhYajKlNi eE3qEV1BEUi8V9iMp3JjiJ hH7acUO6is4TchehjTDiY5 lVn7WnuzPAdxlA7JK8Cj6r rQDhDYQe1W7-P2pga3TH0a u5afCHhoB63j4m9kAXsxCP vdB2ClwDxxMksKviTPO9xq yu-yZsBfqH7NtKctsDiv6D

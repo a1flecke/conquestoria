@@ -597,5 +597,48 @@ describe('CampaignEntryController', () => {
       expect(geoMapData.loadGeoMapData).not.toHaveBeenCalled();
       expect(deps.startGame).toHaveBeenCalledTimes(1);
     });
+
+    it('does not launch a game if setup is cancelled while geographic map data is loading', async () => {
+      let release!: () => void;
+      const gate = new Promise<void>(resolve => { release = resolve; });
+      vi.mocked(geoMapData.loadGeoMapData).mockImplementation(async script => { await gate; return realLoad(script); });
+      const deps = baseDeps(makeFixture());
+      const solo = await openSolo(deps).choose();
+
+      const pending = solo.onStartSolo(soloConfig('earth'));
+      expect(pending).toBeInstanceOf(Promise);
+      solo.onCancel?.();
+
+      release();
+      await pending;
+      expect(deps.startGame).not.toHaveBeenCalled();
+    });
+
+    it('ignores duplicate or cancelled mode-select clicks while userSettingsStore.refresh is pending', async () => {
+      const fixture = makeFixture();
+      let resolveRefresh!: (settings: GameState['settings']) => void;
+      const deps = baseDeps(fixture, {
+        userSettingsStore: {
+          getPersisted: () => undefined,
+          refresh: vi.fn(() => new Promise<GameState['settings']>(resolve => { resolveRefresh = resolve; })),
+          getMasterVolume: () => 0.8,
+          setCustomCivilizations: vi.fn(),
+          getOverrides: () => ({}),
+        },
+      });
+      const controller = createCampaignEntryController(deps);
+      controller.showGameModeSelection();
+
+      const modeCallbacks = vi.mocked(gameModeSelectModule.showGameModeSelect).mock.calls[0]![1];
+      modeCallbacks.onChooseSolo('Run 1');
+      modeCallbacks.onChooseSolo('Run 1');
+      modeCallbacks.onCancel?.();
+
+      resolveRefresh(fixture.settings);
+      await flushMicrotasks();
+
+      expect(deps.userSettingsStore.refresh).toHaveBeenCalledTimes(1);
+      expect(campaignSetupModule.showCampaignSetup).not.toHaveBeenCalled();
+    });
   });
 });

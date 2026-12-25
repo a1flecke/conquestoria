@@ -59,11 +59,14 @@ export interface CampaignEntryControllerDeps {
 
 export function createCampaignEntryController(deps: CampaignEntryControllerDeps): CampaignEntryController {
   const views = deps.panelViews.campaignEntry;
+  let entryFlowGeneration = 0;
+
   function enterCampaign(
     state: GameState,
     message: string,
     persistBeforeReady: boolean = false,
   ): Promise<void> | null {
+    entryFlowGeneration += 1;
     deps.getElementById('save-panel')?.remove();
     deps.unpublished.adopt(applyPersistedUserSettings(state, deps.userSettingsStore.getPersisted()), 'pre-world-entry');
     if (deps.session.getState().gameOver) {
@@ -83,6 +86,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
     const player = hotSeat.players.find(candidate => candidate.slotId === deps.session.getState().currentPlayer);
     deps.host.setBlockingOverlay('turn-handoff');
     deps.roundPresentationGate.suppress();
+    let readyState: 'pending' | 'started' = 'pending';
     const controller = deps.panelViews.turnFlow.handoff(
       deps.uiLayer,
       deps.session.getState(),
@@ -92,6 +96,8 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
         initiallyReady: !persistBeforeReady,
         preparingLabel: 'Saving campaign…',
         onReady: async summary => {
+          if (readyState !== 'pending') return;
+          readyState = 'started';
           const viewerId = deps.session.getState().currentPlayer;
           const acknowledgement = acknowledgeTurnHandoffSummary(
             deps.session.getState(),
@@ -121,23 +127,31 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
     );
 
     if (!persistBeforeReady) return null;
-    const persist = async (): Promise<void> => {
-      try {
-        await deps.saves.autoSave(deps.session.getState());
-        controller.setReady(deps.session.getState());
-      } catch (error) {
-        reportHandledFailure(error, 'campaign-entry:initial-autosave', 'save-failure');
-        controller.setError(
-          'The campaign could not be saved. Retry before opening the first turn.',
-          {
-            onRetry: () => void persist(),
-            onReturnToSaves: () => {
-              deps.roundPresentationGate.resume();
-              deps.reloadPage();
+    let persistInFlight: Promise<void> | null = null;
+    const persist = (): Promise<void> => {
+      if (persistInFlight) return persistInFlight;
+      const run = (async () => {
+        try {
+          await deps.saves.autoSave(deps.session.getState());
+          controller.setReady(deps.session.getState());
+        } catch (error) {
+          reportHandledFailure(error, 'campaign-entry:initial-autosave', 'save-failure');
+          controller.setError(
+            'The campaign could not be saved. Retry before opening the first turn.',
+            {
+              onRetry: () => void persist(),
+              onReturnToSaves: () => {
+                deps.roundPresentationGate.resume();
+                deps.reloadPage();
+              },
             },
-          },
-        );
-      }
+          );
+        }
+      })().finally(() => {
+        if (persistInFlight === run) persistInFlight = null;
+      });
+      persistInFlight = run;
+      return run;
     };
     void persist();
     return null;
@@ -151,6 +165,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
   }
 
   async function showStartSavePanel(): Promise<void> {
+    entryFlowGeneration += 1;
     await views.savePanel(deps.uiLayer, deps.saves, {
       onNewGame: () => {
         showGameModeSelection();
@@ -215,89 +230,141 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
     }
   }
 
-  let pendingGeoStart: Promise<void> | null = null;
-  function startAfterGeoMapData(mapScript: MapScript | undefined, start: () => void): void | Promise<void> {
+  interface PendingGeoStart {
+    readonly generation: number;
+    readonly script: MapScript;
+    readonly promise: Promise<void>;
+  }
+  let pendingGeoStart: PendingGeoStart | null = null;
+  function startAfterGeoMapData(
+    setupGeneration: number,
+    mapScript: MapScript | undefined,
+    start: () => void,
+  ): void | Promise<void> {
+    if (entryFlowGeneration !== setupGeneration) return;
     if (!isGeographicMapScript(mapScript) || isGeoMapDataLoaded(mapScript)) {
       start();
       return;
     }
-    // Single flight at the owner: a second request while one is loading shares it and cannot create a second game.
-    if (pendingGeoStart) return pendingGeoStart;
-    const flight = loadGeoMapData(mapScript).then(start).finally(() => { pendingGeoStart = null; });
-    pendingGeoStart = flight;
+    // Single flight per active setup screen + map script: a second request while
+    // loading shares it and cannot create a second game; cancelling setup before
+    // resolution prevents launching from a closed screen.
+    if (
+      pendingGeoStart
+      && pendingGeoStart.generation === setupGeneration
+      && pendingGeoStart.script === mapScript
+    ) {
+      return pendingGeoStart.promise;
+    }
+    const flight = loadGeoMapData(mapScript)
+      .then(() => {
+        if (entryFlowGeneration !== setupGeneration) return;
+        start();
+      })
+      .finally(() => {
+        if (pendingGeoStart?.promise === flight) pendingGeoStart = null;
+      });
+    pendingGeoStart = { generation: setupGeneration, script: mapScript, promise: flight };
     return flight;
   }
 
   function showGameModeSelection(): void {
+    const modeGeneration = ++entryFlowGeneration;
+    let modeTransition: 'idle' | 'loading' | 'completed' = 'idle';
     let modePanel: HTMLElement;
+
+    const transitionMode = async (
+      openSetup: (
+        currentSettings: Awaited<ReturnType<typeof deps.userSettingsStore.refresh>>,
+        setupGeneration: number,
+      ) => void,
+    ): Promise<void> => {
+      if (modeTransition !== 'idle' || entryFlowGeneration !== modeGeneration) return;
+      modeTransition = 'loading';
+      let currentSettings: Awaited<ReturnType<typeof deps.userSettingsStore.refresh>>;
+      try {
+        currentSettings = await deps.userSettingsStore.refresh();
+      } catch (error) {
+        if (entryFlowGeneration === modeGeneration) modeTransition = 'idle';
+        throw error;
+      }
+      if (entryFlowGeneration !== modeGeneration) return;
+      modeTransition = 'completed';
+      const setupGeneration = ++entryFlowGeneration;
+      modePanel.remove();
+      openSetup(currentSettings, setupGeneration);
+    };
 
     modePanel = views.gameModeSelect(deps.uiLayer, {
       initialTitle: 'New Campaign',
       // Back returns to the main menu. It used to do nothing, leaving a blank map with no way forward but a reload.
-      onCancel: () => { void showStartSavePanel(); },
-      onChooseSolo: async (title) => {
-        const currentSettings = await deps.userSettingsStore.refresh();
-        const savedCustomCivilizations = currentSettings.customCivilizations ?? [];
-        modePanel.remove();
-        views.campaignSetup(deps.uiLayer, {
-          settings: deps.saves,
-          initialTitle: title,
-          onStartSolo: (config) => {
-            const start = (): void => {
-              const newGame = createNewGame({
-                civType: config.civType,
-                mapSize: config.mapSize,
-                opponentCount: config.opponentCount,
-                gameTitle: config.gameTitle,
-                // Merge: persisted A/V settings first, then per-game setup choices (e.g. beastsMode) win
-                settingsOverrides: { ...deps.userSettingsStore.getOverrides(), ...config.settingsOverrides },
-                customCivilizations: config.customCivilizations,
-                seed: config.seed,
-                mapScript: config.mapScript,
-                startPlacementMode: config.startPlacementMode,
-                opponentChallenge: config.opponentChallenge,
-              });
-              deps.unpublished.adopt(applyCouncilTalkLevelOverride(newGame, currentSettings.councilTalkLevel), 'pre-world-entry');
-              deps.startGame();
-            };
-            return startAfterGeoMapData(config.mapScript, start);
-          },
-          onMapScriptChosen: prefetchGeoMapData,
-          onCustomCivilizationsChanged: (customCivilizations) => {
-            deps.userSettingsStore.setCustomCivilizations(customCivilizations);
-          },
-          onCancel: () => showGameModeSelection(),
-        }, {
-          initialCustomCivilizations: savedCustomCivilizations,
+      onCancel: () => {
+        entryFlowGeneration += 1;
+        void showStartSavePanel();
+      },
+      onChooseSolo: (title) => {
+        void transitionMode((currentSettings, setupGeneration) => {
+          const savedCustomCivilizations = currentSettings.customCivilizations ?? [];
+          views.campaignSetup(deps.uiLayer, {
+            settings: deps.saves,
+            initialTitle: title,
+            onStartSolo: (config) => {
+              const start = (): void => {
+                const newGame = createNewGame({
+                  civType: config.civType,
+                  mapSize: config.mapSize,
+                  opponentCount: config.opponentCount,
+                  gameTitle: config.gameTitle,
+                  // Merge: persisted A/V settings first, then per-game setup choices (e.g. beastsMode) win
+                  settingsOverrides: { ...deps.userSettingsStore.getOverrides(), ...config.settingsOverrides },
+                  customCivilizations: config.customCivilizations,
+                  seed: config.seed,
+                  mapScript: config.mapScript,
+                  startPlacementMode: config.startPlacementMode,
+                  opponentChallenge: config.opponentChallenge,
+                });
+                deps.unpublished.adopt(applyCouncilTalkLevelOverride(newGame, currentSettings.councilTalkLevel), 'pre-world-entry');
+                deps.startGame();
+              };
+              return startAfterGeoMapData(setupGeneration, config.mapScript, start);
+            },
+            onMapScriptChosen: prefetchGeoMapData,
+            onCustomCivilizationsChanged: (customCivilizations) => {
+              deps.userSettingsStore.setCustomCivilizations(customCivilizations);
+            },
+            onCancel: () => showGameModeSelection(),
+          }, {
+            initialCustomCivilizations: savedCustomCivilizations,
+          });
         });
       },
-      onChooseHotSeat: async (title) => {
-        const currentSettings = await deps.userSettingsStore.refresh();
-        const savedCustomCivilizations = currentSettings.customCivilizations ?? [];
-        modePanel.remove();
-        views.hotSeatSetup(deps.uiLayer, {
-          settings: deps.saves,
-          onComplete: (config, opponentChallenge) => {
-            const start = (): void => {
-              const newGame = createHotSeatGame(config, undefined, title, opponentChallenge ?? 'standard');
-              deps.unpublished.adopt(applyCouncilTalkLevelOverride(newGame, currentSettings.councilTalkLevel), 'pre-world-entry');
-              enterCampaign(
-                deps.session.getState(),
-                `Hot seat game started! ${config.players.filter(p => p.isHuman).length} players`,
-                true,
-              );
-            };
-            return startAfterGeoMapData(config.mapScript, start);
-          },
-          onMapScriptChosen: prefetchGeoMapData,
-          onCustomCivilizationsChanged: (customCivilizations) => {
-            deps.userSettingsStore.setCustomCivilizations(customCivilizations);
-          },
-          onCancel: () => {
-            showGameModeSelection();
-          },
-        }, {
-          initialCustomCivilizations: savedCustomCivilizations,
+      onChooseHotSeat: (title) => {
+        void transitionMode((currentSettings, setupGeneration) => {
+          const savedCustomCivilizations = currentSettings.customCivilizations ?? [];
+          views.hotSeatSetup(deps.uiLayer, {
+            settings: deps.saves,
+            onComplete: (config, opponentChallenge) => {
+              const start = (): void => {
+                const newGame = createHotSeatGame(config, undefined, title, opponentChallenge ?? 'standard');
+                deps.unpublished.adopt(applyCouncilTalkLevelOverride(newGame, currentSettings.councilTalkLevel), 'pre-world-entry');
+                enterCampaign(
+                  deps.session.getState(),
+                  `Hot seat game started! ${config.players.filter(p => p.isHuman).length} players`,
+                  true,
+                );
+              };
+              return startAfterGeoMapData(setupGeneration, config.mapScript, start);
+            },
+            onMapScriptChosen: prefetchGeoMapData,
+            onCustomCivilizationsChanged: (customCivilizations) => {
+              deps.userSettingsStore.setCustomCivilizations(customCivilizations);
+            },
+            onCancel: () => {
+              showGameModeSelection();
+            },
+          }, {
+            initialCustomCivilizations: savedCustomCivilizations,
+          });
         });
       },
     });

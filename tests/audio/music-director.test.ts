@@ -539,4 +539,43 @@ describe('currentStingerPromise — sequencing contract (Spec 3)', () => {
     await flushPromises();
     expect(stingerDone).toBe(true);  // stinger completed
   });
+
+  it('does not un-duck early when an older overlapping stinger ends while a newer stinger is playing', async () => {
+    const mixer = makeMixer();
+    const resolvers: Array<() => void> = [];
+    vi.mocked(mixer.playOneShot).mockImplementation(() => new Promise<void>(r => {
+      resolvers.push(r);
+    }));
+    const d = new MusicDirector(mixer, makeLoader());
+    d.initPeaceSnapshot();
+    vi.mocked(mixer.setSnapshot).mockClear();
+
+    const first = d.playStingerWithDuck('stinger-a.ogg');
+    await flushPromises();
+    const second = d.playStingerWithDuck('stinger-b.ogg');
+    await flushPromises();
+    expect(resolvers).toHaveLength(2);
+
+    // First stinger ends (e.g. cross-cut by second): must NOT restore peace while second is playing.
+    resolvers[0]!();
+    await first;
+    expect(vi.mocked(mixer.setSnapshot).mock.calls.map(c => c[0])).not.toContain('peace');
+
+    // Second stinger finishes: now peace is restored.
+    resolvers[1]!();
+    await second;
+    expect(mixer.setSnapshot).toHaveBeenLastCalledWith('peace', expect.any(Number));
+  });
+
+  it('restores the snapshot if loader.get rejects during playStingerWithDuck', async () => {
+    const mixer = makeMixer();
+    const loader = makeLoader();
+    vi.mocked(loader.get).mockRejectedValueOnce(new Error('decode failed'));
+    const d = new MusicDirector(mixer, loader);
+    d.initPeaceSnapshot();
+    vi.mocked(mixer.setSnapshot).mockClear();
+
+    await expect(d.playStingerWithDuck('broken.ogg')).rejects.toThrow('decode failed');
+    expect(mixer.setSnapshot).toHaveBeenLastCalledWith('peace', expect.any(Number));
+  });
 });
