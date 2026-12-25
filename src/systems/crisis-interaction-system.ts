@@ -59,7 +59,7 @@ export function canSendAid(
   if (!actor) return { ok: false, reason: 'unknown-civ' };
 
   const crisis = state.activeCrises?.[crisisId];
-  if (!crisis) return { ok: false, reason: 'no-crisis' };
+  if (!crisis || crisis.targetCivId === actorCivId) return { ok: false, reason: 'no-crisis' };
 
   const city = getSendAidCity(state, crisis);
   const goldCost = city ? getCityAppeaseCost(city) : undefined;

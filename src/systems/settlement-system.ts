@@ -44,7 +44,7 @@ export function validateSettlementTerm(
       return { ok: true };
     }
     case 'reparations': {
-      if (!term.fromCivId || !term.toCivId || !term.goldAmount || term.goldAmount <= 0) {
+      if (!term.fromCivId || !term.toCivId || term.goldAmount === undefined || !Number.isInteger(term.goldAmount) || term.goldAmount <= 0) {
         return { ok: false, reason: 'Incomplete reparations term.' };
       }
       if (!parties.has(term.fromCivId) || !parties.has(term.toCivId) || term.fromCivId === term.toCivId) {

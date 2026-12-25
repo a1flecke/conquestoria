@@ -355,4 +355,17 @@ describe('Stampede recurrence', () => {
 
     expect(processStampedeScheduling(state).stampedes?.player).toBeUndefined();
   });
+
+  it('ignores eliminated civilizations in advanceStampedePressure and startStampedeWarning', () => {
+    const state = createNewGame('rome', 'stampede-eliminated', 'small');
+    const eliminatedId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+    const civ = owned(state.civilizations, eliminatedId);
+    for (const unitId of civ.units) delete state.units[unitId];
+    for (const cityId of civ.cities) delete state.cities[cityId];
+    civ.units = [];
+    civ.cities = [];
+
+    expect(advanceStampedePressure(state, eliminatedId)).toBe(state);
+    expect(startStampedeWarning(state, eliminatedId, 'standard')).toBe(state);
+  });
 });

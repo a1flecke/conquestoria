@@ -250,6 +250,14 @@ describe('canSendAid', () => {
     expect(canSendAid(state, 'civA', 'no-such-crisis')).toEqual({ ok: false, reason: 'no-crisis' });
   });
 
+  it('rejects self-aid when the actor is the crisis target itself', () => {
+    const { state, crisisId } = sendAidState({ archetype: 'catastrophe' });
+    owned(state.civilizations, 'civB').gold = 500;
+    owned(owned(state.civilizations, 'civB'), 'techState').completed = ['trade-routes', 'medicine'];
+    expect(canSendAid(state, 'civB', crisisId)).toEqual({ ok: false, reason: 'no-crisis' });
+    expect(applySendAid(state, 'civB', crisisId, new EventBus())).toBe(state);
+  });
+
   it('rejects with already-aided once the actor has already aided this crisis, still reporting the cost', () => {
     const { state, crisisId, goldCost } = sendAidState({ actorAlreadyAided: true });
     expect(canSendAid(state, 'civA', crisisId)).toEqual({ ok: false, reason: 'already-aided', goldCost });

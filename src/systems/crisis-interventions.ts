@@ -91,7 +91,10 @@ export function applyEmpireContainment(
   if (crisis.sabotage !== undefined && crisis.sabotage.untilTurn > state.turn) {
     return { success: false, state, message: 'Relief efforts are being sabotaged — resolve that first.' };
   }
-  const targetCityIds = crisis.cityIds.filter(id => crisis.remedyCompletionByCity?.[id] === undefined);
+  const targetCityIds = crisis.cityIds.filter(id => (
+    state.cities[id]?.owner === crisis.targetCivId
+    && crisis.remedyCompletionByCity?.[id] === undefined
+  ));
   if (targetCityIds.length === 0) {
     return { success: false, state, message: 'Every affected city already has a remedy underway.' };
   }

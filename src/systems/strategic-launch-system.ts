@@ -33,7 +33,7 @@ export function getEligibleStrategicLaunchPlatforms(state: GameState, civId: str
   }
 
   for (const unit of Object.values(state.units)) {
-    if (unit.owner !== civId) continue;
+    if (unit.owner !== civId || unit.transportId) continue;
     const capability = UNIT_DEFINITIONS[unit.type]?.strategicLaunchPlatform;
     if (capability) {
       platforms.push({ kind: 'unit', unitId: unit.id, unitType: unit.type, position: unit.position, range: capability.range });
@@ -68,14 +68,17 @@ export function getStrategicLaunchLegality(
   targetCityId: string,
 ): StrategicLaunchLegalityResult {
   const targetCity = state.cities[targetCityId];
-  if (!targetCity || !state.civilizations[targetCity.owner]) return { ok: false, reason: 'unknown-target-city' };
+  const targetCiv = targetCity ? state.civilizations[targetCity.owner] : undefined;
+  if (!targetCity || !targetCiv) return { ok: false, reason: 'unknown-target-city' };
 
   const actorCiv = state.civilizations[actorCivId];
   if (!actorCiv || getStrategicArsenal(actorCiv) < 1) return { ok: false, reason: 'no-arsenal' };
 
   if (!hasDiscoveredCity(state, actorCivId, targetCityId)) return { ok: false, reason: 'target-not-discovered' };
 
-  if (!isAtWar(actorCiv.diplomacy, targetCity.owner)) return { ok: false, reason: 'not-at-war' };
+  if (targetCity.owner === actorCivId || !isAtWar(actorCiv.diplomacy, targetCity.owner)) {
+    return { ok: false, reason: 'not-at-war' };
+  }
 
   const platform = getEligibleStrategicLaunchPlatforms(state, actorCivId).find(p =>
     p.range === 'unlimited' || mapDistance(state.map, p.position, targetCity.position) <= p.range,

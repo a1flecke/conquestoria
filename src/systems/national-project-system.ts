@@ -41,6 +41,7 @@ export function getReservedNationalProjectKeys(
 export function normalizeNationalProjects(state: GameState): GameState {
   const records = state.builtNationalProjects ?? {};
   const builtNationalProjects = { ...records };
+  const nationalProjectChoices = state.nationalProjectChoices ? { ...state.nationalProjectChoices } : undefined;
   let cities = state.cities;
   let changed = false;
   for (const [key, record] of Object.entries(records)) {
@@ -55,12 +56,21 @@ export function normalizeNationalProjects(state: GameState): GameState {
       && city.buildings.includes(buildingId);
     if (valid) continue;
     delete builtNationalProjects[key];
+    if (nationalProjectChoices && key in nationalProjectChoices) delete nationalProjectChoices[key];
     changed = true;
     if (city?.buildings.includes(buildingId)) {
       cities = { ...cities, [city.id]: { ...city, buildings: city.buildings.filter(id => id !== buildingId) } };
     }
   }
-  return changed ? { ...state, builtNationalProjects, cities } : state;
+  if (nationalProjectChoices) {
+    for (const key of Object.keys(nationalProjectChoices)) {
+      if (!builtNationalProjects[key]) {
+        delete nationalProjectChoices[key];
+        changed = true;
+      }
+    }
+  }
+  return changed ? { ...state, builtNationalProjects, ...(nationalProjectChoices ? { nationalProjectChoices } : {}), cities } : state;
 }
 
 const CIRCULAR_MANUFACTURING_NETWORK = 'circular_manufacturing_network';
@@ -82,7 +92,9 @@ export function getCircularManufacturingMaterial(
   state: GameState,
   civId: string,
 ): ResourceType | undefined {
-  const choice = state.nationalProjectChoices?.[circularManufacturingKey(civId)];
+  const key = circularManufacturingKey(civId);
+  if (!state.builtNationalProjects?.[key]) return undefined;
+  const choice = state.nationalProjectChoices?.[key];
   return CIRCULAR_MANUFACTURING_MATERIALS.includes(choice as typeof CIRCULAR_MANUFACTURING_MATERIALS[number])
     ? choice
     : undefined;
@@ -210,10 +222,13 @@ export function expireNationalProjects(
   if (toExpire.length === 0) return { state, expired: [] };
 
   const newBuiltNP = { ...(state.builtNationalProjects ?? {}) };
+  const nationalProjectChoices = state.nationalProjectChoices ? { ...state.nationalProjectChoices } : undefined;
   let newCities = { ...state.cities };
 
   for (const item of toExpire) {
-    delete newBuiltNP[`${item.civId}:${item.buildingId}`];
+    const key = `${item.civId}:${item.buildingId}`;
+    delete newBuiltNP[key];
+    if (nationalProjectChoices && key in nationalProjectChoices) delete nationalProjectChoices[key];
     const city = newCities[item.cityId];
     if (city) {
       newCities = {
@@ -227,7 +242,12 @@ export function expireNationalProjects(
   }
 
   return {
-    state: { ...state, builtNationalProjects: newBuiltNP, cities: newCities },
+    state: {
+      ...state,
+      builtNationalProjects: newBuiltNP,
+      ...(nationalProjectChoices ? { nationalProjectChoices } : {}),
+      cities: newCities,
+    },
     expired: toExpire,
   };
 }
@@ -244,11 +264,16 @@ export function removeNationalProjectsHostedBy(state: GameState, cityId: string)
   if (lost.length === 0) return state;
   const lostBuildingIds = new Set(lost.map(([key]) => key.split(':').slice(1).join(':')));
   const builtNationalProjects = { ...(state.builtNationalProjects ?? {}) };
-  for (const [key] of lost) delete builtNationalProjects[key];
+  const nationalProjectChoices = state.nationalProjectChoices ? { ...state.nationalProjectChoices } : undefined;
+  for (const [key] of lost) {
+    delete builtNationalProjects[key];
+    if (nationalProjectChoices && key in nationalProjectChoices) delete nationalProjectChoices[key];
+  }
   const city = state.cities[cityId];
   return {
     ...state,
     builtNationalProjects,
+    ...(nationalProjectChoices ? { nationalProjectChoices } : {}),
     cities: city ? { ...state.cities, [cityId]: { ...city, buildings: city.buildings.filter(id => !lostBuildingIds.has(id)) } } : state.cities,
   };
 }

@@ -583,6 +583,15 @@ describe('executeParadrop — interception', () => {
     expect(survivor).toBeDefined();
     expect(survivor!.position).toEqual({ q: 1, r: 1 });
   });
+
+  it('applies interception air strain to a surviving interceptor on airborne interception', () => {
+    const { state, unitId } = makeHostileParadropFixture();
+    const result = executeParadrop(withInterceptor(state, 100), unitId, { q: 1, r: 1 });
+    if (!result.ok) throw new Error('expected ok');
+    const interceptor = result.state.units['interceptor-1'];
+    expect(interceptor?.interceptedTurn).toBe(state.turn);
+    expect(interceptor?.airStrain ?? 0).toBeGreaterThan(0);
+  });
 });
 
 describe('executeParadrop — notifications', () => {

@@ -369,6 +369,23 @@ describe('applyEmpireContainment', () => {
     const res = applyEmpireContainment(state, 'crisis-1', new EventBus());
     expect(res.success).toBe(false);
   });
+
+  it('skips affected cities no longer owned by the crisis target civilization', () => {
+    const { state, civId } = wideOutbreak();
+    const withForeignCity = {
+      ...state,
+      cities: {
+        ...state.cities,
+        c3: { ...fixtureValue(state.cities.c3), owner: 'rival' },
+      },
+    };
+    const beforeGold = fixtureValue(withForeignCity.civilizations[civId]).gold;
+    const res = applyEmpireContainment(withForeignCity, 'crisis-1', new EventBus());
+    expect(res.success).toBe(true);
+    expect(fixtureValue(res.state.activeCrises!['crisis-1']).remedyCompletionByCity).toEqual({ c1: 42, c2: 42 });
+    // c1 (pop 5 -> 75) + c2 (pop 3 -> 45) = 120; c3 (foreign) is not charged or remedied.
+    expect(beforeGold - fixtureValue(res.state.civilizations[civId]).gold).toBe(120);
+  });
 });
 
 describe('#1940 — outbreak resolvability and bounded spread', () => {
