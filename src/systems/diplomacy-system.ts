@@ -254,6 +254,8 @@ export function resolveDiplomaticAction(
       const confrontation = getBorderConfrontationEligibility(state, actorId, targetCivId);
       return confrontation.ok ? { ok: true } : deny(confrontation.reason);
     }
+    case 'invite_to_league': case 'join_embargo': case 'leave_league':
+    case 'petition_league': case 'propose_embargo': case 'propose_league':
     default:
       // Embargo / league actions: removed from the offer surface in #998 / #1030 and never had an execution path.
       return deny('not-available');
@@ -354,6 +356,8 @@ export function applyDiplomaticAction(
       }
       return done(nextState);
     }
+    case 'invite_to_league': case 'join_embargo': case 'leave_league':
+    case 'petition_league': case 'propose_embargo': case 'propose_league':
     default:
       // Unreachable: `resolveDiplomaticAction` denies every action without an execution path.
       return { ok: false, state, reason: 'not-available' };

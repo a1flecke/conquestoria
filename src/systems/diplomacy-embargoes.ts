@@ -80,14 +80,6 @@ export function joinEmbargo(embargoes: readonly Embargo[], embargoId: string, ci
   );
 }
 
-export function leaveEmbargo(embargoes: readonly Embargo[], embargoId: string, civId: string): Embargo[] {
-  return embargoes.map(e =>
-    e.id === embargoId
-      ? { ...e, participants: e.participants.filter(p => p !== civId) }
-      : e,
-  );
-}
-
 export function cleanupEmbargoes(embargoes: readonly Embargo[]): Embargo[] {
   return embargoes.filter(e => e.participants.length > 0);
 }

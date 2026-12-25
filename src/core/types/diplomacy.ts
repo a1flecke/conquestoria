@@ -17,7 +17,6 @@ export type DiplomaticAction =
   | 'defend_vassal'
   | 'propose_embargo'
   | 'join_embargo'
-  | 'leave_embargo'
   | 'propose_league'
   | 'invite_to_league'
   | 'petition_league'
