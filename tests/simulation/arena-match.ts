@@ -12,13 +12,17 @@ import type { WorkingState } from '@/core/working-state';
  * diplomacy, tactics, settling) run the earlier code. The round shell around them (intel refresh, network
  * intents, propagandists, General commands, plan revalidation) and the world (`processTurn`) run the current code
  * for both sides. Both trees must share a save shape: a frozen tree whose plan or state shape the current code
- * cannot read fails loudly in the round.
+ * cannot read fails loudly in the round. The one plan shape translated between them is a frozen tree's unit orders
+ * from before #2299 (`speakingOlderDemands`).
  *
  * Plain data in, plain data out: this module never keeps a `GameState` past the campaign call.
  */
 import type { ProcessNonHumanRoundOptions } from '@/ai/ai-round-scheduler';
 import type { ExecutePreparedMajorCivPlan, PrepareMajorCivPlan } from '@/ai/ai-prepared-turn';
+import { demandSourceKeys, planSource, STANDING_DEMANDS, standingSource } from '@/ai/ai-demand-sources';
+import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import type { GameState, OpponentChallenge } from '@/core/types';
+import type { DemandSource, StandingDemandId } from '@/core/types/ai';
 import { runAICampaign, type AIPersonality } from './ai-playability-fixture';
 import type { CampaignRoundSample } from './campaign-sample';
 import {
@@ -36,6 +40,58 @@ export type ArenaSeat = ArenaSide | 'neutral';
 export interface ArenaAI {
   prepare: PrepareMajorCivPlan;
   executePrepared: ExecutePreparedMajorCivPlan;
+}
+
+/** A unit order as trees before #2299 wrote it: its sources were bare strings. */
+type OlderForceDemand = AIForceDemand & { readonly sourcePlanIds?: readonly string[] };
+
+const DEFENSE_OVERFLOW_PREFIX = 'defense-overflow:';
+const DOMINATION_THREAT_PREFIX = 'domination-threat:';
+
+const isStandingDemandId = (id: string): id is StandingDemandId => Object.hasOwn(STANDING_DEMANDS, id);
+
+function readOlderSource(id: string): DemandSource {
+  if (id.startsWith(DEFENSE_OVERFLOW_PREFIX)) {
+    return { kind: 'defense-overflow', cityId: id.slice(DEFENSE_OVERFLOW_PREFIX.length) };
+  }
+  if (id.startsWith(DOMINATION_THREAT_PREFIX)) {
+    return { kind: 'domination-threat', contenderId: id.slice(DOMINATION_THREAT_PREFIX.length) };
+  }
+  return isStandingDemandId(id) ? standingSource(id) : planSource(id);
+}
+
+/**
+ * Lets a frozen AI from before #2299 play under the current scheduler, which drops an order once its source is gone.
+ * The order is read into today's shape for that check, then handed back with the string sources that survived it.
+ * An AI that already writes today's shape is passed through untouched.
+ */
+export function speakingOlderDemands(ai: ArenaAI): ArenaAI {
+  return {
+    prepare: (snapshot, civId) => {
+      const prepared = ai.prepare(snapshot, civId);
+      return {
+        ...prepared,
+        forceDemands: prepared.forceDemands.map((demand: OlderForceDemand) => demand.sourcePlanIds === undefined
+          ? demand
+          : {
+            ...demand,
+            shortfallBySource: demand.sourcePlanIds.map(id => ({
+              source: readOlderSource(id), cause: 'role' as const, missing: demand.missing,
+            })),
+          }),
+      };
+    },
+    executePrepared: (state, prepared, bus) => {
+      const forceDemands = prepared.forceDemands.map((demand: OlderForceDemand) => {
+        if (demand.sourcePlanIds === undefined) return demand;
+        const surviving = new Set(demandSourceKeys(demand));
+        return { ...demand, sourcePlanIds: demand.sourcePlanIds.filter(id => surviving.has(id)) };
+      });
+      return ai.executePrepared(state, {
+        ...prepared, forceDemands, assignments: { ...prepared.assignments, forceDemands },
+      }, bus);
+    },
+  };
 }
 
 export interface ArenaGameConfig {

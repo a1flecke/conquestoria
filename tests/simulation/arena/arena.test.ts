@@ -11,6 +11,7 @@ import {
   arenaRoundOptions,
   assignArenaSeats,
   runArenaGame,
+  speakingOlderDemands,
   summarizeArena,
   type ArenaAI,
   type ArenaGameConfig,
@@ -109,7 +110,9 @@ async function loadBaselineAI(): Promise<{ ai: ArenaAI; baseline: { ref: string;
     throw new Error('arena: the frozen AI resolved to the current tree; check vitest.arena.config.ts');
   }
   return {
-    ai: { prepare: prepared.prepareMajorCivStrategicPlan, executePrepared: turn.processPreparedAITurn },
+    ai: speakingOlderDemands({
+      prepare: prepared.prepareMajorCivStrategicPlan, executePrepared: turn.processPreparedAITurn,
+    }),
     baseline,
   };
 }
