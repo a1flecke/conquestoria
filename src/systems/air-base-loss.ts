@@ -57,7 +57,7 @@ export function getAirBasePosition(state: GameState, base: AirBaseRef) {
   return base.kind === 'city' ? state.cities[base.cityId]?.position : state.units[base.unitId]?.position;
 }
 
-export function getAirBaseKinds(state: GameState, base: AirBaseRef): string[] {
+function getAirBaseKinds(state: GameState, base: AirBaseRef): string[] {
   if (base.kind === 'carrier') {
     const hostType = state.units[base.unitId]?.type;
     // #582: any carrier-family hull (Carrier, Supercarrier, ...) reports
