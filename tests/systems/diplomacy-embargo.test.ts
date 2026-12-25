@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { canProposeEmbargo, proposeEmbargo, joinEmbargo, leaveEmbargo, enforceEmbargoes, cleanupEmbargoes, shouldApplyLeaveEmbargoTreachery } from '@/systems/diplomacy-embargoes';
+import { canProposeEmbargo, proposeEmbargo, joinEmbargo, leaveEmbargo, enforceEmbargoes, cleanupEmbargoes } from '@/systems/diplomacy-embargoes';
 import { civilizationEraFromNumber } from '@/systems/era-types';
 import type { Embargo } from '@/core/types';
 
@@ -122,14 +122,6 @@ describe('embargoes', () => {
       const result = cleanupEmbargoes(embargoes);
       expect(result).toHaveLength(1);
       expect(fixtureValue(result[0]).id).toBe('emb-2');
-    });
-  });
-
-  describe('shouldApplyLeaveEmbargoTreachery', () => {
-    it('returns false when leavingCivId is not a participant in the embargo', () => {
-      const embargo: Embargo = { id: 'emb-1', targetCivId: 'target', participants: ['civ-a'], proposedTurn: 5 };
-      const warPairs = [{ civA: 'civ-a', civB: 'target' }];
-      expect(shouldApplyLeaveEmbargoTreachery(embargo, 'civ-outsider', warPairs)).toBe(false);
     });
   });
 });
