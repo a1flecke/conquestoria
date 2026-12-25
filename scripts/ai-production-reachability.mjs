@@ -22,7 +22,6 @@ export const DESIGNATED_TEST_ONLY_AI_EXPORTS = {
   'src/ai/ai-decision-trace.ts:createAIProductionAttributionTrace': 'Test/evaluation trace factory for attribution fixtures',
   'src/ai/ai-hostility.ts:isHullExposed': 'Focused unit-test query for transport withdrawal safety',
   'src/ai/ai-production.ts:generateAIProductionCandidates': 'Focused unit-test inspection surface for candidate scoring',
-  'src/ai/ai-resource-marketplace.ts:AI_ACCESS_DURATION_TURNS': 'Constant verified by resource marketplace tests',
   'src/ai/ai-spy-decisions.ts:chooseAiMission': 'Focused unit-test entry for espionage mission selection',
   'src/ai/ai-spy-decisions.ts:shouldAiRecruitSpy': 'Focused unit-test entry for espionage recruitment gate',
   'src/ai/ai-strategy.ts:chooseTech': 'Focused unit-test entry for AI tech selection',

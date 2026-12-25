@@ -171,7 +171,6 @@ import {
 
 export {
   HOME_GUARD_PRIORITY,
-  
   blocksSpyProcurement,
   countHomeGuardUnits,
   defenseOverflowDemandSeeds,

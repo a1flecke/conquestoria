@@ -8,7 +8,6 @@ import {
 
 export { ERA_PACING_PROFILES, getFrontierPacingProfile, requireEraPacingProfile };
 export {
-  
   getMetadataComplexityMultiplier,
   getRecommendedTechCost,
   getRecommendedTechTurnWindow,
@@ -18,8 +17,6 @@ export {
   isStarterPrerequisiteTech,
   resolveEraRelativeCostBand,
   resolveTechPacingBand,
-  
-  
   type ResearchOutputProfile,
 } from '@/systems/research-pacing-model';
 

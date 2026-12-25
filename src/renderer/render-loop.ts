@@ -84,12 +84,10 @@ import {
 } from './render-loop-highlights';
 
 export {
-  
   buildUnitEntities,
   buildMovingUnitEntities,
   positionMovingPirateHeadquarters,
   type HexHighlight,
-  
   getHexHighlightStyle,
 };
 

@@ -26,14 +26,7 @@ import {
 } from './espionage-panel-reports';
 
 export {
-  
-  
-  
-  
-  
-  
   type EspionagePanelCallbacks,
-  
   getEspionagePanelViewModel,
   getEspionagePanelData,
   getSpyActions,

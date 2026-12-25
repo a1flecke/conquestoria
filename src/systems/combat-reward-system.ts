@@ -104,8 +104,6 @@ export function getCaptureNotificationLabel(type: UnitType): string {
 
 // The table moved to a leaf (`veterancy-tiers.ts`, #1014) so `beast-system` can use it without
 // importing this module; re-exported here so existing importers are unchanged.
-;
-;
 
 export interface CombatRewardSurprise {
   type: 'battlefield_insight' | 'salvaged_supplies';

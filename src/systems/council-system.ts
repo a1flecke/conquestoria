@@ -29,7 +29,6 @@ import { getEventChainDramaCards } from '@/systems/event-chain-presentation';
 import { getAllWorldRaceKinds } from '@/systems/world-race-definitions';
 import { getWorldRacePresentationForViewer } from '@/systems/world-race-presentation';
 
-;
 
 function getFoodRecommendation(city: GameState['cities'][string]): string {
   if (!city.buildings.includes('herbalist')) {

@@ -75,11 +75,8 @@ import {
 } from './selected-unit-info-helpers';
 
 export {
-  
-  
   type SelectedUnitInfoCallbacks,
   type SelectedUnitInfoPresentation,
-  
 };
 
 export function renderSelectedUnitInfo(
