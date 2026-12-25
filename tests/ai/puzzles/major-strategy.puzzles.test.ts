@@ -5,11 +5,15 @@
 import type { TerrainType, UnitType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { createBreakawayFromCity } from '@/systems/breakaway-system';
+import { refreshMarketOffers, setCommerceResourcePolicy } from '@/systems/resource-market-offers';
+import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { EventBus } from '@/kernel/event-bus';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { techsThrough } from '../../helpers/midgame-boards';
+import { createMicroBoard } from '../../helpers/micro-board';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 import {
   at, describePuzzles, moved, piece, scene, unitOf, unitsOwnedBy, type Piece, type Puzzle, type PuzzleRun,
 } from './puzzle-harness';
@@ -31,6 +35,55 @@ const orderedDefender = (run: PuzzleRun) => raised(run).some(unit => isAICombatU
 
 const many = (count: number, type: UnitType, owner: string, place: (index: number) => [number, number]): Piece[] =>
   Array.from({ length: count }, (_, index) => piece(`${owner}-${type}-${index}`, type, owner, at(...place(index))));
+
+/** The human iron mine offers the AI its iron under a trade agreement, and an AI caravan is free to fetch it. */
+function ironForSale() {
+  const state = scene({
+    width: 12, height: 12, turn: 40,
+    tiles: { '2,5': { resource: 'iron', improvement: 'none', improvementTurnsLeft: 0 } },
+    player: { cities: [at(2, 5)], techs: ['bronze-working', 'steel-production'] },
+    ai: { cities: [at(7, 5)], techs: ['bronze-working', 'steel-production'], gold: 100 },
+    pieces: [piece('caravan', 'caravan', 'ai-1', at(7, 5))],
+  });
+  const ai = owned(state.civilizations, 'ai-1');
+  const seen = owned(ai, 'visibility').tiles;
+  const city = Object.values(state.cities).find(candidate => candidate.owner === 'ai-1')!;
+  state.cities[city.id] = { ...city, productionQueue: ['steel_mill'], productionProgress: 180 };
+  for (const key of Object.keys(state.map.tiles)) seen[key] ??= 'fog';
+  // The seller's city is in sight, so the AI knows where to send the caravan.
+  seen['2,5'] = 'visible';
+  ownedDiplomacy(ai).relationships['player'] = 10;
+  const treaty = { type: 'trade_agreement', civA: 'ai-1', civB: 'player', turnsRemaining: -1 } as const;
+  ownedDiplomacy(ai).treaties = [treaty];
+  ownedDiplomacy(owned(state.civilizations, 'player')).treaties = [treaty];
+  state.materialReservesByCiv = {
+    player: { balances: { [resourceGoodId('iron')]: { native: 20, imported: 0 } }, reservations: [], incoming: [] },
+  };
+  return refreshMarketOffers(setCommerceResourcePolicy(state, {
+    civId: 'player', goodId: resourceGoodId('iron'), protectedReserve: 0, partnerCivIds: ['ai-1'],
+  })) as typeof state;
+}
+
+/** The AI has proof of who struck it, and the culprit has a partner who can be told. */
+function caughtSpy() {
+  const state = createMicroBoard({
+    width: 12, height: 12, turn: 40,
+    civs: { player: { units: [], cities: [at(1, 1)] }, 'ai-1': { units: [], cities: [at(9, 9)] }, 'ai-2': { units: [], cities: [at(9, 1)] } },
+  });
+  const treaty = { type: 'trade_agreement', civA: 'player', civB: 'ai-2', turnsRemaining: -1 } as const;
+  ownedDiplomacy(owned(state.civilizations, 'player')).treaties = [treaty];
+  ownedDiplomacy(owned(state.civilizations, 'ai-2')).treaties = [treaty];
+  state.espionage!['ai-1'] = {
+    ...state.espionage!['ai-1']!,
+    attributedIncidents: {
+      strike: {
+        id: 'strike', actorCivId: 'player', targetCivId: 'ai-1', cityId: 'city-1',
+        missionType: 'cyber_attack', landedTurn: 39, tracedTurn: 40,
+      },
+    },
+  };
+  return state;
+}
 
 const founding: Puzzle[] = [
   ...(['grassland', 'plains', 'hills', 'forest', 'desert', 'tundra'] as const).map((terrain): Puzzle => ({
@@ -195,6 +248,35 @@ const diplomacy: Puzzle[] = [
   })),
 ];
 
+const statecraft: Puzzle[] = [
+  {
+    name: 'a civilization that can prove who struck it goes public',
+    turn: 'major',
+    board: caughtSpy,
+    solved: run => happened(run, 'espionage:went-public'),
+  },
+  {
+    name: 'a route to a foreign supplier carries terms to buy the missing material',
+    turn: 'major',
+    board: ironForSale,
+    solved: run => (run.after.marketplace?.tradeRoutes ?? []).some(route => route.procurement !== undefined),
+  },
+  // Persia is a trader: its preferred Legacy path is the economic one.
+  {
+    name: 'a trader civilization at peace builds toward the economic victory within twenty rounds',
+    turn: 'major',
+    rounds: 20,
+    board: () => scene({
+      turn: 100, era: 4, player: RIVAL, ai: { ...HOME, civType: 'persia', techs: techsThrough(4) },
+      pieces: [piece('guard', 'warrior', 'ai-1', at(8, 8))],
+    }),
+    solved: run => aiCities(run).some(city => [...city.buildings, city.productionQueue[0]!].some(id => ECONOMIC_BUILDINGS.includes(id))),
+    gap: 'found by #2306: a trader civilization builds settlers, defenders and a herbalist, never an economic building',
+  },
+];
+
+const ECONOMIC_BUILDINGS = ['marketplace', 'harbor', 'bank', 'stock_exchange', 'caravanserai'];
+
 const land: Puzzle[] = [
   ...(['grassland', 'plains', 'hills', 'forest', 'desert'] as const).map((terrain: TerrainType): Puzzle => ({
     name: `a worker among ${terrain} starts an improvement within three rounds`,
@@ -290,4 +372,5 @@ describePuzzles('treasury puzzles', treasury);
 describePuzzles('diplomacy puzzles', diplomacy);
 describePuzzles('land and unit upkeep puzzles', land);
 describePuzzles('reunification puzzles', reunion);
+describePuzzles('statecraft puzzles', statecraft);
 describePuzzles('queue order puzzles', reorder);
