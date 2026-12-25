@@ -195,4 +195,23 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
     expect(record).toBeNull();
     expect(events[0].outcome).toBe('invalid');
   });
+
+  it('does not inject unrest into a city captured by another civ before consequence resolution', () => {
+    const { state: base, civId } = makeCrisisFixture({ turn: 54, era: 3 });
+    const state = {
+      ...base,
+      civilizations: { ...base.civilizations, [civId]: { ...fixtureValue(base.civilizations[civId]), gold: 1 } },
+      cities: { ...base.cities, c1: { ...fixtureValue(base.cities.c1), owner: 'ai-1', unrestLevel: 0 as const } },
+    };
+    const chain = chainAt(state, civId, {
+      stageId: 'consequence',
+      nextEvaluationTurn: 54,
+      priorChoices: [{ stageId: 'onset', optionId: 'do-nothing', turn: 50, actorCivId: civId }],
+    });
+    const bus = new EventBus();
+
+    const { record, state: nextState } = tickEventChainByKind(state, chain, bus);
+    expect(record).toBeNull();
+    expect(fixtureValue(nextState.cities.c1).unrestLevel).toBe(0);
+  });
 });

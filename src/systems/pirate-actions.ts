@@ -116,7 +116,7 @@ export function getPirateTributeQuote(state: GameState, factionId: string, civId
   const civ = state.civilizations[civId];
   const cost = faction ? getPirateTributeCost(faction.behavior, faction.maritimeStage) : 0;
   if (!faction) return { available: false, reason: 'Pirate faction no longer exists.', cost };
-  if (!civ) return { available: false, reason: 'Civilization no longer exists.', cost };
+  if (!civ || civ.isEliminated) return { available: false, reason: 'Civilization no longer exists.', cost };
   if (faction.contract) return { available: false, reason: 'This faction is already under contract.', cost };
   if (activeTribute(faction, civId, state.turn)) return { available: false, reason: 'Tribute protection is already active.', cost };
   if (!faction.demandByCiv[civId]) return { available: false, reason: 'This faction has not demanded tribute.', cost };
@@ -175,7 +175,8 @@ export function refreshPirateTributeDemand(
   civId: string,
 ): PirateDemandRefreshResult {
   const faction = state.pirates?.factions[factionId];
-  if (!faction || !state.civilizations[civId]) {
+  const civ = state.civilizations[civId];
+  if (!faction || !civ || civ.isEliminated) {
     return { state, created: false, reminderDue: false, reason: 'Faction or civilization is unavailable.' };
   }
   if (faction.contract || activeTribute(faction, civId, state.turn)) {
@@ -252,8 +253,8 @@ export function getPirateContractQuote(
   }
   const employer = state.civilizations[employerId];
   const target = state.civilizations[targetId];
-  if (!employer || !target || employerId === targetId) return unavailable('Select another living major civilization.');
-  if (getOwnedCityCount(state, targetId) === 0) return unavailable('The selected rival has been eliminated.');
+  if (!employer || employer.isEliminated || !target || employerId === targetId) return unavailable('Select another living major civilization.');
+  if (target.isEliminated || getOwnedCityCount(state, targetId) === 0) return unavailable('The selected rival has been eliminated.');
   if (!hasEarnedTargetSighting(state, employerId, targetId)) return unavailable('No known coastal city or naval unit for that rival.');
   if (employer.gold < cost) return unavailable(`Requires ${cost} gold without creating debt.`);
   return { available: true, reason: null, cost, durationRounds: PIRATE_ACTION_RULES.contractDurationRounds };

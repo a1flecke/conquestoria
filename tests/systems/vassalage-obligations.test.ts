@@ -175,3 +175,18 @@ it('ends incompatible treaties on both sides of a forced vassal war without char
   expect(fixtureValue(next.civilizations.third).diplomacy.treaties.some(t => t.type === 'alliance')).toBe(false);
   expect(fixtureValue(next.civilizations.vassal).diplomacy.treacheryScore).toBe(0);
 });
+
+it('cleans up stale vassalage links for eliminated vassals in processVassalageTurn and never self-wars in defendVassal', async () => {
+  const { defendVassal } = await import('@/systems/diplomacy-vassalage');
+  const state = active();
+  ownedDiplomacy(owned(state.civilizations, 'vassal')).atWarWith.push('overlord');
+  ownedDiplomacy(owned(state.civilizations, 'vassal')).vassalage.protectionTimers.push({ attackerCivId: 'overlord', turnsRemaining: 2 });
+  const defended = defendVassal(state, 'overlord', 'vassal', new EventBus());
+  expect(fixtureValue(defended.civilizations.overlord).diplomacy.atWarWith).not.toContain('overlord');
+
+  const deadVassalState = active();
+  owned(deadVassalState.civilizations, 'vassal').isEliminated = true;
+  const cleaned = processVassalageTurn(deadVassalState, new EventBus());
+  expect(fixtureValue(cleaned.civilizations.vassal).diplomacy.vassalage.overlord).toBeNull();
+  expect(fixtureValue(cleaned.civilizations.overlord).diplomacy.vassalage.vassals).not.toContain('vassal');
+});

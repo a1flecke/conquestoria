@@ -17,8 +17,10 @@ export function getRouteDiplomacy(state: GameState, ownerCivId: string, foreignC
     };
   }
   const diplomacy = state.civilizations[ownerCivId]?.diplomacy;
+  const foreignDiplomacy = state.civilizations[foreignCivId]?.diplomacy;
   return {
-    atWar: diplomacy ? isAtWar(diplomacy, foreignCivId) : false,
+    atWar: (diplomacy ? isAtWar(diplomacy, foreignCivId) : false)
+      || (foreignDiplomacy ? isAtWar(foreignDiplomacy, ownerCivId) : false),
     relationship: diplomacy ? getRelationship(diplomacy, foreignCivId) : 0,
   };
 }

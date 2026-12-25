@@ -59,6 +59,30 @@ describe('war goal system (#988)', () => {
       expect(result.ok).toBe(false);
     });
 
+    it('refuses war goals when either civilization is eliminated', () => {
+      const bus = new EventBus();
+      const base = makeWarGoalFixture(bus);
+      const targetCityId = fixtureValue(base.civilizations['defender']).cities[0];
+
+      const eliminatedDefender = {
+        ...base,
+        civilizations: {
+          ...base.civilizations,
+          defender: { ...fixtureValue(base.civilizations['defender']), isEliminated: true },
+        },
+      };
+      expect(canDeclareWarGoal(eliminatedDefender, 'attacker', 'defender', 'conquer_city', targetCityId).ok).toBe(false);
+
+      const eliminatedAttacker = {
+        ...base,
+        civilizations: {
+          ...base.civilizations,
+          attacker: { ...fixtureValue(base.civilizations['attacker']), isEliminated: true },
+        },
+      };
+      expect(canDeclareWarGoal(eliminatedAttacker, 'attacker', 'defender', 'conquer_city', targetCityId).ok).toBe(false);
+    });
+
     it('declareWarGoal is a no-op when illegal', () => {
       const bus = new EventBus();
       const state = makeWarGoalFixture(bus);

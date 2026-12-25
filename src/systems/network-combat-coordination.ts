@@ -16,9 +16,10 @@ function appliesToUnit(state: GameState, plan: NonNullable<GameState['autonomyBy
     || effect.kind !== 'formation-strength' || effect.mode !== mode) return false;
   const sourceId = plan.source?.kind === 'unit' ? plan.source.unitId : plan.sourceUnitId;
   const source = sourceId ? state.units[sourceId] : undefined;
-  return !!source && source.owner === unit.owner && plan.target.unitIds.every(unitId => {
+  return !!source && source.owner === unit.owner && !source.transportId && !source.airBase && plan.target.unitIds.every(unitId => {
     const linked = state.units[unitId];
-    return linked?.owner === unit.owner && mapDistance(state.map, source.position, linked.position) <= getNetworkPlanDefinition(plan.definitionId).range;
+    return !!linked && linked.owner === unit.owner && !linked.transportId && !linked.airBase
+      && mapDistance(state.map, source.position, linked.position) <= getNetworkPlanDefinition(plan.definitionId).range;
   });
 }
 

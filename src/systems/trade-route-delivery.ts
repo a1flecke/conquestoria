@@ -54,6 +54,7 @@ export function applyTradeRouteDeliveries(
 
   let nextState = state;
   for (const delivery of deliveries) {
+    if (!Number.isFinite(delivery.amount)) continue;
     const amount = Math.max(0, Math.floor(delivery.amount));
     if (amount === 0) continue;
 

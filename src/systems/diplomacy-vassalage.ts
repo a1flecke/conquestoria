@@ -139,7 +139,7 @@ export function defendVassal(state: GameState, overlordId: string, vassalId: str
   let next = state;
   for (const timer of requireIndex(state.civilizations, vassalId).diplomacy.vassalage.protectionTimers) {
     const enemyId = timer.attackerCivId;
-    if (!requireIndex(state.civilizations, vassalId).diplomacy.atWarWith.includes(enemyId)) continue;
+    if (enemyId === overlordId || !requireIndex(state.civilizations, vassalId).diplomacy.atWarWith.includes(enemyId)) continue;
     const updated = addWarPair(next, overlordId, enemyId, false, bus);
     if (updated !== next) bus.emit('diplomacy:war-declared', { attackerId: overlordId, defenderId: enemyId, opponentKind: resolveOpponentKind(enemyId) });
     next = updated;
@@ -154,6 +154,10 @@ export function processVassalageTurn(state: GameState, bus: EventBus): GameState
     const overlordId = civ.diplomacy?.vassalage.overlord;
     if (!overlordId) continue;
     const overlord = next.civilizations[overlordId];
+    if (!getCivilizationLiveness(next, vassalId).living) {
+      next = applyVassalageEnd(next, vassalId, overlordId, endVassalageUnilateral(civ.diplomacy, vassalId, overlordId), overlord ? endVassalage(civ.diplomacy, overlord.diplomacy, vassalId, overlordId).overlordState : undefined);
+      continue;
+    }
     if (!overlord || !getCivilizationLiveness(next, overlordId).living) {
       next = applyVassalageEnd(next, vassalId, overlordId, endVassalageUnilateral(civ.diplomacy, vassalId, overlordId), overlord ? endVassalage(civ.diplomacy, overlord.diplomacy, vassalId, overlordId).overlordState : undefined);
       bus.emit('diplomacy:vassalage-ended', { vassalId, overlordId, reason: 'overlord_eliminated' });

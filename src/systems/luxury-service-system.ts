@@ -77,7 +77,8 @@ export function grantLuxuryCoverage(
     cap,
     Math.max(current?.expiresOnTurn ?? 0, state.turn + Math.max(0, coverageTurns)),
   );
-  const suppliers = [...new Set([...(current?.supplierCivIds ?? []), sellerCivId])].sort();
+  const activeSuppliers = current && current.expiresOnTurn > state.turn ? current.supplierCivIds : [];
+  const suppliers = [...new Set([...activeSuppliers, sellerCivId])].sort();
   const existing: LuxuryServiceState = state.luxuryServiceByCiv?.[civId]
     ?? { coverageByGood: {} };
   return {

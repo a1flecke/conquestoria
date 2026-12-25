@@ -283,4 +283,28 @@ describe('rivalry-system (#989)', () => {
       expect(after).toEqual(before);
     });
   });
+
+  it('getRivalries includes opponents who reached rivalry intensity via non-war hostile facts', () => {
+    let state = makeWarHistoryFixture();
+    const attacker = fixtureValue(state.civilizations['attacker']);
+    state = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        attacker: {
+          ...attacker,
+          diplomacy: {
+            ...attacker.diplomacy,
+            strategicStrikesReceivedFrom: ['defender'],
+            events: [
+              ...attacker.diplomacy.events,
+              { type: 'spy_caught', turn: state.turn, otherCiv: 'defender', weight: 1 },
+            ],
+          },
+        },
+      },
+    };
+    expect(getRivalryProfile(state, 'attacker', 'defender').status).toBe('rival');
+    expect(getRivalries(state, 'attacker').map(r => r.opponentCivId)).toEqual(['defender']);
+  });
 });

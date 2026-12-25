@@ -34,4 +34,21 @@ describe('network combat coordination', () => {
     state.units[fixtureValue(targetId)] = { ...fixtureValue(state.units[fixtureValue(targetId)]), type: 'exosuit_infantry' };
     expect(getNetworkCombatCoordination(state, fixtureValue(state.units[fixtureValue(targetId)]), 'attack')).toEqual({ strengthBonus: 4, planId: 'swarm' });
   });
+
+  it('grants no formation bonus when the controller or a formation unit is embarked', () => {
+    const state = createNewGame('rome', 'network-embarked', 'small');
+    const [sourceId, targetId] = fixtureValue(state.civilizations.player).units;
+    state.units[fixtureValue(sourceId)] = { ...fixtureValue(state.units[fixtureValue(sourceId)]), type: 'drone_controller', position: { q: 0, r: 0 }, transportId: 'ship-1' };
+    state.units[fixtureValue(targetId)] = { ...fixtureValue(state.units[fixtureValue(targetId)]), position: { q: 1, r: 0 } };
+    ownedAutonomy(state, 'player').plans.swarm = {
+      id: 'swarm', ownerCivId: 'player', definitionId: 'swarm-strike', source: { kind: 'unit', unitId: fixtureValue(sourceId) },
+      target: { kind: 'formation', unitIds: [fixtureValue(targetId)] }, status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null,
+    };
+
+    expect(getNetworkCombatCoordination(state, fixtureValue(state.units[fixtureValue(targetId)]), 'attack')).toEqual({ strengthBonus: 0, planId: null });
+
+    state.units[fixtureValue(sourceId)] = { ...fixtureValue(state.units[fixtureValue(sourceId)]), transportId: undefined };
+    state.units[fixtureValue(targetId)] = { ...fixtureValue(state.units[fixtureValue(targetId)]), transportId: 'ship-2' };
+    expect(getNetworkCombatCoordination(state, fixtureValue(state.units[fixtureValue(targetId)]), 'attack')).toEqual({ strengthBonus: 0, planId: null });
+  });
 });
