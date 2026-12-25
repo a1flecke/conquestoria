@@ -284,4 +284,39 @@ describe('minor-civ league lifecycle', () => {
     expect(preparedChoice).not.toBe(chooseMinorCivQueueItem(baseline, fixtureValue(second).id));
     expect(['walls', 'barracks', 'warrior', 'archer', 'spearman']).toContain(preparedChoice);
   });
+
+  it('reconciles readiness using deduplicated living members rather than a stale removed member', () => {
+    const { state, first, second } = makeEligiblePairState('minor-civ-league-dedup-readiness');
+    const extras = Object.values(state.minorCivs).filter(m => m.id !== fixtureValue(first).id && m.id !== fixtureValue(second).id);
+    const third = fixtureValue(extras[0]);
+    const fourth = fixtureValue(extras[1]);
+    owned(state.minorCivs, third.id).isDestroyed = false;
+    owned(state.cities, third.cityId).owner = third.id;
+    owned(state.cities, third.cityId).position = { q: 11, r: 8 };
+    owned(state.minorCivs, fourth.id).isDestroyed = false;
+    owned(state.cities, fourth.cityId).owner = fourth.id;
+    owned(state.cities, fourth.cityId).position = { q: 12, r: 8 };
+    state.turn = 40;
+    owned(owned(state.civilizations, 'player'), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
+    // `first` is at war with mature `player` and listed in both compacts; compact-1 claims `first`
+    // first, so compact-2 is deduplicated down to [third, fourth] (neither at war) and must stay quiet.
+    ownedDiplomacy(fixtureValue(state.minorCivs[fixtureValue(first).id])).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [fixtureValue(first).id];
+    owned(state, 'minorCivLeagues').leagues = {
+      'minor-compact-1': {
+        id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
+        memberIds: [fixtureValue(first).id, fixtureValue(second).id].sort(), formedTurn: 20, readiness: { kind: 'quiet' },
+      },
+      'minor-compact-2': {
+        id: 'minor-compact-2', nameKey: 'cedar', charter: 'commerce',
+        memberIds: [fixtureValue(first).id, third.id, fourth.id].sort(), formedTurn: 25, readiness: { kind: 'quiet' },
+      },
+    };
+
+    const reconciled = reconcileMinorCivLeagues(state);
+
+    expect(reconciled.minorCivLeagues!.leagues['minor-compact-1']!.readiness).toEqual({ kind: 'concern', sinceTurn: 40 });
+    expect(reconciled.minorCivLeagues!.leagues['minor-compact-2']!.memberIds).toEqual([third.id, fourth.id].sort());
+    expect(reconciled.minorCivLeagues!.leagues['minor-compact-2']!.readiness).toEqual({ kind: 'quiet' });
+  });
 });

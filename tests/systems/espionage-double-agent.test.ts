@@ -225,4 +225,22 @@ describe('capture and turning', () => {
     }
     throw new Error('the spy was never captured');
   });
+
+  it('refuses to turn a spy that is not captured or owned by the captor', async () => {
+    const { turnCapturedSpy } = await import('@/systems/espionage-counterintel');
+    const { state, targetCivId } = fixture({ status: 'stationed' });
+    const stationedEsp = state.espionage!;
+    expect(turnCapturedSpy(stationedEsp, { captorId: targetCivId, spyOwner: 'player', spyId: 'spy-1', turn: 5 })).toBe(stationedEsp);
+
+    const capturedFixture = fixture({ status: 'captured', capturedOnTurn: 4 });
+    const capturedEsp = capturedFixture.state.espionage!;
+    expect(turnCapturedSpy(capturedEsp, { captorId: 'player', spyOwner: 'player', spyId: 'spy-1', turn: 5 })).toBe(capturedEsp);
+    const turned = turnCapturedSpy(capturedEsp, { captorId: capturedFixture.targetCivId, spyOwner: 'player', spyId: 'spy-1', turn: 5 });
+    expect(fixtureValue(fixtureValue(turned.player).spies['spy-1'])).toMatchObject({
+      status: 'stationed',
+      turnedBy: capturedFixture.targetCivId,
+      turnedOnTurn: 5,
+      feedsFalseIntel: true,
+    });
+  });
 });

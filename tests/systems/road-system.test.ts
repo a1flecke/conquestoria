@@ -153,6 +153,23 @@ describe('road build gating', () => {
     expect(getRoadBlockerReason(tile({ hasRoad: true }), ['road-building'], 'player')).toBe('already-has-road');
   });
 
+  it('blocks starting a second road build while one is already in progress', () => {
+    expect(getRoadBlockerReason(tile({ roadTurnsLeft: 1 }), ['road-building'], 'player')).toBe('already-has-road');
+    const inProgress = state({
+      map: {
+        width: 5,
+        height: 5,
+        wrapsHorizontally: false,
+        rivers: [],
+        tiles: { '0,0': tile({ coord: { q: 0, r: 0 }, roadTurnsLeft: 1 }) },
+      },
+    });
+    const blocked = applyWorkerAction(inProgress, 'worker-1', 'build_road');
+    expect(blocked.ok).toBe(false);
+    expect(fixtureValue(blocked.state.map.tiles['0,0']).roadTurnsLeft).toBe(1);
+    expect(fixtureValue(blocked.state.units['worker-1']).chargesRemaining).toBe(2);
+  });
+
   it('blocks city-center tiles', () => {
     expect(getRoadBlockerReason(tile({}), ['road-building'], 'player', true)).toBe('city-center');
   });

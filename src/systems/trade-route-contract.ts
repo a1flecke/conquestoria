@@ -138,7 +138,7 @@ export function resolveTradeOrigin(
 /** Every origin this trader could legally depart from, as the chooser lists them. */
 export function getEligibleTradeOrigins(state: GameState, caravanUnitId: string): City[] {
   const unit = state.units[caravanUnitId];
-  if (!unit || !isTradeTraderType(unit.type)) return [];
+  if (!unit || !isTradeTraderType(unit.type) || unit.transportId || unit.airBase) return [];
   return candidateOrigins(state, unit);
 }
 
@@ -159,7 +159,7 @@ export function getTradeRouteAssignmentReadiness(
   if (unit.owner !== actingCivId) return { ok: false, reason: 'not-your-unit' };
   if (!automated && state.currentPlayer !== unit.owner) return { ok: false, reason: 'not-your-turn' };
   if (unit.committedToRouteId) return { ok: false, reason: 'already-committed' };
-  if (unit.hasActed) return { ok: false, reason: 'unit-unavailable' };
+  if (unit.transportId || unit.airBase || unit.hasActed) return { ok: false, reason: 'unit-unavailable' };
   return { ok: true, unit };
 }
 
