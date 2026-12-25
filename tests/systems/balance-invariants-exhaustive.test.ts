@@ -36,6 +36,7 @@ describe('exhaustive balance invariant proofs (#1993)', () => {
       'federalism',
     ] as const;
 
+    // 1716 ms in the #2342 shard profile (taken on a loaded host).
     it('holds across all 64 active-rung subsets and all (D, O) pairs in [0..25]^2 plus extremes up to 200', () => {
       const baseState = createNewGame('rome', 'balance-relief-proof', 'small', 'Relief Proof');
       const civId = 'player';
@@ -171,7 +172,7 @@ describe('exhaustive balance invariant proofs (#1993)', () => {
         }
       }
       expect(checked).toBe(64 * distanceValues.length * overextensionValues.length);
-    });
+    }, simTimeout(858));
   });
 
   describe('2. Concede > Appease for every city size, discounted or not (#918)', () => {
