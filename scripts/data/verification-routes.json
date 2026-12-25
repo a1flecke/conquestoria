@@ -12,9 +12,9 @@
       "reason": "The full default suite with timing reporters, run to refresh the shard map and test ledger; it waits for a scheduler slot through run-with-capacity-slot.sh."
     },
     {
-      "route": "package.json#test:corpus-deep",
+      "route": "package.json#test:deep-sweeps",
       "admission": "lease",
-      "reason": "Sweeps four 160-round campaigns (#2305); explicit-run and the manual diagnostics workflow only, through run-with-capacity-slot.sh."
+      "reason": "Runs the 160-round corpus and the full-length minor-civ longruns (#2305); explicit-run and the manual diagnostics workflow only, through run-with-capacity-slot.sh."
     },
     {
       "route": "package.json#test:arena",
