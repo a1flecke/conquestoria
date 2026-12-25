@@ -24,7 +24,7 @@ import { grandContestsPhase } from './grand-contests';
 import { finalizationPhase } from './finalization';
 
 export { createRoundPhaseContext } from './types';
-export type { RoundPhase, RoundPhaseContext, RoundPhaseId } from './types';
+export type { RoundPhase, RoundPhaseId } from './types';
 
 /**
  * One completed round of world processing: these phases, in this order. The order is the only definition of it and is

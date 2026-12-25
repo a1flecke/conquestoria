@@ -2,7 +2,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import type { CompletedRoundResult } from '@/core/completed-round-orchestrator';
 import type { GameState } from '@/core/types';
 
-export type CompletedRoundHandoffResult =
+type CompletedRoundHandoffResult =
   | { status: 'ready'; state: GameState }
   | { status: 'simulation-failed'; state: GameState; error: unknown }
   | { status: 'persistence-failed'; state: GameState; error: unknown };

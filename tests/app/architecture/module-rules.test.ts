@@ -82,9 +82,8 @@ describe('#2056 A2: module rules compiled into dependency-cruiser', () => {
     const rule: ModuleRule = {
       id: 'hex-plane-is-internal',
       kind: 'only-imported-by',
-      // The old path is a re-export shim (#2056 B1): guard it too, so it is not a way around the rule.
-      target: ['src/kernel/deterministic-hex-plane', 'src/systems/deterministic-hex-plane'],
-      importers: ['src/kernel/hex-utils', 'src/systems/map-validation', 'src/systems/river-system', 'src/systems/deterministic-hex-plane'],
+      target: 'src/kernel/deterministic-hex-plane',
+      importers: ['src/kernel/hex-utils', 'src/systems/map-validation', 'src/systems/river-system'],
       why: 'Gameplay must honor horizontal wrapping and map bounds through the map API.',
     };
     const options = await loadCruiseOptions();

@@ -17,7 +17,7 @@ import type { CivTurn } from './types';
 /**
  * Land supply, naval endurance and air readiness for the civ, resolved before anything else this round.
  */
-export function resolveSupplyAndReadiness(state: GameState, civId: string): GameState {
+function resolveSupplyAndReadiness(state: GameState, civId: string): GameState {
   let newState = state;
   newState = resolveLandSupplyForCiv(newState, civId);
   newState = resolveNavalOperationsForCiv(newState, civId);
@@ -28,7 +28,7 @@ export function resolveSupplyAndReadiness(state: GameState, civId: string): Game
 /**
  * The civ's stampede and rogue-elephant-host turns, announcing each lifecycle transition they cause.
  */
-export function advanceWorldPressureTurns(state: GameState, civId: string, bus: EventBus): GameState {
+function advanceWorldPressureTurns(state: GameState, civId: string, bus: EventBus): GameState {
   let newState = state;
   const stampedeBefore = newState.stampedes?.[civId];
   newState = processStampedeTurn(newState, civId);
@@ -47,7 +47,7 @@ export function advanceWorldPressureTurns(state: GameState, civId: string, bus: 
 /**
  * Applies a pending autonomy posture and advances the surge; a surge recovery that just ended is announced.
  */
-export function advanceAutonomy(state: GameState, civId: string, bus: EventBus): GameState {
+function advanceAutonomy(state: GameState, civId: string, bus: EventBus): GameState {
   let newState = state;
   const recoveringBeforeAdvance = newState.autonomyByCiv?.[civId]?.surgeRecoveryUntilTurn;
   newState = applyPendingAutonomyPosture(newState, civId);
@@ -62,7 +62,7 @@ export function advanceAutonomy(state: GameState, civId: string, bus: EventBus):
 /**
  * Resolves the network plans this civ owns that have become stable, and records them in the wonder history.
  */
-export function resolveOwnerNetworkPlans(state: GameState, civId: string, bus: EventBus): GameState {
+function resolveOwnerNetworkPlans(state: GameState, civId: string, bus: EventBus): GameState {
   let newState = state;
   const resolutionCountBefore = (newState.legendaryWonderHistory?.networkPlanResolutions ?? [])
     .filter(record => record.civId === civId).length;
@@ -79,7 +79,7 @@ export function resolveOwnerNetworkPlans(state: GameState, civId: string, bus: E
 /**
  * AI civs are warned of network plans targeting their cities (a human gets this from the panel).
  */
-export function warnNetworkVictim(state: GameState, civId: string, civ: Civilization, bus: EventBus): GameState {
+function warnNetworkVictim(state: GameState, civId: string, civ: Civilization, bus: EventBus): GameState {
   let newState = state;
   if (!civ.isHuman) {
     const warningResult = beginNetworkPlansForVictimTurn(newState, civId);
