@@ -125,7 +125,7 @@ describe('new terrain types', () => {
   it('all tiles have hasRiver field', () => {
     const map = generateMap(30, 30, 'river-field-test');
     for (const tile of Object.values(map.tiles)) {
-      expect(tile.hasRiver).toBeDefined();
+      expect(typeof tile.hasRiver).toBe('boolean');
     }
   });
 
@@ -143,9 +143,9 @@ describe('generateBaseTerrain', () => {
 
   it('all tiles have required fields', () => {
     const tiles = generateBaseTerrain(10, 10, 'base-terrain-fields');
-    for (const tile of Object.values(tiles)) {
-      expect(tile.terrain).toBeDefined();
-      expect(tile.coord).toBeDefined();
+    for (const [key, tile] of Object.entries(tiles)) {
+      expect(typeof tile.terrain).toBe('string');
+      expect(hexKey(tile.coord)).toBe(key);
       expect(tile.hasRiver).toBe(false);
       expect(tile.resource).toBeNull();
     }
@@ -249,7 +249,6 @@ describe('findStartPositions', () => {
 
     for (const pos of positions) {
       const tile = map.tiles[hexKey(pos)];
-      expect(tile).toBeDefined();
       expect(fixtureValue(tile).terrain).not.toBe('ocean');
       expect(fixtureValue(tile).terrain).not.toBe('coast');
       expect(fixtureValue(tile).terrain).not.toBe('mountain');
@@ -340,7 +339,7 @@ describe('S2a resource catalog coverage in placeResources', () => {
 
     placeResources(tiles, () => rolls.shift() ?? 0);
 
-    expect(fixtureValue(tiles['0,0']).resource).not.toBeNull();
+    expect(fixtureValue(tiles['0,0']).resource).toBe('silk');
   });
 
   it('every early resource appears on its declared terrain after placeResources', () => {
@@ -421,7 +420,6 @@ describe('guaranteeStartResources', () => {
     for (const tile of Object.values(map.tiles)) tile.resource = null;
     const nearKey = hexKey({ q: 5, r: 6 });
     const nearTile = map.tiles[nearKey];
-    expect(nearTile).toBeDefined();
     fixtureValue(nearTile).terrain = 'grassland';
     fixtureValue(nearTile).resource = 'silk';
 
@@ -460,9 +458,9 @@ describe('guaranteeStartResources', () => {
       tile.terrain = 'ocean';
     }
 
-    expect(() =>
-      guaranteeStartResources(map, [{ q: 4, r: 4 }], createRng('ocean-test')),
-    ).not.toThrow();
+    guaranteeStartResources(map, [{ q: 4, r: 4 }], createRng('ocean-test'));
+
+    expect(Object.values(map.tiles).filter(tile => tile.resource !== null)).toEqual([]);
   });
 
   it('places stone, iron, and gold within reach of each start (#432 — specific resources beyond generic luxury/strategic)', () => {
@@ -496,8 +494,6 @@ describe('guaranteeStartResources', () => {
     const start: HexCoord = { q: 20, r: 20 };
     const farMountain = map.tiles[hexKey({ q: 20, r: 32 })];
     const farHills = map.tiles[hexKey({ q: 32, r: 20 })];
-    expect(farMountain).toBeDefined();
-    expect(farHills).toBeDefined();
     fixtureValue(farMountain).terrain = 'mountain';
     fixtureValue(farHills).terrain = 'hills';
 

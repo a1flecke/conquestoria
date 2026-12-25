@@ -124,7 +124,6 @@
     "export:src/systems/legendary-wonder-production.ts:LEGENDARY_WONDER_PRODUCTION_PREFIX",
     "export:src/systems/legendary-wonder-production.ts:getWonderIdFromQueueItem",
     "export:src/systems/luxury-service-system.ts:getLuxuryServiceCapTurns",
-    "export:src/systems/map-generator.ts:LATE_STRATEGIC_RESOURCE_IDS",
     "export:src/systems/minor-civ-coalition-system.ts:isDirectWarGrievance",
     "export:src/systems/minor-civ-economy-system.ts:MINOR_CIV_LEVY_POPULATION_COST",
     "export:src/systems/minor-civ-economy-system.ts:MINOR_CIV_LEVY_UNIT_HEALTH",

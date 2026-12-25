@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "total": 524,
+  "total": 513,
   "files": {
     "tests/systems/air-mission-failure-contract.test.ts": 1,
     "tests/systems/air-operations-system.test.ts": 2,
@@ -8,7 +8,6 @@
     "tests/systems/airborne-system.test.ts": 3,
     "tests/systems/asset-rights-ledger.test.ts": 1,
     "tests/systems/auto-explore-system.test.ts": 3,
-    "tests/systems/balanced-map-generator.test.ts": 1,
     "tests/systems/barbarian-force-composer.test.ts": 1,
     "tests/systems/barbarian-system.test.ts": 17,
     "tests/systems/beast-definitions.test.ts": 1,
@@ -39,7 +38,6 @@
     "tests/systems/combat-system.test.ts": 1,
     "tests/systems/commerce-extension-contract.test.ts": 1,
     "tests/systems/concealment.test.ts": 2,
-    "tests/systems/continent-map-generator.test.ts": 1,
     "tests/systems/council-assessment-agenda.test.ts": 2,
     "tests/systems/crisis-famine.test.ts": 2,
     "tests/systems/crisis-flavor-definitions.test.ts": 5,
@@ -80,7 +78,6 @@
     "tests/systems/invariant.test.ts": 4,
     "tests/systems/last-seen-presentation.test.ts": 4,
     "tests/systems/legendary-wonder-definitions.test.ts": 3,
-    "tests/systems/map-generator.test.ts": 9,
     "tests/systems/map-tile-keys.test.ts": 1,
     "tests/systems/minor-civ-definitions.test.ts": 2,
     "tests/systems/minor-civ-economy-longrun.test.ts": 6,

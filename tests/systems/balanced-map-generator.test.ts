@@ -30,7 +30,6 @@ describe('generateBalancedMap', () => {
     const { map, startPositions } = generateBalancedMap(30, 30, 'bal-test-4', 3);
     for (const pos of startPositions) {
       const tile = map.tiles[hexKey(pos)];
-      expect(tile).toBeDefined();
       expect(['ocean', 'coast', 'mountain']).not.toContain(fixtureValue(tile).terrain);
     }
   });
