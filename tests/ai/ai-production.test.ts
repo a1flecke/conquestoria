@@ -2060,3 +2060,29 @@ describe('#2303 — the building upkeep forecast prices only the city that chang
     }
   });
 });
+
+describe('#2303 — one queue pass checks the reserve once', () => {
+  it('fills every idle city while reading the economy of the empire once', () => {
+    const board = createMicroBoard({
+      width: 20,
+      height: 10,
+      civs: {
+        'ai-1': { cities: [{ q: 2, r: 2 }, { q: 7, r: 2 }, { q: 12, r: 2 }] },
+        player: { cities: [{ q: 16, r: 5 }] },
+      },
+    });
+    const state = workingStateOf(board);
+    const upkeep = vi.spyOn(economy, 'calculateMaintenance');
+    const status = vi.spyOn(economy, 'getEconomyStatusForCiv');
+    try {
+      const { report } = applyAIProductionWithReport(state, 'ai-1', [], aggressive);
+      expect(report.enqueued.length, 'the board must queue work in more than one city').toBeGreaterThan(1);
+      expect(upkeep).toHaveBeenCalledTimes(1);
+      // One read for the reserve check, one for the strain of the whole pass.
+      expect(status.mock.calls.length).toBeLessThanOrEqual(2);
+    } finally {
+      upkeep.mockRestore();
+      status.mockRestore();
+    }
+  });
+});

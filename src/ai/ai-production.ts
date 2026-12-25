@@ -338,6 +338,17 @@ function resetMemoIfStateChanged(state: GameState, memo: ResearchBaselineMemo): 
   }
 }
 
+/**
+ * Queueing work or setting an idle mode changes no upkeep and no stored economy status, so within a queue pass the
+ * reserve check made for `from` still answers for `to` (#2303). The other baselines are worked out again.
+ */
+function carryReserveContext(from: GameState, to: GameState, memo: ResearchBaselineMemo): void {
+  if (memo.state !== from) return;
+  memo.state = to;
+  memo.baseline = undefined;
+  memo.unrestBaseline = undefined;
+}
+
 function researchBaselineFor(state: GameState, civId: string, memo?: ResearchBaselineMemo): ResearchScoringBaseline {
   if (!memo) return computeResearchScoringBaseline(state, civId);
   resetMemoIfStateChanged(state, memo);
@@ -809,10 +820,12 @@ function fillEmptyAIQueues(
       idleMode ??= chooseAIIdleProductionMode(nextState, civId);
       converted[city.id] = idleMode;
       if (current.idleProduction !== idleMode) {
-        nextState = {
+        const converting: GameState = {
           ...nextState,
           cities: { ...nextState.cities, [city.id]: setIdleProduction(current, idleMode) },
         };
+        carryReserveContext(nextState, converting, baselineMemo);
+        nextState = converting;
       }
       continue;
     }
@@ -823,6 +836,7 @@ function fillEmptyAIQueues(
       enqueueRefused.push(city.id);
       continue;
     }
+    carryReserveContext(nextState, queued.state, baselineMemo);
     nextState = queued.state;
     enqueued.push(toProductionAttribution(city.id, selected, trigger));
     countSelectedDemand(selected, residual);

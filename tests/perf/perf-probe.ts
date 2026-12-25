@@ -59,6 +59,8 @@ export interface PerfCounts {
   cityYieldCalls: number;
   /** `calculateCityYields` calls attributed to their caller frame (#1956, informational) */
   cityYieldCallsBySite: Record<string, number>;
+  /** `calculateCityLandYields` calls from outside `calculateCityYields` (#2303): the worked-tile loop on its own. */
+  cityLandYieldCalls: number;
   /** `calculateCivEconomy` calls — whole-empire economy projection (#1235) */
   civEconomyCalls: number;
   /** those `calculateCivEconomy` calls attributed to their caller frame (#1320, informational) */
@@ -95,6 +97,7 @@ function emptyCounts(): PerfCounts {
     visibilityPasses: 0,
     cityYieldCalls: 0,
     cityYieldCallsBySite: {},
+    cityLandYieldCalls: 0,
     civEconomyCalls: 0,
     civEconomyCallsBySite: {},
     projectedGrossGoldCalls: 0,
@@ -247,6 +250,14 @@ export function withPerfProbe<T>(fn: () => T): { result: T; counts: PerfCounts }
       const site = callSiteFromStack();
       counts.cityYieldCallsBySite[site] = (counts.cityYieldCallsBySite[site] ?? 0) + 1;
       return cityYieldsOrig(...args);
+    }),
+  );
+
+  const cityLandOrig = resourceSystem.calculateCityLandYields;
+  spies.push(
+    vi.spyOn(resourceSystem, 'calculateCityLandYields').mockImplementation((...args: Parameters<typeof cityLandOrig>) => {
+      counts.cityLandYieldCalls += 1;
+      return cityLandOrig(...args);
     }),
   );
 
