@@ -60,7 +60,11 @@ export function createTurnCityCapture(deps: TurnFlowControllerDeps): TurnCityCap
         deps.showNotification(`${cityName} was razed! +${result.goldAwarded} gold`, 'success');
       }
     });
-    setTimeout(() => deps.selectNextUnit(), 400);
+    if (deps.scheduleSelectNextUnit) {
+      deps.scheduleSelectNextUnit();
+    } else {
+      deps.selectNextUnit();
+    }
   }
 
   return { finalizePendingCityCaptureChoice };

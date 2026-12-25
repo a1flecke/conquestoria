@@ -67,4 +67,49 @@ describe('legacy SFX presentation routing', () => {
     expect(newMixer.playOneShot).toHaveBeenCalledOnce();
     disposeNew();
   });
+
+  it('cancels pending delayed arpeggio tone timers when routeSfxComponents is torn down', () => {
+    vi.useFakeTimers();
+    const createOscillator = vi.fn(() => ({
+      type: 'sine',
+      frequency: { setValueAtTime: vi.fn() },
+      connect: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(),
+    }));
+    const createGain = vi.fn(() => ({
+      gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
+      connect: vi.fn(),
+    }));
+    const fakeContext = {
+      currentTime: 0,
+      destination: {},
+      createOscillator,
+      createGain,
+    };
+    const originalAudioContext = globalThis.AudioContext;
+    (globalThis as Record<string, unknown>).AudioContext = function FakeAudioContext() {
+      return fakeContext;
+    };
+    try {
+      const routingNode = { context: fakeContext } as unknown as AudioNode;
+      const mixer = {
+        playOneShot: vi.fn(),
+        getSfxRoutingNode: () => routingNode,
+      } as unknown as AudioMixer;
+      const loader = { get: vi.fn() } as unknown as AudioLoader;
+      const dispose = routeSfxComponents(mixer, loader);
+
+      SFX.foundCity();
+      expect(createOscillator).toHaveBeenCalledTimes(1);
+
+      dispose();
+      vi.advanceTimersByTime(1000);
+
+      expect(createOscillator).toHaveBeenCalledTimes(1);
+    } finally {
+      (globalThis as Record<string, unknown>).AudioContext = originalAudioContext;
+      vi.useRealTimers();
+    }
+  });
 });

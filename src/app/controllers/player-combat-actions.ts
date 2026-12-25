@@ -427,7 +427,7 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
     deps.selectionController.refreshSelectedUnitAfterCombat();
     if (assault) {
       if (assault.assaultStatus === 'resolved') {
-        setTimeout(() => deps.selectionController.selectNextUnit(), 400);
+        deps.selectionController.scheduleSelectNextUnit();
       }
       return;
     }

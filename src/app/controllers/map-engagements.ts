@@ -82,7 +82,7 @@ export function assaultMinorCiv(deps: MapInteractionControllerDeps, intent: { re
       deps.executeMinorCivConquest(intent.attackerId, intent.coord, intent.minorCivId, intent.cityId);
     } else {
       deps.audio.playCue('tap');
-      setTimeout(() => selectionController.selectNextUnit(), 400);
+      selectionController.scheduleSelectNextUnit();
     }
     return;
 }

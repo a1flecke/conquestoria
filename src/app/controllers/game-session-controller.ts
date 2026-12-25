@@ -152,12 +152,19 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
   const views = deps.panelViews.shell;
   let inputInitialized = false;
   let projectScenarioProgress: GameSessionController['getVictoryProgressSection'] | undefined;
-  let desktopOutliner: GameShellOutliner | undefined;
-  let outlinerSubscriptionInstalled = false;
+  const outlinerState: {
+    outliner: GameShellOutliner | undefined;
+    subscriptionInstalled: boolean;
+    viewer: string | undefined;
+  } = {
+    outliner: undefined,
+    subscriptionInstalled: false,
+    viewer: undefined,
+  };
 
   function toggleDesktopOutliner(): boolean {
-    if (!desktopOutliner) return false;
-    return desktopOutliner.toggle(deps.session.getState());
+    if (!outlinerState.outliner) return false;
+    return outlinerState.outliner.toggle(deps.session.getState());
   }
 
   function createUI(): void {
@@ -209,7 +216,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         deps.renderLoop.camera.centerOn(position);
       },
       onOutlinerReady: outliner => {
-        desktopOutliner = outliner;
+        outlinerState.outliner = outliner;
       },
       onMapInsetsChange: (bottom, right) => deps.hud.setMapViewportInsets(bottom, right),
       onOpenMenu: () => {
@@ -305,20 +312,19 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
       },
     });
 
-    if (!outlinerSubscriptionInstalled) {
-      let outlinerViewer: string | undefined;
+    if (!outlinerState.subscriptionInstalled) {
       deps.session.subscribe(next => {
-        if (outlinerViewer !== undefined && next.currentPlayer !== outlinerViewer) {
-          outlinerViewer = next.currentPlayer;
-          desktopOutliner?.close();
+        if (outlinerState.viewer !== undefined && next.currentPlayer !== outlinerState.viewer) {
+          outlinerState.viewer = next.currentPlayer;
+          outlinerState.outliner?.close();
           return;
         }
-        outlinerViewer = next.currentPlayer;
-        if (desktopOutliner?.isOpen()) {
-          desktopOutliner.render(next);
+        outlinerState.viewer = next.currentPlayer;
+        if (outlinerState.outliner?.isOpen()) {
+          outlinerState.outliner.render(next);
         }
       });
-      outlinerSubscriptionInstalled = true;
+      outlinerState.subscriptionInstalled = true;
     }
 
     deps.hud.placeAirDefenseButton();
@@ -368,23 +374,27 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
       // commit). `pagehide` only gets a best-effort attempt for state no earlier save was asked to
       // persist, because browsers abort in-flight IndexedDB transactions during teardown; it can
       // never be the safety net. A failed hidden save is reported when the player returns.
-      let lastRequestedState: ReturnType<typeof deps.session.getState> | undefined;
-      let backgroundSaveFailed = false;
+      type BackgroundSaveState =
+        | { readonly kind: 'idle' }
+        | { readonly kind: 'requested'; readonly state: ReturnType<typeof deps.session.getState> }
+        | { readonly kind: 'failed-hidden' };
+      let backgroundSave: BackgroundSaveState = { kind: 'idle' };
       const saveInBackground = (reason: 'hidden' | 'pagehide'): void => {
         const state = deps.session.getState();
-        if (state === lastRequestedState) return;
-        lastRequestedState = state;
+        if (backgroundSave.kind === 'requested' && backgroundSave.state === state) return;
+        backgroundSave = { kind: 'requested', state };
         deps.saves.autoSave(state).catch((error: unknown) => {
-          if (lastRequestedState === state) lastRequestedState = undefined;
           console.warn(`[save] background autosave (${reason}) failed:`, error instanceof Error ? error.message : error);
-          if (reason === 'hidden') backgroundSaveFailed = true;
+          if (backgroundSave.kind === 'requested' && backgroundSave.state === state) {
+            backgroundSave = reason === 'hidden' ? { kind: 'failed-hidden' } : { kind: 'idle' };
+          }
         });
       };
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
           saveInBackground('hidden');
-        } else if (backgroundSaveFailed) {
-          backgroundSaveFailed = false;
+        } else if (backgroundSave.kind === 'failed-hidden') {
+          backgroundSave = { kind: 'idle' };
           deps.showNotification('Progress could not be saved while the game was in the background. Save your game from the menu.', 'warning');
         }
       });

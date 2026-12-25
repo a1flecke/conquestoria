@@ -78,7 +78,14 @@ export function createWonderCodexPanel(
   closeIcon.height = 18;
   closeIcon.style.display = 'block';
   close.appendChild(closeIcon);
+  let detachObserver: MutationObserver | null = null;
+  function stopDetachObserver(): void {
+    detachObserver?.disconnect();
+    detachObserver = null;
+  }
+
   close.addEventListener('click', () => {
+    stopDetachObserver();
     setAudibleNaturalWonder(null);
     panel.remove();
     callbacks.onClose();
@@ -282,5 +289,14 @@ export function createWonderCodexPanel(
 
   render();
   container.appendChild(panel);
+  if (typeof MutationObserver === 'function') {
+    detachObserver = new MutationObserver(() => {
+      if (!container.contains(panel)) {
+        stopDetachObserver();
+        setAudibleNaturalWonder(null);
+      }
+    });
+    detachObserver.observe(container, { childList: true });
+  }
   return panel;
 }

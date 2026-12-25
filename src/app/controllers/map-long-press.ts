@@ -13,20 +13,60 @@ import type { MapInteractionControllerDeps } from './map-interaction-shared';
 export function createMapLongPress(deps: MapInteractionControllerDeps): { handleHexLongPress(rawCoord: HexCoord): void } {
   const { session, selectionController, audio, uiLayer } = deps;
 
-  function openTerritoryInspectionPanel(coord: HexCoord): void {
+  interface ActiveTerritoryInspectionSession {
+    readonly panel: HTMLElement;
+    readonly hasNaturalWonderAudio: boolean;
+    readonly observer: MutationObserver | null;
+  }
+
+  let activeInspection: ActiveTerritoryInspectionSession | null = null;
+
+  function teardownActiveInspection(stopAudio: boolean): void {
+    const current = activeInspection;
+    activeInspection = null;
+    if (current) {
+      current.observer?.disconnect();
+      if (stopAudio && current.hasNaturalWonderAudio) {
+        audio.stopNaturalWonderAmbient('panel-closed');
+      }
+      current.panel.remove();
+    }
     deps.getElementById('territory-inspection-panel')?.remove();
+  }
+
+  function openTerritoryInspectionPanel(coord: HexCoord): void {
     const audioFocus = resolveNaturalWonderAudioFocus(session.getState(), session.getState().currentPlayer, coord);
+    // Switching from a Natural Wonder tile to a non-wonder tile must stop the
+    // previous wonder's looping ambience; switching to another wonder hands off
+    // directly to startNaturalWonderMapFocusAmbient below.
+    teardownActiveInspection(!audioFocus);
     if (audioFocus) void audio.startNaturalWonderMapFocusAmbient(audioFocus.wonderId);
     const panel = deps.panelViews.mapEngagements.territoryInspection(session.getState(), coord, session.getState().currentPlayer, () => {
-      audio.stopNaturalWonderAmbient('panel-closed');
-      deps.getElementById('territory-inspection-panel')?.remove();
+      closeTerritoryInspectionPanel();
     });
     uiLayer.appendChild(panel);
+    let observer: MutationObserver | null = null;
+    if (typeof MutationObserver === 'function' && uiLayer.contains(panel)) {
+      observer = new MutationObserver(() => {
+        if (!uiLayer.contains(panel)) {
+          teardownActiveInspection(true);
+        }
+      });
+      observer.observe(uiLayer, { childList: true });
+    }
+    activeInspection = {
+      panel,
+      hasNaturalWonderAudio: Boolean(audioFocus),
+      observer,
+    };
   }
 
   function closeTerritoryInspectionPanel(): void {
-    audio.stopNaturalWonderAmbient('panel-closed');
-    deps.getElementById('territory-inspection-panel')?.remove();
+    const hadSession = activeInspection !== null;
+    teardownActiveInspection(true);
+    if (!hadSession) {
+      audio.stopNaturalWonderAmbient('panel-closed');
+    }
   }
 
   function handleHexLongPress(rawCoord: HexCoord): void {

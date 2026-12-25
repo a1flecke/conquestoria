@@ -482,15 +482,17 @@ function buildMainView(
     diagnosticsStatus.setAttribute('aria-live', 'polite');
     diagnosticsStatus.hidden = true;
     Object.assign(diagnosticsStatus.style, { margin: '6px 0 0', fontSize: '12px', color: '#d9c58b' });
-    let exporting = false;
+    type DiagnosticsExportState = 'idle' | 'exporting';
+    let exportState: DiagnosticsExportState = 'idle';
     diagnosticsBtn.addEventListener('click', () => {
-      if (exporting) return;
-      exporting = true;
+      if (exportState !== 'idle') return;
+      exportState = 'exporting';
       diagnosticsBtn.disabled = true;
       diagnosticsStatus.textContent = 'Exporting diagnostics…';
       diagnosticsStatus.hidden = false;
       void exportDiagnostics()
         .then(result => {
+          if (!container.contains(diagnosticsBtn)) return;
           if (result.status === 'success') {
             diagnosticsStatus.textContent = 'Diagnostics exported.';
           } else if (result.status === 'cancelled') {
@@ -501,11 +503,14 @@ function buildMainView(
           }
         })
         .catch(() => {
+          if (!container.contains(diagnosticsBtn)) return;
           diagnosticsStatus.textContent = 'Could not export diagnostics.';
         })
         .finally(() => {
-          exporting = false;
-          diagnosticsBtn.disabled = false;
+          exportState = 'idle';
+          if (container.contains(diagnosticsBtn)) {
+            diagnosticsBtn.disabled = false;
+          }
         });
     });
     body.append(diagnosticsBtn, diagnosticsStatus);

@@ -55,6 +55,7 @@ export interface TurnFlowControllerDeps {
   readonly getUnitTurnFlow: () => Pick<UnitTurnFlow, 'showEndTurnUnitWarningIfNeeded'>;
   readonly deselectUnit: () => void;
   readonly selectNextUnit: () => void;
+  readonly scheduleSelectNextUnit?: (delayMs?: number) => void;
   readonly scanBeastSightings: () => void;
   readonly scanSubmarineSightings: () => void;
   readonly maybeShowPendingHoardChoice: () => void;

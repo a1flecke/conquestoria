@@ -195,10 +195,12 @@ export function showAssaultPreview(deps: MapInteractionControllerDeps, intent: {
         },
         onCapture: () => {
           // Read live, as the module binding this replaced did.
-          const assaultStatus = deps.beginPlayerCityAssault(selection.getSelectedUnitId()!, intent.cityId, undefined, undefined, intent.embarkedAssault);
+          const selectedId = selection.getSelectedUnitId();
+          if (!selectedId) return;
+          const assaultStatus = deps.beginPlayerCityAssault(selectedId, intent.cityId, undefined, undefined, intent.embarkedAssault);
           deps.audio.playCue('combat');
           if (assaultStatus === 'resolved') {
-            setTimeout(() => selectionController.selectNextUnit(), 400);
+            selectionController.scheduleSelectNextUnit();
           }
         },
       });
@@ -245,11 +247,20 @@ export function showCampAssaultPreview(deps: MapInteractionControllerDeps, inten
       panel.innerHTML = '';
       panel.appendChild(previewDiv);
 
-      cancelBtn.addEventListener('click', selectionController.deselectUnit);
+      let previewState: 'active' | 'resolved' = 'active';
+      cancelBtn.addEventListener('click', () => {
+        if (previewState !== 'active') return;
+        previewState = 'resolved';
+        selectionController.deselectUnit();
+      });
       attackBtn.addEventListener('click', () => {
+        if (previewState !== 'active') return;
+        const selectedId = selection.getSelectedUnitId();
+        if (!selectedId) return;
+        previewState = 'resolved';
         // Read live, as the assault-preview branch above does.
-        deps.beginPlayerCampAssault(selection.getSelectedUnitId()!, intent.campId);
-        setTimeout(() => selectionController.selectNextUnit(), 400);
+        deps.beginPlayerCampAssault(selectedId, intent.campId);
+        selectionController.scheduleSelectNextUnit();
       });
     }
     return;
