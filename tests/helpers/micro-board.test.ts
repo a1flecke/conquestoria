@@ -3,7 +3,7 @@ import { createNewGame } from '@/core/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
-import * as mapGenerator from '@/systems/map-generator';
+import * as mapGenerator from '@/engine/worldgen/map-generator';
 import { assertGameStateInvariants } from './game-state-invariants';
 import { createMicroBoard } from './micro-board';
 
