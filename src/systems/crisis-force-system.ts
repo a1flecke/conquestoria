@@ -6,7 +6,6 @@ import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import type { HerdRoute } from '@/core/types';
 import { removeUnits } from '@/systems/unit-removal-system';
 
-;
 
 export const CRISIS_FORCE_PRESENTATION = {
   label: 'Crisis Force',

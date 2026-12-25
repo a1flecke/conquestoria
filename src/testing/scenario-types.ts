@@ -88,4 +88,3 @@ export interface ScenarioDefinition {
   readonly base: ScenarioBase;
   readonly steps: readonly ScenarioStep[];
 }
-

@@ -39,30 +39,30 @@ export type { SessionEvents } from './types/events-session';
 import type { BeastId, CrisisStage, RogueElephantHostOutcome, StampedeOutcome, WorldRaceKind } from './types/world';
 import type { GrandContestState } from './types/grand-contests';
 export type {
-  ActiveGrandContest, GrandContestAward,   GrandContestEntrant, GrandContestId,
-  GrandContestMedal,  GrandContestState,
+  ActiveGrandContest, GrandContestAward, GrandContestEntrant, GrandContestId,
+  GrandContestMedal, GrandContestState,
 } from './types/grand-contests';
 export type { BeastId, CrisisStage, RogueElephantHostOutcome, StampedeOutcome, WorldRaceKind } from './types/world';
 export type { HexCoord } from '@/kernel/hex';
 export type { ResourceType, ImprovementType, BuildableImprovementType, WorkerActionType } from './types/resources';
 export type {
-   AIPlanReason,  AIStrategicPlan, AIStrategicRole, 
-   MajorCivPlanPortfolio, NationalIntent,  NationalIntentState,
-   OpponentChallenge,
+  AIPlanReason, AIStrategicPlan, AIStrategicRole,
+  MajorCivPlanPortfolio, NationalIntent, NationalIntentState,
+  OpponentChallenge,
 } from './types/ai';
 export type { AiGameState } from './types/ai';
 export type { CouncilGameState } from './types/council';
 export type { NotificationLogState } from './notification-log';
 export type {
-  DiplomaticAction, TreatyType,   Treaty,   DiplomacyState,    SettlementTermKind, SettlementTerm,      WarRecord, Embargo, DefensiveLeague, PendingDiplomaticRequest, BorderConfrontation,
+  DiplomaticAction, TreatyType, Treaty, DiplomacyState, SettlementTermKind, SettlementTerm, WarRecord, Embargo, DefensiveLeague, PendingDiplomaticRequest, BorderConfrontation,
 } from './types/diplomacy';
 export { PENDING_DIPLOMATIC_REQUEST_TYPES } from './types/diplomacy';
 export type {
-  AdvisorType, CouncilTalkLevel,  CouncilCard, CouncilAgenda,          StrategicConstraintKind, VictoryStage,  AssessmentDigest,
+  AdvisorType, CouncilTalkLevel, CouncilCard, CouncilAgenda, StrategicConstraintKind, VictoryStage, AssessmentDigest,
 } from './types/council';
 export { STRATEGIC_CONSTRAINT_KINDS } from './types/council';
 export type {
-  CombatModifierFact,  CombatExchangeSummary, CombatRewardNotification, CaptureKind,
+  CombatModifierFact, CombatExchangeSummary, CombatRewardNotification, CaptureKind,
 } from './types/combat';
 export type { IdCounters } from '@/kernel/ids';
 /** #1503 MR06: the leaf-owned reason a trade route's service is interrupted. */
@@ -71,7 +71,6 @@ export type { TradeRouteInterruptionReason } from './types/commerce';
 export type { TradeRouteModeId } from './types/commerce';
 import type { LegacyPathId, LegacyStage, LegacyVictoryState } from './types/legacy-victory';
 export type { LegacyPathId, LegacyStage, LegacyVictoryState } from './types/legacy-victory';
-;
 
 // --- Terrain ---
 

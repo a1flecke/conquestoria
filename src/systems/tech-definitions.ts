@@ -13,14 +13,6 @@ import { TECH_TREE_ERAS_12 } from './tech-definitions-eras12';
 import { TECH_TREE_ERAS_13 } from './tech-definitions-eras13';
 import { getEraAdvancementFraction as getProfileEraAdvancementFraction, requireEraPacingProfile } from './era-pacing-profiles';
 
-;
-;
-;
-;
-;
-;
-;
-;
 
 export const TECH_TREE: Tech[] = [
   ...TECH_TREE_ERAS_1_4,

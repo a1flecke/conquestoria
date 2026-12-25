@@ -13,7 +13,6 @@ import {
 import { getProductionLabel } from '@/systems/economy-system';
 
 export type { GameState, Spy, SpyMissionType, SpyPromotion, InterrogationIntel };
-;
 
 export interface MissionCatalogEntry {
   id: SpyMissionType;

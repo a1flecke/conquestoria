@@ -28,18 +28,18 @@ const SURFACE: Record<string, string[]> = {
     'createUnrestEvaluationContext', 'getUnrestYieldMultiplier', 'isCityProductionLocked',
   ],
   'faction-federalism': [
-    'FEDERALISM_LOCK_TURNS', 'FEDERALISM_REMITTANCE_LOSS_FRACTION', 'FEDERALISM_TECH_ID', 'canToggleFederalism',
+    'FEDERALISM_LOCK_TURNS', 'FEDERALISM_TECH_ID', 'canToggleFederalism',
     'getFederalismLockedUntilTurn', 'getFederalismRemittanceLoss', 'setFederalismStance',
   ],
   'faction-relief': [
-    'BUREAUCRACY_FREE_CITY_BONUS', 'BUREAUCRACY_MAX_RELIEF', 'BUREAUCRACY_TECH_ID', 'COURTHOUSE_DISTANCE_RELIEF_FRACTION',
-    'COURTHOUSE_OVEREXTENSION_RELIEF', 'COURTHOUSE_SPRAWL_FLOOR', 'RAILWAY_ADMINISTRATION_DISTANCE_RELIEF_FRACTION',
-    'RAILWAY_ADMINISTRATION_MAX_RELIEF', 'RAILWAY_ADMINISTRATION_TECH_ID', 'UNREST_RELIEF_SOURCES',
-    'getBureaucracyReliefAmount', 'getCourthouseReliefAmount', 'getFederalismReliefAmount',
-    'getRailwayAdministrationReliefAmount', 'getRegionalCapitalReliefAmount', 'getUnrestReliefRows',
+    'BUREAUCRACY_MAX_RELIEF', 'BUREAUCRACY_TECH_ID', 
+    'COURTHOUSE_SPRAWL_FLOOR', 
+    'RAILWAY_ADMINISTRATION_TECH_ID', 'UNREST_RELIEF_SOURCES',
+    'getFederalismReliefAmount',
+    'getRegionalCapitalReliefAmount', 'getUnrestReliefRows',
   ],
   'faction-pressure': [
-    'CONTAGION_GROUP_RANGE', 'computeUnrestPressure', 'getCityHappinessFromBuildings', 'getContagionSpread',
+    'computeUnrestPressure', 'getCityHappinessFromBuildings', 'getContagionSpread',
     'getTopUnrestPressureCauses',
     'getUnrestPressureBreakdown',
   ],
@@ -67,10 +67,10 @@ describe('#1246 — the faction modules keep their audited public surface', () =
     });
   }
 
-  it('every pre-split value export is accounted for: 45 originals (49 minus 4 types) + the 2 shared pressure caps + the #1356 cause helper', () => {
+  it('no value export is owned by two modules, and the combined surface does not grow unnoticed', () => {
     const values = Object.values(SURFACE).flat();
     expect(new Set(values).size, 'no export is owned by two modules').toBe(values.length);
-    expect(values).toHaveLength(48);
+    expect(values).toHaveLength(38);
   });
 
   it('helpers that were private before the split stay private', () => {

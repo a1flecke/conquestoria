@@ -35,4 +35,3 @@ export function explainerState(
 
 // Explicit re-export path helper so the exact hexKey string form stays consistent
 // with production (`q,r`, no spaces).
-;

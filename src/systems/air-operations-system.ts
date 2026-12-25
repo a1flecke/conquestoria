@@ -28,7 +28,6 @@ import {
   airDistance,
 } from './air-base-loss';
 export { getAirBaseCapacity, getAirBaseKind, getAirBaseRoster, getLegalRebaseDestinations, resolveAirBaseLoss };
-;
 import { getAirMissionDenial, getAirReadinessCombatPenalty, withAirStrain } from './air-readiness';
 import type { AirBaseFailureReason, AirOperationFailureReason, AirStrikeFailureReason } from './air-mission-failure';
 import { buildCombatSpyIdentifications } from './viewer-event-presentation';

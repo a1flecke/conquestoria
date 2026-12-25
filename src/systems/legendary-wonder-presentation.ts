@@ -12,13 +12,9 @@ import { getOccupiedCityYieldMultiplier } from '@/systems/city-occupation-system
 import { getLegendaryWonderQueueItemId } from '@/systems/legendary-wonder-production';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 export {
-  
-  
   getLegendaryWonderDisplayName,
   getLegendaryWonderProductionCost,
-  
   getLegendaryWonderQueueItemMetadata,
-  
 } from '@/systems/legendary-wonder-production';
 
 export type LegendaryWonderVisibleState =
