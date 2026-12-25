@@ -89,7 +89,8 @@ describe('#949 — long-run scenario fixtures stay bounded', () => {
         { ...processMinorCivEconomyTurn(current, minorCivId, bus).state, turn: current.turn + 1 }
       ));
 
-      expect(() => assertNoRunaway(trace)).not.toThrow();
+      assertNoRunaway(trace);
+      expect(trace.samples).toHaveLength(DIRECT_STEP_TURNS);
     }, LONGRUN_TIMEOUT_MS);
   }
 

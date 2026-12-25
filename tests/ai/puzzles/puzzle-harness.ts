@@ -40,7 +40,7 @@ class RecordingBus extends EventBus {
   }
 }
 
-export function playPuzzle(puzzle: Puzzle): PuzzleRun {
+function playPuzzle(puzzle: Puzzle): PuzzleRun {
   const before = puzzle.board();
   const bus = new RecordingBus();
   let after: GameState = before;

@@ -36,7 +36,7 @@ import { CURRENT_AI, loadBaselineAI } from './frozen-ai';
 import { ARENA_CIVS, ARENA_SNAPSHOTS, type ArenaArchetype, type ArenaSnapshot } from './micro-arena-boards';
 
 export const MICRO_DIR = resolve(process.cwd(), '.verification/arena/micro');
-export const MICRO_SEEDS = ['micro-a', 'micro-b'] as const;
+const MICRO_SEEDS = ['micro-a', 'micro-b'] as const;
 export const MICRO_GAMES = ARENA_SNAPSHOTS.length * MICRO_SEEDS.length * 2;
 
 /** A margin this small a share of the two sides' combined material is a draw. */
@@ -72,7 +72,7 @@ function material(state: GameState, civId: string): number {
     + army + civ.techState.completed.length * 20 + civ.gold / 10;
 }
 
-export function playMicroGame(
+function playMicroGame(
   snapshot: ArenaSnapshot,
   seed: string,
   seats: Readonly<Record<string, ArenaSide>>,
@@ -150,7 +150,7 @@ export function playMicroGame(
   };
 }
 
-export function seatsFor(swapped: boolean): Record<string, ArenaSide> {
+function seatsFor(swapped: boolean): Record<string, ArenaSide> {
   return { [ARENA_CIVS[0]]: swapped ? 'baseline' : 'current', [ARENA_CIVS[1]]: swapped ? 'current' : 'baseline' };
 }
 
