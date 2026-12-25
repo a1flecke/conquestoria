@@ -14,6 +14,8 @@ import {
   SACK_GOLD_LOSS_FRACTION,
   type CitySiegeResult,
 } from '@/systems/city-siege-system';
+import { getVisibility } from '@/systems/fog-of-war';
+import { projectUnitForPlayer } from '@/systems/espionage-stealth';
 import { resolveChallengeForCiv, resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
@@ -27,6 +29,23 @@ import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
 // round(rawDamage * 0.85 / 1.375) - 13 >= 100. 9999 is a wide, legible safety
 // margin -- not a tuned combat value, deliberately far from any realistic HP total.
 const STRATEGIC_STRIKE_RAW_DAMAGE = 9999;
+
+/** #2340: the share of its current HP, and of the usual gold loss, a garrisoned city still loses. */
+export const STRATEGIC_STRIKE_GARRISON_MITIGATION = 0.5;
+/** #2340: damage to the garrison unit itself. It never dies to a strike. */
+export const STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE = 50;
+
+function getStrikeGoldLoss(gold: number, hasGarrison: boolean): number {
+  return Math.round(gold * SACK_GOLD_LOSS_FRACTION * (hasGarrison ? STRATEGIC_STRIKE_GARRISON_MITIGATION : 1));
+}
+
+function getGarrisonedStrikeHpLoss(currentHp: number): number {
+  return Math.round(currentHp * STRATEGIC_STRIKE_GARRISON_MITIGATION);
+}
+
+function getGarrisonHealthAfterStrike(health: number): number {
+  return Math.max(1, health - STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE);
+}
 
 // #545 spec §8: "one more than catastrophe's worst tier of 2" and "roughly 1.8x
 // catastrophe's 4/8/10 -- reflecting deliberate-act severity over natural-disaster
@@ -50,6 +69,8 @@ export type StrategicStrikeResult =
     /** Gold lost by the defending civ, applied by this resolver -- see this file's
      * header comment on resolveStrategicStrike for why this is not cityResult.goldLost. */
     goldLost: number;
+    /** #2340: what the strike did to the defending unit in the city, if there was one. */
+    garrison: { unitId: string; hpLost: number } | null;
     /** Every tile key this strike marked devastatedUntilTurn (#545 spec §8). Empty
      * when the defending civ owned no tile within blast radius (shouldn't happen in
      * practice -- the target city's own tile is always owned by its civ -- but never
@@ -67,21 +88,14 @@ export type StrategicStrikeResult =
  * (product decision: "ruin, never delete" -- the harshest HP outcome is always the
  * 1-HP floor, never 'destroyed', regardless of era or last-city status).
  *
- * Gold loss: resolveCitySiegeDamage's own preventDestruction branch returns
- * goldLost: 0 unconditionally -- verified directly against the function; that is
- * city-bombardment-system.ts's existing, unchanged contract, not something
- * this MR may alter. The design spec locks in a stricter outcome for a strategic
- * strike specifically (1-HP floor AND the same gold loss the normal 'sacked' branch
- * would have applied). This resolver applies that as an explicit extra step, reusing
- * SACK_GOLD_LOSS_FRACTION unchanged, rather than modifying the shared siege pipeline.
- * STRATEGIC_STRIKE_RAW_DAMAGE is overwhelming enough that !hasGarrison always means
- * "the preventDestruction floor was hit" for this caller (see that constant's own
- * comment) -- so gating the extra gold loss on hasGarrison alone is exact, not a
- * heuristic guess at cityResult's shape.
+ * Gold loss: resolveCitySiegeDamage's preventDestruction branch returns goldLost: 0 unconditionally (the bombardment
+ * contract), so this resolver applies SACK_GOLD_LOSS_FRACTION itself.
  *
- * Arsenal: spends exactly one warhead via spendStrategicArsenal on every legal
- * strike, whether or not a garrison blocked the HP/gold effects -- the launch itself
- * consumed the warhead regardless of what happened at the target.
+ * Garrison (#2340): it reduces a strike instead of cancelling it. The raw damage is far above any city's HP, so
+ * halving the damage would change nothing; a garrisoned city is capped at losing half its current HP instead, loses
+ * half the gold, and the garrison unit is wounded but never killed (no kill reward exists to give).
+ *
+ * Arsenal: spends exactly one warhead via spendStrategicArsenal on every legal strike.
  */
 export function resolveStrategicStrike(
   state: GameState,
@@ -93,7 +107,8 @@ export function resolveStrategicStrike(
 
   const targetCity = requireIndex(state.cities, targetCityId);
   const targetCiv = requireIndex(state.civilizations, targetCity.owner);
-  const hasGarrison = getCityGarrisonUnit(state.units, targetCity) !== undefined;
+  const garrisonUnit = getCityGarrisonUnit(state.units, targetCity);
+  const hasGarrison = garrisonUnit !== undefined;
 
   const cityResult = resolveCitySiegeDamage({
     city: targetCity,
@@ -101,6 +116,8 @@ export function resolveStrategicStrike(
     rawDamage: STRATEGIC_STRIKE_RAW_DAMAGE,
     attackerDomain: 'air',
     hasGarrison,
+    ignoreGarrison: true,
+    maxHpLoss: hasGarrison ? getGarrisonedStrikeHpLoss(targetCity.hp ?? 100) : undefined,
     preventDestruction: true,
     era: resolveCivilizationEra(targetCiv.techState.completed),
     challenge: resolveChallengeForCiv(state, targetCity.owner),
@@ -108,7 +125,14 @@ export function resolveStrategicStrike(
 
   let nextState = applyCitySiegeOutcome(state, targetCityId, cityResult);
 
-  const goldLost = hasGarrison ? 0 : Math.round(targetCiv.gold * SACK_GOLD_LOSS_FRACTION);
+  let garrison: { unitId: string; hpLost: number } | null = null;
+  if (garrisonUnit) {
+    const health = getGarrisonHealthAfterStrike(garrisonUnit.health);
+    garrison = { unitId: garrisonUnit.id, hpLost: garrisonUnit.health - health };
+    nextState = { ...nextState, units: { ...nextState.units, [garrisonUnit.id]: { ...garrisonUnit, health } } };
+  }
+
+  const goldLost = getStrikeGoldLoss(targetCiv.gold, hasGarrison);
   if (goldLost > 0) {
     const updatedCiv = requireIndex(nextState.civilizations, targetCiv.id);
     nextState = {
@@ -131,6 +155,7 @@ export function resolveStrategicStrike(
     platform: legality.platform,
     cityResult,
     goldLost,
+    garrison,
     devastatedTileKeys: fallout.affectedKeys,
   };
 }
@@ -152,25 +177,32 @@ export function getStrategicStrikeBlastRadiusPreview(state: GameState, targetCit
 }
 
 /**
- * #545 MR4 spec §14 stage 2: predicts the exact HP/gold outcome a real
- * strike would produce, without executing one. hasGarrison alone decides
- * both branches, mirroring resolveStrategicStrike's own gold-loss gate
- * exactly (see that function's docblock) -- HP always floors to 1 when
- * undefended; a garrisoned city's HP outcome is resolveCitySiegeDamage's own
- * internal defense math, which this preview does not attempt to predict
- * exactly (only the gold/garrison fact, which IS exactly reproducible).
+ * #545 MR4 spec §14 stage 2: what `viewerCivId` can know a strike will do, without executing one. Only a garrison the
+ * viewer can see counts (#2340), so the preview never reveals one; against a hidden garrison the real strike does less.
  */
 export function getStrategicStrikePreviewEffect(
   state: GameState,
   targetCityId: string,
-): { hasGarrison: boolean; goldLost: number } | null {
+  viewerCivId: string,
+): { hasGarrison: boolean; goldLost: number; cityHpAfter: number; garrisonHpAfter?: number } | null {
   const targetCity = state.cities[targetCityId];
   if (!targetCity) return null;
   const targetCiv = state.civilizations[targetCity.owner];
   if (!targetCiv) return null;
-  const hasGarrison = getCityGarrisonUnit(state.units, targetCity) !== undefined;
-  const goldLost = hasGarrison ? 0 : Math.round(targetCiv.gold * SACK_GOLD_LOSS_FRACTION);
-  return { hasGarrison, goldLost };
+  const visibility = state.civilizations[viewerCivId]?.visibility;
+  const seesTile = viewerCivId === targetCity.owner
+    || (visibility !== undefined && getVisibility(visibility, targetCity.position) === 'visible');
+  const garrisonUnit = seesTile
+    ? getCityGarrisonUnit(state.units, targetCity, unit => !!projectUnitForPlayer(unit, state, viewerCivId))
+    : undefined;
+  const hasGarrison = garrisonUnit !== undefined;
+  const currentHp = targetCity.hp ?? 100;
+  return {
+    hasGarrison,
+    goldLost: getStrikeGoldLoss(targetCiv.gold, hasGarrison),
+    cityHpAfter: hasGarrison ? Math.max(1, currentHp - getGarrisonedStrikeHpLoss(currentHp)) : 1,
+    ...(garrisonUnit ? { garrisonHpAfter: getGarrisonHealthAfterStrike(garrisonUnit.health) } : {}),
+  };
 }
 
 // #545 spec §8: mirrors crisis-system.ts's applyCatastropheShock in spirit (same

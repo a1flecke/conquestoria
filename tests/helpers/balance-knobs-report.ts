@@ -39,6 +39,7 @@ import {
   CITY_HP_DEFENSE_FLOOR,
 } from '@/systems/city-siege-system';
 import { CITY_BOMBARDMENT_COEFFICIENT } from '@/systems/city-bombardment-system';
+import { STRATEGIC_STRIKE_GARRISON_MITIGATION, STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE } from '@/systems/strategic-strike-system';
 import { CITY_BREACH_ASSAULT_MULTIPLIER } from '@/systems/city-breach';
 import { FORFEITED_PRODUCTION_GOLD_RATE, FORFEITED_PRODUCTION_GOLD_TECH } from '@/systems/city-turn';
 
@@ -235,13 +236,15 @@ function cityAssault(): string {
     [code('CITY_BOMBARDMENT_COEFFICIENT'), CITY_BOMBARDMENT_COEFFICIENT, `Per-shot damage = strength × health% × ${CITY_BOMBARDMENT_COEFFICIENT}`],
     [code('CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN'), CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN, `Per city per turn across all attackers and domains, so a siege takes at least ${Math.ceil(99 / CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN)} turns`],
     [code('CITY_BOMBARDMENT_GARRISON_MITIGATION'), CITY_BOMBARDMENT_GARRISON_MITIGATION, 'A garrison scales bombardment by this instead of blocking it'],
+    [code('STRATEGIC_STRIKE_GARRISON_MITIGATION'), STRATEGIC_STRIKE_GARRISON_MITIGATION, 'Share of current HP and usual gold loss a garrisoned city loses to a strategic strike (#2340)'],
+    [code('STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE'), STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE, 'Damage to the garrison unit; it never dies to a strike'],
     [code('CITY_BOMBARDMENT_REGEN_SUPPRESSION_TURNS'), CITY_BOMBARDMENT_REGEN_SUPPRESSION_TURNS, 'Turns a bombarded city does not repair'],
     [code('CITY_BREACH_ASSAULT_MULTIPLIER'), CITY_BREACH_ASSAULT_MULTIPLIER, 'The breaching civ\'s land assault strength against a breached city (#939)'],
     [code('CITY_SIEGE_ROLE_MULTIPLIER'), Object.entries(CITY_SIEGE_ROLE_MULTIPLIER).map(([type, value]) => `${type} ×${value}`).join(', '), 'Scales a unit\'s city damage from bombardment and air strikes; unlisted units ×1 (#2339)'],
   ];
   return section(
     'City siege and bombardment',
-    '`src/systems/city-siege-system.ts`, `city-bombardment-system.ts`, `city-breach.ts`',
+    '`src/systems/city-siege-system.ts`, `city-bombardment-system.ts`, `city-breach.ts`, `strategic-strike-system.ts`',
     'balance-city-assault.md',
     table(['Constant', 'Value', 'Meaning'], rows, [false, true, false]),
   );

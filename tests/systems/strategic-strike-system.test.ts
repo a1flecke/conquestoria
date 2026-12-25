@@ -98,19 +98,46 @@ describe('resolveStrategicStrike (#545 MR3 §7)', () => {
     expect(fixtureValue(result.state.civilizations.attacker).strategicArsenal).toBe(0);
   });
 
-  it('a garrisoned defender fully blocks HP damage and gold loss (unchanged hasGarrison gate)', () => {
+  const garrisonUnit = (overrides: Record<string, unknown> = {}) => ({
+    garrison: { id: 'garrison', type: 'warrior', owner: 'defender', position: TARGET_POS, health: 100, ...overrides } as any,
+  });
+
+  it.each([
+    ['no defenses', [] as string[], [] as string[]],
+    ['full late-game defenses', ['walls', 'star_fort', 'bunker'], ['fortification-engineering', 'professional-army']],
+  ])('a garrisoned city with %s ends at half HP and loses half the gold (#2340)', (_label, buildings, techs) => {
+    const base = makeStrikeState({ units: garrisonUnit() });
     const state = makeStrikeState({
-      units: { garrison: { id: 'garrison', type: 'warrior', owner: 'defender', position: TARGET_POS } as any },
+      units: garrisonUnit(),
+      cities: { ...base.cities, target: makeCity({ buildings }) },
+      civilizations: {
+        ...base.civilizations,
+        defender: makeCiv({
+          id: 'defender', name: 'Defender', gold: 1000, cities: ['target'], diplomacy: defenderAtWar,
+          techState: { completed: techs, currentResearch: null, researchQueue: [], researchProgress: 0, trackPriorities: {} as any },
+        }),
+      },
     });
+
     const result = resolveStrategicStrike(state, 'attacker', 'target');
+
     if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
-    expect(result.cityResult.outcome).toBe('blocked');
-    expect(fixtureValue(result.state.cities.target).hp).toBeUndefined(); // untouched -- applyCitySiegeOutcome is a no-op on 'blocked'
-    expect(result.goldLost).toBe(0);
-    expect(fixtureValue(result.state.civilizations.defender).gold).toBe(1000);
-    // Arsenal is still spent -- the launch happened; a garrison blocking damage
-    // doesn't un-launch the warhead.
+    expect(fixtureValue(result.state.cities.target).hp).toBe(50);
+    expect(result.goldLost).toBe(75);
+    expect(fixtureValue(result.state.civilizations.defender).gold).toBe(925);
     expect(fixtureValue(result.state.civilizations.attacker).strategicArsenal).toBe(0);
+  });
+
+  it('the garrison takes 50 damage, survives at 1 HP or more, and gives no kill reward (#2340)', () => {
+    for (const [health, after] of [[100, 50], [30, 1]] as const) {
+      const state = makeStrikeState({ units: garrisonUnit({ health }) });
+      const result = resolveStrategicStrike(state, 'attacker', 'target');
+      if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
+      expect(fixtureValue(result.state.units.garrison).health).toBe(after);
+      expect(result.garrison).toEqual({ unitId: 'garrison', hpLost: health - after });
+      expect(fixtureValue(result.state.civilizations.attacker).generalProgress).toBeUndefined();
+      expect(fixtureValue(state.units.garrison).health).toBe(health);
+    }
   });
 
   it('never destroys the city, even at an era past the normal destruction threshold', () => {
@@ -237,13 +264,12 @@ describe('resolveStrategicStrike fallout (#545 MR3 §8)', () => {
     expect(fixtureValue(result.state.map.tiles[hexKey(enemyTilePos)]).devastatedUntilTurn).toBeUndefined();
   });
 
-  it('applies fallout unconditionally on a legal strike, even when a garrison blocks HP/gold effects', () => {
+  it('applies fallout unconditionally on a legal strike against a garrisoned city', () => {
     const state = makeStrikeState({
       units: { garrison: { id: 'garrison', type: 'warrior', owner: 'defender', position: TARGET_POS } as any },
     });
     const result = resolveStrategicStrike(state, 'attacker', 'target');
     if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
-    expect(result.cityResult.outcome).toBe('blocked');
     expect(result.devastatedTileKeys.length).toBeGreaterThan(0);
     expect(fixtureValue(result.state.map.tiles[hexKey(TARGET_POS)]).devastatedUntilTurn).toBe(state.turn + 14);
   });
@@ -323,22 +349,39 @@ describe('getStrategicStrikeBlastRadiusPreview (#545 MR4 stage-2 preview)', () =
 });
 
 describe('getStrategicStrikePreviewEffect (#545 MR4 stage-2 preview)', () => {
-  it('predicts the exact gold loss for an undefended target, matching a real strike', () => {
-    const state = makeStrikeState();
-    const preview = getStrategicStrikePreviewEffect(state, 'target');
-    const real = resolveStrategicStrike(state, 'attacker', 'target');
-    if (!real.ok) throw new Error(`expected ok, got reason=${real.reason}`);
-    expect(preview).toEqual({ hasGarrison: false, goldLost: real.goldLost });
+  const garrisoned = () => makeStrikeState({
+    units: { garrison: { id: 'garrison', type: 'warrior', owner: 'defender', position: TARGET_POS, health: 80 } as any },
   });
 
-  it('predicts hasGarrison true and zero gold loss for a garrisoned target', () => {
-    const state = makeStrikeState({
-      units: { garrison: { id: 'garrison', type: 'warrior', owner: 'defender', position: TARGET_POS } as any },
+  it.each([['an undefended', makeStrikeState], ['a visibly garrisoned', garrisoned]])('matches a real strike on %s target', (_label, make) => {
+    const state = make();
+    const preview = getStrategicStrikePreviewEffect(state, 'target', 'attacker');
+    const real = resolveStrategicStrike(state, 'attacker', 'target');
+    if (!real.ok) throw new Error(`expected ok, got reason=${real.reason}`);
+    expect(preview?.goldLost).toBe(real.goldLost);
+    expect(preview?.cityHpAfter).toBe(fixtureValue(real.state.cities.target).hp);
+    expect(preview?.garrisonHpAfter).toBe(real.state.units.garrison?.health);
+    expect(preview?.hasGarrison).toBe(real.garrison !== null);
+  });
+
+  it('does not reveal a garrison the viewer cannot see (#2340)', () => {
+    const state = garrisoned();
+    const attacker = fixtureValue(state.civilizations.attacker);
+    const fogged = makeStrikeState({
+      units: state.units,
+      civilizations: {
+        ...state.civilizations,
+        attacker: { ...attacker, visibility: { tiles: { [hexKey(TARGET_POS)]: 'fog' as const }, lastSeen: {} } },
+      },
     });
-    expect(getStrategicStrikePreviewEffect(state, 'target')).toEqual({ hasGarrison: true, goldLost: 0 });
+
+    expect(getStrategicStrikePreviewEffect(fogged, 'target', 'attacker'))
+      .toEqual(getStrategicStrikePreviewEffect(makeStrikeState({ civilizations: fogged.civilizations }), 'target', 'attacker'));
+    // The defender, handed the same screen, sees their own garrison.
+    expect(getStrategicStrikePreviewEffect(fogged, 'target', 'defender')?.hasGarrison).toBe(true);
   });
 
   it('is null for an unknown city', () => {
-    expect(getStrategicStrikePreviewEffect(makeStrikeState(), 'nope')).toBeNull();
+    expect(getStrategicStrikePreviewEffect(makeStrikeState(), 'nope', 'attacker')).toBeNull();
   });
 });

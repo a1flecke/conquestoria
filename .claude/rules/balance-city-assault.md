@@ -48,7 +48,9 @@ Values: `docs/balance-knobs.md` → "City siege and bombardment", generated from
   (#2336): they never destroy, record against the same cap, and `getAirStrikeDenial` refuses one once it is spent.
 - Siege role (#2339): `CITY_SIEGE_ROLE_MULTIPLIER` (`unit-definitions.ts`) scales city damage from bombardment and air strikes, so siege guns
   out-damage line units against walls. It grants no ability; unit descriptions and both city previews name it.
-- A garrison scales bombardment rather than nullifying it. A garrison is a map unit of the owner on the city tile
+- A nuclear strike is reduced, not cancelled, by a garrison (#2340): the city loses at most half its current HP and
+  half the gold, and the garrison unit is wounded but never killed. Its preview counts only a visible garrison.
+- A garrison scales bombardment and air strikes rather than nullifying them. A garrison is a map unit of the owner on the city tile
   (`getCityGarrisonUnit`): aircraft based at its airfield and cargo aboard a ship never count, here, for barbarian and
   pirate sieges, or for capture.
 - A bombarded city does not repair for the suppression window.

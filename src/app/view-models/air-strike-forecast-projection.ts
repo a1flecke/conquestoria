@@ -106,7 +106,7 @@ function cityView(
   city: City,
   forecast: AirStrikeForecast,
   ownerName: string,
-  garrisonBlocks: boolean,
+  garrisoned: boolean,
 ): BattleForecastView {
   const siegeRole = describeCitySiegeRole(striker.type);
   const youName = UNIT_DEFINITIONS[striker.type]?.name ?? striker.type;
@@ -116,7 +116,7 @@ function cityView(
   const band = wasted ? 'risky' as const : 'advantage' as const;
   const after = Math.max(0, (city.hp ?? 100) - loss);
   const headline = wasted
-    ? `${BAND_PRESENTATION[band].label} — this strike is not expected to damage ${city.name}${garrisonBlocks ? ': its garrison blocks air strikes' : ''}.`
+    ? `${BAND_PRESENTATION[band].label} — this strike is not expected to damage ${city.name}.`
     : `${BAND_PRESENTATION[band].label} — your ${youName} should wear down ${city.name}. An air strike never captures or destroys a city.`;
   const you = {
     name: youName, hp: striker.health, damage: branch.strikerDamage, fate: '',
@@ -128,8 +128,8 @@ function cityView(
       ? `${city.name}: no damage expected.`
       : `${city.name}: about ${loss} HP lost; ${city.hp ?? 100} → ~${after} HP.`,
   };
-  const why = garrisonBlocks
-    ? 'Why: a garrison absorbs the strike.'
+  const why = garrisoned
+    ? 'Why: a garrison halves the damage.'
     : 'Why: strike damage is the aircraft\'s strength and health, reduced by the city\'s defences.';
   return {
     band, icon: BAND_PRESENTATION[band].icon, headline, you, them, why,

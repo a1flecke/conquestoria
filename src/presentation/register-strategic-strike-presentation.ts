@@ -1,4 +1,5 @@
 import type { PresentationRegistrar } from '@/presentation/register-all';
+import { getVisibility } from '@/systems/fog-of-war';
 import { hasMetCivilization } from '@/systems/discovery-system';
 
 /**
@@ -26,11 +27,20 @@ import { hasMetCivilization } from '@/systems/discovery-system';
  */
 export const registerStrategicStrikePresentation: PresentationRegistrar = (bus, ctx) => {
   const unsubscribers = [
-    bus.on('city:strategic-strike', ({ cityId, recipientCivId, actorCivId, goldLost }) => {
+    bus.on('city:strategic-strike', ({ cityId, recipientCivId, actorCivId, goldLost, garrisonHpLost }) => {
       const state = ctx.session.getState();
       const cityName = state.cities[cityId]?.name ?? 'A city';
       const goldLine = goldLost > 0 ? ` and lost ${goldLost} gold` : '';
-      ctx.notifier.deliver(recipientCivId, `${cityName} was struck by a strategic weapon${goldLine}.`, 'warning');
+      const garrisonLine = garrisonHpLost ? ` Its garrison survived but lost ${garrisonHpLost} HP.` : '';
+      ctx.notifier.deliver(recipientCivId, `${cityName} was struck by a strategic weapon${goldLine}.${garrisonLine}`, 'warning');
+
+      // #2340: the launching player is told about the garrison only if they can see the city.
+      const actor = state.civilizations[actorCivId];
+      const city = state.cities[cityId];
+      if (actor?.isHuman) {
+        const seesCity = garrisonLine !== '' && city !== undefined && getVisibility(actor.visibility, city.position) === 'visible';
+        ctx.notifier.deliver(actorCivId, `Your strategic strike hit ${cityName}.${seesCity ? garrisonLine : ''}`, 'info');
+      }
 
       const actorName = state.civilizations[actorCivId]?.name ?? 'A civilization';
       for (const [witnessCivId, witnessCiv] of Object.entries(state.civilizations)) {
