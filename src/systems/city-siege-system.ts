@@ -238,7 +238,7 @@ export function getCityReturnDamageRange(
  * can now take up to `CITY_RETURN_DAMAGE_MAX`). For an ungarrisoned city.
  */
 export function canCounterFireDestroy(city: City, ownerCiv: CitySiegeOwner, attacker: Unit, attackerStrength: number): boolean {
-  if (!(city.buildings ?? []).includes('walls') || isCityBreachedBy(city, attacker.owner)) return false;
+  if (!city.buildings.includes('walls') || isCityBreachedBy(city, attacker.owner)) return false;
   return getCityReturnDamageRange(city, ownerCiv, 'land', attackerStrength).max >= attacker.health;
 }
 
