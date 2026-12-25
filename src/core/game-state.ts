@@ -236,7 +236,7 @@ function homelandChoiceFor(options: HomelandOption[] | undefined): HomelandChoic
 }
 
 /** How many generated maps a campaign tries before giving up on placing every civilization. */
-export const GENERATED_MAP_ATTEMPTS = 6;
+const GENERATED_MAP_ATTEMPTS = 6;
 
 /**
  * Generates a non-geographic map and its starts. A generated map occasionally cannot hold every civilization the
