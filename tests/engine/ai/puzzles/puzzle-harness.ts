@@ -13,7 +13,7 @@ import type { WorkingState } from '@/core/working-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus, type EventMap } from '@/kernel/event-bus';
 import { mapDistance } from '@/kernel/hex-utils';
-import { createMicroBoard, type MicroBoardOptions, type MicroCiv } from '../../helpers/micro-board';
+import { createMicroBoard, type MicroBoardOptions, type MicroCiv } from '../../../helpers/micro-board';
 
 export interface PuzzleRun {
   readonly before: GameState;

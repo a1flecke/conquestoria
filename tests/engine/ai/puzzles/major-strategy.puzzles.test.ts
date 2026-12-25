@@ -11,9 +11,9 @@ import { EventBus } from '@/kernel/event-bus';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { techsThrough } from '../../helpers/midgame-boards';
-import { createMicroBoard } from '../../helpers/micro-board';
-import { owned, ownedDiplomacy } from '../../helpers/owned-state';
+import { techsThrough } from '../../../helpers/midgame-boards';
+import { createMicroBoard } from '../../../helpers/micro-board';
+import { owned, ownedDiplomacy } from '../../../helpers/owned-state';
 import {
   at, describePuzzles, moved, piece, scene, unitOf, unitsOwnedBy, type Piece, type Puzzle, type PuzzleRun,
 } from './puzzle-harness';
