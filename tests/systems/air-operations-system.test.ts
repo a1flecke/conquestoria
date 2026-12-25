@@ -455,7 +455,8 @@ describe('air bases', () => {
       map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
       units: {
         striker: { ...biplane, id: 'striker', type: 'bomber', position: { q: 2, r: 2 } },
-        interceptor: { ...biplane, id: 'interceptor', type: 'jet_fighter', owner: 'enemy', position: { q: 4, r: 2 }, airBase: { kind: 'city', cityId: 'enemy-city' }, airMission: 'intercept' },
+        // Wounded, so the striker survives the interception and goes on to its own exchange (#2342).
+        interceptor: { ...biplane, id: 'interceptor', type: 'jet_fighter', owner: 'enemy', health: 25, position: { q: 4, r: 2 }, airBase: { kind: 'city', cityId: 'enemy-city' }, airMission: 'intercept' },
         target: { ...biplane, id: 'target', type: 'warrior', owner: 'enemy', position: { q: 5, r: 2 }, airBase: undefined },
       },
       cities: { ...state.cities, 'enemy-city': { id: 'enemy-city', owner: 'enemy', position: { q: 4, r: 2 }, buildings: ['airfield'] } },

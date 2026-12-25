@@ -125,6 +125,18 @@ Source: `src/systems/air-readiness.ts`. Rule: `.claude/rules/balance-logistics.m
 | `AIR_WORN_COMBAT_MULTIPLIER` | 0.9 | −10% combat while worn |
 | `AIR_SPENT_COMBAT_MULTIPLIER` | 0.8 | −20% combat while spent; spent cannot strike |
 
+## Combat damage
+
+Source: `src/systems/combat-damage.ts`, `city-siege-system.ts`. Rule: `.claude/rules/balance-city-assault.md`.
+
+| Constant | Value | Meaning |
+| --- | ---: | --- |
+| `COMBAT_BASE_DAMAGE_MIN` | 20 | Lowest hit between equals, before the era scale |
+| `COMBAT_BASE_DAMAGE_SPREAD` | 10 | Random extra on top of the lowest hit |
+| `COMBAT_MAX_STRENGTH_RATIO` | 8 | A larger strength advantage adds no damage |
+| `COMBAT_MAX_HIT` | 100 | No exchange deals more than this to a unit |
+| `CITY_RETURN_DAMAGE_MAX` | 60 | Most one city return hit deals an assaulting unit |
+
 ## City siege and bombardment
 
 Source: `src/systems/city-siege-system.ts`, `city-bombardment-system.ts`, `city-breach.ts`, `strategic-strike-system.ts`. Rule: `.claude/rules/balance-city-assault.md`.

@@ -9,7 +9,7 @@ import { canAttackByProfileOnMap, getRangedAttackersThreateningUnit, getAttackTa
 import { forecastCombat } from '@/systems/battle-forecast';
 import { buildObservedCombatContext, getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
-import { calculateCityAssaultStrengths, getCityOwnerBonus, getFailedAssaultHpLossRange } from '@/systems/city-siege-system';
+import { calculateCityAssaultStrengths, canCounterFireDestroy, getCityOwnerBonus, getFailedAssaultHpLossRange } from '@/systems/city-siege-system';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { isCityCoastal } from '@/systems/city-lifecycle';
 import { getMajorCivBlockadeCityIds, MAJOR_CIV_BLOCKADE_RADIUS } from '@/systems/blockade-system';
@@ -839,6 +839,8 @@ function rankCapture(
         defenderBonus: getCityOwnerBonus(context.state, city),
       })
     : undefined;
+  // #2342: never walk a unit into return fire that can destroy it. It bombards, rests or waits instead.
+  if (ownerCiv && strengths && canCounterFireDestroy(city, ownerCiv, unit, strengths.attackerStrength)) return [];
   const winProbability = strengths?.winProbability ?? 1;
   // #2341: a failed assault on an open city costs health. Losing a whole unit's health weighs as much as the
   // best capture is worth.

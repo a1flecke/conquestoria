@@ -2,6 +2,7 @@ import { workingStateOf } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import {
   calculateCombatStrengths,
+  computeExchangeDamage,
   deterministicCombatSeed,
   getCombatExchangeModifiers,
   resolveBoundedSplash,
@@ -136,7 +137,6 @@ describe('Trebuchet unit-damage penalty (#684)', () => {
     const defender = createUnit('warrior', 'ai-1', { q: 1, r: 0 }, mkC());
 
     const trebuchetResult = resolveCombat(trebuchet, defender, map, 123);
-    expect(trebuchetResult.defenderDamage).toBe(18);
     expect(trebuchetResult.exchange).toEqual({
       kind: 'siege-anti-personnel',
       label: 'Trebuchet is weak against units: −20% damage',
@@ -144,6 +144,13 @@ describe('Trebuchet unit-damage penalty (#684)', () => {
 
     const catapultResult = resolveCombat(catapult, defender, map, 123);
     expect(catapultResult.exchange).toBeUndefined();
+
+    // Equal strengths and fixed rolls, so only the trebuchet's own penalty differs.
+    const dealtBy = (attacker: typeof trebuchet) => computeExchangeDamage({
+      atkStrength: 20, defStrength: 20, attacker, defender, map,
+      exchange: getCombatExchangeModifiers(attacker, defender), ratioRoll: 0.5, baseRoll: 0.5,
+    }).defenderDamage;
+    expect(dealtBy(trebuchet)).toBe(Math.round(dealtBy(catapult) * 0.8));
   });
 
   it('exposes the penalty through getCombatExchangeModifiers, the same lookup used by the combat preview', () => {

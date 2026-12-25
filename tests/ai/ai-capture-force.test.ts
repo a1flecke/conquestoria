@@ -90,7 +90,8 @@ describe('captureForce (#1934)', () => {
       // lh-hotseat-medium: waves of four warriors wore one warrior in its city to about 50 and it healed 20 a round,
       // for the whole war. Archers strike from two tiles away and take nothing back.
       const { state, city } = cityState();
-      const force = captureForce({ state, civId: AI, city, garrison: garrison('warrior'), ...warriorsAndArcher });
+      // #2342: warriors now outpace a warrior's healing, so the case needs a sturdier garrison.
+      const force = captureForce({ state, civId: AI, city, garrison: garrison('swordsman'), ...warriorsAndArcher });
       expect(force).toEqual({ requiredRoles: { frontline: CAPTURE_FORCE_MAX_FRONTLINE, capture: 1 }, supportRoles: { ranged: 2 } });
     });
 

@@ -38,14 +38,16 @@ describe('combat presentation', () => {
     const opponent = createUnit('warrior', HUMAN_B, { q: 3, r: 2 }, state.idCounters);
     owned(state, 'map').tiles['2,2']!.terrain = 'plains';
     owned(state, 'map').tiles['3,2']!.terrain = 'plains';
-    state.units = { ...state.units, [spy.id]: spy, [opponent.id]: opponent };
+    // A wounded opponent, so the fragile scout survives to be identified (#2342).
+    const wounded = { ...opponent, health: 30 };
+    state.units = { ...state.units, [spy.id]: spy, [opponent.id]: wounded };
     owned(state.civilizations, AI_A).units.push(spy.id);
     owned(state.civilizations, HUMAN_B).units.push(opponent.id);
     setTileVisibility(state, HUMAN_A, spy.position, 'visible');
     const record = createSpyFromUnit(createEspionageCivState(), spy.id, AI_A, 'spy_scout', 'post-combat-disguise');
     state.espionage = { [AI_A]: setDisguise(record.state, spy.id, 'barbarian') };
     const before = structuredClone(state);
-    const [attacker, defender] = spyRole === 'attacker' ? [spy, opponent] : [opponent, spy];
+    const [attacker, defender] = spyRole === 'attacker' ? [spy, wounded] : [wounded, spy];
     const seed = 46;
     expect(projectUnitForPlayer(spy, state, HUMAN_B)).toMatchObject({ type: 'warrior', owner: 'barbarian' });
     const result = resolveCombat(attacker, defender, state.map, seed);
