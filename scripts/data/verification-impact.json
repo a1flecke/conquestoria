@@ -19,6 +19,11 @@
       "why": "AGENTS.md → Test-selection rule: run the edit-time check (#2000), an incremental type check plus the mirrored test and the tests of each changed src/ file's direct importers."
     },
     {
+      "id": "ai-fast",
+      "commands": ["./scripts/dev.sh ai-fast"],
+      "why": ".claude/rules/ai-simulation.md: the Layer 1 AI invariants and the MicroBoard puzzles (#2306) are the fast behaviour check for the AI and every world actor."
+    },
+    {
       "id": "ai-playability",
       "commands": [
         "./scripts/run-with-mise.sh yarn test:ai-playability",
@@ -171,6 +176,22 @@
       "require": ["ai-playability"],
       "suggest": ["ai-long-campaign"],
       "why": ".claude/rules/ai-simulation.md (frontmatter paths: src/engine/ai/**)."
+    },
+    {
+      "id": "ai-and-actor-behavior",
+      "match": [
+        "src/ai/**",
+        "src/systems/barbarian-*.ts",
+        "src/systems/beast-*.ts",
+        "src/systems/pirate-*.ts",
+        "src/systems/minor-civ-*.ts",
+        "src/systems/stampede-*.ts",
+        "tests/ai/invariants/**",
+        "tests/ai/puzzles/**",
+        "scripts/run-ai-fast-probes.sh"
+      ],
+      "require": ["ai-fast"],
+      "why": ".claude/rules/ai-simulation.md: a change to how the AI or a world actor behaves is checked against the MicroBoard puzzles."
     },
     {
       "id": "ai-long-horizon",
