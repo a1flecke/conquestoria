@@ -55,8 +55,8 @@ each loading for the files it governs: `verification-scheduler.md`, `dev-servers
 
 ## Concurrent local verification
 
-Collision locks only where overlap is invalid, host capacity for heavyweight Vitest runs, and reserved foreground
-capacity for publication (#1166); the rules are in `.claude/rules/verification-scheduler.md`.
+One admission authority, the Python scheduler (#2166, #2003), and a collision lock only where overlap is invalid (the
+worktree's durable lock); the rules are in `.claude/rules/verification-scheduler.md`.
 
 - Durable full-suite evidence: `yarn test:durable`, read back with `yarn test:durable:status`; it is valid only for its
   recorded commit and tree. When the terminal stream ends early, `:status` is authoritative; never report a completed
@@ -64,8 +64,8 @@ capacity for publication (#1166); the rules are in `.claude/rules/verification-s
 - Script against each `:status` reader's leading `STATUS: <word>` line, never exit codes or prose.
 
 ### `verify-before-push.sh` retries a STALL automatically (#1133 follow-up)
-- Only exit 125 is retried, a bounded number of times inside the same lease, by `verify-before-push.sh` and
-  `run-ai-long-horizon.sh` themselves; never in `run-under-host-lease.sh` or `run-with-timeout.mjs`. Exit 124 and real
+- Only exit 125 is retried, a bounded number of times, by `verify-before-push.sh` and
+  `run-ai-long-horizon.sh` themselves; never in `hvl_run_registering_job` or `run-with-timeout.mjs`. Exit 124 and real
   failures never retry (`verify-before-push-stall-retry.test.sh`, `run-ai-long-horizon-stall-retry.test.sh`).
 
 ## Launching and stopping runs on a shared host

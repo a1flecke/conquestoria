@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Verification route inventory (#2085): every entry point that starts Vitest or a browser is listed with how it is
 # admitted on a shared host, and the claim is checked (scripts/check-verification-routes.mjs). The repo passes; each
-# kind of drift fails. Also: run-with-capacity-slot.sh holds a capacity slot while its command runs.
+# kind of drift fails. Also: run-with-capacity-slot.sh runs its command as one scheduler job.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -18,22 +18,22 @@ run_node() {
 run_node "$TOOL" --root "$ROOT" >"$tmp/out" 2>&1 || fail "1: the real repo has an unlisted, stale or unproven route"
 echo "ok 1: every real route is listed and its admission proven"
 
-# A minimal repo: one leased runner, one nested selector, one CI shard runner and a listing script.
+# A minimal repo: one admitted runner, one nested selector, one CI shard runner and a listing script.
 fixture() {
   rm -rf "$tmp/repo"
   mkdir -p "$tmp/repo/scripts/data" "$tmp/repo/.github/workflows"
   cat >"$tmp/repo/package.json" <<'EOF'
 { "scripts": { "test": "sh scripts/suite.sh", "test:manifest": "yarn vitest list --filesOnly", "test:ci:a": "node scripts/shard.mjs a" } }
 EOF
-  printf '#!/bin/sh\nhvl_acquire_budget_slot full\n[ -z "$1" ] || exec yarn vitest run "$@"\nsh scripts/tier.sh\n' >"$tmp/repo/scripts/suite.sh"
+  printf '#!/bin/sh\npython3 -B scripts/verification-supervisor.py heavy true\n[ -z "$1" ] || exec yarn vitest run "$@"\nsh scripts/tier.sh\n' >"$tmp/repo/scripts/suite.sh"
   printf '#!/bin/sh\nexec yarn vitest run "$@"\n' >"$tmp/repo/scripts/tier.sh"
   printf "const args = ['vitest', 'run', ...files];\n" >"$tmp/repo/scripts/shard.mjs"
   printf 'jobs:\n  a:\n    steps:\n      - run: yarn test:ci:a\n' >"$tmp/repo/.github/workflows/ci.yml"
   cat >"$tmp/repo/scripts/data/verification-routes.json" <<'EOF'
 { "routes": [
   { "route": "package.json#test:manifest", "admission": "listing", "reason": "prints the test files and runs none" },
-  { "route": "scripts/suite.sh", "admission": "lease", "reason": "one capacity slot for the whole suite" },
-  { "route": "scripts/tier.sh", "admission": "nested", "via": "scripts/suite.sh", "reason": "selects files for suite.sh, which holds the slot" },
+  { "route": "scripts/suite.sh", "admission": "scheduler", "reason": "one scheduler job for the whole suite" },
+  { "route": "scripts/tier.sh", "admission": "nested", "via": "scripts/suite.sh", "reason": "selects files for suite.sh, which is one scheduler job" },
   { "route": "scripts/shard.mjs", "admission": "ci-only", "reason": "one shard of the suite on a CI runner only" }
 ] }
 EOF
@@ -68,8 +68,8 @@ rm "$tmp/repo/scripts/shard.mjs"
 expect_fail 5 "a stale entry" "scripts/shard.mjs: listed in"
 
 fixture
-printf '#!/bin/sh\n# hvl_acquire_budget_slot full -- only a comment now\n[ -z "$1" ] || exec yarn vitest run "$@"\nsh scripts/tier.sh\n' >"$tmp/repo/scripts/suite.sh"
-expect_fail 6 "a lease claimed with the slot only in a comment" 'admission "lease" needs a host lease slot'
+printf '#!/bin/sh\n# verification-supervisor.py heavy -- only a comment now\n[ -z "$1" ] || exec yarn vitest run "$@"\nsh scripts/tier.sh\n' >"$tmp/repo/scripts/suite.sh"
+expect_fail 6 "an admission claimed only in a comment" 'admission "scheduler" needs a scheduler job'
 
 fixture
 manifest_edit "r[1]['admission'] = 'trusted'"
@@ -80,7 +80,7 @@ manifest_edit "r[1]['admission'] = 'focused'"
 expect_fail 8 "a nested route under an unadmitted one" 'nested via scripts/suite.sh, which is "focused"'
 
 fixture
-printf '#!/bin/sh\nhvl_acquire_budget_slot full\n[ -z "$1" ] || exec yarn vitest run "$@"\nsh scripts/other.sh\n' >"$tmp/repo/scripts/suite.sh"
+printf '#!/bin/sh\npython3 -B scripts/verification-supervisor.py heavy true\n[ -z "$1" ] || exec yarn vitest run "$@"\nsh scripts/other.sh\n' >"$tmp/repo/scripts/suite.sh"
 expect_fail 9 "a nested route its parent no longer runs" "but scripts/suite.sh does not run tier.sh"
 
 fixture
@@ -91,15 +91,28 @@ fixture
 manifest_edit "r[0]['reason'] = 'short'"
 expect_fail 11 "a route without a reason" "needs a reason"
 
-# 12: run-with-capacity-slot.sh holds a capacity slot while its command runs, passes its exit code, and releases.
-lease_root="$tmp/scope/push-verification-lease"
-set +e
-HOST_VERIFICATION_LEASE_ROOT="$lease_root" sh "$ROOT/scripts/run-with-capacity-slot.sh" probe -- \
-  sh -c 'ls "$1"/scope/budget/slot-*/owner >/dev/null 2>&1 && exit 7; exit 1' sh "$tmp" 2>"$tmp/out"
-rc=$?
-set -e
-[ "$rc" -eq 7 ] || fail "12: the command did not see a held capacity slot (exit $rc)"
-if find "$tmp/scope" -name owner 2>/dev/null | grep -q .; then fail "12: a slot or run record was left behind"; fi
-echo "ok 12: run-with-capacity-slot.sh holds a slot during its command and releases it"
+# 12: run-with-capacity-slot.sh runs its command as a heavy scheduler job and passes its exit code; inside a job that is
+# already admitted it asks for nothing.
+mkdir -p "$tmp/bin"
+cat >"$tmp/bin/python3" <<'EOF'
+#!/bin/sh
+printf '%s %s\n' "${2##*/}" "$3" >>"$ADMISSION_LOG"
+shift 3
+exec "$@"
+EOF
+chmod +x "$tmp/bin/python3"
+slot_run() {
+  : >"$tmp/admissions"
+  rc=0
+  env -u CI "$@" PATH="$tmp/bin:$PATH" ADMISSION_LOG="$tmp/admissions" HOST_VERIFICATION_LEASE_ROOT="$tmp/scope/root" \
+    sh "$ROOT/scripts/run-with-capacity-slot.sh" probe -- sh -c 'exit 7' >"$tmp/out" 2>&1 || rc=$?
+}
+slot_run -u VERIFICATION_PARENT_TICKET
+[ "$rc" -eq 7 ] || fail "12: the command's exit code was not passed on (exit $rc)"
+[ "$(cat "$tmp/admissions")" = 'verification-supervisor.py heavy' ] || fail "12: not one heavy job: $(cat "$tmp/admissions")"
+slot_run VERIFICATION_PARENT_TICKET=1
+[ "$rc" -eq 7 ] && [ ! -s "$tmp/admissions" ] || fail "12: a nested run asked for a second admission (exit $rc)"
+if find "$tmp/scope" -name owner 2>/dev/null | grep -q .; then fail "12: a run record was left behind"; fi
+echo "ok 12: run-with-capacity-slot.sh is one heavy scheduler job, and none inside another"
 
 echo "all verification-route scenarios passed"

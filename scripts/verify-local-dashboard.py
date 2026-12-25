@@ -35,7 +35,7 @@ from dashboard.data import (
 UI_HTML_PATH = SCRIPTS_DIR / 'dashboard' / 'ui.html'
 
 
-def make_handler(*, token, repo_root=None, admission_root=ADMISSION_ROOT, lease_scope_dir=None):
+def make_handler(*, token, repo_root=None, admission_root=ADMISSION_ROOT):
     html_bytes = UI_HTML_PATH.read_text(encoding='utf-8').replace('__CSRF_TOKEN__', token).encode('utf-8')
 
     class Handler(BaseHTTPRequestHandler):
@@ -68,7 +68,6 @@ def make_handler(*, token, repo_root=None, admission_root=ADMISSION_ROOT, lease_
                 data = collect_snapshot(
                     repo_root=repo_root,
                     admission_root=admission_root,
-                    lease_scope_dir=lease_scope_dir,
                     window=window,
                     slice_by=slice_by,
                 )
@@ -106,7 +105,6 @@ def make_handler(*, token, repo_root=None, admission_root=ADMISSION_ROOT, lease_
                     force=bool(body.get('force', False)),
                     repo_root=repo_root,
                     admission_root=admission_root,
-                    lease_scope_dir=lease_scope_dir,
                 )
                 self._send_json(res, status=200 if res['ok'] else 403)
                 return
@@ -205,13 +203,12 @@ def detect_tailscale_host():
 
 
 def create_server(*, host='127.0.0.1', port=4783, token=None, repo_root=None,
-                  admission_root=ADMISSION_ROOT, lease_scope_dir=None):
+                  admission_root=ADMISSION_ROOT):
     csrf = token or secrets.token_urlsafe(24)
     handler = make_handler(
         token=csrf,
         repo_root=repo_root,
         admission_root=admission_root,
-        lease_scope_dir=lease_scope_dir,
     )
     server = ThreadingHTTPServer((host, port), handler)
     return server, csrf

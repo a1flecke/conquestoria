@@ -14,7 +14,7 @@
 # `slo_exceeded=1` and warns. Only VERIFY_PR_HARD_MAX_SECONDS (a runaway
 # ceiling, default 1800s -- ~3x the slowest three-way-contended full suite
 # measured in #1133) still fails the run, as `failure_kind=runaway`, and it is
-# judged on run time: queue time recorded by the lease library is excluded.
+# judged on run time: queue time recorded by the scheduler is excluded.
 
 set -eu
 
@@ -35,8 +35,6 @@ worktree_state() {
   worktree_porcelain | cksum | awk '{print $1 "-" $2}'
 }
 
-# The durable suite takes the publication mutex before its foreground slot.
-export HVL_CAPACITY_LANE=foreground
 export VERIFICATION_PRIORITY=0
 export VERIFICATION_CALLER=verify-pr
 
@@ -54,7 +52,7 @@ failure_kind=none
 # Check composable clean-HEAD proofs (build.status / full-suite.status) before
 # running cold foreground work. When an agent already ran `yarn build` and
 # `yarn test:durable` on this clean HEAD, verify:pr reuses them instead of
-# holding the single foreground slot for another 6-10 minutes.
+# holding a heavy slot for another 6-10 minutes.
 need_build=1
 need_test=1
 if [ -z "${CI:-}" ] && [ "${VERIFY_REUSE_PROOF:-1}" != 0 ] && [ "$initially_clean" -eq 1 ]; then
@@ -68,13 +66,13 @@ if [ -z "${CI:-}" ] && [ "${VERIFY_REUSE_PROOF:-1}" != 0 ] && [ "$initially_clea
   fi
 fi
 
+trap 'hvl_cancel_and_release INT 130' INT
+trap 'hvl_cancel_and_release TERM 143' TERM
+
 # run-verified-build.sh owns the exclusive build reservation. Finish and
 # release it before queuing for the suite, retaining cancellation and markers.
 if [ "$need_build" -eq 1 ]; then
-  HVL_SKIPPED=1
   HVL_LABEL="verify-pr build"
-  trap 'hvl_cancel_and_release INT 130' INT
-  trap 'hvl_cancel_and_release TERM 143' TERM
   set +e
   hvl_run_registering_job yarn build
   exit_code=$?
@@ -83,10 +81,6 @@ if [ "$need_build" -eq 1 ]; then
 fi
 
 if [ "$exit_code" -eq 0 ] && [ "$need_test" -eq 1 ]; then
-  hvl_acquire "verify-pr"
-  trap hvl_release EXIT
-  trap 'hvl_cancel_and_release INT 130' INT
-  trap 'hvl_cancel_and_release TERM 143' TERM
   if yarn test:durable; then :; else exit_code=$?; failure_kind=test; fi
 fi
 if [ "$exit_code" -eq 0 ] && [ "$need_test" -eq 1 ]; then

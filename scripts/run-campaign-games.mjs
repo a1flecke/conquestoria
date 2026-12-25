@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // #1934: plays the long-horizon campaigns, each test file as a verification job of its own.
 //
-// run-ai-long-horizon.sh runs this once it holds the campaign mutex. Every game waits for its own admission under the
+// run-ai-long-horizon.sh runs this for a whole campaign. Every game waits for its own admission under the
 // caller `ai-long-game`: the scheduler always lets one play, and up to two more while no suite runs or waits
 // (`GAME_CALLER` in scripts/verification_policy.py), so a campaign fills a quiet host and gives a busy one back.
 //

@@ -8,23 +8,18 @@
     },
     {
       "route": "package.json#test:profile:default",
-      "admission": "lease",
-      "reason": "The full default suite with timing reporters, run to refresh the shard map and test ledger; it waits for a capacity slot through run-with-capacity-slot.sh."
+      "admission": "scheduler",
+      "reason": "The full default suite with timing reporters, run to refresh the shard map and test ledger; it waits for a scheduler slot through run-with-capacity-slot.sh."
     },
     {
       "route": "package.json#test:arena",
-      "admission": "lease",
-      "reason": "Plays the current AI against a frozen tree for many rounds; it waits for a capacity slot through run-with-capacity-slot.sh."
+      "admission": "scheduler",
+      "reason": "Plays the current AI against a frozen tree for many rounds; it waits for a scheduler slot through run-with-capacity-slot.sh."
     },
     {
       "route": "package.json#test:watch",
       "admission": "focused",
       "reason": "Watch mode re-runs only the files a person is editing, in their own terminal; never started by an agent tool or a gate."
-    },
-    {
-      "route": "scripts/benchmark-verification-scheduler.mjs",
-      "admission": "diagnostic",
-      "reason": "Benchmarks the scheduler by hand: real mode refuses to start while the host has active verification, runs its suites through the admitted runners, and calls Vitest itself only for one focused file (the ungated case it measures); synthetic mode uses fake work in a private lease root."
     },
     {
       "route": "scripts/capture-issue-711-remote-review.mjs",
@@ -58,13 +53,13 @@
     },
     {
       "route": "scripts/run-ai-long-horizon.sh",
-      "admission": "lease",
-      "reason": "Its own singleton mutex, then one background capacity slot per attempt."
+      "admission": "scheduler",
+      "reason": "Each campaign, a filtered run and the ratchet are jobs of the local scheduler, which never plays two runs' campaigns at once."
     },
     {
       "route": "scripts/run-paired-seeds.sh",
-      "admission": "lease",
-      "reason": "Plays the same campaigns with a frozen and the current AI, three at a time; each step waits for a capacity slot through run-with-capacity-slot.sh."
+      "admission": "scheduler",
+      "reason": "Plays the same campaigns with a frozen and the current AI, three at a time; each step waits for a scheduler slot through run-with-capacity-slot.sh."
     },
     {
       "route": "scripts/run-campaign-games.mjs",
@@ -84,18 +79,18 @@
     },
     {
       "route": "scripts/run-perf-report.sh",
-      "admission": "lease",
-      "reason": "Wall-clock perf fixtures; a capacity slot is taken before the runaway ceiling, so timings are not measured beside another suite."
+      "admission": "scheduler",
+      "reason": "Wall-clock perf fixtures; admitted as a long job before the runaway ceiling starts, so timings are not measured beside another suite."
     },
     {
       "route": "scripts/run-playwright.sh",
-      "admission": "lease",
-      "reason": "Every test:web-smoke script: browsers and a dev server, as a registered run holding a capacity slot."
+      "admission": "scheduler",
+      "reason": "Every test:web-smoke script: browsers and a dev server, as a registered run and the one browser job the scheduler admits at a time."
     },
     {
       "route": "scripts/run-test-suite.sh",
-      "admission": "lease",
-      "reason": "yarn test, test:regular and test:intensive-simulations: one capacity slot per suite."
+      "admission": "scheduler",
+      "reason": "yarn test, test:regular and test:intensive-simulations: one heavy scheduler slot per suite."
     },
     {
       "route": "scripts/run-tests-by-local-tier.sh",

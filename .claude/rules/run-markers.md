@@ -3,7 +3,7 @@ paths:
   - "scripts/host-verification-lease.sh"
   - "scripts/run-playwright.sh"
   - "scripts/verify-local-status.sh"
-  - "scripts/run-under-host-lease.sh"
+  - "scripts/run-with-capacity-slot.sh"
   - "tests/hooks/run-markers.test.sh"
   - "tests/hooks/run-playwright.test.sh"
   - "package.json"
@@ -15,7 +15,7 @@ Why: `docs/rules-rationale/hooks-and-tooling.md` → "Run markers: the same guar
 
 ## A run marks what it starts, by inheritance
 - A verification job starts only through `hvl_run_registering_job` (the push gate, durable runs, ai-long,
-  `run-under-host-lease.sh`) or `scripts/run-playwright.sh` (every `test:web-smoke*` script). Both register a run in
+  `run-with-capacity-slot.sh`) or `scripts/run-playwright.sh` (every `test:web-smoke*` script). Both register a run in
   `<host scope>/runs/` and give the job two inherited markers: descriptor 7 on the run's marker file, and
   `CONQUESTORIA_RUN_ID` in the environment (Node passes no extra descriptor to its children; macOS shows no
   environment for system binaries; each covers what the other cannot).

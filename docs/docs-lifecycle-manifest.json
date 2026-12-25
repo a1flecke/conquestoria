@@ -190,14 +190,6 @@
     "src/systems/barbarian-archetype.ts",
     "src/systems/faction-system.ts"
    ]
-  },
-  "docs/superpowers/specs/2026-09-27-issue-1166-verification-scheduler-design.md": {
-   "category": "durable-reference",
-   "reason": "Scheduler design decisions (shell vs Node, lanes, proof reuse) cited by verification-scheduler.md.",
-   "issueStates": {},
-   "liveReferences": [
-    ".claude/rules/verification-scheduler.md"
-   ]
   }
  },
  "deleted": {

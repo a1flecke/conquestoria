@@ -134,11 +134,6 @@
     </div>
   </section>
 
-  <details class="card">
-    <summary>Layer 1 Host Lease Lanes &amp; Mutexes (Cross-Check for Split-Brain)</summary>
-    <div id="leases-box" style="margin-top:10px"></div>
-  </details>
-
   <section class="grid-3">
     <div class="card">
       <div class="sec-head"><span class="sec-title">Jobs Over Time (Throughput &amp; Drops)</span><span id="trend-total" class="sub mono"></span></div>
@@ -434,29 +429,6 @@ function render(d) {
     qBox.replaceChildren(el('table', null,
       el('thead', null, el('tr', null, el('th', null, 'Pos'), el('th', null, 'Prio / Kind'), el('th', null, 'Worktree'), el('th', null, 'Waiting'), el('th', null, 'Action'))),
       el('tbody', null, ...rows)
-    ));
-  }
-
-  const lBox = document.getElementById('leases-box');
-  const lItems = [
-    ...d.leases.foreground.map(x => ({ ...x, lane: 'FG' })),
-    ...d.leases.background.map(x => ({ ...x, lane: 'BG' })),
-    ...(d.leases.push_mutex ? [{ ...d.leases.push_mutex, lane: 'PUSH-MUTEX' }] : []),
-    ...(d.leases.ai_long_mutex ? [{ ...d.leases.ai_long_mutex, lane: 'AI-LONG-MUTEX' }] : []),
-  ];
-  if (!lItems.length) {
-    lBox.replaceChildren(el('div', { class: 'empty' }, 'All Layer 1 shell lease slots and mutexes are idle.'));
-  } else {
-    lBox.replaceChildren(el('table', null,
-      el('thead', null, el('tr', null, el('th', null, 'Lane'), el('th', null, 'Command'), el('th', null, 'Agent / Branch'), el('th', null, 'Elapsed'), el('th', null, 'CPU'), el('th', null, 'Action'))),
-      el('tbody', null, ...lItems.map(x => el('tr', null,
-        el('td', { class: 'mono' }, x.lane + ' ' + x.slot),
-        el('td', { class: 'mono' }, x.command),
-        el('td', { class: 'mono' }, x.agent + '@' + x.branch),
-        el('td', { class: 'mono' }, fmtSec(x.elapsed_s)),
-        el('td', { class: 'mono' }, x.cpu_pct + '% · ' + x.procs + 'p'),
-        el('td', null, el('button', { class: 'danger', onclick: () => stopJob(x.pid, false) }, 'Stop'))
-      )))
     ));
   }
 

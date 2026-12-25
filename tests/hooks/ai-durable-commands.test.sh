@@ -12,7 +12,7 @@
 #      independent.
 
 set -eu
-unset CI HVL_CAPACITY_LANE HOST_VERIFICATION_FOREGROUND_BUDGET HOST_VERIFICATION_BACKGROUND_BUDGET HOST_VERIFICATION_LEASE_BUDGET || true
+unset CI || true
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 RUNNER="$ROOT/scripts/run-durable-test-suite.sh"
@@ -25,11 +25,11 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 [ -x "$READER" ] || fail "read-durable-test-result.sh is missing or not executable"
 
 # --- 1. canonical package-script wiring ------------------------------------
-grep -Fq '"test:ai-playability": "sh scripts/run-durable-test-suite.sh ai-playability --no-lease -- bash scripts/run-ai-playability-regressions.sh"' "$PKG" \
+grep -Fq '"test:ai-playability": "sh scripts/run-durable-test-suite.sh ai-playability -- bash scripts/run-ai-playability-regressions.sh"' "$PKG" \
   || fail "1: test:ai-playability is not the durable wrapper"
 grep -Fq '"test:ai-playability:status": "sh scripts/read-durable-test-result.sh ai-playability"' "$PKG" \
   || fail "1: test:ai-playability:status does not read the ai-playability scope"
-grep -Fq '"test:ai-long": "sh scripts/run-durable-test-suite.sh ai-long --no-lease -- bash scripts/run-ai-long-horizon.sh"' "$PKG" \
+grep -Fq '"test:ai-long": "sh scripts/run-durable-test-suite.sh ai-long -- bash scripts/run-ai-long-horizon.sh"' "$PKG" \
   || fail "1: test:ai-long is not the durable wrapper"
 grep -Fq '"test:ai-long:status": "sh scripts/read-durable-test-result.sh ai-long"' "$PKG" \
   || fail "1: test:ai-long:status does not read the ai-long scope"
@@ -41,11 +41,11 @@ echo "ok 1: canonical AI commands wrap the durable runner and expose :status rea
 # --- fixture: a tiny git worktree carrying the real durable machinery -------
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
-# Keep host-lease state out of the real one; --no-lease never touches it anyway.
+# Keep this run's markers out of the real host directory.
 export HOST_VERIFICATION_LEASE_ROOT="$tmpdir/host-lease-root"
 repo="$tmpdir/worktree"
 mkdir -p "$repo/scripts"
-cp "$RUNNER" "$READER" "$ROOT/scripts/host-verification-lease.sh" "$ROOT/scripts/run-under-host-lease.sh" "$repo/scripts/"
+cp "$RUNNER" "$READER" "$ROOT/scripts/host-verification-lease.sh" "$repo/scripts/"
 cp "$ROOT/.gitignore" "$repo/.gitignore"
 git -C "$repo" init -q
 git -C "$repo" config user.email ai-durable-test@example.invalid
@@ -66,7 +66,7 @@ read_status() {
 # watching the stream, only on the persisted status/log pair.
 (
   cd "$repo"
-  sh scripts/run-durable-test-suite.sh ai-playability --no-lease -- \
+  sh scripts/run-durable-test-suite.sh ai-playability -- \
     sh -c 'echo simulated-live-output' >/dev/null 2>&1
 )
 [ "$(read_status ai-playability)" = 'passed' ] || fail "2: a passed run was not recoverable after its stream was discarded"
@@ -76,7 +76,7 @@ echo "ok 2: a passed result is recoverable without a live stream and records its
 
 # --- 3. failure reads failure -----------------------------------------------
 set +e
-( cd "$repo" && sh scripts/run-durable-test-suite.sh ai-playability --no-lease -- sh -c 'exit 7' >/dev/null 2>&1 )
+( cd "$repo" && sh scripts/run-durable-test-suite.sh ai-playability -- sh -c 'exit 7' >/dev/null 2>&1 )
 run_fail=$?
 set -e
 [ "$run_fail" -eq 7 ] || fail "3: failing wrapped command exit $run_fail (want 7)"
@@ -85,9 +85,9 @@ echo "ok 3: a failure is recoverable and reads failed"
 
 # --- 4. scopes cannot overwrite each other ----------------------------------
 rm -rf "$repo/.verification"
-( cd "$repo" && sh scripts/run-durable-test-suite.sh ai-long --no-lease -- sh -c 'sleep 1' >/dev/null 2>&1 ) &
+( cd "$repo" && sh scripts/run-durable-test-suite.sh ai-long -- sh -c 'sleep 1' >/dev/null 2>&1 ) &
 long_pid=$!
-( cd "$repo" && sh scripts/run-durable-test-suite.sh ai-playability --no-lease -- sh -c 'sleep 1' >/dev/null 2>&1 ) &
+( cd "$repo" && sh scripts/run-durable-test-suite.sh ai-playability -- sh -c 'sleep 1' >/dev/null 2>&1 ) &
 play_pid=$!
 wait "$long_pid" || fail "4: concurrent ai-long run failed"
 wait "$play_pid" || fail "4: concurrent ai-playability run failed"
@@ -105,7 +105,7 @@ FAKE_LONG
 chmod +x "$repo/scripts/run-ai-long-horizon.sh"
 (
   cd "$repo"
-  sh scripts/run-durable-test-suite.sh ai-long --no-lease -- \
+  sh scripts/run-durable-test-suite.sh ai-long -- \
     bash scripts/run-ai-long-horizon.sh -- -t "lh-standard-medium|lh-veteran-large" >/dev/null 2>&1
 )
 set +e
@@ -116,7 +116,7 @@ set -e
 [ "$(read_status ai-long)" = 'partial' ] || fail "5: filtered ai-long read '$(read_status ai-long)' instead of 'partial'"
 (
   cd "$repo"
-  sh scripts/run-durable-test-suite.sh ai-long --no-lease -- \
+  sh scripts/run-durable-test-suite.sh ai-long -- \
     bash scripts/run-ai-long-horizon.sh >/dev/null 2>&1
 )
 [ "$(read_status ai-long)" = 'passed' ] || fail "5: unfiltered ai-long did not read 'passed'"

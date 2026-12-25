@@ -20,8 +20,8 @@
 #      `.verification/launch-<scope>.log`, and records the launcher pid in
 #      `.verification/launch-<scope>.pid`.
 #
-# It queues like everything else: the runner itself waits for host capacity /
-# the ai-long singleton without holding a slot. Stopping a run is
+# It queues like everything else: the scheduler admits each heavyweight job of
+# the run when the host has room. Stopping a run is
 # `verify:stop` (scripts/stop-local-verification.sh), which acts on recorded pids
 # only -- never `pkill`/`killall` by name, which would kill other agents' runs.
 
@@ -126,7 +126,7 @@ fi
 
 # 1. What is the rest of the host doing?
 echo '--- host snapshot (other agents included) ---'
-sh "$repo_root/scripts/verify-local-status.sh" 2>&1 | grep -E 'ACTIVE|QUEUED|capacity|lease' || true
+sh "$repo_root/scripts/verify-local-status.sh" 2>&1 | grep -E '^(ACTIVE|RUNNING|ORPHAN|Possible orphan|running|waiting) ?|why:' || true
 echo '---'
 
 # 2. Duplicate of this scope?

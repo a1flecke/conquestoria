@@ -6,15 +6,11 @@
 set -eu
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
-# shellcheck source=./host-verification-lease.sh
-. "$script_dir/host-verification-lease.sh"
-
 needs_admission() {
   [ -z "${CI:-}${VERIFICATION_PARENT_TICKET:-}" ] && [ -f "$script_dir/verification-supervisor.py" ]
 }
 
-# Preserve mutex -> capacity ordering. The host budget covers each executing
-# phase, including shells that Yarn invokes directly inside verify:pr.
+# Every phase is a `heavy` job of the local scheduler, including shells that Yarn invokes directly inside verify:pr.
 run_phase_owned() {
   # A local push reserves the entire suite before starting its timer.
   if [ "$1" = bash ] && [ "${2:-}" = tests/hooks/run.sh ] &&
@@ -116,7 +112,7 @@ history_pass() {
     echo 'Could not save verification timing history' >&2
 }
 unset VERIFICATION_HISTORY_HEAD VERIFICATION_HISTORY_SUITE
-# Private lease roots include hook fixtures with fake Yarn. Never count those passes.
+# Private host scopes include hook fixtures with fake Yarn. Never count those passes.
 if [ -z "${CI:-}${HOST_VERIFICATION_LEASE_ROOT:-}${VERIFICATION_PARENT_TICKET:-}" ] &&
     [ "$#" -eq 0 ] && [ -f "$script_dir/verification_budget.py" ]; then
   VERIFICATION_HISTORY_HEAD="$(history_head || true)"
@@ -126,14 +122,7 @@ fi
 
 case "$mode" in
   full)
-    # #1133 items H/J: every heavy Vitest invocation now competes for the
-    # same host-wide resource budget (see hvl_acquire_budget_slot),
-    # regardless of which command/worktree/agent started it -- this used to
-    # be the one completely ungated path (plain `yarn test`), even though
-    # the durable/push-verification and AI-long-horizon classes already had
-    # their own (separate, single-slot) mutexes.
-    hvl_acquire_budget_slot full
-    trap 'hvl_release_budget_slot; rm -f "${vitest_log:-}" "${vitest_exit_file:-}" "${admission_marker:-}"' EXIT
+    trap 'rm -f "${vitest_log:-}" "${vitest_exit_file:-}" "${admission_marker:-}"' EXIT
     vitest_log="$(mktemp)"
     vitest_exit_file="$(mktemp)"
     admission_marker="$(mktemp)"
@@ -171,14 +160,8 @@ case "$mode" in
     history_pass
     ;;
   regular)
-    # #1133 items H/J: same shared budget as "full" above. This mode used to
-    # `exec` its final step, but an `exec`'d program replaces this process
-    # image entirely -- the EXIT trap that releases the budget slot would
-    # never run. Uses a plain call plus explicit `exit "$?"` instead, which
-    # is externally identical (same exit code, same stdout/stderr) but lets
-    # the trap fire.
-    hvl_acquire_budget_slot regular
-    trap 'hvl_release_budget_slot; rm -f "${admission_marker:-}"' EXIT
+    # Never `exec` the last step: the EXIT trap below has to run.
+    trap 'rm -f "${admission_marker:-}"' EXIT
     admission_marker="$(mktemp)"
     publication="${CONQUESTORIA_PUBLICATION:-}"
     unset CONQUESTORIA_PUBLICATION
@@ -221,8 +204,7 @@ case "$mode" in
     exit 0
     ;;
   intensive-simulations)
-    hvl_acquire_budget_slot intensive-simulations
-    trap 'hvl_release_budget_slot; rm -f "${admission_marker:-}"' EXIT
+    trap 'rm -f "${admission_marker:-}"' EXIT
     admission_marker="$(mktemp)"
     set +e
     run_phase_owned sh scripts/run-tests-by-local-tier.sh intensive-simulations "$@"

@@ -2,7 +2,7 @@
 # scripts/launch-local-verification.sh: informed, deduplicated, detached launches.
 
 set -eu
-unset CI HVL_CAPACITY_LANE || true
+unset CI || true
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 LAUNCH="$ROOT/scripts/launch-local-verification.sh"
@@ -22,7 +22,7 @@ make_worktree() {
   mkdir -p "$repo/scripts"
   cp "$LAUNCH" "$ROOT/scripts/host-verification-lease.sh" "$repo/scripts/"
   # Fake host snapshot and result reader: the launcher only shells out to these.
-  printf '#!/bin/sh\necho "ACTIVE    ai-long-mutex        worktree=/somewhere/else elapsed=1s pid=1"\necho "background capacity: 1/2 slots in use"\n' > "$repo/scripts/verify-local-status.sh"
+  printf '#!/bin/sh\necho "NONE      perf"\necho "running long 16s pid=1 /somewhere/else tracked=[]"\necho "waiting heavy 5s pid=2 /elsewhere tracked=[]"\necho "    why: one long run at a time"\n' > "$repo/scripts/verify-local-status.sh"
   # Faithful stand-in for read-durable-test-result.sh: a live run reads `active`
   # (so a duplicate is still refused), a dirty tree reads `mismatched` (so a dirty
   # tree never reuses), and otherwise FAKE_STATUS decides -- default `none`, as a
@@ -67,7 +67,9 @@ live_marker() {
 repo="$(make_worktree one)"
 LAUNCH_VERIFICATION_COMMAND='echo launched-ok; sleep 2' sh "$repo/scripts/launch-local-verification.sh" ai-long >"$tmpdir/out1" 2>&1 \
   || { cat "$tmpdir/out1" >&2; fail "1: launch failed"; }
-grep -q 'ai-long-mutex' "$tmpdir/out1" || fail "1: host snapshot (other agents' runs) was not shown before launching"
+for shown in '^running long' '^waiting heavy' 'why: one long'; do
+  grep -q "$shown" "$tmpdir/out1" || fail "1: host snapshot (other agents' runs) did not show '$shown' before launching"
+done
 pid="$(cat "$repo/.verification/launch-ai-long.pid")"
 kill -0 "$pid" 2>/dev/null || fail "1: launched run is not alive after the launcher exited (not detached)"
 waited=0

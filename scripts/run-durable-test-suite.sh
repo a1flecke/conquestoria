@@ -4,7 +4,7 @@
 set -eu
 
 usage() {
-  echo 'Usage: run-durable-test-suite.sh <scope> [--no-lease] -- <command> [arguments...]' >&2
+  echo 'Usage: run-durable-test-suite.sh <scope> -- <command> [arguments...]' >&2
   exit 2
 }
 
@@ -15,20 +15,6 @@ esac
 [ "$#" -ge 1 ] || usage
 shift
 
-# #1133 items C/D: durability (worktree-local evidence) is independent of
-# which host-wide lease (if any) a command uses -- some heavyweight AI-suite
-# runners deliberately do NOT take the shared push-verification lease (see
-# their own header comments), so wrapping them here must not force them into
-# it. --no-lease skips the host-wide lease acquisition below entirely while
-# still getting durable evidence + job-pid liveness tracking (via
-# hvl_run_registering_job directly). Omitting it acquires the shared lease
-# via run-under-host-lease.sh -- but only for foreground (publication) runs
-# since #1166; see below.
-use_lease=1
-if [ "${1:-}" = '--no-lease' ]; then
-  use_lease=0
-  shift
-fi
 [ "${1:-}" = '--' ] || usage
 shift
 [ "$#" -ge 1 ] || usage
@@ -38,15 +24,6 @@ shift
 # `-t`), not just the scope. Joined with spaces; these commands never contain
 # newlines.
 invocation="$*"
-
-# #1166: the shared push-verification mutex is the PUBLICATION collision
-# lock. A durable run takes it only when it is itself publication work
-# (verify-pr.sh exports HVL_CAPACITY_LANE=foreground); an ordinary background
-# `yarn test:durable` is admitted by background host capacity alone (acquired
-# inside run-test-suite.sh), so it can never make a `git push` wait behind it.
-if [ "${HVL_CAPACITY_LANE:-background}" != foreground ]; then
-  use_lease=0
-fi
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 repo_root="$(git -C "$script_dir" rev-parse --show-toplevel)"
@@ -80,7 +57,7 @@ release_lock() {
 }
 
 acquire_lock() {
-  # #1612: the same claim/reclaim primitives as the host lease. The old
+  # #1612: claim and reclaim by record, never by name. The old
   # "read pid, it is dead, rm; rmdir; mkdir" let two runs that both found the
   # same stale lock each delete whatever was there and both "win".
   lock_record="$(printf 'pid=%s\nstart_marker=%s\nclaim_id=%s' "$$" "$(hvl_start_marker "$$")" "$(hvl_nonce)")"
@@ -221,7 +198,7 @@ cancel_durable() {
 
   # The worker owns hvl_run_registering_job, so signal it rather than waiting
   # for the foreground log stream. Its trap forwards the signal to the real
-  # test process and releases any host lease before exiting.
+  # test process before exiting.
   if [ -n "$worker_pid" ]; then
     kill -"$cancel_signal" "$worker_pid" 2>/dev/null || true
     wait "$worker_pid" 2>/dev/null || true
@@ -241,17 +218,10 @@ trap 'cancel_durable HUP 129' HUP
 trap 'cancel_durable INT 130' INT
 trap 'cancel_durable TERM 143' TERM
 
-# Lock order: the worktree-local durable lock above is always acquired
-# before the host-wide verification lease below -- this is the one
-# caller in the repo that acquires both, and it always does so in this
-# order, so there is no inversion risk with any other caller (see
-# ".claude/rules/verification-scheduler.md" -> "Host verification lease").
-# The host lease serializes actually running the heavyweight suite across
-# every worktree on this machine; it does not touch this worktree's
-# `.verification/` evidence directory or lock at all.
+# When the suite may run is the scheduler's decision, made inside the wrapped command; this script only guards this
+# worktree's evidence.
 #
-# #1133 items C/D: DURABLE_JOB_PID_FILE asks run-under-host-lease.sh's own
-# hvl_run_registering_job to also drop the real job's pid into this file,
+# #1133 items C/D: DURABLE_JOB_PID_FILE asks hvl_run_registering_job to also drop the real job's pid into this file,
 # independent of the (worktree-local) lock/marker above. The stream is a
 # named pipe, rather than a foreground `... | tee` pipeline: the supervisor
 # can now receive a catchable signal immediately, forward it to the worker,
@@ -271,13 +241,8 @@ tee_pid=$!
   if [ -z "${VERIFICATION_CALLER:-}" ]; then
     export VERIFICATION_CALLER="durable:$scope"
   fi
-  if [ "$use_lease" -eq 1 ]; then
-    DURABLE_FAILURE_KIND_FILE="$failure_kind_file" DURABLE_JOB_PID_FILE="$job_pid_file" \
-      sh "$repo_root/scripts/run-under-host-lease.sh" "durable $scope suite" -- "$@"
-  else
-    DURABLE_FAILURE_KIND_FILE="$failure_kind_file" DURABLE_JOB_PID_FILE="$job_pid_file" \
-      hvl_run_registering_job "$@"
-  fi
+  DURABLE_FAILURE_KIND_FILE="$failure_kind_file" DURABLE_JOB_PID_FILE="$job_pid_file" \
+    hvl_run_registering_job "$@"
   command_status=$?
   printf '%s\n' "$command_status" > "$exit_file"
   exit "$command_status"

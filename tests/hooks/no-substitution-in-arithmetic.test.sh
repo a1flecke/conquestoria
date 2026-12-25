@@ -3,11 +3,9 @@
 #
 # On macOS's /bin/sh (bash 3.2) a signal that arrives during a command substitution stays pending; the next forked
 # child runs the trap (its substitution comes back empty) and the shell itself runs it only at its next command
-# boundary. `$(( $(hvl_now) - $(hvl_mtime_epoch f) ))` has no boundary inside it, so the empty operand is a fatal
-# syntax error that ends the shell with 1 or 127 instead of the trap's 143. It failed host-verification-lease.test.sh
-# ("cancelled waiter did not exit via SIGTERM convention: 1") inside verify-pr. Assign the substitution to a variable
-# first and default an empty value (hvl_file_age does both); host-verification-lease-interrupt-every-step.test.sh
-# reproduces the failure deterministically.
+# boundary. `$(( $(date +%s) - $(mtime f) ))` has no boundary inside it, so the empty operand is a fatal
+# syntax error that ends the shell with 1 or 127 instead of the trap's 143. It made a cancelled run
+# exit 1 inside verify-pr. Assign the substitution to a variable first and default an empty value.
 
 set -eu
 

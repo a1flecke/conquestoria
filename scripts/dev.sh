@@ -39,7 +39,7 @@ tasks (output is saved to .verification/logs/<task>.log; the last 60 lines are p
   verify-pr         yarn verify:pr
   verify-pr-status  yarn verify:pr:status
   verify-status     yarn verify:local:status (read-only view of every agent's runs)
-  verify-status-json  yarn verify:local:status:json (read-only JSON snapshot of active slots and FIFO queues)
+  verify-status-json  yarn verify:local:status:json (read-only JSON snapshot of builds, orphans and the scheduler queue)
   verify-metrics    yarn verify:local:metrics (read-only sliced local CI/CD metrics and anomaly flags)
   verify-metrics-json  yarn verify:local:metrics:json (read-only JSON local CI/CD metrics)
   durable           yarn test:durable

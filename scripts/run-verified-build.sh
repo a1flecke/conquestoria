@@ -1,8 +1,7 @@
 #!/bin/sh
 # Wrapper for `yarn build` / `yarn build:tauri`:
 #   1. Publishes a lightweight active-build marker in the shared host scope dir
-#      so `yarn verify:local:status` surfaces concurrent builds without blocking
-#      builds behind long-running Vitest slots.
+#      so `yarn verify:local:status` surfaces concurrent builds.
 #   2. For standard web builds (`--web`, default), records a clean-HEAD
 #      capability proof in `.verification/build.status` (`proof_format=1`,
 #      `capabilities=build`) ONLY when the worktree is clean before AND after
@@ -33,7 +32,7 @@ trap cleanup_activity EXIT
 trap 'cleanup_activity; exit 130' INT
 trap 'cleanup_activity; exit 143' TERM
 
-if [ -z "${CI:-}" ] && [ -z "${HOST_VERIFICATION_LEASE_DISABLE:-}" ]; then
+if [ -z "${CI:-}" ]; then
   host_scope_dir="$(hvl_resolve_host_scope_dir 2>/dev/null || true)"
   if [ -n "$host_scope_dir" ]; then
     activity_dir="$host_scope_dir/activity"

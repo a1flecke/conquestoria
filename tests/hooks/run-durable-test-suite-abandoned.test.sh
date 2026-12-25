@@ -20,7 +20,7 @@ trap 'rm -rf "$tmpdir"' EXIT
 export HOST_VERIFICATION_LEASE_ROOT="$tmpdir/host-lease-root"
 repo="$tmpdir/worktree-a"
 mkdir -p "$repo/scripts"
-cp "$RUNNER" "$READER" "$ROOT/scripts/host-verification-lease.sh" "$ROOT/scripts/run-under-host-lease.sh" "$repo/scripts/"
+cp "$RUNNER" "$READER" "$ROOT/scripts/host-verification-lease.sh" "$repo/scripts/"
 cp "$ROOT/.gitignore" "$repo/.gitignore"
 
 git -C "$repo" init -q

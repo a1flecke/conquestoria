@@ -27,22 +27,21 @@ Why: `docs/rules-rationale/hooks-and-tooling.md` → "Verification routes: no un
   unlisted route, a stale entry, an admission outside the closed set and a claim whose evidence is missing.
 
 ## The admissions, and what proves each
-- `lease` — waits for a capacity slot: `hvl_acquire_budget_slot`, `scripts/run-with-capacity-slot.sh` or
-  `run-under-host-lease.sh` in its code (a comment does not count). The default for anything suite-sized, a browser or a
-  timing measurement.
+- `scheduler` — starts as a scheduler job: `verification-supervisor.py`, `scripts/run-with-capacity-slot.sh` or
+  `run-with-timeout.mjs <n> ai-long-horizon|perf-report` (admitted by `run-with-mise.sh`) in its code; a comment does
+  not count. The default for anything suite-sized, a browser or a timing measurement.
 - `budget` — a measured time budget and a worker cap (`VITEST_MAX_WORKERS`): the edit-time check.
 - `nested` — runs only as a step of `via`, which is itself admitted and runs it.
 - `ci-only` — a `.github/workflows` file runs it or the package script that runs it.
 - `listing` (`vitest list`), `focused` (paths a person names, watch mode), `bounded` (a fixed small set of files, one
   worker) and `diagnostic` (a capture or benchmark script run by hand) carry their size in `reason`; a reviewer judges it.
 - There is no "unadmitted". A heavyweight entry point that is not a suite of its own runs through
-  `scripts/run-with-capacity-slot.sh <label> -- <command>`: a slot (none on CI), a registered run, never the publication
-  mutex.
+  `scripts/run-with-capacity-slot.sh <label> -- <command>`: one `heavy` job (none on CI) and a registered run.
 
 ## Shared local admission (#2085)
 
-The lease lanes still coordinate publication and durable work. After acquiring any required lease, local
-execution also uses `scripts/verification-supervisor.py` (Python 3, standard library). The per-user SQLite
+`scripts/verification-supervisor.py` (Python 3, standard library) is the only admission authority (#2003): no shell lock
+or slot decides when a job starts. The per-user SQLite
 queue serializes admission across clones, worktrees and agents. `scripts/verification_budget.py` owns the
 reservations. Six CPU units and 12 GiB are estimates, with two CPU units reserved for interactive work.
 Under normal pressure a build may borrow the two idle interactive units alongside an already running

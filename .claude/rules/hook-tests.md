@@ -7,7 +7,7 @@ paths:
 
 # Hook Test Rules
 
-Why: `docs/rules-rationale/hooks-and-tooling.md` → "Hook test cost: budgets, shards and the record audit".
+Why: `docs/rules-rationale/hooks-and-tooling.md` → "Hook test cost: budgets and shards".
 
 ## Every hook test has a time budget
 - `tests/hooks/time-budgets.txt` gives every `tests/hooks/*.test.sh` its expected seconds in the `hooks` CI job, read
@@ -20,15 +20,9 @@ Why: `docs/rules-rationale/hooks-and-tooling.md` → "Hook test cost: budgets, s
   the PR.
 
 ## A hook test never waits on a timer it does not mean to
-- Seed a lease record only with fields its writers produce (`HVL_RECORD_FIELDS`): a judge sends a record it cannot read
-  to its grace period, and the test still passes, seconds later. Under every hook test `hvl_audit_record` reports such
-  a record and `run.sh` fails the test (`lease-record-schema.test.sh`). A test that seeds a foreign record on purpose
-  unsets `HVL_RECORD_AUDIT_FILE` for that call.
 - A process a test will signal waits on a background child (`hvl_run_registering_job ...; wait "$HVL_JOB_PID"`), never
   a foreground `sleep`: a shell runs its trap only after the foreground child exits, so `kill; wait` sits out the sleep.
-- A test that drives a lease waiter through many polls sets `HOST_VERIFICATION_LEASE_POLL_SECONDS` low (default 1 s).
-- A test checks invariants on wall time it controls, never on CPU work that stretches with host load: the scheduler
-  benchmark test uses `--work sleep`. Independent scenarios in one test may run side by side (#2110).
+- A test checks invariants on wall time it controls, never on CPU work that stretches with host load. Independent scenarios in one test may run side by side (#2110).
 - A test never proves a behaviour by how long it took on the real clock. Hold the resource until a release file, read
   a clock the test controls (a `date` shim on `FAKE_CLOCK_FILE`), or check what the slow path leaves behind.
   `no-wall-clock-durations.test.sh` fails `SECONDS` and any `$(( ))` subtracting two real-clock readings; a deliberate

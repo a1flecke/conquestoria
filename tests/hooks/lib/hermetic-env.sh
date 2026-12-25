@@ -1,9 +1,8 @@
 # shellcheck shell=sh
 # Sourced by tests/hooks/run.sh before each hook test. A hook test must never
 # see the enclosing run's CI flag, verification knobs, agent identity or host
-# lease; a test that must know it runs on CI reads HOOK_TEST_HOST_IS_CI. It sets a fixture ticket and
-# HVL_RECORD_AUDIT_FILE, the lease library's record audit (see hvl_audit_record). It also moves mise's shim directories
-# to the end of PATH (hook_test_path_shims_last).
+# records; a test that must know it runs on CI reads HOOK_TEST_HOST_IS_CI. It sets a fixture ticket and moves mise's
+# shim directories to the end of PATH (hook_test_path_shims_last).
 
 HOOK_TEST_ENV_PREFIXES='VERIFY_ VERIFICATION_ HVL_ HOST_VERIFICATION_ DURABLE_ CONQUESTORIA_'
 
@@ -37,9 +36,6 @@ hook_test_hermetic_env() {
   export PATH
   TMPDIR="$1"
   export TMPDIR
-  # The lease library's record audit (hvl_audit_record); run.sh fails the test when this file is not empty.
-  HVL_RECORD_AUDIT_FILE="$(hook_test_record_audit_file "$1")"
-  export HVL_RECORD_AUDIT_FILE
   hook_test_live_tree_audit "$1"
 }
 
@@ -84,11 +80,7 @@ hook_test_path_shims_last() {
   fi
 }
 
-# hook_test_record_audit_file <private tmpdir>: beside the test's TMPDIR, never in it, so no test sees it in a listing.
-hook_test_record_audit_file() {
-  printf '%s.record-audit\n' "$1"
-}
-
+# hook_test_live_tree_audit_file <private tmpdir>: beside the test's TMPDIR, never in it, so no test sees it in a listing.
 hook_test_live_tree_audit_file() {
   printf '%s.live-tree-audit\n' "$1"
 }

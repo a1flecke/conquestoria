@@ -2,13 +2,13 @@
 # Regression tests for composable clean-HEAD build + durable full-suite proofs:
 #   1. clean `yarn build` (run-verified-build.sh) + unfiltered `yarn test:durable`
 #      satisfy both `verify-before-push.sh --regular` and `verify-pr.sh` without
-#      re-running tests or build in the foreground lane;
+#      re-running tests or build ;
 #   2. a FILTERED durable full run never grants a `test:full` capability proof;
 #   3. a dirty tree during build or durable test grants no capability proof;
 #   4. a failing build clears any previous `build.status` stamp.
 
 set -eu
-unset CI VERIFY_REUSE_PROOF VERIFY_PR_MAX_SECONDS VERIFY_PR_HARD_MAX_SECONDS HVL_CAPACITY_LANE || true
+unset CI VERIFY_REUSE_PROOF VERIFY_PR_MAX_SECONDS VERIFY_PR_HARD_MAX_SECONDS || true
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
@@ -24,7 +24,7 @@ cp "$ROOT/scripts/run-verified-build.sh" \
    "$ROOT/scripts/read-verification-proof.sh" \
    "$ROOT/scripts/verify-pr.sh" \
    "$ROOT/scripts/verify-before-push.sh" \
-   "$ROOT/scripts/run-under-host-lease.sh" \
+   \
    "$ROOT/scripts/host-verification-lease.sh" \
    "$repo/scripts/"
 
@@ -81,7 +81,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 [ -f "$repo/.verification/build.status" ] || fail "1: build.status was not written"
 grep -Fxq 'capabilities=build' "$repo/.verification/build.status" || fail "1: build.status missing capabilities=build"
 
-( cd "$repo" && sh scripts/run-durable-test-suite.sh full --no-lease -- sh scripts/run-test-suite.sh full ) > /dev/null 2>&1 \
+( cd "$repo" && sh scripts/run-durable-test-suite.sh full -- sh scripts/run-test-suite.sh full ) > /dev/null 2>&1 \
   || fail "1: clean durable full run failed"
 grep -Fxq 'capabilities=test:full' "$repo/.verification/full-suite.status" \
   || fail "1: unfiltered clean durable full run did not stamp capabilities=test:full"
@@ -108,7 +108,7 @@ echo "ok 1: composable clean-HEAD build + full-suite proofs satisfy push gate an
 
 # --- 2. Filtered durable full run must NEVER grant test:full proof ------------
 rm -f "$repo/.verification/pr-verification.status" "$repo/.verification/full-suite.status"
-( cd "$repo" && sh scripts/run-durable-test-suite.sh full --no-lease -- sh scripts/run-test-suite.sh full tests/foo.test.ts ) > /dev/null 2>&1 \
+( cd "$repo" && sh scripts/run-durable-test-suite.sh full -- sh scripts/run-test-suite.sh full tests/foo.test.ts ) > /dev/null 2>&1 \
   || fail "2: filtered durable run failed"
 grep -Fxq 'capabilities=' "$repo/.verification/full-suite.status" \
   || fail "2: filtered durable run wrongly stamped a capability!"
@@ -123,7 +123,7 @@ rm -f "$repo/.verification/build.status" "$repo/.verification/full-suite.status"
 [ ! -f "$repo/.verification/build.status" ] || fail "3: dirty-during-build wrote build.status"
 rm -f "$repo/mid-build.txt"
 
-( cd "$repo" && DIRTY_DURING_TEST="$repo/mid-test.txt" sh scripts/run-durable-test-suite.sh full --no-lease -- sh scripts/run-test-suite.sh full ) > /dev/null 2>&1 \
+( cd "$repo" && DIRTY_DURING_TEST="$repo/mid-test.txt" sh scripts/run-durable-test-suite.sh full -- sh scripts/run-test-suite.sh full ) > /dev/null 2>&1 \
   || fail "3: durable test failed"
 grep -Fxq 'capabilities=' "$repo/.verification/full-suite.status" \
   || fail "3: dirty-during-test wrongly stamped capabilities"

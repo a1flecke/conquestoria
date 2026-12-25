@@ -20,7 +20,7 @@
 #
 # Stop sequence: SIGTERM the supervisor -- its own trap
 # (`hvl_cancel_and_release`) walks the job's process tree, releases the host
-# lease/capacity slot, removes its lock and records a `cancelled` status. Only if
+# job tree, removes its lock and records a `cancelled` status. Only if
 # the supervisor or a member of the tree it was running is still alive after the
 # grace period do we signal those explicit pids (re-walked by parent/child
 # descent from the recorded pids, exactly like the library), TERM first, KILL

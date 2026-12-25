@@ -1,18 +1,11 @@
 #!/usr/bin/env bash
-# #1133 P2 / MR6. `yarn verify:local:status` gives an agent/human one durable
-# view of every tracked heavyweight verification class: the host-wide mutex
-# and resource-budget's live holders/waiters, and each durable scope's last
-# known result -- all from files (lease/budget metadata,
-# .verification/<scope>-suite.*), never from `ps` heuristics, so a caller
-# that lost its terminal/tool stream can recover without guessing or
-# retrying (see the script's own header for the full state-to-guidance
-# mapping this exists to support).
+# #1133 P2 / MR6. `yarn verify:local:status` gives an agent/human one durable view of this worktree's durable scopes, the
+# host's active builds and orphans, and the scheduler's queue -- from recorded state, never from guesses about `ps`
+# output, so a caller that lost its terminal/tool stream can recover without guessing or retrying.
 
 set -eu
-# Same reason every other host-lease test unsets CI: GitHub Actions always
-# sets CI=true, which the coordination layer treats as "do not coordinate at
-# all" by design, defeating every live-holder/waiter scenario below.
-unset CI HVL_CAPACITY_LANE HOST_VERIFICATION_FOREGROUND_BUDGET HOST_VERIFICATION_BACKGROUND_BUDGET HOST_VERIFICATION_LEASE_BUDGET || true
+# On CI the status view does not track the host.
+unset CI || true
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 LIB="$ROOT/scripts/host-verification-lease.sh"
@@ -33,8 +26,7 @@ export HOST_VERIFICATION_LEASE_ROOT="$lease_root"
 
 # Durable-scope evidence needs a real git repo (read-durable-test-result.sh
 # resolves HEAD/worktree state from it) -- a private copy of just the
-# scripts this exercises, same pattern
-# run-durable-test-suite-no-lease.test.sh already uses.
+# scripts this exercises.
 repo="$tmpdir/repo"
 mkdir -p "$repo/scripts"
 cp "$ROOT/scripts/verify-local-status.sh" "$ROOT/scripts/read-durable-test-result.sh" \
@@ -61,21 +53,9 @@ wait_for() {
   done
 }
 
-# --- 1. a fully idle host: all NONE, idle mutex, 0/N budget --------------
+# --- 1. a fresh worktree: every scope NONE --------------------------------
 
 out1="$(cd "$repo" && sh scripts/verify-local-status.sh)"
-printf '%s\n' "$out1" | grep -Fq 'push-verification lease: idle' || {
-  echo "idle mutex was not reported as idle:" >&2
-  printf '%s\n' "$out1" >&2
-  exit 1
-}
-printf '%s\n' "$out1" | grep -Eq '^background capacity: 0/[0-9]+ slots in use' \
-  && printf '%s\n' "$out1" | grep -Eq '^foreground capacity: 0/[0-9]+ slots in use' \
-  && printf '%s\n' "$out1" | grep -Fxq 'ai-long singleton lease: idle' || {
-  echo "idle budget was not reported as 0 in use:" >&2
-  printf '%s\n' "$out1" >&2
-  exit 1
-}
 for scope in full ai-long ai-playability perf; do
   printf '%s\n' "$out1" | grep -Eq "^NONE +$scope " || {
     echo "scope $scope was not reported NONE on a fresh worktree:" >&2
@@ -86,8 +66,8 @@ done
 
 # --- 2. durable DONE (passed) and DONE (failed) --------------------------
 
-( cd "$repo" && sh scripts/run-durable-test-suite.sh ai-playability --no-lease -- true ) > /dev/null 2>&1
-( cd "$repo" && sh scripts/run-durable-test-suite.sh perf --no-lease -- sh -c 'exit 1' ) > /dev/null 2>&1 || true
+( cd "$repo" && sh scripts/run-durable-test-suite.sh ai-playability -- true ) > /dev/null 2>&1
+( cd "$repo" && sh scripts/run-durable-test-suite.sh perf -- sh -c 'exit 1' ) > /dev/null 2>&1 || true
 
 out2="$(cd "$repo" && sh scripts/verify-local-status.sh)"
 printf '%s\n' "$out2" | grep -Eq '^DONE +ai-playability .*passed' || {
@@ -112,7 +92,7 @@ printf '%s\n' "$out2" | grep -Eq '^DONE +perf .*failed' || {
 # (observed directly: it caught the job's death via `wait` and wrote an
 # ordinary DONE/failed(137) result instead of ever being abandoned).
 
-( cd "$repo" && sh scripts/run-durable-test-suite.sh full --no-lease -- sleep 30 ) > /dev/null 2>&1 &
+( cd "$repo" && sh scripts/run-durable-test-suite.sh full -- sleep 30 ) > /dev/null 2>&1 &
 wrapper_pid=$!
 wait_for "$repo/.verification/full-suite.job-pid"
 wait_for "$repo/.verification/full-suite.running"
@@ -154,124 +134,19 @@ while :; do
 done
 rm -rf "$repo/.verification"
 
-# --- 4. a live mutex holder is ACTIVE; a second, blocked acquirer is
-#        QUEUED -------------------------------------------------------
+# --- 4. the JSON view is one valid object with the documented keys ---------
 
-mutex_holder_script="$tmpdir/mutex_holder.sh"
-cat > "$mutex_holder_script" <<EOF
-#!/bin/sh
-set -eu
-. "$LIB"
-hvl_acquire status-view-holder
-: > "\$1"
-sleep 6
-hvl_release
-EOF
-chmod +x "$mutex_holder_script"
-mutex_marker="$tmpdir/mutex-marker"
-sh "$mutex_holder_script" "$mutex_marker" &
-mutex_holder_pid=$!
-wait_for "$mutex_marker"
-
-mutex_waiter_script="$tmpdir/mutex_waiter.sh"
-cat > "$mutex_waiter_script" <<EOF
-#!/bin/sh
-set -eu
-. "$LIB"
-hvl_acquire status-view-waiter
-hvl_release
-EOF
-chmod +x "$mutex_waiter_script"
-sh "$mutex_waiter_script" &
-mutex_waiter_pid=$!
-sleep 1
-
-out5="$(cd "$repo" && sh scripts/verify-local-status.sh)"
-printf '%s\n' "$out5" | grep -Eq '^ACTIVE +status-view-holder .*worktree=' || {
-  echo "a live mutex holder was not reported ACTIVE:" >&2
-  printf '%s\n' "$out5" >&2
+(cd "$repo" && sh scripts/verify-local-status.sh --json) > "$tmpdir/status.json"
+python3 -c '
+import json, sys
+data = json.load(open(sys.argv[1]))
+missing = {"timestamp", "disabled", "builds", "orphans"} - set(data)
+assert not missing, missing
+assert not {"mutex", "lanes", "waiters"} & set(data), sorted(data)
+' "$tmpdir/status.json" || {
+  echo "the JSON status is not the documented object:" >&2
+  cat "$tmpdir/status.json" >&2
   exit 1
 }
-printf '%s\n' "$out5" | grep -Eq '^QUEUED +status-view-waiter .*waited=' || {
-  echo "a live mutex waiter was not reported QUEUED:" >&2
-  printf '%s\n' "$out5" >&2
-  exit 1
-}
-
-kill "$mutex_holder_pid" "$mutex_waiter_pid" 2>/dev/null || true
-wait "$mutex_holder_pid" 2>/dev/null || true
-wait "$mutex_waiter_pid" 2>/dev/null || true
-
-# --- 5. live budget holders are ACTIVE with the right N/M count; a blocked
-#        acquirer is QUEUED ------------------------------------------------
-
-rm -rf "$lease_root"; mkdir -p "$lease_root"
-export HOST_VERIFICATION_LEASE_BUDGET=1
-budget_holder_script="$tmpdir/budget_holder.sh"
-cat > "$budget_holder_script" <<EOF
-#!/bin/sh
-set -eu
-. "$LIB"
-hvl_acquire_budget_slot status-view-budget-holder
-: > "\$1"
-sleep 6
-hvl_release_budget_slot
-EOF
-chmod +x "$budget_holder_script"
-budget_marker="$tmpdir/budget-marker"
-sh "$budget_holder_script" "$budget_marker" &
-budget_holder_pid=$!
-wait_for "$budget_marker"
-
-budget_waiter_script="$tmpdir/budget_waiter.sh"
-cat > "$budget_waiter_script" <<EOF
-#!/bin/sh
-set -eu
-. "$LIB"
-hvl_acquire_budget_slot status-view-budget-waiter
-hvl_release_budget_slot
-EOF
-chmod +x "$budget_waiter_script"
-sh "$budget_waiter_script" &
-budget_waiter_pid=$!
-sleep 1
-
-# #1166: a foreground (publication) holder is shown in its own lane.
-fg_marker="$tmpdir/fg-budget-marker"
-HVL_CAPACITY_LANE=foreground sh "$budget_holder_script" "$fg_marker" &
-fg_holder_pid=$!
-wait_for "$fg_marker"
-
-out6="$(cd "$repo" && HOST_VERIFICATION_LEASE_BUDGET=1 sh scripts/verify-local-status.sh)"
-printf '%s\n' "$out6" | grep -Eq '^ACTIVE +status-view-budget-holder +lane=background .*slot=0' || {
-  echo "a live background holder was not reported ACTIVE with its lane and slot:" >&2
-  printf '%s\n' "$out6" >&2
-  exit 1
-}
-printf '%s\n' "$out6" | grep -Eq '^ACTIVE +status-view-budget-holder +lane=foreground .*slot=0' || {
-  echo "a live foreground holder was not reported ACTIVE in the foreground lane:" >&2
-  printf '%s\n' "$out6" >&2
-  exit 1
-}
-printf '%s\n' "$out6" | grep -Eq '^QUEUED +status-view-budget-waiter +lane=background .*waited=' || {
-  echo "a live background waiter was not reported QUEUED with its lane:" >&2
-  printf '%s\n' "$out6" >&2
-  exit 1
-}
-printf '%s\n' "$out6" | grep -Fxq 'background capacity: 1/1 slots in use' || {
-  echo "background in-use count did not reflect the one live holder:" >&2
-  printf '%s\n' "$out6" >&2
-  exit 1
-}
-printf '%s\n' "$out6" | grep -Fxq 'foreground capacity: 1/1 slots in use' || {
-  echo "foreground in-use count did not reflect the one live holder:" >&2
-  printf '%s\n' "$out6" >&2
-  exit 1
-}
-
-kill "$budget_holder_pid" "$budget_waiter_pid" "$fg_holder_pid" 2>/dev/null || true
-wait "$budget_holder_pid" 2>/dev/null || true
-wait "$budget_waiter_pid" 2>/dev/null || true
-wait "$fg_holder_pid" 2>/dev/null || true
 
 echo "all verify-local-status scenarios passed"

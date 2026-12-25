@@ -26,10 +26,11 @@ const PACKAGE_INVOCATION = /(^|[\s;&|(])(yarn\s+)?vitest(\s|$)|\bplaywright\s+te
 
 // Each admission says why the route cannot overload a shared host, and what in its source proves it.
 const ADMISSIONS = {
-  // Takes a capacity slot of the host verification lease before Vitest starts.
-  lease: {
-    evidence: /hvl_acquire_budget_slot|run-with-capacity-slot\.sh|run-under-host-lease\.sh/,
-    what: 'a host lease slot (hvl_acquire_budget_slot, run-with-capacity-slot.sh or run-under-host-lease.sh)',
+  // Every heavyweight step is a job of the local scheduler: the script starts the supervisor itself, runs through
+  // run-with-capacity-slot.sh, or uses a run-with-timeout.mjs label that run-with-mise.sh admits as a long job.
+  scheduler: {
+    evidence: /verification-supervisor\.py|run-with-capacity-slot\.sh|run-with-timeout\.mjs \d+ (ai-long-horizon|perf-report)\b/,
+    what: 'a scheduler job (verification-supervisor.py, run-with-capacity-slot.sh, or run-with-timeout.mjs with an admitted label)',
   },
   // Bounded by a measured time budget and a worker cap.
   budget: { evidence: /VITEST_MAX_WORKERS/, what: 'a worker cap (VITEST_MAX_WORKERS)' },
@@ -46,7 +47,7 @@ const ADMISSIONS = {
   // A one-off diagnostic or capture script run by hand; `reason` says what it measures.
   diagnostic: {},
 };
-// There is deliberately no "unadmitted": a route that can overload the shared host takes a slot (lease) or a budget.
+// There is deliberately no "unadmitted": a route that can overload the shared host is a scheduler job or has a budget.
 
 function read(path) {
   return readFileSync(join(ROOT, path), 'utf8');
@@ -147,8 +148,8 @@ export function check() {
       const via = entries.get(entry.via);
       if (!via) {
         problems.push(`${route}: admission "nested" needs "via", a listed route that runs it`);
-      } else if (!['lease', 'budget', 'nested', 'ci-only'].includes(via.admission)) {
-        problems.push(`${route}: nested via ${entry.via}, which is "${via.admission}", not admitted (lease, budget, nested or ci-only)`);
+      } else if (!['scheduler', 'budget', 'nested', 'ci-only'].includes(via.admission)) {
+        problems.push(`${route}: nested via ${entry.via}, which is "${via.admission}", not admitted (scheduler, budget, nested or ci-only)`);
       } else if (!(discovered.get(entry.via) ?? '').includes(name)) {
         problems.push(`${route}: nested via ${entry.via}, but ${entry.via} does not run ${name}`);
       }
