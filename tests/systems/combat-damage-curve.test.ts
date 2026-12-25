@@ -27,7 +27,7 @@ function duel(attackerType: UnitType, defenderType: UnitType, techEra: number, d
   const tiles = { ...base.map.tiles };
   for (const [position, terrain] of [[ATTACKER_AT, 'plains'], [DEFENDER_AT, defenderTerrain]] as const) {
     const key = hexKey(position);
-    tiles[key] = { ...tiles[key]!, terrain, owner: null, wonder: undefined };
+    tiles[key] = { ...tiles[key]!, terrain, owner: null, wonder: null };
   }
   const completed = TECH_TREE.filter(tech => tech.era <= techEra).map(tech => tech.id);
   const civilizations = Object.fromEntries(Object.entries(base.civilizations).map(([id, civ]) => [
@@ -112,7 +112,7 @@ describe('#2342 damage curve shape', () => {
   function exchange(atkStrength: number, defStrength: number, ratioRoll: number, baseRoll: number, era = 3) {
     const input: ExchangeDamageInput = {
       atkStrength, defStrength, attacker: pair.attacker, defender: pair.defender, map: pair.map,
-      era, exchange: { kind: 'none', defenderCounterDamageMultiplier: 1, defenderIncomingDamageMultiplier: 1, label: null },
+      era, exchange: { kind: 'none', defenderCounterDamageMultiplier: 1, defenderIncomingDamageMultiplier: 1, label: undefined },
       ratioRoll, baseRoll,
     };
     return computeExchangeDamage(input);
