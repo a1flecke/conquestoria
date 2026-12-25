@@ -54,6 +54,8 @@ export type AITacticalAction =
 
 export interface AITacticalContext {
   state: GameState;
+  /** `unitNeedsShipping` answers for this `plan`, per state and unit; only for states not written meanwhile. */
+  shippingAnswers?: WeakMap<GameState, WeakMap<Unit, boolean>>;
   actorId: string;
   plan: AIStrategicPlan;
   assignedUnitIds: readonly string[];

@@ -208,7 +208,7 @@ function supportRemainsCohesive(
       && hasAICombatRole(candidate.type)
       // #1866: a unit waiting for a ship cannot follow anyone; holding the force back for it strands both.
       && !((context.plan.requiredRoles.transport ?? 0) > 0
-        && unitNeedsShipping(context.state, context.actorId, context.plan, candidate, context.shippingKnownMap)));
+        && needsShipping(context, candidate)));
   if (supports.length === 0) return true;
   return supports.some(support => {
     const movementPoints = Math.max(1, UNIT_DEFINITIONS[support.type].movementPoints);
@@ -945,6 +945,18 @@ export function unitNeedsShipping(
   );
 }
 
+/** `unitNeedsShipping` for a unit of the context's state, asked once per state: it reads no destination. */
+function needsShipping(context: AITacticalContext, unit: Unit): boolean {
+  let byUnit = context.shippingAnswers?.get(context.state);
+  if (!byUnit) context.shippingAnswers?.set(context.state, byUnit = new WeakMap());
+  let answer = byUnit?.get(unit);
+  if (answer === undefined) {
+    answer = unitNeedsShipping(context.state, context.actorId, context.plan, unit, context.shippingKnownMap);
+    byUnit?.set(unit, answer);
+  }
+  return answer;
+}
+
 /**
  * #1866: where a unit of a plan that needs a ship should head instead of the target, or `null` to head for the
  * target as usual. A land unit with no land route to the target walks to its pickup shore (`getPickupShore`). An
@@ -961,7 +973,7 @@ export function getRendezvousGoal(context: AITacticalContext, unit: Unit): HexCo
   // #1934: passenger and ship pick the shore from the same ships, so they name the same one, on water a ship can sail.
   const ships = planTransportShips(context.state, context.actorId, context.assignedUnitIds);
   if (domain === 'land') {
-    return unitNeedsShipping(context.state, context.actorId, context.plan, unit, context.shippingKnownMap)
+    return needsShipping(context, unit)
       ? getPickupShore(context.state, unit, target, routing, ships)
       : null;
   }
@@ -974,7 +986,7 @@ export function getRendezvousGoal(context: AITacticalContext, unit: Unit): HexCo
       .filter((member): member is Unit => !!member && member.owner === context.actorId
         && (UNIT_DEFINITIONS[member.type].domain ?? 'land') === 'land'
         && (member.transportId === unit.id
-          || (!member.transportId && !unitNeedsShipping(context.state, context.actorId, context.plan, member, context.shippingKnownMap))));
+          || (!member.transportId && !needsShipping(context, member))));
     if (canAmphibiousForceAct(context.plan, force)) return null;
   }
   const room = getTransportCapacity(unit) - getTransportCargoUsed(context.state, unit.id);
@@ -985,7 +997,7 @@ export function getRendezvousGoal(context: AITacticalContext, unit: Unit): HexCo
       && passenger.owner === context.actorId && !passenger.transportId
       && (UNIT_DEFINITIONS[passenger.type].domain ?? 'land') === 'land'
       && isLandUnitCompatibleWithShip(passenger, unit) && getUnitCargoSize(passenger) <= room
-      && unitNeedsShipping(context.state, context.actorId, context.plan, passenger, context.shippingKnownMap))
+      && needsShipping(context, passenger))
     .map(passenger => getPickupShore(context.state, passenger, target, routing, ships))
     .filter((shore): shore is HexCoord => shore !== null)
     // straight-line: every shore here is on water one of the plan's ships can sail to
@@ -1168,7 +1180,7 @@ function rankCivilianAndTransportActions(
     }, 620 - index));
   }
 
-  const planNeedsTransport = unitNeedsShipping(context.state, context.actorId, context.plan, unit, context.shippingKnownMap);
+  const planNeedsTransport = needsShipping(context, unit);
   if (!planNeedsTransport || (UNIT_DEFINITIONS[unit.type].domain ?? 'land') !== 'land') {
     return [];
   }
@@ -1531,7 +1543,7 @@ export function rankUnitTacticalActions(
   // #1934: one known map per state for the whole ranking call, shared by the shipping question and the routing
   // cache's misses, instead of one built for each.
   return withKnownMapSession(routing, context.actorId, shippingKnownMap =>
-    rankUnitTacticalActionsWith({ ...context, routing, shippingKnownMap }, unitId));
+    rankUnitTacticalActionsWith({ ...context, routing, shippingKnownMap, shippingAnswers: new WeakMap() }, unitId));
 }
 
 function rankUnitTacticalActionsWith(
@@ -1672,6 +1684,7 @@ export function chooseTacticalSequence(
     ...context,
     routing,
     shippingKnownMap: state => getKnownPathMap(state, actorId, routing),
+    shippingAnswers: new WeakMap(),
   };
   // #1934: a new top-level object, not a clone. Ranking only reads (it also ranks the live state in the decision
   // trace), and `applyPredictedAction` never writes into its input, so the live state is never touched; the new
