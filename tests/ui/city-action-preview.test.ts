@@ -112,6 +112,15 @@ describe('#966 city action preview', () => {
     expect(container.querySelector('#city-assault-risk')?.textContent).toBe('If it fails: lose about 20–35 HP');
   });
 
+  it('states the siege role beside the bombard button (#2339)', () => {
+    const { container } = render({
+      available: [{ kind: 'bombard', hpLoss: 12, counterFire: 0, siegeRole: 'Siege unit: ×2.25 damage to cities.', label: 'Attack the city — −12 HP' }],
+      denied: [],
+    });
+
+    expect(container.querySelector('#city-siege-role')?.textContent).toBe('Siege unit: ×2.25 damage to cities.');
+  });
+
   it('shows the city HP so a damage figure means something', () => {
     const container = document.createElement('div');
     renderCityActionPreview(container, {

@@ -5,7 +5,11 @@ import { describe, expect, it } from 'vitest';
 import type { GameState, UnitType } from '@/core/types';
 import { canUnitBombardCity, previewUnitCityBombardment, resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN } from '@/systems/city-siege-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS, CITY_SIEGE_ROLE_MULTIPLIER, describeCitySiegeRole, getCitySiegeRoleMultiplier } from '@/systems/unit-definitions';
+import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
+import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
+import { BUILDINGS } from '@/systems/city-building-catalog';
+import { TECH_TREE } from '@/systems/tech-definitions';
 
 function makeState(options: {
   attackerType?: UnitType;
@@ -158,7 +162,7 @@ describe('resolveUnitCityBombardment', () => {
 
       expect(result.ok).toBe(true);
       if (!result.ok) return;
-      expect(result.hpLost).toBe(8); // strength 20 * 0.4 = 8, unwalled
+      expect(result.hpLost).toBe(16); // strength 20 * 0.4 * 2 (siege role, #2339), unwalled
       expect(result.cityEvent?.domain).toBe('land');
     });
 
@@ -305,5 +309,67 @@ describe('resolveUnitCityBombardment', () => {
     airState.units.cruiser = { ...fixtureValue(airState.units.cruiser), airBase: { kind: 'city', cityId: 'home' } };
     expect(canUnitBombardCity(airState, fixtureValue(airState.units.cruiser), fixtureValue(airState.cities.port)))
       .toEqual({ ok: false, reason: 'not-bombard-capable' });
+  });
+});
+
+describe('#2339 siege units are the best units for damaging cities', () => {
+  const FORTIFICATION_TECHS = ['fortification-engineering', 'professional-army'];
+  const COLUMNS = [
+    { buildings: ['walls'], techs: [] as string[] },
+    { buildings: ['walls', 'star_fort'], techs: FORTIFICATION_TECHS },
+    { buildings: ['walls', 'bunker', 'coastal_battery'], techs: [...FORTIFICATION_TECHS, 'torpedo-warfare'] },
+  ];
+
+  function hpLoss(type: UnitType, buildings: string[], techs: string[], garrison = false): number {
+    const state = makeState({ attackerType: type, cityBuildings: buildings, garrison });
+    owned(state.civilizations, 'player').techState.completed = [...techs];
+    return previewUnitCityBombardment(state, fixtureValue(state.units.cruiser), fixtureValue(state.cities.port)).hpLoss;
+  }
+
+  // [no garrison, garrison] per column, from the issue's measured table.
+  it.each([
+    ['catapult', [[13, 6], [2, 1], [0, 0]]],
+    ['cannon', [[20, 11], [10, 5], [7, 3]]],
+    ['artillery', [[20, 17], [20, 10], [18, 9]]],
+    ['infantry', [[14, 7], [2, 1], [0, 0]]],
+    ['tank', [[15, 7], [4, 2], [1, 0]]],
+    ['battleship', [[20, 20], [20, 14], [7, 3]]],
+  ] as const)('%s removes the expected HP per shot (±1)', (type, rows) => {
+    rows.forEach(([open, held], column) => {
+      const { buildings, techs } = fixtureValue(COLUMNS[column]);
+      expect(Math.abs(hpLoss(type, buildings, techs) - open), `column ${column}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(hpLoss(type, buildings, techs, true) - held), `column ${column} garrisoned`).toBeLessThanOrEqual(1);
+    });
+  });
+
+  const techEra = (id: string | null | undefined) => TECH_TREE.find(tech => tech.id === id)?.era ?? 1;
+
+  it.each([4, 5, 6, 7, 8, 9, 10, 11])('era %i: the best siege unit doubles the best line unit unless capped', era => {
+    const buildings = ['walls', 'star_fort', 'bunker', 'coastal_battery']
+      .filter(id => techEra(fixtureValue(BUILDINGS[id]).techRequired) <= era);
+    const techs = TECH_TREE.filter(tech => tech.era <= era).map(tech => tech.id);
+    const available = TRAINABLE_UNITS.filter(unit => techEra(unit.techRequired) <= era).map(unit => unit.type);
+    const best = (matches: (multiplier: number) => boolean) => Math.max(0, ...available
+      .filter(type => matches(getCitySiegeRoleMultiplier(type)))
+      .map(type => hpLoss(type, buildings, techs)));
+    const siege = best(multiplier => multiplier > 1);
+    const line = best(multiplier => multiplier === 0.75);
+    expect(siege >= 2 * line || siege === CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN, `siege ${siege} vs line ${line}`).toBe(true);
+    expect(siege).toBeGreaterThan(0);
+  });
+
+  it('gives unlisted units 1 and never grants a new bombard ability', () => {
+    expect(getCitySiegeRoleMultiplier('destroyer')).toBe(1);
+    expect(getCitySiegeRoleMultiplier('warrior')).toBe(1);
+    expect(CITY_SIEGE_ROLE_MULTIPLIER.musketeer).toBeUndefined();
+  });
+
+  it('names the role in every affected unit description', () => {
+    expect(describeCitySiegeRole('artillery')).toBe('Siege unit: ×2.25 damage to cities.');
+    expect(describeCitySiegeRole('tank')).toBe('Weak against cities: ×0.75 damage to them.');
+    expect(describeCitySiegeRole('bomber')).toBeUndefined();
+    for (const type of Object.keys(CITY_SIEGE_ROLE_MULTIPLIER) as UnitType[]) {
+      expect(UNIT_DESCRIPTIONS[type], type).toContain(`${describeCitySiegeRole(type)}`);
+    }
   });
 });

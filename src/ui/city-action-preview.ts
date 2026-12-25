@@ -97,6 +97,15 @@ export function renderCityActionPreview(
     previewDiv.appendChild(riskLine);
   }
 
+  const siegeRole = input.interaction.available.find(action => action.kind === 'bombard')?.siegeRole;
+  if (siegeRole) {
+    const roleLine = document.createElement('div');
+    roleLine.id = 'city-siege-role';
+    roleLine.style.cssText = 'font-size:12px;opacity:0.85;margin-bottom:8px;';
+    roleLine.textContent = siegeRole;
+    previewDiv.appendChild(roleLine);
+  }
+
   const btnRow = document.createElement('div');
   btnRow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
 

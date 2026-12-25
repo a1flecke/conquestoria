@@ -240,6 +240,25 @@ describe('naval city bombardment', () => {
   });
 });
 
+describe('#2339 siege role in AI bombardment scoring', () => {
+  // Every range-1 unit beside a city ranks capture instead of shelling it, so a range-2 line unit
+  // stands in for the Tank here.
+  it('values an Artillery shot at a fortified city above a line unit shot', () => {
+    const score = (type: 'artillery' | 'crossbowman') => {
+      const state = makeState();
+      const city = addCity(state, 'target-city', HUMAN, { q: 4, r: 2 });
+      city.buildings = ['walls', 'star_fort'];
+      const unit = addUnit(state, 'gun', type, AI, { q: 2, r: 2 }, { movementPointsLeft: 3 });
+      const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, [unit.id]);
+      return rankUnitTacticalActions({ state, actorId: AI, plan, assignedUnitIds: [unit.id] }, unit.id)
+        .find(candidate => candidate.action.kind === 'bombard-city')?.score ?? 0;
+    };
+
+    expect(score('crossbowman')).toBeGreaterThan(0);
+    expect(score('artillery')).toBeGreaterThan(score('crossbowman'));
+  });
+});
+
 describe('naval blockade tactical hooks (#1333)', () => {
   function setOcean(state: GameState, ...coords: HexCoord[]): void {
     for (const coord of coords) {
