@@ -2,6 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState, HexCoord, Unit } from '@/core/types';
 import { getAirBaseKind, getAirBaseRoster, selectInterceptor } from '@/systems/air-operations-system';
+import { withAirStrain } from '@/systems/air-readiness';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getMovementCostForUnit } from '@/systems/unit-movement-cost';
 import { getBlockingMapEntityAt, getBlockingMapEntityKeys, BLOCKING_MAP_ENTITY_MESSAGES } from '@/systems/unit-movement-legality';
@@ -325,7 +326,13 @@ function resolveAirborneLanding(state: GameState, unit: Unit, destination: HexCo
     );
     nextState = applyCombatOutcomeToState(nextState, result, seed, bus).state;
     if (nextState.units[interceptor.id]) {
-      nextState = { ...nextState, units: { ...nextState.units, [interceptor.id]: { ...requireIndex(nextState.units, interceptor.id), interceptedTurn: state.turn } } };
+      nextState = {
+        ...nextState,
+        units: {
+          ...nextState.units,
+          [interceptor.id]: withAirStrain({ ...requireIndex(nextState.units, interceptor.id), interceptedTurn: state.turn }, 'interception'),
+        },
+      };
     }
     interception = { interceptorId: interceptor.id, result };
     if (!nextState.units[unit.id]) {

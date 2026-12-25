@@ -120,7 +120,7 @@ export function normalizeStampedes(state: GameState): GameState {
 
 /** Advances only the persisted uncertainty clock; spawning remains a later lifecycle step. */
 export function advanceStampedePressure(state: GameState, targetCivId: string): GameState {
-  if (!state.civilizations[targetCivId]) return state;
+  if (!state.civilizations[targetCivId] || !getCivilizationLiveness(state, targetCivId).living) return state;
   const hasForcePressure = Object.values(state.crisisForces ?? {}).some(force => force.targetCivId === targetCivId);
   if (countActiveCrisesForCiv(state, targetCivId) > 0 || hasForcePressure) return state;
   const previous = state.stampedes?.[targetCivId];
@@ -171,6 +171,7 @@ function findStampedeSpawnPositions(state: GameState, targetCivId: string, herdC
 }
 
 export function startStampedeWarning(state: GameState, targetCivId: string, severity: OpponentChallenge): GameState {
+  if (!state.civilizations[targetCivId] || !getCivilizationLiveness(state, targetCivId).living) return state;
   if (state.stampedes?.[targetCivId]?.phase === 'warning' || state.stampedes?.[targetCivId]?.phase === 'active') return state;
   const hostPhase = state.rogueElephantHosts?.[targetCivId]?.phase;
   if (hostPhase === 'warning' || hostPhase === 'active' || hostPhase === 'dispersing') return state;

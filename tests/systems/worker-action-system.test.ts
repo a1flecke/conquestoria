@@ -403,13 +403,18 @@ describe('worker action system', () => {
 
   it('restore_land clears devastation instantly without touching terrain/improvement, no worker-loss risk', () => {
     const start = state();
-    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'hills', improvement: 'mine', devastatedUntilTurn: 50 }));
+    owned(start, 'map').tiles['0,0'] = draftOf(tile({ terrain: 'hills', improvement: 'mine', improvementOwner: 'player', devastatedUntilTurn: 50 }));
 
     const result = applyWorkerAction(start, 'worker-1', 'restore_land');
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.map.tiles['0,0']).toMatchObject({ terrain: 'hills', improvement: 'mine', devastatedUntilTurn: undefined });
+    expect(result.state.map.tiles['0,0']).toMatchObject({
+      terrain: 'hills',
+      improvement: 'mine',
+      improvementOwner: 'player',
+      devastatedUntilTurn: undefined,
+    });
     expect(result.state.units['worker-1']?.chargesRemaining).toBe(1);
     expect(result.workerLost).toBe(false);
   });

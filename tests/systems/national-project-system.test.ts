@@ -348,4 +348,41 @@ describe('manhattan_project milestone permanence (#545)', () => {
     expect(expired).toHaveLength(0);
     expect(nextState.builtNationalProjects?.['p1:manhattan_project']).toBeDefined();
   });
+
+  it('clears Circular Manufacturing material choice when its host city loses the project or normalizes stale choices', async () => {
+    const {
+      chooseCircularManufacturingMaterial,
+      getCircularManufacturingMaterial,
+      normalizeNationalProjects,
+      removeNationalProjectsHostedBy,
+    } = await import('@/systems/national-project-system');
+    const base = makeState({
+      era: 12,
+      cities: {
+        c1: {
+          id: 'c1', name: 'Rome', owner: 'p1', position: { q: 0, r: 0 },
+          population: 5, food: 0, foodNeeded: 10,
+          buildings: ['circular_manufacturing_network'],
+          productionQueue: [], productionProgress: 0,
+          ownedTiles: [], workedTiles: [], focus: 'balanced', maturity: 'town',
+        } as any,
+      },
+      builtNationalProjects: {
+        'p1:circular_manufacturing_network': { civId: 'p1', cityId: 'c1', eraBuilt: 12 },
+      },
+    });
+
+    const chosen = chooseCircularManufacturingMaterial(base, 'p1', 'aluminum');
+    expect(getCircularManufacturingMaterial(chosen, 'p1')).toBe('aluminum');
+
+    const afterCityLoss = removeNationalProjectsHostedBy(chosen, 'c1');
+    expect(getCircularManufacturingMaterial(afterCityLoss, 'p1')).toBeUndefined();
+    expect(afterCityLoss.nationalProjectChoices?.['p1:circular_manufacturing_network']).toBeUndefined();
+
+    // Even if a legacy save retained nationalProjectChoices without builtNationalProjects,
+    // the query returns undefined and normalizeNationalProjects strips the stale choice.
+    const staleSave = { ...base, builtNationalProjects: {}, nationalProjectChoices: { 'p1:circular_manufacturing_network': 'aluminum' as const } };
+    expect(getCircularManufacturingMaterial(staleSave, 'p1')).toBeUndefined();
+    expect(normalizeNationalProjects(staleSave).nationalProjectChoices?.['p1:circular_manufacturing_network']).toBeUndefined();
+  });
 });

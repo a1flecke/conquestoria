@@ -56,7 +56,7 @@ export function foundReligion(
 
 export function chooseBoon(state: GameState, religionId: string, boon: ReligionBoon): GameState {
   const religion = state.religions?.[religionId];
-  if (!religion) return state;
+  if (!religion || religion.boon) return state;
   return { ...state, religions: { ...state.religions, [religionId]: { ...religion, boon } } };
 }
 
@@ -291,6 +291,15 @@ function isCityConversionCooldownBlocking(faith: CityFaith | undefined, preachin
 // without the adjacency check silently excluding every target outside the unit's current
 // movement range. UI/action callers that mean "can I preach RIGHT NOW" should use
 // canPreachTarget instead.
+function isTargetOwnerAtWarWith(
+  state: Partial<Pick<GameState, 'civilizations' | 'minorCivs'>>,
+  targetOwnerId: string,
+  actorId: string,
+): boolean {
+  const targetOwner = state.civilizations?.[targetOwnerId] ?? state.minorCivs?.[targetOwnerId];
+  return targetOwner?.diplomacy.atWarWith.includes(actorId) ?? false;
+}
+
 export function isPreachTargetEligible(state: GameState, unit: { owner: string }, cityId: string): boolean {
   const city = state.cities[cityId];
   if (!city) return false;
@@ -301,6 +310,7 @@ export function isPreachTargetEligible(state: GameState, unit: { owner: string }
   const owner = state.civilizations[unit.owner];
   if (!owner) return false;
   if ((owner.diplomacy.atWarWith ?? []).includes(city.owner)) return false;
+  if (isTargetOwnerAtWarWith(state, city.owner, unit.owner)) return false;
   if (!hasDiscoveredCity(state, unit.owner, cityId)) return false;
 
   return Object.values(state.religions ?? {}).some(r => r.ownerCivId === unit.owner);
@@ -348,6 +358,7 @@ export function preach(state: GameState, unitId: string, cityId: string, bus: Ev
   if (!owner) return { ok: false, state, reason: 'not-missionary' };
 
   if ((owner.diplomacy.atWarWith ?? []).includes(city.owner)) return { ok: false, state, reason: 'at-war' };
+  if (isTargetOwnerAtWarWith(state, city.owner, unit.owner)) return { ok: false, state, reason: 'at-war' };
   if (!hasDiscoveredCity(state, unit.owner, cityId)) return { ok: false, state, reason: 'undiscovered' };
 
   const religion = Object.values(state.religions ?? {}).find(r => r.ownerCivId === unit.owner);

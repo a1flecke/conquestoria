@@ -244,7 +244,11 @@ export function applyWorkerAction(
     terrain: nextTerrain,
     improvement: nextImprovement,
     improvementTurnsLeft: nextImprovementTurnsLeft,
-    improvementOwner: isBuildableImprovement(action) ? unit.owner : undefined,
+    improvementOwner: isBuildableImprovement(action)
+      ? unit.owner
+      : action === 'restore_land'
+        ? tile.improvementOwner
+        : undefined,
     devastatedUntilTurn: nextDevastatedUntilTurn,
   };
 

@@ -222,6 +222,33 @@ describe('getStrategicLaunchLegality', () => {
     expect(getStrategicLaunchLegality(state, 'p1', 'csTarget')).toEqual({ ok: false, reason: 'unknown-target-city' });
     expect(getLegalStrategicLaunchTargets(state, 'p1')).toEqual([]);
   });
+
+  it('excludes embarked unit platforms and rejects self-targeting even with corrupted atWarWith', () => {
+    const embarkedState = makeLegalityState({
+      civilizations: {
+        p1: makeCiv({ cities: [], visibility: visibleAt(TARGET_POS), strategicArsenal: 1, diplomacy: AT_WAR_WITH_P2 }),
+        p2: makeCiv({ id: 'p2', cities: [] }),
+      },
+      cities: {
+        target: { id: 'target', name: 'Target', owner: 'p2', position: TARGET_POS } as any,
+      },
+      units: {
+        u1: { id: 'u1', type: 'missile_submarine', owner: 'p1', position: { q: 1, r: 0 }, transportId: 'ship-1' } as any,
+      },
+    });
+    expect(getEligibleStrategicLaunchPlatforms(embarkedState, 'p1')).toEqual([]);
+    expect(getStrategicLaunchLegality(embarkedState, 'p1', 'target')).toEqual({ ok: false, reason: 'no-eligible-platform' });
+
+    const selfTarget = makeLegalityState({
+      civilizations: {
+        p1: makeCiv({ cities: ['c1'], visibility: visibleAt({ q: 0, r: 0 }), strategicArsenal: 1, diplomacy: { ...AT_PEACE, atWarWith: ['p1'] } }),
+      },
+      cities: {
+        c1: { id: 'c1', name: 'C1', owner: 'p1', position: { q: 0, r: 0 }, buildings: ['missile_silo'] } as any,
+      },
+    });
+    expect(getStrategicLaunchLegality(selfTarget, 'p1', 'c1')).toEqual({ ok: false, reason: 'not-at-war' });
+  });
 });
 
 describe('isStrategicStrikeRetaliation (#545 MR4 §11)', () => {

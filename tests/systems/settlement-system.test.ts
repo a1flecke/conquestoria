@@ -313,6 +313,16 @@ describe('settlement system (#988)', () => {
       expect(isAtWar(fixtureValue(next.civilizations['attacker']).diplomacy, 'defender')).toBe(false);
       expect(next.pendingDiplomacyRequests ?? []).toHaveLength(0);
     });
+
+    it('rejects non-integer reparations in validateSettlementOffer and proposeSettlement', () => {
+      const bus = new EventBus();
+      let state = makeWarGoalFixture(bus, { defenderHuman: true });
+      state = { ...state, civilizations: { ...state.civilizations, attacker: { ...fixtureValue(state.civilizations['attacker']), gold: 100 } } };
+
+      const fractional: SettlementTerm[] = [{ kind: 'reparations', fromCivId: 'attacker', toCivId: 'defender', goldAmount: 10.5 }];
+      expect(validateSettlementOffer(state, 'attacker', 'defender', fractional).ok).toBe(false);
+      expect(proposeSettlement(state, 'attacker', 'defender', fractional, bus)).toBe(state);
+    });
   });
 });
 

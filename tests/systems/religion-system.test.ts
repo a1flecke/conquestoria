@@ -76,6 +76,14 @@ describe('#591 MR4 — chooseBoon', () => {
     const { state } = makeReligionFixture();
     expect(chooseBoon(state, 'no-such-religion', 'tithes')).toBe(state);
   });
+
+  it('does not overwrite an already-chosen boon', () => {
+    const { state, civId, templeCity } = makeReligionFixture();
+    const founded = foundReligion(state, civId, templeCity, new EventBus());
+    const chosen = chooseBoon(founded, `religion-${civId}`, 'serenity');
+    expect(chooseBoon(chosen, `religion-${civId}`, 'tithes')).toBe(chosen);
+    expect(fixtureValue(chosen.religions![`religion-${civId}`]).boon).toBe('serenity');
+  });
 });
 
 function addCity(state: GameState, id: string, owner: string, coord: HexCoord, overrides: Partial<City> = {}): GameState {
