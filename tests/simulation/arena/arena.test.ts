@@ -1,8 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
-import { processPreparedAITurn } from '@/engine/ai/basic-ai';
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
 import { simTimeout } from '../../helpers/sim-timeout';
 import { treeDigest } from '../../helpers/tree-digest';
@@ -11,12 +9,11 @@ import {
   arenaRoundOptions,
   assignArenaSeats,
   runArenaGame,
-  speakingOlderDemands,
   summarizeArena,
-  type ArenaAI,
   type ArenaGameConfig,
   type ArenaGameResult,
 } from '../arena-match';
+import { BASELINE_DIR, CURRENT_AI, loadBaselineAI } from './frozen-ai';
 
 /**
  * #1934 Phase 0: the current AI against a frozen earlier AI. Explicit-run only (`yarn test:arena`).
@@ -35,7 +32,6 @@ import type { GameState } from '@/core/types';
 import { TECH_TREE } from '@/systems/tech-definitions';
 
 const ROOT = process.cwd();
-const BASELINE_DIR = resolve(ROOT, '.verification/arena-baseline');
 const REPORT_DIR = resolve(ROOT, '.verification/arena');
 const EPOCH_MODE = process.env.ARENA_MODE === 'epoch';
 const ROUNDS = Number(process.env.ARENA_ROUNDS ?? (EPOCH_MODE ? 25 : 150));
@@ -91,31 +87,6 @@ const ARENA_MATRIX: ArenaGameConfig[] = EPOCH_MODE
 // Measured (2026-12-05): 12 games of 150 rounds, four civs, medium map, averaged 5.8 minutes each (4168 s) with an
 // ai-long run sharing the host, so 6 minutes is a generous solo worst case.
 const GAME_TIMEOUT_MS = simTimeout(6 * 60_000);
-
-const CURRENT_AI: ArenaAI = { prepare: prepareMajorCivStrategicPlan, executePrepared: processPreparedAITurn };
-
-async function loadBaselineAI(): Promise<{ ai: ArenaAI; baseline: { ref: string; sha: string } }> {
-  const manifestPath = resolve(BASELINE_DIR, 'baseline.json');
-  if (!existsSync(manifestPath)) {
-    throw new Error('arena: no frozen AI. Run ./scripts/prepare-arena-baseline.sh <ref> first.');
-  }
-  const baseline = JSON.parse(readFileSync(manifestPath, 'utf8')) as { ref: string; sha: string };
-  const prepared = await import(resolve(BASELINE_DIR, 'src/engine/ai/ai-prepared-turn.ts')) as {
-    prepareMajorCivStrategicPlan: ArenaAI['prepare'];
-  };
-  const turn = await import(resolve(BASELINE_DIR, 'src/engine/ai/basic-ai.ts')) as {
-    processPreparedAITurn: ArenaAI['executePrepared'];
-  };
-  if (prepared.prepareMajorCivStrategicPlan === CURRENT_AI.prepare) {
-    throw new Error('arena: the frozen AI resolved to the current tree; check vitest.arena.config.ts');
-  }
-  return {
-    ai: speakingOlderDemands({
-      prepare: prepared.prepareMajorCivStrategicPlan, executePrepared: turn.processPreparedAITurn,
-    }),
-    baseline,
-  };
-}
 
 describe('AI arena: current vs frozen (#1934)', () => {
   const games: ArenaGameResult[] = [];

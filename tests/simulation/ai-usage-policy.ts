@@ -23,6 +23,9 @@ const required: Record<Matrix, Family[]> = {
   ],
 };
 
+/** Every action family the AI is required to use somewhere in the long matrix: the Scorecard v2 coverage denominator. */
+export const AI_ACTION_FAMILIES: readonly Family[] = required.long;
+
 // Missing from natural runs, not necessarily unsupported by the AI. #1934
 // owns AI decision gaps. #1973 owns missing opportunities in test fixtures.
 // The scheduler's forced Seize scenario separately requires a spent grant.
