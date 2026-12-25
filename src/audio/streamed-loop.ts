@@ -186,7 +186,22 @@ export class PreparedStreamedLoop {
   }
 }
 
-type PlayerState = 'idle' | 'playing' | 'stopping' | 'ended';
+type DecodeStatus = 'ready' | 'decoding' | 'retry-pending';
+
+interface PlayingPhase {
+  readonly kind: 'playing';
+  readonly t0: number;
+  scheduledFrames: number;
+  nextIndex: number;
+  decode: DecodeStatus;
+  readonly timer: ReturnType<typeof setInterval>;
+}
+
+type StreamPlayerPhase =
+  | { readonly kind: 'idle'; readonly firstBuffer: AudioBuffer | null }
+  | PlayingPhase
+  | { readonly kind: 'stopping' }
+  | { readonly kind: 'ended' };
 
 interface ScheduledNode { node: AudioBufferSourceNode }
 
@@ -196,17 +211,9 @@ export class StreamedLoopPlayer {
   /** Fires if a window cannot be decoded after a retry; playback ends at the last scheduled core. */
   onFailure: ((error: unknown) => void) | null = null;
 
-  private state: PlayerState = 'idle';
-  private t0 = 0;
-  private scheduledFrames = 0;
-  private nextIndex = 0;
-  private decoding = false;
-  private firstBuffer: AudioBuffer | null;
+  private phase: StreamPlayerPhase;
   private nodes = new Set<ScheduledNode>();
-  private timer: ReturnType<typeof setInterval> | null = null;
   private generation = 0;
-  private stopAt = 0;
-  private retried = false;
 
   constructor(
     private readonly ctx: StreamContext,
@@ -214,53 +221,58 @@ export class StreamedLoopPlayer {
     private readonly destination: AudioNode,
     first: AudioBuffer | null,
   ) {
-    this.firstBuffer = first;
+    this.phase = { kind: 'idle', firstBuffer: first };
   }
 
   get playing(): boolean {
-    return this.state === 'playing';
+    return this.phase.kind === 'playing';
   }
 
   start(): void {
-    if (this.state !== 'idle') return;
-    this.state = 'playing';
-    this.t0 = this.ctx.currentTime + START_LEAD_SECONDS;
-    this.timer = setInterval(() => this.pump(), PUMP_INTERVAL_MS);
-    const first = this.firstBuffer;
-    this.firstBuffer = null;
+    if (this.phase.kind !== 'idle') return;
+    const first = this.phase.firstBuffer;
+    const playing: PlayingPhase = {
+      kind: 'playing',
+      t0: this.ctx.currentTime + START_LEAD_SECONDS,
+      scheduledFrames: 0,
+      nextIndex: 0,
+      decode: 'ready',
+      timer: setInterval(() => this.pump(), PUMP_INTERVAL_MS),
+    };
+    this.phase = playing;
     if (first) {
-      this.schedule(requireIndex(this.track.plan.windows, 0), first);
-      this.nextIndex = 1 % this.track.plan.windows.length;
+      this.schedule(playing, requireIndex(this.track.plan.windows, 0), first);
+      playing.nextIndex = 1 % this.track.plan.windows.length;
     }
     this.pump();
   }
 
   /** Stops everything scheduled at context time `when` (now if it is in the past) and releases it afterwards. */
   stop(when: number): void {
-    if (this.state === 'ended') return;
-    if (this.state === 'idle') { this.finish(); return; }
-    this.state = 'stopping';
+    if (this.phase.kind === 'ended') return;
+    if (this.phase.kind === 'idle') { this.finish(); return; }
+    if (this.phase.kind === 'playing') clearInterval(this.phase.timer);
+    this.phase = { kind: 'stopping' };
     this.generation += 1; // abandons any decode in flight
-    this.stopAt = Math.max(when, this.ctx.currentTime);
+    const stopAt = Math.max(when, this.ctx.currentTime);
     for (const { node } of this.nodes) {
-      try { node.stop(this.stopAt); } catch { /* already ended */ }
+      try { node.stop(stopAt); } catch { /* already ended */ }
     }
     if (this.nodes.size === 0) this.finish();
   }
 
   /** Immediately silences and releases everything. */
   dispose(): void {
-    if (this.state === 'ended') return;
+    if (this.phase.kind === 'ended') return;
     this.generation += 1;
     for (const { node } of [...this.nodes]) this.release(node);
     this.finish();
   }
 
   private finish(): void {
-    if (this.state === 'ended') return;
-    this.state = 'ended';
-    if (this.timer !== null) { clearInterval(this.timer); this.timer = null; }
-    this.firstBuffer = null;
+    if (this.phase.kind === 'ended') return;
+    if (this.phase.kind === 'playing') clearInterval(this.phase.timer);
+    this.phase = { kind: 'ended' };
     const callback = this.onended;
     this.onended = null;
     callback?.();
@@ -275,52 +287,52 @@ export class StreamedLoopPlayer {
     node.buffer = null;
   }
 
-  private aheadSeconds(): number {
-    return this.t0 + this.scheduledFrames / this.ctx.sampleRate - this.ctx.currentTime;
+  private aheadSeconds(playing: PlayingPhase): number {
+    return playing.t0 + playing.scheduledFrames / this.ctx.sampleRate - this.ctx.currentTime;
   }
 
   private pump(): void {
-    if (this.state !== 'playing' || this.decoding) return;
-    if (this.aheadSeconds() >= this.track.options.lookaheadSeconds) return;
+    if (this.phase.kind !== 'playing' || this.phase.decode === 'decoding') return;
+    const playing = this.phase;
+    if (this.aheadSeconds(playing) >= this.track.options.lookaheadSeconds) return;
     const windows = this.track.plan.windows;
-    const window = requireIndex(windows, this.nextIndex);
+    const window = requireIndex(windows, playing.nextIndex);
     const generation = this.generation;
-    this.decoding = true;
+    const isRetry = playing.decode === 'retry-pending';
+    playing.decode = 'decoding';
     this.track.decodeWindow(this.ctx, window).then(buffer => {
-      this.decoding = false;
-      if (generation !== this.generation || this.state !== 'playing') return; // stopped meanwhile: drop the buffer
-      this.retried = false;
-      this.schedule(window, buffer);
-      this.nextIndex = (this.nextIndex + 1) % windows.length;
+      if (generation !== this.generation || this.phase !== playing) return; // stopped meanwhile: drop the buffer
+      playing.decode = 'ready';
+      this.schedule(playing, window, buffer);
+      playing.nextIndex = (playing.nextIndex + 1) % windows.length;
       this.pump();
     }, error => {
-      this.decoding = false;
-      if (generation !== this.generation || this.state !== 'playing') return;
-      if (!this.retried) { this.retried = true; return; } // the interval tries once more
-      this.state = 'stopping';
-      if (this.timer !== null) { clearInterval(this.timer); this.timer = null; }
+      if (generation !== this.generation || this.phase !== playing) return;
+      if (!isRetry) { playing.decode = 'retry-pending'; return; } // the interval tries once more
+      clearInterval(playing.timer);
+      this.phase = { kind: 'stopping' };
       this.onFailure?.(error);
       if (this.nodes.size === 0) this.finish();
     });
   }
 
-  private schedule(window: StreamWindow, buffer: AudioBuffer): void {
+  private schedule(playing: PlayingPhase, window: StreamWindow, buffer: AudioBuffer): void {
     const rate = this.ctx.sampleRate;
     const coreFrames = window.coreEnd - window.coreStart;
     let offsetFrames = window.coreStart - window.startFrame;
     let frames = coreFrames;
-    let when = this.t0 + this.scheduledFrames / rate;
+    let when = playing.t0 + playing.scheduledFrames / rate;
     // The timeline is the audio clock's: if decoding ran late, skip what has already passed rather than slip.
     const earliest = this.ctx.currentTime + SAFETY_SECONDS;
     if (when < earliest) {
       const skip = Math.ceil((earliest - when) * rate);
-      this.scheduledFrames += coreFrames;
+      playing.scheduledFrames += coreFrames;
       if (skip >= frames) return;
       offsetFrames += skip;
       frames -= skip;
       when += skip / rate;
     } else {
-      this.scheduledFrames += coreFrames;
+      playing.scheduledFrames += coreFrames;
     }
     const node = this.ctx.createBufferSource();
     node.buffer = buffer;
@@ -329,7 +341,7 @@ export class StreamedLoopPlayer {
     this.nodes.add(entry);
     node.onended = () => {
       this.release(node);
-      if (this.state === 'stopping' && this.nodes.size === 0) this.finish();
+      if (this.phase.kind === 'stopping' && this.nodes.size === 0) this.finish();
     };
     node.start(when, offsetFrames / rate, frames / rate);
   }

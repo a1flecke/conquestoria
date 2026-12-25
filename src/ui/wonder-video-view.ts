@@ -117,41 +117,49 @@ export function createWonderVideoView(options: WonderVideoViewOptions): HTMLElem
 
   controls.append(toggle, attribution);
 
+  type WonderVideoState = 'paused' | 'playing' | 'fallback';
+
+  let state: WonderVideoState = 'paused';
+  let playAttempt = 0;
   let observer: IntersectionObserver | null = null;
 
-  const setPaused = (): void => {
+  const enterFallback = (): void => {
+    if (state === 'fallback') return;
+    state = 'fallback';
+    playAttempt += 1;
+    observer?.disconnect();
+    observer = null;
+    renderFallback(root, preview);
+  };
+
+  const pauseVideo = (): void => {
+    if (state === 'fallback') return;
+    playAttempt += 1;
+    state = 'paused';
+    video.pause();
     root.dataset.wonderVideoState = 'paused';
     toggle.textContent = 'Play';
   };
 
-  const setPlaying = (): void => {
+  const playVideo = (): void => {
+    if (state === 'fallback') return;
+    const attempt = ++playAttempt;
+    state = 'playing';
     root.dataset.wonderVideoState = 'playing';
     toggle.textContent = 'Pause';
-  };
-
-  const pauseVideo = (): void => {
-    video.pause();
-    setPaused();
-  };
-
-  const playVideo = (): void => {
-    setPlaying();
     const result = video.play();
     if (result && typeof result.catch === 'function') {
       result.catch(() => {
-        observer?.disconnect();
-        renderFallback(root, preview);
+        if (state !== 'playing' || attempt !== playAttempt) return;
+        enterFallback();
       });
     }
   };
 
-  video.addEventListener('error', () => {
-    observer?.disconnect();
-    renderFallback(root, preview);
-  });
+  video.addEventListener('error', enterFallback);
 
   toggle.addEventListener('click', () => {
-    if (root.dataset.wonderVideoState === 'playing') {
+    if (state === 'playing') {
       pauseVideo();
       return;
     }
@@ -164,9 +172,10 @@ export function createWonderVideoView(options: WonderVideoViewOptions): HTMLElem
     playVideo();
   } else if ('IntersectionObserver' in window) {
     observer = new IntersectionObserver(entries => {
+      if (state === 'fallback') return;
       const isVisible = entries.some(entry => entry.isIntersecting);
       if (isVisible) playVideo();
-      else if (root.dataset.wonderVideoState === 'playing') pauseVideo();
+      else if (state === 'playing') pauseVideo();
     });
     observer.observe(root);
   }

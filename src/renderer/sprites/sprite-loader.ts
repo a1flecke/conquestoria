@@ -219,14 +219,20 @@ export interface SpriteCacheStats {
  *  - a different campaign releases the civilizations it no longer has;
  *  - a failed load is retried only at the next `initSprites`, never by a frame.
  */
+type PirateLoadState =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'loading'; readonly promise: Promise<void> }
+  | { readonly kind: 'loaded' }
+  | { readonly kind: 'failed' };
+
+const IDLE_PIRATE_LOAD: PirateLoadState = { kind: 'idle' };
+
 class SpriteCache {
   private civs = new Map<string, CivSprites>();
   private pirateUnits = new Map<string, HTMLImageElement>();
   private landmarks = new Map<string, HTMLImageElement>();
   private campaignSignature: string | null = null;
-  private pirateLoad: Promise<void> | null = null;
-  private piratesLoaded = false;
-  private pirateFailed = false;
+  private pirateState: PirateLoadState = IDLE_PIRATE_LOAD;
 
   /** Records the palette for `civId`. A different colour replaces everything built for the old one. */
   registerCiv(civId: string, civColor: string): void {
@@ -258,7 +264,7 @@ class SpriteCache {
       for (const id of bucket.failed) bucket.requested.delete(id);
       bucket.failed.clear();
     }
-    this.pirateFailed = false;
+    if (this.pirateState.kind === 'failed') this.pirateState = IDLE_PIRATE_LOAD;
   }
 
   /**
@@ -383,17 +389,20 @@ class SpriteCache {
    * the same load; after a failure the next explicit call (a campaign start) retries only what is missing.
    */
   loadPirates(): Promise<void> {
-    if (this.piratesLoaded) return Promise.resolve();
-    if (this.pirateLoad) return this.pirateLoad;
+    if (this.pirateState.kind === 'loaded') return Promise.resolve();
+    if (this.pirateState.kind === 'loading') return this.pirateState.promise;
     const load: Promise<void> = this.runPirateLoad()
-      .then(() => { this.piratesLoaded = true; }, (error: unknown) => {
-        this.pirateFailed = true;
+      .then(() => {
+        if (this.pirateState.kind === 'loading' && this.pirateState.promise === load) {
+          this.pirateState = { kind: 'loaded' };
+        }
+      }, (error: unknown) => {
+        if (this.pirateState.kind === 'loading' && this.pirateState.promise === load) {
+          this.pirateState = { kind: 'failed' };
+        }
         throw error;
-      })
-      .finally(() => {
-        if (this.pirateLoad === load) this.pirateLoad = null;
       });
-    this.pirateLoad = load;
+    this.pirateState = { kind: 'loading', promise: load };
     return load;
   }
 
@@ -427,7 +436,7 @@ class SpriteCache {
 
   /** The unit renderer's miss path for pirates: one attempt per start, never one per frame. */
   ensurePirates(): void {
-    if (this.piratesLoaded || this.pirateLoad || this.pirateFailed) return;
+    if (this.pirateState.kind !== 'idle') return;
     void this.loadPirates().catch(() => undefined);
   }
 

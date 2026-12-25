@@ -131,9 +131,10 @@ export interface CeremonyCoordinatorDeps {
   readonly presentVictory?: (options: VictoryPanelOptions) => Promise<void>;
 }
 
+type CeremonyLifecycle = 'ready' | 'deferring-move' | 'terminal';
+
 export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): CeremonyCoordinator {
-  let deferUntilMoveSettles = false;
-  let terminal = false;
+  let lifecycle: CeremonyLifecycle = 'ready';
 
   const wonderDiscoveryQueue = createWonderDiscoveryRevealQueue({
     container: deps.host.layer,
@@ -256,92 +257,81 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
     present: presentVictory,
   });
 
+  const nonVictoryQueues = [
+    wonderDiscoveryQueue,
+    legendaryCompletionQueue,
+    eventChainQueue,
+    worldRaceConclusionQueue,
+    generalRetirementQueue,
+    grandContestMedalQueue,
+  ] as const;
+
+  const allQueues = [...nonVictoryQueues, victoryQueue] as const;
+
   deps.host.onInteractionUnblocked(() => {
-    wonderDiscoveryQueue.pump();
-    legendaryCompletionQueue.pump();
-    eventChainQueue.pump();
-    worldRaceConclusionQueue.pump();
-    generalRetirementQueue.pump();
-    grandContestMedalQueue.pump();
-    victoryQueue.pump();
+    for (const queue of allQueues) queue.pump();
   });
 
   return {
     enqueueWonderDiscovery(item) {
-      if (terminal) return;
+      if (lifecycle === 'terminal') return;
       wonderDiscoveryQueue.enqueue(item);
-      if (!deferUntilMoveSettles) {
+      if (lifecycle === 'ready') {
         wonderDiscoveryQueue.notifyActionSettled();
       }
     },
     enqueueLegendaryCompletion(item) {
-      if (terminal) return;
+      if (lifecycle === 'terminal') return;
       legendaryCompletionQueue.enqueue(item);
       legendaryCompletionQueue.notifyActionSettled();
     },
     enqueueEventChainConclusion(item) {
-      if (terminal) return;
+      if (lifecycle === 'terminal') return;
       eventChainQueue.enqueue(item);
       eventChainQueue.notifyActionSettled();
     },
     enqueueWorldRaceConclusion(item) {
-      if (terminal) return;
+      if (lifecycle === 'terminal') return;
       worldRaceConclusionQueue.enqueue(item);
       worldRaceConclusionQueue.notifyActionSettled();
     },
     enqueueGeneralRetirement(item) {
-      if (terminal) return;
+      if (lifecycle === 'terminal') return;
       generalRetirementQueue.enqueue(item);
       generalRetirementQueue.notifyActionSettled();
     },
     enqueueGrandContestMedal(item) {
-      if (terminal) return;
+      if (lifecycle === 'terminal') return;
       grandContestMedalQueue.enqueue(item);
       grandContestMedalQueue.notifyActionSettled();
     },
     enqueueVictory(options) {
-      terminal = true;
-      wonderDiscoveryQueue.clear();
-      legendaryCompletionQueue.clear();
-      eventChainQueue.clear();
-      worldRaceConclusionQueue.clear();
-      generalRetirementQueue.clear();
-      grandContestMedalQueue.clear();
+      lifecycle = 'terminal';
+      for (const queue of nonVictoryQueues) queue.clear();
       victoryQueue.enqueue(options);
       victoryQueue.notifyActionSettled();
     },
     beginDeferredAction() {
-      deferUntilMoveSettles = true;
+      if (lifecycle === 'ready') lifecycle = 'deferring-move';
     },
     endAction() {
-      deferUntilMoveSettles = false;
+      if (lifecycle === 'terminal') return;
+      lifecycle = 'ready';
       wonderDiscoveryQueue.notifyActionSettled();
     },
     clearForHandoff() {
-      deferUntilMoveSettles = false;
-      wonderDiscoveryQueue.clear();
-      legendaryCompletionQueue.clear();
-      eventChainQueue.clear();
-      worldRaceConclusionQueue.clear();
-      generalRetirementQueue.clear();
-      grandContestMedalQueue.clear();
+      if (lifecycle === 'deferring-move') lifecycle = 'ready';
+      for (const queue of nonVictoryQueues) queue.clear();
     },
     clearForNewGame() {
-      deferUntilMoveSettles = false;
-      terminal = false;
+      lifecycle = 'ready';
       // reset(), not clear(): a fresh game's own wonder/chain/victory moments
       // must never be silently blocked by dedupe keys the previous game's
       // history left behind (a real hazard for `victory`'s fixed key
       // specifically -- two game-over saves loaded in the same tab reuse the
       // exact same key), and a moment whose presentation promise never
       // resolved across the boundary must not wedge the next game's queue.
-      wonderDiscoveryQueue.reset();
-      legendaryCompletionQueue.reset();
-      eventChainQueue.reset();
-      worldRaceConclusionQueue.reset();
-      generalRetirementQueue.reset();
-      grandContestMedalQueue.reset();
-      victoryQueue.reset();
+      for (const queue of allQueues) queue.reset();
     },
   };
 }

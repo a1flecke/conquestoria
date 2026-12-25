@@ -11,21 +11,48 @@ export type { InputCallbacks } from '@/app/ports';
  */
 export const LONG_PRESS_MS = 500;
 
+interface TouchPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+type TouchGestureState =
+  | { readonly kind: 'idle' }
+  | {
+      readonly kind: 'tap-candidate';
+      readonly startPos: TouchPoint;
+      readonly lastPos: TouchPoint;
+      readonly startTime: number;
+      readonly timerId: number;
+    }
+  | { readonly kind: 'panning'; readonly lastPos: TouchPoint }
+  | { readonly kind: 'long-pressed'; readonly lastPos: TouchPoint }
+  | { readonly kind: 'pinching'; readonly lastDistance: number; readonly lastCenter: TouchPoint };
+
+const IDLE_TOUCH_GESTURE: TouchGestureState = { kind: 'idle' };
+
+function pinchMetrics(touches: TouchList): { readonly distance: number; readonly center: TouchPoint } {
+  const first = requireIndex(touches, 0);
+  const second = requireIndex(touches, 1);
+  const dx = first.clientX - second.clientX;
+  const dy = first.clientY - second.clientY;
+  return {
+    distance: Math.sqrt(dx * dx + dy * dy),
+    center: {
+      x: (first.clientX + second.clientX) / 2,
+      y: (first.clientY + second.clientY) / 2,
+    },
+  };
+}
+
 export class TouchHandler {
   private camera: Camera;
   private callbacks: InputCallbacks;
   private canvas: HTMLCanvasElement;
 
-  private lastTouchDistance = 0;
-  private lastTouchCenter = { x: 0, y: 0 };
-  private touchStartPos = { x: 0, y: 0 };
-  private touchStartTime = 0;
-  private longPressTimer: number | null = null;
-  private isPanning = false;
-  private tapCandidate = false;
-  private _isPinching = false;
+  private gesture: TouchGestureState = IDLE_TOUCH_GESTURE;
   private pinchListeners = new Set<() => void>();
-  get isPinching(): boolean { return this._isPinching; }
+  get isPinching(): boolean { return this.gesture.kind === 'pinching'; }
 
   /** Subscribe to pinch start/end; the sprite overlay's LOD/pool behaviour depends on it. */
   onPinchChange(listener: () => void): () => void {
@@ -33,10 +60,15 @@ export class TouchHandler {
     return () => { this.pinchListeners.delete(listener); };
   }
 
-  private setPinching(value: boolean): void {
-    if (this._isPinching === value) return;
-    this._isPinching = value;
-    for (const listener of [...this.pinchListeners]) listener();
+  private transition(next: TouchGestureState): void {
+    const previous = this.gesture;
+    if (previous.kind === 'tap-candidate') {
+      clearTimeout(previous.timerId);
+    }
+    this.gesture = next;
+    if ((previous.kind === 'pinching') !== (next.kind === 'pinching')) {
+      for (const listener of [...this.pinchListeners]) listener();
+    }
   }
 
   constructor(canvas: HTMLCanvasElement, camera: Camera, callbacks: InputCallbacks) {
@@ -55,7 +87,7 @@ export class TouchHandler {
     this.canvas.removeEventListener('touchmove', this.onTouchMove);
     this.canvas.removeEventListener('touchend', this.onTouchEnd);
     this.canvas.removeEventListener('touchcancel', this.onTouchCancel);
-    this.clearLongPress();
+    this.transition(IDLE_TOUCH_GESTURE);
   }
 
   private onTouchStart = (e: TouchEvent): void => {
@@ -63,33 +95,27 @@ export class TouchHandler {
 
     if (e.touches.length === 1) {
       const touch = requireIndex(e.touches, 0);
-      this.touchStartTime = e.timeStamp;
-      this.touchStartPos = { x: touch.clientX, y: touch.clientY };
-      this.lastTouchCenter = { x: touch.clientX, y: touch.clientY };
-      this.isPanning = false;
-      this.tapCandidate = true;
-
-      // Start long press timer
-      this.longPressTimer = window.setTimeout(() => {
-        if (!this.isPanning) {
-          this.tapCandidate = false;
-          const coord = this.camera.screenToHex(touch.clientX, touch.clientY);
-          this.callbacks.onHexLongPress(coord);
-        }
+      const startPos: TouchPoint = { x: touch.clientX, y: touch.clientY };
+      const timerId = window.setTimeout(() => {
+        if (this.gesture.kind !== 'tap-candidate' || this.gesture.timerId !== timerId) return;
+        const { startPos: heldStart, lastPos } = this.gesture;
+        this.transition({ kind: 'long-pressed', lastPos });
+        const coord = this.camera.screenToHex(heldStart.x, heldStart.y);
+        this.callbacks.onHexLongPress(coord);
       }, LONG_PRESS_MS);
+      this.transition({
+        kind: 'tap-candidate',
+        startPos,
+        lastPos: startPos,
+        startTime: e.timeStamp,
+        timerId,
+      });
+      return;
     }
 
-    if (e.touches.length === 2) {
-      this.setPinching(true);
-      this.tapCandidate = false;
-      this.clearLongPress();
-      const dx = requireIndex(e.touches, 0).clientX - requireIndex(e.touches, 1).clientX;
-      const dy = requireIndex(e.touches, 0).clientY - requireIndex(e.touches, 1).clientY;
-      this.lastTouchDistance = Math.sqrt(dx * dx + dy * dy);
-      this.lastTouchCenter = {
-        x: (requireIndex(e.touches, 0).clientX + requireIndex(e.touches, 1).clientX) / 2,
-        y: (requireIndex(e.touches, 0).clientY + requireIndex(e.touches, 1).clientY) / 2,
-      };
+    if (e.touches.length >= 2) {
+      const { distance, center } = pinchMetrics(e.touches);
+      this.transition({ kind: 'pinching', lastDistance: distance, lastCenter: center });
     }
   };
 
@@ -98,99 +124,86 @@ export class TouchHandler {
 
     if (e.touches.length === 1) {
       const touch = requireIndex(e.touches, 0);
-      const dx = touch.clientX - this.lastTouchCenter.x;
-      const dy = touch.clientY - this.lastTouchCenter.y;
-      const totalDx = touch.clientX - this.touchStartPos.x;
-      const totalDy = touch.clientY - this.touchStartPos.y;
+      const pos: TouchPoint = { x: touch.clientX, y: touch.clientY };
+      if (this.gesture.kind === 'idle' || this.gesture.kind === 'pinching') return;
+      const dx = pos.x - this.gesture.lastPos.x;
+      const dy = pos.y - this.gesture.lastPos.y;
 
-      if (Math.abs(totalDx) > 5 || Math.abs(totalDy) > 5) {
-        this.isPanning = true;
-        this.tapCandidate = false;
-        this.clearLongPress();
+      if (this.gesture.kind === 'tap-candidate') {
+        const totalDx = pos.x - this.gesture.startPos.x;
+        const totalDy = pos.y - this.gesture.startPos.y;
+        if (Math.abs(totalDx) > 5 || Math.abs(totalDy) > 5) {
+          this.transition({ kind: 'panning', lastPos: pos });
+        } else {
+          // Stay in tap-candidate without re-arming or canceling the active long-press timer.
+          this.gesture = { ...this.gesture, lastPos: pos };
+        }
+      } else {
+        this.gesture = { ...this.gesture, lastPos: pos };
       }
 
       this.camera.pan(dx, dy);
       this.camera.vx = dx;
       this.camera.vy = dy;
-      this.lastTouchCenter = { x: touch.clientX, y: touch.clientY };
+      return;
     }
 
-    if (e.touches.length === 2) {
-      // Pinch zoom
-      const dx = requireIndex(e.touches, 0).clientX - requireIndex(e.touches, 1).clientX;
-      const dy = requireIndex(e.touches, 0).clientY - requireIndex(e.touches, 1).clientY;
-      const distance = Math.sqrt(dx * dx + dy * dy);
+    if (e.touches.length >= 2 && this.gesture.kind === 'pinching') {
+      const { distance, center } = pinchMetrics(e.touches);
 
-      if (this.lastTouchDistance > 0) {
-        const scale = distance / this.lastTouchDistance;
-        const centerX = (requireIndex(e.touches, 0).clientX + requireIndex(e.touches, 1).clientX) / 2;
-        const centerY = (requireIndex(e.touches, 0).clientY + requireIndex(e.touches, 1).clientY) / 2;
-        this.camera.setZoom(this.camera.zoom * scale, centerX, centerY);
+      if (this.gesture.lastDistance > 0) {
+        const scale = distance / this.gesture.lastDistance;
+        this.camera.setZoom(this.camera.zoom * scale, center.x, center.y);
       }
 
-      this.lastTouchDistance = distance;
-
-      // Pan with two fingers
-      const center = {
-        x: (requireIndex(e.touches, 0).clientX + requireIndex(e.touches, 1).clientX) / 2,
-        y: (requireIndex(e.touches, 0).clientY + requireIndex(e.touches, 1).clientY) / 2,
-      };
-      this.camera.pan(center.x - this.lastTouchCenter.x, center.y - this.lastTouchCenter.y);
-      this.lastTouchCenter = center;
+      this.camera.pan(center.x - this.gesture.lastCenter.x, center.y - this.gesture.lastCenter.y);
+      this.gesture = { kind: 'pinching', lastDistance: distance, lastCenter: center };
     }
   };
 
   private onTouchEnd = (e: TouchEvent): void => {
     e.preventDefault();
-    this.clearLongPress();
-    this.setPinching(e.touches.length >= 2);
+    const previous = this.gesture;
+    this.settleRemainingTouches(e.touches);
 
     // Still a candidate: the long-press timer has not run. The gesture's own timestamps decide what it was.
-    if (this.tapCandidate && e.changedTouches.length === 1 && !this.isPanning) {
-      const held = e.timeStamp - this.touchStartTime;
+    if (previous.kind === 'tap-candidate' && e.touches.length === 0 && e.changedTouches.length === 1) {
+      const held = e.timeStamp - previous.startTime;
       if (held < LONG_PRESS_MS) {
         const touch = requireIndex(e.changedTouches, 0);
         this.callbacks.onHexTap(this.camera.screenToHex(touch.clientX, touch.clientY));
       } else {
-        this.callbacks.onHexLongPress(this.camera.screenToHex(this.touchStartPos.x, this.touchStartPos.y));
+        this.callbacks.onHexLongPress(this.camera.screenToHex(previous.startPos.x, previous.startPos.y));
       }
     }
-
-    this.tapCandidate = false;
-    this.lastTouchDistance = 0;
-    this.rebaseAfterMultiTouch(e.touches);
   };
 
   private onTouchCancel = (e: TouchEvent): void => {
     e.preventDefault();
-    this.clearLongPress();
-    this.tapCandidate = false;
-    this.isPanning = false;
-    this.setPinching(e.touches.length >= 2);
-    this.lastTouchDistance = 0;
-    this.rebaseAfterMultiTouch(e.touches);
+    this.settleRemainingTouches(e.touches);
   };
 
   /**
-   * When a multi-touch gesture drops to one surviving finger (2->1), the stored `lastTouchCenter`
+   * Transitions to the gesture matching the surviving fingers after a touchend or touchcancel.
+   * When a multi-touch gesture drops to one surviving finger (2->1), the stored `lastCenter`
    * is still the two-finger midpoint. Measuring the next single-finger move against it would jump
    * the camera by half the pinch span and seed that jump into fling velocity. Re-anchor the pan
    * origin to the finger the user still has down, and drop stale fling so the pinch cannot launch
    * the camera. Single-finger gestures end with zero touches, so their momentum fling is preserved.
    */
-  private rebaseAfterMultiTouch(touches: TouchList): void {
-    if (touches.length !== 1) return;
-    const remaining = requireIndex(touches, 0);
-    this.touchStartPos = { x: remaining.clientX, y: remaining.clientY };
-    this.lastTouchCenter = { x: remaining.clientX, y: remaining.clientY };
-    this.camera.vx = 0;
-    this.camera.vy = 0;
-  }
-
-  private clearLongPress(): void {
-    if (this.longPressTimer !== null) {
-      clearTimeout(this.longPressTimer);
-      this.longPressTimer = null;
+  private settleRemainingTouches(touches: TouchList): void {
+    if (touches.length >= 2) {
+      const { distance, center } = pinchMetrics(touches);
+      this.transition({ kind: 'pinching', lastDistance: distance, lastCenter: center });
+      return;
     }
+    if (touches.length === 1) {
+      const remaining = requireIndex(touches, 0);
+      this.camera.vx = 0;
+      this.camera.vy = 0;
+      this.transition({ kind: 'panning', lastPos: { x: remaining.clientX, y: remaining.clientY } });
+      return;
+    }
+    this.transition(IDLE_TOUCH_GESTURE);
   }
 }

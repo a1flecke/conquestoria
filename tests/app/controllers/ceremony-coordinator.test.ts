@@ -590,6 +590,21 @@ describe('ceremony coordinator', () => {
       expect(host.isInteractionBlocked()).toBe(false);
       layer.remove();
     });
+
+    it('beginDeferredAction and endAction after victory never exit terminal state', () => {
+      const presentWonderDiscovery = vi.fn((): Promise<'continue'> => Promise.resolve('continue'));
+      const coordinator = createCeremonyCoordinator(baseDeps({ presentWonderDiscovery }));
+      coordinator.enqueueVictory({} as VictoryPanelOptions);
+      coordinator.beginDeferredAction();
+      coordinator.endAction();
+      coordinator.enqueueWonderDiscovery({
+        civId: 'p1',
+        wonderId: 'grand_canyon',
+        wonderName: 'Grand Canyon',
+        coord: { q: 0, r: 0 },
+      } as never);
+      expect(presentWonderDiscovery).not.toHaveBeenCalled();
+    });
   });
 });
 

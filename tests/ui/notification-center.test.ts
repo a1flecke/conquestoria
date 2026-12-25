@@ -285,4 +285,33 @@ describe('notification center queue', () => {
     expect(onAccept).toHaveBeenCalledTimes(1);
     expect(document.getElementById('capture-verdict-modal')).toBeNull();
   });
+
+  it('ignores repeat clicks while a toast is fading out so the next toast is never skipped or clobbered', () => {
+    const center = make();
+    const target = { coord: { q: 2, r: 3 } } as unknown as NonNullable<Parameters<typeof center.toast>[2]>;
+
+    center.toast('first', 'info', target);
+    center.toast('second', 'info');
+    center.toast('third', 'info');
+
+    const firstToast = layer.querySelector('div')!;
+    firstToast.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    firstToast.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onFocusTarget).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(200);
+    expect(layer.textContent).toContain('second');
+    expect(layer.textContent).not.toContain('third');
+  });
+
+  it('recovers and shows the next queued toast even if the active toast node is detached externally', () => {
+    const center = make();
+
+    center.toast('first', 'info');
+    center.toast('second', 'info');
+    layer.replaceChildren();
+
+    vi.runOnlyPendingTimers();
+    expect(layer.textContent).toContain('second');
+  });
 });

@@ -90,12 +90,18 @@ export function showLegacyOpponentChallengePrompt(
   description.id = 'legacy-opponent-challenge-description';
   description.style.marginBottom = '16px';
 
-  let selected: OpponentChallenge | null = null;
+  type ChallengePromptState =
+    | { readonly kind: 'open'; readonly selected: OpponentChallenge | null }
+    | { readonly kind: 'saving'; readonly selected: OpponentChallenge }
+    | { readonly kind: 'closed' };
+
+  let promptState: ChallengePromptState = { kind: 'open', selected: null };
   const selector = createOpponentChallengeSelector({
     selected: null,
     mode: 'migration',
     onSelect: challenge => {
-      selected = challenge;
+      if (promptState.kind !== 'open') return;
+      promptState = { kind: 'open', selected: challenge };
       setButtonDisabled(continueButton, false);
       alert.replaceChildren();
     },
@@ -127,55 +133,61 @@ export function showLegacyOpponentChallengePrompt(
   actions.append(cancelButton, continueButton);
   dialog.appendChild(actions);
 
-  let busy = false;
-  let closed = false;
-
   const restoreFocus = (): void => {
     if (options.returnFocusTo?.isConnected) options.returnFocusTo.focus();
   };
 
   const close = (notifyCancel: boolean): void => {
-    if (closed) return;
-    closed = true;
+    if (promptState.kind === 'closed') return;
+    promptState = { kind: 'closed' };
     panel.remove();
     restoreFocus();
     if (notifyCancel) options.onCancel();
   };
 
-  const setBusy = (nextBusy: boolean): void => {
-    busy = nextBusy;
-    panel.setAttribute('aria-busy', String(nextBusy));
+  const syncBusyUi = (nextState: Exclude<ChallengePromptState, { readonly kind: 'closed' }>): void => {
+    const saving = nextState.kind === 'saving';
+    panel.setAttribute('aria-busy', String(saving));
     for (const button of selector.querySelectorAll<HTMLButtonElement>('[data-challenge]')) {
-      setButtonDisabled(button, nextBusy);
+      setButtonDisabled(button, saving);
     }
-    setButtonDisabled(cancelButton, nextBusy);
-    setButtonDisabled(continueButton, nextBusy || selected === null);
-    continueButton.textContent = nextBusy ? 'Saving…' : 'Continue Campaign';
+    setButtonDisabled(cancelButton, saving);
+    setButtonDisabled(continueButton, saving || nextState.selected === null);
+    continueButton.textContent = saving ? 'Saving…' : 'Continue Campaign';
   };
 
   cancelButton.addEventListener('click', () => {
-    if (!busy) close(true);
+    if (promptState.kind === 'open') close(true);
   });
-  continueButton.addEventListener('click', async () => {
-    if (busy || selected === null) return;
+  const currentPromptState = (): ChallengePromptState => promptState;
+
+  const handleContinue = async (): Promise<void> => {
+    if (promptState.kind !== 'open' || promptState.selected === null) return;
+    const chosen = promptState.selected;
     alert.replaceChildren();
-    setBusy(true);
+    promptState = { kind: 'saving', selected: chosen };
+    syncBusyUi(promptState);
     try {
-      await options.onContinue(selected);
+      await options.onContinue(chosen);
       close(false);
     } catch {
-      if (closed) return;
-      setBusy(false);
+      if (currentPromptState().kind !== 'saving') return;
+      promptState = { kind: 'open', selected: chosen };
+      syncBusyUi(promptState);
       alert.textContent = 'Could not save your choice. Check available storage and try again.';
       continueButton.focus();
     }
+  };
+
+  continueButton.addEventListener('click', () => {
+    void handleContinue();
   });
 
   panel.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      if (!busy) close(true);
+      if (promptState.kind === 'open') close(true);
       return;
     }
     if (event.key !== 'Tab') return;

@@ -209,4 +209,39 @@ describe('big-moment-queue (#993)', () => {
 
     expect(present).toHaveBeenCalledTimes(2);
   });
+
+  it('a stale pre-reset presentation settling later cannot clobber a new presentation or pump early', async () => {
+    const resolvers = new Map<string, () => void>();
+    const presented: string[] = [];
+    const queue = createBigMomentQueue<Moment>({
+      isInteractionBlocked: () => false,
+      keyFor: item => item.id,
+      present: item => new Promise<void>(resolve => {
+        presented.push(item.id);
+        resolvers.set(item.id, resolve);
+      }),
+    });
+
+    queue.enqueue({ id: 'old' });
+    queue.notifyActionSettled();
+    expect(presented).toEqual(['old']);
+
+    queue.reset();
+    queue.enqueue({ id: 'new-1' });
+    queue.enqueue({ id: 'new-2' });
+    queue.notifyActionSettled();
+    expect(presented).toEqual(['old', 'new-1']);
+
+    // Stale pre-reset promise finally resolves while 'new-1' is still presenting.
+    resolvers.get('old')!();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(presented).toEqual(['old', 'new-1']);
+
+    // Finishing 'new-1' now advances cleanly to 'new-2'.
+    resolvers.get('new-1')!();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(presented).toEqual(['old', 'new-1', 'new-2']);
+  });
 });
