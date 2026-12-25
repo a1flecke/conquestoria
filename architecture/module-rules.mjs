@@ -135,6 +135,7 @@ export const MODULE_RULES = [
     kind: 'only-imported-by',
     target: `${S}/faction-system`,
     importers: ['src/core/round-phases/instability'],
+    pendingImporters: ['src/engine/turn/round-phases/instability'],
     why: 'faction-system is the orchestration (processFactionTurn) and was split from the model so callers import the focused module; a new src importer is the old kitchen-sink barrel growing back.',
   },
   {
@@ -384,6 +385,7 @@ export const MODULE_RULES = [
     kind: 'only-imported-by',
     target: [`${S}/minor-civ-graduation`, `${S}/minor-civ-graduation-rules`],
     importers: [`${S}/minor-civ-graduation-conversion`, 'src/core/round-phases/minor-civ-graduation'],
+    pendingImporters: ['src/engine/turn/round-phases/minor-civ-graduation'],
     why: 'City-state graduation (#497) is decided in one place: the minor-civ-graduation round phase (PR 3). The planner and its numbers are read by the conversion and that phase only, so no second caller can graduate a city-state on another cadence or outside the flag.',
   },
   {
@@ -391,6 +393,7 @@ export const MODULE_RULES = [
     kind: 'only-imported-by',
     target: [`${S}/minor-civ-graduation-conversion`],
     importers: ['src/core/round-phases/minor-civ-graduation'],
+    pendingImporters: ['src/engine/turn/round-phases/minor-civ-graduation'],
     why: 'The atomic city-state conversion (#497) is called by the minor-civ-graduation round phase only, which owns the flag, the cadence and the one-per-round limit. Any other caller would convert a city-state outside them.',
   },
   {
@@ -398,6 +401,7 @@ export const MODULE_RULES = [
     kind: 'only-imported-by',
     target: [`${S}/start-site-selection`],
     importers: [`${S}/map-generator`, `${S}/start-placement-system`, `${S}/homeland-options`],
+    pendingImporters: ['src/engine/worldgen/map-generator'],
     why: 'Start placement has one selection (design 2026-11-25): separation is a constraint and the weakest start is maximised. The major-civilization placers and the homeland-choice alternates (Phase C, which the start outcome matrix also covers) own it; any other caller would be a placer outside the start-outcome matrix, which is how an Arctic-islet start shipped while five placers each had their own rules.',
   },
   // --- #1981 migrations out of tests/app/architecture-boundaries.test.ts ---
@@ -470,6 +474,7 @@ export const MODULE_RULES = [
     kind: 'only-imported-by',
     target: 'src/storage/migrations/legacy-save-shapes',
     importers: ['src/storage/migrations/**'],
+    pendingImporters: ['src/engine/persistence/migrations/**'],
     why: 'Retired persisted save shapes belong strictly to schema migrations and must never leak into live runtime types or systems (#1977).',
   },
 ];
