@@ -241,6 +241,7 @@ export function getOperationalRegroupingRoute(context: AITacticalContext, unit: 
       && mapDistance(context.state.map, unit.position, support.position) > Math.max(1, UNIT_DEFINITIONS[support.type].movementPoints)
       && (mapDistance(context.state.map, support.position, target) < ownTargetDistance
         || (mapDistance(context.state.map, support.position, target) === ownTargetDistance && support.id.localeCompare(unit.id) < 0)))
+    // straight-line: pre-sort; the loop keeps the first with an operational route
     .sort((left, right) => mapDistance(context.state.map, unit.position, left.position) - mapDistance(context.state.map, unit.position, right.position)
       || left.id.localeCompare(right.id));
   for (const support of supports) {
@@ -332,6 +333,7 @@ function rankWithdrawals(
     if (healDist >= currentDistance) continue;
     const moveDist = mapDistance(context.state.map, unit.position, coord);
     const key = hexKey(coord);
+    // straight-line: fallback only after the sea route and the land homeward step find nothing, among tiles reachable this turn
     if (
       destination === undefined
       || healDist < bestHealDist
@@ -1031,6 +1033,7 @@ function rankCivilianAndTransportActions(
         targetDist: mapDistance(context.state.map, destination, planTarget),
         key: hexKey(destination),
       }))
+      // straight-line: tie-break between the legal unload tiles
       .sort((left, right) =>
         left.threats - right.threats
         || left.targetDist - right.targetDist
@@ -1255,6 +1258,7 @@ function routedTacticalDestinations(
           ? [{ destination, progress, goalDistance: mapDistance(state.map, destination, goal) }]
           : [];
       })
+      // straight-line: tie-break after progress along the route
       .sort((left, right) =>
         right.progress - left.progress
         || left.goalDistance - right.goalDistance
@@ -1276,6 +1280,7 @@ function routedTacticalDestinations(
       const gain = startDist - goalDistance;
       return gain > 0 ? [{ destination, progress: gain, goalDistance }] : [];
     })
+    // straight-line: exploring under fog with no known route yet, among tiles reachable this turn
     .sort((left, right) =>
       right.progress - left.progress
       || left.goalDistance - right.goalDistance
@@ -1376,6 +1381,7 @@ function rankMoves(
     }
   }
   destinations
+    // straight-line: tie-break after progress along the route
     .sort((left, right) =>
       progress(right) - progress(left)
       || mapDistance(context.state.map, unit.position, right)
@@ -1389,6 +1395,7 @@ function rankMoves(
       .filter((candidate): candidate is Unit => !!candidate && hasAICombatRole(candidate.type));
     const cohesionBreakTurns = support.length === 0
       ? 0
+      // straight-line: cohesion with the support group, a range estimate
       : Math.max(0, Math.min(...support.map(candidate =>
           Math.ceil(
             mapDistance(context.state.map, candidate.position, destination)

@@ -80,6 +80,7 @@ export function chooseWarScoutTarget(
   if (origins.length === 0) return null;
   const starts = scoutPositions.length > 0 ? scoutPositions : origins;
   const nearestOrigin = (coord: HexCoord) =>
+    // straight-line: a ranking measure of closeness to our origins
     Math.min(...origins.map(origin => mapDistance(state.map, origin, coord)));
   const foreignCityKeys = new Set(perception.knownCities.flatMap(city => city.position ? [hexKey(city.position)] : []));
   const cityKeys = new Set([...foreignCityKeys, ...origins.map(hexKey)]);
@@ -122,6 +123,7 @@ export function chooseWarScoutTarget(
       .sort((left, right) => nearestOrigin(left.position) - nearestOrigin(right.position)
         || hexKey(left.position).localeCompare(hexKey(right.position)));
     for (const city of cities) {
+      // straight-line: ranks tiles already filtered to ones the unit can walk to
       const byCloseness = (coords: HexCoord[]) => coords.sort((left, right) =>
         mapDistance(state.map, left, city.position) - mapDistance(state.map, right, city.position)
         || nearestOrigin(left) - nearestOrigin(right)

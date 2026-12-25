@@ -24,6 +24,7 @@ function force(state: GameState, forceId: string): CrisisForce | undefined {
 function targetCenter(state: GameState, record: CrisisForce, origin: HexCoord): HexCoord | undefined {
   return Object.values(state.cities)
     .filter(city => city.owner === record.targetCivId)
+    // straight-line: the city the herd flees outward from, a direction and not a destination
     .sort((left, right) => mapDistance(state.map, left.position, origin) - mapDistance(state.map, right.position, origin) || left.id.localeCompare(right.id))[0]?.position;
 }
 
@@ -64,6 +65,7 @@ function nextStep(state: GameState, record: CrisisForce, unit: Unit, center: Hex
   const currentDistance = mapDistance(state.map, from, center);
   return mapNeighbors(state.map, from)
     .filter(coord => legal(state, unit, coord, allowHostileBlocker))
+    // straight-line: one hex outward from that city, among legal neighbors
     .sort((left, right) => {
       const leftOutward = mapDistance(state.map, left, center) > currentDistance ? 0 : 1;
       const rightOutward = mapDistance(state.map, right, center) > currentDistance ? 0 : 1;

@@ -127,6 +127,7 @@ export function planHomeGuardStations(
     // Keep one unit roaming: exploration is what finds the next city site (ai-simulation.md, #1064),
     // and a civ whose only soldier stood guard stopped expanding.
     if (!enRoute && free.length <= HOME_GUARD_ROAMERS && !mustHold(city.position)) continue;
+    // straight-line: ranks for takeFeasible, which keeps the first that can march there
     const chosen = enRoute ?? takeFeasible([...free].sort((left, right) =>
       mapDistance(state.map, requireIndex(state.units, left).position, city.position) - mapDistance(state.map, requireIndex(state.units, right).position, city.position)
       || left.localeCompare(right)), {

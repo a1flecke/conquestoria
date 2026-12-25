@@ -225,11 +225,15 @@ function purposefulRetreatTarget(
   leader: Unit,
 ): HexCoord | null {
   if (faction.headquarters.kind === 'coastal-enclave') {
+    // #2302: the nearest approach it can sail to; a pool or another sea beside the haven is often nearer.
     return waterApproachTiles(state, faction.headquarters.position)
+      // straight-line: ranks the haven's few water tiles; the first with a sailing route is taken
       .sort((a, b) =>
         mapDistance(state.map, leader.position, a) - mapDistance(state.map, leader.position, b)
         || a.q - b.q
-        || a.r - b.r)[0] ?? null;
+        || a.r - b.r)
+      .find(coord => hexKey(coord) === hexKey(leader.position)
+        || findPath(leader.position, coord, state.map, 'naval', { unit: leader })) ?? null;
   }
   const hostiles = Object.values(state.units).filter(unit =>
     unit.owner !== faction.id
@@ -240,9 +244,11 @@ function purposefulRetreatTarget(
       const terrain = state.map.tiles[hexKey(coord)]?.terrain;
       return terrain === 'coast' || terrain === 'ocean';
     })
+    // straight-line: how far a neighboring hex keeps the flotilla from hostile warships
     .sort((a, b) => {
       const safety = (coord: HexCoord) => hostiles.length === 0
         ? 0
+        // straight-line: how far a neighboring hex keeps the flotilla from hostile warships
         : Math.min(...hostiles.map(unit => mapDistance(state.map, coord, unit.position)));
       return safety(b) - safety(a) || a.q - b.q || a.r - b.r;
     })[0] ?? null;
@@ -283,6 +289,7 @@ function choosePurposefulMoveDestination(
   return [...reachable]
     .reverse()
     .find(coord => mapDistance(state.map, coord, leaderPosition) <= 2)
+    // straight-line: keeps the escort by its leader, among tiles reachable this turn
     ?? requireIndex(reachable.sort((a, b) =>
       mapDistance(state.map, a, leaderPosition) - mapDistance(state.map, b, leaderPosition)
       || a.q - b.q
@@ -547,6 +554,7 @@ function advanceStageAndReinforce(state: GameState, bus: EventBus): GameState {
       .filter(tile => tile.terrain === 'coast' || tile.terrain === 'ocean')
       .filter(tile => !occupied.has(hexKey(tile.coord)))
       .filter(tile => mapDistance(nextState.map, reference, tile.coord) <= 3)
+      // straight-line: spawn placement within three hexes of the reference
       .sort((a, b) => mapDistance(nextState.map, reference, a.coord) - mapDistance(nextState.map, reference, b.coord)
         || a.coord.q - b.coord.q || a.coord.r - b.coord.r);
     // A coast-only addition with no coastal water in reach is swapped for the stage's ocean-going
@@ -737,6 +745,7 @@ export function processPiratesForCompletedRound(
     const batteryTarget = (nextState.pirates?.factions[siege.factionId]?.shipIds ?? [])
       .map(id => nextState.units[id])
       .filter((unit): unit is Unit => Boolean(unit))
+      // straight-line: picks which ship a city battery fires on, a range question
       .sort((left, right) => {
         const distance = (unit: Unit) => mapDistance(nextState.map, unit.position, city.position);
         return distance(left) - distance(right) || left.id.localeCompare(right.id);

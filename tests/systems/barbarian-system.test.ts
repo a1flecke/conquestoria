@@ -1730,3 +1730,29 @@ describe('#2253 decoupled Barbarian situation puzzles', () => {
     expect(JSON.stringify(result.opponentAI)).not.toContain(outOfRangeConvoy.id);
   });
 });
+
+describe('raiders pick prey they can march to (#2302)', () => {
+  const strait = Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map(r => [`6,${r}`, { terrain: 'ocean' as const }]));
+  // Both outside the camp's self-defence radius, so only the raid or hunt chooses between them.
+  const nearAcross = { q: 10, r: 3 };
+  const farAshore = { q: 0, r: 2 };
+
+  it.each([
+    ['raider', 'worker'],
+    ['predator', 'warrior'],
+  ] as const)('a %s goes for the prey on its own shore, not the nearer one across a strait', (archetype, prey) => {
+    const seed = fixtureValue(Array.from({ length: 40 }, (_, index) => `seed-${index}`).find(candidate =>
+      resolveBarbarianArchetype({ gameId: createMicroBoard({ seed: candidate }).gameId }, 'camp-1') === archetype));
+    const state = createMicroBoard({
+      seed, width: 14, height: 8, tiles: strait,
+      civs: { player: { units: [[prey, nearAcross], [prey, farAshore]] }, 'ai-1': { units: [] } },
+      camps: [{ id: 'camp-1', at: { q: 5, r: 3 } }],
+      units: [{ type: 'warrior', owner: 'barbarian', at: { q: 4, r: 3 } }],
+    });
+    const home = fixtureValue(Object.values(state.units).find(unit => unit.owner === 'player' && unit.position.q === farAshore.q));
+
+    const planned = processPurposefulBarbarians(state);
+
+    expect(fixtureValue(planned.opponentAI.barbarianCamps['camp-1']).target).toMatchObject({ kind: 'unit', id: home.id });
+  });
+});

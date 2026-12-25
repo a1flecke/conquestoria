@@ -191,9 +191,11 @@ export function resolveObjectiveTravelCandidates(
 
   const approximate = [...perObjective.values()]
     .flatMap(group => group
+      // straight-line: reach first, distance second, before the travel test
       .sort((left, right) => byReachThenDistance(left, right)
         || targetStableKey(left.target).localeCompare(targetStableKey(right.target)))
       .slice(0, 8))
+    // straight-line: reach first, distance second, before the travel test
     .sort((left, right) => byReachThenDistance(left, right)
       || candidateId(left).localeCompare(candidateId(right)))
     .slice(0, 24);

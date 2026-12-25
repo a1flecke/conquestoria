@@ -140,6 +140,7 @@ function legHome(state: GameState, civId: string, unitId: string, knownMap: () =
   if (!unit) return null;
   const nearestFirst = Object.values(state.cities).filter(city => city.owner === civId)
     .map(city => ({ city, distance: mapDistance(state.map, unit.position, city.position) }))
+    // straight-line: pre-sort; the loop keeps the first city with a known route
     .sort((left, right) => left.distance - right.distance || left.city.id.localeCompare(right.city.id));
   for (const { city } of nearestFirst) {
     const route = knownRoute(state, civId, unitId, city.position, knownMap());

@@ -118,3 +118,11 @@ export function tagLandmassRegions(map: GameMap): Record<string, HexTile> {
 
   return tiles;
 }
+
+/**
+ * True only when the tags prove `to` cannot be walked to from `from`: two different landmasses. Water and untagged
+ * tiles answer false, so a ship or a target in the water is never ruled out (#2302).
+ */
+export function isOnAnotherLandmass(map: GameMap, from: HexCoord, to: HexCoord): boolean {
+  return areTaggedLandmassesConnected(map, from, to) === false;
+}
