@@ -5,6 +5,7 @@
  */
 import type { HexCoord, ImprovementType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
+import { describeFailedCityAssault } from '@/app/city-assault-flow';
 import { beginConfirmedForeignCityEntry } from '@/app/map-intents/foreign-city-entry-flow';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
@@ -26,9 +27,7 @@ export function confirmWarOnCity(deps: MapInteractionControllerDeps, intent: { r
         session.commit(begun.state);
         if (!begun.ok) {
           deps.showNotification(
-            begun.reason === 'repelled-by-city-defense'
-              ? "Your attack was repelled by the city's defenses!"
-              : 'The attack could not proceed.',
+            describeFailedCityAssault(begun),
             'warning',
           );
           return;

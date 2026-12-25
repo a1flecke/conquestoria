@@ -186,15 +186,70 @@ export function getCityCounterFireDamage(
   if (hasGarrison) return 0;
   if (!(city.buildings ?? []).includes('walls')) return 0;
 
+  return rollCityReturnDamage(city, ownerCiv, attackerDomain, attackerStrength, seed);
+}
+
+const CITY_RETURN_DAMAGE_BASE_MIN = 30;
+const CITY_RETURN_DAMAGE_BASE_SPREAD = 20;
+
+function clampAssaultRatio(ratio: number): number {
+  return Math.min(0.95, Math.max(0.05, ratio));
+}
+
+/**
+ * The one damage roll a city deals an attacking unit. Walled cities apply it as return fire before an assault
+ * (`getCityCounterFireDamage`); an open city applies it only to an assault that fails (#2341).
+ */
+export function rollCityReturnDamage(
+  city: City,
+  ownerCiv: CitySiegeOwner,
+  attackerDomain: 'land' | 'naval' | 'air',
+  attackerStrength: number,
+  seed: number,
+): number {
   const intrinsicStrength = getCityIntrinsicStrength(city, ownerCiv.techState.completed ?? [], attackerDomain);
   const totalStrength = attackerStrength + intrinsicStrength;
   if (totalStrength === 0) return 0;
   const atkRatio = attackerStrength / totalStrength;
   const rng = lehmerRng(seed);
   const randomFactor = 0.8 + rng() * 0.4;
-  const adjustedRatio = Math.min(0.95, Math.max(0.05, atkRatio * randomFactor));
-  const baseDamage = 30 + rng() * 20; // same range as resolveCombat's baseDamage (era 3+ band)
+  const adjustedRatio = clampAssaultRatio(atkRatio * randomFactor);
+  // Same range as resolveCombat's baseDamage (era 3+ band).
+  const baseDamage = CITY_RETURN_DAMAGE_BASE_MIN + rng() * CITY_RETURN_DAMAGE_BASE_SPREAD;
   return Math.round(baseDamage * (1 - adjustedRatio));
+}
+
+/** The lowest and highest `rollCityReturnDamage` can return, for previews and AI estimates. */
+export function getCityReturnDamageRange(
+  city: City,
+  ownerCiv: CitySiegeOwner,
+  attackerDomain: 'land' | 'naval' | 'air',
+  attackerStrength: number,
+): { min: number; max: number } {
+  const intrinsicStrength = getCityIntrinsicStrength(city, ownerCiv.techState.completed, attackerDomain);
+  const totalStrength = attackerStrength + intrinsicStrength;
+  if (totalStrength === 0) return { min: 0, max: 0 };
+  const atkRatio = attackerStrength / totalStrength;
+  return {
+    min: Math.round(CITY_RETURN_DAMAGE_BASE_MIN * (1 - clampAssaultRatio(atkRatio * 1.2))),
+    max: Math.round((CITY_RETURN_DAMAGE_BASE_MIN + CITY_RETURN_DAMAGE_BASE_SPREAD) * (1 - clampAssaultRatio(atkRatio * 0.8))),
+  };
+}
+
+/**
+ * #2341: the health a unit stands to lose if its assault on an ungarrisoned city fails, or undefined when the city
+ * has intact walls for this attacker (they answer before the assault instead). Never takes the unit's last HP.
+ */
+export function getFailedAssaultHpLossRange(
+  city: City,
+  ownerCiv: CitySiegeOwner,
+  attacker: Pick<Unit, 'owner' | 'health'>,
+  attackerStrength: number,
+): { min: number; max: number } | undefined {
+  if (city.buildings.includes('walls') && !isCityBreachedBy(city, attacker.owner)) return undefined;
+  const range = getCityReturnDamageRange(city, ownerCiv, 'land', attackerStrength);
+  const spare = Math.max(0, attacker.health - 1);
+  return { min: Math.min(range.min, spare), max: Math.min(range.max, spare) };
 }
 
 export interface CitySiegeOwner {

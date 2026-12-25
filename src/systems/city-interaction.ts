@@ -1,11 +1,12 @@
 import type { City, GameState, Unit } from '@/core/types';
+import { requireIndex } from '@/systems/record-entry';
 import { canUnitAttackTarget } from '@/systems/attack-targeting';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { isBasedAirUnit } from '@/systems/air-base-state';
 import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { CITY_BOMBARDMENT_CAP_SPENT_MESSAGE } from '@/systems/city-siege-system';
-import { calculateCityAssaultStrengths, getCityIntrinsicStrength, getCityOwnerBonus } from '@/systems/city-siege-system';
+import { calculateCityAssaultStrengths, getCityIntrinsicStrength, getCityOwnerBonus, getFailedAssaultHpLossRange } from '@/systems/city-siege-system';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -31,6 +32,8 @@ export type CityAction =
   | { kind: 'bombard'; hpLoss: number; counterFire: number; label: string }
   | {
       kind: 'capture';
+      /** #2341: what a failed assault would cost the attacker; absent when intact walls fire first instead. */
+      failureHpLoss?: { min: number; max: number };
       winProbability: number;
       /** The attacker's side of the same roll, so the preview needs no second computation. */
       attackerStrength: number;
@@ -129,6 +132,7 @@ export function resolveCityInteraction(
   available.push({
     kind: 'capture',
     winProbability: strengths.winProbability,
+    failureHpLoss: getFailedAssaultHpLossRange(city, requireIndex(state.civilizations, city.owner), unit, strengths.attackerStrength),
     attackerStrength: strengths.attackerStrength,
     defenseBefore: getCityIntrinsicStrength(city, techs, 'land'),
     defenseAfter: strengths.intrinsicStrength,

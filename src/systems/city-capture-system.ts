@@ -41,6 +41,8 @@ import { createSimulationRng } from '@/kernel/simulation-rng';
 import {
   calculateCityAssaultStrengths,
   getCityCounterFireDamage,
+  getFailedAssaultHpLossRange,
+  rollCityReturnDamage,
   resolveCityAssault,
   getCityOwnerBonus,
 } from '@/systems/city-siege-system';
@@ -181,6 +183,8 @@ export type BeginMajorCityAssaultResult =
       ok: false;
       state: GameState;
       reason: MajorCityAssaultFailureReason;
+      /** Health a surviving attacker lost to the city in a repelled assault. */
+      attackerHpLost?: number;
     };
 
 export interface BeginMajorCityAssaultOptions {
@@ -386,6 +390,16 @@ export function beginMajorCityAssault(
       }
       const assaultResult = resolveCityAssault(strengths.attackerStrength, strengths.intrinsicStrength, assaultSeed);
       if (!assaultResult.attackerWins) {
+        // #2341: townspeople drive the army off, so a failed assault on an open city costs health but never the unit.
+        if (getFailedAssaultHpLossRange(city, ownerCiv, attacker, strengths.attackerStrength)) {
+          const repulseSeed = Math.floor(createSimulationRng(state, { domain: 'city-assault-repulse', actorId: attackerId, targetId: cityId })() * 2147483647);
+          const repulsed = requireIndex(nextState.units, attackerId);
+          const damage = rollCityReturnDamage(city, ownerCiv, 'land', strengths.attackerStrength, repulseSeed);
+          nextState = {
+            ...nextState,
+            units: { ...nextState.units, [attackerId]: { ...repulsed, health: Math.max(1, repulsed.health - damage) } },
+          };
+        }
         nextState = {
           ...nextState,
           units: {
@@ -399,7 +413,12 @@ export function beginMajorCityAssault(
           },
         };
         nextState = awardDefenseProgress(nextState, city.owner);
-        return assaultFailure(nextState, 'repelled-by-city-defense');
+        return {
+          ok: false,
+          state: nextState,
+          reason: 'repelled-by-city-defense',
+          attackerHpLost: attacker.health - requireIndex(nextState.units, attackerId).health,
+        };
       }
     }
 
