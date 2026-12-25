@@ -75,7 +75,7 @@ function pick<T>(items: readonly T[], rng: () => number): T | undefined {
  * Execute a single `FuzzAction` against `state`. Legal actions advance state;
  * boundary-illegal actions must reject cleanly without corrupting invariants.
  */
-export function applyFuzzAction(state: GameState, action: FuzzAction, bus: EventBus): GameState {
+function applyFuzzAction(state: GameState, action: FuzzAction, bus: EventBus): GameState {
   if (state.gameOver && action.kind !== 'save_load_roundtrip') {
     return state;
   }
@@ -242,7 +242,7 @@ export function applyFuzzAction(state: GameState, action: FuzzAction, bus: Event
  * Generate one deterministic legal or boundary-illegal action from `state`
  * using `createSimulationRng`.
  */
-export function generateFuzzAction(state: GameState, step: number): FuzzAction {
+function generateFuzzAction(state: GameState, step: number): FuzzAction {
   const rng = createSimulationRng(state, { domain: 'state-machine-fuzzer', ordinal: step });
   const roll = rng();
 
@@ -379,7 +379,7 @@ export function generateFuzzAction(state: GameState, step: number): FuzzAction {
  * Replays an action list from `initialState`, returning the first thrown error
  * (or `null` if all actions pass `checkInvariants`).
  */
-export function replayActionSequence(
+function replayActionSequence(
   initialState: GameState,
   actions: readonly FuzzAction[],
   checkInvariants: (state: WorkingState, context: string) => void = (s, ctx) => assertGameStateInvariants(s, ctx),

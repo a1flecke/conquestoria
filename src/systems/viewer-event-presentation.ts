@@ -32,7 +32,7 @@ export interface ViewerMovePresentation {
   visibleSegments: HexCoord[][];
 }
 
-export function getLivingHumanViewerIds(state: GameState): string[] {
+function getLivingHumanViewerIds(state: GameState): string[] {
   const configured = state.hotSeat?.players
     .filter(player => player.isHuman)
     .map(player => player.slotId);

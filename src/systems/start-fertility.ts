@@ -23,8 +23,8 @@ export interface FertilityMap {
   tiles: Record<string, { terrain: string } | undefined>;
 }
 
-export const START_FERTILITY_RADIUS = 2;
-export const START_FERTILITY_TILES = 6;
+const START_FERTILITY_RADIUS = 2;
+const START_FERTILITY_TILES = 6;
 export const MIN_START_FOOD = 9;
 
 /** Food from the best `START_FERTILITY_TILES` tiles around a start, by base terrain yield. */

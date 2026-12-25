@@ -66,7 +66,7 @@ export function fakeRenderer(overrides: Partial<TurnFlowRenderer> = {}): TurnFlo
   };
 }
 
-export function fakeAudio(overrides: Partial<TurnFlowAudio> = {}): TurnFlowAudio {
+function fakeAudio(overrides: Partial<TurnFlowAudio> = {}): TurnFlowAudio {
   return {
     playCue: vi.fn(),
     setMasterVolume: vi.fn(),

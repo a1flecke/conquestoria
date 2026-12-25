@@ -38,7 +38,7 @@ export interface RepresentativeBuildingInput {
   completedBuildings: readonly string[];
 }
 
-export const REPRESENTATIVE_COHORTS: readonly RepresentativeCohort[] = [
+const REPRESENTATIVE_COHORTS: readonly RepresentativeCohort[] = [
   { id: 'capital', foundedEra: 1 },
   { id: 'expansion-1', foundedEra: 3 },
   { id: 'expansion-2', foundedEra: 5 },
@@ -282,7 +282,7 @@ export interface SimulateRepresentativeCityInput {
   infrastructureShare: 0.5 | 0.6 | 0.7;
 }
 
-export function makeRepresentativeMap(): GameMap {
+function makeRepresentativeMap(): GameMap {
   const tiles: Record<string, HexTile> = {};
   for (let q = 0; q < REFERENCE_MAP_SIZE; q++) {
     for (let r = 0; r < REFERENCE_MAP_SIZE; r++) {
@@ -314,7 +314,7 @@ function workedTilesForPopulation(population: number, position: HexCoord): HexCo
   return workedTiles;
 }
 
-export function makeRepresentativeCity(input: {
+function makeRepresentativeCity(input: {
   cohort: RepresentativeCohort;
   completedBuildings: readonly string[];
   completedTechs: readonly string[];

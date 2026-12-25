@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { WonderCodexFactSource, WonderCodexImageSource } from '@/systems/wonder-codex/types';
 
-export const WONDER_CODEX_FACT_SOURCES = [
+const WONDER_CODEX_FACT_SOURCES = [
   {
     id: 'usgs-volcanoes',
     title: 'Volcano Hazards Program',
@@ -221,7 +221,7 @@ export const WONDER_CODEX_FACT_SOURCES = [
   },
 ] satisfies WonderCodexFactSource[];
 
-export const WONDER_CODEX_IMAGE_SOURCES = [
+const WONDER_CODEX_IMAGE_SOURCES = [
   image('image-mountain', 'Mount Everest', 'Wikimedia Commons / CC BY-SA 2.0', 'https://commons.wikimedia.org/wiki/File:Mount_Everest_as_seen_from_Drukair2_PLW_edit.jpg', '/images/wonders/codex/mountain.jpg'),
   image('image-cave', 'Luray Caverns', 'Jan Kronsell / public domain', 'https://commons.wikimedia.org/wiki/File:LurayCaverns.jpg', '/images/wonders/codex/cave.jpg'),
   image('image-forest', 'Hoh Rainforest', 'Wikimedia Commons / CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:Hoh_Rainforest.jpg', '/images/wonders/codex/forest.jpg'),

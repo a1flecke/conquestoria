@@ -1,7 +1,7 @@
 import type { ResourceYield } from '@/core/types';
 import { getWonderDefinition } from '@/systems/wonder-definitions';
 
-export function formatWonderYieldSummary(yields: ResourceYield): string {
+function formatWonderYieldSummary(yields: ResourceYield): string {
   const parts = [
     ['Food', yields.food],
     ['Production', yields.production],

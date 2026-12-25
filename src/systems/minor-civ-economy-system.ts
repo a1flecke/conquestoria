@@ -98,10 +98,10 @@ export function getMinorCivPopulationCeiling(state: GameState, minorCivId: strin
 // once immediately if under genuine threat, dropping to population 2, and then cannot levy again
 // until it regrows past the floor).
 export const MINOR_CIV_LEVY_MIN_POPULATION = 2;
-export const MINOR_CIV_LEVY_POPULATION_COST = 1;
+const MINOR_CIV_LEVY_POPULATION_COST = 1;
 // Levied units arrive under-strength relative to a fully trained production unit (60-80% HP band
 // requested by #951); 65 reuses the exact value the pre-#951 conscription branch already used.
-export const MINOR_CIV_LEVY_UNIT_HEALTH = 65;
+const MINOR_CIV_LEVY_UNIT_HEALTH = 65;
 // Hard gate on how often a levy may fire at all, independent of the (shorter, difficulty-scaled)
 // localRecoveryUntilTurn posture window — see MINOR_CIV_ECONOMY_TUNING.recoveryTurns above, which
 // is always <= this value, so an active recovery window always implies the cooldown is also still

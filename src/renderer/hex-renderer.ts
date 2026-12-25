@@ -145,7 +145,7 @@ const AMBIENT_CULL_HALF_HEIGHT = 1 + AMBIENT_CULL_MARGIN;
  * centred on the tile that produced it -- which is what keeps an animated wonder's own tile drawn
  * (and its paint-clock mark alive) while the rest of the map is culled.
  */
-export function tileIntersectsAmbientRegions(
+function tileIntersectsAmbientRegions(
   screen: { x: number; y: number },
   scaledSize: number,
   regions: readonly PaintBounds[],
@@ -348,7 +348,7 @@ function isNearHorizontalWrapEdge(coord: HexCoord, mapWidth: number): boolean {
   return coord.q >= mapWidth - 3 || coord.q < 3;
 }
 
-export function getHorizontalWrapOffsetsForRiver(
+function getHorizontalWrapOffsetsForRiver(
   from: HexCoord,
   to: HexCoord,
   mapWidth: number,
@@ -360,7 +360,7 @@ export function getHorizontalWrapOffsetsForRiver(
   return [mapWidth, -mapWidth];
 }
 
-export function drawWrapGhostRivers(
+function drawWrapGhostRivers(
   ctx: CanvasRenderingContext2D,
   map: GameMap,
   camera: Camera,

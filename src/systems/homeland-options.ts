@@ -16,12 +16,12 @@ import { START_SELECTION, selectStartSites, type ScoredSite } from '@/systems/st
  */
 
 /** An alternate is a real choice (not next door) and still the same region (not across the world). */
-export const HOMELAND_MIN_FROM_OWN_START = 6;
-export const HOMELAND_MAX_FROM_OWN_START = 16;
+const HOMELAND_MIN_FROM_OWN_START = 6;
+const HOMELAND_MAX_FROM_OWN_START = 16;
 /** Two alternates of one civilization are not twins. */
-export const HOMELAND_MIN_BETWEEN_ALTERNATES = 5;
+const HOMELAND_MIN_BETWEEN_ALTERNATES = 5;
 /** Up to this many alternates besides the placed start. */
-export const HOMELAND_ALTERNATE_COUNT = 2;
+const HOMELAND_ALTERNATE_COUNT = 2;
 /** An alternate with the same character as the placed start is a weaker choice: it must beat a different one by this much. */
 const SAME_CHARACTER_PENALTY = 4;
 

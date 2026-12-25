@@ -9,7 +9,7 @@ export interface NaturalWonderAudioSource {
   localFiles: readonly string[];
 }
 
-export const NATURAL_WONDER_AUDIO_SOURCES: readonly NaturalWonderAudioSource[] = [
+const NATURAL_WONDER_AUDIO_SOURCES: readonly NaturalWonderAudioSource[] = [
   {
     id: 'soundimage-underwater-rumble',
     title: 'Underwater Rumble',

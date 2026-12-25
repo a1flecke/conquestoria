@@ -28,7 +28,7 @@ import { buildKnownPathMap } from './ai-prepared-turn';
 // Bound precise routing, not territory size: each worker can consider its own
 // nearby jobs, so a distant worker isn't starved by a capital-only shortlist.
 export const WORKER_PATH_TRIALS = 4;
-export const WORKER_SHORTLIST_SIZE = 12;
+const WORKER_SHORTLIST_SIZE = 12;
 
 export interface WorkerDevelopmentJob {
   coord: HexCoord;

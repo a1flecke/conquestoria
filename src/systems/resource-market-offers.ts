@@ -44,7 +44,7 @@ import {
 } from './trade-good-definitions';
 
 export { setCommerceResourcePolicy };
-export type { CommerceResourcePolicy, CommerceMarketOffer, CommerceMarketState };
+export type { CommerceMarketOffer };
 
 export const MARKET_PRICE_BANDS: Readonly<Record<MarketPriceBand, number>> = {
   abundant: 0.8,

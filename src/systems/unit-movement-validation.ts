@@ -104,7 +104,7 @@ export type MoveResolution =
   | { ok: true; command: ValidatedUnitMove }
   | MovementRejection;
 
-export function movementFailure(
+function movementFailure(
   from: HexCoord,
   to: HexCoord,
   path: HexCoord[],
@@ -149,7 +149,7 @@ export function getImpassableReason(
   return { reason: 'impassable-terrain', message: 'This terrain cannot be entered.' };
 }
 
-export function normalizeDestination(state: GameState, coord: HexCoord): HexCoord {
+function normalizeDestination(state: GameState, coord: HexCoord): HexCoord {
   if (!state.map.wrapsHorizontally) return { ...coord };
   return { ...coord, q: ((coord.q % state.map.width) + state.map.width) % state.map.width };
 }

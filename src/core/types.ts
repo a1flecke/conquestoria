@@ -8,7 +8,7 @@ import type { GovernancePolicyId } from '@/systems/governance-types';
 // these from the leaf; docs/core-types-barrel-ratchet.json keeps the barrel shrink-only.
 import type { HexCoord } from '@/kernel/hex';
 import type { HomelandChoice } from './types/homeland';
-export type { HomelandChoice, HomelandOption } from './types/homeland';
+export type { HomelandChoice } from './types/homeland';
 import type { StartPreference, StartStyle } from './types/start-style';
 export type { StartPreference, StartStyle } from './types/start-style';
 import type { ResourceType, ImprovementType, WorkerActionType } from './types/resources';
@@ -39,30 +39,30 @@ export type { SessionEvents } from './types/events-session';
 import type { BeastId, CrisisStage, RogueElephantHostOutcome, StampedeOutcome, WorldRaceKind } from './types/world';
 import type { GrandContestState } from './types/grand-contests';
 export type {
-  ActiveGrandContest, GrandContestAward, GrandContestEffect, GrandContestEffectKind, GrandContestEntrant, GrandContestId,
-  GrandContestMedal, GrandContestStanding, GrandContestState,
+  ActiveGrandContest, GrandContestAward,   GrandContestEntrant, GrandContestId,
+  GrandContestMedal,  GrandContestState,
 } from './types/grand-contests';
-export type { BeastHoardChoice, BeastId, CrisisOutcome, CrisisStage, RogueElephantHostOutcome, StampedeOutcome, VillageOutcomeType, WorldRaceKind } from './types/world';
+export type { BeastId, CrisisStage, RogueElephantHostOutcome, StampedeOutcome, WorldRaceKind } from './types/world';
 export type { HexCoord } from '@/kernel/hex';
-export type { LuxuryResource, ResourceType, StrategicResource, ImprovementType, BuildableImprovementType, WorkerActionType } from './types/resources';
+export type { ResourceType, ImprovementType, BuildableImprovementType, WorkerActionType } from './types/resources';
 export type {
-  AIPlanPhase, AIPlanReason, AIStrategicObjective, AIStrategicPlan, AIStrategicRole, AITarget,
-  CivPressureLedger, MajorCivPlanPortfolio, NationalIntent, NationalIntentReason, NationalIntentState,
-  OpponentAIState, OpponentChallenge,
+   AIPlanReason,  AIStrategicPlan, AIStrategicRole, 
+   MajorCivPlanPortfolio, NationalIntent,  NationalIntentState,
+   OpponentChallenge,
 } from './types/ai';
 export type { AiGameState } from './types/ai';
 export type { CouncilGameState } from './types/council';
 export type { NotificationLogState } from './notification-log';
 export type {
-  DiplomaticAction, TreatyType, TributeTerms, TreatyDeclineReason, Treaty, DiplomaticEvent, VassalageState, DiplomacyState, WarGoalKind, WarGoal, WarGoalStatus, SettlementTermKind, SettlementTerm, WarParticipantSide, WarLeaveReason, WarOutcome, WarParticipant, WarHistoryEvent, WarRecord, Embargo, DefensiveLeague, PendingDiplomaticRequest, BorderConfrontation,
+  DiplomaticAction, TreatyType,   Treaty,   DiplomacyState,    SettlementTermKind, SettlementTerm,      WarRecord, Embargo, DefensiveLeague, PendingDiplomaticRequest, BorderConfrontation,
 } from './types/diplomacy';
 export { PENDING_DIPLOMATIC_REQUEST_TYPES } from './types/diplomacy';
 export type {
-  AdvisorType, CouncilTalkLevel, CouncilCardAction, CouncilCard, CouncilAgenda, CouncilInterrupt, CouncilState, CouncilMemoryOutcome, CouncilMemoryKind, CouncilCallbackTone, CouncilMemorySubjects, CouncilMemoryEntry, CouncilMemoryLedger, CouncilMemoryState, StrategicConstraintKind, VictoryStage, AssessmentSeverityBucket, AssessmentDigest,
+  AdvisorType, CouncilTalkLevel,  CouncilCard, CouncilAgenda,          StrategicConstraintKind, VictoryStage,  AssessmentDigest,
 } from './types/council';
 export { STRATEGIC_CONSTRAINT_KINDS } from './types/council';
 export type {
-  CombatModifierFact, CombatExchangeKind, CombatExchangeSummary, CombatRewardNotification, CaptureKind,
+  CombatModifierFact,  CombatExchangeSummary, CombatRewardNotification, CaptureKind,
 } from './types/combat';
 export type { IdCounters } from '@/kernel/ids';
 /** #1503 MR06: the leaf-owned reason a trade route's service is interrupted. */
@@ -70,8 +70,8 @@ export type { TradeRouteInterruptionReason } from './types/commerce';
 /** #1504 MR07: the leaf-owned identifier of what a trade route is for. */
 export type { TradeRouteModeId } from './types/commerce';
 import type { LegacyPathId, LegacyStage, LegacyVictoryState } from './types/legacy-victory';
-export type { LegacyPathId, LegacyStage, LegacyMilestoneRecord, LegacyVictoryState } from './types/legacy-victory';
-export { LEGACY_PATH_IDS } from './types/legacy-victory';
+export type { LegacyPathId, LegacyStage, LegacyVictoryState } from './types/legacy-victory';
+;
 
 // --- Terrain ---
 
@@ -82,15 +82,6 @@ export type TerrainType =
 
 export type Elevation = 'lowland' | 'highland' | 'mountain';
 
-export interface TerrainInfo {
-  type: TerrainType;
-  elevation: Elevation;
-  movementCost: number;
-  defenseBonus: number;
-  yields: ResourceYield;
-  passable: boolean;
-  visionBonus: number; // extra vision range from this tile
-}
 
 // --- Resources ---
 
@@ -101,9 +92,6 @@ export interface ResourceYield {
   science: number;
 }
 
-// --- Natural Wonders ---
-
-export type WonderEffectType = 'adjacent_yield_bonus' | 'healing' | 'eruption' | 'vision' | 'combat_bonus' | 'none';
 
 export type WonderEffect =
   | { type: 'adjacent_yield_bonus'; yields: Partial<ResourceYield> }
@@ -420,7 +408,6 @@ export interface PendingGeneralCandidateChoice {
   readonly triggerEventLabel: string; // e.g. "city:captured" -- context text for the panel
 }
 
-export type LegendaryWonderIntelKind = 'started' | 'completed' | 'host-location-known';
 
 export interface LegacyLegendaryWonderStartedIntelEntry {
   readonly projectKey: string;
@@ -1086,7 +1073,6 @@ export interface City {
 // --- Economy ---
 
 export type TreasuryStrainLevel = 'none' | 'low' | 'high' | 'critical';
-export type EconomyStrainLevel = TreasuryStrainLevel;
 
 export type ProductionDropReason =
   | 'obsoleted'                  // building or unit: obsoletedByTech / isBuildingObsolete fired
@@ -1133,7 +1119,6 @@ export type TechTrack =
   | 'agriculture' | 'medicine' | 'philosophy' | 'arts' | 'maritime'
   | 'metallurgy' | 'construction' | 'communication' | 'espionage' | 'spirituality';
 
-export type TechStatus = 'locked' | 'available' | 'researching' | 'completed';
 
 export type PacingBand =
   | 'starter'

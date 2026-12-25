@@ -207,7 +207,7 @@ const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 // import.meta.url (not __dirname) so the same module loads under vitest and under `tsx` scripts.
 const REPO_ROOT = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
-export const DEFAULT_GRAPH_ROOTS: readonly string[] = ['src', 'tests'];
+const DEFAULT_GRAPH_ROOTS: readonly string[] = ['src', 'tests'];
 
 function walkSources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -292,25 +292,3 @@ export function findCycleComponents(graph: ImportGraph, members: ReadonlySet<str
   return components.sort((a, b) => compare(a.join('|'), b.join('|')));
 }
 
-/** One shortest concrete cycle through the component's first module, e.g. `a → b → c → a`. */
-export function describeCycle(graph: ImportGraph, component: readonly string[], scope: EdgeScope): string {
-  const inside = new Set(component);
-  const start = component[0]!;
-  const previous = new Map<string, string>();
-  const queue = [start];
-  for (let head = 0; head < queue.length; head += 1) {
-    const node = queue[head]!;
-    for (const target of graph.targetsOf(node, scope).filter(candidate => inside.has(candidate))) {
-      if (target === start) {
-        const path = [node];
-        for (let cursor = node; cursor !== start; cursor = previous.get(cursor)!) path.unshift(previous.get(cursor)!);
-        return [...path, start].join(' → ');
-      }
-      if (!previous.has(target)) {
-        previous.set(target, node);
-        queue.push(target);
-      }
-    }
-  }
-  return component.join(' ↔ ');
-}

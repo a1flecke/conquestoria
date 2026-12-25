@@ -19,7 +19,6 @@ export interface ResearchCostRecommendation {
   tallMaximum: number;
   recommendedCost: number;
 }
-export const OPENING_SCIENCE_INVESTED_PROFILE: ResearchOutputProfile = { name: 'opening-science-invested', outputPerTurn: 2 };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const researchOutputProfile = (profile: EraPacingProfile): ResearchOutputProfile => profile.era === 1
@@ -89,7 +88,7 @@ export function getRecommendedTechCost(tech: Tech, techs: Tech[] = TECH_TREE): n
 }
 
 /** Rounds authored research costs without hiding an infeasible pacing policy. */
-export function roundReadableResearchCost(cost: number): number {
+function roundReadableResearchCost(cost: number): number {
   return roundRecommendedTechCost(cost);
 }
 

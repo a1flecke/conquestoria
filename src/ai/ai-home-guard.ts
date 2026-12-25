@@ -65,7 +65,7 @@ function canGuard(state: HomeGuardWorld, unitId: string): boolean {
 }
 
 /** How many of the nearest free units a city's order may test for a way there before it waits a round. */
-export const HOME_GUARD_REACH_CHECKS = 4;
+const HOME_GUARD_REACH_CHECKS = 4;
 
 /**
  * `unavailableUnitIds` are units a plan, recovery or an upgrade route already claims this round; they

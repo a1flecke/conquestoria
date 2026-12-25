@@ -15,7 +15,6 @@ import { getMarketOfferForBuyer, getMarketProcurementPolicy, setMarketProcuremen
 import type { ResourceProcurementTerms } from '@/core/types/commerce';
 import { findTradeGood, resourceGoodId } from '@/systems/trade-good-definitions';
 
-const ACCESS_DURATION_TURNS = 10;
 
 function getRequiredResources(itemId: string): readonly ResourceType[] {
   return BUILDINGS[itemId]?.resourceRequired
@@ -113,4 +112,3 @@ export function getAIProcurementTerms(
 }
 
 // Kept for the existing AI test seam: no instant access is purchased.
-export const AI_ACCESS_DURATION_TURNS = ACCESS_DURATION_TURNS;

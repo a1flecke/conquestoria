@@ -36,11 +36,11 @@ export interface BorderWithdrawalConsent {
 }
 
 /** The intruder sees itself as outmatched below this fraction of the host's conservative strength. */
-export const BORDER_WITHDRAWAL_OUTMATCHED_RATIO = 0.7;
+const BORDER_WITHDRAWAL_OUTMATCHED_RATIO = 0.7;
 /** Above this multiple of the host's conservative strength, force is not something the intruder needs to avoid. */
-export const BORDER_WITHDRAWAL_SUPERIOR_RATIO = 1.5;
+const BORDER_WITHDRAWAL_SUPERIOR_RATIO = 1.5;
 /** The consent score at or above which the intruder promises to withdraw. */
-export const BORDER_WITHDRAWAL_CONSENT_THRESHOLD = 0;
+const BORDER_WITHDRAWAL_CONSENT_THRESHOLD = 0;
 
 /**
  * Never promise what cannot be delivered: with no legal route out of the radius the answer is always no, however

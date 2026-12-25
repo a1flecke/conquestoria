@@ -23,11 +23,11 @@ import { FEDERALISM_TECH_ID } from './faction-federalism';
 // the empire-overextension row, but a city that HAD sprawl pressure still pays at
 // least COURTHOUSE_SPRAWL_FLOOR ("scale always costs something"), and the relief
 // never exceeds the sprawl that actually exists.
-export const COURTHOUSE_DISTANCE_RELIEF_FRACTION = 0.5;
-export const COURTHOUSE_OVEREXTENSION_RELIEF = 3;
+const COURTHOUSE_DISTANCE_RELIEF_FRACTION = 0.5;
+const COURTHOUSE_OVEREXTENSION_RELIEF = 3;
 export const COURTHOUSE_SPRAWL_FLOOR = 2;
 
-export function getCourthouseReliefAmount(positiveRows: UnrestPressureRow[]): number {
+function getCourthouseReliefAmount(positiveRows: UnrestPressureRow[]): number {
   const distanceRow = positiveRows.find(r => r.label === 'Distance from capital')?.amount ?? 0;
   const overextensionRow = positiveRows.find(r => r.label === 'Empire overextension')?.amount ?? 0;
   const rawSprawl = distanceRow + overextensionRow;
@@ -150,13 +150,13 @@ export const BUREAUCRACY_TECH_ID = 'separation-of-powers';
 // era 5-6 fixture (9 cities): a fully-invested wide empire (Courthouse + Bureaucracy)
 // lands exactly on the shared 2-point residual floor rather than under- or
 // over-shooting it (see the faction-system.test.ts "#927 Bureaucracy" stacking test).
-export const BUREAUCRACY_FREE_CITY_BONUS = 3;
+const BUREAUCRACY_FREE_CITY_BONUS = 3;
 // 3 excess cities * 3 pressure/city — the natural ceiling of the formula below once
 // both the real and hypothetical allowance curves saturate at MAX_PRESSURE_EMPIRE;
 // kept explicit so a future slope/bonus change can't silently raise this past 9.
 export const BUREAUCRACY_MAX_RELIEF = 9;
 
-export function getBureaucracyReliefAmount(
+function getBureaucracyReliefAmount(
   city: City,
   state: GameState,
   rows: UnrestPressureRow[],
@@ -217,8 +217,8 @@ export const RAILWAY_ADMINISTRATION_TECH_ID = 'railway-expansion';
 // 0.2 * D capped at 4 — roughly half of Road & Post Network's own 0.35 fraction
 // and 6 cap, since this is a smaller marginal compression layered on top of an
 // already-active Road & Post connection, not a second independent network.
-export const RAILWAY_ADMINISTRATION_DISTANCE_RELIEF_FRACTION = 0.2;
-export const RAILWAY_ADMINISTRATION_MAX_RELIEF = 4;
+const RAILWAY_ADMINISTRATION_DISTANCE_RELIEF_FRACTION = 0.2;
+const RAILWAY_ADMINISTRATION_MAX_RELIEF = 4;
 
 function isRoadPostActive(city: City, state: GameState, context: UnrestEvaluationContext): boolean {
   const civ = state.civilizations[city.owner];
@@ -226,7 +226,7 @@ function isRoadPostActive(city: City, state: GameState, context: UnrestEvaluatio
     && getOwnedRoadConnectedCities(state, city.owner, context).has(city.id);
 }
 
-export function getRailwayAdministrationReliefAmount(
+function getRailwayAdministrationReliefAmount(
   city: City,
   state: GameState,
   rows: UnrestPressureRow[],

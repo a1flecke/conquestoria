@@ -15,9 +15,9 @@ export interface ResourceAdvantageDefinition {
 }
 
 /** Shared finite soft-material allotment (half the standard hard recipe). */
-export const DEFAULT_SOFT_MATERIAL_COST = 5;
+const DEFAULT_SOFT_MATERIAL_COST = 5;
 
-export const RESOURCE_ADVANTAGES: readonly ResourceAdvantageDefinition[] = [
+const RESOURCE_ADVANTAGES: readonly ResourceAdvantageDefinition[] = [
   { resource: 'coal', discount: 0.20, itemIds: ['factory', 'steamship', 'ironclad'] },
   { resource: 'oil', discount: 0.15, itemIds: ['tank', 'biplane', 'bomber', 'carrier', 'attack_helicopter'] },
   { resource: 'aluminum', discount: 0.15, itemIds: ['jet_fighter', 'stealth_bomber', 'combat_drone'] },

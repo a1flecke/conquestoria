@@ -594,7 +594,7 @@ export function getEconomicStage3TreasuryThreshold(state: GameState, civId: stri
     .economic.stage3Treasury;
 }
 
-export function evaluateAllLegacyPaths(
+function evaluateAllLegacyPaths(
   state: GameState,
   civId: string,
 ): Record<LegacyPathId, LegacyPathEvaluation> {
@@ -606,7 +606,7 @@ export function evaluateAllLegacyPaths(
 }
 
 /** Highest persisted stage achieved by `civId` across all Legacy paths. */
-export function getHighestLegacyStageAnyPath(state: GameState, civId: string): LegacyStage {
+function getHighestLegacyStageAnyPath(state: GameState, civId: string): LegacyStage {
   const civRecord = state.legacyVictory?.milestonesByCiv?.[civId];
   let best: LegacyStage = 0;
   for (const pathId of LEGACY_PATH_IDS) {

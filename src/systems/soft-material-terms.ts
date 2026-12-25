@@ -9,14 +9,13 @@ import type { ResourceType } from '@/core/types/resources';
 import type { ReserveLedger } from '@/core/types/commerce';
 import {
   selectSoftMaterialTermsFromInputs,
-  type SelectedSoftMaterialTerm,
   type SelectedSoftMaterialTerms,
 } from './resource-advantages';
 import { getCivAvailableResources } from './resource-acquisition-system';
 import { getCivMaterialLedger } from './resource-material-state';
 import { getCircularManufacturingMaterial } from './national-project-system';
 
-export type { SelectedSoftMaterialTerm, SelectedSoftMaterialTerms };
+export type { SelectedSoftMaterialTerms };
 
 export interface SoftMaterialSelectionOptions {
   availableResources?: ReadonlySet<ResourceType>;

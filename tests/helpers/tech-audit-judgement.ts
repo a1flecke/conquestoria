@@ -44,7 +44,7 @@ const NUMERIC_CLAIM = /\+\d|\d\s*%/;
 /** A capability claim that needs a mechanic behind it. */
 const CAPABILITY_CLAIM = /\b(faster|immune|halved|healthier|more productive|embark|map edges|uncharted|wider reach|dominate)/i;
 
-export function hasFlatEffect(row: TechAuditRow): boolean {
+function hasFlatEffect(row: TechAuditRow): boolean {
   return row.yieldEffects.some(effect => FLAT_YIELD_KINDS.has(effect.kind));
 }
 
@@ -53,12 +53,12 @@ export function hasBroadCombatModifier(row: TechAuditRow): boolean {
 }
 
 /** Cost discounts that apply to a whole category of production with no condition. */
-export function hasBroadDiscount(row: TechAuditRow): boolean {
+function hasBroadDiscount(row: TechAuditRow): boolean {
   return row.costDiscounts.some(discount => /^(units|military-units|buildings) /.test(discount));
 }
 
 /** Effect lines in the displayed text, i.e. not a resource reveal. */
-export function effectClaims(row: TechAuditRow): string[] {
+function effectClaims(row: TechAuditRow): string[] {
   return row.unlockText.filter(line => !line.startsWith('Reveal '));
 }
 
@@ -66,7 +66,7 @@ export function effectClaims(row: TechAuditRow): string[] {
  * A numeric or capability claim in the text with nothing in the effect tables behind it. A code owner
  * can still exist (that is for the reviewer to confirm), so this only flags — it never decides.
  */
-export function hasUnbackedClaim(row: TechAuditRow): boolean {
+function hasUnbackedClaim(row: TechAuditRow): boolean {
   const hasTableEffect = row.yieldEffects.length > 0 || row.unitModifiers.length > 0 || row.costDiscounts.length > 0;
   if (hasTableEffect) return false;
   return effectClaims(row).some(line => NUMERIC_CLAIM.test(line) || CAPABILITY_CLAIM.test(line));

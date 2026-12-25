@@ -63,10 +63,6 @@ export interface CouncilInterrupt {
   readonly sourceCardId: string;
 }
 
-export interface CouncilState {
-  readonly talkLevel: CouncilTalkLevel;
-  readonly lastShownTurn: number;
-}
 
 export type CouncilMemoryOutcome =
   | 'pending'

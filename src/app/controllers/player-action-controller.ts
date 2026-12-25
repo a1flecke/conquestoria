@@ -69,7 +69,7 @@ import { createPlayerEspionageCapture } from './player-espionage-capture';
 import { createPlayerCombatActions } from './player-combat-actions';
 import type { PlayerActionController, PlayerActionControllerDeps } from './player-action-shared';
 
-export type { PlayerActionController, PlayerActionControllerDeps, PlayerActionRenderer } from './player-action-shared';
+export type { PlayerActionController, PlayerActionControllerDeps } from './player-action-shared';
 
 export function createPlayerActionController(deps: PlayerActionControllerDeps): PlayerActionController {
   const unitActions = createPlayerUnitActions(deps);

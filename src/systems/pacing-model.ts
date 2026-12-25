@@ -4,12 +4,11 @@ import {
   ERA_PACING_PROFILES,
   getFrontierPacingProfile,
   requireEraPacingProfile,
-  type EraPacingProfile,
 } from '@/systems/era-pacing-profiles';
 
-export { ERA_PACING_PROFILES, getFrontierPacingProfile, requireEraPacingProfile, type EraPacingProfile };
+export { ERA_PACING_PROFILES, getFrontierPacingProfile, requireEraPacingProfile };
 export {
-  OPENING_SCIENCE_INVESTED_PROFILE,
+  
   getMetadataComplexityMultiplier,
   getRecommendedTechCost,
   getRecommendedTechTurnWindow,
@@ -19,8 +18,8 @@ export {
   isStarterPrerequisiteTech,
   resolveEraRelativeCostBand,
   resolveTechPacingBand,
-  validateAuthoredResearchPacing as validateAuthoredEraPacing,
-  type MetadataComplexityOptions,
+  
+  
   type ResearchOutputProfile,
 } from '@/systems/research-pacing-model';
 

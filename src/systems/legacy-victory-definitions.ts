@@ -21,7 +21,7 @@ export interface LegacyPathDefinition {
   readonly stages: readonly [LegacyStageMetadata, LegacyStageMetadata, LegacyStageMetadata];
 }
 
-export const LEGACY_PATH_DEFINITIONS: Readonly<Record<LegacyPathId, LegacyPathDefinition>> = {
+const LEGACY_PATH_DEFINITIONS: Readonly<Record<LegacyPathId, LegacyPathDefinition>> = {
   economic: {
     id: 'economic',
     title: 'Golden Trade Empire',

@@ -11,7 +11,7 @@ export interface ResolvedRow {
 }
 
 /** Authored entry when one exists, else the derived default. The audit test guarantees flagged techs are authored. */
-export function resolveRows(rows: readonly TechAuditRow[]): ResolvedRow[] {
+function resolveRows(rows: readonly TechAuditRow[]): ResolvedRow[] {
   const repeated = repeatedNicheSignatures(rows);
   return rows.map(row => {
     const authored = TECH_AUDIT_ENTRIES[row.id];

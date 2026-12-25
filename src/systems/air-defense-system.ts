@@ -32,7 +32,7 @@ function coverageRevision(state: GameState): string {
 function known(state: GameState, provider: ResolvedAirDefenseProvider, viewerId: string): boolean {
   return provider.ownerId === viewerId || getVisibility(state.civilizations[viewerId]?.visibility ?? { tiles: {} }, provider.position) === 'visible';
 }
-export function providersForOwner(state: GameState, ownerId: string): ResolvedAirDefenseProvider[] {
+function providersForOwner(state: GameState, ownerId: string): ResolvedAirDefenseProvider[] {
   const cityProviders = Object.values(state.cities).flatMap(city => {
     if (city.owner !== ownerId) return [];
     // Render/presentation fixtures may deliberately use partial city records. A missing

@@ -25,11 +25,11 @@ import {
   getReachableLegendaryWonderProjects,
   initializeLegendaryWonderProjectsForAllCities,
 } from '@/systems/legendary-wonder-system';
-import { EVENT_CHAIN_CARD_ID_PREFIX, getEventChainDramaCards } from '@/systems/event-chain-presentation';
+import { getEventChainDramaCards } from '@/systems/event-chain-presentation';
 import { getAllWorldRaceKinds } from '@/systems/world-race-definitions';
 import { getWorldRacePresentationForViewer } from '@/systems/world-race-presentation';
 
-export { EVENT_CHAIN_CARD_ID_PREFIX };
+;
 
 function getFoodRecommendation(city: GameState['cities'][string]): string {
   if (!city.buildings.includes('herbalist')) {
@@ -175,7 +175,7 @@ const DO_NOW_MIN_SEVERITY = 40;
 const MAX_DO_NOW_CONSTRAINTS = 3;
 const MAX_SOON_CONSTRAINTS = 2;
 const MAX_COUNCIL_OPPORTUNITIES = 2;
-export const SURVEY_FRONTIER_CARD_ID = 'survey-frontier';
+const SURVEY_FRONTIER_CARD_ID = 'survey-frontier';
 
 /** Button copy states what happens. Exhaustive over the action union, so a new kind cannot ship unlabelled. */
 const ACTION_LABEL: Record<CouncilCardAction['kind'], string> = {

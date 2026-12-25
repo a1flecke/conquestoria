@@ -1,7 +1,7 @@
 import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
 
-export const LEGENDARY_WONDER_PRODUCTION_PREFIX = 'legendary:';
-export const LEGENDARY_WONDER_PRODUCTION_ICON = '*';
+const LEGENDARY_WONDER_PRODUCTION_PREFIX = 'legendary:';
+const LEGENDARY_WONDER_PRODUCTION_ICON = '*';
 
 export interface LegendaryWonderQueueItemMetadata {
   icon: string;
@@ -14,7 +14,7 @@ export function isLegendaryQueueItem(itemId: string): boolean {
   return itemId.startsWith(LEGENDARY_WONDER_PRODUCTION_PREFIX);
 }
 
-export function getWonderIdFromQueueItem(itemId: string): string {
+function getWonderIdFromQueueItem(itemId: string): string {
   return itemId.slice(LEGENDARY_WONDER_PRODUCTION_PREFIX.length);
 }
 

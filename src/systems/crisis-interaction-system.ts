@@ -15,7 +15,7 @@ import {
 // directly without the circular import this file's own faction-system.ts dependency
 // (below, for send_aid's gold cost) would otherwise create. See that file's header
 // comment for the full cycle.
-export type { CrisisInteractionDefinition } from './crisis-interaction-definitions';
+;
 export {
   CRISIS_INTERACTION_DEFINITIONS,
   getCrisisInteractionDefinition,

@@ -1,4 +1,3 @@
-import { requireIndex } from '@/systems/record-entry';
 import type { City, CityMaturity } from '@/core/types';
 import { getTechById } from './tech-system';
 
@@ -21,7 +20,7 @@ export const CITY_MATURITY_DEFINITIONS: CityMaturityDefinition[] = [
 export const INITIAL_CITY_MATURITY: CityMaturity = 'outpost';
 export const INITIAL_CITY_FOCUS = 'balanced' as const;
 
-export const INITIAL_CITY_MATURITY_TECH_IDS = new Set([
+const INITIAL_CITY_MATURITY_TECH_IDS = new Set([
   'early-empire',
   'state-workforce',
   'civil-service',
@@ -60,9 +59,6 @@ function hasMaturityTechAtEra(completedTechs: readonly string[], era: number): b
   });
 }
 
-export function getCityMaturityDefinition(id: CityMaturity): CityMaturityDefinition {
-  return CITY_MATURITY_DEFINITIONS.find(def => def.id === id) ?? requireIndex(CITY_MATURITY_DEFINITIONS, 0);
-}
 
 export function resolveCityMaturity(population: number, completedTechs: readonly string[]): CityMaturity {
   const qualifyingCount = countCityMaturityTechs(completedTechs);

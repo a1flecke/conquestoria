@@ -141,7 +141,7 @@ export function estimateMilitaryStrength(
 }
 
 /** Median strength of the trainable land combat units (siege excluded) an era can field: the size of one unseen unit. */
-export function getMedianLandCombatantStrengthForEra(era: number): number {
+function getMedianLandCombatantStrengthForEra(era: number): number {
   const boundedEra = Number.isFinite(era) ? Math.max(1, Math.floor(era)) : 1;
   const strengths = TRAINABLE_UNITS
     .filter(entry => {

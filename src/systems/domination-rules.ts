@@ -1,6 +1,6 @@
 import type { DominationActorFact, DominationProgress } from './domination-types';
 
-export type { DominationActorFact, DominationDisposition, DominationProgress } from './domination-types';
+export type { DominationActorFact, DominationProgress } from './domination-types';
 
 export function evaluateDominationFacts(
   facts: readonly DominationActorFact[],
@@ -60,7 +60,7 @@ function compareIds(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-export function classifyDominationRival(
+function classifyDominationRival(
   fact: DominationActorFact,
   contenderId: string,
 ): 'exempt' | 'secured' | 'unresolved' {

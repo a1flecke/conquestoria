@@ -14,7 +14,7 @@ type GameState = Parameters<typeof buildMajorCivPerception>[0];
 type UnitType = Parameters<typeof getAIStrategicRoles>[0];
 
 /** Worth of clearing a camp beside the civ's own land, before distance and loss penalties. */
-export const CAMP_CLEARING_STRATEGIC_VALUE = 50;
+const CAMP_CLEARING_STRATEGIC_VALUE = 50;
 
 /**
  * #1693: a barbarian camp a few tiles from a city kept that city under threat for a whole campaign, because the only

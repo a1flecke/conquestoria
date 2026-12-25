@@ -25,9 +25,6 @@ import { hexKey } from '@/kernel/hex-utils';
 import { getCivMaterialLedger } from './resource-material-state';
 import {
   deliverIncomingStock,
-  destroyIncomingStock,
-  getIncomingQuantity,
-  getStoredQuantity,
 } from './resource-reserve-system';
 import { getProcurementRemaining, getRouteCargoCapacity } from './resource-procurement';
 import { isRouteServiceSuspended } from './trade-danger-adapters';
@@ -312,19 +309,6 @@ function recordSettledFreightVoyage(
   return { ...state, freightVoyageReceipts: { ...state.freightVoyageReceipts, [issuanceId]: receipt } };
 }
 
-/** Destroy a manifest's claims (carrier death, capture, or a terminal route cleanup). */
-export function destroyManifestClaims(
-  ledger: ReturnType<typeof getCivMaterialLedger>,
-  manifest: ResourceManifest | undefined,
-): ReturnType<typeof getCivMaterialLedger> {
-  if (!manifest) return ledger;
-  let next = ledger;
-  for (const item of manifest.items) {
-    const result = destroyIncomingStock(next, item.claimId);
-    if (result.ok) next = result.ledger;
-  }
-  return next;
-}
 
 /** The visible incoming quantity for one good on a route (zero when no manifest). */
 export function getRouteManifestQuantity(route: TradeRoute, goodId?: TradeGoodId): number {
@@ -333,11 +317,3 @@ export function getRouteManifestQuantity(route: TradeRoute, goodId?: TradeGoodId
     .reduce((total, item) => total + item.quantity, 0);
 }
 
-/** Stored + incoming, used by the route row's target/progress copy. */
-export function getBuyerGoodPosition(state: GameState, civId: string, goodId: TradeGoodId): {
-  stored: number;
-  incoming: number;
-} {
-  const ledger = getCivMaterialLedger(state, civId);
-  return { stored: getStoredQuantity(ledger, goodId), incoming: getIncomingQuantity(ledger, goodId) };
-}

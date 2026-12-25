@@ -19,7 +19,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { City, GameState, TradeRoute, TradeRouteModeId, Unit, UnitType } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { getRouteLegRounds, getRoutePathBetween, isAtRouteServicePoint } from '@/systems/trade-route-travel';
+import { getRoutePathBetween, isAtRouteServicePoint } from '@/systems/trade-route-travel';
 import { hasDiscoveredCity, hasExploredCoord } from '@/systems/discovery-system';
 import { isTradeUnitType } from '@/systems/trade-role-targeting';
 import { getCommercialPassagePermission, type CommercePassageDenialReason } from '@/systems/commerce-permissions';
@@ -224,16 +224,6 @@ export function getTradeRouteEligibility(state: GameState, request: TradeRouteRe
   return { ok: true, originCityId: origin.id, destinationCityId: destination.id, domestic: destination.owner === unit.owner };
 }
 
-/** Travel rounds from the unit to the origin's service point. */
-export function getPositioningTurnsToOrigin(state: GameState, caravanUnitId: string): number {
-  const unit = state.units[caravanUnitId];
-  if (!unit) return 0;
-  const destinationCityId = (unit as { committedToRouteId?: string }).committedToRouteId
-    ? state.marketplace?.tradeRoutes.find(route => route.id === unit.committedToRouteId)?.fromCityId
-    : undefined;
-  const target = destinationCityId ? state.cities[destinationCityId] : resolveTradeOrigin(state, unit);
-  return target ? getRouteLegRounds(state, unit, target.id) ?? 0 : 0;
-}
 
 /**
  * Executor for a trade assignment. Re-runs `getTradeRouteEligibility` before its first write, so a

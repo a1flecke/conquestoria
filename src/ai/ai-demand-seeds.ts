@@ -279,7 +279,7 @@ export function homeGuardUnits<T extends { id: string; type: UnitType; transport
  * a trade unit, so that entire buyer half of the #1514 commerce strategy was unreachable. Measured on
  * `lh-late-era-medium`: zero AI civs owned a trade unit in 750 civ-round samples.
  */
-export const TRADE_PROCUREMENT_DEMAND_PRIORITY = 30;
+const TRADE_PROCUREMENT_DEMAND_PRIORITY = 30;
 
 export function blocksSpyProcurement(
   atWarWith: readonly string[],

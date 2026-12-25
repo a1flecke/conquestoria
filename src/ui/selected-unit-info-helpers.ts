@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { AirBaseRef, BuildableImprovementType, DisguiseType, GameState, HexCoord, Unit, WorkerActionType } from '@/core/types';
+import type { AirBaseRef, BuildableImprovementType, DisguiseType, GameState, Unit } from '@/core/types';
 import { unitParticipatesInLandSupply } from '@/systems/supply-participation';
 import { getPrimarySupplySource } from '@/systems/supply-sources';
 import { getTurnsUntilNextSupplyStage } from '@/systems/supply-progression';
@@ -13,13 +13,11 @@ import {
 import { hexKey } from '@/kernel/hex-utils';
 import { canPreachTarget } from '@/systems/religion-system';
 
-export type { AirBaseRef, BuildableImprovementType, DisguiseType, GameState, HexCoord, Unit, WorkerActionType };
+export type { AirBaseRef, BuildableImprovementType, DisguiseType, GameState, Unit };
 
 export type {
-  CargoBoardItem,
   SelectedUnitInfoCallbacks,
   SelectedUnitInfoPresentation,
-  TransportLoadOption,
 } from '@/app/panel-views-port';
 
 export function makeButton(label: string, color: string, onClick?: () => void): HTMLButtonElement {
@@ -113,7 +111,7 @@ export function nextTierLabel(currentLabel: string): string | null {
   return null;
 }
 
-export const WORKER_ACTIONS: ImprovementWorkerActionType[] = [
+const WORKER_ACTIONS: ImprovementWorkerActionType[] = [
   'farm', 'mine', 'lumber_camp', 'watermill',
   'plantation', 'pasture', 'camp', 'quarry',
   'oil_well',
@@ -152,7 +150,7 @@ export function findHuntFoeNameForUnit(state: GameState, unitId: string): string
 
 
 /** Phone widths at or below this fold the panel's reference text so the map stays visible (#1692). */
-export const COMPACT_UNIT_PANEL_MAX_WIDTH = 480;
+const COMPACT_UNIT_PANEL_MAX_WIDTH = 480;
 // A reading preference for this page view only: never game state, never saved.
 let unitReferenceExpanded = false;
 

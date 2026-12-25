@@ -21,7 +21,7 @@ import type { MapInteractionControllerDeps } from './map-interaction-shared';
 import { describeForeignOwner } from './map-interaction-shared';
 import type { ResolvablePendingIntent } from '@/app/map-intents/map-tap-intent';
 
-export function showAirStrikeForecast(deps: MapInteractionControllerDeps, unitId: string, coord: HexCoord, notice?: string): void {
+function showAirStrikeForecast(deps: MapInteractionControllerDeps, unitId: string, coord: HexCoord, notice?: string): void {
   const { session, selection, selectionController, bus } = deps;
   const state = session.getState();
   const viewerId = state.currentPlayer;

@@ -38,7 +38,7 @@ export function getTraderUnitDisplayName(unit: Unit): string {
  * positioning and automatic travel must never each grant a separate allowance, so this is the
  * single number the ETA is computed from.
  */
-export function getRouteRunnerAllowance(unit: Unit): number {
+function getRouteRunnerAllowance(unit: Unit): number {
   return Math.max(1, resetUnitTurn(unit).movementPointsLeft);
 }
 
@@ -48,7 +48,7 @@ export function getRouteRunnerAllowance(unit: Unit): number {
  * step the allowance covers is taken, and with any movement left one more adjacent step is
  * completed — the movement rule's forced march, which the executor allows for a single-step move.
  */
-export function countPathRounds(stepCosts: readonly number[], allowance: number): number {
+function countPathRounds(stepCosts: readonly number[], allowance: number): number {
   if (stepCosts.length === 0) return 0;
   const budget = Math.max(1, allowance);
   let rounds = 0;
@@ -75,7 +75,7 @@ export function countPathRounds(stepCosts: readonly number[], allowance: number)
 }
 
 /** Canonical per-step costs for a path, from the one movement cost model. */
-export function getRouteStepCosts(state: GameState, unit: Unit, path: readonly HexCoord[]): number[] {
+function getRouteStepCosts(state: GameState, unit: Unit, path: readonly HexCoord[]): number[] {
   const civ = state.civilizations[unit.owner];
   const movementContext = {
     completedTechs: civ?.techState.completed ?? [],

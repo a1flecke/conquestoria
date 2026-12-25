@@ -34,7 +34,7 @@ const ANIM_CSS = `.cq-anim-idle{animation:cq-float 2s ease-in-out infinite alter
 // --- SVG primitives ---
 
 interface HexBaseProps { size?: number; tint?: string; opacity?: number; ring?: boolean }
-export function HexBase({ size = 96, tint = '#000', opacity = 0.18, ring = true }: HexBaseProps): string {
+function HexBase({ size = 96, tint = '#000', opacity = 0.18, ring = true }: HexBaseProps): string {
   const w = size, h = size * 0.866;
   const cx = w / 2, cy = h / 2;
   const r = w / 2 - 2;

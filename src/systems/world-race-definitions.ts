@@ -36,7 +36,7 @@ export interface WorldRaceDefinition {
   endsGameAs?: GameOverReason;
 }
 
-export const WORLD_RACE_DEFINITIONS: Record<WorldRaceKind, WorldRaceDefinition> = {
+const WORLD_RACE_DEFINITIONS: Record<WorldRaceKind, WorldRaceDefinition> = {
   'first-satellite': {
     kind: 'first-satellite',
     displayName: 'First Satellite',

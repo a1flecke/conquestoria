@@ -51,7 +51,7 @@ export function applyResearchCompletionConsequences(
  * (a city-state ally's science, a quest or beast reward, a village, a natural-wonder discovery) uses this or
  * `applyResearchGain`, so the player is told and obsolete spies and gene therapy are settled on every path.
  */
-export function settleCompletedTech(
+function settleCompletedTech(
   state: GameState,
   civId: string,
   techId: string,

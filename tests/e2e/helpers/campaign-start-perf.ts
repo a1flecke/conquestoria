@@ -33,7 +33,7 @@ export interface CampaignStartRecorder {
 type RecorderWindow = typeof window & { __cs?: CampaignStartRecorder };
 
 /** Installed before any app code. Polls cheap DOM facts every 10 ms so transitions get a page timestamp. */
-export async function installCampaignStartRecorder(page: Page, resetStorage: boolean): Promise<void> {
+async function installCampaignStartRecorder(page: Page, resetStorage: boolean): Promise<void> {
   await page.addInitScript(({ fixtureText, resetStorage: reset }) => {
     const w = window as RecorderWindow;
     if (w.__cs) return;
@@ -231,7 +231,7 @@ async function metrics(cdp: CDPSession): Promise<Record<string, number>> {
  * Null when the browser pid is unknown or `ps` is unavailable. Images decode in the renderer, so this
  * is where sprite volume shows up (the JS heap barely moves).
  */
-export function rendererProcesses(browserPid: number | undefined): Array<{ pid: number; rssKb: number }> | null {
+function rendererProcesses(browserPid: number | undefined): Array<{ pid: number; rssKb: number }> | null {
   if (!browserPid) return null;
   try {
     const rows = execFileSync('ps', ['-axo', 'pid=,ppid=,rss=,command='], { encoding: 'utf8' })
@@ -402,7 +402,7 @@ export async function runCampaignStartSample(options: RunOptions): Promise<{
   }
 }
 
-export function median(values: number[]): number {
+function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return round(sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2);

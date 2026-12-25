@@ -48,8 +48,8 @@ export {
 export type {
   IncomingClaim,
   ProductionMaterialRef,
-  ReservationReason,
-  ReserveAllocation,
+  
+  
   ReserveBalance,
   ReserveLedger,
   ReserveReservation,

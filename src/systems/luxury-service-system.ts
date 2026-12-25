@@ -54,10 +54,6 @@ export function getLuxuryServiceCoverageTurns(route: Pick<TradeRoute, 'turnsPerT
   return Math.max(1, Math.ceil(route.turnsPerTrip * 2)) + LUXURY_SERVICE_GRACE_TURNS;
 }
 
-/** Hard cap on stacked deliveries; duplicate suppliers can never exceed this window. */
-export function getLuxuryServiceCapTurns(route: Pick<TradeRoute, 'turnsPerTrip'>): number {
-  return getLuxuryServiceCoverageTurns(route) * LUXURY_SERVICE_CAP_MULTIPLIER;
-}
 
 /**
  * Activate or extend one delivered luxury service. The same good never gains a second happiness

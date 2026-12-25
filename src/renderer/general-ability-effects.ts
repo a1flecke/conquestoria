@@ -89,7 +89,7 @@ function drawBreachCracks(ctx: CanvasRenderingContext2D, x: number, y: number, r
  * paint clock): `setGameState` already invalidates when the breach is opened or expires. The caller decides who may
  * see it (the owner, the breacher, or a viewer who can currently see the city).
  */
-export function drawBreachedCityMarker(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, colour: string): void {
+function drawBreachedCityMarker(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, colour: string): void {
   ctx.save();
   ctx.strokeStyle = colour;
   ctx.lineWidth = Math.max(1.5, size * 0.05);
@@ -220,7 +220,7 @@ export function drawGeneralAbilityEffect(
  * and static, so it needs no timeline and no repaint of its own -- `setGameState` already invalidates when the hold
  * appears, is consumed by its one save, or expires.
  */
-export function drawLastStandHoldMarker(
+function drawLastStandHoldMarker(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,

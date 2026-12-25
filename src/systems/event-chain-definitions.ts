@@ -64,8 +64,8 @@ export function getFinancialPanicBailoutCost(civEra: number): number {
   return 20 * (civEra + 1);
 }
 
-export const FINANCIAL_PANIC_CONSEQUENCE_DELAY_TURNS = 4;
-export const FINANCIAL_PANIC_PENDING_CHOICE_EXPIRES_TURNS = 3;
+const FINANCIAL_PANIC_CONSEQUENCE_DELAY_TURNS = 4;
+const FINANCIAL_PANIC_PENDING_CHOICE_EXPIRES_TURNS = 3;
 // `City.unrestLevel` is a discrete 0/1/2 (stable/unrest/revolt) state, not an
 // accumulating point value — a failed consequence forces the capital to AT
 // LEAST this level (never lowers it if it's already worse for some other

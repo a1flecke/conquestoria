@@ -1,38 +1,3 @@
-/**
- * #1005 — the known-gap register for the long-horizon campaign suite.
- *
- * The suite is expected to FIND bugs. #1005's job is observability, not an
- * unbounded gameplay-fix MR, so a discovered stall that isn't trivially and
- * obviously in-scope is recorded here against a focused follow-up issue rather
- * than fixed in place.
- *
- * The register is a TWO-WAY RATCHET, enforced by `campaign-artifact-ratchet.test.ts`:
- *
- *   1. Every finding a scenario produces MUST be covered by an entry here whose
- *      `scenarios` includes that scenario (or is `'any'`). An UNKNOWN finding
- *      fails the run — a new stall can never slip in silently.
- *   2. Every entry that names a scenario MUST still reproduce its `code` in at
- *      least one of those scenarios. A gap that has been FIXED also fails the
- *      run, with a message telling you to delete the entry — the register can
- *      never go stale.
- *
- * Because the suite is explicit-run only, direction (2) costs nobody a merge.
- *
- * RATCHET_VERSION 2 (#1407 phase 5). Version 1 covered a finding by `code` + scenario only, so one accepted
- * occurrence could hide a NEW civ's defect or a MUCH WORSE streak in the same scenario. Version 2 adds, per entry:
- *
- *   - `accepted`: scoped occurrences `{ scenario, civId?, maxRounds? }`. When present, a finding is covered only by
- *     an occurrence that matches its scenario, its civ (when the occurrence names one) and whose `maxRounds` budget
- *     (the finding's `lastRound - firstRound + 1`) it does not exceed. Anything else is reported with a reason:
- *     `new-civ` (the scenario is accepted for other civs only) or `worsened` (same civ, streak over budget).
- *   - Staleness is per occurrence: an accepted occurrence whose scenario ran and no longer reproduces the code for
- *     that civ must be deleted, even while another occurrence of the same entry still reproduces.
- *   - `scenarios: 'any'` is only legal with a written `wildcardRationale` (`findInvalidGapRegistrations`).
- *
- * Entries without `accepted` keep the version-1 scenario-level meaning, so nothing was rewritten automatically: a
- * baseline moves only when a reviewer attaches evidence (a matrix run) and edits the entry.
- */
-export const RATCHET_VERSION = 2;
 import type { CampaignFindingCode } from './campaign-analysis';
 
 export interface KnownCampaignGap {

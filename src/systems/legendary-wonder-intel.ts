@@ -26,7 +26,7 @@ function isValidCoord(coord: HexCoord | undefined): coord is HexCoord {
   return !!coord && Number.isFinite(coord.q) && Number.isFinite(coord.r);
 }
 
-export function normalizeLegendaryWonderIntelEntry(
+function normalizeLegendaryWonderIntelEntry(
   entry: LegendaryWonderIntelEntry,
 ): NormalizedLegendaryWonderIntelEntry | null {
   if (entry.kind === 'completed') {
@@ -142,7 +142,7 @@ export function createStartedLegendaryWonderIntelEntry(input: {
   };
 }
 
-export function createCompletedLegendaryWonderIntelEntry(input: {
+function createCompletedLegendaryWonderIntelEntry(input: {
   wonderId: string;
   civId: string;
   civName: string;

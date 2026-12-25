@@ -126,7 +126,7 @@ export function checkDiplomaticActionOffer(
 }
 
 /** Plain-language copy for each offer denial. Deliberately never names a civilization (hot-seat: no leaks). */
-export const DIPLOMATIC_OFFER_DENIAL_MESSAGES: Record<DiplomaticActionOfferDenial, string> = {
+const DIPLOMATIC_OFFER_DENIAL_MESSAGES: Record<DiplomaticActionOfferDenial, string> = {
   'already-at-war': 'You are already at war with them.',
   'at-war': 'That cannot be done while you are at war with them.',
   'not-at-war': 'You are not at war with them, so there is no peace to make.',

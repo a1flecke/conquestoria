@@ -156,10 +156,3 @@ export function getTradeRouteModeEligibility(
   return mode.check(context);
 }
 
-/**
- * What the mode is worth per completed service round, for an entitled preview. Commerce returns
- * `null` because its value is priced by the route's own quote, not by a flat amount.
- */
-export function getTradeRouteModeAmount(modeId: TradeRouteModeId): number | null {
-  return getTradeRouteMode(modeId)?.amountPerRound ?? null;
-}

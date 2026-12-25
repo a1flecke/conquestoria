@@ -126,9 +126,3 @@ export function getWonderVisualDefinition(wonderId: string): WonderVisualDefinit
   return WONDER_VISUAL_CATALOG[wonderId] ?? { ...FALLBACK_WONDER_VISUAL, id: wonderId };
 }
 
-export function getWonderVisualDefinitions(): WonderVisualDefinition[] {
-  return Object.values(WONDER_VISUAL_CATALOG).map(visual => ({
-    ...visual,
-    palette: { ...visual.palette },
-  }));
-}

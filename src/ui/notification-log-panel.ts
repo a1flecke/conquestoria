@@ -27,7 +27,7 @@ function incidentKeyForEntry(entry: NotificationEntry): string {
  * Consolidates same-turn notices sharing a city, map hex, or identical text into
  * one incident group (newest/most-severe entry first, older related notices collapsed).
  */
-export function consolidateJournalIncidents(entries: readonly NotificationEntry[]): JournalIncidentGroup[] {
+function consolidateJournalIncidents(entries: readonly NotificationEntry[]): JournalIncidentGroup[] {
   const groups: Array<{ key: string; items: NotificationEntry[] }> = [];
   const byKey = new Map<string, { key: string; items: NotificationEntry[] }>();
   for (let i = entries.length - 1; i >= 0; i--) {

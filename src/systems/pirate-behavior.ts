@@ -94,7 +94,7 @@ export interface PirateMutationResult {
   };
 }
 
-export const PIRATE_BEHAVIOR_SEARCH_LIMITS = {
+const PIRATE_BEHAVIOR_SEARCH_LIMITS = {
   radius: 20,
   cities: 12,
 } as const;

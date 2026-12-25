@@ -28,7 +28,7 @@ export function normalizedExperience(unit: Pick<Unit, 'experience'>): number {
   return Math.max(0, unit.experience ?? 0);
 }
 
-export function getVeterancyTierForExperience(experience: number): VeterancyTier {
+function getVeterancyTierForExperience(experience: number): VeterancyTier {
   const xp = Math.max(0, experience);
   return [...VETERANCY_TIERS].reverse().find(tier => xp >= tier.minExperience) ?? VETERANCY_TIERS[0];
 }

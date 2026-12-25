@@ -184,7 +184,7 @@ export function isUnitStranded(state: GameState, unit: Pick<Unit, 'id' | 'owner'
 }
 
 /** How far a stranded unit looks for a tile before it is sent home. */
-export const STRANDED_UNIT_EXIT_RADIUS = 3;
+const STRANDED_UNIT_EXIT_RADIUS = 3;
 
 /**
  * Where a stranded unit (see `isUnitStranded`) steps to: the nearest tile within `STRANDED_UNIT_EXIT_RADIUS` of

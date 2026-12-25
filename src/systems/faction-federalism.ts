@@ -15,7 +15,7 @@ import type { GameState } from '../core/types';
 // Capital/Railway Administration, and giving this rung a fourth distance
 // lever would blur its identity as the ladder's last-resort city-count lever.
 export const FEDERALISM_TECH_ID = 'decolonization';
-export const FEDERALISM_REMITTANCE_LOSS_FRACTION = 0.2;
+const FEDERALISM_REMITTANCE_LOSS_FRACTION = 0.2;
 
 /**
  * Gold lost to reduced central remittance while Federal Autonomy is active,

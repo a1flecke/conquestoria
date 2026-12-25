@@ -199,7 +199,7 @@ const UNREST_RELIEF_AI_WEIGHT = 0.75;
 const UNREST_RELIEF_AI_URGENCY_MULT = 2;
 
 // Pure: a copy of `state` with `buildingId` appended to that city's buildings.
-export function withBuilding(state: GameState, cityId: string, buildingId: string): GameState {
+function withBuilding(state: GameState, cityId: string, buildingId: string): GameState {
   const city = state.cities[cityId];
   if (!city) return state;
   const building = BUILDINGS[buildingId];

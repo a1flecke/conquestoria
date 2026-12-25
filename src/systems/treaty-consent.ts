@@ -89,7 +89,7 @@ export function evaluateTreatyConsent(input: TreatyConsentInput): TreatyConsent 
 }
 
 /** A civ whose own strength is below this fraction of its counterpart's sees itself as outmatched (peace and tribute). */
-export const OUTMATCHED_STRENGTH_RATIO = 0.7;
+const OUTMATCHED_STRENGTH_RATIO = 0.7;
 
 export interface TributeConsentInput {
   /** The target's own perception of the demander's strength (never the demander's real roster). */

@@ -141,7 +141,7 @@ const HISTORICAL_FIELDS: ReadonlyArray<{ introducedAt: number; strip: (raw: RawS
 ];
 
 /** Deep-clone the baseline, strip everything introduced after `version`, and stamp the schema. */
-export function downgradeToVersion(baseState: GameState, version: number): RawState {
+function downgradeToVersion(baseState: GameState, version: number): RawState {
   const raw = structuredClone(baseState) as RawState;
   for (const field of HISTORICAL_FIELDS) {
     if (field.introducedAt > version) field.strip(raw);

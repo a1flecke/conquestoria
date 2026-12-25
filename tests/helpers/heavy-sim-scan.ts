@@ -6,7 +6,7 @@
  * point, and (c) does not end in an explicit timeout argument or `{ timeout }` option. It cannot see a loop hidden
  * behind a helper, so it is a ratchet against the recurring shape, not a proof (see tests/helpers/sim-timeout.ts).
  */
-export const MIN_LOOP_BOUND = 15;
+const MIN_LOOP_BOUND = 15;
 
 const SIMULATION_CALL = /processTurn\(|processNonHumanMajorRound\(|runCompletedRound\(|processMinorCivEconomyTurn\(|runAICampaign\(|runScenario\(|processCity\(/;
 const BOUNDED_LOOP = /for\s*\(\s*(?:let|const)\s+\w+\s*=\s*\d+\s*;\s*\w+\s*<=?\s*(\d+|[A-Z][A-Z0-9_]*)\b/g;

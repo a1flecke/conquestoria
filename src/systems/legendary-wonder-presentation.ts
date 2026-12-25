@@ -12,13 +12,13 @@ import { getOccupiedCityYieldMultiplier } from '@/systems/city-occupation-system
 import { getLegendaryWonderQueueItemId } from '@/systems/legendary-wonder-production';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 export {
-  LEGENDARY_WONDER_PRODUCTION_ICON,
-  LEGENDARY_WONDER_PRODUCTION_PREFIX,
+  
+  
   getLegendaryWonderDisplayName,
   getLegendaryWonderProductionCost,
-  getLegendaryWonderQueueItemId,
+  
   getLegendaryWonderQueueItemMetadata,
-  type LegendaryWonderQueueItemMetadata,
+  
 } from '@/systems/legendary-wonder-production';
 
 export type LegendaryWonderVisibleState =
@@ -72,7 +72,7 @@ export interface LegendaryWonderPresentationEntry {
   raceTensionLabel: string | null;
 }
 
-export function getLegendaryWonderConstructionMilestone(
+function getLegendaryWonderConstructionMilestone(
   investedProduction: number,
   productionCost: number,
 ): LegendaryWonderMilestoneLabel {

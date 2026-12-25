@@ -13,7 +13,7 @@ import type {
   TrainableUnitEntry,
   WorkerActionType,
 } from '@/core/types';
-export type { AirBaseRef, City, EspionageCivState, GameState, HexCoord, PersonalityTraits, SpyMissionType, TrainableUnitEntry, Unit, UnitType, WorkerActionType };
+export type { AirBaseRef, EspionageCivState, GameState, HexCoord, PersonalityTraits, SpyMissionType, TrainableUnitEntry, Unit, UnitType, WorkerActionType };
 import type { MajorCivPerception, MajorCivView, PerceivedCity, PerceivedUnit } from '@/systems/actor-perception';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';

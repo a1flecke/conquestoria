@@ -18,7 +18,7 @@ import { UNIT_MODIFIERS, type UnitModifier } from '@/systems/unit-modifier-defin
  *   3. bespoke code that names the tech id (city maturity, espionage, unrest relief, movement, ...).
  */
 
-export const AUDITED_ERA_MAX = 12;
+const AUDITED_ERA_MAX = 12;
 
 export interface TechAuditRow {
   id: string;
@@ -76,7 +76,7 @@ function loadOwnerSources(root: string): Array<{ path: string; text: string }> {
 }
 
 /** A stable description of what a yield effect does, used to find repeated niches across eras. */
-export function yieldSignature(effect: YieldKind): string {
+function yieldSignature(effect: YieldKind): string {
   const yields = (y: Partial<Record<string, number>>): string => Object.keys(y).filter(k => (y[k] ?? 0) !== 0).sort().join('+');
   switch (effect.kind) {
     case 'cityFlat': return `flat:${yields(effect.yields)}`;

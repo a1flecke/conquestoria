@@ -26,10 +26,9 @@ import {
   isCompatibleBase,
   isSameAirBase,
   airDistance,
-  type AirBaseLossResult,
 } from './air-base-loss';
 export { getAirBaseCapacity, getAirBaseKind, getAirBaseRoster, getLegalRebaseDestinations, resolveAirBaseLoss };
-export type { AirBaseLossResult };
+;
 import { getAirMissionDenial, getAirReadinessCombatPenalty, withAirStrain } from './air-readiness';
 import type { AirBaseFailureReason, AirOperationFailureReason, AirStrikeFailureReason } from './air-mission-failure';
 import { buildCombatSpyIdentifications } from './viewer-event-presentation';
@@ -166,7 +165,7 @@ export function selectInterceptor(state: GameState, incoming: Unit, target: { q:
 }
 
 /** Raw damage an air strike deals a city: strength x health x readiness (the one formula; see `resolveAirStrike`). */
-export function getAirStrikeCityRawDamage(striker: Unit): number {
+function getAirStrikeCityRawDamage(striker: Unit): number {
   return Math.max(1, Math.round(UNIT_DEFINITIONS[striker.type].strength * striker.health / 100 * getAirReadinessCombatPenalty(striker).multiplier));
 }
 

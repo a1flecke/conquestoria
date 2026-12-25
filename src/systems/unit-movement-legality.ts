@@ -113,7 +113,7 @@ function isBlockingCampForOwner(ownerId: string): boolean {
  * world-actor system computing spawn/step legality for a fixed constant owner such as
  * `BEAST_OWNER` before any beast of that lair has been created (#994).
  */
-export function getBlockingMapEntitiesByOwner(
+function getBlockingMapEntitiesByOwner(
   state: GameState,
   ownerId: string,
 ): ReadonlyMap<string, BlockingMapEntity> {

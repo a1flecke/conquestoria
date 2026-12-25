@@ -72,7 +72,7 @@ function walk(value: unknown, prefix: string, depth: number, out: Set<string>): 
 }
 
 /** Sorted list of collapsed field paths present in a persisted save. */
-export function persistedShape(state: GameState): string[] {
+function persistedShape(state: GameState): string[] {
   const out = new Set<string>();
   walk(state as unknown as Record<string, unknown>, '', 0, out);
   return [...out].sort();

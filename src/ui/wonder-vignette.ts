@@ -1,5 +1,4 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { WonderAtlasEntry } from '@/systems/wonder-atlas-presentation';
 import type { WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 
 export interface WonderVignetteOptions {
@@ -88,6 +87,3 @@ export function createWonderVisualVignette(
   return wrapper;
 }
 
-export function createWonderVignette(entry: WonderAtlasEntry, options: WonderVignetteOptions = {}): HTMLElement {
-  return createWonderVisualVignette(entry.name, entry.visual, { ...options, kind: entry.kind });
-}

@@ -292,7 +292,7 @@ export function computeGeographicStartCapacity(
 
 export type ConfirmHomelandDenial = 'not-active' | 'bad-index' | 'occupied';
 
-export const CONFIRM_HOMELAND_MESSAGES: Record<ConfirmHomelandDenial, string> = {
+const CONFIRM_HOMELAND_MESSAGES: Record<ConfirmHomelandDenial, string> = {
   'not-active': 'The choice of homeland is over: it is only open on the first turn, before your first city.',
   'bad-index': 'That is not one of the homelands you were offered.',
   occupied: 'Another civilization stands there, so that homeland cannot be taken.',
