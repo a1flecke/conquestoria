@@ -132,7 +132,7 @@ export interface ReserveCheckContext {
   readonly maintenance: ReturnType<typeof calculateMaintenance>;
 }
 
-export function createReserveCheckContext(state: GameState, civId: string): ReserveCheckContext {
+function createReserveCheckContext(state: GameState, civId: string): ReserveCheckContext {
   return {
     status: getEconomyStatusForCiv(state, civId),
     maintenance: calculateMaintenance(state, civId),
@@ -222,7 +222,7 @@ export interface UnrestReliefBaseline {
   readonly evalContext: ReturnType<typeof createUnrestEvaluationContext>;
 }
 
-export function createUnrestReliefBaseline(
+function createUnrestReliefBaseline(
   state: GameState,
   civId: string,
   precomputedEconomyStatus?: ReturnType<typeof getEconomyStatusForCiv>,

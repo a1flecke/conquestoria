@@ -87,7 +87,10 @@ interface CityLand {
 
 function sameWorkedTiles(left: CityLand['workedTiles'], right: CityLand['workedTiles']): boolean {
   return left.length === right.length
-    && left.every((tile, index) => tile.q === right[index]!.q && tile.r === right[index]!.r);
+    && left.every((tile, index) => {
+      const other = right[index];
+      return other !== undefined && tile.q === other.q && tile.r === other.r;
+    });
 }
 
 /**
