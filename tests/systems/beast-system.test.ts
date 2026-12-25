@@ -2,7 +2,7 @@ import { draftOf } from '@/kernel/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { placeBeastLairs, BEAST_OWNER, LAIR_COUNTS, processBeasts, recordBeastSlain, getBeastHoardGold, isBeastConcealedFrom, applyHoardChoice, getHoardChoicePreview, getClaimedTrophyGoldPerTurn, chooseAiHoardChoice, isTerrainPassableForBeast, canUnitAttackBeast, isCivUnitInBeastTerritory } from '@/systems/beast-system';
+import { placeBeastLairs, BEAST_OWNER, LAIR_COUNTS, processBeasts, recordBeastSlain, getBeastHoardGold, isBeastConcealedFrom, applyHoardChoice, getHoardChoicePreview, getClaimedTrophyGoldPerTurn, chooseAiHoardChoice, isTerrainPassableForBeast, canUnitAttackBeast, isCivUnitInBeastTerritory, chooseBeastStepToward } from '@/systems/beast-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
@@ -177,6 +177,30 @@ describe('processBeasts', () => {
 // enclave) at all -- only of other units via its own `occupied` map. `blockedHexKeys` (computed
 // by the caller from `getBlockingMapEntityKeysForOwner(state, BEAST_OWNER)`) closes that gap for
 // both step selection and spawn-tile selection, the same defect shape in both places.
+describe('beast step around a wall (#2301)', () => {
+  it('goes round a wall with one gap instead of stepping back and forth', () => {
+    const rubble = ['6,4', '0,0', '0,1', '6,2', '0,2', '0,3', '6,1'];
+    const wall = [0, 1, 2, 4, 5, 6, 7, 8].map(r => `5,${r}`);
+    const { map } = createMicroBoard({
+      seed: 'beast-wall', width: 12, height: 9,
+      tiles: Object.fromEntries([...rubble, ...wall].map(key => [key, { terrain: 'mountain' as const }])),
+    });
+    const goal = { q: 6, r: 0 };
+    let at = { q: 4, r: 3 };
+    const visited = [hexKey(at)];
+
+    for (let step = 0; step < 8 && hexKey(at) !== hexKey(goal); step++) {
+      const next = chooseBeastStepToward(map, at, goal, 'beast_boar', new Map(), new Set(), () => true);
+      if (!next) break;
+      at = next;
+      visited.push(hexKey(at));
+    }
+
+    expect(new Set(visited).size).toBe(visited.length);
+    expect(at).toEqual(goal);
+  });
+});
+
 describe('processBeasts blocking-entity awareness (#994)', () => {
   it('does not step a beast onto a hex blocked by canonical movement legality', () => {
     const lair = makeLair({ position: { q: 0, r: 0 }, status: 'awake', unitIds: ['beast-1'] });

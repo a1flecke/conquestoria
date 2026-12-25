@@ -19,6 +19,7 @@ import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-sy
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { isTradeUnitTypeInDomain } from './trade-role-targeting';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
+import { firstStepOnOpenRoute } from './world-actor-routing';
 import { barbarianPlanTurnedOn, canTurnIndependentThreatOn } from './threat-pressure-system';
 import { recordHuntCampKillerIfApplicable } from './hunt-crisis-linkage';
 import { resolveCivilizationEra } from './tech-definitions';
@@ -254,9 +255,11 @@ function isBarbarianStepOpen(
   coord: HexCoord,
   selfKey: string,
   occupiedCountByKey: ReadonlyMap<string, number>,
+  blockedHexKeys: ReadonlySet<string>,
 ): boolean {
   if (!isPassableBarbarianTile(state, coord)) return false;
   const key = hexKey(coord);
+  if (blockedHexKeys.has(key)) return false;
   return (occupiedCountByKey.get(key) ?? 0) <= (key === selfKey ? 1 : 0);
 }
 
@@ -265,12 +268,17 @@ function chooseStepToward(
   unit: Unit,
   target: HexCoord,
   occupiedCountByKey: ReadonlyMap<string, number>,
+  blockedHexKeys: ReadonlySet<string>,
 ): HexCoord | null {
   const selfKey = hexKey(unit.position);
   const startDist = barbarianDistance(state, unit.position, target);
+  const onRoute = firstStepOnOpenRoute(state.map, unit.position, target,
+    coord => isBarbarianStepOpen(state, coord, selfKey, occupiedCountByKey, blockedHexKeys));
+  if (onRoute) return onRoute;
+
   const neighboringCoords = mapNeighbors(state.map, unit.position);
   const greedy = neighboringCoords
-    .filter(coord => isBarbarianStepOpen(state, coord, selfKey, occupiedCountByKey))
+    .filter(coord => isBarbarianStepOpen(state, coord, selfKey, occupiedCountByKey, blockedHexKeys))
     .filter(coord => barbarianDistance(state, coord, target) < startDist)
     .sort((a, b) =>
       barbarianDistance(state, a, target) - barbarianDistance(state, b, target)
@@ -284,7 +292,7 @@ function chooseStepToward(
   const visited = new Set<string>([selfKey]);
   const queue: Array<{ coord: HexCoord; firstStep: HexCoord; depth: number }> = [];
   const openStarts = neighboringCoords
-    .filter(coord => isBarbarianStepOpen(state, coord, selfKey, occupiedCountByKey))
+    .filter(coord => isBarbarianStepOpen(state, coord, selfKey, occupiedCountByKey, blockedHexKeys))
     .sort((a, b) =>
       barbarianDistance(state, a, target) - barbarianDistance(state, b, target)
       || a.q - b.q
@@ -308,7 +316,7 @@ function chooseStepToward(
     for (const next of nextNeighbors) {
       const key = hexKey(next);
       if (visited.has(key)) continue;
-      if (!isBarbarianStepOpen(state, next, selfKey, occupiedCountByKey)) continue;
+      if (!isBarbarianStepOpen(state, next, selfKey, occupiedCountByKey, blockedHexKeys)) continue;
       visited.add(key);
       const nextDepth = current.depth + 1;
       const dist = barbarianDistance(state, next, target);
@@ -707,7 +715,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
         }
         continue;
       }
-      const step = chooseStepToward(state, unit, destination, occupiedCountByKey);
+      const step = chooseStepToward(state, unit, destination, occupiedCountByKey, blockedHexKeys);
       if (step) moveOrders.push({ unitId: unit.id, toCoord: step });
     }
   }

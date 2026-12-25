@@ -2,6 +2,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { vi } from 'vitest';
+import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
 import { spawnBarbarianCamp } from '@/systems/barbarian-camp-placement';
 import {
   processBarbarians,
@@ -30,7 +31,7 @@ import { selectBarbarianReinforcement } from '@/systems/barbarian-force-composer
 import { getBarbarianArchetypeDefinition, resolveBarbarianArchetype, type BarbarianArchetype } from '@/systems/barbarian-archetype';
 import { assertNoIllegalBlockingOccupancy, assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
-import { createSmallGameBoard } from '../helpers/micro-board';
+import { createMicroBoard, createSmallGameBoard } from '../helpers/micro-board';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -287,6 +288,48 @@ describe('processPurposefulBarbarians', () => {
     state.opponentAI = undefined;
     return state;
   }
+
+  it('walks around a foreign city that stands between it and its patrol (#2301)', () => {
+    const state = createMicroBoard({
+      seed: 'raider-behind-city', width: 10, height: 14,
+      civs: { player: { units: [] }, 'ai-1': { units: [], cities: [{ q: 2, r: 8 }] } },
+      camps: [{ id: 'camp-1', at: { q: 2, r: 2 } }],
+      units: [{ type: 'warrior', owner: 'barbarian', at: { q: 2, r: 9 } }],
+    });
+    const raider = fixtureValue(Object.values(state.units)[0]);
+
+    const step = fixtureValue(processPurposefulBarbarians(state).moveOrders[0]);
+
+    expect(step.unitId).toBe(raider.id);
+    expect(resolveUnitMoveIntent(state, raider.id, step.toCoord, { actor: 'world' })).toMatchObject({ ok: true });
+  });
+
+  it('goes round a wall with one gap instead of stepping back and forth (#2301)', () => {
+    const rubble = ['6,4', '0,0', '0,1', '6,2', '0,2', '0,3', '6,1'];
+    const wall = [0, 1, 2, 4, 5, 6, 7, 8].map(r => `5,${r}`);
+    const state = createMicroBoard({
+      seed: 'raider-wall', width: 12, height: 9, turn: 40,
+      tiles: Object.fromEntries([...rubble, ...wall].map(key => [key, { terrain: 'mountain' as const }])),
+      civs: { player: { units: [] }, 'ai-1': { units: [] } },
+      camps: [{ id: 'camp-1', at: { q: 6, r: 0 } }],
+      units: [{ type: 'warrior', owner: 'barbarian', at: { q: 4, r: 3 } }],
+    });
+    const raider = fixtureValue(Object.values(state.units)[0]);
+    const visited: string[] = [];
+
+    for (let step = 0; step < 8; step++) {
+      const planned = processPurposefulBarbarians(state);
+      state.opponentAI = planned.opponentAI;
+      state.turn += 1;
+      const order = planned.moveOrders.find(candidate => candidate.unitId === raider.id);
+      if (!order) break;
+      owned(state.units, raider.id).position = order.toCoord;
+      visited.push(`${order.toCoord.q},${order.toCoord.r}`);
+    }
+
+    expect(new Set(visited).size).toBe(visited.length);
+    expect(visited).toContain('5,3');
+  });
 
   it('adopts a nearby raider and prefers an exposed worker over a farther city', () => {
     const state = purposefulState();

@@ -10,6 +10,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { VETERANCY_TIERS } from '@/systems/veterancy-tiers';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { applyResearchGain } from './tech-completion-system';
+import { firstStepOnOpenRoute } from './world-actor-routing';
 export const BEAST_OWNER = 'beasts';
 
 export const LAIR_COUNTS = { small: 3, medium: 5, large: 7 } as const;
@@ -268,6 +269,9 @@ export function chooseBeastStepToward(
       && inLeash(coord),
     );
   };
+  const onRoute = firstStepOnOpenRoute(map, from, goal, isStepOpen);
+  if (onRoute) return onRoute;
+
   const openStarts = mapNeighbors(map, from)
     .filter(isStepOpen)
     .sort((a, b) =>
