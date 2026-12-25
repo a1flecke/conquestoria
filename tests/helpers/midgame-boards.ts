@@ -15,7 +15,7 @@ import { owned, ownedPirates } from './owned-state';
 /** Every property runs from this seed, so a failure reproduces exactly. */
 export const PROPERTY_SEED = 2301;
 
-export const SIZE = 14;
+const SIZE = 14;
 const TERRAINS = ['plains', 'hills', 'forest', 'ocean', 'mountain'] as const satisfies readonly TerrainType[];
 const MAJOR_UNITS = ['warrior', 'archer', 'swordsman', 'scout', 'worker', 'settler'] as const satisfies readonly UnitType[];
 const RAIDERS = ['warrior', 'archer'] as const satisfies readonly UnitType[];
