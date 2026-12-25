@@ -34,7 +34,7 @@ import { getFreeQuantity, getReserveBalance, reserveStock } from '@/systems/reso
 import { findTradeGood } from '@/systems/trade-good-definitions';
 
 /** The created occurrence is the first one; later head transitions advance it in normal play. */
-export function migrationReservationId(
+function migrationReservationId(
   ref: ProductionMaterialRef,
   goodId: TradeGoodId,
   portion: 'seed' | 'grant',

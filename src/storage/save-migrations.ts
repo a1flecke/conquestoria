@@ -57,14 +57,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, SaveMigration>> = Object.f
 );
 
 // Step implementations that callers outside migration legitimately need.
-export { remapPersistedTechId } from './migrations/steps/tech-identity';
-export { normalizeGeneratedGenerals, normalizeGeneralCareerLedger } from './migrations/steps/generated-generals';
-export {
-  normalizeLegendaryWonderMilitaryFacts,
-  normalizeLegendaryWonderTacticalEffects,
-} from './migrations/steps/legendary-wonders';
 export { normalizeImprovementValues } from './migrations/steps/improvements';
-export { normalizeCoastalBatteryCounterfireTurns } from './migrations/steps/coastal-battery';
 
 function readSchemaVersion(raw: Record<string, unknown>): number {
   const version = raw.saveSchemaVersion;

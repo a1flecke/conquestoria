@@ -3,9 +3,6 @@ import type { GameState } from '@/core/types';
 /**
  * Schema 1 — the era-13 foundation step: give a legacy save a stable `gameId`
  * and rewrite every persisted technology id that was renamed at that boundary.
- *
- * Also the home of `remapPersistedTechId`, which is public API (re-exported from
- * `save-migrations.ts`) because callers outside migration need the same mapping.
  */
 
 export function stableLegacyGameId(state: GameState): string {
@@ -22,7 +19,7 @@ export function stableLegacyGameId(state: GameState): string {
   return `legacy-${(hash >>> 0).toString(36)}`;
 }
 
-export function remapPersistedTechId(techId: string): string {
+function remapPersistedTechId(techId: string): string {
   return techId === 'quantum-computing' ? 'cloud-computing' : techId;
 }
 
