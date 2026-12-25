@@ -1919,8 +1919,9 @@ describe('prepared major-civilization planning', () => {
 
     const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
 
-    // #2210: two, because this civ's warriors alone would never wear the garrison down (`captureForce`).
-    expect(prepared.portfolio.primaryPlan?.supportRoles).toEqual({ ranged: 2 });
+    // #2210: ranged help, because this civ's warriors alone would struggle to wear the garrison down
+    // (`captureForce`). One is enough since a garrison under attack heals at half speed (#2343).
+    expect(prepared.portfolio.primaryPlan?.supportRoles).toEqual({ ranged: 1 });
     const rangedDemand = prepared.forceDemands.find(demand => demand.role === 'ranged');
     expect(rangedDemand).toBeDefined();
     expect(rangedDemand!.desired).toBeGreaterThanOrEqual(1);
