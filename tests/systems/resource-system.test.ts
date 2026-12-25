@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { calculateCityYields, TERRAIN_YIELDS } from '@/systems/resource-system';
 import type { GameMap, HexCoord, TerrainType } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
-import { generateMap } from '@/systems/map-generator';
+import { generateMap } from '@/engine/worldgen/map-generator';
 import { foundCity, BUILDINGS } from '@/systems/city-system';
 import { recalculateTerritory } from '@/systems/city-territory-system';
 import { hexKey } from '@/kernel/hex-utils';

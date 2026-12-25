@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { placeVillages, visitVillage, rollVillageOutcome } from '@/systems/village-system';
-import { generateMap, findStartPositions } from '@/systems/map-generator';
+import { generateMap, findStartPositions } from '@/engine/worldgen/map-generator';
 import { createNewGame } from '@/core/game-state';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';

@@ -3,7 +3,7 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { applyReconReveals, createVisibilityMap, updateVisibility, isVisible, isFog, isUnexplored, getTerrainVisionBonus, revealMinorCivCities, applySharedVision, applySatelliteSurveillance, applyMassSurveillanceReveal, isForestConcealedUnit, getVisibility } from '@/systems/fog-of-war';
 import type { VisibilityMap, GameMap, Unit, GameState, HexCoord } from '@/core/types';
-import { generateMap } from '@/systems/map-generator';
+import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 
 function createWrappedGrasslandMap(width: number, height: number): Draft<GameMap> {

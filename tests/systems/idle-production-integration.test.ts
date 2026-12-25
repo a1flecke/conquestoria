@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { foundCity } from '@/systems/city-system';
-import { generateMap } from '@/systems/map-generator';
+import { generateMap } from '@/engine/worldgen/map-generator';
 import type { GameState } from '@/core/types';
 import { owned } from '../helpers/owned-state';
 

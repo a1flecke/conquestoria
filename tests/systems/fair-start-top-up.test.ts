@@ -2,7 +2,7 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexCoord, HexTile } from '@/core/types';
-import { FAIR_TOP_UP_MAX_PER_START, FAIR_TOP_UP_RESOURCE_IDS, normaliseFairStarts } from '@/systems/map-generator';
+import { FAIR_TOP_UP_MAX_PER_START, FAIR_TOP_UP_RESOURCE_IDS, normaliseFairStarts } from '@/engine/worldgen/map-generator';
 import { createRng } from '@/kernel/deterministic-rng';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';

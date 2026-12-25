@@ -1,6 +1,6 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { generateContinentMap } from '@/systems/continent-map-generator';
+import { generateContinentMap } from '@/engine/worldgen/continent-map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 
 describe('generateContinentMap', () => {

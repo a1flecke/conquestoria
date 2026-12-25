@@ -2,7 +2,7 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexTile, TerrainType } from '@/core/types';
-import { generateMap, findStartPositions } from '@/systems/map-generator';
+import { generateMap, findStartPositions } from '@/engine/worldgen/map-generator';
 import { MIN_MAJOR_CIV_START_DISTANCE } from '@/systems/start-spacing';
 import { hexDistance, wrappedHexDistance } from '@/kernel/deterministic-hex-plane';
 import { createStartQualityIndex } from '@/systems/start-quality';

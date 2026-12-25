@@ -24,7 +24,7 @@ import {
   StartPlacementError,
   guaranteeStartResources,
   normaliseFairStarts,
-} from '@/systems/map-generator';
+} from '@/engine/worldgen/map-generator';
 import { createRng } from '@/kernel/deterministic-rng';
 import { resolveStartStyleRules, type StartStyleRules } from '@/systems/start-style';
 import { assignStartsByPreference } from '@/systems/start-preferences';
@@ -33,8 +33,8 @@ import { getLoadedGeoMapData, isGeographicMapScript, type GeographicMapScript } 
 import { getPolarRowBand } from '@/systems/geo-latitude';
 import { assignHomelandRoom } from '@/systems/homeland-options';
 import type { HomelandChoice, HomelandOption } from '@/core/types/homeland';
-import { generateBalancedMap } from '@/systems/balanced-map-generator';
-import { generateContinentMap } from '@/systems/continent-map-generator';
+import { generateBalancedMap } from '@/engine/worldgen/balanced-map-generator';
+import { generateContinentMap } from '@/engine/worldgen/continent-map-generator';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { createTechState } from '@/systems/tech-system';
 import { createVisibilityMap, updateVisibility } from '@/systems/fog-of-war';

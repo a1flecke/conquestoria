@@ -5,7 +5,7 @@ import type { GameState } from '@/core/types';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { makeLegendaryWonderFixture } from './helpers/legendary-wonder-fixture';
 import { BUILDINGS, foundCity, TRAINABLE_UNITS } from '@/systems/city-system';
-import { generateMap } from '@/systems/map-generator';
+import { generateMap } from '@/engine/worldgen/map-generator';
 import { createTechState } from '@/systems/tech-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import {

@@ -1,12 +1,12 @@
 import type { Draft } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexTile, HexCoord, ResourceType } from '@/core/types';
-import { tagLandmassRegions } from './landmass-tagger';
+import { tagLandmassRegions } from '../../systems/landmass-tagger';
 import { generateBaseTerrain, findStartPositions, placeResources } from './map-generator';
 import { createRng } from '@/kernel/deterministic-rng';
-import { RESOURCE_DEFINITIONS } from './resource-definitions';
+import { RESOURCE_DEFINITIONS } from '../../systems/resource-definitions';
 import { hexKey, mapNeighbors, mapDistance } from '@/kernel/hex-utils';
-import { generateRivers, applyRiversToMap } from './river-system';
+import { generateRivers, applyRiversToMap } from '../../systems/river-system';
 
 // S2a: extended with all 10 luxury resources so the hotspot/equalization passes
 // treat new luxuries the same as the original 6.

@@ -2,10 +2,10 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { generateBalancedMap } from '@/systems/balanced-map-generator';
+import { generateBalancedMap } from '@/engine/worldgen/balanced-map-generator';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
 import { resolveBarbarianArchetype } from '@/systems/barbarian-archetype';
-import { generateContinentMap } from '@/systems/continent-map-generator';
+import { generateContinentMap } from '@/engine/worldgen/continent-map-generator';
 import { mapDistance } from '@/kernel/hex-utils';
 import { areTaggedLandmassesConnected, tagLandmassRegions } from '@/systems/landmass-tagger';
 import {

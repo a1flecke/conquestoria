@@ -4,8 +4,8 @@ import type { GameMap, HexCoord, HexTile } from '@/core/types';
 import { getLandTerrain, placeResources, createNoise } from './map-generator';
 import { createRng } from '@/kernel/deterministic-rng';
 import { parseHexKey, hexKey } from '@/kernel/hex-utils';
-import { generateRivers, applyRiversToMap } from './river-system';
-import { tagLandmassRegions } from './landmass-tagger';
+import { generateRivers, applyRiversToMap } from '../../systems/river-system';
+import { tagLandmassRegions } from '../../systems/landmass-tagger';
 
 const ISLAND_RESOURCES = ['gems', 'ivory', 'spices'] as const;
 

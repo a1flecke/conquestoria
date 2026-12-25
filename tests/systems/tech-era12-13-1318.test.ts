@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
-import { generateMap } from '@/systems/map-generator';
+import { generateMap } from '@/engine/worldgen/map-generator';
 import { getCityTechYields } from '@/systems/tech-yield-system';
 import { getCombatModifier, type CombatModifierContext } from '@/systems/unit-modifier-system';
 

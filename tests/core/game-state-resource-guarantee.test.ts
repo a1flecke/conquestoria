@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const guaranteeStartResourcesMock = vi.hoisted(() => vi.fn());
 
-vi.mock('@/systems/map-generator', async importOriginal => {
-  const actual = await importOriginal<typeof import('@/systems/map-generator')>();
+vi.mock('@/engine/worldgen/map-generator', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/engine/worldgen/map-generator')>();
   return {
     ...actual,
     guaranteeStartResources: (

@@ -11,7 +11,7 @@ import {
   applyCampDestruction,
 } from '@/systems/barbarian-system';
 import type { GameMap, BarbarianCamp, UnitType, HexCoord, MinorCivState } from '@/core/types';
-import { generateMap } from '@/systems/map-generator';
+import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { checkCampEvolution, conquestMinorCiv } from '@/systems/minor-civ-system';

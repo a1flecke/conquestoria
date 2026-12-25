@@ -2,7 +2,7 @@
 paths:
   - "src/systems/start-*.ts"
   - "src/systems/homeland-options.ts"
-  - "src/systems/map-generator.ts"
+  - "src/engine/worldgen/map-generator.ts"
   - "src/systems/min-cost-assignment.ts"
   - "src/systems/geo-*.ts"
   - "src/systems/geo-data/**"
@@ -23,7 +23,7 @@ paths:
   - "tests/systems/homeland-*"
   - "tests/systems/geo-*"
   - "tests/systems/fair-start-top-up.test.ts"
-  - "tests/systems/map-generator.test.ts"
+  - "tests/engine/worldgen/map-generator.test.ts"
   - "tests/core/homeland-reservation.test.ts"
   - "tests/core/start-style-creation.test.ts"
   - "tests/helpers/geo-*"

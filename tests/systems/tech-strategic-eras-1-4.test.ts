@@ -8,7 +8,7 @@ import { getCityTechYields, getTradeRouteTechGold } from '@/systems/tech-yield-s
 import { getCombatModifier, type CombatModifierContext } from '@/systems/unit-modifier-system';
 import { getTileYield } from '@/systems/tile-yield';
 import { foundCity } from '@/systems/city-system';
-import { generateMap } from '@/systems/map-generator';
+import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 
 // #1303 (#420 child 2): every Era 1-4 tech text that promises an effect must be backed by a mechanic, and the
