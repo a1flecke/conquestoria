@@ -7,8 +7,8 @@ import type { PirateFactionState } from '@/core/pirate-state';
 import type { Draft } from '@/kernel/immutability';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { startStampedeWarning } from '@/systems/stampede-system';
-import { techsThrough } from '../../helpers/midgame-boards';
-import { ownedPirates } from '../../helpers/owned-state';
+import { techsThrough } from '../../../helpers/midgame-boards';
+import { ownedPirates } from '../../../helpers/owned-state';
 import {
   at, describePuzzles, distanceTo, gone, hurt, moved, piece, scene, unitOf, unitsOwnedBy, untouched,
   type Puzzle, type PuzzleRun, type SceneOptions,
