@@ -481,3 +481,16 @@ describe('air-strike forecast (#1213)', () => {
     expect(result.view.them.name).toBe('Sparta');
   });
 });
+
+describe('#2337 a defensive counter is named on the forecast', () => {
+  it('hot seat: whichever side charges a Pikeman is told about Anti-cavalry', () => {
+    const state = world();
+    for (const [charger, holder] of [[A, B], [B, A]] as const) {
+      const units = owned(state, 'units');
+      units.atk = { ...units.atk!, type: 'knight', owner: charger };
+      units.def = { ...units.def!, type: 'pikeman', owner: holder };
+      state.currentPlayer = charger;
+      expect(viewOf(state, charger).workingAgainstYou.join(' | ')).toContain('Anti-cavalry');
+    }
+  });
+});

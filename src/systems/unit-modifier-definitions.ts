@@ -247,6 +247,8 @@ export interface ClassCounter {
   excludedDefenderClass?: UnitClass;
   multiplier: number;
   label: string;
+  /** The counter unit's multiplier while it is the one being attacked; absent means attack-only (#2337). */
+  defendingMultiplier?: number;
   // Grenadier's "anti-fortification" bonus only counts a defender standing on a city tile.
   requiresDefenderInFriendlyCity?: boolean;
   // Commerce raiders only counter naval civilians (transports), not land civilians.
@@ -256,11 +258,11 @@ export interface ClassCounter {
 }
 
 export const CLASS_COUNTERS: ClassCounter[] = [
-  { attackerTypes: ['spearman', 'pikeman'], defenderClass: 'mounted', defenderTypes: ['war_elephant'], multiplier: 1.35, label: 'Elephant counter' },
-  { attackerTypes: ['spearman', 'pikeman'], defenderClass: 'mounted', multiplier: 1.5, label: 'Anti-cavalry' },
+  { attackerTypes: ['spearman', 'pikeman'], defenderClass: 'mounted', defenderTypes: ['war_elephant'], multiplier: 1.35, label: 'Elephant counter', defendingMultiplier: 1.35 },
+  { attackerTypes: ['spearman', 'pikeman'], defenderClass: 'mounted', multiplier: 1.5, label: 'Anti-cavalry', defendingMultiplier: 1.5 },
   { attackerTypes: ['grenadier'], defenderClass: 'melee', multiplier: 1.25, label: 'Anti-fortification', requiresDefenderInFriendlyCity: true },
   { attackerTypes: ['attack_helicopter'], defenderClass: 'armor', multiplier: 1.5, label: 'Anti-armor' },
-  { attackerTypes: ['anti_tank_gun'], defenderClass: 'armor', multiplier: 1.5, label: 'Anti-armor' },
+  { attackerTypes: ['anti_tank_gun'], defenderClass: 'armor', multiplier: 1.85, label: 'Anti-armor', defendingMultiplier: 1.7 },
   { attackerTypes: ['anti_tank_gun'], excludedDefenderClass: 'armor', multiplier: 0.85, label: 'Anti-Tank Gun non-armor penalty' },
   { attackerTypes: ['submarine', 'missile_submarine'], defenderClass: 'civilian', multiplier: 1.5, label: 'Commerce raider', requiresDefenderDomain: 'naval' },
   { attackerTypes: ['destroyer'], defenderClass: 'naval', defenderTypes: ['submarine', 'missile_submarine'], multiplier: 1.25, label: 'Anti-submarine' },

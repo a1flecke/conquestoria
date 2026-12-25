@@ -6,6 +6,7 @@ import {
   CLASS_COUNTERS,
   UNIT_CLASS_BY_TYPE,
   UNIT_MODIFIERS,
+  type ClassCounter,
   type ModifierMode,
 } from './unit-modifier-definitions';
 
@@ -83,11 +84,12 @@ function sourceIsActive(
   return np.fadeMultiplier;
 }
 
-export function getClassCounterMultiplier(
+/** `attackerType` is the counter unit and `defenderType` its opponent, whichever of the two started the fight. */
+function findClassCounter(
   attackerType: UnitType,
   defenderType: UnitType,
   defenderInFriendlyCity: boolean,
-): { multiplier: number; label: string } | undefined {
+): ClassCounter | undefined {
   const defenderClasses = UNIT_CLASS_BY_TYPE[defenderType];
   const defenderDomain = UNIT_DEFINITIONS[defenderType]?.domain ?? 'land';
   const matchingCounters = CLASS_COUNTERS.filter(counter => {
@@ -107,11 +109,16 @@ export function getClassCounterMultiplier(
     return true;
   });
   matchingCounters.sort((left, right) => Number(Boolean(right.defenderTypes)) - Number(Boolean(left.defenderTypes)));
-  const counter = matchingCounters[0];
-  if (counter) {
-    return { multiplier: counter.multiplier, label: `${counter.label} ×${counter.multiplier}` };
-  }
-  return undefined;
+  return matchingCounters[0];
+}
+
+export function getClassCounterMultiplier(
+  attackerType: UnitType,
+  defenderType: UnitType,
+  defenderInFriendlyCity: boolean,
+): { multiplier: number; label: string } | undefined {
+  const counter = findClassCounter(attackerType, defenderType, defenderInFriendlyCity);
+  return counter && { multiplier: counter.multiplier, label: `${counter.label} ×${counter.multiplier}` };
 }
 
 // Order documented for the composition lock test (tests/systems/unit-modifier-system.test.ts):
@@ -178,13 +185,12 @@ export function getCombatModifier(
     facts.push({ key: modifierFactKey(modifier.source, modifier.factKey), label: modifier.label, sourceVisibility: 'owner', operation: modifier.mode, value, outcome: 'applied' });
   }
 
-  if (role === 'attacker') {
-    const counter = getClassCounterMultiplier(unitType, ctx.opponentType, ctx.opponentInFriendlyCity ?? false);
-    if (counter) {
-      mult *= counter.multiplier;
-      parts.push({ label: counter.label, kind: 'mult' });
-      facts.push({ key: counterFactKey(counter.label.replace(/ ×.+$/, '')), label: counter.label.replace(/ ×.+$/, ''), sourceVisibility: 'public', operation: 'multiplier', value: counter.multiplier, outcome: 'applied' });
-    }
+  const counter = findClassCounter(unitType, ctx.opponentType, ctx.opponentInFriendlyCity ?? false);
+  const counterValue = role === 'attacker' ? counter?.multiplier : counter?.defendingMultiplier;
+  if (counter && counterValue !== undefined) {
+    mult *= counterValue;
+    parts.push({ label: `${counter.label} ×${counterValue}`, kind: 'mult' });
+    facts.push({ key: counterFactKey(counter.label), label: counter.label, sourceVisibility: 'public', operation: 'multiplier', value: counterValue, outcome: 'applied' });
   }
 
   return { mult, flat, parts, facts };
