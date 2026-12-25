@@ -26,7 +26,9 @@ export function foundReligion(
   bus: EventBus,
 ): GameState {
   const civ = state.civilizations[civId];
-  if (!civ) return state;
+  if (!civ || civ.isEliminated) return state;
+  const buildingCity = state.cities[buildingCityId];
+  if (!buildingCity || buildingCity.owner !== civId) return state;
   const alreadyHasReligion = Object.values(state.religions ?? {}).some(r => r.ownerCivId === civId);
   if (alreadyHasReligion) return state;
 
@@ -57,6 +59,8 @@ export function foundReligion(
 export function chooseBoon(state: GameState, religionId: string, boon: ReligionBoon): GameState {
   const religion = state.religions?.[religionId];
   if (!religion || religion.boon) return state;
+  const owner = state.civilizations[religion.ownerCivId];
+  if (!owner || owner.isEliminated) return state;
   return { ...state, religions: { ...state.religions, [religionId]: { ...religion, boon } } };
 }
 
@@ -83,7 +87,9 @@ export function getReligionTithesGold(state: GameState, civId: string): number {
 export function chooseAiBoon(state: GameState, civId: string): ReligionBoon {
   const civ = state.civilizations[civId];
   const atWar = (civ?.diplomacy.atWarWith?.length ?? 0) > 0;
-  const cities = (civ?.cities ?? []).map(id => state.cities[id]).filter((c): c is City => !!c);
+  const cities = (civ?.cities ?? [])
+    .map(id => state.cities[id])
+    .filter((c): c is City => Boolean(c && c.owner === civId));
   const avgUnrest = cities.length ? cities.reduce((sum, c) => sum + c.unrestLevel, 0) / cities.length : 0;
   if (avgUnrest >= 1) return 'serenity';
   if (atWar) return 'fervor';

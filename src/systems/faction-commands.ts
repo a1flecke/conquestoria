@@ -58,7 +58,10 @@ export function concedeToMovement(
   }
   const cost = getConcessionCost(state, city);
   const civ = state.civilizations[civId];
-  if (!civ || civ.gold < cost) {
+  if (!civ || civ.isEliminated) {
+    return { success: false, state, message: 'You do not own this city.' };
+  }
+  if (civ.gold < cost) {
     return { success: false, state, message: `Not enough gold — conceding to ${city.name} costs ${cost}.` };
   }
   return {
@@ -101,7 +104,10 @@ export function appeaseFaction(
   }
   const cost = getCityAppeaseCost(city);
   const civ = state.civilizations[civId];
-  if (!civ || civ.gold < cost) {
+  if (!civ || civ.isEliminated) {
+    return { success: false, state, message: 'You do not own this city.' };
+  }
+  if (civ.gold < cost) {
     return { success: false, state, message: `Not enough gold — appeasing ${city.name} costs ${cost}.` };
   }
   return {

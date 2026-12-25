@@ -92,14 +92,16 @@ export interface FortificationDefense {
 
 /** One deterministic, viewer-scoped frontier target for an AI Worker. */
 export function findFortificationCandidate(state: GameState, ownerId: string): { coord: HexCoord } | null {
-  const completedTechs = state.civilizations[ownerId]?.techState.completed ?? [];
+  const civ = state.civilizations[ownerId];
+  if (!civ || civ.isEliminated) return null;
+  const completedTechs = civ.techState.completed;
   if (!completedTechs.includes('fortresses')) return null;
-  const ownerVisibility = state.civilizations[ownerId]?.visibility;
+  const ownerVisibility = civ.visibility;
   const threats = Object.values(state.units).filter(unit => {
     if (unit.owner === ownerId || unit.transportId || UNIT_DEFINITIONS[unit.type]?.strength <= 0) return false;
     const diplomacy = state.civilizations[ownerId]?.diplomacy;
     if (unit.owner !== 'barbarian' && (!diplomacy || !isAtWar(diplomacy, unit.owner))) return false;
-    return !!ownerVisibility && isVisible(ownerVisibility, unit.position);
+    return isVisible(ownerVisibility, unit.position);
   });
   if (threats.length === 0) return null;
   const candidates = Object.values(state.map.tiles)

@@ -87,6 +87,7 @@ export function evaluateUnitUpgrade(
   if (!source || !target) return { ...fallback, missing: [{ kind: 'invalid-target' }] };
 
   const civ = state.civilizations[unit.owner];
+  if (civ?.isEliminated) return { ...fallback, missing: [{ kind: 'invalid-target' }] };
   const city = findFriendlyHostCity(state, unit);
   const resources = getCivAvailableResources(state, unit.owner);
   // #1507 MR10: the upgrade is an immediate purchase, so it selects its finite soft term now and

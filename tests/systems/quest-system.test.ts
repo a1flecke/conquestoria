@@ -622,5 +622,22 @@ describe('quest system', () => {
       expect(getQuestOriginLabel(state, quest, 'player')).toContain('city-state');
       expect(isQuestVisibleToPlayer(state, quest, 'player')).toBe(false);
     });
+
+    it('returns false from checkQuestCompletion when quest status is not active', () => {
+      const expiredQuest = {
+        id: 'q-expired',
+        type: 'gift_gold',
+        description: 'Gift 50 gold',
+        target: { type: 'gift_gold', amount: 50 },
+        reward: { relationshipBonus: 20 },
+        progress: 100,
+        status: 'expired',
+        turnIssued: 1,
+        expiresOnTurn: 10,
+      } as unknown as Quest;
+      const completedQuest = { ...expiredQuest, id: 'q-done', status: 'completed' } as unknown as Quest;
+      expect(checkQuestCompletion(expiredQuest, { barbarianCamps: {} })).toBe(false);
+      expect(checkQuestCompletion(completedQuest, { barbarianCamps: {} })).toBe(false);
+    });
   });
 });

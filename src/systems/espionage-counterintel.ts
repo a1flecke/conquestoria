@@ -33,6 +33,7 @@ export function attemptSweep(
         || enemySpy.status === 'captured'
         || enemySpy.status === 'idle'
         || enemySpy.status === 'embedded'
+        || enemySpy.status === 'cooldown'
       ) continue;
       if (rng() < baseSweepChance) detected.push(enemySpy.id);
     }
@@ -133,12 +134,13 @@ export function expelSpy(
 ): EspionageCivState {
   const spy = state.spies[spyId];
   if (!spy) return state;
+  const { debriefUntilTurn: _abandonedDebrief, ...rest } = spy;
   return {
     ...state,
     spies: {
       ...state.spies,
       [spyId]: {
-        ...spy,
+        ...rest,
         status: 'cooldown',
         cooldownTurns,
         infiltrationCityId: null,

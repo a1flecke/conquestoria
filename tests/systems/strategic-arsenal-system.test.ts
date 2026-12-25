@@ -401,4 +401,22 @@ describe('getArsenalStatus (#545 MR6)', () => {
     });
     expect(getArsenalStatus(state, 'p1').atCapacity).toBe(true);
   });
+
+  it('ignores stale foreign city IDs in capacity calculation and rejects eliminated civs', () => {
+    const staleCity = { ...makeCity('c-foreign', ['nuclear_arsenal']), owner: 'p2' };
+    const state = makeState({
+      civilizations: { p1: makeCiv({ cities: ['c-foreign'], strategicArsenal: 0 }) },
+      builtNationalProjects: { 'p1:manhattan_project': { civId: 'p1', cityId: 'c-foreign', eraBuilt: 10 } },
+      cities: { 'c-foreign': staleCity },
+    });
+    expect(getStrategicArsenalCapacity(state, 'p1')).toBe(1);
+
+    const eliminated = makeState({
+      civilizations: { p1: makeCiv({ cities: ['c-foreign'], strategicArsenal: 0, isEliminated: true }) },
+      builtNationalProjects: { 'p1:manhattan_project': { civId: 'p1', cityId: 'c-foreign', eraBuilt: 10 } },
+      cities: { 'c-foreign': staleCity },
+    });
+    expect(getStrategicArsenalCapacity(eliminated, 'p1')).toBe(0);
+    expect(addWarheadToArsenal(eliminated, 'p1')).toBe(eliminated);
+  });
 });

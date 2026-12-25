@@ -801,4 +801,20 @@ describe('a beast hunts what it can walk to (#2302)', () => {
 
     expect(hexDistance(fixtureValue(result.moveOrders[0]).toCoord, ashore)).toBe(2);
   });
+
+  it('ignores embarked cargo units when building the ground occupancy map', () => {
+    const map = tinyMap({
+      '10,10': 'forest',
+      '11,10': 'plains',
+      '12,10': 'plains',
+    });
+    const lair = makeLair({ position: { q: 10, r: 10 }, status: 'awake', unitIds: ['boar-1'] });
+    const boar = makeUnit({ id: 'boar-1', type: 'beast_boar', owner: 'beasts', position: { q: 10, r: 10 }, movementPointsLeft: 2 });
+    const embarkedCargo = makeUnit({ id: 'cargo-1', position: { q: 11, r: 10 }, transportId: 'ship-1' });
+    const intruder = makeUnit({ id: 'intruder-1', position: { q: 12, r: 10 } });
+
+    const result = processBeasts([lair], map, [intruder], [boar], 1, 'wild', 7, new Set(), [boar, embarkedCargo, intruder]);
+
+    expect(result.moveOrders).toEqual([{ unitId: 'boar-1', toCoord: { q: 11, r: 10 } }]);
+  });
 });

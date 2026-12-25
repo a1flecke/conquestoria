@@ -45,11 +45,11 @@ export function hasCompletedWorldRaceComponent(state: GameState, civId: string, 
 export function getWorldRaceLaunchStatus(state: GameState, civId: string, kind: WorldRaceKind): WorldRaceLaunchStatus {
   const definition = getWorldRaceDefinition(kind);
   const civ = state.civilizations[civId];
-  if (!civ) return { queued: false, progress: 0, cost: 0 };
+  if (!civ || civ.isEliminated) return { queued: false, progress: 0, cost: 0 };
 
   for (const cityId of civ.cities) {
     const city = state.cities[cityId];
-    if (!city || !city.productionQueue.includes(definition.launchBuildingId)) continue;
+    if (!city || city.owner !== civId || !city.productionQueue.includes(definition.launchBuildingId)) continue;
     const cost = getProductionCostForCivItem(state, civId, cityId, definition.launchBuildingId);
     const isHead = city.productionQueue[0] === definition.launchBuildingId;
     return {
@@ -196,7 +196,7 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
 
       for (const cityId of civ?.cities ?? []) {
         const city = cities[cityId];
-        if (!city || !city.productionQueue.includes(definition.launchBuildingId)) continue;
+        if (!city || city.owner !== civId || !city.productionQueue.includes(definition.launchBuildingId)) continue;
         const { city: refundedCity, goldRefund, wasHead } = refundAndDequeue(city, definition.launchBuildingId);
         cities = { ...cities, [cityId]: refundedCity };
         // #1506 MR09: every affected rival city releases its occurrence when the race item was

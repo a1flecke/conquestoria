@@ -21,6 +21,7 @@ export function startInterrogation(
   spyOwner: string,
 ): EspionageCivState {
   const interrogationId = `interro-${spyId}`;
+  if (captorEsp.activeInterrogations?.[interrogationId]) return captorEsp;
   const record: InterrogationRecord = {
     id: interrogationId,
     spyId,
@@ -94,7 +95,7 @@ function resolveInterrogationIntel(
   rng: () => number,
 ): InterrogationIntel | null {
   const spyCiv = state.civilizations?.[spyOwner];
-  if (!spyCiv) return null;
+  if (!spyCiv || spyCiv.isEliminated) return null;
 
   switch (type) {
     case 'spy_identity': {
@@ -106,19 +107,20 @@ function resolveInterrogationIntel(
     }
     case 'city_location': {
       const cities = spyCiv.cities.map(id => state.cities?.[id]).filter(Boolean);
-      if (cities.length === 0) return null;
-      const city = requireIndex(cities, Math.floor(rng() * cities.length));
+      const ownedCities = cities.filter((c): c is NonNullable<typeof c> => Boolean(c && c.owner === spyOwner));
+      if (ownedCities.length === 0) return null;
+      const city = requireIndex(ownedCities, Math.floor(rng() * ownedCities.length));
       return { type, data: { cityId: city.id, cityName: city.name, position: city.position } };
     }
     case 'production_queue': {
-      const cities = spyCiv.cities.map(id => state.cities[id]).filter(c => !!c && c.productionQueue.length > 0);
+      const cities = spyCiv.cities.map(id => state.cities[id]).filter(c => !!c && c.owner === spyOwner && c.productionQueue.length > 0);
       if (cities.length === 0) return null;
       const city = requireIndex(cities, Math.floor(rng() * cities.length));
       return { type, data: { cityId: city.id, cityName: city.name, queue: [...city.productionQueue] } };
     }
     case 'wonder_in_progress': {
       const wonderCities = spyCiv.cities.map(id => state.cities?.[id])
-        .filter(c => c?.productionQueue[0]?.startsWith('legendary:'));
+        .filter(c => c?.owner === spyOwner && c.productionQueue[0]?.startsWith('legendary:'));
       if (wonderCities.length === 0) return null;
       const city = requireIndex(wonderCities, Math.floor(rng() * wonderCities.length));
       return { type, data: { cityId: city.id, wonderId: requireIndex(city.productionQueue, 0).replace('legendary:', '') } };

@@ -32,12 +32,12 @@ export function surviveLethalHitWithGeneTherapy(unit: Unit): Unit | null {
 // undefined — UNIT_DESCRIPTIONS.cyber_unit explicitly says Gene Therapy does not apply.
 export function chargeUnitsOnGeneTherapyResearch(state: GameState, civId: string): GameState {
   const civ = state.civilizations[civId];
-  if (!civ) return state;
+  if (!civ || civ.isEliminated) return state;
 
   let units: WorkingState['units'] | null = null;
   for (const unitId of civ.units) {
     const unit = state.units[unitId];
-    if (!unit) continue;
+    if (!unit || unit.owner !== civId) continue;
     if (!isGeneTherapyEligibleUnitType(unit.type)) continue;
     units ??= { ...state.units };
     units[unitId] = { ...unit, geneTherapyReady: true };
@@ -60,19 +60,19 @@ export function applyGeneTherapyRecharge(
   unitIds?: readonly string[],
 ): GameState {
   const civ = state.civilizations[civId];
-  if (!civ) return state;
+  if (!civ || civ.isEliminated) return state;
 
   const cityPositionsSet = new Set(
     civ.cities
       .map(id => state.cities[id])
-      .filter(Boolean)
-      .map(c => `${c!.position.q},${c!.position.r}`),
+      .filter((c): c is NonNullable<typeof c> => Boolean(c && c.owner === civId))
+      .map(c => `${c.position.q},${c.position.r}`),
   );
 
   let units: WorkingState['units'] | null = null;
   for (const unitId of unitIds ?? civ.units) {
     const unit = state.units[unitId];
-    if (!unit || unit.geneTherapyReady !== false || unit.transportId) continue;
+    if (!unit || unit.owner !== civId || unit.geneTherapyReady !== false || unit.transportId) continue;
     // The eligibility predicate guards every writer of this flag: a strength-0 civilian
     // must never re-arm, whatever a buggy writer (or a hand-edited save) left behind.
     if (!isGeneTherapyEligibleUnitType(unit.type)) continue;

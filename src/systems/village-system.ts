@@ -113,11 +113,11 @@ export function visitVillage(
     case 'food': {
       const amount = Math.round((15 + Math.floor(rng() * 16)) * rewardMultiplier); // 15-30
       const citiesOwned = civ?.cities ?? [];
-      let nearestCity = citiesOwned.length > 0 ? state.cities[requireIndex(citiesOwned, 0)] : null;
+      let nearestCity = null;
       let nearestDist = Infinity;
       for (const cityId of citiesOwned) {
         const city = state.cities[cityId];
-        if (city) {
+        if (city && city.owner === unit.owner) {
           const d = mapDistance(state.map, village.position, city.position);
           if (d < nearestDist) {
             nearestDist = d;

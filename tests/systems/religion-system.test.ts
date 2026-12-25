@@ -480,5 +480,47 @@ describe('occupation passive pressure (#592)', () => {
     const result = preach(embarked, unitId, cityId, bus);
     expect(result).toEqual({ ok: false, state: embarked, reason: 'out-of-range' });
   });
+
+  it('rejects eliminated civs and foreign cities in foundReligion/chooseBoon and ignores stale foreign cities in chooseAiBoon', async () => {
+    const { chooseAiBoon } = await import('@/systems/religion-system');
+    const bus = new EventBus();
+    const fixture = makeReligionFixture();
+    const { civId, otherCivId } = fixture;
+
+    const foreignCityState = addCity(fixture.state, 'foreign-city', otherCivId, { q: 10, r: 10 });
+    expect(foundReligion(foreignCityState, civId, 'foreign-city', bus)).toBe(foreignCityState);
+
+    const eliminatedState: GameState = {
+      ...fixture.state,
+      civilizations: {
+        ...fixture.state.civilizations,
+        [civId]: { ...fixtureValue(fixture.state.civilizations[civId]), isEliminated: true },
+      },
+    };
+    expect(foundReligion(eliminatedState, civId, fixture.templeCity, bus)).toBe(eliminatedState);
+
+    const founded = foundReligion(fixture.state, civId, fixture.templeCity, bus);
+    const foundedElim: GameState = {
+      ...founded,
+      civilizations: {
+        ...founded.civilizations,
+        [civId]: { ...fixtureValue(founded.civilizations[civId]), isEliminated: true },
+      },
+    };
+    expect(chooseBoon(foundedElim, `religion-${civId}`, 'tithes')).toBe(foundedElim);
+
+    const staleUnrestState: GameState = {
+      ...foreignCityState,
+      cities: {
+        ...foreignCityState.cities,
+        'foreign-city': { ...fixtureValue(foreignCityState.cities['foreign-city']), unrestLevel: 2 },
+      },
+      civilizations: {
+        ...foreignCityState.civilizations,
+        [civId]: { ...fixtureValue(foreignCityState.civilizations[civId]), cities: ['foreign-city'] },
+      },
+    };
+    expect(chooseAiBoon(staleUnrestState, civId)).toBe('tithes');
+  });
 });
 

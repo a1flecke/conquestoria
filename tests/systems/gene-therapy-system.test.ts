@@ -242,4 +242,31 @@ describe('applyGeneTherapyRecharge', () => {
 
     expect(fixtureValue(result.units.cargo1).geneTherapyReady).toBe(false);
   });
+
+  it('ignores eliminated civilizations and stale foreign-owned units or cities', () => {
+    const state = makeState(
+      {
+        own: makeUnit({ id: 'own', type: 'warrior', owner: 'p1', geneTherapyReady: false }),
+        foreign: makeUnit({ id: 'foreign', type: 'warrior', owner: 'p2', geneTherapyReady: false }),
+      },
+      ['own', 'foreign'],
+    );
+    const eliminated: GameState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        p1: { ...fixtureValue(state.civilizations.p1), isEliminated: true },
+      },
+    };
+    expect(chargeUnitsOnGeneTherapyResearch(eliminated, 'p1')).toBe(eliminated);
+    expect(applyGeneTherapyRecharge(eliminated, 'p1')).toBe(eliminated);
+
+    const charged = chargeUnitsOnGeneTherapyResearch(state, 'p1');
+    expect(fixtureValue(charged.units.own).geneTherapyReady).toBe(true);
+    expect(fixtureValue(charged.units.foreign).geneTherapyReady).toBe(false);
+
+    const recharged = applyGeneTherapyRecharge(state, 'p1');
+    expect(fixtureValue(recharged.units.own).geneTherapyReady).toBe(true);
+    expect(fixtureValue(recharged.units.foreign).geneTherapyReady).toBe(false);
+  });
 });

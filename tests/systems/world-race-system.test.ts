@@ -377,5 +377,40 @@ describe('processWorldRacesTurn', () => {
     expect(fixtureValue(result.cities['c-b']).productionMaterials?.activeOccurrence).toBe(2);
     expect(fixtureValue(result.civilizations['b-civ']).gold).toBe(20);
   });
+
+  it('ignores stale foreign city IDs in civ.cities and eliminated civs in getWorldRaceLaunchStatus and processWorldRacesTurn', () => {
+    const { bus } = withBus();
+    const state = makeState({
+      turn: 5,
+      worldRaces: {
+        'first-satellite': {
+          kind: 'first-satellite',
+          announcedUnlocked: true,
+          announcedLaunchBegun: true,
+          winnerCivId: 'a-civ',
+          completedTurn: 3,
+        },
+      },
+      civilizations: {
+        'a-civ': makeCiv('a-civ', { cities: ['c-a'], gold: 0 }),
+        'b-civ': makeCiv('b-civ', { cities: ['c-a'], gold: 0 }),
+        'dead-civ': makeCiv('dead-civ', { cities: ['c-dead'], isEliminated: true }),
+      },
+      cities: {
+        'c-a': makeCity('c-a', 'a-civ', { productionQueue: [LAUNCH_BUILDING], productionProgress: 40 }),
+        'c-dead': makeCity('c-dead', 'dead-civ', { productionQueue: [LAUNCH_BUILDING], productionProgress: 20 }),
+      },
+      builtNationalProjects: {
+        [`a-civ:${LAUNCH_BUILDING}`]: { civId: 'a-civ', cityId: 'c-a', eraBuilt: 11 },
+      },
+    });
+
+    expect(getWorldRaceLaunchStatus(state, 'b-civ', 'first-satellite').queued).toBe(false);
+    expect(getWorldRaceLaunchStatus(state, 'dead-civ', 'first-satellite').queued).toBe(false);
+
+    const result = processWorldRacesTurn(state, bus);
+    expect(fixtureValue(result.cities['c-a']).productionQueue).toEqual([LAUNCH_BUILDING]);
+    expect(fixtureValue(result.civilizations['b-civ']).gold).toBe(0);
+  });
 });
 
