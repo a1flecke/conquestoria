@@ -280,18 +280,21 @@ export interface RushBuyQuote {
   missingMaterials: readonly MaterialFundingRow[];
 }
 
-let techEraById: ReadonlyMap<string, number> | null = null;
-let techEraByIdSize = -1;
+interface TechEraIndexCache {
+  readonly size: number;
+  readonly index: ReadonlyMap<string, number>;
+}
+
+let techEraByIdCache: TechEraIndexCache | null = null;
 
 function getTechEraById(techId: string | null | undefined): number {
   if (!techId) return 1;
-  if (techEraById === null || techEraByIdSize !== TECH_TREE.length) {
+  if (techEraByIdCache === null || techEraByIdCache.size !== TECH_TREE.length) {
     const index = new Map<string, number>();
     for (const tech of TECH_TREE) index.set(tech.id, tech.era);
-    techEraById = index;
-    techEraByIdSize = TECH_TREE.length;
+    techEraByIdCache = { size: TECH_TREE.length, index };
   }
-  return techEraById.get(techId) ?? 1;
+  return techEraByIdCache.index.get(techId) ?? 1;
 }
 
 function getItemUnlockEra(

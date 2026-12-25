@@ -46,6 +46,22 @@ export function controlTradeRoute(
   saveTradeRouteChange(deps, result.state, ROUTE_CONTROL_NOTIFICATIONS[action], 'info');
 }
 
+/**
+ * Tracks whether a rendered panel is still mounted where it was placed:
+ * - live document (`isConnected` at mount time) -> checks `panel.isConnected`
+ * - detached `uiLayer` (jsdom / offscreen test container) -> checks `uiLayer.contains(panel)`
+ * - untracked (mocked view returning null/undefined or an unattached element) -> always true
+ */
+export function createPanelMountProbe(
+  uiLayer: HTMLElement,
+  panel: HTMLElement | null | undefined,
+): () => boolean {
+  if (!panel) return () => true;
+  if (panel.isConnected) return () => panel.isConnected;
+  if (uiLayer.contains(panel)) return () => uiLayer.contains(panel);
+  return () => true;
+}
+
 /** The narrow slice of `MapRenderer` these controllers need. */
 export type PanelActionsRenderer = Pick<
   MapRenderer,

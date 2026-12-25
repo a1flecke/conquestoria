@@ -6,7 +6,7 @@
  */
 import { setCommerceResourcePolicy } from '@/systems/resource-market-offers';
 import { setFuelConservationPolicy } from '@/systems/resource-fuel-system';
-import { controlTradeRoute, type PanelActionsCommonDeps } from './panel-actions-shared';
+import { controlTradeRoute, createPanelMountProbe, type PanelActionsCommonDeps } from './panel-actions-shared';
 import { createBorderConfrontationActionsController } from './border-confrontation-actions-controller';
 
 export interface DiplomacyTradePanelActionsController {
@@ -18,7 +18,14 @@ export function createDiplomacyTradePanelActionsController(
   deps: PanelActionsCommonDeps,
 ): DiplomacyTradePanelActionsController {
   const views = deps.panelViews.diplomacyTrade;
-  let stopMarketplaceUpdates: (() => void) | null = null;
+  interface ActiveMarketplaceSession {
+    readonly viewerId: string;
+    panel: HTMLElement | null;
+    isMounted: () => boolean;
+    readonly unsubscribe: () => void;
+  }
+
+  let marketplaceSession: ActiveMarketplaceSession | null = null;
   // #1766: a dedicated controller, so the border-confrontation feature does not expand the shared diplomacy
   // controller. It only needs ports this controller already has.
   const borderConfrontation = createBorderConfrontationActionsController({
@@ -29,13 +36,15 @@ export function createDiplomacyTradePanelActionsController(
   });
 
   function closeMarketplacePanel(): void {
-    stopMarketplaceUpdates?.();
-    stopMarketplaceUpdates = null;
+    const active = marketplaceSession;
+    marketplaceSession = null;
+    active?.unsubscribe();
+    active?.panel?.remove();
     deps.getElementById('marketplace-panel')?.remove();
   }
 
-  function renderMarketplacePanel(): void {
-    const previous = deps.getElementById('marketplace-panel');
+  function renderMarketplacePanel(): { readonly panel: HTMLElement | null; readonly isMounted: () => boolean } {
+    const previous = marketplaceSession?.panel ?? deps.getElementById('marketplace-panel');
     const scrollTop = previous?.scrollTop ?? 0;
     previous?.remove();
     const panel = views.marketplace(deps.uiLayer, deps.session.getState(), {
@@ -49,15 +58,14 @@ export function createDiplomacyTradePanelActionsController(
       onRouteControl: (routeId, action) => controlTradeRoute(deps, routeId, action),
       onSetResourcePolicy: policy => {
         deps.session.commit(setCommerceResourcePolicy(deps.session.getState(), policy));
-        renderMarketplacePanel();
       },
       onSetFuelConservation: policy => {
         const state = deps.session.getState();
         deps.session.commit(setFuelConservationPolicy(state, state.currentPlayer, policy));
-        renderMarketplacePanel();
       },
-    });
+    }) ?? null;
     if (panel) panel.scrollTop = scrollTop;
+    return { panel, isMounted: createPanelMountProbe(deps.uiLayer, panel) };
   }
 
   function openDiplomacyPanel(focusMinorCivId?: string): void {
@@ -91,14 +99,23 @@ export function createDiplomacyTradePanelActionsController(
     deps.hud.closeDrawer();
     closeMarketplacePanel();
     const viewerId = deps.session.getState().currentPlayer;
-    renderMarketplacePanel();
-    stopMarketplaceUpdates = deps.session.subscribe(next => {
-      if (next.currentPlayer !== viewerId) {
-        closeMarketplacePanel();
-        return;
-      }
-      renderMarketplacePanel();
-    });
+    const initial = renderMarketplacePanel();
+    const sessionRecord: ActiveMarketplaceSession = {
+      viewerId,
+      panel: initial.panel,
+      isMounted: initial.isMounted,
+      unsubscribe: deps.session.subscribe(next => {
+        if (marketplaceSession !== sessionRecord) return;
+        if (!sessionRecord.isMounted() || next.currentPlayer !== sessionRecord.viewerId) {
+          closeMarketplacePanel();
+          return;
+        }
+        const rendered = renderMarketplacePanel();
+        sessionRecord.panel = rendered.panel;
+        sessionRecord.isMounted = rendered.isMounted;
+      }),
+    };
+    marketplaceSession = sessionRecord;
   }
 
   return { openDiplomacyPanel, openMarketplacePanel };

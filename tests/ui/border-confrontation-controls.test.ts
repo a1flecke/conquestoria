@@ -109,4 +109,29 @@ describe('border-confrontation controls (#1766)', () => {
     expect(container.querySelector('[data-role="border-confrontation-controls"]')).not.toBeNull();
     expect(container.querySelector('.diplo-action')).not.toBeNull();
   });
+
+  it('disarms the first confirmation button when the player switches to the other choice', () => {
+    const state = viewerState(HOST);
+    const demand = withOwnedState(demandWithdrawal(state, HOST, INTRUDER, new EventBus()));
+    if (!demand.ok) throw new Error(demand.reason);
+    demand.state.currentPlayer = INTRUDER;
+    const { buttons, cbs } = mount(demand.state, HOST);
+
+    const promiseBtn = buttons().find(b => b.textContent === 'Promise to withdraw')!;
+    const refuseBtn = buttons().find(b => b.textContent === 'Refuse')!;
+    promiseBtn.click();
+    expect(promiseBtn.textContent).toBe('Confirm promise');
+
+    refuseBtn.click();
+    expect(promiseBtn.textContent).toBe('Promise to withdraw');
+    expect(promiseBtn.getAttribute('aria-label')).toContain('Promise to withdraw');
+    expect(refuseBtn.textContent).toBe('Confirm refusal');
+    expect(cbs.onAcceptWithdrawalDemand).not.toHaveBeenCalled();
+    expect(cbs.onRefuseWithdrawalDemand).not.toHaveBeenCalled();
+
+    refuseBtn.click();
+    expect(cbs.onRefuseWithdrawalDemand).toHaveBeenCalledWith(demand.request.id);
+    expect(promiseBtn.disabled).toBe(true);
+    expect(refuseBtn.disabled).toBe(true);
+  });
 });

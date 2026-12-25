@@ -189,18 +189,16 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
 
   // #1998: rolling per-round intent journal for deterministic bug-report replay.
   const intentJournal = createIntentJournal();
-  let lastTrackedGameId: string | null = null;
-  let lastTrackedTurn: number | null = null;
+  let trackedRound: { readonly gameId: string | null; readonly turn: number } | null = null;
   session.subscribe(state => {
     const currentGameId = state.gameId ?? null;
-    if (currentGameId !== lastTrackedGameId) {
-      lastTrackedGameId = currentGameId;
-      lastTrackedTurn = state.turn;
+    if (trackedRound === null || currentGameId !== trackedRound.gameId) {
+      trackedRound = { gameId: currentGameId, turn: state.turn };
       intentJournal.reset(state);
       return;
     }
-    if (lastTrackedTurn === null || state.turn > lastTrackedTurn) {
-      lastTrackedTurn = state.turn;
+    if (state.turn > trackedRound.turn) {
+      trackedRound = { gameId: currentGameId, turn: state.turn };
       intentJournal.captureRoundBase(state);
     }
   });

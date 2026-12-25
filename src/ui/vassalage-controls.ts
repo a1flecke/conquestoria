@@ -18,15 +18,31 @@ export function createVassalageControls(state: GameState, otherId: string, callb
     line.style.cssText = 'flex-basis:100%;margin:0;line-height:1.5;';
     line.textContent = message; box.append(line);
   };
-  let used = false;
+  type ControlActionState =
+    | { readonly kind: 'idle' }
+    | { readonly kind: 'armed'; readonly control: HTMLButtonElement; readonly label: string }
+    | { readonly kind: 'used' };
+  let actionState: ControlActionState = { kind: 'idle' };
+  const disarm = (): void => {
+    if (actionState.kind !== 'armed') return;
+    actionState.control.textContent = actionState.label;
+    actionState.control.setAttribute('aria-label', `${actionState.label}: ${other.name}`);
+    actionState = { kind: 'idle' };
+  };
   const button = (label: string, callback: () => void, danger = false, confirmLabel?: string) => {
     const control = createGameButton(label, danger ? 'danger' : 'secondary');
     control.setAttribute('aria-label', `${label}: ${other.name}`);
-    let armed = false;
     control.addEventListener('click', () => {
-      if (used || !box.parentElement) return;
-      if (confirmLabel && !armed) { armed = true; control.textContent = confirmLabel; control.setAttribute('aria-label', `${confirmLabel}: ${other.name}`); return; }
-      used = true;
+      if (actionState.kind === 'used' || !box.parentElement) return;
+      if (confirmLabel && !(actionState.kind === 'armed' && actionState.control === control)) {
+        disarm();
+        actionState = { kind: 'armed', control, label };
+        control.textContent = confirmLabel;
+        control.setAttribute('aria-label', `${confirmLabel}: ${other.name}`);
+        return;
+      }
+      disarm();
+      actionState = { kind: 'used' };
       box.querySelectorAll('button').forEach(b => { b.disabled = true; });
       callback();
     });

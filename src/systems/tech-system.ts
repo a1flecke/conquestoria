@@ -169,18 +169,21 @@ export function applyResearchBonus(state: TechState, scienceBonus: number): Rese
 // A Map, not `TECH_TREE.find`: callers look techs up inside loops over a civ's completed techs (a research-count quest step, the
 // city panel's wonder presentation), which made one call (completed x catalogue) comparisons. The tree is static; the length
 // check rebuilds the index if a caller ever extends the array in place.
-let techIndex: ReadonlyMap<string, Tech> | null = null;
-let techIndexSize = -1;
+interface TechIndexCache {
+  readonly size: number;
+  readonly index: ReadonlyMap<string, Tech>;
+}
+
+let techIndexCache: TechIndexCache | null = null;
 
 export function getTechById(id: string): Tech | undefined {
-  if (techIndex === null || techIndexSize !== TECH_TREE.length) {
+  if (techIndexCache === null || techIndexCache.size !== TECH_TREE.length) {
     const index = new Map<string, Tech>();
     // First match wins, exactly as `find` did if an id were ever duplicated.
     for (const tech of TECH_TREE) if (!index.has(tech.id)) index.set(tech.id, tech);
-    techIndex = index;
-    techIndexSize = TECH_TREE.length;
+    techIndexCache = { size: TECH_TREE.length, index };
   }
-  return techIndex.get(id);
+  return techIndexCache.index.get(id);
 }
 
 /**
