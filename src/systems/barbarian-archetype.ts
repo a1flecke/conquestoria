@@ -108,6 +108,7 @@ export function findPredatorHuntTarget(
 
   return candidates
     .filter(unit => wounded(unit) || isolated(unit))
+    // straight-line: ties between equal prey; the caller offers only prey on the camp landmass
     .sort((a, b) => {
       // Prefer the most exploitable prey first: wounded-and-isolated, then wounded, then
       // isolated, tie-broken by proximity to camp then id for determinism.

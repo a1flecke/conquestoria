@@ -25,6 +25,7 @@ export function landHomewardStep(
   const nearest = cities
     .filter(city => entryOf(state.map.tiles, hexKey(city))?.regionKey === landmass)
     .map(city => ({ city, distance: mapDistance(state.map, unit.position, city) }))
+    // straight-line: ranks for takeFeasible, which keeps the first with a route home
     .sort((left, right) => left.distance - right.distance || hexKey(left.city).localeCompare(hexKey(right.city)));
   const home = takeFeasible(nearest, {
     want: 1,

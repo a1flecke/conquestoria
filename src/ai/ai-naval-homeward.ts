@@ -38,6 +38,7 @@ export function chooseNavalHomeRoute(
   };
   const onTheShipsSea = ports
     .filter(port => isOnSea(map, sea, port))
+    // straight-line: ranks for takeFeasible, which keeps the first with a sea route
     .sort((left, right) => mapDistance(state.map, unit.position, left) - mapDistance(state.map, unit.position, right)
       || hexKey(left).localeCompare(hexKey(right)));
   return takeFeasible(onTheShipsSea, {

@@ -1,5 +1,6 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
+import { mapDistance } from '@/kernel/hex-utils';
 import { draftOf } from '@/kernel/immutability';
 import { describe, it, expect } from 'vitest';
 import { placeMinorCivs, processMinorCivTurn, planPurposefulMinorCivTurn, checkEraAdvancement, processMinorCivEraUpgrade, conquestMinorCiv, peacefullyAbsorbMinorCiv, processGuerrilla, processScuffles, applyDiplomaticReaction } from '@/systems/minor-civ-system';
@@ -1589,5 +1590,42 @@ describe('a city-state that grows this round settles its borders this round', ()
     expect(next.cities[city.id]!.ownedTiles).toEqual(reloaded.cities[city.id]!.ownedTiles);
     // Non-vacuous: the growth did widen its borders.
     expect(Object.values(next.map.tiles).filter(tile => tile.owner === minorCiv.id).length).toBeGreaterThan(ownedBefore);
+  });
+});
+
+describe('a city-state unit goes round what stands in its way (#2302)', () => {
+  it('walks home through the gap in a wall instead of stopping in front of it', () => {
+    const wall = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(r => [`5,${r}`, { terrain: 'mountain' as const }]));
+    const state = createMicroBoard({
+      seed: 'city-state-wall', width: 12, height: 9, turn: 40, tiles: wall,
+      civs: { player: { units: [] }, 'ai-1': { units: [] } },
+      minorCivs: [{ definitionId: 'sparta', at: { q: 9, r: 2 } }],
+    });
+    const unitId = fixtureValue(fixtureValue(state.minorCivs['mc-sparta']).units[0]);
+    owned(state.units, unitId).position = { q: 1, r: 2 };
+
+    for (let turn = 0; turn < 20; turn++) {
+      const order = planPurposefulMinorCivTurn(state, 'mc-sparta').moveOrders.find(move => move.unitId === unitId);
+      if (order) owned(state.units, unitId).position = order.to;
+    }
+
+    expect(mapDistance(state.map, fixtureValue(state.units[unitId]).position, { q: 9, r: 2 })).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('a city-state answers the hostile it can march against (#2302)', () => {
+  it('plans against the raider on its own shore, not the nearer one across a strait', () => {
+    const strait = Object.fromEntries(Array.from({ length: 12 }, (_, r) => [`6,${r}`, { terrain: 'ocean' as const }]));
+    const state = createMicroBoard({
+      seed: 'city-state-strait', width: 14, height: 12, turn: 40, tiles: strait,
+      civs: { player: { units: [] }, 'ai-1': { units: [] } },
+      minorCivs: [{ definitionId: 'sparta', at: { q: 3, r: 3 } }],
+      units: [
+        { id: 'across', type: 'warrior', owner: 'barbarian', at: { q: 7, r: 3 } },
+        { id: 'ashore', type: 'warrior', owner: 'barbarian', at: { q: 3, r: 8 } },
+      ],
+    });
+
+    expect(planPurposefulMinorCivTurn(state, 'mc-sparta').plan?.target).toMatchObject({ kind: 'unit', id: 'ashore' });
   });
 });

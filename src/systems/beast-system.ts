@@ -10,6 +10,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { VETERANCY_TIERS } from '@/systems/veterancy-tiers';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { applyResearchGain } from './tech-completion-system';
+import { isOnAnotherLandmass } from './landmass-tagger';
 export const BEAST_OWNER = 'beasts';
 
 export const LAIR_COUNTS = { small: 3, medium: 5, large: 7 } as const;
@@ -124,8 +125,10 @@ export function canUnitAttackBeast(attacker: Unit, target: Unit): BeastAttackEli
 }
 
 function nearestIntruder(map: GameMap, view: BeastLairView, from: HexCoord): Unit | undefined {
+  const elsewhere = (unit: Unit) => Number(isOnAnotherLandmass(map, from, unit.position));
   return [...view.foreignUnits]
-    .sort((a, b) => mapDistance(map, a.position, from) - mapDistance(map, b.position, from))[0];
+    // straight-line: the nearest intruder within the leash, those on the beast's own landmass first
+    .sort((a, b) => elsewhere(a) - elsewhere(b) || mapDistance(map, a.position, from) - mapDistance(map, b.position, from))[0];
 }
 
 export function processBeasts(
@@ -273,6 +276,7 @@ export function chooseBeastStepToward(
 
   const openStarts = mapNeighbors(map, from)
     .filter(isStepOpen)
+    // straight-line: the fallback when no route inside the leash is found
     .sort((a, b) =>
       mapDistance(map, a, goal) - mapDistance(map, b, goal)
       || a.q - b.q
@@ -296,6 +300,7 @@ export function chooseBeastStepToward(
     const current = requireIndex(queue, head++);
     if (current.depth >= BEAST_DETOUR_MAX_DEPTH) continue;
     const nextNeighbors = mapNeighbors(map, current.coord)
+      // straight-line: neighbor order inside the bounded detour search
       .sort((a, b) =>
         mapDistance(map, a, goal) - mapDistance(map, b, goal)
         || a.q - b.q

@@ -39,6 +39,7 @@ function visibleEscapeSites(state: GameState, civId: string, settler: Unit): Hex
   const minCityDist = (coord: HexCoord): number => (
     cities.length === 0
       ? Number.POSITIVE_INFINITY
+      // straight-line: city spacing, a property of the site and not a route to it
       : Math.min(...cities.map(city => mapDistance(state.map, coord, city.position)))
   );
   const currentMinDist = minCityDist(settler.position);
@@ -47,6 +48,7 @@ function visibleEscapeSites(state: GameState, civId: string, settler: Unit): Hex
       !sameCoord(tile.coord, settler.position)
       && isCityCenterTerrain(tile.terrain)
       && minCityDist(tile.coord) > currentMinDist)
+    // straight-line: ranks founding sites by spacing; the caller keeps the first with a path
     .sort((left, right) =>
       minCityDist(right.coord) - minCityDist(left.coord)
       || hexKey(left.coord).localeCompare(hexKey(right.coord)))

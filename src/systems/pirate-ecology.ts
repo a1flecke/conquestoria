@@ -108,6 +108,7 @@ function getHeadquartersPositions(state: GameState): HexCoord[] {
 
 function nearestDistance(state: GameState, position: HexCoord, positions: HexCoord[], fallback = 12): number {
   if (positions.length === 0) return fallback;
+  // straight-line: spacing between havens, a placement measure
   return Math.min(...positions.map(other => mapDistance(state.map, position, other)));
 }
 
@@ -257,6 +258,7 @@ function getSpawnWaterPositions(
       if (!tile || occupied.has(hexKey(coord))) return false;
       return flotilla ? tile.terrain === 'ocean' : isWaterTerrain(tile.terrain);
     })
+    // straight-line: spawn placement beside the new haven
     .sort((a, b) => mapDistance(state.map, a, candidate.position) - mapDistance(state.map, b, candidate.position)
       || a.q - b.q || a.r - b.r);
   const used = new Set<string>();

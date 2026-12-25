@@ -34,6 +34,7 @@ import {
   resolveBarbarianArchetype,
 } from './barbarian-archetype';
 import { canPillageTile } from './pillage-system';
+import { isOnAnotherLandmass } from './landmass-tagger';
 
 export function destroyCamp(camp: BarbarianCamp): number {
   return 15 + camp.strength * 2;
@@ -277,6 +278,7 @@ function chooseStepToward(
   const greedy = neighboringCoords
     .filter(coord => isBarbarianStepOpen(state, coord, selfKey, occupiedCountByKey, blockedHexKeys))
     .filter(coord => barbarianDistance(state, coord, target) < startDist)
+    // straight-line: the fallback when no route to the target is found
     .sort((a, b) =>
       barbarianDistance(state, a, target) - barbarianDistance(state, b, target)
       || a.q - b.q
@@ -290,6 +292,7 @@ function chooseStepToward(
   const queue: Array<{ coord: HexCoord; firstStep: HexCoord; depth: number }> = [];
   const openStarts = neighboringCoords
     .filter(coord => isBarbarianStepOpen(state, coord, selfKey, occupiedCountByKey, blockedHexKeys))
+    // straight-line: neighbor order inside the bounded route search
     .sort((a, b) =>
       barbarianDistance(state, a, target) - barbarianDistance(state, b, target)
       || a.q - b.q
@@ -306,6 +309,7 @@ function chooseStepToward(
     const current = requireIndex(queue, head++);
     if (current.depth >= BARBARIAN_DETOUR_MAX_DEPTH) continue;
     const nextNeighbors = mapNeighbors(state.map, current.coord)
+      // straight-line: neighbor order inside the bounded route search
       .sort((a, b) =>
         barbarianDistance(state, a, target) - barbarianDistance(state, b, target)
         || a.q - b.q
@@ -371,6 +375,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
     if (opponentAI.barbarianHomeCampByUnitId[unit.id]) continue;
     const nearest = camps
       .filter(camp => barbarianDistance(state, unit.position, camp.position) <= BARBARIAN_SENSE_RADIUS)
+      // straight-line: a unit joins a camp by sense radius, which is a range
       .sort((a, b) =>
         barbarianDistance(state, unit.position, a.position) - barbarianDistance(state, unit.position, b.position)
         || a.id.localeCompare(b.id))[0];
@@ -406,6 +411,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
       radius: BARBARIAN_SENSE_RADIUS,
       isOwn: owner => owner === 'barbarian',
     });
+    // straight-line: orders what the camp senses; each plan below filters what it may march on
     const sensedUnits = [...view.foreignUnits].sort((a, b) =>
       barbarianDistance(state, camp.position, a.position) - barbarianDistance(state, camp.position, b.position)
       || a.id.localeCompare(b.id));
@@ -414,6 +420,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
     if (spawn && assigned.length < Math.min(camp.strength, MAX_BARBARIAN_CAMP_STRENGTH)) {
       const spawnPosition = [spawn.position, ...mapNeighbors(state.map, spawn.position)]
         .filter(coord => isPassableBarbarianTile(state, coord) && !occupiedCountByKey.has(hexKey(coord)) && !blockedHexKeys.has(hexKey(coord)))
+        // straight-line: worker order within sense range, filtered by each plan
         .sort((a, b) =>
           barbarianDistance(state, a, camp.position) - barbarianDistance(state, b, camp.position)
           || a.q - b.q
@@ -493,13 +500,16 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
     // owned by a human already at the cap is not offered (camp defense above is self-defense and is not gated).
     const mayTurnOn = (ownerId: string | null | undefined): boolean =>
       !ownerId || canTurnIndependentThreatOn(state, ownerId, `barbarian:${camp.id}`);
+    // #2302: a raid is a march, so what stands on another landmass is not offered, however near it is.
+    const canMarchTo = (coord: HexCoord): boolean => !isOnAnotherLandmass(state.map, camp.position, coord);
 
     const tryRaidUnitPlan = (): typeof plan => {
       // #1503 MR06: any *land* trade tier counts, not just the first caravan — the roster comes from
       // the shared trade-role query, so a new wagon is raid-able without editing this system. Traders
       // outrank workers, exactly as the old `caravan`-first priority did.
       const raidUnit = sensedUnits
-        .filter(unit => (unit.type === 'worker' || isTradeUnitTypeInDomain(unit.type, 'land')) && mayTurnOn(unit.owner))
+        .filter(unit => (unit.type === 'worker' || isTradeUnitTypeInDomain(unit.type, 'land')) && mayTurnOn(unit.owner) && canMarchTo(unit.position))
+        // straight-line: nearest among prey already filtered to the camp landmass
         .sort((a, b) => {
           const priority = (unit: Unit) => isTradeUnitTypeInDomain(unit.type, 'land') ? 0 : 1;
           return priority(a) - priority(b)
@@ -526,7 +536,9 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
           && tile.owner !== null
           && tile.owner !== 'barbarian'
           && mayTurnOn(tile.owner)
+          && canMarchTo(tile.coord)
           && sensedByCamp(state, camp, assigned, tile.coord))
+        // straight-line: nearest among tiles already filtered to the camp landmass
         .sort((a, b) =>
           barbarianDistance(state, camp.position, a.coord) - barbarianDistance(state, camp.position, b.coord)
           || hexKey(a.coord).localeCompare(hexKey(b.coord)))[0];
@@ -546,7 +558,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
         state,
         camp.position,
         view,
-        unit => UNIT_DEFINITIONS[unit.type].strength > 0 && mayTurnOn(unit.owner),
+        unit => UNIT_DEFINITIONS[unit.type].strength > 0 && mayTurnOn(unit.owner) && canMarchTo(unit.position),
       );
       return target
         ? makeBarbarianPlan(
@@ -584,8 +596,10 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
         .filter(city =>
           city.owner !== 'barbarian'
           && mayTurnOn(city.owner)
+          && canMarchTo(city.position)
           && sensedByCamp(state, camp, assigned, city.position)
           && (city.hp ?? 100) <= Math.max(40, camp.strength * 10))
+        // straight-line: nearest among cities already filtered to the camp landmass
         .sort((a, b) =>
           barbarianDistance(state, camp.position, a.position) - barbarianDistance(state, camp.position, b.position)
           || a.id.localeCompare(b.id))[0];
@@ -795,6 +809,7 @@ export function processBarbarians(
     let nearestDist = BARBARIAN_CHASE_RANGE + 1;
     for (const playerUnit of playerUnits) {
       const dist = mapDistance(map, barbUnit.position, playerUnit.position);
+      // straight-line: the legacy chase inside a short range; the live planner passes it no player units
       if (dist < nearestDist) {
         nearestDist = dist;
         nearestTarget = playerUnit;
@@ -807,6 +822,7 @@ export function processBarbarians(
         let nearestCityDist = BARBARIAN_CHASE_RANGE + 1;
         for (const city of playerCities) {
           const dist = mapDistance(map, barbUnit.position, city.position);
+          // straight-line: the legacy chase inside a short range; the live planner passes it no player units
           if (dist < nearestCityDist) {
             nearestCityDist = dist;
             nearestCity = city;

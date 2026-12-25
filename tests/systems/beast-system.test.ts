@@ -787,3 +787,18 @@ describe('#2253 decoupled Beast situation puzzles', () => {
     expect(hexDistance(result.moveOrders[0]!.toCoord, lair.position)).toBeLessThan(hexDistance(boar.position, lair.position));
   });
 });
+
+describe('a beast hunts what it can walk to (#2302)', () => {
+  it('goes after the intruder on its own shore, not the nearer one across a strait', () => {
+    const strait = Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map(r => [`6,${r}`, { terrain: 'ocean' as const }]));
+    const ashore = { q: 2, r: 3 };
+    const state = createMicroBoard({ seed: 'boar-strait', width: 12, height: 8, tiles: strait });
+    const lair = makeLair({ status: 'awake', position: { q: 5, r: 3 }, unitIds: ['beast-1'] });
+    const beast = makeUnit({ id: 'beast-1', type: 'beast_boar', owner: 'beasts', position: { q: 5, r: 3 } });
+    const intruders = [makeUnit({ id: 'across', position: { q: 7, r: 3 } }), makeUnit({ id: 'ashore', position: ashore })];
+
+    const result = processBeasts([lair], state.map, intruders, [beast], 1, 'wild', 7);
+
+    expect(hexDistance(fixtureValue(result.moveOrders[0]).toCoord, ashore)).toBe(2);
+  });
+});

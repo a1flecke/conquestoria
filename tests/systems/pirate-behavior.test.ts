@@ -867,3 +867,26 @@ describe('#2253 decoupled Pirate situation puzzles', () => {
     });
   });
 });
+
+describe('a fleet defends its haven only against ships it can reach (#2302)', () => {
+  // A haven on an isthmus: the fleet sails the western sea, and the eastern water is a different one.
+  const haven = (intruderAt: HexCoord) => {
+    const map = oceanGrid();
+    for (let r = 0; r <= 14; r++) fixtureValue(map.tiles[`6,${r}`]).terrain = 'plains';
+    const state = stateWithMap(map);
+    addUnit(state, unit('corsair', 'pirate_corsair', 'pirate-1', { q: 4, r: 7 }));
+    addUnit(state, unit('intruder', 'galley', 'player', intruderAt));
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
+      kind: 'coastal-enclave', position: { q: 6, r: 7 }, integrity: 100, maxIntegrity: 100,
+    }, ['corsair']);
+    return state;
+  };
+
+  it('turns on a warship beside the haven in its own water', () => {
+    expect(choosePersistentPirateIntent(haven({ q: 5, r: 7 }), 'pirate-1')?.targetUnitId).toBe('intruder');
+  });
+
+  it('ignores one in water it cannot sail to', () => {
+    expect(choosePersistentPirateIntent(haven({ q: 7, r: 7 }), 'pirate-1')?.targetUnitId).not.toBe('intruder');
+  });
+});

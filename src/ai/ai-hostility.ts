@@ -118,6 +118,7 @@ export function chooseSaferAnchorage(state: GameState, civId: string, hull: Read
   const ports = getNavalPorts(state, civId).map(port => port.position);
   const nearestPort = (position: HexCoord) => ports.length === 0
     ? mapDistance(state.map, hull.position, position)
+    // straight-line: ranks tiles the unit can already reach this turn by how close they leave it to a port
     : Math.min(...ports.map(port => mapDistance(state.map, port, position)));
   const blocked = knownBlockedHexKeys(state, hull, createOperationalRouting()).keys;
   const safe = getMovementRangeDetails(state, hull.id).reachable

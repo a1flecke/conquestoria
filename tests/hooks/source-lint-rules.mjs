@@ -214,6 +214,33 @@ const migratedCases = [
   ['conquestoria/ai-shift-left', 'greedy mapDistance step without pathfinding', 'src/ai/ai-pirate-response.ts',
     'declare function mapDistance(m: unknown, a: unknown, b: unknown): number; export function step(map: unknown, from: unknown, goal: unknown, coords: unknown[]) { const currentDistance = mapDistance(map, from, goal); return coords.filter(c => mapDistance(map, c, goal) < currentDistance); }',
     'declare function mapDistance(m: unknown, a: unknown, b: unknown): number; declare function getOperationalRoute(s: unknown, u: unknown, g: unknown): unknown[]; export function step(state: unknown, unit: unknown, map: unknown, from: unknown, goal: unknown, coords: unknown[]) { const route = getOperationalRoute(state, unit, goal); return route.length > 1 ? coords.filter(c => mapDistance(map, c, goal) >= 0) : []; }'],
+  ['conquestoria/ai-shift-left', 'nearest target by sort', 'src/ai/ai-pirate-response.ts',
+    'declare function mapDistance(m: unknown, a: unknown, b: unknown): number; declare const map: unknown; declare const from: unknown; type T = { at: unknown }; declare const targets: T[]; export const pick = targets.sort((a, b) => mapDistance(map, from, a.at) - mapDistance(map, from, b.at))[0];',
+    'declare function mapDistance(m: unknown, a: unknown, b: unknown): number; declare const map: unknown; declare const from: unknown; type T = { at: unknown }; declare const targets: T[]; // straight-line: a range check\nexport const pick = targets.sort((a, b) => mapDistance(map, from, a.at) - mapDistance(map, from, b.at))[0];'],
+  ['conquestoria/ai-shift-left', 'nearest target by reduce in an NPC system', 'src/systems/beast-system.ts',
+    'declare function mapDistance(m: unknown, a: unknown, b: unknown): number; declare const map: unknown; declare const from: unknown; type T = { at: unknown }; declare const targets: T[]; export const pick = targets.reduce((best, next) => mapDistance(map, from, next.at) < mapDistance(map, from, best.at) ? next : best);',
+    'declare function mapDistance(m: unknown, a: unknown, b: unknown): number; declare const map: unknown; declare const from: unknown; type T = { at: unknown }; declare const targets: T[]; export const total = targets.reduce((sum, next) => sum + mapDistance(map, from, next.at), 0);'],
+  ['conquestoria/ai-shift-left', 'nearest distance by Math.min', 'src/systems/pirate-ecology.ts',
+    'declare function mapDistance(m: unknown, a: unknown, b: unknown): number; declare const map: unknown; declare const from: unknown; type T = { at: unknown }; declare const targets: T[]; export const near = Math.min(...targets.map(target => mapDistance(map, from, target.at)));',
+    'declare function mapDistance(m: unknown, a: unknown, b: unknown): number; declare const map: unknown; declare const from: unknown; type T = { at: unknown }; declare const targets: T[]; export const near = Math.min(1, mapDistance(map, from, from));'],
+  ['conquestoria/ai-shift-left', 'nearest target by a best-so-far loop', 'src/systems/barbarian-system.ts',
+    'declare function mapDistance(m: unknown, a: unknown, b: unknown): number; declare const map: unknown; declare const from: unknown; type T = { at: unknown }; declare const targets: T[]; export function pick() { let best: T | undefined; let bestDist = 99; for (const target of targets) { const dist = mapDistance(map, from, target.at); if (dist < bestDist) { bestDist = dist; best = target; } } return best; }',
+    'declare function mapDistance(m: unknown, a: unknown, b: unknown): number; declare const map: unknown; declare const from: unknown; type T = { at: unknown }; declare const targets: T[]; export function inRange() { const near: T[] = []; for (const target of targets) { const dist = mapDistance(map, from, target.at); if (dist < 3) { near.push(target); } } return near; }'],
+  ['conquestoria/ai-shift-left', 'raw state scan in a perception evaluator', 'src/ai/ai-pirate-response.ts',
+    'type MinorCivView = { units: object }; type GameState = { units: object; map: { tiles: object } }; export function rank(state: GameState, view: MinorCivView) { return [view, Object.values(state.units)]; }',
+    'type MinorCivView = { units: object }; type GameState = { units: object; map: { tiles: object } }; export function rank(state: GameState, view: MinorCivView) { return [state, Object.values(view.units)]; }'],
+  ['conquestoria/ai-shift-left', 'raw tile scan in a perception evaluator', 'src/systems/minor-civ-system.ts',
+    'type MinorCivView = { units: object }; type GameState = { units: object; map: { tiles: object } }; export function rank(state: GameState, view: MinorCivView) { return [view, Object.values(state.map.tiles)]; }',
+    'type MinorCivView = { units: object }; type GameState = { units: object; map: { tiles: object } }; export function every(state: GameState) { return Object.values(state.map.tiles); }'],
+  ['conquestoria/ai-shift-left', 'whole-state clone in the AI', 'src/ai/ai-pirate-response.ts',
+    'declare const state: { civilizations: object; units: object; cities: object; map: object; turn: number }; export const copy = structuredClone(state);',
+    'declare const state: { civilizations: object; units: object; cities: object; map: object; turn: number }; export const copy = [structuredClone(state.units), { ...state, turn: state.turn + 1 }];'],
+  ['conquestoria/ai-shift-left', 'unmarked scheduler snapshot', 'src/ai/ai-round-scheduler.ts',
+    'declare const state: { civilizations: object; units: object; cities: object; map: object; turn: number }; export const copy = structuredClone(state);',
+    'declare const state: { civilizations: object; units: object; cities: object; map: object; turn: number }; // scheduler-snapshot: each civ plans against it\nexport const copy = structuredClone(state);'],
+  ['conquestoria/ai-shift-left', 'per-civ scan inside a candidate loop', 'src/ai/ai-pirate-response.ts',
+    'declare function getCivAvailableResources(s: unknown, c: string): string[]; declare const ids: string[]; export const all = ids.map(id => getCivAvailableResources(null, id));',
+    'declare function getCivAvailableResources(s: unknown, c: string): string[]; declare const ids: string[]; const owned = getCivAvailableResources(null, "a"); export const all = ids.map(id => owned.includes(id));'],
 ];
 
 for (const [rule, name, path, invalid, valid] of migratedCases) {
@@ -222,6 +249,12 @@ for (const [rule, name, path, invalid, valid] of migratedCases) {
     if (valid) assert.ok(!(await ruleIds(valid, path)).includes(rule), `unexpected ${rule}`);
   });
 }
+
+test('only the round scheduler may mark a whole-state snapshot', async () => {
+  const code = 'declare const state: { civilizations: object; units: object; cities: object; map: object };\n'
+    + '// scheduler-snapshot: not the scheduler\nexport const copy = structuredClone(state);';
+  assert.ok((await ruleIds(code, 'src/ai/ai-pirate-response.ts')).includes('conquestoria/ai-shift-left'));
+});
 
 test('legacy simulation seed exceptions identify one existing syntax node at the recorded line', async () => {
   const baseline = readFileSync(resolve(root, '.claude/rng-legacy-baseline.txt'), 'utf8');

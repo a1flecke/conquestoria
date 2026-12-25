@@ -80,6 +80,7 @@ export function getCrisisDispatchCandidates(state: GameState, civId: string): Cr
       if (!herd || !route || !civ?.visibility || !isVisible(civ.visibility, herd.position)
         || isUnitConcealedFrom(state, herd, civId)) continue;
       const routeEnd = route.steps[route.steps.length - 1] ?? herd.position;
+      // straight-line: a closeness term in the crisis score, not a destination
       const nearestCityDistance = Math.min(
         ...Object.values(state.cities)
           .filter(city => city.owner === civId)

@@ -1,5 +1,6 @@
 # Existing source lint findings. See scripts/lint/README.md.
 src/ai/ai-amphibious-routing.ts	33fYCqME2v5f2UTgxnDiV1 X-jOlxrfS1ZmwD2eLDxM1S
+src/ai/ai-camp-clearing.ts	H0xI0pbIoHNnMPFw8pfWPr
 src/ai/ai-crisis-response.ts	5HwoAQ1PLfAg7-f_bugIxo 8-jV1bZ1l7FDuHux5iJuhk*2 TRh8dRiVcvdAAIbSt4-1E5 nEVQNeSQNgRixkP277bgn8
 src/ai/ai-demand-seeds.ts	M_5iNcf925EWMC-utiq1Vo
 src/ai/ai-diplomacy.ts	0hnDGwZUyz7yBu83qq1629 1KjekJk16lSGxkqmB1ltcv CpqKN6SAkfLBOYiqe8ElFG DwnsGIyBjRiDvA19CFl9yc*2 bJ3tyXCYNIBNkLX7rdC7o5 lloDzS1_pXqsypC8Oee5CB vxWR4stBO35EX5C6OFSAVc
@@ -14,6 +15,7 @@ src/ai/ai-prepared-turn.ts	WRETx2PPgBkCtT2zWdwUWQ bXgpi18w7gvHoy64ScVIOT qJDaMMN
 src/ai/ai-production-scoring.ts	i2jka8UJJ6F63cQYKyG7mU
 src/ai/ai-research.ts	AjZaa3rCeS9mXkPkLZz1u8
 src/ai/ai-spy-decisions.ts	w_4Ztt06a2UN-G7bYqg2Ut
+src/ai/ai-standing-journeys.ts	nbak7GRuZUkc_g3kDCufFM
 src/ai/ai-strategic-doctrine.ts	1rWPXxr3ShgSQxjlaNoqVn D_5Wl-uf0VF_6HObvVjhI0 W98osnGTWJVW9gAzSh7mU7
 src/ai/ai-tactics.ts	B4l_Q8RaiHKX2AqeroGIBF HZyHDDcBn5DH9fUvbF6us8 g65RkOrJYvM4DTs7VXB_UC jP4FUA6jovY88_ZTvXLpnU
 src/ai/ai-tech-evaluation.ts	GiyB_6a1nMfJDb69MwH661
@@ -48,9 +50,8 @@ src/audio/audio-system.ts	BB3oh9Iz5S6VZJFi5Cr074 CIO3bsRraGqiia-hHS7g5x XoscdFL9
 src/audio/natural-wonder-audio-catalog.ts	T8N5TLIGtv6CXVgRptkwXZ
 src/audio/sfx-catalog.ts	87di0uvUCeHUFfP_oj5Ct9 sM-BHWl16tpRR_WnCrYKXH
 src/core/game-state.ts	G_reBOn9kmDbx8eCDuEQOe Iy5hpu5MvAeH2Rs6b9hwPZ KIyilMRWEPe1MMK5n5yrEE*2 PdKvtRVnkWvaxi0F88urPf WH6RMiMOyoZr4tfI7qk3rT fnzcum_sJVlRi3NQ6BNNQl vS4xMazUFWKQXpFLXkNC5G
-src/engine/turn/hotseat-events.ts	bryoIK4GfxfwIVFX68Ur9s pbXRCMeXDNcWhqurd6cNrf
-src/kernel/id-counters.ts	9mCQFfoKIu8PUGf__LldC6
 src/core/opponent-ai-state.ts	-DjkXrJ9dWFKRQJZFOnRTo 6XdSyK5WKtAMOzWTAi4J9S 8FPz_EOe-ETIhPArtndkH4 A6Xfw9IVmIJQef_bVRYR2E Y4tFAvBUh9Hm7YS57gb5fd mAAkWj9OvMBw-IO9gQP8gX
+src/engine/turn/hotseat-events.ts	bryoIK4GfxfwIVFX68Ur9s pbXRCMeXDNcWhqurd6cNrf
 src/engine/turn/round-phases/beasts.ts	qAu31wKLX4QmZyvVToaPuT
 src/engine/turn/round-phases/diplomacy-trade.ts	9qvoJQ4YuPcfuLCrbIj5NO AuJ6rXpLe7X40sh9qLa3dh Nz77HIIXu3b1bOFdJ64CgF
 src/engine/turn/round-phases/era-progression.ts	mmOG0ggHvbMB-tI5HLCap8
@@ -60,6 +61,7 @@ src/engine/turn/round-phases/per-civ/start-civ-turn.ts	1oxKZQYSYwLlhtayUno3-Y
 src/engine/turn/round-phases/per-civ/unit-recovery.ts	o8WKQkqT_sh18efpl1LvdD
 src/engine/turn/round-phases/per-civ/upkeep-and-remittances.ts	njymILM3b8Wgg9rLSWgYcy
 src/input/keyboard-map-cursor.ts	7WosijTL4Z69RMQkyMdfbu JJ6TCIDrbdZ8Ly-1kwZEb5 gsGqcCCNpsDEo67ZrpFkqg xS5L2EayZ6vwlqMxiWx42O
+src/kernel/id-counters.ts	9mCQFfoKIu8PUGf__LldC6
 src/presentation/register-beast-presentation.ts	oJbYmpkeUDTk1tcd2u8vYv
 src/presentation/register-city-presentation.ts	1kEQty49CMCQR3qYJbicM7
 src/presentation/register-combat-presentation.ts	49GiNN6yYVAqJWBniuc_dV 55nwhgrzqz2ep1dzfEuw1Q 65S_LIamVCiD_sh0yPT6tH LaZ7ef9QwZHTvLKt-vn0P3 kOhepdEN5C9Nuv7mZL_7gD lfRdwCfWGDnvwHgxONx7l-

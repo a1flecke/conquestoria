@@ -95,6 +95,7 @@ export function computeAdministrativeExploreLeash(state: GameState, unitId: stri
     const city = state.cities[cityId];
     if (!city) continue;
     const distance = mapDistance(state.map, unit.position, city.position);
+    // straight-line: the leash is a radius around the nearest anchor, a range and not a route
     if (distance < anchorDistance) {
       anchorDistance = distance;
       anchor = city.position;

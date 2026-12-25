@@ -163,6 +163,7 @@ function nearestByPosition<T extends { id: string; position: HexCoord }>(
   from: HexCoord,
   values: T[],
 ): T | undefined {
+  // straight-line: callers pass only targets in water the fleet can sail to
   return [...values].sort((a, b) =>
     mapDistance(state.map, from, a.position) - mapDistance(state.map, from, b.position) || a.id.localeCompare(b.id),
   )[0];
@@ -288,6 +289,7 @@ export function choosePirateIntent(state: GameState, factionId: string): PirateI
     && isCoastalCity(state, city.id)
     && (reachableWater.has(hexKey(city.position))
       || mapNeighbors(state.map, city.position).some(neighbor => reachableWater.has(hexKey(neighbor)))),
+  // straight-line: ranks cities already filtered to reachable water
   ).sort((a, b) => mapDistance(state.map, from, a.position) - mapDistance(state.map, from, b.position)
     || a.id.localeCompare(b.id))
     .slice(0, PIRATE_BEHAVIOR_SEARCH_LIMITS.cities);
@@ -399,7 +401,13 @@ function headquartersDefenseIntent(
   const headquartersPosition = faction.headquarters.kind === 'coastal-enclave'
     ? faction.headquarters.position
     : leader.position;
+  // #2302: a ship in water the fleet cannot sail to is no one it can drive off. Beyond the search radius the water
+  // was not walked, so nothing is ruled out there.
+  const water = reachablePirateWaterKeys(state, leader.position);
   const threat = hostileWarships(state, pirateView(state, factionId, headquartersPosition, PIRATE_HEADQUARTERS_WATCH_RADIUS))
+    .filter(unit => water.has(hexKey(unit.position))
+      || mapDistance(state.map, leader.position, unit.position) > PIRATE_BEHAVIOR_SEARCH_LIMITS.radius)
+    // straight-line: the warship nearest the haven, of those the fleet can sail to
     .sort((a, b) =>
       mapDistance(state.map, headquartersPosition, a.position) - mapDistance(state.map, headquartersPosition, b.position)
       || a.id.localeCompare(b.id))[0];

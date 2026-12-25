@@ -30,6 +30,7 @@ export function missionaryTargets(state: GameState, civId: string, from: HexCoor
     && areTaggedLandmassesConnected(state.map, from, city.position) !== false;
   const nearestFirst = (cities: City[]) => cities
     .map(city => ({ city, distance: mapDistance(state.map, from, city.position) }))
+    // straight-line: ranks for takeFeasible over routes in chooseMissionaryStep
     .sort((left, right) => left.distance - right.distance || (left.city.id < right.city.id ? -1 : 1))
     .map(entry => entry.city);
   const own = civ.cities.map(id => state.cities[id]).filter(open).filter(city => !cityFollowsOwnFaith(state, city));

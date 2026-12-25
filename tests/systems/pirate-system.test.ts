@@ -14,9 +14,10 @@ vi.mock('@/storage/db', () => ({
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { isPassableForParams, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 import { isUnitOnEnterableTerrain } from '@/systems/unit-spawn-placement';
-import type { Draft } from '@/kernel/immutability';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import type { City, CombatResult, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { processPiratesForCompletedRound, PIRATE_ROUND_TRACE } from '@/systems/pirate-system';
@@ -890,5 +891,22 @@ describe('AI pirate pressure eligibility (#528 MR2 Task 2.2)', () => {
     expect(fixtureValue(result.state.pirates!.factions['pirate-1']).intent).toMatchObject({ targetCivId: 'ai-1' });
     expect(result.state.opponentAI!.pressureByCiv['ai-1']?.activeIndependentThreatIds ?? [])
       .toEqual([]);
+  });
+});
+
+describe('a withdrawing fleet makes for water it can sail (#2302)', () => {
+  it('passes by a landlocked pool beside its haven, though the pool is nearer', () => {
+    const state = fixture();
+    const haven = { q: 3, r: 6 };
+    const pool = { q: 4, r: 6 };
+    for (const coord of [haven, ...mapNeighbors(state.map, pool)]) draftOf(fixtureValue(state.map.tiles[hexKey(coord)])).terrain = 'plains';
+    addUnit(state, 'raider', 'pirate_frigate', 'pirate-1', { q: 7, r: 6 }).health = 10;
+    ownedPirates(state).factions['pirate-1'] = faction({
+      kind: 'coastal-enclave', position: haven, integrity: 100, maxIntegrity: 100,
+    }, ['raider']);
+
+    const result = processPiratesForCompletedRound(state, new EventBus());
+
+    expect(hexDistance(fixtureValue(result.state.units.raider).position, haven)).toBeLessThan(4);
   });
 });

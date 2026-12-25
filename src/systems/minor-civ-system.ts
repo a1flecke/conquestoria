@@ -30,6 +30,7 @@ import {
   hexKey,
   mapDistance,
   mapNeighbors,
+  firstStepOnOpenRoute,
 } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { createUnit, resetUnitTurn } from './unit-lifecycle';
@@ -74,6 +75,7 @@ import { getPolarRowBand } from '@/systems/geo-latitude';
 import { isGeographicMapScript } from '@/systems/geo-map-data';
 import { createUnitForCiv, withNewOwner } from './unit-trained-movement-bonus';
 import { applyResearchGain } from './tech-completion-system';
+import { isOnAnotherLandmass } from './landmass-tagger';
 
 const PLACEMENT_COUNTS: Record<string, [number, number]> = {
   small: [2, 4],
@@ -381,19 +383,15 @@ function chooseMinorStep(
   // it a city-state unit walked onto a pirate stronghold's tile; see movement-actions.md, "World-actor
   // step/spawn placement".
   const blocked = getBlockingMapEntityKeysForOwner(state, unit.owner);
-  const candidates = mapNeighbors(state.map, unit.position);
-  return candidates
-    .filter(coord => {
-      const terrain = state.map.tiles[hexKey(coord)]?.terrain;
-      return terrain !== undefined
-        && terrain !== 'ocean'
-        && terrain !== 'coast'
-        && terrain !== 'mountain'
-        && !occupied.has(hexKey(coord))
-        && !blocked.has(hexKey(coord));
-    })
-    .filter(coord =>
-      minorDistance(state, coord, target) < minorDistance(state, unit.position, target))
+  const isOpen = (coord: HexCoord): boolean => {
+    const terrain = state.map.tiles[hexKey(coord)]?.terrain;
+    return terrain !== undefined && terrain !== 'ocean' && terrain !== 'coast' && terrain !== 'mountain'
+      && !occupied.has(hexKey(coord)) && !blocked.has(hexKey(coord));
+  };
+  // #2302: a route round what is in the way first; the straight-line step only when the search finds none.
+  return firstStepOnOpenRoute(state.map, unit.position, target, isOpen) ?? mapNeighbors(state.map, unit.position)
+    .filter(coord => isOpen(coord) && minorDistance(state, coord, target) < minorDistance(state, unit.position, target))
+    // straight-line: the fallback when no route to the target is found
     .sort((a, b) =>
       minorDistance(state, a, target) - minorDistance(state, b, target)
       || a.q - b.q
@@ -415,12 +413,15 @@ function isAlliedDefenseTarget(state: GameState, mc: MinorCivState, unit: Unit):
   });
 }
 
-/** The units in the city-state's view it may fight, nearest to `from` first. */
+/** The units in the city-state's view it may fight: those on `from`'s landmass first, then nearest. */
 function nearestHostiles(state: GameState, view: MinorCivView, from: HexCoord): Unit[] {
+  const elsewhere = (unit: Unit) => Number(isOnAnotherLandmass(state.map, from, unit.position));
   return view.foreignUnits
     .filter(unit => isMinorCivHostileToOwner(state, view.actorId, unit.owner))
+    // straight-line: a threat ranking inside the operational radius; a city-state marches only on its own landmass
     .sort((a, b) =>
-      minorDistance(state, from, a.position) - minorDistance(state, from, b.position)
+      elsewhere(a) - elsewhere(b)
+      || minorDistance(state, from, a.position) - minorDistance(state, from, b.position)
       || a.id.localeCompare(b.id));
 }
 

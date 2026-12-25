@@ -48,3 +48,10 @@ by feasibility inside the function that cuts.
 
 The same test file fails on a list sorted by straight-line distance in `src/ai` whose first item is taken. Where straight
 line is the right measure, mark it `// straight-line: <reason>` and count it in `EXPECTED_STRAIGHT_LINE_MARKERS`.
+
+`conquestoria/ai-shift-left` (`scripts/lint/ai-shift-left.mjs`, #2302) covers the other shapes in `src/ai` and the
+non-major actor systems (barbarians, pirates, beasts, city-states, rebels, stampedes): a distance sort or `reduce`,
+`Math.min` over distances and a best-so-far loop each need the same `// straight-line: <reason>`. It also refuses, in a
+function that takes a perception view, a scan of `state.units`/`cities`/`barbarianCamps`/`map.tiles`; and in `src/ai`, a
+`structuredClone` of the whole state (the round scheduler marks its one with `// scheduler-snapshot: <reason>`) or a
+`getCivAvailableResources`/`calculateMaintenance` call per candidate. Fixtures: `tests/hooks/source-lint-rules.mjs`.

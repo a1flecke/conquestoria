@@ -299,6 +299,7 @@ function formOrJoinCompacts(state: GameState): GameState {
             distance: mapDistance(state.map, first.city.position, second.city.position),
           };
         })
+    // straight-line: pairs city-states by how close they lie; nothing travels
     )).sort((left, right) => (
       Number(right.sameArchetype) - Number(left.sameArchetype)
       || left.distance - right.distance
