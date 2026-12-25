@@ -3,9 +3,10 @@
   "areas": {
     "aiRound@e1": {
       "blockingEntityAtCalls": 0,
-      "cityYieldCalls": 795,
+      "cityLandYieldCalls": 120,
+      "cityYieldCalls": 108,
       "civEconomyCalls": 10,
-      "economyStatusCalls": 38,
+      "economyStatusCalls": 24,
       "failedSearchPops": 0,
       "failedSearches": 46,
       "heapPops": 404,
@@ -21,15 +22,16 @@
     },
     "aiRound@e2": {
       "blockingEntityAtCalls": 0,
-      "cityYieldCalls": 1286,
+      "cityLandYieldCalls": 263,
+      "cityYieldCalls": 141,
       "civEconomyCalls": 8,
-      "economyStatusCalls": 47,
+      "economyStatusCalls": 22,
       "failedSearchPops": 0,
-      "failedSearches": 91,
+      "failedSearches": 97,
       "heapPops": 674,
       "ownedRoadConnectivityCalls": 54,
       "ownedRoadTileScans": 12,
-      "pathQueries": 264,
+      "pathQueries": 270,
       "projectedGrossGoldCalls": 0,
       "roadConnectivityCalls": 55,
       "routedSearchPops": 674,
@@ -77,6 +79,7 @@
     },
     "turn@e1": {
       "blockingEntityAtCalls": 0,
+      "cityLandYieldCalls": 0,
       "cityYieldCalls": 130,
       "civEconomyCalls": 9,
       "economyStatusCalls": 24,
@@ -92,6 +95,7 @@
     },
     "turn@e2": {
       "blockingEntityAtCalls": 0,
+      "cityLandYieldCalls": 0,
       "cityYieldCalls": 290,
       "civEconomyCalls": 12,
       "economyStatusCalls": 24,
@@ -106,17 +110,18 @@
       "visibilityPasses": 8
     }
   },
-  "auditedCommit": "6be5a726",
+  "auditedCommit": "a156aee",
   "budgets": {
     "aiRound": {
       "blockingEntityAtCalls": 0,
-      "cityYieldCalls": 1929,
+      "cityLandYieldCalls": 395,
+      "cityYieldCalls": 212,
       "civEconomyCalls": 12,
-      "economyStatusCalls": 71,
+      "economyStatusCalls": 33,
       "heapPops": 1011,
       "ownedRoadConnectivityCalls": 81,
       "ownedRoadTileScans": 18,
-      "pathQueries": 396,
+      "pathQueries": 405,
       "projectedGrossGoldCalls": 0,
       "roadConnectivityCalls": 83
     },
@@ -152,13 +157,13 @@
     }
   },
   "ratios": {
-    "aiRoundCityYieldCalls": 2.1,
+    "aiRoundCityYieldCalls": 1.7,
     "aiRoundE1PopsPerFailedSearch": 0,
     "aiRoundE1PopsPerRouteStep": 1.63,
     "aiRoundE2PopsPerFailedSearch": 0,
     "aiRoundE2PopsPerRouteStep": 1.61,
-    "aiRoundPathQueries": 2.32,
-    "aiRoundProjectionCalls": 1.49,
+    "aiRoundPathQueries": 2.37,
+    "aiRoundProjectionCalls": 1.15,
     "aiRoundRoadCalls": 1.64,
     "findPathPopsPerRouteStep": 3.64,
     "saveBytes": 1.96,
