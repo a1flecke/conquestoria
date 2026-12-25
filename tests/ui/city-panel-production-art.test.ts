@@ -14,6 +14,10 @@ import { getUnpaintedBuildingId } from '../helpers/unpainted-buildings';
 import { simTimeout } from '../helpers/sim-timeout';
 import { owned } from '../helpers/owned-state';
 
+// Every unit has painted art now; hide one this city offers, so the SVG path stays tested (see the helper).
+vi.mock('@/renderer/sprites/png/png-sprite-catalog', async importOriginal =>
+  (await import('../helpers/svg-only-unit')).hidePngArt(await importOriginal(), 'settler'));
+
 // #620 / #1535: every production list in the city panel shows a building's art or a unit's real sprite, not its emoji.
 
 const noopCallbacks = { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} };
