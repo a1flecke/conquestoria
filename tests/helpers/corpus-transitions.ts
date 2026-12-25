@@ -39,7 +39,8 @@ export function airfieldAssault(snapshot: GameState): GameState | undefined {
     const based = withOwnedState(baseNewAirUnit(state, city.id, plane));
     if (!based.ok) throw new Error(based.reason);
     owned(based.state.civilizations, city.owner).units.push(plane.id);
-    const unit = createUnit('warrior', attacker.id, position, state.idCounters);
+    // The returned board owns its own counters; advancing the input's would let a later unit reuse this id.
+    const unit = createUnit('warrior', attacker.id, position, based.state.idCounters);
     based.state.units[unit.id] = unit;
     const owner = owned(based.state.civilizations, attacker.id);
     owner.units.push(unit.id);
