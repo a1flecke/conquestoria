@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { resolveCombat } from '@/systems/combat-system';
-import { generateMap } from '@/systems/map-generator';
+import { generateMap } from '@/engine/worldgen/map-generator';
 import type { Unit, UnitType } from '@/core/types';
 
 const map = generateMap(20, 20, 'balance-seed');

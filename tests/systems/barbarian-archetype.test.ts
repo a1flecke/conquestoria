@@ -12,7 +12,7 @@ import {
 import { campSeeing } from '../helpers/camp-view';
 import type { GameMap, Unit } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { generateMap } from '@/systems/map-generator';
+import { generateMap } from '@/engine/worldgen/map-generator';
 
 function unit(id: string, owner: string, position: { q: number; r: number }, overrides: Partial<Unit> = {}): Unit {
   return { ...createUnit('warrior', owner, position, { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 }), id, ...overrides };

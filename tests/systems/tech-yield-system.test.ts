@@ -21,7 +21,7 @@ import { TECH_YIELD_MODIFIERS, TECH_COST_DISCOUNTS, getFoundingBonusFood } from 
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { BUILDINGS, foundCity } from '@/systems/city-system';
 import { calculateCityYields } from '@/systems/resource-system';
-import { generateMap } from '@/systems/map-generator';
+import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 

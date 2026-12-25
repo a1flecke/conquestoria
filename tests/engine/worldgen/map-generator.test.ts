@@ -1,5 +1,5 @@
 import type { Draft } from '@/kernel/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import {
   generateMap,
   findStartPositions,
@@ -8,14 +8,14 @@ import {
   placeResources,
   guaranteeStartResources,
   getWonderRequiredResourceIds,
-} from '@/systems/map-generator';
+} from '@/engine/worldgen/map-generator';
 import { createRng } from '@/kernel/deterministic-rng';
 import { getMinimumStartDistance, getStartPositionDistance } from '@/systems/start-spacing';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import type { GameMap, HexCoord, HexTile, ResourceType, TerrainType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexesInRange } from '@/kernel/deterministic-hex-plane';
-import { simTimeout } from '../helpers/sim-timeout';
+import { simTimeout } from '../../helpers/sim-timeout';
 
 const SUPPORTED_START_CASES = [
   { width: 30, height: 30, count: 3, seed: 'issue-172-small-wrap' },

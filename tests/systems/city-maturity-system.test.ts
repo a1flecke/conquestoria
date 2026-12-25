@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { foundCity } from '@/systems/city-system';
-import { generateMap } from '@/systems/map-generator';
+import { generateMap } from '@/engine/worldgen/map-generator';
 import {
   applyCityMaturity,
   CITY_MATURITY_DEFINITIONS,

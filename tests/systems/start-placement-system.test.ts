@@ -7,7 +7,7 @@ import { MAP_DIMENSIONS } from '@/core/game-state';
 import { loadGeoMap } from '@/systems/geo-map-loader';
 import { getGeographicStartAnchor } from '@/systems/geographic-start-anchors';
 import { getStartPositionDistance, MIN_MAJOR_CIV_START_DISTANCE } from '@/systems/start-spacing';
-import { findStartPositions } from '@/systems/map-generator';
+import { findStartPositions } from '@/engine/worldgen/map-generator';
 import { placeCivilizationStarts } from '@/systems/start-placement-system';
 import { createNewGame } from '@/core/game-state';
 import { createStartQualityIndex } from '@/systems/start-quality';

@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { generateRivers, getRiverYieldBonus, getRiverDefensePenalty } from '@/systems/river-system';
-import { generateMap } from '@/systems/map-generator';
+import { generateMap } from '@/engine/worldgen/map-generator';
 
 describe('river system', () => {
   describe('generateRivers', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error jsdom is installed for tests but this repo does not ship @types/jsdom.
 import { JSDOM } from 'jsdom';
 import { foundCity } from '@/systems/city-system';
-import { generateMap } from '@/systems/map-generator';
+import { generateMap } from '@/engine/worldgen/map-generator';
 import type { GameState } from '@/core/types';
 import { createCityWorkSection } from '@/ui/city-grid';
 

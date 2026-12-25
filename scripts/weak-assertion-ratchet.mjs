@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// #1988: shrink-only ratchet for weak assertions in tests/systems and tests/kernel `*.test.ts`.
+// #1988: shrink-only ratchet for weak assertions in `*.test.ts` files under MEASURED_DIRS.
 //
 // Weak matchers (`toBeTruthy`, `toBeDefined`, `not.toThrow`, `not.toBeNull`) can pass without proving
 // the behavior a test names. This script parses each test file with TypeScript's AST (ignoring comments
@@ -51,8 +51,8 @@ export function countWeakAssertionsInSource(sourceText, fileName = 'test.ts') {
   return count;
 }
 
-/** Measured folders. Kernel tests moved out of tests/systems (#2056) and stay covered. */
-const MEASURED_DIRS = ['tests/systems', 'tests/kernel'];
+/** Measured folders. Kernel and worldgen tests moved out of tests/systems (#2056) and stay covered. */
+const MEASURED_DIRS = ['tests/systems', 'tests/kernel', 'tests/engine/worldgen'];
 
 /** Measure weak assertion counts per test file under the measured folders. */
 export function measureWeakAssertions(root = ROOT) {
@@ -170,7 +170,7 @@ function main(argv) {
 
   if (grown.length > 0) {
     failed = true;
-    console.error(`weak assertions increased in ${grown.length} file(s) under tests/systems or tests/kernel:`);
+    console.error(`weak assertions increased in ${grown.length} file(s) under the measured folders:`);
     for (const g of grown) console.error(`  + ${g.file}: ${g.prev} -> ${g.count}`);
     console.error('Prefer exact assertions (toBe, toEqual, toMatchObject) over toBeTruthy/toBeDefined/not.toThrow/not.toBeNull.');
   }

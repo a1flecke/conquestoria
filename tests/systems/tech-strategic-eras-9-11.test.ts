@@ -12,7 +12,7 @@ import {
 import { getCombatModifier, type CombatModifierContext } from '@/systems/unit-modifier-system';
 import { foundCity } from '@/systems/city-system';
 import { isPositionCoastal } from '@/systems/city-lifecycle';
-import { generateMap } from '@/systems/map-generator';
+import { generateMap } from '@/engine/worldgen/map-generator';
 
 // #1305 (#420 child 4): the Era 9-11 flat yields now depend on what the player built, grew, worked or traded.
 // The maximal reference economy is exactly unchanged by design (pacing-reference-economy.test.ts).

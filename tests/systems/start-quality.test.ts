@@ -100,7 +100,7 @@ describe('start-quality cost (game creation must stay cheap)', () => {
   it('assesses every land tile of a large generated map without per-tile allocation blowing up', async () => {
     // Per-tile string-keyed hex lists made large-game creation four times slower (CI timed a pirate test out at 5.8 s,
     // 5 large games in one test). Flat arrays do the whole map in a few tens of ms; the bound is generous for CI.
-    const { generateMap } = await import('@/systems/map-generator');
+    const { generateMap } = await import('@/engine/worldgen/map-generator');
     const map = generateMap(80, 80, 'start-quality-cost');
     const index = createStartQualityIndex(map);
     const started = performance.now();

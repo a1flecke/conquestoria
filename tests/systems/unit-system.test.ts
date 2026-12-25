@@ -12,7 +12,7 @@ import { getMovementRange, getMovementRangeDetails } from '@/systems/unit-moveme
 import { getUnmovedUnits } from '@/systems/unit-order-state';
 import { findPath, findPathToCity } from '@/systems/unit-pathfinding';
 import type { GameMap, GameState } from '@/core/types';
-import { generateMap } from '@/systems/map-generator';
+import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 import { TRAINABLE_UNITS, foundCity } from '@/systems/city-system';
 import { PIRATE_HULL_TYPES } from '@/systems/pirate-definitions';

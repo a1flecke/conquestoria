@@ -3,7 +3,7 @@ import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { placeWonders, processWonderDiscovery, processWonderEffects, getWonderVisionBonus, getWonderCombatBonus } from '@/systems/wonder-system';
-import { generateMap, findStartPositions } from '@/systems/map-generator';
+import { generateMap, findStartPositions } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors, wrappedHexDistance } from '@/kernel/deterministic-hex-plane';
 import { calculateCityYields } from '@/systems/resource-system';

@@ -13,7 +13,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { calculateCombatStrengths, deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { getTerrainDefenseBonus } from '@/systems/combat-defense-strength';
-import { generateMap } from '@/systems/map-generator';
+import { generateMap } from '@/engine/worldgen/map-generator';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import type { GameMap, GameState, Unit, UnitType } from '@/core/types';

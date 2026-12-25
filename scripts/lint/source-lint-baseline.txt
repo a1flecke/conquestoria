@@ -112,7 +112,7 @@ src/engine/persistence/vassalage-normalization.ts	2tuafaV1D73m-kBTJen7va AVmQB_V
 src/systems/air-defense-system.ts	UbaM8ku_xwXieOm94x6PGV dhiYEAC1bnPC2RGBYcCTfl
 src/systems/air-readiness.ts	HESNrbeHLocFWP50bJjbwq Pq1Ws23ty1Q8YzVUSuWRbk khHc2DHHlwofkBPa9ALpde u4GIfQ6sUN46bs1v9JAe8v
 src/systems/autonomy-activation.ts	bXUmBW2hgUDZOA-4LE_e8K
-src/systems/balanced-map-generator.ts	fZqxjDZHMPPSxn7P5_Doge
+src/engine/worldgen/balanced-map-generator.ts	fZqxjDZHMPPSxn7P5_Doge
 src/systems/barbarian-pressure.ts	mFFtiFIs3rhh2lFtvuqJqo yfK2Cmdh2-XZE-5B2LGiWd
 src/systems/beast-system.ts	970mDPhnJlnAbdrkLXxXR6 HmGaNfAqbL8u39IqLSqtYW MV-Pj6BY6xTYHys20u6FGq aMvAoNR5E3UG_GBIZ_sQQe o7fdeF-0CKBjN4hZ5N9VsV vvTtULSVFyy_VpqpJ-mymB
 src/systems/blockade-system.ts	g65RkOrJYvM4DTs7VXB_UC
