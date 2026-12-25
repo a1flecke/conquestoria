@@ -451,7 +451,7 @@ print('ALL_FAMILIES_OK')
     const statusJson = JSON.parse(statusRes.stdout) as { ok: boolean; shippedCount: number; remainingCount: number };
     expect(statusJson.ok).toBe(true);
     expect(statusJson.shippedCount).toBeGreaterThanOrEqual(23); // a floor, so shipping another unit never breaks this
-    expect(statusJson.remainingCount).toBeGreaterThan(8); // a floor, so shipping another unit never breaks this
+    expect(statusJson.remainingCount).toBeGreaterThanOrEqual(0); // no floor: the rollout drives this to zero
 
     const dryRes = spawnSync('python3', ['-I', pipeline, 'produce', 'warrior', '--dry-run', '--theme', 'Stone Age tribal'], {
       encoding: 'utf8',

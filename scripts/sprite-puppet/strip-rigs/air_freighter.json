@@ -1,0 +1,129 @@
+{
+  "id": "air_freighter",
+  "family": "aircraft",
+  "prompt": {
+    "name": "Air Freighter",
+    "look": "A fat 1940s twin-engine propeller cargo plane seen from the side and very slightly from above: a very deep round-bellied aluminium fuselage with a big square cargo door outlined on its side, a glazed cockpit at the rounded nose on the right, one broad wing with a chunky engine nacelle whose stopped propeller is seen edge-on as one solid blade at the front of the nacelle, a big tail fin on the left. About TWICE as wide as it is tall. A broad crimson band around the rear fuselage and a crimson tail fin. Unarmed: no guns or weapons, no wheels.",
+    "team_area": "the band around the rear fuselage and the tail fin",
+    "identity": "exactly the same aircraft shape, canopy or cockpit, colours, proportions and crimson team markings",
+    "damage_gear": "scorch marks, dents and a few small holes",
+    "damage_gear_critical": "a torn wing edge, holes in the fuselage and a little grey smoke, with every part still attached",
+    "theme": "1940s cargo plane: clean hand-painted 2D strategy art matching the existing strip units, side view in level flight, nose pointing right. IMPORTANT: the aircraft is ONE connected solid shape, no thin wires or antennas; in damaged and falling drawings fire and smoke are each ONE solid opaque mass touching the aircraft, no separate puffs, sparks or pieces; no flag, no purple.",
+    "gear": "Level flight, wings level, nothing hanging below except normal landing gear if applicable."
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 72
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "despillMagenta": true
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "despillMagenta": true
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "flight",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ],
+        "prop": [
+          0.79,
+          0.434,
+          0.34
+        ],
+        "prop_width": 0.02
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "flight",
+        "action": "fire",
+        "source": "a",
+        "attack_fx": "none",
+        "prop": [
+          0.79,
+          0.434,
+          0.34
+        ],
+        "prop_width": 0.02
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "flight",
+        "action": "hit",
+        "source": "a",
+        "prop": [
+          0.79,
+          0.434,
+          0.34
+        ],
+        "prop_width": 0.02
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "down",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "despillMagenta": true
+    }
+  ]
+}

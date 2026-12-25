@@ -29,18 +29,18 @@ describe('getUnitSpriteV2', () => {
   });
 
   it('falls back to a live-rendered sprite for a known unit type with an unrecognized faction (e.g. a minor civ)', () => {
-    // Before #755's fix this silently returned null (static Canvas fallback forever) — 'bomber'
-    // is a v2-native type, but 'unknownfaction' isn't one of the 6 baked archetype-family keys,
+    // Before #755's fix this silently returned null (static Canvas fallback forever) — 'jet_freighter'
+    // is an SVG-drawn type, but 'unknownfaction' isn't one of the 6 baked archetype-family keys,
     // which is exactly what happens for any minor-civ-owned unit today (getFaction() returns the
     // raw owner id for any owner not in state.civilizations).
-    const result = getUnitSpriteV2('bomber', 'unknownfaction', '#7a5a16');
+    const result = getUnitSpriteV2('jet_freighter', 'unknownfaction', '#7a5a16');
     expect(result).not.toBeNull();
     expect(result).toContain('cq-sprite-wrap');
     expect(result).toContain('cq-v2');
   });
 
-  it('returns a cq-sprite-wrap string for bomber/imperials', () => {
-    const r = getUnitSpriteV2('bomber', 'imperials');
+  it('returns a cq-sprite-wrap string for jet_freighter/imperials', () => {
+    const r = getUnitSpriteV2('jet_freighter', 'imperials');
     expect(r).not.toBeNull();
     expect(r!).toContain('cq-sprite-wrap');
     expect(r!).toContain('cq-v2');
@@ -189,26 +189,6 @@ describe('#708 mounted and beast native sprites', () => {
   });
 });
 
-describe('#710 corrective native sprite contract', () => {
-  const ISSUE_710_NATIVE = {
-    // paratrooper, great_general and maritime_patrol_aircraft became painted strips (#1627), which getUnitSpriteV2 resolves before the native SVG; their SVG art stays as the fallback.
-    naval_strike_aircraft: ['civilian', 'naval-strike-aircraft', ['cq-strike-fuselage', 'cq-strike-cockpit', 'cq-strike-wing', 'cq-strike-tail', 'cq-strike-tailhook', 'cq-naval-strike-torpedo']],
-  } as const;
-  const FACTIONS = ['imperials', 'vikings', 'pharaohs', 'hellenes', 'khanate', 'shogunate'];
-
-  for (const [type, [kind, variant, hooks]] of Object.entries(ISSUE_710_NATIVE)) {
-    it(`${type} is native v2 art with its approved body plan and anatomy`, () => {
-      expect(isV2NativeUnit(type)).toBe(true);
-      for (const faction of FACTIONS) {
-        const result = getUnitSpriteV2(type, faction)!;
-        expect(result, `${type}/${faction}`).toContain(`data-kind="${kind}"`);
-        expect(result, `${type}/${faction}`).toContain(`data-kind-variant="${variant}"`);
-        for (const hook of hooks) expect(result, `${type}/${faction} missing ${hook}`).toContain(hook);
-      }
-    });
-  }
-});
-
 describe('#759 batch 1 — v2-native migration', () => {
   const MIGRATED = ['combat_drone'];
   const EXPECTED_KIND: Record<string, string> = {
@@ -250,7 +230,7 @@ describe('getUnitSpriteV2 — live fallback for uncovered unit types', () => {
   // for its dedicated native-path coverage.
   // #621: tank, rifleman and submarine moved to painted PNG units (isPngUnit), which getUnitSpriteV2 resolves before this path.
   // #759 batch 2: cannon and grenadier became painted strips (#1627, cannon-grenadier-native.test.ts); these two remain fallback-tier.
-  const FALLBACK_TIER_SAMPLE = ['bomber', 'jet_fighter'];
+  const FALLBACK_TIER_SAMPLE = ['jet_freighter', 'attack_helicopter'];
 
   it.each(FALLBACK_TIER_SAMPLE)('%s renders via the live fallback, not v2-native', (type) => {
     expect(isV2NativeUnit(type)).toBe(false);
@@ -324,7 +304,7 @@ describe('full building coverage — every type returns a cq-sprite-wrap for imp
 // test fails when an entry is stale, so the list can only shrink. PNG units
 // (tinted spritesheets) and live-fallback units are separate follow-ups.
 const COMBAT_UNITS_AWAITING_WOUND_ART: readonly string[] = [
-  'naval_strike_aircraft', 'combat_drone',
+  'combat_drone',
 ];
 
 function svgCombatUnitTypes(): string[] {

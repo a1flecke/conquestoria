@@ -666,12 +666,9 @@ function findDisallowedLegacyOnlyUnits(
  * graduates to PNG strip or v2.
  */
 const LEGACY_SVG_ONLY_ALLOWLIST: readonly (keyof typeof UNIT_DEFINITIONS)[] = [
-  'air_freighter',
   'attack_helicopter',
-  'bomber',
   'freight_convoy',
   'global_air_cargo',
-  'jet_fighter',
   'jet_freighter',
 ];
 

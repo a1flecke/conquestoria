@@ -99,6 +99,10 @@ import { sprite as wwii_fighter } from './generated/wwii_fighter.manifest';
 import { sprite as recon_aircraft } from './generated/recon_aircraft.manifest';
 import { sprite as maritime_patrol_aircraft } from './generated/maritime_patrol_aircraft.manifest';
 import { sprite as stealth_bomber } from './generated/stealth_bomber.manifest';
+import { sprite as bomber } from './generated/bomber.manifest';
+import { sprite as jet_fighter } from './generated/jet_fighter.manifest';
+import { sprite as naval_strike_aircraft } from './generated/naval_strike_aircraft.manifest';
+import { sprite as air_freighter } from './generated/air_freighter.manifest';
 
 /**
  * Units drawn from PNG spritesheets instead of serialized SVG. This is the migration seam: a unit listed here is
@@ -115,7 +119,7 @@ const PUPPET_UNITS: Readonly<Record<string, PngSpriteManifest>> = {
 };
 
 /** Strip units: drawn strips exported by `strips.py export`, already in the player's shape. */
-const STRIP_UNITS: readonly PngUnitSprite[] = [anti_tank_gun, archer, armored_car, artillery, autonomous_frigate, axeman, ballista, battleship, beast_basilisk, beast_boar, beast_dragon, beast_handler, beast_hydra, beast_roc, beast_sea_serpent, beast_stampede_herd, beast_wolf, beast_wurm, biplane, cannon, caravan, cargo_freighter, carrack, carrier, catapult, cavalry, chariot, container_ship, crossbowman, cuirassier, cyber_unit, destroyer, drone_controller, exosuit_infantry, frigate, galleon, galley, great_general, grenadier, horseman, infantry, ironclad, knight, machine_gunner, main_battle_tank, marine, maritime_patrol_aircraft, mechanized_infantry, merchant_wagon, missile_cruiser, missile_submarine, missionary, mobile_aa, musketeer, naval_trader, observation_balloon, paratrooper, pikeman, pirate_corsair, pirate_fast_attack_craft, pirate_frigate, pirate_galley, pirate_ironclad, pirate_mothership, pre_dreadnought, propagandist, recon_aircraft, rifleman, rocket_artillery, rogue_elephant, rogue_handler, scout, scout_hound, settler, shadow_warden, spearman, spy_agent, spy_hacker, spy_informant, spy_intelligence_officer, spy_operative, spy_scout, spy_station_chief, stealth_bomber, steamship, steamship_trader, submarine, supercarrier, swordsman, tank, transport, trebuchet, trireme, troop_transport, war_elephant, war_hound, warrior, worker, wwii_fighter];
+const STRIP_UNITS: readonly PngUnitSprite[] = [air_freighter, anti_tank_gun, archer, armored_car, artillery, autonomous_frigate, axeman, ballista, battleship, beast_basilisk, beast_boar, beast_dragon, beast_handler, beast_hydra, beast_roc, beast_sea_serpent, beast_stampede_herd, beast_wolf, beast_wurm, biplane, bomber, cannon, caravan, cargo_freighter, carrack, carrier, catapult, cavalry, chariot, container_ship, crossbowman, cuirassier, cyber_unit, destroyer, drone_controller, exosuit_infantry, frigate, galleon, galley, great_general, grenadier, horseman, infantry, ironclad, jet_fighter, knight, machine_gunner, main_battle_tank, marine, maritime_patrol_aircraft, mechanized_infantry, merchant_wagon, missile_cruiser, missile_submarine, missionary, mobile_aa, musketeer, naval_strike_aircraft, naval_trader, observation_balloon, paratrooper, pikeman, pirate_corsair, pirate_fast_attack_craft, pirate_frigate, pirate_galley, pirate_ironclad, pirate_mothership, pre_dreadnought, propagandist, recon_aircraft, rifleman, rocket_artillery, rogue_elephant, rogue_handler, scout, scout_hound, settler, shadow_warden, spearman, spy_agent, spy_hacker, spy_informant, spy_intelligence_officer, spy_operative, spy_scout, spy_station_chief, stealth_bomber, steamship, steamship_trader, submarine, supercarrier, swordsman, tank, transport, trebuchet, trireme, troop_transport, war_elephant, war_hound, warrior, worker, wwii_fighter];
 
 const PNG_UNIT_SPRITES: Readonly<Record<string, PngUnitSprite>> = Object.fromEntries([
   ...Object.entries(PUPPET_UNITS).map(([id, manifest]) => [id, fromPuppetManifest(manifest)] as const),
