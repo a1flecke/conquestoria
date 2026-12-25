@@ -164,6 +164,7 @@ export function normalizeNotificationLog(value: unknown, state?: Pick<GameState,
         ? structuredClone(rawEntry.review) as NotificationEntry['review']
         : undefined;
       const cityActions = Array.isArray(rawEntry.cityActions)
+        // shortlist-cut: capacity: a saved notification holds at most two actions; an invalid one is dropped, not replaced
         ? rawEntry.cityActions.slice(0, 2).flatMap(action =>
           isRecord(action)
           && typeof action.cityId === 'string'
