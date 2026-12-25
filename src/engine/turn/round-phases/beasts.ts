@@ -1,5 +1,5 @@
 import { draftOf } from '@/kernel/immutability';
-import { withCollectedEvent } from '@/core/hotseat-events';
+import { withCollectedEvent } from '@/engine/turn/hotseat-events';
 import type { GameState } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';

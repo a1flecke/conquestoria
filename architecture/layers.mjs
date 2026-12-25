@@ -2,8 +2,7 @@ const KERNEL_PATHS = ['^src/kernel/'];
 
 const ENGINE_PATHS = [
   '^src/engine/',
-  '^src/core/round-phases/',
-  '^src/core/(turn-manager|turn-cycling|completed-round-[^/]+|game-state|game-event-buffer|hotseat-[^/]+|opponent-[^/]+)\\.ts$',
+  '^src/core/(game-state|opponent-[^/]+)\\.ts$',
   '^src/ai/',
   '^src/storage/(save-migrations|save-schema-version|research-cost-migration-v24|[^/]+-normalization)\\.ts$',
   '^src/storage/migrations/',

@@ -6,9 +6,9 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
-import { ROUND_PHASES, createRoundPhaseContext, type RoundPhaseId } from '@/core/round-phases';
+import { ROUND_PHASES, createRoundPhaseContext, type RoundPhaseId } from '@/engine/turn/round-phases';
 
-const PHASES_DIR = resolve(__dirname, '../../src/core/round-phases');
+const PHASES_DIR = resolve(__dirname, '../../../src/engine/turn/round-phases');
 const PER_CIV_DIR = resolve(PHASES_DIR, 'per-civ');
 const MAX_MODULE_LINES = 320;
 
@@ -122,7 +122,7 @@ describe('round phases (#1240)', () => {
   });
 
   it('processTurn is a loop over ROUND_PHASES and holds no phase logic', () => {
-    const turnManager = code(readFileSync(resolve(__dirname, '../../src/core/turn-manager.ts'), 'utf8'));
+    const turnManager = code(readFileSync(resolve(__dirname, '../../../src/engine/turn/turn-manager.ts'), 'utf8'));
     expect(turnManager).toContain('ROUND_PHASES.reduce(');
     expect(turnManager.split('\n').filter(line => line.trim()).length).toBeLessThan(25);
     // The one system it may name is the round's tile key cache (#1934): infrastructure every phase shares, not phase logic.

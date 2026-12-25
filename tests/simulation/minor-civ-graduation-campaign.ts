@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState, OpponentChallenge } from '@/core/types';
 import {
   GRADUATION_CADENCE_TURNS,

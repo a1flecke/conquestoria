@@ -49,17 +49,17 @@ src/audio/natural-wonder-audio-catalog.ts	T8N5TLIGtv6CXVgRptkwXZ
 src/audio/pirate-audio-director.ts	KNu-15cRNXpJ0LsgywGvjp
 src/audio/sfx-catalog.ts	87di0uvUCeHUFfP_oj5Ct9 sM-BHWl16tpRR_WnCrYKXH
 src/core/game-state.ts	G_reBOn9kmDbx8eCDuEQOe Iy5hpu5MvAeH2Rs6b9hwPZ KIyilMRWEPe1MMK5n5yrEE*2 PdKvtRVnkWvaxi0F88urPf WH6RMiMOyoZr4tfI7qk3rT fnzcum_sJVlRi3NQ6BNNQl vS4xMazUFWKQXpFLXkNC5G
-src/core/hotseat-events.ts	bryoIK4GfxfwIVFX68Ur9s pbXRCMeXDNcWhqurd6cNrf
+src/engine/turn/hotseat-events.ts	bryoIK4GfxfwIVFX68Ur9s pbXRCMeXDNcWhqurd6cNrf
 src/kernel/id-counters.ts	9mCQFfoKIu8PUGf__LldC6
 src/core/opponent-ai-state.ts	-DjkXrJ9dWFKRQJZFOnRTo 6XdSyK5WKtAMOzWTAi4J9S 8FPz_EOe-ETIhPArtndkH4 A6Xfw9IVmIJQef_bVRYR2E Y4tFAvBUh9Hm7YS57gb5fd mAAkWj9OvMBw-IO9gQP8gX
-src/core/round-phases/beasts.ts	qAu31wKLX4QmZyvVToaPuT
-src/core/round-phases/diplomacy-trade.ts	9qvoJQ4YuPcfuLCrbIj5NO AuJ6rXpLe7X40sh9qLa3dh Nz77HIIXu3b1bOFdJ64CgF
-src/core/round-phases/era-progression.ts	mmOG0ggHvbMB-tI5HLCap8
-src/core/round-phases/leagues.ts	9sCDUyDV9i1HRyeo_BmSqm MrzfRCdlcrOoMX6T7kopS_ sA9YDZneCfc9zwuohMxI2k
-src/core/round-phases/per-civ/diplomacy-drift.ts	PXdt5_1A6vBAp0Cv8o-FED
-src/core/round-phases/per-civ/start-civ-turn.ts	1oxKZQYSYwLlhtayUno3-Y
-src/core/round-phases/per-civ/unit-recovery.ts	o8WKQkqT_sh18efpl1LvdD
-src/core/round-phases/per-civ/upkeep-and-remittances.ts	njymILM3b8Wgg9rLSWgYcy
+src/engine/turn/round-phases/beasts.ts	qAu31wKLX4QmZyvVToaPuT
+src/engine/turn/round-phases/diplomacy-trade.ts	9qvoJQ4YuPcfuLCrbIj5NO AuJ6rXpLe7X40sh9qLa3dh Nz77HIIXu3b1bOFdJ64CgF
+src/engine/turn/round-phases/era-progression.ts	mmOG0ggHvbMB-tI5HLCap8
+src/engine/turn/round-phases/leagues.ts	9sCDUyDV9i1HRyeo_BmSqm MrzfRCdlcrOoMX6T7kopS_ sA9YDZneCfc9zwuohMxI2k
+src/engine/turn/round-phases/per-civ/diplomacy-drift.ts	PXdt5_1A6vBAp0Cv8o-FED
+src/engine/turn/round-phases/per-civ/start-civ-turn.ts	1oxKZQYSYwLlhtayUno3-Y
+src/engine/turn/round-phases/per-civ/unit-recovery.ts	o8WKQkqT_sh18efpl1LvdD
+src/engine/turn/round-phases/per-civ/upkeep-and-remittances.ts	njymILM3b8Wgg9rLSWgYcy
 src/input/keyboard-map-cursor.ts	7WosijTL4Z69RMQkyMdfbu JJ6TCIDrbdZ8Ly-1kwZEb5 gsGqcCCNpsDEo67ZrpFkqg xS5L2EayZ6vwlqMxiWx42O
 src/presentation/register-beast-presentation.ts	oJbYmpkeUDTk1tcd2u8vYv
 src/presentation/register-city-presentation.ts	1kEQty49CMCQR3qYJbicM7

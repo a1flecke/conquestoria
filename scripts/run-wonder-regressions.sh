@@ -15,5 +15,5 @@ cd "$(dirname "$0")/.."
   tests/ui/legendary-wonder-notifications.test.ts \
   tests/systems/barbarian-system.test.ts \
   tests/ai/basic-ai.test.ts \
-  tests/core/turn-manager.test.ts \
+  tests/engine/turn/turn-manager.test.ts \
   tests/storage/save-persistence.test.ts

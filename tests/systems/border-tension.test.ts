@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { City, GameState, HexTile, Unit, UnitType } from '@/core/types';
 import { BORDER_TENSION_RADIUS, hasBorderTension } from '@/systems/border-tension';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { driftCivDiplomacy } from '@/core/round-phases/per-civ/diplomacy-drift';
-import type { CivTurn } from '@/core/round-phases/per-civ/types';
+import { driftCivDiplomacy } from '@/engine/turn/round-phases/per-civ/diplomacy-drift';
+import type { CivTurn } from '@/engine/turn/round-phases/per-civ/types';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const WIDTH = 20;

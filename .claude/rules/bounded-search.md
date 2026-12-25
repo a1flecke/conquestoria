@@ -4,6 +4,7 @@ paths:
   - "src/kernel/**"
   - "src/systems/**"
   - "src/core/**"
+  - "src/engine/**"
   - "tests/helpers/shortlist-cut-boundaries.ts"
 ---
 
@@ -37,7 +38,7 @@ reachable targets behind eight nearer ones across water in the objective shortli
 
 ## Enforcement
 
-`tests/ai/shortlist-cut-boundary.test.ts` parses `src/ai`, `src/systems` and `src/core` and fails on a front cut
+`tests/ai/shortlist-cut-boundary.test.ts` parses `src/ai`, `src/systems`, `src/core` and `src/engine` and fails on a front cut
 (`.slice(0, n)`) that is searched afterwards, in the same chain or through the variable it initialises
 (`tests/helpers/shortlist-cut-boundaries.ts`). A cut whose later test is not about feasibility (membership in the
 first two, a per-turn trial budget over candidates already ranked feasible first) carries

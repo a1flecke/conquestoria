@@ -234,7 +234,7 @@ Commerce rules and extension recipes live in `docs/commerce.md`. The instant mar
 ## Rule Files
 If you touch files in these areas, read the matching rule file before editing:
 
-- `src/systems/**`, `src/core/**`, `src/ai/**` -> `.claude/rules/game-systems.md`
+- `src/systems/**`, `src/core/**`, `src/engine/**`, `src/ai/**` -> `.claude/rules/game-systems.md`
 - `src/storage/**`, `src/core/game-state.ts`, or a persisted `GameState` field -> `.claude/rules/save-compatibility.md`
 - Start placement, start style, homeland choice, geographic map data -> `.claude/rules/start-placement.md`
 - `diplomacy-*`, `faction-*`, `trade-*` module ownership and layering -> `.claude/rules/system-module-maps.md`
@@ -242,10 +242,10 @@ If you touch files in these areas, read the matching rule file before editing:
 - Placing a created or re-owned unit (`unit-spawn-placement.ts`, `createUnit`, `withNewOwner`) -> `.claude/rules/spawn-occupancy.md`
 - Naval cargo, carriers and based aircraft -> `.claude/rules/transport-cargo.md`
 - Civilization elimination -> `.claude/rules/civ-elimination.md`
-- `src/core/round-phases/**`, `src/core/turn-manager.ts` -> `.claude/rules/round-phases.md`
+- `src/engine/turn/round-phases/**`, `src/engine/turn/turn-manager.ts` -> `.claude/rules/round-phases.md`
 - `public/sw.js`, `scripts/version-sw-cache.mjs` -> `.claude/rules/service-worker.md`
 - `src/ui/**`, `src/renderer/**`, `src/main.ts` -> `.claude/rules/ui-panels.md`
-- `src/systems/**`, `src/core/**` for mechanic-completeness, wonder-race, and storage rules -> `.claude/rules/strategy-game-mechanics.md`
+- `src/systems/**`, `src/core/**`, `src/engine/**` for mechanic-completeness, wonder-race, and storage rules -> `.claude/rules/strategy-game-mechanics.md`
 - `src/**` -> `.claude/rules/end-to-end-wiring.md`
 - `docs/superpowers/specs/**`, `docs/superpowers/plans/**`, or any spec-driven implementation -> `.claude/rules/spec-fidelity.md`
 - `src/**` or `docs/superpowers/**` for partial MR/slice work -> `.claude/rules/incremental-mr-completion.md`

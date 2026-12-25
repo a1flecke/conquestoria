@@ -3,6 +3,7 @@ paths:
   - "src/kernel/**"
   - "src/systems/**"
   - "src/core/**"
+  - "src/engine/**"
 ---
 
 # Strategy Game Mechanics Checklist

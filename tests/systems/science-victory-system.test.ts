@@ -4,7 +4,7 @@ import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { finalizeScienceVictory } from '@/systems/victory-system';
 import { createNewGame } from '@/core/game-state';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { foundCity } from '@/systems/city-system';
 import { owned } from '../helpers/owned-state';
 

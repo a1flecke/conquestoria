@@ -1,8 +1,8 @@
 ---
 paths:
-  - "src/core/turn-manager.ts"
-  - "src/core/round-phases/**"
-  - "src/core/completed-round-orchestrator.ts"
+  - "src/engine/turn/turn-manager.ts"
+  - "src/engine/turn/round-phases/**"
+  - "src/engine/turn/completed-round-orchestrator.ts"
   - "src/systems/unit-pathfinding.ts"
   - "src/kernel/binary-heap.ts"
   - "src/systems/unit-movement-cost.ts"

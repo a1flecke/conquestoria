@@ -8,7 +8,7 @@ import type { PanelViews } from '@/app/panel-views-port';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import type { UserSettingsStore } from '@/app/user-settings-store';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
-import { type CompletedRoundResult } from '@/core/completed-round-orchestrator';
+import { type CompletedRoundResult } from '@/engine/turn/completed-round-orchestrator';
 
 /** The narrow slice of `MapRenderer` this controller needs. */
 export type TurnFlowRenderer = Pick<MapRenderer, 'setGameState' | 'animateUnitMove' | 'setSelectedPirateFactionId' | 'setStrategicLaunchPreview'> & {

@@ -1,8 +1,8 @@
 import { workingStateOf } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { processTurn } from '@/core/turn-manager';
-import { runCompletedRound } from '@/core/completed-round-orchestrator';
+import { processTurn } from '@/engine/turn/turn-manager';
+import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { migrateSaveToCurrent, CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-migrations';

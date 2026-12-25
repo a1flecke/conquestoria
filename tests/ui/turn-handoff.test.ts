@@ -4,7 +4,7 @@ import { owned } from '../helpers/owned-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHotSeatGame } from '@/core/game-state';
 import { showTurnHandoff } from '@/ui/turn-handoff';
-import { acknowledgeTurnHandoffSummary, generateSummary } from '@/core/hotseat-events';
+import { acknowledgeTurnHandoffSummary, generateSummary } from '@/engine/turn/hotseat-events';
 import { EventBus } from '@/kernel/event-bus';
 import { registerGeneralPresentation } from '@/presentation/register-general-presentation';
 import { registerSupplyPresentation } from '@/presentation/register-supply-presentation';

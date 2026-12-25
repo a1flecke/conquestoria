@@ -43,7 +43,7 @@ for path in scripts/hook-tests-required.sh .githooks/pre-push tests/hooks/run.sh
   out="$(cd "$ROOT" && node scripts/verification-impact.mjs --json --changed "M:$path")"
   case "$out" in *'"id": "hooks"'*) ;; *) echo "5: verify:impact must require the hook suite for $path"; exit 1 ;; esac
 done
-out="$(cd "$ROOT" && node scripts/verification-impact.mjs --json --changed M:src/core/turn-manager.ts)"
+out="$(cd "$ROOT" && node scripts/verification-impact.mjs --json --changed M:src/engine/turn/turn-manager.ts)"
 case "$out" in *'"id": "hooks"'*) echo "5: a src-only change must not require the hook suite"; exit 1 ;; esac
 echo "ok 5: the impact contract requires the hook suite exactly for hook, script and git-hook changes"
 echo "ALL PASS"

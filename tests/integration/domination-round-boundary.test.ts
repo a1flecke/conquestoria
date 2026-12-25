@@ -1,8 +1,8 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { runCompletedRound } from '@/core/completed-round-orchestrator';
-import { processTurn } from '@/core/turn-manager';
+import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { checkDominationVictory } from '@/systems/victory-system';
 import { withoutOwnedAssets } from '../systems/helpers/civilization-liveness-fixture';

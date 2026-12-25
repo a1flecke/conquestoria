@@ -13,7 +13,7 @@ import { SCENARIOS } from '@/testing/scenarios';
 import { getEntitledTradeDestinations } from '@/systems/commerce-projection';
 import { establishTradeRoute } from '@/systems/trade-route-contract';
 import { getCoastStudySite, type FreightCoast } from '@/testing/scenario-steps/freight-study-sites';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { simTimeout } from '../helpers/sim-timeout';
 

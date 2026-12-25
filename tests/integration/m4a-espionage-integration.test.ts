@@ -31,7 +31,7 @@ function addSpy(esp: EspionageCivState, spy: Spy): EspionageCivState {
 }
 import { getCivDefinition } from '@/systems/civ-definitions';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { owned } from '../helpers/owned-state';

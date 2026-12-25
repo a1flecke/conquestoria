@@ -20,7 +20,7 @@ export { deriveGeneralCandidateSeed } from './general-candidates';
 
 /**
  * One visit per living civilization, in roster order. A visit is these steps, in this order (the order is load-bearing
- * and pinned by `tests/core/round-phase-order.test.ts`; each step lives in the module of the same name):
+ * and pinned by `tests/engine/turn/round-phase-order.test.ts`; each step lives in the module of the same name):
  *   start-civ-turn          supply, naval and air readiness, world-pressure turns, autonomy, network plans
  *   city-production         each city's yields, `processCity`, and what it completed
  *   network-settlement      cyber drain and network exploits take gold from the civ

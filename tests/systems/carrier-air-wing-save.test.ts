@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { resolvePatrolMission, getLegalAirMissionTargets, getAirBaseRoster, getAirBaseCapacity } from '@/systems/air-operations-system';
 import { isSubmarineConcealedFrom } from '@/systems/concealment';
 import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';

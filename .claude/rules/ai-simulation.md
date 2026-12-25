@@ -3,6 +3,7 @@ paths:
   - "src/ai/**"
   - "src/kernel/**"
   - "src/core/**"
+  - "src/engine/**"
   - "tests/simulation/**"
 ---
 

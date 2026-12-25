@@ -20,7 +20,7 @@ export const simulationSeeds = {
   },
   create(context) {
     const path = sourcePath(context);
-    if (!/^src\/(systems|ai|core)\//.test(path) || seedOwners.has(path)) return {};
+    if (!/^src\/(systems|ai|core|engine)\//.test(path) || seedOwners.has(path)) return {};
     const { sourceCode } = context;
     const exemptions = new Set(legacySites);
 

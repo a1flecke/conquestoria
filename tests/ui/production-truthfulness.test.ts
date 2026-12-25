@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createCityPanel } from '../helpers/city-panel';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { EventBus } from '@/kernel/event-bus';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import type { City, GameEvents, GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';

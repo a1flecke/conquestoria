@@ -21,7 +21,7 @@ import { canLoadUnitOntoTransport, canUnloadUnitFromTransport } from '@/systems/
 import { getRestActionAvailability } from '@/systems/supply-combat';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/kernel/event-bus';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState, GeneralCareerEvent, HexCoord, Unit } from '@/core/types';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';

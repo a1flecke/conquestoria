@@ -1,9 +1,9 @@
-import { isWholeState } from '../helpers/whole-state';
+import { isWholeState } from '../../helpers/whole-state';
 import { deepFreeze } from '@/systems/published-state-freeze';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
-import { deriveGeneralCandidateSeed, finalizeOpponentRoundState, processTurn } from '@/core/turn-manager';
+import { fixtureValue } from '../../helpers/fixture-value';
+import { deriveGeneralCandidateSeed, finalizeOpponentRoundState, processTurn } from '@/engine/turn/turn-manager';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import type { CustomCivDefinition, GameState, HexCoord, Unit, UnitType } from '@/core/types';
@@ -17,9 +17,9 @@ import * as movementModule from '@/systems/unit-movement-system';
 import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { calculateCityYields } from '@/systems/resource-system';
-import { makeBreakawayFixture } from '../systems/helpers/breakaway-fixture';
-import { makeAutoExploreFixture } from '../systems/helpers/auto-explore-fixture';
-import { makeLegendaryWonderFixture } from '../systems/helpers/legendary-wonder-fixture';
+import { makeBreakawayFixture } from '../../systems/helpers/breakaway-fixture';
+import { makeAutoExploreFixture } from '../../systems/helpers/auto-explore-fixture';
+import { makeLegendaryWonderFixture } from '../../systems/helpers/legendary-wonder-fixture';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { planJourneyPath } from '@/systems/unit-journey';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
@@ -29,9 +29,9 @@ import { processIndependentThreatPressure } from '@/systems/threat-pressure-syst
 import { resolveCombatEra } from '@/systems/era-resolution';
 import { isWithinRangeOfNeuralRehabilitationCenter } from '@/systems/unit-modifier-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
-import { simTimeout } from '../helpers/sim-timeout';
-import { assertSimulationEquivalent } from '../helpers/deterministic-state';
-import { owned, ownedAll, ownedAutonomy, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
+import { simTimeout } from '../../helpers/sim-timeout';
+import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
+import { owned, ownedAll, ownedAutonomy, ownedDiplomacy, ownedOpponentAI } from '../../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -1936,7 +1936,7 @@ describe('espionage post-loop snapshot', () => {
 describe('intercept_courier turn-manager wiring (#442 MR1)', () => {
   it('actually removes the intercepted trade route via processTurn, end to end', async () => {
     const { createEspionageCivState } = await import('@/systems/espionage-system');
-    const { startMissionState } = await import('../helpers/espionage-mission');
+    const { startMissionState } = await import('../../helpers/espionage-mission');
 
     let succeeded = false;
     for (let attempt = 1; attempt <= 200 && !succeeded; attempt++) {

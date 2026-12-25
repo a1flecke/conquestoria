@@ -9,9 +9,9 @@ import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey } from '@/kernel/hex-utils';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
-import { runCompletedRound } from '@/core/completed-round-orchestrator';
+import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { simTimeout } from '../helpers/sim-timeout';
 

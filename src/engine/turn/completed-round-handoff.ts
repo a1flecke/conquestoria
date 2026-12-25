@@ -1,5 +1,5 @@
 import type { EventBus } from '@/kernel/event-bus';
-import type { CompletedRoundResult } from '@/core/completed-round-orchestrator';
+import type { CompletedRoundResult } from '@/engine/turn/completed-round-orchestrator';
 import type { GameState } from '@/core/types';
 
 type CompletedRoundHandoffResult =

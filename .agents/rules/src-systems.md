@@ -1,11 +1,11 @@
 ---
 trigger: glob
-globs: "**/src/systems/**, **/src/core/**, **/src/ai/**, **/src/storage/**, **/tests/simulation/**"
+globs: "**/src/systems/**, **/src/core/**, **/src/engine/**, **/src/ai/**, **/src/storage/**, **/tests/simulation/**"
 description: "Canonical Conquestoria gameplay systems, invariants, AI, movement, balance, and storage rules."
 ---
 
 Before editing gameplay systems, core turn flow, AI, or storage files, read the matching canonical rules in `.claude/rules/`:
-- Always for `src/systems/**`, `src/core/**`, `src/ai/**`, `src/storage/**`:
+- Always for `src/systems/**`, `src/core/**`, `src/engine/**`, `src/ai/**`, `src/storage/**`:
   - `.claude/rules/game-systems.md`
   - `.claude/rules/invariants.md`
 - For `src/storage/**`, `src/core/game-state.ts`, or anything that adds or changes a persisted `GameState` field:
@@ -22,20 +22,20 @@ Before editing gameplay systems, core turn flow, AI, or storage files, read the 
   - `.claude/rules/transport-cargo.md`
 - For civilization elimination, or a new persisted `GameState` field:
   - `.claude/rules/civ-elimination.md`
-- For `src/core/round-phases/**` or `src/core/turn-manager.ts`:
+- For `src/engine/turn/round-phases/**` or `src/engine/turn/turn-manager.ts`:
   - `.claude/rules/round-phases.md`
-- For `src/systems/**` or `src/core/**`:
+- For `src/systems/**`, `src/core/**` or `src/engine/**`:
   - `.claude/rules/strategy-game-mechanics.md`
   - `.claude/rules/action-contracts.md` (also applies to `src/ai/**`)
 - For unit movement files (`unit-movement-*.ts`, `unit-system.ts`, `unit-low-level-move.ts`, `unit-lifecycle.ts`):
   - `.claude/rules/movement-actions.md`
 - For `territorial-access.ts`, the movement validation/queries/pathfinding modules, transport, airborne, `diplomacy-*.ts` or `src/ai/**`:
   - `.claude/rules/territorial-access.md`
-- For `src/ai/**`, `src/core/**`, or `tests/simulation/**`:
+- For `src/ai/**`, `src/core/**`, `src/engine/**`, or `tests/simulation/**`:
   - `.claude/rules/ai-simulation.md`
 - For `tests/simulation/**`, the long-horizon or arena configs, or `scripts/run-ai-long-horizon.sh` / `scripts/prepare-arena-baseline.sh`:
   - `.claude/rules/ai-long-horizon-suite.md`
-- For a ranked list cut to bound a costly test (a `.slice(0, n)` shortlist) in `src/ai/**`, `src/systems/**` or `src/core/**`:
+- For a ranked list cut to bound a costly test (a `.slice(0, n)` shortlist) in `src/ai/**`, `src/systems/**`, `src/core/**` or `src/engine/**`:
   - `.claude/rules/bounded-search.md`
 - For turn orchestration, pathfinding, movement cost/legality, fog, elimination, AI schedulers, or `src/storage/**`:
   - `.claude/rules/performance-budgets.md`

@@ -314,7 +314,7 @@ describe('#886 — profile content stays out of AI and persistence paths', () =>
   });
 
   it('turn processing does not reference the profiles module', () => {
-    expect(readFileSync('src/core/turn-manager.ts', 'utf8')).not.toContain(IMPORT_SPECIFIER);
+    expect(readFileSync('src/engine/turn/turn-manager.ts', 'utf8')).not.toContain(IMPORT_SPECIFIER);
   });
 
   it('getGeneralProfile has at least one real consumer in src/ (not dead code)', () => {

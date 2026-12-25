@@ -2,9 +2,9 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { processNonHumanMajorRound, type ProcessNonHumanRoundOptions } from '@/ai/ai-round-scheduler';
 import type { AIDecisionTrace } from '@/ai/ai-decision-trace';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
-import { runCompletedRound } from '@/core/completed-round-orchestrator';
+import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { EventBus } from '@/kernel/event-bus';
-import { resolveHotSeatPostSimulation } from '@/core/hotseat-outcome';
+import { resolveHotSeatPostSimulation } from '@/engine/turn/hotseat-outcome';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 import type {
@@ -25,7 +25,7 @@ import { getCivAvailableResources } from '@/systems/resource-acquisition-system'
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
 import { TECH_TREE, resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getAvailableTechs } from '@/systems/tech-system';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { baseNewAirUnit } from '@/systems/air-operations-system';

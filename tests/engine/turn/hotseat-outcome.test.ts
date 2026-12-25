@@ -1,8 +1,8 @@
-import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../../helpers/owned-state';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createHotSeatGame } from '@/core/game-state';
-import { resolveHotSeatPostSimulation } from '@/core/hotseat-outcome';
+import { resolveHotSeatPostSimulation } from '@/engine/turn/hotseat-outcome';
 
 function state() {
   return createHotSeatGame({

@@ -27,7 +27,7 @@ import * as trade from '@/systems/quest-aware-trade-system';
 import * as procurement from '@/systems/resource-procurement';
 import * as founding from '@/systems/city-founding-system';
 import * as workers from '@/systems/worker-action-system';
-import * as standingOrders from '@/core/round-phases/per-civ/standing-orders';
+import * as standingOrders from '@/engine/turn/round-phases/per-civ/standing-orders';
 import { getSeenForeignOccupiedKeys } from '@/systems/unit-movement-validation';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import { hexKey } from '@/kernel/hex-utils';

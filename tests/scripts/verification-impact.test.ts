@@ -107,7 +107,7 @@ describe('#1232 verification impact map', () => {
       'architecture-layers': 'M:architecture/layers.mjs',
       'ai-behavior': 'M:src/ai/basic-ai.ts',
       'ai-long-horizon': 'M:tests/simulation/long-horizon/campaign-matrix.ts',
-      'performance-paths': 'M:src/core/turn-manager.ts',
+      'performance-paths': 'M:src/engine/turn/turn-manager.ts',
       'wonder-content': 'M:src/systems/wonder-definitions.ts',
       'dual-release': 'M:src/platform/browser-save-file-adapter.ts',
       'macos-app-package': 'M:src-tauri/tauri.conf.json',
@@ -152,7 +152,7 @@ describe('#1232 verification impact map', () => {
   // --- #1362: verify:impact is the single executable verification contract -------------------------------------
 
   it('keeps ai-long a narrow requirement: broad AI, economy and orchestration edits do not require it', () => {
-    for (const changed of ['M:src/ai/ai-diplomacy.ts', 'M:src/ai/basic-ai.ts', 'M:src/systems/economy-system.ts', 'M:src/core/turn-manager.ts', 'M:src/systems/faction-pressure.ts']) {
+    for (const changed of ['M:src/ai/ai-diplomacy.ts', 'M:src/ai/basic-ai.ts', 'M:src/systems/economy-system.ts', 'M:src/engine/turn/turn-manager.ts', 'M:src/systems/faction-pressure.ts']) {
       expect(ids(impact('--changed', changed)), changed).not.toContain('ai-long');
     }
     expect(ids(impact('--changed', 'M:tests/simulation/long-horizon/campaign-scenarios.ts'))).toContain('ai-long');

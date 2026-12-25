@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { deepFreeze } from '@/systems/published-state-freeze';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState } from '@/core/types';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { processMinorCivTurn } from '@/systems/minor-civ-system';

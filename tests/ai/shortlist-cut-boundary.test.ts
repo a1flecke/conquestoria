@@ -11,7 +11,7 @@ import {
 import { simTimeout } from '../helpers/sim-timeout';
 
 const ROOT = resolve(__dirname, '../..');
-const SCANNED = ['src/ai', 'src/systems', 'src/core'];
+const SCANNED = ['src/ai', 'src/systems', 'src/core', 'src/engine'];
 
 function sourceFiles(dir: string): SourceFile[] {
   return readdirSync(resolve(ROOT, dir), { withFileTypes: true }).flatMap(entry => {

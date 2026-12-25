@@ -2,7 +2,7 @@ import { workingStateOf } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { describe, it, expect, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { generateSummary, clearEventsForPlayer } from '@/core/hotseat-events';
+import { generateSummary, clearEventsForPlayer } from '@/engine/turn/hotseat-events';
 import { registerCombatPresentation } from '@/presentation/register-combat-presentation';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { resolveCombat } from '@/systems/combat-system';

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { GameEventBuffer } from '@/core/game-event-buffer';
+import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
 import { createNewGame } from '@/core/game-state';
-import { createCompletedRoundHandoffTransaction } from '@/core/completed-round-handoff';
+import { createCompletedRoundHandoffTransaction } from '@/engine/turn/completed-round-handoff';
 
 describe('completed-round handoff transaction', () => {
   it('reruns simulation from the original state after a phase failure', async () => {

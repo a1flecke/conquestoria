@@ -1,7 +1,7 @@
 import { workingStateOf } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { createEspionageCivState } from '@/systems/espionage-state';
 import {

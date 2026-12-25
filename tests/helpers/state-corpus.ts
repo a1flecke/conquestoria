@@ -4,8 +4,8 @@ import { deserialize, serialize } from 'node:v8';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { runCompletedRound } from '@/core/completed-round-orchestrator';
-import { processTurn } from '@/core/turn-manager';
+import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { runFuzzSession } from './state-machine-fuzzer';
@@ -38,6 +38,7 @@ function initialState({ seed, hotSeat, mapScript, enabled }: Scenario) {
 
 const CORPUS_FINGERPRINT_GLOBS = [
   'src/core/**/*.{ts,json}',
+  'src/engine/**/*.{ts,json}',
   'src/systems/**/*.{ts,json}',
   'src/ai/**/*.{ts,json}',
   'src/storage/**/*.{ts,json}',

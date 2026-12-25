@@ -1,7 +1,7 @@
 ---
 paths:
   - "src/systems/minor-civ-*.ts"
-  - "src/core/round-phases/minor-civ*"
+  - "src/engine/turn/round-phases/minor-civ*"
   - "src/storage/save-manager.ts"
   - "tests/systems/minor-civ-*"
   - "tests/systems/helpers/minor-civ-*"

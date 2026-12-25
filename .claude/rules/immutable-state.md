@@ -51,7 +51,7 @@ from `GameState` is `readonly` all the way down, and the writable forms are an o
 3. Before replacing an in-place write, look for a second holder of the same object. A write into a shared nested object
    reached every holder; a copy reaches only the one you assign. The per-civ phase keeps a snapshot (`turn.civ`) beside
    the live record, and a later step computed from the snapshot silently undid a peak count recorded since. Run
-   `tests/core/round-phase-order.test.ts`: a changed digest is that bug, never a reason to regenerate it.
+   `tests/engine/turn/round-phase-order.test.ts`: a changed digest is that bug, never a reason to regenerate it.
 4. Run `./scripts/dev.sh immutable-state-refresh` to lower the baseline, and commit it.
 
 ## What enforces it

@@ -5,7 +5,7 @@
  * canonical gameplay executors so a bug report reproduces the exact failure state.
  */
 import { EventBus } from '@/kernel/event-bus';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { enqueueCityProduction, enqueueResearch } from '@/systems/planning-system';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import type { DiagnosticsReplayWindow, RecordedIntent } from '@/app/intent-journal';

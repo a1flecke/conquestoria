@@ -27,7 +27,7 @@ import type { TurnFlowController } from '@/app/controllers/turn-flow-controller'
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { applyPersistedUserSettings, applyCouncilTalkLevelOverride } from '@/app/settings-merge';
-import { acknowledgeTurnHandoffSummary } from '@/core/hotseat-events';
+import { acknowledgeTurnHandoffSummary } from '@/engine/turn/hotseat-events';
 
 export interface CampaignEntryController {
   enterCampaign(state: GameState, message: string, persistBeforeReady?: boolean): Promise<void> | null;

@@ -3,7 +3,7 @@ import { finalizeDominationVictory, finalizeLegacyVictory, finalizeScienceVictor
 import { applyPendingOpponentChallenge } from '@/systems/opponent-challenge';
 import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import { emitCivilizationLivenessTransitions, reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
-import { finalizeSoloDefeat } from '@/core/hotseat-outcome';
+import { finalizeSoloDefeat } from '@/engine/turn/hotseat-outcome';
 import { pruneExpiredDiplomaticRequests } from '@/systems/diplomacy-requests';
 import { pruneLapsedPirateRecords } from '@/systems/pirate-lapse';
 import type { RoundPhase, RoundPhaseContext } from './types';

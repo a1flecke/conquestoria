@@ -1,4 +1,4 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -14,7 +14,7 @@ import { EventBus } from '@/kernel/event-bus';
  * payloads still depend on entities that live in the barrel. The composition must not rename, drop, duplicate or
  * retype an event: the bus contract is unchanged.
  */
-const root = resolve(__dirname, '../..');
+const root = resolve(__dirname, '../../..');
 const read = (path: string) => readFileSync(resolve(root, path), 'utf8');
 const FAMILY_FILES = ['events-diplomacy', 'events-civilization', 'events-world', 'events-session'] as const;
 

@@ -4,13 +4,13 @@ import { reportHandledFailure } from '@/app/diagnostics-journal';
 import {
   getNextActiveHumanPlayerId,
   isActiveHumanRoundComplete,
-} from '@/core/turn-cycling';
-import { resolveHotSeatPostSimulation } from '@/core/hotseat-outcome';
+} from '@/engine/turn/turn-cycling';
+import { resolveHotSeatPostSimulation } from '@/engine/turn/hotseat-outcome';
 import { beginNetworkPlansForVictimTurn } from '@/systems/network-plan-system';
 import { recordAssessmentDigest } from '@/systems/assessment-history';
 import { applyPendingChallengeForCiv } from '@/systems/opponent-challenge';
-import { createCompletedRoundHandoffTransaction } from '@/core/completed-round-handoff';
-import { acknowledgeTurnHandoffSummary } from '@/core/hotseat-events';
+import { createCompletedRoundHandoffTransaction } from '@/engine/turn/completed-round-handoff';
+import { acknowledgeTurnHandoffSummary } from '@/engine/turn/hotseat-events';
 import { createTurnRequiredChoices } from './turn-required-choices';
 import { createTurnCityCapture } from './turn-city-capture';
 import { createTurnPresentation } from './turn-presentation';

@@ -1,7 +1,7 @@
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { checkDominationVictory } from '@/systems/victory-system';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';

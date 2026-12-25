@@ -3,7 +3,7 @@ import {
   getHumanPlayers,
   getActiveHumanPlayers,
   getNextActiveHumanPlayerId,
-} from '@/core/turn-cycling';
+} from '@/engine/turn/turn-cycling';
 import { applyPendingChallengeForCiv } from '@/systems/opponent-challenge';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 
