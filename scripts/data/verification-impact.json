@@ -193,6 +193,7 @@
         "src/systems/fog-of-war.ts",
         "src/systems/civilization-elimination-system.ts",
         "src/storage/**",
+        "src/engine/persistence/**",
         "src/ai/ai-round-scheduler.ts",
         "src/ai/ai-major-turn.ts",
         "tests/perf/**",
@@ -209,7 +210,7 @@
     },
     {
       "id": "dual-release",
-      "match": ["src/platform/**", "src-tauri/**", "src/storage/**", "vite.config.*"],
+      "match": ["src/platform/**", "src-tauri/**", "src/storage/**", "src/engine/persistence/**", "vite.config.*"],
       "require": ["build-tauri"],
       "why": "AGENTS.md → platform/Tauri/Vite distribution config/save import-export changes."
     },

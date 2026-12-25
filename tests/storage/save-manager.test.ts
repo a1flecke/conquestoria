@@ -7,7 +7,7 @@ import type { City, GameMap, GameState } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { deterministicCombatSeed } from '@/systems/combat-system';
 import { migrateLegacyCoastalData } from '@/storage/save-manager';
-import { CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-migrations';
+import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
 import { owned, ownedPirates } from '../helpers/owned-state';
 
 const dbState = new Map<string, unknown>();

@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/storage/**"
+  - "src/engine/persistence/**"
   - "src/core/game-state.ts"
   - "src/systems/city-territory-system.ts"
   - "src/systems/pirate-presentation.ts"
@@ -28,9 +29,9 @@ compatibility".
 
 ## Save schema version and the migration registry move together
 
-- `CURRENT_SAVE_SCHEMA_VERSION` lives in the leaf `src/storage/save-schema-version.ts` and is re-exported from
+- `CURRENT_SAVE_SCHEMA_VERSION` lives in the leaf `src/engine/persistence/save-schema-version.ts` and is re-exported from
   `save-migrations.ts`. Adding `SAVE_MIGRATIONS[N]` bumps it in the same change.
-- Enforced by `tests/storage/save-migrations.test.ts` → "save migration registry integrity (#1004)" (coupling, no gaps
+- Enforced by `tests/engine/persistence/save-migrations.test.ts` → "save migration registry integrity (#1004)" (coupling, no gaps
   in `1..CURRENT`, both modules export the same value).
 
 ## A persistent `GameState` shape change needs a migration or a proof it does not (#1006)
@@ -47,7 +48,7 @@ Adding, removing, renaming, retyping, or changing the optionality of any seriali
 
 ## Save compatibility is three registries, not one pile (#1023)
 
-`src/storage/save-migrations.ts` is composition only; the mechanisms live in `src/storage/migrations/`:
+`src/engine/persistence/save-migrations.ts` is composition only; the mechanisms live in `src/engine/persistence/migrations/`:
 
 | Registry | Admission criterion | Runs |
 |---|---|---|

@@ -227,7 +227,7 @@ export interface DefensiveLeague {
 
 /**
  * The one inventory of pending diplomatic request kinds (#1354 follow-up). The union is derived from it, and the
- * load-time validator table in `src/storage/pending-request-normalization.ts` is typed over the union, so a new kind
+ * load-time validator table in `src/engine/persistence/pending-request-normalization.ts` is typed over the union, so a new kind
  * cannot be added without saying how it is validated when a save is loaded.
  */
 export const PENDING_DIPLOMATIC_REQUEST_TYPES = ['peace', 'treaty', 'independence', 'settlement', 'tribute', 'withdrawal'] as const;

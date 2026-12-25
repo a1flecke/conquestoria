@@ -18,7 +18,7 @@ import {
 } from '@/systems/commerce-permissions';
 import { commitTreatyAgreement, breakTreaty } from '@/systems/diplomacy-treaties';
 import { enqueueTreatyProposal, getPendingTreatyProposalsFor } from '@/systems/diplomacy-requests';
-import { migrateCommercePermissions } from '@/storage/migrations/steps/commerce-permissions';
+import { migrateCommercePermissions } from '@/engine/persistence/migrations/steps/commerce-permissions';
 import { EventBus } from '@/kernel/event-bus';
 
 /**

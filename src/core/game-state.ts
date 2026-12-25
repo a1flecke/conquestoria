@@ -62,7 +62,7 @@ import { placeCivilizationStarts } from '@/systems/start-placement-system';
 import { selectAIRoster } from '@/systems/ai-roster-selection';
 import { placeLateResources } from '@/systems/late-resource-placement';
 import { tagLandmassRegions } from '@/systems/landmass-tagger';
-import { CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-schema-version';
+import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
 
 function hashSeed(s: string): number {
   return Math.abs(rolling31Signed(s)) || 1;

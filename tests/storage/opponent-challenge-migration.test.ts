@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { initializeLegacyOpponentChallenge, normalizeLoadedState } from '@/storage/save-state-normalization';
+import { initializeLegacyOpponentChallenge, normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('legacy opponent challenge migration', () => {

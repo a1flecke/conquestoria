@@ -2,14 +2,14 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState, PendingDiplomaticRequest, SettlementTerm, SettlementTermKind } from '@/core/types';
-import { migrateSaveToCurrent, CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-migrations';
-import { normalizeVassalage } from '@/storage/vassalage-normalization';
+import { migrateSaveToCurrent, CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
+import { normalizeVassalage } from '@/engine/persistence/vassalage-normalization';
 import { enqueueSettlementOffer, acceptSettlementOffer } from '@/systems/settlement-system';
 import { makeWarGoalFixture } from '../systems/helpers/war-goal-fixture';
 
 // #1354: a settlement offer the game itself wrote must survive a save/reload
 // through the unconditional corruption-repair pipeline. Until this PR,
-// `normalizeVassalage` (`src/storage/vassalage-normalization.ts`) filtered the
+// `normalizeVassalage` (`src/engine/persistence/vassalage-normalization.ts`) filtered the
 // pending-request queue with an explicit allowlist of
 // `'peace' | 'treaty' | 'independence' | 'tribute'`, dropping `settlement` --
 // so a canonical `enqueueSettlementOffer` call silently destroyed the request

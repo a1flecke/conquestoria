@@ -190,8 +190,8 @@ describe('the sites that used to carry their own copy still produce the same out
 // ---- structure: every former copy delegates, and no new copy can appear ------------------------------------------
 const ROOT = resolve(__dirname, '../..');
 const LEAF = 'src/kernel/deterministic-hash.ts';
-/** `src/storage/migrations/steps/**` is frozen history (a migration must keep reproducing what it shipped with). */
-const FROZEN_PREFIX = 'src/storage/migrations/steps/';
+/** `src/engine/persistence/migrations/steps/**` is frozen history (a migration must keep reproducing what it shipped with). */
+const FROZEN_PREFIX = 'src/engine/persistence/migrations/steps/';
 
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -287,7 +287,7 @@ describe('no hand-rolled string hash outside the canonical leaf (#1234)', () => 
 
   it('the frozen migration copy still exists and is excluded on purpose, not by accident', () => {
     const frozen = SOURCES.filter(file => file.path.startsWith(FROZEN_PREFIX) && /\b16777619\b/.test(file.source));
-    expect(frozen.map(file => file.path)).toEqual(['src/storage/migrations/steps/tech-identity.ts']);
+    expect(frozen.map(file => file.path)).toEqual(['src/engine/persistence/migrations/steps/tech-identity.ts']);
     // without the exclusion the scanner would flag it, so the exclusion is doing real work
     const unfrozen = frozen.map(file => ({ ...file, path: `src/systems/${file.path.split('/').pop()}` }));
     expect(findHandRolledStringHashes(unfrozen).length).toBeGreaterThan(0);

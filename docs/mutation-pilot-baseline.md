@@ -22,7 +22,7 @@ Run manually or weekly (never per push):
 
 | Pilot module | Baseline total | Baseline covered | Killed | Survived | No-cov | Notes |
 |---|---:|---:|---:|---:|---:|---|
-| `src/storage/migrations/pipeline.ts` | 33.33% | 66.67% | 2 | 1 | 3 | Survivor is defensive `if (!entry) throw` invariant guard for malformed internal registry config. |
+| `src/engine/persistence/migrations/pipeline.ts` | 33.33% | 66.67% | 2 | 1 | 3 | Survivor is defensive `if (!entry) throw` invariant guard for malformed internal registry config. |
 | `src/kernel/hex-utils.ts` | 91.67% | 92.77% | 77 | 6 | 1 | 5 survivors (`parseHexKey` incomplete key guard + width-1 wrapped map vertical neighbors) killed by new assertions in `tests/kernel/hex-utils.test.ts`. Remaining 1 (`map.tiles !== undefined`) is a defensive null guard. |
 | `src/systems/city-interaction.ts` | — | — | — | — | — | Configured in `stryker.config.mjs`; run via `yarn test:mutation:pilot`. |
 | `src/systems/unit-movement-validation.ts` | — | — | — | — | — | Configured in `stryker.config.mjs`; run via `yarn test:mutation:pilot`. |

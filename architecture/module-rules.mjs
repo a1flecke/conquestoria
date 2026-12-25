@@ -469,9 +469,8 @@ export const MODULE_RULES = [
   {
     id: 'legacy-save-shapes-storage-migrations-only',
     kind: 'only-imported-by',
-    target: 'src/storage/migrations/legacy-save-shapes',
-    importers: ['src/storage/migrations/**'],
-    pendingImporters: ['src/engine/persistence/migrations/**'],
+    target: 'src/engine/persistence/migrations/legacy-save-shapes',
+    importers: ['src/engine/persistence/migrations/**'],
     why: 'Retired persisted save shapes belong strictly to schema migrations and must never leak into live runtime types or systems (#1977).',
   },
 ];

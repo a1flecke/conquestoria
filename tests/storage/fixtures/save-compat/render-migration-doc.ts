@@ -1,8 +1,8 @@
-import { CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-schema-version';
-import { ORDERED_MIGRATIONS } from '@/storage/migrations/ordered';
-import { COMPATIBILITY_NORMALIZERS } from '@/storage/migrations/compatibility';
-import { CORRUPTION_REPAIRS } from '@/storage/migrations/repair';
-import { UNCONDITIONAL_PASSES } from '@/storage/migrations/pipeline';
+import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
+import { ORDERED_MIGRATIONS } from '@/engine/persistence/migrations/ordered';
+import { COMPATIBILITY_NORMALIZERS } from '@/engine/persistence/migrations/compatibility';
+import { CORRUPTION_REPAIRS } from '@/engine/persistence/migrations/repair';
+import { UNCONDITIONAL_PASSES } from '@/engine/persistence/migrations/pipeline';
 
 /**
  * #1023 — render `docs/save-compatibility.md` from the three registries.
@@ -21,7 +21,7 @@ export function renderSaveCompatibilityDoc(): string {
   lines.push('# Save compatibility');
   lines.push('');
   lines.push('<!-- GENERATED FILE — do not edit by hand.');
-  lines.push('     Source: src/storage/migrations/{ordered,compatibility,repair}.ts');
+  lines.push('     Source: src/engine/persistence/migrations/{ordered,compatibility,repair}.ts');
   lines.push('     Regenerate: UPDATE_SAVE_COMPAT_DOC=1 yarn vitest run tests/storage/save-migration-registries.test.ts');
   lines.push('     Enforced by: tests/storage/save-migration-registries.test.ts -->');
   lines.push('');

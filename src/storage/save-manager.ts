@@ -5,8 +5,8 @@ import {
   type GameState,
   type NormalizedGameState,
   type SaveSlotMeta,
-} from './save-state-normalization';
-import { isRecord } from './pirate-state-normalization';
+} from '../engine/persistence/save-state-normalization';
+import { isRecord } from '../engine/persistence/pirate-state-normalization';
 import { collectGameStateViolations } from '@/systems/state-invariants';
 import type { DiagnosticsJournalEntry, LoadedSaveEntry, SaveEntrySource, SaveEpic } from '@/app/ports';
 
@@ -18,8 +18,8 @@ export {
   normalizeLoadedState,
   normalizeLoadedState as normalizeLoadedStateForTest,
   migrateLegacyNamingState,
-} from './save-state-normalization';
-export { normalizePirateState } from './pirate-state-normalization';
+} from '../engine/persistence/save-state-normalization';
+export { normalizePirateState } from '../engine/persistence/pirate-state-normalization';
 
 const SAVE_PREFIX = 'save:';
 const META_PREFIX = 'meta:';

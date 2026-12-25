@@ -1,11 +1,11 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { normalizeVassalage } from '@/storage/vassalage-normalization';
-import { migrateSaveToCurrent, CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-migrations';
-import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
+import { normalizeVassalage } from '@/engine/persistence/vassalage-normalization';
+import { migrateSaveToCurrent, CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
+import { makeVassalageFixture } from '../../systems/helpers/vassalage-fixture';
 import { applyDiplomaticAction, acceptDiplomaticRequest } from '@/systems/diplomacy-system';
 import { EventBus } from '@/kernel/event-bus';
-import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 describe('#910 vassalage save data', () => {
   it('defaults missing nested state and repairs malformed scalar/array fields without mutating input', () => {

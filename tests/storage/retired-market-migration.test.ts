@@ -4,8 +4,8 @@ import {
   asLegacyMarketplace,
   type PersistedLegacyMarketplaceState,
   type PersistedLegacyPurchasedResourceEntry,
-} from '@/storage/migrations/legacy-save-shapes';
-import { migrateRetiredMarketAccess } from '@/storage/migrations/steps/retired-market-access';
+} from '@/engine/persistence/migrations/legacy-save-shapes';
+import { migrateRetiredMarketAccess } from '@/engine/persistence/migrations/steps/retired-market-access';
 import { getLuxuryCoverage } from '@/systems/luxury-service-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { getReserveBalance } from '@/systems/resource-reserve-system';
@@ -100,8 +100,8 @@ describe('#1516 MR19 — retired market access migration', () => {
       && !compiled.from.pathNot.some(p => new RegExp(p).test(fromPath))
       && compiled.to.path.some(p => new RegExp(p).test(toPath));
 
-    const target = 'src/storage/migrations/legacy-save-shapes.ts';
-    expect(isForbidden('src/storage/migrations/steps/retired-market-access.ts', target)).toBe(false);
+    const target = 'src/engine/persistence/migrations/legacy-save-shapes.ts';
+    expect(isForbidden('src/engine/persistence/migrations/steps/retired-market-access.ts', target)).toBe(false);
     expect(isForbidden('src/systems/marketplace-system.ts', target)).toBe(true);
     expect(isForbidden('src/ai/basic-ai.ts', target)).toBe(true);
   });

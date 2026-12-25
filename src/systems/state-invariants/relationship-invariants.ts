@@ -19,7 +19,7 @@ import { invariantViolated, majorCivIds, ownerKind } from './invariant-support';
 /**
  * Vassalage reciprocity (#1054, #1003): a depth-1 star, both directions
  * agree, no self-vassalage. `normalizeVassalage` (a `CORRUPTION_REPAIRS`
- * entry, `src/storage/vassalage-normalization.ts`) repairs exactly these
+ * entry, `src/engine/persistence/vassalage-normalization.ts`) repairs exactly these
  * shapes on every *load* — but that is a save-corruption backstop, not a
  * live-bug catcher. #1054's actual bug (an overlord's peace not freeing its
  * vassals from the same war) was a live, in-session defect a load-time

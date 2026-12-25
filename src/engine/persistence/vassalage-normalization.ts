@@ -1,7 +1,7 @@
 import type { Civilization, GameState } from '@/core/types';
 import type { VassalageState } from '@/core/types/diplomacy';
 import type { Draft } from '@/kernel/immutability';
-import { normalizePendingDiplomaticRequests } from '@/storage/pending-request-normalization';
+import { normalizePendingDiplomaticRequests } from '@/engine/persistence/pending-request-normalization';
 import { VASSALAGE_PROTECTION_TURNS } from '@/systems/diplomacy-vassal-rules';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 

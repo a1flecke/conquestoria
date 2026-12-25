@@ -1,4 +1,4 @@
-import { normalizeVassalage } from '@/storage/vassalage-normalization';
+import { normalizeVassalage } from '@/engine/persistence/vassalage-normalization';
 import type { CorruptionRepair } from './types';
 import { migrateToEra13Foundation } from './steps/tech-identity';
 import { normalizeLegacyTechGrace } from './steps/tech-grace';

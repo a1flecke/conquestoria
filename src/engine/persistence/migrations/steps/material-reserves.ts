@@ -1,4 +1,4 @@
-// src/storage/migrations/steps/material-reserves.ts
+// src/engine/persistence/migrations/steps/material-reserves.ts
 // #1506 MR09 — the one-time 35 → 36 transition (plan §3.7).
 //
 // This is the *only* writer allowed to create migration assistance. It:

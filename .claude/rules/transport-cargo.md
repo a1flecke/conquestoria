@@ -5,7 +5,7 @@ paths:
   - "src/systems/air-base-*.ts"
   - "src/systems/air-operations-system.ts"
   - "src/systems/airborne-system.ts"
-  - "src/storage/migrations/steps/cargo-reciprocity.ts"
+  - "src/engine/persistence/migrations/steps/cargo-reciprocity.ts"
   - "tests/systems/transport-system.test.ts"
   - "tests/systems/unit-removal-system.test.ts"
   - "tests/systems/cargo-reciprocity-invariant.test.ts"
@@ -34,7 +34,7 @@ Split out of `game-systems.md` (#2005): naval cargo and based aircraft. Why two 
 - Naval: both references agree, both endpoints live, same owner, cargo is a land non-transport unit aboard at most one
   ship, total `getUnitCargoSize` ≤ capacity, and cargo sits on the hull's tile. Air: the `airBase` host is a live city
   or carrier-capable hull of the same owner, on the aircraft's tile, and the roster fits `getAirBaseCapacity`.
-- `normalizeCargoReciprocity` (`src/storage/migrations/steps/cargo-reciprocity.ts`, `CORRUPTION_REPAIRS`) repairs
+- `normalizeCargoReciprocity` (`src/engine/persistence/migrations/steps/cargo-reciprocity.ts`, `CORRUPTION_REPAIRS`) repairs
   hand-edited saves: a trimmed land rider becomes a free unit on its tile; a based aircraft whose base is gone is
   removed (matching `resolveAirBaseLoss`).
 - A third carriage model uses a dual reference only if a hot path needs the back-pointer, adds its checks to the

@@ -57,7 +57,7 @@ function hasField(value: object, key: string): boolean {
 //  - EVERY fixup defaults rather than overwrites. migrateLegacySave ran on every
 //    campaign entry, so nearly every real v11 save already carries these fields;
 //    a clobbering migration would wipe live player data. Enforced by the
-//    idempotency case in tests/storage/save-migrations-v12.test.ts.
+//    idempotency case in tests/engine/persistence/save-migrations-v12.test.ts.
 //  - Ordering: discoveredSites is rebuilt from wonderDiscoverers, and the trade
 //    route reshape reads marketplace, so those defaults are applied first.
 //

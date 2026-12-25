@@ -29,7 +29,7 @@ export default {
     'src/systems/unit-movement-validation.ts',
     'src/systems/city-turn.ts',
     'src/systems/faction-relief.ts',
-    'src/storage/migrations/pipeline.ts',
+    'src/engine/persistence/migrations/pipeline.ts',
   ],
   vitest: {
     configFile: 'vitest.mutation-pilot.config.ts',

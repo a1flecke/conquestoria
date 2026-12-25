@@ -33,7 +33,7 @@ import type { SaveMigration } from './migrations/types';
  */
 
 // Re-exported so every existing `import { CURRENT_SAVE_SCHEMA_VERSION } from
-// '@/storage/save-migrations'` keeps working. The canonical definition lives
+// '@/engine/persistence/save-migrations'` keeps working. The canonical definition lives
 // in the dependency-free leaf module `./save-schema-version` (#1004) so
 // `createNewGame` can stamp it without importing this whole migration graph.
 export { CURRENT_SAVE_SCHEMA_VERSION };

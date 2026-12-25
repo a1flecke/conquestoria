@@ -1,6 +1,6 @@
-import { normalizeVassalage } from '@/storage/vassalage-normalization';
+import { normalizeVassalage } from '@/engine/persistence/vassalage-normalization';
 import { migrateDominationIntel } from './steps/domination-intel';
-import { normalizeMinorCivLeagueState } from '@/storage/minor-civ-league-normalization';
+import { normalizeMinorCivLeagueState } from '@/engine/persistence/minor-civ-league-normalization';
 import type { OrderedMigration } from './types';
 import { migrateMinorCivFoundedTurn } from './steps/minor-civ-founded-turn';
 import { migrateSpiesLeaveForeignCities } from './steps/spies-leave-foreign-cities';

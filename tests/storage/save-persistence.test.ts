@@ -24,7 +24,7 @@ import type { CommerceMarketState } from '@/core/types/commerce';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-migrations';
+import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 

@@ -14,7 +14,7 @@ export interface PersistedLegacyPurchasedResourceEntry {
 /**
  * @deprecated #1516 MR19 / #1977 — legacy save shape only. Global world prices, price history,
  * fashion cycles and instant purchased-resource entries are retired and confined strictly to
- * `src/storage/migrations/**`.
+ * `src/engine/persistence/migrations/**`.
  */
 export interface PersistedLegacyMarketplaceFields {
   readonly prices?: Readonly<Record<string, number>>;

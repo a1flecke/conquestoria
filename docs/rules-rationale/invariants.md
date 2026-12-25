@@ -115,7 +115,7 @@ here.
 
 ## Save normalization as an invariant list
 
-The unconditional normalizer tail (`UNCONDITIONAL_PASSES`, `src/storage/migrations/pipeline.ts`) —
+The unconditional normalizer tail (`UNCONDITIONAL_PASSES`, `src/engine/persistence/migrations/pipeline.ts`) —
 every `CompatibilityNormalizer` and `CorruptionRepair` that runs on *every* load regardless of
 schema version — **is itself an enumerable invariant catalog**: each entry's `reason` field states
 the exact shape it repairs and why leaving it un-repaired would break the game. This is already

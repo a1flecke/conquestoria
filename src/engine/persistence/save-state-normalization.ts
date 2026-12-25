@@ -24,9 +24,9 @@ import { getQuestChain, getQuestChainForArchetype } from '@/systems/quest-chain-
 import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
 import { normalizeMinorCivCoalitionState } from '@/systems/minor-civ-coalition-system';
 import { normalizeMinorCivEconomyState } from '@/systems/minor-civ-economy-system';
-import { normalizeMinorCivLeagueState } from '@/storage/minor-civ-league-normalization';
+import { normalizeMinorCivLeagueState } from '@/engine/persistence/minor-civ-league-normalization';
 import { ID_COUNTER_SPECS, scanIdCounters, type IdCounterKey } from '@/kernel/id-counters';
-import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/storage/save-migrations';
+import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { reconstructLastSeenFromMap } from '@/systems/last-seen-presentation';
 import { clearStaleSoloPendingEvents } from '@/engine/turn/hotseat-events';

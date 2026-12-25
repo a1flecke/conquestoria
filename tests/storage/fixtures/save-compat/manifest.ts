@@ -3,7 +3,7 @@ import { fixtureValue } from '../../../helpers/fixture-value';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { GameState } from '@/core/types';
-import { CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-schema-version';
+import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexNeighbors } from '@/kernel/deterministic-hex-plane';

@@ -92,12 +92,12 @@
    "count": 9
   },
   {
-   "pair": "core -> kernel",
-   "count": 3
+   "pair": "core -> engine",
+   "count": 1
   },
   {
-   "pair": "core -> storage",
-   "count": 1
+   "pair": "core -> kernel",
+   "count": 3
   },
   {
    "pair": "core -> systems",
@@ -109,15 +109,15 @@
   },
   {
    "pair": "engine -> core",
-   "count": 4
+   "count": 11
   },
   {
    "pair": "engine -> kernel",
-   "count": 17
+   "count": 30
   },
   {
    "pair": "engine -> systems",
-   "count": 183
+   "count": 258
   },
   {
    "pair": "input -> app",
@@ -196,20 +196,16 @@
    "count": 62
   },
   {
-   "pair": "storage -> core",
-   "count": 7
-  },
-  {
    "pair": "storage -> engine",
-   "count": 1
+   "count": 2
   },
   {
    "pair": "storage -> kernel",
-   "count": 14
+   "count": 1
   },
   {
    "pair": "storage -> systems",
-   "count": 76
+   "count": 1
   },
   {
    "pair": "systems -> core",
@@ -224,12 +220,12 @@
    "count": 2
   },
   {
-   "pair": "testing -> kernel",
-   "count": 11
+   "pair": "testing -> engine",
+   "count": 1
   },
   {
-   "pair": "testing -> storage",
-   "count": 1
+   "pair": "testing -> kernel",
+   "count": 11
   },
   {
    "pair": "testing -> systems",
@@ -245,15 +241,11 @@
   },
   {
    "pair": "ui -> engine",
-   "count": 2
+   "count": 3
   },
   {
    "pair": "ui -> kernel",
    "count": 13
-  },
-  {
-   "pair": "ui -> storage",
-   "count": 1
   },
   {
    "pair": "ui -> systems",

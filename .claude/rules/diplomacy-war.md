@@ -4,7 +4,7 @@ paths:
   - "src/systems/minor-civ-actions.ts"
   - "src/systems/minor-civ-coalition-system.ts"
   - "src/kernel/owner-kind.ts"
-  - "src/storage/migrations/steps/bilateral-war.ts"
+  - "src/engine/persistence/migrations/steps/bilateral-war.ts"
   - "tests/systems/bilateral-war-invariant.test.ts"
   - "tests/systems/vassal*.test.ts"
   - "tests/systems/diplomacy-vassalage.test.ts"
@@ -24,7 +24,7 @@ Split out of `game-systems.md` (#2005): bilateral major war, vassal war and peac
   (`minor-civ-actions.ts`, `minor-civ-coalition-system.ts`) are the only sanctioned external callers.
 - Call `assertBilateralWar(state)` (`src/systems/state-invariants/entity-invariants.ts`, re-exported by `tests/helpers/save-state-invariants.ts`) at the end of any test that drives
   diplomacy transitions.
-- `normalizeBilateralWar` (`CORRUPTION_REPAIRS`, `src/storage/migrations/steps/bilateral-war.ts`) repairs malformed
+- `normalizeBilateralWar` (`CORRUPTION_REPAIRS`, `src/engine/persistence/migrations/steps/bilateral-war.ts`) repairs malformed
   saves and must stay a no-op on any save the game wrote.
 
 ## An overlord controls its vassals' war *and* peace (#1054)
