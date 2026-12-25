@@ -1,3 +1,4 @@
+import { mapTileKeys } from './map-tile-keys';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';
@@ -46,7 +47,13 @@ export function getFortificationCapacity(
   ownerId: string,
 ): FortificationCapacity {
   const cityCount = getOwnedCityCount(state, ownerId);
-  const built = Object.values(state.map.tiles).filter(candidate => candidate.owner === ownerId && candidate.improvement === 'fort').length;
+  // Asked for every tile a worker might fortify, so the map's keys are walked without listing its tiles again (#2303).
+  const tiles = state.map.tiles;
+  let built = 0;
+  for (const key of mapTileKeys(tiles)) {
+    const candidate = tiles[key];
+    if (candidate?.owner === ownerId && candidate.improvement === 'fort') built += 1;
+  }
   return { built, limit: cityCount + Math.floor(cityCount / 3) };
 }
 
