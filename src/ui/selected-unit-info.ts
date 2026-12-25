@@ -1,4 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
+import { hasFoughtRecently } from '@/systems/unit-healing';
+import { healUnitForTurn } from '@/systems/unit-modifier-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
 import { getRestActionAvailability } from '@/systems/supply-combat';
@@ -140,6 +142,13 @@ export function renderSelectedUnitInfo(
     }
   }
   infoDiv.appendChild(document.createTextNode(` · HP: ${unit.health}/100 · Moves: ${unit.movementPointsLeft}/${def.movementPoints}`));
+
+  if (unit.owner === state.currentPlayer && unit.health < 100 && hasFoughtRecently(unit, state.turn)) {
+    const recovery = document.createElement('div');
+    recovery.style.cssText = 'margin-top:4px;font-size:12px;color:#f6d365;';
+    recovery.textContent = `Recovering slowly: fought recently · +${healUnitForTurn(state, unit).health - unit.health} HP next turn`;
+    infoDiv.appendChild(recovery);
+  }
 
   const closeBtn = createGameButton('✕', 'close');
   closeBtn.setAttribute('aria-label', 'Close unit actions');

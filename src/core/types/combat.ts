@@ -44,3 +44,8 @@ export interface CombatSpyIdentifications {
   attackerApparentOwnerId?: string;
   defenderIdentified?: true;
 }
+
+/** #2343: what a unit remembers of its fights. Missing means it has not fought recently. */
+export interface UnitCombatRecord {
+  readonly lastCombatTurn?: number;
+}

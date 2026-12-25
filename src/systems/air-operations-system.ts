@@ -359,7 +359,7 @@ export function resolveAirStrike(
         },
       };
     }
-    if (nextState.units[unitId]) nextState = { ...nextState, units: { ...nextState.units, [unitId]: withAirStrain({ ...nextState.units[unitId], movementPointsLeft: 0, hasMoved: true, hasActed: true }, 'strike') } };
+    if (nextState.units[unitId]) nextState = { ...nextState, units: { ...nextState.units, [unitId]: withAirStrain({ ...nextState.units[unitId], movementPointsLeft: 0, hasMoved: true, hasActed: true, lastCombatTurn: state.turn }, 'strike') } };
     return { ok: true, state: recordCampPressureFromAirStrike(nextState, striker, target), interception, cityResult: { cityId: currentCity.id, result: cityResult } };
   }
   const currentTarget = targetUnit && (predicting ? targetUnit : nextState.units[targetUnit.id]);

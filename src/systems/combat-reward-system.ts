@@ -21,6 +21,7 @@ import { applyVassalageWarConsequences } from './diplomacy-system';
 import { recordMilitaryAttack } from './diplomacy-war';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { resolveBoundedSplash } from '@/systems/combat-system';
+import { markUnitsFought } from '@/systems/unit-healing';
 import { hasOwnKey, invariant } from '@/systems/invariant';
 import { entryOf } from './record-entry';
 import { recordCampPressureFromCombatOutcome } from '@/systems/barbarian-pressure';
@@ -992,6 +993,12 @@ export function applyCombatOutcomeToState(
     }
   }
   nextState = appendLegendaryWonderMilitaryFacts(nextState, militaryFacts);
+
+  // #2343: both sides of the fight and everyone caught in the blast heal slowly for a while.
+  nextState = {
+    ...nextState,
+    units: markUnitsFought(nextState.units, [result.attackerId, result.defenderId, ...splashHits.map(hit => hit.unitId)], state.turn),
+  };
 
   const afterVassalage = applyVassalageWarConsequences(state, nextState, bus);
   const assertUnitOutcome = (id: string, defeated: boolean, captured: boolean, captorOwner: string, role: string): void => {
