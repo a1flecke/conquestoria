@@ -6,7 +6,7 @@ import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
+import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { runFuzzSession } from './state-machine-fuzzer';
 
@@ -40,7 +40,7 @@ const CORPUS_FINGERPRINT_GLOBS = [
   'src/core/**/*.{ts,json}',
   'src/engine/**/*.{ts,json}',
   'src/systems/**/*.{ts,json}',
-  'src/ai/**/*.{ts,json}',
+  'src/engine/ai/**/*.{ts,json}',
   'src/storage/**/*.{ts,json}',
   'src/testing/**/*.{ts,json}',
   'tests/helpers/state-corpus.ts',

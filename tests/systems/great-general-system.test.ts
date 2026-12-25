@@ -19,7 +19,7 @@ import {
   retireGeneralsAtTurnEnd,
   getPendingGeneralChoiceForViewer,
 } from '@/systems/great-general-system';
-import { chooseBestGeneralCandidate } from '@/ai/ai-general-command';
+import { chooseBestGeneralCandidate } from '@/engine/ai/ai-general-command';
 import { getHeroicCommandEligibility } from '@/systems/great-general-abilities';
 import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
 import { summarizeGeneralCareer } from '@/systems/great-general-career';

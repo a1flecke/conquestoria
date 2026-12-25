@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
-import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
+import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { initializeScenario } from '../simulation/ai-playability-fixture';
 

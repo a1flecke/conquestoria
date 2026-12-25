@@ -22,8 +22,8 @@ import {
 import { ECONOMY_RULES, getRushBuyQuote } from '@/systems/economy-system';
 import { getRecommendedIdleCityChoice } from '@/systems/planning-system';
 import { estimateCaravanReadyTurns } from '@/systems/quest-objective-system';
-import { generateAIProductionCandidates } from '@/ai/ai-production';
-import type { AIForceDemand } from '@/ai/ai-unit-assignment';
+import { generateAIProductionCandidates } from '@/engine/ai/ai-production';
+import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/tech-definitions';
@@ -191,7 +191,7 @@ describe('#984 D — the AI special-unit path shares the ordinary context', () =
     // `missionary` is not era-scaled today, so a numeric comparison would pass
     // even with the old `era: state.era`. Assert the structure instead: the file
     // holds exactly one production-cost context and every branch prices from it.
-    const source = readFileSync(resolve(SRC, 'ai/ai-production.ts'), 'utf8');
+    const source = readFileSync(resolve(SRC, 'engine/ai/ai-production.ts'), 'utf8');
     expect(source.match(/buildProductionCostContext\(/g) ?? []).toHaveLength(1);
     expect(source.match(/getContextualProductionCost\(/g) ?? []).toHaveLength(3);
     expect(source).not.toMatch(/era:\s*state\.era/);

@@ -32,7 +32,7 @@ import { CITY_BREACH_ASSAULT_MULTIPLIER, createCityBreach, isCityBreachedBy } fr
 import { calculateCityAssaultStrengths, expireCityBreaches } from '@/systems/city-siege-system';
 import { previewUnitCityBombardment, resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
-import { chooseGeneralCommandAction, evaluateBreachOpportunity } from '@/ai/ai-general-command';
+import { chooseGeneralCommandAction, evaluateBreachOpportunity } from '@/engine/ai/ai-general-command';
 
 export function makeGeneral(overrides: Partial<Unit> = {}): Unit {
   return {

@@ -90,7 +90,7 @@ describe('#2056 A2: module rules compiled into dependency-cruiser', () => {
     const result = await cruiseSource({ ...options, ruleSet: { forbidden: [compileModuleRule(rule)] } });
     expect(result.summary.violations).toEqual([]);
     const target = 'src/kernel/deterministic-hex-plane.ts';
-    const caller = 'src/ai/routing.ts';
+    const caller = 'src/engine/ai/routing.ts';
     expect(await cruiseTree({ [caller]: [target] }, [rule])).toEqual([
       { rule: rule.id, from: caller, to: target },
     ]);

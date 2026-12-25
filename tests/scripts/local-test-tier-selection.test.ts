@@ -75,8 +75,8 @@ describe('#1075 real Vitest local-tier selection', () => {
   }, REAL_DISCOVERY_TIMEOUT_MS);
 
   it('keeps root-relative focused filters valid for an intensive-simulations file', () => {
-    expect(listManifest('intensive-simulations', ['tests/ai/ai-prepared-turn.test.ts']))
-      .toEqual(['tests/ai/ai-prepared-turn.test.ts']);
+    expect(listManifest('intensive-simulations', ['tests/engine/ai/ai-prepared-turn.test.ts']))
+      .toEqual(['tests/engine/ai/ai-prepared-turn.test.ts']);
   }, REAL_DISCOVERY_TIMEOUT_MS);
 });
 

@@ -30,27 +30,27 @@ describe('#1978 — large source files do not grow unrecorded', () => {
   });
 
   describe('each direction fails when it should (synthetic sizes)', () => {
-    const base = baselineFor({ 'src/ai/basic-ai.ts': 2000, 'src/ui/city-panel.ts': 1500, 'src/small.ts': 40 });
+    const base = baselineFor({ 'src/engine/ai/basic-ai.ts': 2000, 'src/ui/city-panel.ts': 1500, 'src/small.ts': 40 });
 
     it('fails a +50-line edit to basic-ai.ts and allows one within the allowance', () => {
-      const grown = ratchetProblems({ 'src/ai/basic-ai.ts': 2050, 'src/ui/city-panel.ts': 1500, 'src/small.ts': 40 }, base);
+      const grown = ratchetProblems({ 'src/engine/ai/basic-ai.ts': 2050, 'src/ui/city-panel.ts': 1500, 'src/small.ts': 40 }, base);
       expect(grown).toHaveLength(1);
-      expect(grown[0]).toMatch(/^src\/ai\/basic-ai\.ts: grew to 2050 lines, 50 past its baseline of 2000/);
-      expect(ratchetProblems({ 'src/ai/basic-ai.ts': 2000 + GROWTH_ALLOWANCE, 'src/ui/city-panel.ts': 1500, 'src/small.ts': 40 }, base))
+      expect(grown[0]).toMatch(/^src\/engine\/ai\/basic-ai\.ts: grew to 2050 lines, 50 past its baseline of 2000/);
+      expect(ratchetProblems({ 'src/engine/ai/basic-ai.ts': 2000 + GROWTH_ALLOWANCE, 'src/ui/city-panel.ts': 1500, 'src/small.ts': 40 }, base))
         .toEqual([]);
     });
 
     it('fails a file that crosses the threshold without a baseline entry', () => {
-      const problems = ratchetProblems({ 'src/ai/basic-ai.ts': 2000, 'src/ui/city-panel.ts': 1500, 'src/small.ts': LARGE_FILE_LINES + 1 }, base);
+      const problems = ratchetProblems({ 'src/engine/ai/basic-ai.ts': 2000, 'src/ui/city-panel.ts': 1500, 'src/small.ts': LARGE_FILE_LINES + 1 }, base);
       expect(problems).toEqual([expect.stringMatching(/^src\/small\.ts: 1001 lines crosses the 1000-line threshold/)]);
     });
 
     it('requires a shrink, a drop under the threshold and a deletion to be recorded', () => {
-      expect(ratchetProblems({ 'src/ai/basic-ai.ts': 2000 - SHRINK_ALLOWANCE - 1, 'src/ui/city-panel.ts': 1500, 'src/small.ts': 40 }, base))
-        .toEqual([expect.stringMatching(/^src\/ai\/basic-ai\.ts: shrank to 1974 lines/)]);
-      expect(ratchetProblems({ 'src/ai/basic-ai.ts': 2000, 'src/ui/city-panel.ts': 990, 'src/small.ts': 40 }, base))
+      expect(ratchetProblems({ 'src/engine/ai/basic-ai.ts': 2000 - SHRINK_ALLOWANCE - 1, 'src/ui/city-panel.ts': 1500, 'src/small.ts': 40 }, base))
+        .toEqual([expect.stringMatching(/^src\/engine\/ai\/basic-ai\.ts: shrank to 1974 lines/)]);
+      expect(ratchetProblems({ 'src/engine/ai/basic-ai.ts': 2000, 'src/ui/city-panel.ts': 990, 'src/small.ts': 40 }, base))
         .toEqual([expect.stringMatching(/^src\/ui\/city-panel\.ts: now 990 lines, under the threshold/)]);
-      expect(ratchetProblems({ 'src/ai/basic-ai.ts': 2000, 'src/small.ts': 40 }, base))
+      expect(ratchetProblems({ 'src/engine/ai/basic-ai.ts': 2000, 'src/small.ts': 40 }, base))
         .toEqual([expect.stringMatching(/^src\/ui\/city-panel\.ts: in the baseline but no longer exists/)]);
     });
 

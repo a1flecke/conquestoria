@@ -5,11 +5,11 @@ paths:
   - "src/systems/city-bombardment-system.ts"
   - "src/systems/city-capture-system.ts"
   - "src/systems/war-history-system.ts"
-  - "src/ai/ai-tactics.ts"
+  - "src/engine/ai/ai-tactics.ts"
   - "tests/systems/city-interaction*"
   - "tests/systems/city-siege*"
   - "tests/systems/city-bombardment*"
-  - "tests/ai/ai-tactics*"
+  - "tests/engine/ai/ai-tactics*"
 ---
 
 # Balance: City Attack and Capture

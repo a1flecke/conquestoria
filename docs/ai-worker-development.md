@@ -1,7 +1,7 @@
 # AI worker development evidence (#1427)
 
 The ordinary administrative worker path now develops useful destinations through
-`src/ai/ai-worker-development.ts`. The player continues to use the existing
+`src/engine/ai/ai-worker-development.ts`. The player continues to use the existing
 worker controls and canonical improvement, construction, movement and save rules.
 
 ## Confirmed causes
@@ -139,7 +139,7 @@ to isolate worker decisions from unrelated growth and combat.
 
 ## Safety and lifecycle coverage
 
-`tests/ai/basic-ai-worker-roads.test.ts` covers known resources; hidden-resource
+`tests/engine/ai/basic-ai-worker-roads.test.ts` covers known resources; hidden-resource
 equivalence; unseen owned sites; newly researched resources and incorrect-farm
 repair; new/lost territory; death during travel; completion by another worker;
 cityless/resettled civilizations; occupied and disconnected routes; civilian
@@ -177,7 +177,7 @@ test thresholds. The shortest-path-only intermediate version assigned only four
 of six co-located workers; reserving before the next shortlist repaired that failure.
 
 Optional machine-local measurements are reproducible with
-`WORKER_DEVELOPMENT_REPORT=1 ./scripts/dev.sh test tests/ai/basic-ai-worker-roads.test.ts`;
+`WORKER_DEVELOPMENT_REPORT=1 ./scripts/dev.sh test tests/engine/ai/basic-ai-worker-roads.test.ts`;
 JSON artifacts live under `.verification/worker-development/`.
 
 ## Limits

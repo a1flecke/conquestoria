@@ -17,7 +17,7 @@ paths:
   - "src/systems/transport-system.ts"
   - "src/systems/pirate-system.ts"
   - "src/systems/pirate-behavior.ts"
-  - "src/ai/**"
+  - "src/engine/ai/**"
   - "src/app/controllers/**"
   - "tests/systems/movement-resolver.test.ts"
 ---

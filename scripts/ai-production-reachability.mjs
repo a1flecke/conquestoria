@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// #1977 PR 1: production-reachability guard for `src/ai/**` exports.
+// #1977 PR 1: production-reachability guard for `src/engine/ai/**` exports.
 //
-// Every value export declared under `src/ai/` must either be referenced by production code
+// Every value export declared under `src/engine/ai/` must either be referenced by production code
 // under `src/` or be explicitly designated in `DESIGNATED_TEST_ONLY_AI_EXPORTS` below with a
 // documented reason. Redundant AI turn entry points (such as the retired `processAITurn` and
 // `processMajorCivStrategicTurn`) must never reappear.
@@ -14,22 +14,22 @@ import ts from 'typescript';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /**
- * Intentional test-only or harness-only value exports in `src/ai/`. Shrink-only: adding a new
+ * Intentional test-only or harness-only value exports in `src/engine/ai/`. Shrink-only: adding a new
  * production-unreferenced AI export without updating this explicit table fails the check, and
  * any entry that becomes production-referenced or deleted is rejected as stale.
  */
 export const DESIGNATED_TEST_ONLY_AI_EXPORTS = {
-  'src/ai/ai-decision-trace.ts:createAIProductionAttributionTrace': 'Test/evaluation trace factory for attribution fixtures',
-  'src/ai/ai-hostility.ts:isHullExposed': 'Focused unit-test query for transport withdrawal safety',
-  'src/ai/ai-production.ts:generateAIProductionCandidates': 'Focused unit-test inspection surface for candidate scoring',
-  'src/ai/ai-spy-decisions.ts:chooseAiMission': 'Focused unit-test entry for espionage mission selection',
-  'src/ai/ai-spy-decisions.ts:shouldAiRecruitSpy': 'Focused unit-test entry for espionage recruitment gate',
-  'src/ai/ai-strategy.ts:chooseTech': 'Focused unit-test entry for AI tech selection',
-  'src/ai/ai-tactics.ts:chooseUnitTacticalAction': 'Focused unit-test entry for tactical action ranking',
-  'src/ai/ai-tech-bespoke-value.ts:INTENTIONALLY_ZERO_VALUE_TECHS': 'Audit table verified by tech-evaluation coverage tests',
-  'src/ai/ai-worker-development.ts:collectWorkerDevelopmentJobs': 'Focused unit-test entry for worker job collection',
-  'src/ai/basic-ai.ts:chooseAiMission': 'Compatibility re-export for espionage unit tests',
-  'src/ai/basic-ai.ts:shouldAiRecruitSpy': 'Compatibility re-export for espionage unit tests',
+  'src/engine/ai/ai-decision-trace.ts:createAIProductionAttributionTrace': 'Test/evaluation trace factory for attribution fixtures',
+  'src/engine/ai/ai-hostility.ts:isHullExposed': 'Focused unit-test query for transport withdrawal safety',
+  'src/engine/ai/ai-production.ts:generateAIProductionCandidates': 'Focused unit-test inspection surface for candidate scoring',
+  'src/engine/ai/ai-spy-decisions.ts:chooseAiMission': 'Focused unit-test entry for espionage mission selection',
+  'src/engine/ai/ai-spy-decisions.ts:shouldAiRecruitSpy': 'Focused unit-test entry for espionage recruitment gate',
+  'src/engine/ai/ai-strategy.ts:chooseTech': 'Focused unit-test entry for AI tech selection',
+  'src/engine/ai/ai-tactics.ts:chooseUnitTacticalAction': 'Focused unit-test entry for tactical action ranking',
+  'src/engine/ai/ai-tech-bespoke-value.ts:INTENTIONALLY_ZERO_VALUE_TECHS': 'Audit table verified by tech-evaluation coverage tests',
+  'src/engine/ai/ai-worker-development.ts:collectWorkerDevelopmentJobs': 'Focused unit-test entry for worker job collection',
+  'src/engine/ai/basic-ai.ts:chooseAiMission': 'Compatibility re-export for espionage unit tests',
+  'src/engine/ai/basic-ai.ts:shouldAiRecruitSpy': 'Compatibility re-export for espionage unit tests',
 };
 
 const toPosix = (p) => String(p).split('\\').join('/');
@@ -113,7 +113,7 @@ export function findUnreferencedAiExports(rootDir = REPO_ROOT) {
   for (const file of srcFiles) {
     const rel = toPosix(relative(rootDir, file));
     const sourceText = readFileSync(file, 'utf8');
-    if (!rel.startsWith('src/ai/') && !sourceText.includes('/ai/')) continue;
+    if (!rel.startsWith('src/engine/ai/') && !sourceText.includes('/ai/')) continue;
     const sf = ts.createSourceFile(file, sourceText, ts.ScriptTarget.Latest, true);
     parsed.push({ rel, sf, refs: collectReferencedIdentifiers(sf) });
   }
@@ -125,7 +125,7 @@ export function findUnreferencedAiExports(rootDir = REPO_ROOT) {
 
   const unreferenced = [];
   for (const entry of parsed) {
-    if (!entry.rel.startsWith('src/ai/')) continue;
+    if (!entry.rel.startsWith('src/engine/ai/')) continue;
     for (const exportName of extractValueExports(entry.sf)) {
       if (!allRefs.has(exportName)) {
         unreferenced.push(`${entry.rel}:${exportName}`);

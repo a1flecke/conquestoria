@@ -103,6 +103,6 @@ describe('#1516 MR19 — retired market access migration', () => {
     const target = 'src/engine/persistence/migrations/legacy-save-shapes.ts';
     expect(isForbidden('src/engine/persistence/migrations/steps/retired-market-access.ts', target)).toBe(false);
     expect(isForbidden('src/systems/marketplace-system.ts', target)).toBe(true);
-    expect(isForbidden('src/ai/basic-ai.ts', target)).toBe(true);
+    expect(isForbidden('src/engine/ai/basic-ai.ts', target)).toBe(true);
   });
 });

@@ -21,7 +21,7 @@ const htmlInterpolation = {
 // #2358: these each have one home. A second declaration is how ten copies of `compareIds` happened.
 const sharedHelper = {
   selector: 'FunctionDeclaration[id.name=/^(appendText|clampFinite|compareIds|getPersonality|isFiniteCoord|isNonNegativeInteger|isNonNegativeInt|isObject|isPlainRecord|isRecord|sameCoord)$/]',
-  message: 'Import the shared helper (@/kernel/guards, @/kernel/compare, src/ui/dom-text.ts, src/ai/ai-personality.ts).',
+  message: 'Import the shared helper (@/kernel/guards, @/kernel/compare, src/ui/dom-text.ts, src/engine/ai/ai-personality.ts).',
 };
 
 export default defineConfig([
@@ -67,7 +67,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/kernel/guards.ts', 'src/kernel/compare.ts', 'src/ui/dom-text.ts', 'src/ai/ai-personality.ts'],
+    files: ['src/kernel/guards.ts', 'src/kernel/compare.ts', 'src/ui/dom-text.ts', 'src/engine/ai/ai-personality.ts'],
     rules: { 'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation] },
   },
   {
@@ -81,7 +81,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/ai/ai-production.ts'],
+    files: ['src/engine/ai/ai-production.ts'],
     rules: {
       'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, {
         selector: 'BinaryExpression[operator=/^(===|!==|==|!=)$/] > Literal[value="warhead"]',

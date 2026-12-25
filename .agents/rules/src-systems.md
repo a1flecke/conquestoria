@@ -5,7 +5,7 @@ description: "Canonical Conquestoria gameplay systems, invariants, AI, movement,
 ---
 
 Before editing gameplay systems, core turn flow, AI, or storage files, read the matching canonical rules in `.claude/rules/`:
-- Always for `src/systems/**`, `src/core/**`, `src/engine/**` (persistence included), `src/ai/**`, `src/storage/**`:
+- Always for `src/systems/**`, `src/core/**`, `src/engine/**` (persistence included), `src/engine/ai/**`, `src/storage/**`:
   - `.claude/rules/game-systems.md`
   - `.claude/rules/invariants.md`
 - For `src/storage/**`, `src/engine/persistence/**`, `src/engine/setup/game-state.ts`, or anything that adds or changes a persisted `GameState` field:
@@ -26,16 +26,16 @@ Before editing gameplay systems, core turn flow, AI, or storage files, read the 
   - `.claude/rules/round-phases.md`
 - For `src/systems/**`, `src/core/**` or `src/engine/**`:
   - `.claude/rules/strategy-game-mechanics.md`
-  - `.claude/rules/action-contracts.md` (also applies to `src/ai/**`)
+  - `.claude/rules/action-contracts.md` (also applies to `src/engine/ai/**`)
 - For unit movement files (`unit-movement-*.ts`, `unit-system.ts`, `unit-low-level-move.ts`, `unit-lifecycle.ts`):
   - `.claude/rules/movement-actions.md`
-- For `territorial-access.ts`, the movement validation/queries/pathfinding modules, transport, airborne, `diplomacy-*.ts` or `src/ai/**`:
+- For `territorial-access.ts`, the movement validation/queries/pathfinding modules, transport, airborne, `diplomacy-*.ts` or `src/engine/ai/**`:
   - `.claude/rules/territorial-access.md`
-- For `src/ai/**`, `src/core/**`, `src/engine/**`, or `tests/simulation/**`:
+- For `src/engine/ai/**`, `src/core/**`, `src/engine/**`, or `tests/simulation/**`:
   - `.claude/rules/ai-simulation.md`
 - For `tests/simulation/**`, the long-horizon or arena configs, or `scripts/run-ai-long-horizon.sh` / `scripts/prepare-arena-baseline.sh`:
   - `.claude/rules/ai-long-horizon-suite.md`
-- For a ranked list cut to bound a costly test (a `.slice(0, n)` shortlist) in `src/ai/**`, `src/systems/**`, `src/core/**` or `src/engine/**`:
+- For a ranked list cut to bound a costly test (a `.slice(0, n)` shortlist) in `src/engine/ai/**`, `src/systems/**`, `src/core/**` or `src/engine/**`:
   - `.claude/rules/bounded-search.md`
 - For turn orchestration, pathfinding, movement cost/legality, fog, elimination, AI schedulers, `src/storage/**`, or `src/engine/persistence/**`:
   - `.claude/rules/performance-budgets.md`

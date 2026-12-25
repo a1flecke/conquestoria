@@ -14,7 +14,7 @@ describe('#1135 — player surfaces reach the battle forecast only through its v
 
   it('allows the projection itself and the systems layer', () => {
     expect(findViewerBoundaryViolations('src/app/view-models/battle-forecast-projection.ts', rawImport)).toEqual([]);
-    expect(findViewerBoundaryViolations('src/ai/ai-tactics.ts', rawImport).filter(v => v.rule === 'raw-battle-forecast')).toEqual([]);
+    expect(findViewerBoundaryViolations('src/engine/ai/ai-tactics.ts', rawImport).filter(v => v.rule === 'raw-battle-forecast')).toEqual([]);
   });
 });
 

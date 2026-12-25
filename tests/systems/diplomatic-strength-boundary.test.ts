@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // #1334: one viewer-safe strength projection that every diplomatic rule shares. The shared modules must stay
-// model-neutral (no import from src/ai), and nothing in src/ai may grow a second formula beside them.
+// model-neutral (no import from src/engine/ai), and nothing in src/engine/ai may grow a second formula beside them.
 const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
 
 function sourceFiles(dir: string): string[] {
@@ -13,10 +13,10 @@ function sourceFiles(dir: string): string[] {
 
 describe('diplomatic strength boundary (#1334)', () => {
   it.each(['src/systems/diplomatic-strength.ts', 'src/systems/viewer-military-intel.ts'])(
-    '%s imports nothing from src/ai',
+    '%s imports nothing from src/engine/ai',
     (file) => {
       const imports = read(file).split('\n').filter(line => /^\s*(import|export)\b.*\bfrom\b/.test(line));
-      expect(imports.filter(line => /@\/ai\/|['"]\.\.?\/ai[-/]/.test(line))).toEqual([]);
+      expect(imports.filter(line => /@\/engine\/ai\/|['"]\.\.?\/(?:engine\/)?ai[-/]/.test(line))).toEqual([]);
     },
   );
 
@@ -26,7 +26,7 @@ describe('diplomatic strength boundary (#1334)', () => {
   });
 
   it('the AI perception layer reads units and cities through the shared collection, not its own visibility walk', () => {
-    const perception = read('src/ai/ai-perception.ts');
+    const perception = read('src/engine/ai/ai-perception.ts');
     expect(perception).toContain('collectPerceivedUnits');
     expect(perception).toContain('collectPerceivedCities');
     expect(perception).not.toContain('getVisibleUnitsForPlayer');
@@ -34,6 +34,6 @@ describe('diplomatic strength boundary (#1334)', () => {
   });
 
   it('no AI module classifies military units for strength with its own role taxonomy', () => {
-    expect(sourceFiles('src/ai').filter(file => /\bestimateMilitaryStrength\b/.test(read(file)))).toEqual([]);
+    expect(sourceFiles('src/engine/ai').filter(file => /\bestimateMilitaryStrength\b/.test(read(file)))).toEqual([]);
   });
 });

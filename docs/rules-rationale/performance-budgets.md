@@ -28,13 +28,13 @@ gains a field that can hold a `GameState`.
 
 ## The idle-queue pass scores each state once (#1934)
 
-`fillEmptyAIQueues` (`src/ai/ai-production.ts`) ranks every idle city against one state and then fills them in that
+`fillEmptyAIQueues` (`src/engine/ai/ai-production.ts`) ranks every idle city against one state and then fills them in that
 order. Two results are reused, both exact because nothing in the pass writes to a state in place (each enqueue
 returns a new one): the research baseline, which depends only on the state, is computed once per state object for all
 cities (`ProductionPassMemo`), and a city filled while the state is still the ranked one takes its ranking choice
 instead of being scored again (the residual demands change only after an enqueue, which also replaces the state). A
 change that makes candidate scoring read something other than the state and the residual demands must drop the
-ranking reuse. Pinned by `tests/ai/ai-production.test.ts` (a frozen state, three idle cities, three baselines where
+ranking reuse. Pinned by `tests/engine/ai/ai-production.test.ts` (a frozen state, three idle cities, three baselines where
 there were six).
 
 ## Full-map walks reuse one key list per round (#1934)
@@ -60,7 +60,7 @@ a verbatim copy of the old whole-state pass (`city-work-claims-normalization.tes
 
 ## Operational routing remembers what a state shows each civilization (#1934)
 
-`OperationalRouting` (`src/ai/ai-operational-routing.ts`) already kept one known map per state; it now also keeps, per
+`OperationalRouting` (`src/engine/ai/ai-operational-routing.ts`) already kept one known map per state; it now also keeps, per
 state object, the hexes a civilization's land units must route around (`blocked`, keyed by owner and spy-or-not, with
 the sorted list its route keys use) and what that civilization perceives (`perception`: the fog-filtered state and its
 occupancy count). A unit's own side never blocks it, so the answer depends only on the owner and whether the unit is a

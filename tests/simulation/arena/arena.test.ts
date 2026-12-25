@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
-import { processPreparedAITurn } from '@/ai/basic-ai';
+import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
+import { processPreparedAITurn } from '@/engine/ai/basic-ai';
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
 import { simTimeout } from '../../helpers/sim-timeout';
 import { treeDigest } from '../../helpers/tree-digest';
@@ -100,10 +100,10 @@ async function loadBaselineAI(): Promise<{ ai: ArenaAI; baseline: { ref: string;
     throw new Error('arena: no frozen AI. Run ./scripts/prepare-arena-baseline.sh <ref> first.');
   }
   const baseline = JSON.parse(readFileSync(manifestPath, 'utf8')) as { ref: string; sha: string };
-  const prepared = await import(resolve(BASELINE_DIR, 'src/ai/ai-prepared-turn.ts')) as {
+  const prepared = await import(resolve(BASELINE_DIR, 'src/engine/ai/ai-prepared-turn.ts')) as {
     prepareMajorCivStrategicPlan: ArenaAI['prepare'];
   };
-  const turn = await import(resolve(BASELINE_DIR, 'src/ai/basic-ai.ts')) as {
+  const turn = await import(resolve(BASELINE_DIR, 'src/engine/ai/basic-ai.ts')) as {
     processPreparedAITurn: ArenaAI['executePrepared'];
   };
   if (prepared.prepareMajorCivStrategicPlan === CURRENT_AI.prepare) {

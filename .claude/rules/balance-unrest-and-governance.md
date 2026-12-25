@@ -5,15 +5,15 @@ paths:
   - "src/systems/governor-*.ts"
   - "src/systems/unrest-*.ts"
   - "src/systems/city-building-catalog.ts"
-  - "src/ai/ai-production*.ts"
-  - "src/ai/ai-research.ts"
-  - "src/ai/ai-tech-bespoke-value.ts"
-  - "src/ai/basic-ai.ts"
+  - "src/engine/ai/ai-production*.ts"
+  - "src/engine/ai/ai-research.ts"
+  - "src/engine/ai/ai-tech-bespoke-value.ts"
+  - "src/engine/ai/basic-ai.ts"
   - "src/ui/governance-panel.ts"
   - "tests/systems/faction-*"
   - "tests/systems/governance-*"
   - "tests/systems/governor-*"
-  - "tests/ai/ai-production*"
+  - "tests/engine/ai/ai-production*"
 ---
 
 # Balance: Happiness, Unrest Relief and Governance

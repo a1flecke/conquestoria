@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { evaluateAITechCapabilities, getTechCombatEffectValue, getTechEconomicEffectValue } from '@/ai/ai-tech-evaluation';
+import { evaluateAITechCapabilities, getTechCombatEffectValue, getTechEconomicEffectValue } from '@/engine/ai/ai-tech-evaluation';
 import { BUILDINGS } from '@/systems/city-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { TECH_COST_DISCOUNTS, TECH_YIELD_MODIFIERS } from '@/systems/tech-yield-definitions';
@@ -103,7 +103,7 @@ describe('#420 cross-era validation (#1306)', () => {
       expect(getTechEconomicEffectValue(tech.id)).toBeLessThanOrEqual(3);
       expect(getTechCombatEffectValue(tech.id)).toBeLessThanOrEqual(0.5);
     }
-    const source = readFileSync(join(process.cwd(), 'src/ai/ai-tech-evaluation.ts'), 'utf8');
+    const source = readFileSync(join(process.cwd(), 'src/engine/ai/ai-tech-evaluation.ts'), 'utf8');
     expect(source).not.toMatch(/GameState/);
     expect(source).not.toMatch(/Math\.random/);
   });

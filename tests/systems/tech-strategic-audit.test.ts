@@ -71,12 +71,12 @@ describe('tech strategic-choice audit (#420 child 1)', () => {
   });
 
   it('pins the fact the AI valuation column rests on: the evaluator reads the effect tables through one bounded term', () => {
-    const source = readFileSync(join(process.cwd(), 'src/ai/ai-tech-evaluation.ts'), 'utf8');
+    const source = readFileSync(join(process.cwd(), 'src/engine/ai/ai-tech-evaluation.ts'), 'utf8');
     expect(source).toMatch(/TECH_YIELD_MODIFIERS/);
     expect(source).toMatch(/TECH_COST_DISCOUNTS/);
     expect(source).toMatch(/UNIT_MODIFIERS/);
     expect(source).toContain('getTechEconomicEffectValue(tech.id)');
-    const research = readFileSync(join(process.cwd(), 'src/ai/ai-research.ts'), 'utf8');
+    const research = readFileSync(join(process.cwd(), 'src/engine/ai/ai-research.ts'), 'utf8');
     expect(research).not.toMatch(/TECH_YIELD_MODIFIERS|UNIT_MODIFIERS/);
   });
 

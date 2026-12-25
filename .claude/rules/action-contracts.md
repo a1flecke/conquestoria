@@ -3,7 +3,7 @@ paths:
   - "src/kernel/**"
   - "src/systems/**"
   - "src/engine/worldgen/**"
-  - "src/ai/**"
+  - "src/engine/ai/**"
   - "src/app/controllers/**"
   - "src/input/**"
 ---

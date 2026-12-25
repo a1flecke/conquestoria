@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { calculateCivEconomy, getRushBuyQuote } from '@/systems/economy-system';
 import { completesFromOwnProduction } from '@/systems/rush-buy-system';
-import { getAITreasuryReserve } from '@/ai/ai-treasury';
+import { getAITreasuryReserve } from '@/engine/ai/ai-treasury';
 import { captureAIUsage } from '../ai-action-usage';
 import { campaignUsage } from '../ai-usage-policy';
 import { expect, it } from 'vitest';

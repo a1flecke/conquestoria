@@ -3,7 +3,7 @@
  * out of the world, so an evaluator that takes a view cannot read what the actor has not perceived. The brand has no
  * name outside this file: only a constructor's cast makes one, and no raw `GameState`, unit scan or map passes for it.
  *
- * Constructors: `buildMajorCivPerception`, `buildKnownPathMap` and `seenHostileUnits` (`src/ai/`) for a major
+ * Constructors: `buildMajorCivPerception`, `buildKnownPathMap` and `seenHostileUnits` (`src/engine/ai/`) for a major
  * civilization, `perceiveLocally` below for the rest. A brand exists only for the compiler, never at run time or in a save.
  */
 import type { City, GameMap, HexCoord, LastSeenHealthBand, ResourceType, Unit, UnitType } from '@/core/types';

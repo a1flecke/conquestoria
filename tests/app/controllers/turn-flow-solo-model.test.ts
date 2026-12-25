@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as saveManager from '@/storage/save-manager';
-import * as aiRoundScheduler from '@/ai/ai-round-scheduler';
+import * as aiRoundScheduler from '@/engine/ai/ai-round-scheduler';
 import { createTurnFlowController } from '@/app/controllers/turn-flow-controller';
 import { baseDeps, makeFixture } from '../../helpers/turn-flow-harness';
 import { simTimeout } from '../../helpers/sim-timeout';
@@ -20,8 +20,8 @@ vi.mock('@/storage/save-manager', async () => {
   return { ...actual, autoSave: vi.fn().mockResolvedValue(undefined) };
 });
 
-vi.mock('@/ai/ai-round-scheduler', async () => {
-  const actual = await vi.importActual<typeof aiRoundScheduler>('@/ai/ai-round-scheduler');
+vi.mock('@/engine/ai/ai-round-scheduler', async () => {
+  const actual = await vi.importActual<typeof aiRoundScheduler>('@/engine/ai/ai-round-scheduler');
   return { ...actual, processNonHumanMajorRound: vi.fn(actual.processNonHumanMajorRound) };
 });
 
@@ -119,7 +119,7 @@ describe('solo End Turn: model-checked against the real controller', () => {
   const scripts = exploreScripts<Choice, Model[]>(decide => runModel(startTurn, PRESSES, decide), { maxScripts: 1_000 });
 
   it(`the real controller agrees with the model for all ${scripts.length} outcome sequences over ${PRESSES} presses`, async () => {
-    const actual = await vi.importActual<typeof aiRoundScheduler>('@/ai/ai-round-scheduler');
+    const actual = await vi.importActual<typeof aiRoundScheduler>('@/engine/ai/ai-round-scheduler');
     const counterexample = await minimalCounterexample(scripts, async ({ script, result: snapshots }) => {
       // The real flow must ask for outcomes in exactly the order the model did: each answer names its step.
       const answers = scriptedDecider(script);

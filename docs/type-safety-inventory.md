@@ -113,7 +113,7 @@ Runtime/save effect: none.
 ## Enforcement
 
 - Compile-time negative fixtures (`@ts-expect-error`) live in
-  `tests/ai/ai-perception.test.ts` and `tests/systems/espionage-system.test.ts`;
+  `tests/engine/ai/ai-perception.test.ts` and `tests/systems/espionage-system.test.ts`;
   they are enforced by `tsc` in `yarn build` (the tsconfig includes `tests/**`).
 - The API-design rule that this audit's method generalizes lives in
   [`.claude/rules/caller-discipline.md`](../.claude/rules/caller-discipline.md)

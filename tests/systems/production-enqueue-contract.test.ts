@@ -23,7 +23,7 @@ import {
   type EnqueueDenialReason,
 } from '@/systems/planning-system';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
-import { generateAIProductionCandidates } from '@/ai/ai-production';
+import { generateAIProductionCandidates } from '@/engine/ai/ai-production';
 import { createCityPanel } from '../helpers/city-panel';
 import { makeLegendaryWonderFixture } from './helpers/legendary-wonder-fixture';
 

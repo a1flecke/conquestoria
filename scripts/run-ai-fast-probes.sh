@@ -10,8 +10,8 @@ cd "$ROOT"
 
 VITEST_MAX_WORKERS=2 ./scripts/run-with-mise.sh yarn vitest run \
   -t "#2253" \
-  tests/ai/ai-tactics.test.ts \
-  tests/ai/ai-personality.test.ts \
+  tests/engine/ai/ai-tactics.test.ts \
+  tests/engine/ai/ai-personality.test.ts \
   tests/systems/barbarian-system.test.ts \
   tests/systems/pirate-behavior.test.ts \
   tests/systems/beast-system.test.ts \

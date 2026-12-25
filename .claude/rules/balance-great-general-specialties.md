@@ -3,10 +3,10 @@ paths:
   - "src/systems/great-general-specialties.ts"
   - "src/systems/great-general-abilities.ts"
   - "src/systems/city-breach.ts"
-  - "src/ai/ai-general-command.ts"
+  - "src/engine/ai/ai-general-command.ts"
   - "tests/systems/great-general-specialt*"
   - "tests/systems/great-general-abilities.test.ts"
-  - "tests/ai/ai-general-command*"
+  - "tests/engine/ai/ai-general-command*"
 ---
 
 # Balance: Great General Specialties

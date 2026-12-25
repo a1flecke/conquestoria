@@ -2,7 +2,7 @@
 import { owned } from '../../helpers/owned-state';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as saveManager from '@/storage/save-manager';
-import * as aiRoundScheduler from '@/ai/ai-round-scheduler';
+import * as aiRoundScheduler from '@/engine/ai/ai-round-scheduler';
 import type { GameState } from '@/core/types';
 import { createTurnFlowController } from '@/app/controllers/turn-flow-controller';
 import { baseDeps, clearRequiredChoices, makeFixture } from '../../helpers/turn-flow-harness';
@@ -22,8 +22,8 @@ vi.mock('@/storage/save-manager', async () => {
   return { ...actual, autoSave: vi.fn().mockResolvedValue(undefined) };
 });
 
-vi.mock('@/ai/ai-round-scheduler', async () => {
-  const actual = await vi.importActual<typeof aiRoundScheduler>('@/ai/ai-round-scheduler');
+vi.mock('@/engine/ai/ai-round-scheduler', async () => {
+  const actual = await vi.importActual<typeof aiRoundScheduler>('@/engine/ai/ai-round-scheduler');
   return { ...actual, processNonHumanMajorRound: vi.fn(actual.processNonHumanMajorRound) };
 });
 
@@ -212,7 +212,7 @@ describe('hot-seat handoff: model-checked against the real controller', () => {
   });
 
   it(`the real controller agrees with the model for all ${scripts.length} action/failure sequences over ${STEPS} steps`, async () => {
-    const actual = await vi.importActual<typeof aiRoundScheduler>('@/ai/ai-round-scheduler');
+    const actual = await vi.importActual<typeof aiRoundScheduler>('@/engine/ai/ai-round-scheduler');
     const counterexample = await minimalCounterexample(scripts, async ({ script, result: snapshots }) => {
       const answers = scriptedDecider(script);
       let revealing = false;

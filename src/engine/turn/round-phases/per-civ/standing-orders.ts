@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
-import { computeAdministrativeExploreLeash } from '@/ai/ai-exploration';
+import { computeAdministrativeExploreLeash } from '@/engine/ai/ai-exploration';
 import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { advanceJourney } from '@/systems/unit-journey';

@@ -12,7 +12,7 @@ import { createPanelHost } from '@/app/panel-host';
 import { createCeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import * as saveManager from '@/storage/save-manager';
-import * as aiRoundScheduler from '@/ai/ai-round-scheduler';
+import * as aiRoundScheduler from '@/engine/ai/ai-round-scheduler';
 import * as strategicWarningSystem from '@/systems/strategic-warning-system';
 import * as supplyWarningSystem from '@/systems/supply-warning-system';
 import * as cityCaptureSystem from '@/systems/city-capture-system';
@@ -32,8 +32,8 @@ vi.mock('@/storage/save-manager', async () => {
   return { ...actual, autoSave: vi.fn().mockResolvedValue(undefined) };
 });
 
-vi.mock('@/ai/ai-round-scheduler', async () => {
-  const actual = await vi.importActual<typeof aiRoundScheduler>('@/ai/ai-round-scheduler');
+vi.mock('@/engine/ai/ai-round-scheduler', async () => {
+  const actual = await vi.importActual<typeof aiRoundScheduler>('@/engine/ai/ai-round-scheduler');
   return { ...actual, processNonHumanMajorRound: vi.fn(actual.processNonHumanMajorRound) };
 });
 
@@ -195,7 +195,7 @@ describe('createTurnFlowController', () => {
       // for replay. The victory branch returns before the normal refresh, so it must publish
       // itself -- otherwise the renderer and HUD keep showing the pre-round world behind the
       // victory ceremony.
-      const actual = await vi.importActual<typeof aiRoundScheduler>('@/ai/ai-round-scheduler');
+      const actual = await vi.importActual<typeof aiRoundScheduler>('@/engine/ai/ai-round-scheduler');
       vi.mocked(aiRoundScheduler.processNonHumanMajorRound).mockImplementationOnce((current, eventBus) => {
         const result = actual.processNonHumanMajorRound(current, eventBus);
         return { ...result, state: { ...result.state, gameOver: true, gameOverReason: 'domination' as const } };
@@ -344,7 +344,7 @@ describe('createTurnFlowController', () => {
     });
 
     it('autosaves the final round when it ends the game', async () => {
-      const actual = await vi.importActual<typeof aiRoundScheduler>('@/ai/ai-round-scheduler');
+      const actual = await vi.importActual<typeof aiRoundScheduler>('@/engine/ai/ai-round-scheduler');
       vi.mocked(aiRoundScheduler.processNonHumanMajorRound).mockImplementationOnce((current, eventBus) => {
         const result = actual.processNonHumanMajorRound(current, eventBus);
         return { ...result, state: { ...result.state, gameOver: true, gameOverReason: 'domination' as const } };
@@ -364,7 +364,7 @@ describe('createTurnFlowController', () => {
     });
 
     it('reports a failed save of the final round instead of staying silent', async () => {
-      const actual = await vi.importActual<typeof aiRoundScheduler>('@/ai/ai-round-scheduler');
+      const actual = await vi.importActual<typeof aiRoundScheduler>('@/engine/ai/ai-round-scheduler');
       vi.mocked(aiRoundScheduler.processNonHumanMajorRound).mockImplementationOnce((current, eventBus) => {
         const result = actual.processNonHumanMajorRound(current, eventBus);
         return { ...result, state: { ...result.state, gameOver: true, gameOverReason: 'domination' as const } };
@@ -981,7 +981,7 @@ describe('createTurnFlowController', () => {
     }
     let actualRound: typeof aiRoundScheduler.processNonHumanMajorRound;
     beforeEach(async () => {
-      actualRound = (await vi.importActual<typeof aiRoundScheduler>('@/ai/ai-round-scheduler')).processNonHumanMajorRound;
+      actualRound = (await vi.importActual<typeof aiRoundScheduler>('@/engine/ai/ai-round-scheduler')).processNonHumanMajorRound;
     });
 
     it('a solo round that wins the game emits game:over once, with the victory the panel shows', async () => {
@@ -1208,7 +1208,7 @@ describe('createTurnFlowController', () => {
       expect(deps.refreshVictoryProgressPanel).toHaveBeenCalledTimes(1);
       // ai-major-turn.ts's strategic-AI capture path calling the same shared
       // emitter (not a divergent AI-only implementation) is covered by
-      // tests/ai/ai-major-turn.test.ts, not re-asserted here.
+      // tests/engine/ai/ai-major-turn.test.ts, not re-asserted here.
     });
 
     it('#1199: naval-raiding occupy spoils are a committed transition, not an in-place civ mutation', () => {

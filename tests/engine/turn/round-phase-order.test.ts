@@ -41,7 +41,7 @@ import { resolveCivDefinition } from '@/systems/civ-registry';
 
 import * as legendary from '@/systems/legendary-wonder-system';
 import * as elimination from '@/systems/civilization-elimination-system';
-import * as opponentAiState from '@/core/opponent-ai-state';
+import * as opponentAiState from '@/engine/ai/opponent-ai-state';
 import * as faction from '@/systems/faction-system';
 import * as breakaway from '@/systems/breakaway-system';
 import * as crisis from '@/systems/crisis-system';
@@ -50,7 +50,7 @@ import * as eventChainScheduling from '@/systems/event-chain-scheduling';
 import * as worldRaces from '@/systems/world-race-system';
 import * as religion from '@/systems/religion-system';
 import * as loyalty from '@/systems/religion-loyalty-system';
-import * as crisisResponse from '@/ai/ai-crisis-response';
+import * as crisisResponse from '@/engine/ai/ai-crisis-response';
 import * as occupation from '@/systems/city-occupation-system';
 import * as supply from '@/systems/supply-system';
 import * as naval from '@/systems/naval-operations';

@@ -17,10 +17,10 @@ import type { WorkingState } from '@/core/working-state';
  *
  * Plain data in, plain data out: this module never keeps a `GameState` past the campaign call.
  */
-import type { ProcessNonHumanRoundOptions } from '@/ai/ai-round-scheduler';
-import type { ExecutePreparedMajorCivPlan, PrepareMajorCivPlan } from '@/ai/ai-prepared-turn';
-import { demandSourceKeys, planSource, STANDING_DEMANDS, standingSource } from '@/ai/ai-demand-sources';
-import type { AIForceDemand } from '@/ai/ai-unit-assignment';
+import type { ProcessNonHumanRoundOptions } from '@/engine/ai/ai-round-scheduler';
+import type { ExecutePreparedMajorCivPlan, PrepareMajorCivPlan } from '@/engine/ai/ai-prepared-turn';
+import { demandSourceKeys, planSource, STANDING_DEMANDS, standingSource } from '@/engine/ai/ai-demand-sources';
+import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
 import type { GameState, OpponentChallenge } from '@/core/types';
 import type { DemandSource, StandingDemandId } from '@/core/types/ai';
 import { runAICampaign, type AIPersonality } from './ai-playability-fixture';

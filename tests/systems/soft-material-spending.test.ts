@@ -12,7 +12,7 @@ import {
   spendActiveMaterialRecipe,
 } from '@/systems/city-production-materials';
 import { getProductionCostForCivItem } from '@/systems/production-cost-context';
-import { generateAIProductionCandidates } from '@/ai/ai-production';
+import { generateAIProductionCandidates } from '@/engine/ai/ai-production';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { EventBus } from '@/kernel/event-bus';
 import { getFreeQuantity } from '@/systems/resource-reserve-system';

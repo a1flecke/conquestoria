@@ -44,28 +44,12 @@
  ],
  "crossLayerEdges": [
   {
-   "pair": "ai -> core",
-   "count": 3
-  },
-  {
-   "pair": "ai -> kernel",
-   "count": 76
-  },
-  {
-   "pair": "ai -> systems",
-   "count": 562
-  },
-  {
-   "pair": "app -> ai",
-   "count": 1
-  },
-  {
    "pair": "app -> core",
    "count": 1
   },
   {
    "pair": "app -> engine",
-   "count": 11
+   "count": 12
   },
   {
    "pair": "app -> kernel",
@@ -92,28 +76,16 @@
    "count": 9
   },
   {
-   "pair": "core -> kernel",
-   "count": 1
-  },
-  {
-   "pair": "core -> systems",
-   "count": 3
-  },
-  {
-   "pair": "engine -> ai",
-   "count": 3
-  },
-  {
    "pair": "engine -> core",
-   "count": 16
+   "count": 13
   },
   {
    "pair": "engine -> kernel",
-   "count": 55
+   "count": 132
   },
   {
    "pair": "engine -> systems",
-   "count": 332
+   "count": 897
   },
   {
    "pair": "input -> app",

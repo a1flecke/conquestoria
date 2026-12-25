@@ -12,7 +12,7 @@
  *   plans, pressure ledgers for every civ). A #989 rival panel or #991 war banner that reads
  *   `opponentAI.nationalIntentByCiv[rival]` directly skips the contact gate #1090's
  *   `derivePostureWarnings` applies. Presentation must consume a viewer-scoped derivation.
- * - `ai-modules`: `src/ai/**` reasons over omniscient state; UI/renderer/input must not import it.
+ * - `ai-modules`: `src/engine/ai/**` reasons over omniscient state; UI/renderer/input must not import it.
  * - `raw-movement-resolver`: `resolveUnitMoveIntent` / `validateUnitMove` messages are
  *   omniscient. Player copy must come from `unit-movement-explainer` (path-aware redaction).
  * - `raw-battle-forecast` (#1135): the omniscient forecast carries every applied modifier fact,
@@ -52,7 +52,7 @@ export const VIEWER_BOUNDARY_RULES: readonly RuleSpec[] = [
     // src/app orchestrates the simulation (it legitimately runs the AI round); it is not a
     // rendering surface, so this rule governs only the modules that draw or interpret input.
     scope: ['src/ui/', 'src/presentation/', 'src/renderer/', 'src/input/'],
-    pattern: /from\s+['"]@\/ai\//,
+    pattern: /from\s+['"]@\/engine\/ai\//,
     allow: {},
   },
   {

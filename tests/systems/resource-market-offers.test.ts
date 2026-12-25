@@ -309,7 +309,7 @@ function sourceFiles(directory: string): string[] {
 describe('#1508 MR11 — atomic loading', () => {
   it('has no UI/AI caller: the shipment engine is the one permitted system caller', () => {
     // No UI or AI module may debit stock or transfer payment directly.
-    const callers = [...sourceFiles(join('src', 'ui')), ...sourceFiles(join('src', 'ai'))]
+    const callers = [...sourceFiles(join('src', 'ui')), ...sourceFiles(join('src', 'engine', 'ai'))]
       .filter(file => readFileSync(file, 'utf8').includes('commitMarketLoad'));
     expect(callers).toEqual([]);
   });

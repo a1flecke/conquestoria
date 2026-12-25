@@ -14,8 +14,8 @@ paths:
   - "src/systems/civilization-elimination-system.ts"
   - "src/storage/**"
   - "src/engine/persistence/**"
-  - "src/ai/ai-round-scheduler.ts"
-  - "src/ai/ai-major-turn.ts"
+  - "src/engine/ai/ai-round-scheduler.ts"
+  - "src/engine/ai/ai-major-turn.ts"
   - "tests/perf/**"
   - "scripts/run-tests-by-local-tier.sh"
 ---
@@ -72,7 +72,7 @@ so its searches include real long detours, and a ratio of totals measures that, 
 
 ### Precompute sort keys outside `.sort()` comparators (#1830)
 
-Never scan an array (`Math.min(...positions.map(...))`, `visibleThreatCount()`, etc.) inside an `Array.prototype.sort` comparator. Precompute the numeric/string key once per candidate (or use a single linear min-scan when only the single best element `[0]` is needed, as in `rankWithdrawals` in `src/ai/ai-tactics.ts`) so ranking stays O(R × T) with zero per-comparison allocations.
+Never scan an array (`Math.min(...positions.map(...))`, `visibleThreatCount()`, etc.) inside an `Array.prototype.sort` comparator. Precompute the numeric/string key once per candidate (or use a single linear min-scan when only the single best element `[0]` is needed, as in `rankWithdrawals` in `src/engine/ai/ai-tactics.ts`) so ranking stays O(R × T) with zero per-comparison allocations.
 
 ### Storage key-existence rule (#1830)
 

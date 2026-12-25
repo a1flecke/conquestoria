@@ -1,8 +1,8 @@
 import { nameOf, someNode, sourcePath } from './source-ast.mjs';
 
 /** The major AI and every non-major actor: barbarians, pirates, beasts, city-states, rebels and stampedes. */
-const actorRoutingPaths = /^src\/(?:ai\/|systems\/(?:barbarian|pirate|beast|minor-civ|rebel|stampede)[^/]*\.ts$)/;
-const schedulerPath = 'src/ai/ai-round-scheduler.ts';
+const actorRoutingPaths = /^src\/(?:engine\/ai\/|systems\/(?:barbarian|pirate|beast|minor-civ|rebel|stampede)[^/]*\.ts$)/;
+const schedulerPath = 'src/engine/ai/ai-round-scheduler.ts';
 const MARKER_WINDOW_LINES = 3;
 
 /** The view types of `src/systems/actor-perception.ts`: a function that takes one decides from what was perceived. */
@@ -213,7 +213,7 @@ export const aiShiftLeft = {
       rawStateScan:
         'A function that takes a perception view must read units, cities, camps and tiles from that view, not from the whole state.',
       wholeStateClone:
-        'Do not deep-copy the whole GameState in src/ai: return new objects around the records you change. Only the round scheduler takes a snapshot.',
+        'Do not deep-copy the whole GameState in src/engine/ai: return new objects around the records you change. Only the round scheduler takes a snapshot.',
       perCivScanInLoop:
         'This scans the civilization each time: compute it once before the loop and pass it in.',
     },
@@ -221,7 +221,7 @@ export const aiShiftLeft = {
   create(context) {
     const path = sourcePath(context);
     const checkRouting = actorRoutingPaths.test(path);
-    const inAi = path.startsWith('src/ai/');
+    const inAi = path.startsWith('src/engine/ai/');
     const { sourceCode } = context;
 
     /** `// <marker>: <reason>` on the line, or within three lines above it. */

@@ -18,7 +18,7 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { executeAIUnitAttack } from '@/ai/ai-unit-attack-execution';
+import { executeAIUnitAttack } from '@/engine/ai/ai-unit-attack-execution';
 import { EventBus } from '@/kernel/event-bus';
 import type { CombatResult } from '@/core/types';
 import { owned, ownedAll } from '../helpers/owned-state';

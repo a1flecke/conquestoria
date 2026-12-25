@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { chooseWarGoal } from '@/ai/ai-war-goals';
-import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
-import type { NationalIntentPosture } from '@/ai/ai-national-intent-posture';
+import { chooseWarGoal } from '@/engine/ai/ai-war-goals';
+import { NATIONAL_INTENT_POSTURE } from '@/engine/ai/ai-national-intent-posture';
+import type { NationalIntentPosture } from '@/engine/ai/ai-national-intent-posture';
 
 /** Geometry the war-goal chooser is allowed to read: world shape only, never hidden state. */
 const NON_WRAPPING_MAP = { width: 20, wrapsHorizontally: false };

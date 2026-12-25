@@ -3,7 +3,6 @@ const KERNEL_PATHS = ['^src/kernel/'];
 const ENGINE_PATHS = [
   '^src/engine/',
   '^src/core/(game-state|opponent-[^/]+)\\.ts$',
-  '^src/ai/',
 ];
 
 const DOMAIN_PATHS = [

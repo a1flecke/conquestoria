@@ -25,9 +25,9 @@
 
 set -eu
 
-SLOW_TEST_FILES="tests/ai/ai-prepared-turn.test.ts
+SLOW_TEST_FILES="tests/engine/ai/ai-prepared-turn.test.ts
 tests/simulation/ai-production-continuity.test.ts
-tests/ai/basic-ai-worker-roads.test.ts
+tests/engine/ai/basic-ai-worker-roads.test.ts
 tests/app/determinism-guard.test.ts
 tests/app/simulation-determinism.test.ts
 tests/engine/turn/turn-manager-beasts.test.ts

@@ -292,7 +292,7 @@ describe('#2253 shift-left 20-turn Era-Epoch probes & simulation-only corpus fin
 
     expect(files.some(file => file.startsWith('src/core/'))).toBe(true);
     expect(files.some(file => file.startsWith('src/systems/'))).toBe(true);
-    expect(files.some(file => file.startsWith('src/ai/'))).toBe(true);
+    expect(files.some(file => file.startsWith('src/engine/ai/'))).toBe(true);
     expect(files).toContain('yarn.lock');
 
     for (const nonSimPrefix of ['src/ui/', 'src/renderer/', 'src/audio/', 'src/input/', 'src/platform/', 'src/app/']) {
@@ -300,16 +300,16 @@ describe('#2253 shift-left 20-turn Era-Epoch probes & simulation-only corpus fin
     }
 
     const fakeContents = new Map<string, string>([
-      ['src/ai/ai-tactics.ts', 'v1'],
+      ['src/engine/ai/ai-tactics.ts', 'v1'],
       ['yarn.lock', 'lock-v1'],
     ]);
-    const before = computeCorpusFingerprint(['src/ai/ai-tactics.ts', 'yarn.lock'], file => fakeContents.get(file) ?? '');
+    const before = computeCorpusFingerprint(['src/engine/ai/ai-tactics.ts', 'yarn.lock'], file => fakeContents.get(file) ?? '');
     fakeContents.set('src/ui/hud.ts', 'edited-ui-button');
-    const afterUiEdit = computeCorpusFingerprint(['src/ai/ai-tactics.ts', 'yarn.lock'], file => fakeContents.get(file) ?? '');
+    const afterUiEdit = computeCorpusFingerprint(['src/engine/ai/ai-tactics.ts', 'yarn.lock'], file => fakeContents.get(file) ?? '');
     expect(afterUiEdit).toBe(before);
 
-    fakeContents.set('src/ai/ai-tactics.ts', 'v2');
-    const afterAiEdit = computeCorpusFingerprint(['src/ai/ai-tactics.ts', 'yarn.lock'], file => fakeContents.get(file) ?? '');
+    fakeContents.set('src/engine/ai/ai-tactics.ts', 'v2');
+    const afterAiEdit = computeCorpusFingerprint(['src/engine/ai/ai-tactics.ts', 'yarn.lock'], file => fakeContents.get(file) ?? '');
     expect(afterAiEdit).not.toBe(before);
   }, 15_000);
 
