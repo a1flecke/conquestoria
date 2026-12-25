@@ -193,7 +193,7 @@ const TERRAIN_PROBABILITIES: Record<string, number> = {
 };
 const DEFAULT_RESOURCE_PROBABILITY = 0.20;
 
-export const LATE_STRATEGIC_RESOURCE_IDS = new Set<ResourceType>([
+const LATE_STRATEGIC_RESOURCE_IDS = new Set<ResourceType>([
   'coal',
   'oil',
   'aluminum',

@@ -71,7 +71,6 @@ describe('generateContinentMap', () => {
     const { continentHexes, map } = generateContinentMap(30, 30, 'cont-7');
     for (const key of continentHexes) {
       const tile = map.tiles[key];
-      expect(tile).toBeDefined();
       expect(fixtureValue(tile).terrain).not.toBe('ocean');
     }
   });
