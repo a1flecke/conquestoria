@@ -54,7 +54,7 @@
     {
       "route": "scripts/run-ai-fast-probes.sh",
       "admission": "bounded",
-      "reason": "Six named AI puzzle and 20-turn epoch-probe test files filtered to #2253 probes and capped at VITEST_MAX_WORKERS=2 (< 25 s typical)."
+      "reason": "The AI invariants and MicroBoard puzzles (#2306) in two one-worker Vitest runs side by side (about 11 s warm)."
     },
     {
       "route": "scripts/run-ai-long-horizon.sh",

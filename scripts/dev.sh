@@ -44,7 +44,7 @@ tasks (output is saved to .verification/logs/<task>.log; the last 60 lines are p
   verify-metrics-json  yarn verify:local:metrics:json (read-only JSON local CI/CD metrics)
   durable           yarn test:durable
   durable-status    yarn test:durable:status
-  ai-fast           bash scripts/run-ai-fast-probes.sh (12 situation & feel puzzles + 20-turn Era 1/5/9 probes in < 25 s)
+  ai-fast           bash scripts/run-ai-fast-probes.sh (AI invariants + MicroBoard puzzles for the AI and world actors)
   ai-playability    yarn test:ai-playability
   ai-playability-status  yarn test:ai-playability:status
   ai-long           yarn test:ai-long
