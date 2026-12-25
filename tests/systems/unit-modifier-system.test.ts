@@ -11,10 +11,12 @@ import {
 import { UNIT_CLASS_BY_TYPE, UNIT_MODIFIERS } from '@/systems/unit-modifier-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { calculateCombatStrengths, resolveCombat } from '@/systems/combat-system';
+import { calculateCombatStrengths, deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { getTerrainDefenseBonus } from '@/systems/combat-defense-strength';
 import { generateMap } from '@/systems/map-generator';
-import type { GameMap, GameState, UnitType } from '@/core/types';
+import { buildCombatContextForDefender } from '@/systems/combat-context';
+import { TECH_TREE } from '@/systems/tech-definitions';
+import type { GameMap, GameState, Unit, UnitType } from '@/core/types';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -103,23 +105,38 @@ describe('getCombatModifier — tech rows', () => {
     });
   });
 
-  it('gives Anti-Tank Gun attack-only armor and non-armor counter facts', () => {
+  it('gives Anti-Tank Gun an armor counter on attack and defense, and a non-armor penalty only on attack', () => {
     const antiTankGun = 'anti_tank_gun' as UnitType;
 
     expect(getClassCounterMultiplier(antiTankGun, 'tank', false)).toEqual({
-      multiplier: 1.5,
-      label: 'Anti-armor ×1.5',
+      multiplier: 1.85,
+      label: 'Anti-armor ×1.85',
     });
     expect(getClassCounterMultiplier(antiTankGun, 'rifleman', false)).toEqual({
       multiplier: 0.85,
       label: 'Anti-Tank Gun non-armor penalty ×0.85',
     });
-    expect(getCombatModifier(antiTankGun, 'attacker', baseCombatCtx({ opponentType: 'tank' })).mult)
-      .toBe(1.5);
+    expect(getCombatModifier(antiTankGun, 'attacker', baseCombatCtx({ opponentType: 'tank' })).mult).toBe(1.85);
+    expect(getCombatModifier(antiTankGun, 'defender', baseCombatCtx({ opponentType: 'tank' })).mult).toBe(1.7);
     expect(getCombatModifier(antiTankGun, 'attacker', baseCombatCtx({ opponentType: 'rifleman' })).mult)
       .toBeCloseTo(0.85);
-    expect(getCombatModifier(antiTankGun, 'defender', baseCombatCtx({ opponentType: 'tank' })).mult)
-      .toBe(1);
+    expect(getCombatModifier(antiTankGun, 'defender', baseCombatCtx({ opponentType: 'infantry' })).mult).toBe(1);
+  });
+
+  it('applies polearm counters when defending, once, and only the flagged rows', () => {
+    for (const polearm of ['spearman', 'pikeman'] as const) {
+      const charged = getCombatModifier(polearm, 'defender', baseCombatCtx({ opponentType: 'knight' }));
+      expect(charged.mult).toBe(1.5);
+      expect(charged.facts).toEqual([expect.objectContaining({
+        key: 'counter:anti-cavalry', sourceVisibility: 'public', outcome: 'applied', value: 1.5,
+      })]);
+      const elephant = getCombatModifier(polearm, 'defender', baseCombatCtx({ opponentType: 'war_elephant' }));
+      expect(elephant.mult).toBe(1.35);
+      expect(elephant.facts).toHaveLength(1);
+    }
+    expect(getCombatModifier('pikeman', 'defender', baseCombatCtx({ opponentType: 'swordsman' })).mult).toBe(1);
+    // An attack-only row stays attack-only.
+    expect(getCombatModifier('tank', 'defender', baseCombatCtx({ opponentType: 'exosuit_infantry' })).mult).toBe(1);
   });
 
   it('gives War Elephant its exact four-terrain rough penalty and open-land bonus', () => {
@@ -763,5 +780,55 @@ describe('era-balance regression: tactics+tungsten+carbon-fiber same-era fight s
     expect(average).toBeGreaterThanOrEqual(2);
     expect(average).toBeLessThanOrEqual(6);
     expect(attackerWins / trials).toBeGreaterThanOrEqual(0.6);
+  });
+});
+
+describe('#2337 counters hold when charged', () => {
+  const at = (q: number) => ({ q, r: 0 });
+
+  function attackerWinRate(attackerType: UnitType, defenderType: UnitType, era: number): number {
+    const completed = TECH_TREE.filter(tech => tech.era <= era).map(tech => tech.id);
+    const unit = (id: string, type: UnitType, owner: string, q: number) => ({
+      id, type, owner, position: at(q), health: 100, movementPointsLeft: 2,
+      hasMoved: false, hasActed: false, isResting: false, experience: 0,
+    }) as Unit;
+    const attacker = unit('attacker', attackerType, 'a', 0);
+    const defender = unit('defender', defenderType, 'b', 1);
+    const state = {
+      gameId: 'counter', turn: 1, era,
+      map: { width: 8, height: 8, wrapsHorizontally: false, rivers: [], tiles: {
+        '0,0': { terrain: 'plains' }, '1,0': { terrain: 'plains' },
+      } },
+      units: { attacker, defender }, cities: {}, minorCivs: {},
+      civilizations: {
+        a: { civType: 'generic', techState: { completed }, diplomacy: { atWarWith: ['b'] } },
+        b: { civType: 'generic', techState: { completed }, diplomacy: { atWarWith: ['a'] } },
+      },
+    } as unknown as GameState;
+
+    const trials = 500;
+    let wins = 0;
+    for (let trial = 0; trial < trials; trial++) {
+      let a = attacker;
+      let d = defender;
+      for (let exchange = 0; a.health > 0 && d.health > 0; exchange++) {
+        const result = resolveCombat(a, d, state.map, deterministicCombatSeed('counter', trial * 100 + exchange, a.id, d.id), buildCombatContextForDefender(state, a, d), era, state);
+        a = { ...a, health: result.attackerSurvived ? a.health - result.attackerDamage : 0 };
+        d = { ...d, health: result.defenderSurvived ? d.health - result.defenderDamage : 0 };
+      }
+      if (a.health > 0) wins++;
+    }
+    return wins / trials;
+  }
+
+  it.each([
+    ['knight', 'pikeman', 3, 0, 0.25],
+    ['horseman', 'spearman', 2, 0, 0.25],
+    ['tank', 'anti_tank_gun', 9, 0.35, 0.65],
+    ['anti_tank_gun', 'tank', 9, 0.5, 0.75],
+  ] as const)('%s attacking %s (era %i) wins between %f and %f', (attacker, defender, era, min, max) => {
+    const rate = attackerWinRate(attacker, defender, era);
+    expect(rate).toBeGreaterThanOrEqual(min);
+    expect(rate).toBeLessThanOrEqual(max);
   });
 });
