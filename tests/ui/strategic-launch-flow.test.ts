@@ -103,6 +103,19 @@ describe('createStrategicLaunchFlow (#545 MR4 §14 stages 2-3)', () => {
     expect(container.textContent).toContain('1 HP');
   });
 
+  it('states what a visibly garrisoned city and its garrison keep (#2340)', () => {
+    const base = makeState();
+    const state = makeState({
+      civilizations: { ...base.civilizations, p2: { id: 'p2', cities: ['target'], gold: 1000 } as any },
+      units: { guard: { id: 'guard', type: 'warrior', owner: 'p2', position: TARGET_POS, health: 100 } as any },
+    });
+    const container = document.createElement('div');
+    createStrategicLaunchFlow(container, state, 'p1', { onSetPreview: vi.fn(), onConfirmLaunch: vi.fn(), onClose: vi.fn() });
+    (container.querySelector('[data-target-city-id="target"]') as HTMLElement).click();
+
+    expect(container.textContent).toContain('Target City is garrisoned. It will drop to 50 HP and lose 75 gold. The garrison will survive with 50 HP.');
+  });
+
   it('provides an expandable exact-mechanics section separate from the always-visible summary (spec §14 progressive disclosure)', () => {
     const container = document.createElement('div');
     createStrategicLaunchFlow(container, makeState(), 'p1', { onSetPreview: vi.fn(), onConfirmLaunch: vi.fn(), onClose: vi.fn() });
