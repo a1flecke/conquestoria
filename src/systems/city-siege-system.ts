@@ -441,6 +441,9 @@ export const CITY_BOMBARDMENT_GARRISON_MITIGATION = 0.5;
 /** Turns of suppressed repair after the last bombardment hit (#974). */
 export const CITY_BOMBARDMENT_REGEN_SUPPRESSION_TURNS = 1;
 
+/** Player copy for a shot or strike refused because the per-turn cap is used up. */
+export const CITY_BOMBARDMENT_CAP_SPENT_MESSAGE = 'This city has taken all the bombardment it can this turn.';
+
 /** HP a city may still lose to bombardment this turn. */
 export function getRemainingBombardmentCap(city: City, turn: number): number {
   const spent = city.bombardment?.turn === turn ? city.bombardment.hpLostThisTurn : 0;

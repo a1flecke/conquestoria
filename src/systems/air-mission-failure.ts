@@ -1,4 +1,5 @@
 import { AIR_MISSION_DENIAL_MESSAGES, type AirMissionDenialReason } from './air-readiness';
+import { CITY_BOMBARDMENT_CAP_SPENT_MESSAGE } from './city-siege-system';
 
 /**
  * Why an air mission or air-base command was refused (#1223). Closed string unions plus an exhaustive copy map:
@@ -36,7 +37,8 @@ export type AirStrikeFailureReason =
   | 'already-acted'
   | 'out-of-range'
   | 'invalid-strike-target'
-  | 'missing-target';
+  | 'missing-target'
+  | 'city-bombardment-exhausted';
 
 export type AirMissionFailureReason = AirOperationFailureReason | AirStrikeFailureReason;
 
@@ -59,6 +61,7 @@ export const AIR_MISSION_FAILURE_MESSAGES: Record<AirMissionFailureReason, strin
   'out-of-range': "That target is outside this aircraft's operational range.",
   'invalid-strike-target': STRIKE_TARGET_NOT_LEGAL,
   'missing-target': STRIKE_TARGET_NOT_LEGAL,
+  'city-bombardment-exhausted': CITY_BOMBARDMENT_CAP_SPENT_MESSAGE,
   spent: AIR_MISSION_DENIAL_MESSAGES.spent,
   'carrier-depleted': AIR_MISSION_DENIAL_MESSAGES['carrier-depleted'],
 };

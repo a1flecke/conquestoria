@@ -37,7 +37,7 @@ The unit-vs-unit attack preview (`combat-preview` tap intent) is a *forecast*, n
   currently see, in range (`canInterceptIncomingStrike`) — and shows a *conditional* "if it intercepts" block;
   a hidden interceptor changes nothing (a surprise interception stays a surprise). City targets use the
   shared city-siege formula (`getAirStrikeCityRawDamage`, `resolveCitySiegeDamage`) with the owner's tech
-  neutralised and destruction never promised. The forecast is information, not authorisation: **Confirm
+  neutralised; a strike never destroys and shares the bombardment cap (#2336). The forecast is information, not authorisation: **Confirm
   rebuilds the forecast and re-runs `resolveAirStrike` against the live state**; if the forecast's signature
   changed the new one is shown instead of striking, and a spent/illegal strike gets the typed denial.
 - **Not covered (follow-ups, not promised):** city assault/bombardment keep their own truthful

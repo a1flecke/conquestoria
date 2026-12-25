@@ -40,7 +40,7 @@ import { AIR_COVER_INTERCEPT_SCORE, AIR_COVER_REBASE_SCORE, airCoverRebaseDestin
 import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
 import { getNavalPorts } from '@/systems/naval-operations';
 import { AIR_RECOVERY_PER_ROUND, getAirBaseSupport, getAirMissionDenial, getAirReadinessStatus } from '@/systems/air-readiness';
-import { getObservedAirStrikeUnit, getLegalRebaseDestinations, predictAirStrikeCityDamage, getLegalAirMissionTargets, getAirBaseRoster } from '@/systems/air-operations-system';
+import { getObservedAirStrikeUnit, getLegalRebaseDestinations, predictAirStrikeCityDamage, getAirStrikeDenial, getLegalAirMissionTargets, getAirBaseRoster } from '@/systems/air-operations-system';
 import { getParadropTargets, getAirAssaultLaunchState, getAirAssaultTargets } from '@/systems/airborne-system';
 import { getKnownHostileAirDefenseThreat } from '@/systems/air-defense-system';
 import { estimateCombatEraForViewer } from '@/systems/era-resolution';
@@ -593,7 +593,9 @@ function rankAirStrikes(
     .map(target => getObservedAirStrikeUnit(context.state, unit, target))
     .filter((target): target is Unit => target !== undefined)
     .sort((left, right) => UNIT_DEFINITIONS[right.type].productionCost - UNIT_DEFINITIONS[left.type].productionCost || left.id.localeCompare(right.id));
+  const canStrike = (position: HexCoord) => getAirStrikeDenial(context.state, unit.id, position) === null;
   const unitTargets = observedUnits
+    .filter(target => canStrike(target.position))
     .map(target => ranked({ kind: 'air-strike', unitId: unit.id, target: { ...target.position } }, 650 + UNIT_DEFINITIONS[target.type].productionCost / 10));
 
   const unitCoordKeys = new Set(observedUnits.map(target => hexKey(target.position)));
@@ -605,7 +607,8 @@ function rankAirStrikes(
       && isAIHostileOwner(context.state, context.actorId, city.owner)
       && mapDistance(context.state.map, unit.position, city.position) <= operation.operationalRange
       && getVisibility(actorVisibility, city.position) === 'visible'
-      && !unitCoordKeys.has(hexKey(city.position)))
+      && !unitCoordKeys.has(hexKey(city.position))
+      && canStrike(city.position))
     .map(city => ({ city, predicted: predictAirStrikeCityDamage(context.state, unit, city) }))
     .filter(entry => entry.predicted.hpLost > 0)
     .sort((left, right) => right.predicted.hpLost - left.predicted.hpLost || left.city.id.localeCompare(right.city.id))
