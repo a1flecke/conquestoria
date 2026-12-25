@@ -1468,4 +1468,95 @@ describe('save-panel touch targets and live search (#1932)', () => {
     expect(document.querySelectorAll('[data-save-slot-card="true"]')).toHaveLength(1);
     expect(document.querySelector('[data-save-slot-card="true"]')?.textContent).toContain('Peace Treaty');
   });
+
+  it('mounts only a single save panel when two createSavePanel calls overlap asynchronously', async () => {
+    document.body.innerHTML = '';
+    mocks.hasAutoSave.mockReset().mockResolvedValue(false);
+    mocks.listSaveEpics.mockReset();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    let resolveFirst!: (value: unknown[]) => void;
+    let resolveSecond!: (value: unknown[]) => void;
+    mocks.listSaveEpics
+      .mockReturnValueOnce(new Promise<unknown[]>(resolve => { resolveFirst = resolve; }) as never)
+      .mockReturnValueOnce(new Promise<unknown[]>(resolve => { resolveSecond = resolve; }) as never);
+
+    const callbacks = { onNewGame: () => {}, onContinue: () => {}, onLoadEntry: () => {} };
+    const first = createSavePanel(container, storage, callbacks);
+    const second = createSavePanel(container, storage, callbacks);
+
+    resolveSecond([{
+      gameId: 'game-2',
+      title: 'Second Mount Wins',
+      latestTurn: 4,
+      latestPlayed: '2026-04-08T12:00:00.000Z',
+      gameMode: 'solo',
+      saves: [],
+    }]);
+    await second;
+    resolveFirst([{
+      gameId: 'game-1',
+      title: 'Stale First Mount',
+      latestTurn: 1,
+      latestPlayed: '2026-04-08T12:00:00.000Z',
+      gameMode: 'solo',
+      saves: [],
+    }]);
+    await first;
+
+    expect(document.querySelectorAll('#save-panel')).toHaveLength(1);
+    expect(document.body.textContent).toContain('Second Mount Wins');
+    expect(document.body.textContent).not.toContain('Stale First Mount');
+  });
+
+  it('keeps the delete lock active until post-delete list refresh completes', async () => {
+    document.body.innerHTML = '';
+    mocks.hasAutoSave.mockReset().mockResolvedValue(false);
+    mocks.listSaveEpics.mockReset();
+    mocks.deleteSaveEntry.mockReset().mockResolvedValueOnce(undefined);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    let resolveRefresh!: (value: unknown[]) => void;
+    const initialEpics = [{
+      gameId: 'game-1',
+      title: 'Desert Run',
+      latestTurn: 9,
+      latestPlayed: '2026-04-08T12:00:00.000Z',
+      gameMode: 'solo' as const,
+      saves: [{
+        id: 'slot-1',
+        name: 'Manual Save',
+        civType: 'egypt',
+        turn: 9,
+        lastPlayed: '2026-04-08T12:00:00.000Z',
+        kind: 'manual' as const,
+        gameMode: 'solo' as const,
+        gameTitle: 'Desert Run',
+      }],
+    }];
+    mocks.listSaveEpics
+      .mockResolvedValueOnce(initialEpics)
+      .mockReturnValueOnce(new Promise<unknown[]>(resolve => { resolveRefresh = resolve; }) as never);
+
+    await createSavePanel(container, storage, {
+      onNewGame: () => {},
+      onContinue: () => {},
+      onLoadEntry: () => {},
+    });
+
+    (document.querySelector('[data-role="open-epic"]') as HTMLButtonElement).click();
+    (document.querySelector('[data-role="delete-slot"][data-slot-id="slot-1"]') as HTMLButtonElement).click();
+    const confirmButton = document.querySelector<HTMLButtonElement>('[data-role="confirm-delete-slot"]')!;
+    confirmButton.click();
+
+    // Wait for deleteSaveEntry to resolve while post-delete listSaveEpics is still pending.
+    await Promise.resolve();
+    await Promise.resolve();
+    confirmButton.disabled = false;
+    confirmButton.click();
+    expect(mocks.deleteSaveEntry).toHaveBeenCalledTimes(1);
+
+    resolveRefresh([]);
+    await vi.waitFor(() => expect(document.querySelectorAll('#save-panel [data-save-slot-card="true"]')).toHaveLength(0));
+  });
 });

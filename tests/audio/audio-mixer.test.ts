@@ -161,8 +161,8 @@ describe('AudioMixer.playOneShot()', () => {
     // Trigger resolution by finding the source node via the internal mixer state
     // We rely on MockBufferSourceNode's stop() triggering onended synchronously
     const mixerAny = mixer as unknown as Record<string, unknown>;
-    const musicBuses = mixerAny['musicBuses'] as Record<string, { source: import('../helpers/mock-audio-context').MockBufferSourceNode | null }>;
-    const stingerSrc = musicBuses['stinger']?.source;
+    const musicBuses = mixerAny['musicBuses'] as Record<string, { active: { source: import('../helpers/mock-audio-context').MockBufferSourceNode } | null }>;
+    const stingerSrc = musicBuses['stinger']?.active?.source;
     if (stingerSrc) stingerSrc.stop();
 
     await expect(promise).resolves.toBeUndefined();
@@ -178,8 +178,8 @@ describe('AudioMixer.playOneShot()', () => {
     const promise = mixer.playOneShot('stinger', buf);
 
     const mixerAny = mixer as unknown as Record<string, unknown>;
-    const musicBuses = mixerAny['musicBuses'] as Record<string, { source: import('../helpers/mock-audio-context').MockBufferSourceNode | null }>;
-    musicBuses['stinger']?.source?.stop();
+    const musicBuses = mixerAny['musicBuses'] as Record<string, { active: { source: import('../helpers/mock-audio-context').MockBufferSourceNode } | null }>;
+    musicBuses['stinger']?.active?.source.stop();
     await promise;
 
     // No snapshot values (0.7, 0.8, 0.5, etc.) set during the playOneShot itself
@@ -271,7 +271,7 @@ describe('AudioMixer SFX volume + enable symmetry', () => {
     expect(nonZero.length).toBe(0);
   });
 
-  it('playOneShot clears b.source on natural end (no stale ref for next call)', async () => {
+  it('playOneShot clears b.active on natural end (no stale ref for next call)', async () => {
     const ctx = makeCtx();
     const mixer = makeMixer(ctx);
 
@@ -279,13 +279,31 @@ describe('AudioMixer SFX volume + enable symmetry', () => {
     const promise = mixer.playOneShot('stinger', buf);
 
     const mixerAny = mixer as unknown as Record<string, unknown>;
-    const musicBuses = mixerAny['musicBuses'] as Record<string, { source: import('../helpers/mock-audio-context').MockBufferSourceNode | null }>;
-    const src = musicBuses['stinger']?.source;
+    const musicBuses = mixerAny['musicBuses'] as Record<string, { active: { source: import('../helpers/mock-audio-context').MockBufferSourceNode } | null }>;
+    const src = musicBuses['stinger']?.active?.source;
     if (src) src.stop(); // triggers onended synchronously
     await promise;
 
-    // After natural end, b.source should be null
-    expect(musicBuses['stinger']?.source).toBeNull();
+    // After natural end, b.active should be null
+    expect(musicBuses['stinger']?.active).toBeNull();
+  });
+
+  it('stopStinger detaches b.active immediately before stopping the underlying source', () => {
+    const ctx = makeCtx();
+    const mixer = makeMixer(ctx);
+
+    void mixer.playOneShot('stinger', makeBuf(ctx));
+    const mixerAny = mixer as unknown as Record<string, unknown>;
+    const musicBuses = mixerAny['musicBuses'] as Record<string, { active: { source: import('../helpers/mock-audio-context').MockBufferSourceNode } | null }>;
+    const src = musicBuses['stinger']?.active?.source;
+    expect(src).toBeTruthy();
+    // Simulate a source whose stop() does not synchronously invoke onended.
+    const stopSpy = vi.fn();
+    src!.stop = stopSpy;
+
+    mixer.stopStinger();
+    expect(stopSpy).toHaveBeenCalledOnce();
+    expect(musicBuses['stinger']?.active).toBeNull();
   });
 });
 
@@ -300,11 +318,11 @@ describe('AudioMixer natural wonder ambience', () => {
 
     expect(ctx.opsOf('start').length).toBe(2);
     const mixerAny = mixer as unknown as {
-      ambienceSource: unknown;
-      sfxBus: { source: unknown };
+      ambience: { source: unknown } | null;
+      sfxBus: { active: { source: unknown } | null };
     };
-    expect(mixerAny.ambienceSource).toBeTruthy();
-    expect(mixerAny.sfxBus.source).toBeTruthy();
+    expect(mixerAny.ambience?.source).toBeTruthy();
+    expect(mixerAny.sfxBus.active?.source).toBeTruthy();
   });
 
   it('fades out the old ambience loop when a new one starts', () => {

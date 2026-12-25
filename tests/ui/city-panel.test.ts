@@ -3451,4 +3451,33 @@ describe('City Panel build filter, search, and queue accessibility (#1932)', () 
     expect(visibleBuildItems().length).toBe(totalCount);
     expect(empty.hidden).toBe(true);
   });
+
+  it('does not fire the 5s locked-item frustration tip after the city panel is externally detached', () => {
+    vi.useFakeTimers();
+    SESSION_SHOWN_TIPS.clear();
+    try {
+      const { container, city, state } = makeWonderPanelFixture();
+      // Unlock iron_working so swordsman (requires iron) appears in lockedItems with missingResources.
+      owned(owned(state.civilizations, state.currentPlayer), 'techState').completed.push('iron_working');
+      document.body.appendChild(container);
+      try {
+        const onTip = vi.fn();
+        const panel = createCityPanel(container, city, state, {
+          onBuild: () => {},
+          onOpenWonderPanel: () => {},
+          onClose: () => {},
+          onTip,
+        });
+        // Simulate external teardown (e.g. Escape / PanelRouter.closeGroup) without clicking #city-close.
+        panel.remove();
+        vi.advanceTimersByTime(6000);
+        expect(onTip).not.toHaveBeenCalled();
+      } finally {
+        container.remove();
+      }
+    } finally {
+      SESSION_SHOWN_TIPS.clear();
+      vi.useRealTimers();
+    }
+  });
 });

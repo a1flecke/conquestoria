@@ -1807,27 +1807,21 @@ export function createCityPanelView(
     teardownPanel();
   };
 
-  // Locked-item frustration tip: if the player stares at a locked section for
-  // 5 s without tapping a build item, suggest how to unlock the top resource.
-  if (lockedItems.length > 0 && callbacks.onTip) {
+  // Locked-item frustration tip: suggest unlocking the top missing resource after 5 s.
+  const actionableLocked = callbacks.onTip ? lockedItems.find(it => it.missingResources.length > 0) : undefined;
+  if (actionableLocked && callbacks.onTip) {
     const onTip = callbacks.onTip;
-    // Only suggest for items that have a concrete missing resource
-    const actionableItem = lockedItems.find(it => it.missingResources.length > 0);
-    if (actionableItem) {
-      frustrationRef.timer = setTimeout(() => {
-        frustrationRef.timer = null;
-        const resourceId = actionableItem.missingResources[0];
-        const tipId = `locked-frustration-${resourceId}`;
-        if (SESSION_SHOWN_TIPS.has(tipId)) return;
-        SESSION_SHOWN_TIPS.add(tipId);
-        const def = RESOURCE_DEFINITIONS.find(d => d.id === resourceId);
-        const resourceName = def?.name ?? String(resourceId);
-        onTip(
-          `To unlock ${actionableItem.name}, you need ${resourceName}. `
-          + `Train an Expedition to find and claim a nearby deposit!`,
-        );
-      }, 5000);
-    }
+    const wasConnected = panel.isConnected;
+    frustrationRef.timer = setTimeout(() => {
+      frustrationRef.timer = null;
+      if (wasConnected ? !panel.isConnected : !container.contains(panel)) return;
+      const resourceId = actionableLocked.missingResources[0];
+      const tipId = `locked-frustration-${resourceId}`;
+      if (SESSION_SHOWN_TIPS.has(tipId)) return;
+      SESSION_SHOWN_TIPS.add(tipId);
+      const resourceName = RESOURCE_DEFINITIONS.find(d => d.id === resourceId)?.name ?? String(resourceId);
+      onTip(`To unlock ${actionableLocked.name}, you need ${resourceName}. Train an Expedition to find and claim a nearby deposit!`);
+    }, 5000);
   }
 
   byId('city-close')?.addEventListener('click', () => {

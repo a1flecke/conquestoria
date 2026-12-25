@@ -8,15 +8,18 @@ import { UNIT_SFX, PIRATE_MOVEMENT_SFX, COMBAT_OUTCOME_SFX, GENERAL_COMMAND_SFX,
 import { getMovementDurationMs } from '@/app/view-models/unit-movement-timing';
 import { getVisibility } from '@/systems/fog-of-war';
 
+interface SfxDirectorSession {
+  readonly unsubscribers: Array<() => void>;
+  getState: (() => GameState) | null;
+  isPresentationSuppressed: () => boolean;
+}
+
 export class SfxDirector {
   private unitTypeCache = new Map<string, UnitType>();
   private deathPlayed = new Set<string>();
-  private pendingTimeouts: ReturnType<typeof setTimeout>[] = [];
-  private unsubscribers: Array<() => void> = [];
-  private started = false;
+  private pendingTimeouts = new Set<ReturnType<typeof setTimeout>>();
+  private session: SfxDirectorSession | null = null;
   private generation = 0;
-  private getState: (() => GameState) | null = null;
-  private isPresentationSuppressed: () => boolean = () => false;
 
   constructor(
     private readonly mixer: AudioMixer,
@@ -29,14 +32,11 @@ export class SfxDirector {
     getState?: () => GameState,
     isPresentationSuppressed: () => boolean = () => false,
   ): void {
-    if (this.started) return;
-    this.started = true;
+    if (this.session !== null) return;
     for (const [id, unit] of Object.entries(units)) {
       this.unitTypeCache.set(id, unit.type);
     }
-    this.getState = getState ?? null;
-    this.isPresentationSuppressed = isPresentationSuppressed;
-    this.unsubscribers.push(
+    const unsubscribers = [
       bus.on('unit:created', p => {
         this.unitTypeCache.set(p.unit.id, p.unit.type);
       }),
@@ -67,20 +67,28 @@ export class SfxDirector {
         if (this.isVisible(p.coord)) this.playFile(GENERAL_COMMAND_SFX['last-stand'].file, this.viewerOnly());
       }),
       bus.on('general:retired', p => this.playFile(GENERAL_COMMAND_SFX['final-command'].file, [p.civId])),
-    );
+    ];
+    this.session = {
+      unsubscribers,
+      getState: getState ?? null,
+      isPresentationSuppressed,
+    };
+  }
+
+  private clearPendingTimeouts(): void {
+    for (const id of this.pendingTimeouts) clearTimeout(id);
+    this.pendingTimeouts.clear();
   }
 
   dispose(): void {
     this.generation += 1;
-    for (const unsub of this.unsubscribers) unsub();
-    this.unsubscribers = [];
-    for (const id of this.pendingTimeouts) clearTimeout(id);
-    this.pendingTimeouts = [];
+    if (this.session) {
+      for (const unsub of this.session.unsubscribers) unsub();
+      this.session = null;
+    }
+    this.clearPendingTimeouts();
     this.unitTypeCache.clear();
     this.deathPlayed.clear();
-    this.getState = null;
-    this.isPresentationSuppressed = () => false;
-    this.started = false;
   }
 
   replaceUnits(
@@ -89,23 +97,26 @@ export class SfxDirector {
     isPresentationSuppressed?: () => boolean,
   ): void {
     this.generation += 1;
-    for (const id of this.pendingTimeouts) clearTimeout(id);
-    this.pendingTimeouts = [];
+    this.clearPendingTimeouts();
     this.unitTypeCache.clear();
     this.deathPlayed.clear();
     for (const [id, unit] of Object.entries(units)) {
       this.unitTypeCache.set(id, unit.type);
     }
-    if (getState) this.getState = getState;
-    if (isPresentationSuppressed) {
-      this.isPresentationSuppressed = isPresentationSuppressed;
+    if (this.session) {
+      if (getState) this.session.getState = getState;
+      if (isPresentationSuppressed) this.session.isPresentationSuppressed = isPresentationSuppressed;
     }
   }
 
+  private currentState(): GameState | undefined {
+    return this.session?.getState?.();
+  }
+
   private canPresentTo(viewerIds?: string[]): boolean {
-    if (this.isPresentationSuppressed()) return false;
+    if (this.session?.isPresentationSuppressed()) return false;
     if (!viewerIds) return true;
-    const state = this.getState?.();
+    const state = this.currentState();
     if (!state) return true;
     const viewerId = state.currentPlayer;
     return Boolean(viewerId && viewerIds.includes(viewerId));
@@ -113,7 +124,7 @@ export class SfxDirector {
 
   /** The seat looking at the screen right now, captured at the event so a hot-seat handoff before the decode cancels the cue. */
   private viewerOnly(): string[] | undefined {
-    const viewerId = this.getState?.().currentPlayer;
+    const viewerId = this.currentState()?.currentPlayer;
     return viewerId ? [viewerId] : undefined;
   }
 
@@ -132,16 +143,18 @@ export class SfxDirector {
 
   private scheduleFile(path: string, delayMs: number, viewerIds?: string[]): void {
     if (!this.canPresentTo(viewerIds)) return;
+    const generation = this.generation;
     const id = setTimeout(() => {
-      if (this.canPresentTo(viewerIds)) this.playFile(path, viewerIds);
-      const index = this.pendingTimeouts.indexOf(id);
-      if (index !== -1) this.pendingTimeouts.splice(index, 1);
+      this.pendingTimeouts.delete(id);
+      if (generation === this.generation && this.canPresentTo(viewerIds)) {
+        this.playFile(path, viewerIds);
+      }
     }, delayMs);
-    this.pendingTimeouts.push(id);
+    this.pendingTimeouts.add(id);
   }
 
   private isVisible(coord: HexCoord): boolean {
-    const state = this.getState?.();
+    const state = this.currentState();
     if (!state) return true;
     const visibility = state.civilizations[state.currentPlayer]?.visibility;
     return Boolean(visibility && getVisibility(visibility, coord) === 'visible');
@@ -155,7 +168,7 @@ export class SfxDirector {
     attackerCaptureKind?: CaptureKind,
     defenderCaptureKind?: CaptureKind,
   ): void {
-    const currentViewer = this.getState?.().currentPlayer;
+    const currentViewer = this.currentState()?.currentPlayer;
     const viewerIds = visibleToViewerIds ?? (
       this.isVisible(result.attackerPosition) || this.isVisible(result.defenderPosition)
         ? (currentViewer ? [currentViewer] : undefined)
@@ -174,7 +187,7 @@ export class SfxDirector {
 
     if (defenderType) {
       const pirateAttacker = attackerType?.startsWith('pirate_') ?? false;
-      const sfx = UNIT_SFX[pirateAttacker ? attackerType! : defenderType];
+      const sfx = UNIT_SFX[pirateAttacker && attackerType ? attackerType : defenderType];
       // Priority: attack-impact (melee), ranged-impact (ranged), siege-impact (siege)
       const impact = sfx?.['attack-impact'] ?? sfx?.['ranged-impact'] ?? sfx?.['siege-impact'];
       if (impact) {
@@ -223,7 +236,7 @@ export class SfxDirector {
     if (!this.isVisible(coord)) return;
     // Capture the seat that owns this moment so a hot-seat handoff between the
     // event and the async decode cancels the cue (same rule as combat/movement).
-    const viewerId = this.getState?.().currentPlayer;
+    const viewerId = this.currentState()?.currentPlayer;
     const viewerIds = viewerId ? [viewerId] : undefined;
     const cue = improvement
       ? COMBAT_OUTCOME_SFX['pillage-improvement']
@@ -240,7 +253,7 @@ export class SfxDirector {
   ): void {
     const unitType = this.unitTypeCache.get(unitId);
     if (!unitType) return;
-    const viewerId = this.getState?.().currentPlayer;
+    const viewerId = this.currentState()?.currentPlayer;
     const presentation = viewerId ? presentationByViewer?.[viewerId] : undefined;
     const visibleSegments = presentationByViewer
       ? (presentation?.visibleSegments ?? [])
@@ -269,12 +282,7 @@ export class SfxDirector {
     const interval = totalDuration / stepCount;
 
     for (let i = 0; i < stepCount; i++) {
-      const id = setTimeout(() => {
-        this.playFile(sfx.file, viewerIds);
-        const idx = this.pendingTimeouts.indexOf(id);
-        if (idx !== -1) this.pendingTimeouts.splice(idx, 1);
-      }, i * interval);
-      this.pendingTimeouts.push(id);
+      this.scheduleFile(sfx.file, i * interval, viewerIds);
     }
   }
 

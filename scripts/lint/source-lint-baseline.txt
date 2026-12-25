@@ -46,7 +46,6 @@ src/app/view-models/espionage-panel-model.ts	9OzOBEuvV1vG8yKp88iJjL jnBCaTe7-yDt
 src/audio/audio-loader.ts	G2BmsUZJEykm9FqBHB7f5B KWDd4pQiCVal_qC8k-U0qU ZLLiZdSjtLgxfwouVFnak6 jwHp42RyUOsXbjpfUm2Nh- t9-ydp7wcPiCtlBf_VMlKv wAVI4SjlIGvtGTXp6kt2Qa
 src/audio/audio-system.ts	BB3oh9Iz5S6VZJFi5Cr074 CIO3bsRraGqiia-hHS7g5x XoscdFL98eDvoDmxFE6dpH bgAdILVzH3xvC4Ir01u5G0 hg_y1qb5CgszkEPjxMIJxY qsPxnZmf_M0RfBGTXjTk1E uMmToAcoGYwr77j93mQdq5*2
 src/audio/natural-wonder-audio-catalog.ts	T8N5TLIGtv6CXVgRptkwXZ
-src/audio/pirate-audio-director.ts	KNu-15cRNXpJ0LsgywGvjp
 src/audio/sfx-catalog.ts	87di0uvUCeHUFfP_oj5Ct9 sM-BHWl16tpRR_WnCrYKXH
 src/core/game-state.ts	G_reBOn9kmDbx8eCDuEQOe Iy5hpu5MvAeH2Rs6b9hwPZ KIyilMRWEPe1MMK5n5yrEE*2 PdKvtRVnkWvaxi0F88urPf WH6RMiMOyoZr4tfI7qk3rT fnzcum_sJVlRi3NQ6BNNQl vS4xMazUFWKQXpFLXkNC5G
 src/engine/turn/hotseat-events.ts	bryoIK4GfxfwIVFX68Ur9s pbXRCMeXDNcWhqurd6cNrf
@@ -276,7 +275,7 @@ src/ui/notification-routes/map-routes.ts	CVQRL6iDA2BolGS_eqsfly QWP52C2CZWKW4eJb
 src/ui/notification-routes/notification-audience.ts	6opSKNnWCKiY6KctvR1H_b rQhXZhAhrD6x5nRaHYz40J
 src/ui/pause-menu-panel.ts	zsJcylXo1BbN-ng7SVqOqv
 src/ui/primary-action-bar.ts	hX4Qw_k5qPk0rPNicZh5hp
-src/ui/save-panel.ts	BBgJRdDhaRgT5iK4LQWat6 RTLEYreYxTYli0tD5XqFZw nRRGO1uHoMKzaPg9B7IPMI
+src/ui/save-panel.ts	RTLEYreYxTYli0tD5XqFZw nRRGO1uHoMKzaPg9B7IPMI
 src/ui/selected-unit-info-helpers.ts	_TgHi692yyIp3geLoRCEr4
 src/ui/selected-unit-info.ts	55-OM8rQaYJMcw_7qSrs5B 8IOi4Z4sPFToqnMKosG06M FLZok6bEkCn1M-AivqVb4H I20OKRt32JvjtldYYSwDIK cKIU-jo467QBDWhYajKlNi eE3qEV1BEUi8V9iMp3JjiJ hH7acUO6is4TchehjTDiY5 lVn7WnuzPAdxlA7JK8Cj6r rQDhDYQe1W7-P2pga3TH0a u5afCHhoB63j4m9kAXsxCP vdB2ClwDxxMksKviTPO9xq yu-yZsBfqH7NtKctsDiv6D
 src/ui/tech-panel.ts	MawUedr_GdxqFym0QoDW5e
@@ -285,5 +284,4 @@ src/ui/trade-route-presentation.ts	eRNCMU-gh2pv6YN6ETTHDu
 src/ui/treasury-drawer.ts	L0vQEkuoK7NW7HbOe1YkIW PBeO5q-EJQL32ibfpTXThm
 src/ui/turn-handoff.ts	ayBH8VHYUCaU9D3K13QKb7 ieZQmkHFJekDyvbVjTIZp0
 src/ui/unit-stack-panel.ts	k3hSjlg3krRhvB8s-9zZCw uvyEbu0K9UrkoJdv7cJhQt
-src/ui/wonder-codex-page.ts	GIWAZdP-G2vkz7WKU4B2R6 Mm0NGkzsY0Tk9w-TTLYS1e
 src/ui/wonder-video-view.ts	WgyqriN3w1IYadi_GwYVP1 bfdmazHXf-P8noHrUKL5xg

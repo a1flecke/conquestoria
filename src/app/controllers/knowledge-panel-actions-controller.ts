@@ -102,15 +102,35 @@ export function createKnowledgePanelActionsController(
     const entries = state
       ? getNotificationsForPlayer(state.notificationLog ?? {}, state.currentPlayer)
       : [];
+
+    type OutsideDismissState =
+      | { readonly kind: 'arming'; readonly timer: ReturnType<typeof setTimeout> }
+      | { readonly kind: 'armed'; readonly handler: (event: Event) => void }
+      | { readonly kind: 'closed' };
+
+    let outsideDismiss: OutsideDismissState = { kind: 'closed' };
+    const disarmOutsideDismiss = (): void => {
+      if (outsideDismiss.kind === 'arming') {
+        clearTimeout(outsideDismiss.timer);
+      } else if (outsideDismiss.kind === 'armed') {
+        document.removeEventListener('click', outsideDismiss.handler);
+      }
+      outsideDismiss = { kind: 'closed' };
+    };
+    const closePanel = (): void => {
+      disarmOutsideDismiss();
+      panel.remove();
+    };
+
     const panel = views.notificationLog(entries, {
       currentTurn: state?.turn,
-      onClose: () => panel.remove(),
+      onClose: closePanel,
       onFocusTarget: target => {
-        panel.remove();
+        closePanel();
         deps.focusNotificationTarget(target);
       },
       onOpenCity: (cityId) => {
-        panel.remove();
+        closePanel();
         const city = deps.session.getStateIfPresent()?.cities[cityId];
         if (city) cross.openCityPanelForCity(city);
       },
@@ -123,7 +143,7 @@ export function createKnowledgePanelActionsController(
           deps.showNotification('That wonder is no longer available in this city.', 'warning');
           return;
         }
-        panel.remove();
+        closePanel();
         cross.openWonderPanelForCityId(city.id);
       },
       onMarkRead: notificationId => {
@@ -131,23 +151,31 @@ export function createKnowledgePanelActionsController(
       },
       onReviewPirate: review => {
         const resolved = resolvePirateNotificationReview(deps.session.getState(), deps.session.getState().currentPlayer, review);
-        panel.remove();
+        closePanel();
         if (resolved?.kind === 'active') cross.openPirateWaters({ factionId: resolved.factionId });
         if (resolved?.kind === 'history') cross.openPirateWaters({ historyId: resolved.historyId });
       },
     });
 
     deps.uiLayer.appendChild(panel);
+    const wasConnected = panel.isConnected;
+    const isStillMounted = (): boolean => (wasConnected ? panel.isConnected : deps.uiLayer.contains(panel));
 
-    setTimeout(() => {
-      const handler = (e: Event) => {
-        if (!panel.contains(e.target as Node)) {
-          panel.remove();
-          document.removeEventListener('click', handler);
+    const timer = setTimeout(() => {
+      if (outsideDismiss.kind !== 'arming' || outsideDismiss.timer !== timer) return;
+      if (!isStillMounted()) {
+        outsideDismiss = { kind: 'closed' };
+        return;
+      }
+      const handler = (event: Event) => {
+        if (!isStillMounted() || !panel.contains(event.target as Node)) {
+          closePanel();
         }
       };
+      outsideDismiss = { kind: 'armed', handler };
       document.addEventListener('click', handler);
     }, 100);
+    outsideDismiss = { kind: 'arming', timer };
   }
 
   function openCouncilPanel(): void {

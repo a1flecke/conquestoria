@@ -32,10 +32,18 @@ const SNAPSHOTS: Record<SnapshotId, Record<MusicBusId, number>> = {
 /** Whatever is playing on a bus: a buffer source node, or a streamed loop (both stop at a context time). */
 type BusSource = AudioBufferSourceNode | StreamedLoopPlayer;
 
+type ActiveBusSource =
+  | { readonly kind: 'loop'; readonly source: BusSource; readonly gain: GainNode }
+  | { readonly kind: 'oneshot'; readonly source: AudioBufferSourceNode };
+
 interface BusState {
   snapshotGain: GainNode;
-  sourceGain: GainNode | null;
-  source: BusSource | null;
+  active: ActiveBusSource | null;
+}
+
+interface ActiveAmbience {
+  readonly source: AudioBufferSourceNode;
+  readonly gain: GainNode;
 }
 
 export class AudioMixer {
@@ -47,8 +55,7 @@ export class AudioMixer {
 
   // Ambience uses sfxBus routing (unchanged from Spec 1)
   private ambienceGain: GainNode;
-  private ambienceSourceGain: GainNode | null = null;
-  private ambienceSource: AudioBufferSourceNode | null = null;
+  private ambience: ActiveAmbience | null = null;
 
   // Gain hierarchy — see spec §4.1
   private masterGain: GainNode;         // era + accent + adaptive + stinger → destination
@@ -83,7 +90,7 @@ export class AudioMixer {
       const g = ctx.createGain();
       g.gain.setValueAtTime(0, ctx.currentTime);
       g.connect(parent);
-      return { snapshotGain: g, sourceGain: null, source: null };
+      return { snapshotGain: g, active: null };
     };
 
     this.musicBuses = {
@@ -97,7 +104,7 @@ export class AudioMixer {
     const sfxGain = ctx.createGain();
     sfxGain.gain.setValueAtTime(1.0, ctx.currentTime);
     sfxGain.connect(ctx.destination);
-    this.sfxBus = { snapshotGain: sfxGain, sourceGain: null, source: null };
+    this.sfxBus = { snapshotGain: sfxGain, active: null };
 
     // Ambience routes through sfxBus
     this.ambienceGain = ctx.createGain();
@@ -106,7 +113,7 @@ export class AudioMixer {
   }
 
   private getBus(id: BusId): BusState {
-    return id === 'sfx' ? this.sfxBus : this.musicBuses[id as MusicBusId];
+    return id === 'sfx' ? this.sfxBus : this.musicBuses[id];
   }
 
   private trackSource(source: AudioBufferSourceNode, gain: GainNode | null, ended: () => void): void {
@@ -139,14 +146,15 @@ export class AudioMixer {
     const now = this.ctx.currentTime;
 
     // Fade out and stop the existing source if any
-    if (b.source && b.sourceGain) {
-      const oldGain = b.sourceGain;
-      const oldSrc = b.source;
-      b.source = null;
-      b.sourceGain = null;
-      oldGain.gain.setValueAtTime(oldGain.gain.value, now);
-      oldGain.gain.linearRampToValueAtTime(0, now + Math.max(fadeS, 0.001));
-      oldSrc.stop(now + Math.max(fadeS, 0.001));
+    if (b.active) {
+      const old = b.active;
+      b.active = null;
+      const stopAt = now + Math.max(fadeS, 0.001);
+      if (old.kind === 'loop') {
+        old.gain.gain.setValueAtTime(old.gain.gain.value, now);
+        old.gain.gain.linearRampToValueAtTime(0, stopAt);
+      }
+      old.source.stop(stopAt);
     }
 
     if (!source) return;
@@ -158,13 +166,12 @@ export class AudioMixer {
 
     if (source instanceof PreparedStreamedLoop) {
       const player = source.createPlayer(srcGain);
-      b.sourceGain = srcGain;
-      b.source = player;
+      b.active = { kind: 'loop', source: player, gain: srcGain };
       this.streams.add(player);
       player.onended = () => {
         this.streams.delete(player);
         srcGain.disconnect();
-        if (b.source === player) { b.source = null; b.sourceGain = null; }
+        if (b.active?.source === player) b.active = null;
       };
       player.start();
       return;
@@ -178,10 +185,9 @@ export class AudioMixer {
       src.loopEnd = loopPoints.loopEnd;
     }
     src.connect(srcGain);
-    b.sourceGain = srcGain;
-    b.source = src;
+    b.active = { kind: 'loop', source: src, gain: srcGain };
     this.trackSource(src, srcGain, () => {
-      if (b.source === src) { b.source = null; b.sourceGain = null; }
+      if (b.active?.source === src) b.active = null;
     });
     src.start();
   }
@@ -191,19 +197,19 @@ export class AudioMixer {
       const b = this.getBus(bus);
 
       // Cross-cut an existing source if one is playing (D-A9: 200ms cross-cut)
-      if (b.source) {
-        b.source.stop(this.ctx.currentTime + 0.2);
-        b.source = null;
-        b.sourceGain = null;
+      if (b.active) {
+        const old = b.active;
+        b.active = null;
+        old.source.stop(this.ctx.currentTime + 0.2);
       }
 
       const src = this.ctx.createBufferSource();
       src.buffer = buffer;
       src.loop = false;
       src.connect(b.snapshotGain);
-      b.source = src;
+      b.active = { kind: 'oneshot', source: src };
       this.trackSource(src, null, () => {
-        if (b.source === src) b.source = null;
+        if (b.active?.source === src) b.active = null;
         resolve();
       });
       src.start();
@@ -211,7 +217,11 @@ export class AudioMixer {
   }
 
   stopStinger(): void {
-    this.getBus('stinger').source?.stop(this.ctx.currentTime);
+    const b = this.getBus('stinger');
+    if (!b.active) return;
+    const old = b.active;
+    b.active = null;
+    old.source.stop(this.ctx.currentTime);
   }
 
   setAmbienceLoop(
@@ -223,14 +233,12 @@ export class AudioMixer {
     const fadeS = Math.max(fadeMs / 1000, 0.001);
     const now = this.ctx.currentTime;
 
-    if (this.ambienceSource && this.ambienceSourceGain) {
-      const oldGain = this.ambienceSourceGain;
-      const oldSource = this.ambienceSource;
-      this.ambienceSource = null;
-      this.ambienceSourceGain = null;
-      oldGain.gain.setValueAtTime(oldGain.gain.value, now);
-      oldGain.gain.linearRampToValueAtTime(0, now + fadeS);
-      oldSource.stop(now + fadeS);
+    if (this.ambience) {
+      const old = this.ambience;
+      this.ambience = null;
+      old.gain.gain.setValueAtTime(old.gain.gain.value, now);
+      old.gain.gain.linearRampToValueAtTime(0, now + fadeS);
+      old.source.stop(now + fadeS);
     }
 
     if (!buffer) return;
@@ -249,12 +257,10 @@ export class AudioMixer {
       source.loopEnd = loopPoints.loopEnd;
     }
     source.connect(sourceGain);
-    this.ambienceSourceGain = sourceGain;
-    this.ambienceSource = source;
+    this.ambience = { source, gain: sourceGain };
     this.trackSource(source, sourceGain, () => {
-      if (this.ambienceSource === source) {
-        this.ambienceSource = null;
-        this.ambienceSourceGain = null;
+      if (this.ambience?.source === source) {
+        this.ambience = null;
       }
     });
     source.start();

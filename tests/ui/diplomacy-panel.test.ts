@@ -1627,6 +1627,45 @@ describe('Diplomacy panel status filters and viewer-safe counts (#1932)', () => 
     expect(allBtn.getAttribute('aria-pressed')).toBe('true');
     expect(visibleCards().length).toBe(allCards().length);
   });
+
+  it('disarms a previously armed break-treaty button when another is armed and skips detached buttons on timeout', () => {
+    vi.useFakeTimers();
+    try {
+      const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
+      document.body.appendChild(container);
+      try {
+        const otherCivId = Object.keys(state.civilizations).find(id => id !== 'player' && id !== 'outsider')!;
+        owned(state.civilizations, 'player').knownCivilizations = ['outsider', otherCivId];
+        ownedDiplomacy(owned(state.civilizations, 'player')).treaties = [
+          { type: 'non_aggression_pact', civA: 'player', civB: 'outsider', turnsRemaining: 10 },
+          { type: 'open_borders', civA: 'player', civB: otherCivId, turnsRemaining: 10 },
+        ];
+        const onBreakTreaty = vi.fn();
+        const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {}, onBreakTreaty });
+        const buttons = Array.from(panel.querySelectorAll<HTMLButtonElement>('.diplo-break-treaty'));
+        expect(buttons).toHaveLength(2);
+        const [firstBtn, secondBtn] = buttons as [HTMLButtonElement, HTMLButtonElement];
+
+        firstBtn.click();
+        expect(firstBtn.textContent).toBe('Confirm?');
+
+        // Arming the second button immediately disarms the first.
+        secondBtn.click();
+        expect(firstBtn.textContent).toBe('Break');
+        expect(secondBtn.textContent).toBe('Confirm?');
+
+        // Detaching the panel externally prevents the 3s timeout from mutating the detached button.
+        panel.remove();
+        vi.advanceTimersByTime(3100);
+        expect(secondBtn.textContent).toBe('Confirm?');
+        expect(onBreakTreaty).not.toHaveBeenCalled();
+      } finally {
+        container.remove();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('War goal, settlement offer, and war conference modal UX (#1932)', () => {

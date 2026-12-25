@@ -10,12 +10,15 @@ export type { SavePanelCallbacks, SavePanelStorage } from '@/app/campaign-entry-
 
 
 
+let savePanelMountGeneration = 0;
+
 export async function createSavePanel(
   container: HTMLElement,
   storage: SavePanelStorage,
   callbacks: SavePanelCallbacks,
   mode: 'start' | 'save' = 'start',
 ): Promise<void> {
+  const mountGeneration = ++savePanelMountGeneration;
   const existing = document.getElementById('save-panel');
   if (existing) existing.remove();
 
@@ -27,10 +30,14 @@ export async function createSavePanel(
   panel.style.cssText = `position:absolute;top:0;left:0;right:0;bottom:0;background:${background};z-index:60;overflow-y:auto;padding:16px;`;
 
   const epics = mode === 'start' ? await storage.listSaveEpics() : [];
+  if (mountGeneration !== savePanelMountGeneration) return;
   const saves = mode === 'save'
     ? (await storage.listSaves({ includeAutoSave: false })).filter(save => save.kind !== 'autosave')
     : [];
+  if (mountGeneration !== savePanelMountGeneration) return;
   const hasAuto = await storage.hasAutoSave();
+  if (mountGeneration !== savePanelMountGeneration) return;
+  document.getElementById('save-panel')?.remove();
   let activeGameId: string | null = null;
 
   panel.innerHTML = `
@@ -350,36 +357,38 @@ export async function createSavePanel(
     region.setAttribute('aria-busy', 'true');
 
     try {
-      await storage.deleteSaveEntry(deletion.id, deletion.kind);
-    } catch {
-      // Keep the row, surface a retryable error, and never imply success.
-      if (panel.isConnected) {
-        if (error) {
-          error.textContent = 'Could not delete this save. Please try again.';
-          error.hidden = false;
+      try {
+        await storage.deleteSaveEntry(deletion.id, deletion.kind);
+      } catch {
+        // Keep the row, surface a retryable error, and never imply success.
+        if (panel.isConnected) {
+          if (error) {
+            error.textContent = 'Could not delete this save. Please try again.';
+            error.hidden = false;
+          }
+          confirmButton.disabled = false;
+          confirmButton.removeAttribute('aria-busy');
+          if (cancelButton) cancelButton.disabled = false;
+          if (progress) progress.hidden = true;
+          region.setAttribute('aria-busy', 'false');
         }
-        confirmButton.disabled = false;
-        confirmButton.removeAttribute('aria-busy');
-        if (cancelButton) cancelButton.disabled = false;
-        if (progress) progress.hidden = true;
-        region.setAttribute('aria-busy', 'false');
+        return;
       }
+
+      if (mode === 'start') {
+        const refreshedEpics = await storage.listSaveEpics();
+        if (!panel.isConnected) return;
+        epics.splice(0, epics.length, ...refreshedEpics);
+        const refreshedActive = activeGameId ? epics.find(epic => epic.gameId === activeGameId) : null;
+        if (refreshedActive) renderEpicDetail(refreshedActive);
+        else renderEpicList(epics);
+        return;
+      }
+      panel.remove();
+      await createSavePanel(container, storage, callbacks, mode);
+    } finally {
       mutation = { kind: 'idle' };
-      return;
     }
-
-    mutation = { kind: 'idle' };
-
-    if (mode === 'start') {
-      const refreshedEpics = await storage.listSaveEpics();
-      epics.splice(0, epics.length, ...refreshedEpics);
-      const refreshedActive = activeGameId ? epics.find(epic => epic.gameId === activeGameId) : null;
-      if (refreshedActive) renderEpicDetail(refreshedActive);
-      else renderEpicList(epics);
-      return;
-    }
-    panel.remove();
-    await createSavePanel(container, storage, callbacks, mode);
   };
 
   panel.addEventListener('keydown', event => {
@@ -390,7 +399,7 @@ export async function createSavePanel(
     cancelDeleteConfirmation(region);
   });
 
-  panel.addEventListener('click', async event => {
+  const handlePanelClick = async (event: Event): Promise<void> => {
     const target = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-role]');
     if (!target) return;
 
@@ -445,6 +454,10 @@ export async function createSavePanel(
     if (role === 'confirm-delete-slot' && slotId && slotKind) {
       await performDelete(target, { id: slotId, kind: slotKind });
     }
+  };
+
+  panel.addEventListener('click', event => {
+    void handlePanelClick(event);
   });
 }
 

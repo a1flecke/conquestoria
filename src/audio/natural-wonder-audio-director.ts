@@ -17,9 +17,14 @@ const DEFAULT_TIMERS: NaturalWonderAudioTimerFns = {
 
 export type { NaturalWonderAmbientStopReason } from '@/app/ports';
 
+type NaturalWonderAmbientState =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'loading'; readonly requestId: number }
+  | { readonly kind: 'playing'; readonly requestId: number; readonly timer: TimerId | null };
+
 export class NaturalWonderAudioDirector {
-  private ambientTimer: TimerId | null = null;
-  private ambientRequestId = 0;
+  private ambient: NaturalWonderAmbientState = { kind: 'idle' };
+  private nextRequestId = 0;
 
   constructor(
     private readonly mixer: Pick<AudioMixer, 'setAmbienceLoop' | 'stopAmbience'>,
@@ -27,6 +32,17 @@ export class NaturalWonderAudioDirector {
     private readonly playStingerWithDuck: (path: string) => Promise<void>,
     private readonly timers: NaturalWonderAudioTimerFns = DEFAULT_TIMERS,
   ) {}
+
+  private currentAmbient(): NaturalWonderAmbientState {
+    return this.ambient;
+  }
+
+  private transition(next: NaturalWonderAmbientState): void {
+    if (this.ambient.kind === 'playing' && this.ambient.timer !== null) {
+      this.timers.clearTimeout(this.ambient.timer);
+    }
+    this.ambient = next;
+  }
 
   async playDiscoveryStinger(wonderId: string): Promise<boolean> {
     const entry = getCompleteNaturalWonderAudioEntry(wonderId);
@@ -49,50 +65,62 @@ export class NaturalWonderAudioDirector {
   async startMapFocusAmbient(wonderId: string): Promise<boolean> {
     const requestId = this.beginAmbientRequest();
     const entry = getCompleteNaturalWonderAudioEntry(wonderId);
-    if (!entry) return false;
+    if (!entry) {
+      this.transition({ kind: 'idle' });
+      return false;
+    }
     const started = await this.startAmbient(wonderId, requestId);
-    if (!started) return false;
-    if (requestId !== this.ambientRequestId) return false;
-    this.ambientTimer = this.timers.setTimeout(() => {
-      this.stopAmbient('map-focus-timeout');
+    const current = this.currentAmbient();
+    if (!started || current.kind !== 'playing' || current.requestId !== requestId) return false;
+    const timer = this.timers.setTimeout(() => {
+      const latest = this.currentAmbient();
+      if (latest.kind === 'playing' && latest.requestId === requestId) {
+        this.stopAmbient('map-focus-timeout');
+      }
     }, entry.ambientLoop.mapFocusTimeoutMs);
+    this.transition({ kind: 'playing', requestId, timer });
     return true;
   }
 
   stopAmbient(_reason: NaturalWonderAmbientStopReason): void {
-    this.ambientRequestId++;
-    this.clearAmbientTimer();
+    this.transition({ kind: 'idle' });
     this.mixer.stopAmbience(550);
   }
 
   private beginAmbientRequest(): number {
-    this.ambientRequestId++;
-    this.clearAmbientTimer();
-    return this.ambientRequestId;
+    const requestId = ++this.nextRequestId;
+    this.transition({ kind: 'loading', requestId });
+    return requestId;
   }
 
   private async startAmbient(wonderId: string, requestId: number): Promise<boolean> {
     const entry = getCompleteNaturalWonderAudioEntry(wonderId);
-    if (!entry) return false;
+    if (!entry) {
+      const current = this.currentAmbient();
+      if (current.kind === 'loading' && current.requestId === requestId) {
+        this.transition({ kind: 'idle' });
+      }
+      return false;
+    }
     let buffer: AudioBuffer;
     try {
       buffer = await this.loader.get(entry.ambientLoop.file);
     } catch {
+      const current = this.currentAmbient();
+      if (current.kind === 'loading' && current.requestId === requestId) {
+        this.transition({ kind: 'idle' });
+      }
       return false;
     }
-    if (requestId !== this.ambientRequestId) return false;
+    const current = this.currentAmbient();
+    if (current.kind !== 'loading' || current.requestId !== requestId) return false;
     this.mixer.setAmbienceLoop(
       buffer,
       entry.ambientLoop.loop,
       entry.ambientLoop.fadeInMs,
       entry.ambientLoop.gain,
     );
+    this.transition({ kind: 'playing', requestId, timer: null });
     return true;
-  }
-
-  private clearAmbientTimer(): void {
-    if (this.ambientTimer === null) return;
-    this.timers.clearTimeout(this.ambientTimer);
-    this.ambientTimer = null;
   }
 }

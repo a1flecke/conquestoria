@@ -318,6 +318,27 @@ describe('wonder-codex-page', () => {
     vi.advanceTimersByTime(1800);
     expect(root.querySelector('[data-wonder-spectacle-mode="codex-ambient"]')).toBeTruthy();
   });
+
+  it('does not rebuild vignette DOM after a mounted page is detached mid-replay', () => {
+    const root = createWonderCodexPage(page(), {
+      mode: 'desktop',
+      onAction: vi.fn(),
+      onSelectRelated: vi.fn(),
+    });
+    document.body.appendChild(root);
+    try {
+      const replay = root.querySelector<HTMLButtonElement>('[data-codex-replay-animation]')!;
+      replay.click();
+      const amplifiedNode = root.querySelector('[data-wonder-spectacle-mode="reveal-amplified"]');
+      expect(amplifiedNode).toBeTruthy();
+
+      root.remove();
+      vi.advanceTimersByTime(3600);
+      expect(root.querySelector('[data-wonder-spectacle-mode="reveal-amplified"]')).toBe(amplifiedNode);
+    } finally {
+      root.remove();
+    }
+  });
 });
 
 function legendaryPage(overrides: Partial<WonderCodexPageViewModel> = {}): WonderCodexPageViewModel {
