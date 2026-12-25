@@ -628,6 +628,7 @@ describe('MapInteractionController', () => {
       const cityId = fixtureValue(state.minorCivs[mcId]).cityId;
       state.cities[cityId] = { ...fixtureValue(state.cities[cityId]), position: { q: 1, r: 0 } };
       placePlayerUnit(state, 'u1', { position: { q: 0, r: 0 } });
+      placePlayerUnit(state, 'player-settler', { type: 'settler', position: { q: 0, r: 1 } });
       ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = fixtureValue(state.civilizations.player).diplomacy.atWarWith.filter(id => id !== mcId);
       makeVisible(state, { q: 0, r: 0 });
       makeVisible(state, { q: 1, r: 0 });

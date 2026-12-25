@@ -52,6 +52,7 @@ export function proposeEmbargo(
   targetCivId: string,
   turn: number,
 ): readonly Embargo[] {
+  if (proposerId === targetCivId) return embargoes;
   const existing = embargoes.find(e => e.targetCivId === targetCivId);
   if (existing) {
     if (existing.participants.includes(proposerId)) return embargoes;
@@ -61,7 +62,10 @@ export function proposeEmbargo(
         : e,
     );
   }
-  const id = `embargo-${turn}-${embargoes.length}`;
+  const existingIds = new Set(embargoes.map(e => e.id));
+  let suffix = embargoes.length;
+  while (existingIds.has(`embargo-${turn}-${suffix}`)) suffix += 1;
+  const id = `embargo-${turn}-${suffix}`;
   return [
     ...embargoes,
     { id, targetCivId, participants: [proposerId], proposedTurn: turn },
@@ -70,7 +74,7 @@ export function proposeEmbargo(
 
 export function joinEmbargo(embargoes: readonly Embargo[], embargoId: string, civId: string): Embargo[] {
   return embargoes.map(e =>
-    e.id === embargoId && !e.participants.includes(civId)
+    e.id === embargoId && e.targetCivId !== civId && !e.participants.includes(civId)
       ? { ...e, participants: [...e.participants, civId] }
       : e,
   );

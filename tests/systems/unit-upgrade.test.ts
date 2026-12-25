@@ -620,6 +620,28 @@ describe('applyUnitUpgradeToState', () => {
     assertAirBaseIntegrity(result.state);
   });
 
+  it('detaches an embarked land unit ashore when the docked transport would exceed cargo capacity after upgrade', () => {
+    const { state } = setup();
+    owned(state.units, 'upgrade-unit').transportId = 'ship-1';
+    // A docked galley has cargoCapacity 0, so keeping the upgraded land unit aboard would violate capacity.
+    state.units['ship-1'] = {
+      ...fixtureValue(state.units['upgrade-unit']),
+      id: 'ship-1',
+      type: 'galley',
+      transportId: undefined,
+      cargoUnitIds: ['upgrade-unit'],
+    };
+    owned(state.civilizations, 'player').units.push('ship-1');
+
+    const result = applyUnitUpgradeToState(state, 'upgrade-unit', 'spy_informant');
+
+    expect(result.upgraded).toBe(true);
+    expect(fixtureValue(result.state.units['upgrade-unit']).type).toBe('spy_informant');
+    expect(fixtureValue(result.state.units['upgrade-unit']).transportId).toBeUndefined();
+    expect(fixtureValue(result.state.units['ship-1']).cargoUnitIds).toEqual([]);
+    assertCargoReciprocity(result.state);
+  });
+
   it('upgrades canonically, deducts exact gold, preserves health, and consumes the action', () => {
     const { state } = setup();
 

@@ -22,7 +22,7 @@ export function getRoadBlockerReason(
   if (isCityTile) return 'city-center';
   if (tile.owner !== null && tile.owner !== ownerId) return 'outside-territory';
   if (!completedTechs.includes('road-building')) return 'requires-tech';
-  if (tile.hasRoad) return 'already-has-road';
+  if (tile.hasRoad || (tile.roadTurnsLeft ?? 0) > 0) return 'already-has-road';
   if (getMovementCostForUnit(tile.terrain, 'land') === Infinity) return 'invalid-terrain';
   return 'none';
 }

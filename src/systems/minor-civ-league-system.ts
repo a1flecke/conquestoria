@@ -157,11 +157,12 @@ export function reconcileMinorCivLeagues(state: GameState): GameState {
       }
       continue;
     }
-    if (!sameMembers(league.memberIds, livingMembers)) changed = true;
-    const readiness = reconcileReadiness(state, league);
+    const memberListChanged = !sameMembers(league.memberIds, livingMembers);
+    if (memberListChanged) changed = true;
+    const readiness = reconcileReadiness(state, memberListChanged ? { ...league, memberIds: livingMembers } : league);
     const readinessChanged = !sameReadiness(readiness, league.readiness);
     if (readinessChanged) changed = true;
-    const reconciled = sameMembers(league.memberIds, livingMembers) && !readinessChanged
+    const reconciled = !memberListChanged && !readinessChanged
       ? league
       : { ...league, memberIds: livingMembers, readiness };
     leagues[league.id] = reconciled;

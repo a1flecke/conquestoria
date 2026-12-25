@@ -202,6 +202,24 @@ describe('trade-route contract — every gate fails on its own', () => {
     expect(getTradeRouteEligibility(offTurn, request({ automated: true })).ok).toBe(true);
   });
 
+  it('refuses an embarked trade unit with unit-unavailable and offers no origins', async () => {
+    const { getEligibleTradeOrigins } = await import('@/systems/trade-route-contract');
+    const embarked = makeState();
+    owned(embarked.units, 'trader-1').transportId = 'ship-1';
+
+    expect(getEligibleTradeOrigins(embarked, 'trader-1')).toEqual([]);
+    expect(getTradeRouteEligibility(embarked, request())).toEqual({
+      ok: false,
+      reason: 'unit-unavailable',
+    });
+    const established = establishTradeRoute(embarked, request(), new EventBus());
+    expect(established).toEqual({
+      ok: false,
+      reason: 'unit-unavailable',
+      state: embarked,
+    });
+  });
+
   it('publishes copy for every denial reason', () => {
     expect(Object.keys(TRADE_ROUTE_DENIAL_MESSAGES).length).toBeGreaterThanOrEqual(14);
     for (const message of Object.values(TRADE_ROUTE_DENIAL_MESSAGES)) {

@@ -31,6 +31,24 @@ describe('defensive leagues', () => {
       expect(fixtureValue(result[0]).members).toContain('civ-a');
       expect(fixtureValue(result[0]).members).toContain('civ-b');
     });
+
+    it('rejects founding a league with oneself or with a civ already in a league', () => {
+      expect(proposeLeague([], 'civ-a', 'civ-a', 10)).toEqual([]);
+      const existing: DefensiveLeague[] = [
+        { id: 'league-5-0', members: ['civ-a', 'civ-b'], formedTurn: 5 },
+      ];
+      expect(proposeLeague(existing, 'civ-a', 'civ-c', 10)).toEqual(existing);
+      expect(proposeLeague(existing, 'civ-c', 'civ-b', 10)).toEqual(existing);
+    });
+
+    it('allocates a unique league ID when an earlier league from the same turn dissolved', () => {
+      const existing: DefensiveLeague[] = [
+        { id: 'league-10-1', members: ['civ-a', 'civ-b'], formedTurn: 10 },
+      ];
+      const result = proposeLeague(existing, 'civ-c', 'civ-d', 10);
+      expect(result).toHaveLength(2);
+      expect(fixtureValue(result[1]).id).toBe('league-10-2');
+    });
   });
 
   describe('inviteToLeague', () => {
@@ -40,6 +58,16 @@ describe('defensive leagues', () => {
       ];
       const result = inviteToLeague(leagues, 'l-1', 'civ-c');
       expect(fixtureValue(result[0]).members).toContain('civ-c');
+    });
+
+    it('refuses to invite a civ that already belongs to another league', () => {
+      const leagues: DefensiveLeague[] = [
+        { id: 'l-1', members: ['civ-a', 'civ-b'], formedTurn: 5 },
+        { id: 'l-2', members: ['civ-c', 'civ-d'], formedTurn: 6 },
+      ];
+      const result = inviteToLeague(leagues, 'l-1', 'civ-c');
+      expect(fixtureValue(result[0]).members).toEqual(['civ-a', 'civ-b']);
+      expect(fixtureValue(result[1]).members).toEqual(['civ-c', 'civ-d']);
     });
   });
 

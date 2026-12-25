@@ -182,9 +182,10 @@ export function turnCapturedSpy(
   command: TurnCapturedSpyCommand,
 ): EspionageState {
   const { captorId, spyOwner, spyId, turn = 0 } = command;
+  if (captorId === spyOwner) return state;
   const ownerState = state[spyOwner];
   const spy = ownerState?.spies[spyId];
-  if (!ownerState || !spy) return state;
+  if (!ownerState || !spy || spy.status !== 'captured') return state;
   const captorState = state[captorId];
   const detectedThreats = captorState?.detectedThreats ?? {};
   const updatedThreats = spy.targetCityId

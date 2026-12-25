@@ -204,6 +204,31 @@ it('clears a vassal city-state alliance and quest when it joins its overlord war
   expect(fixtureValue(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).chainStatusByCiv[vassalId]).status).toBe('broken');
   expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).questCooldownUntilByCiv[vassalId]).toBe(state.turn + 3);
   expect(fixtureValue(fixtureValue(minorCiv).chainStatusByCiv[vassalId]).status).toBe('allied');
+  expect(result.transitions).toContainEqual({
+    type: 'alliance-broken',
+    majorCivId: vassalId,
+    minorCivId: fixtureValue(minorCivId),
+    chainId: 'old-alliance',
+  });
+});
+
+it('rejects minor-civ gifts and war declarations from eliminated major civilizations', () => {
+  const { state, minorCivId } = actionState('eliminated-major-minor-action');
+  const eliminatedId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+  const civ = owned(state.civilizations, eliminatedId);
+  for (const unitId of civ.units) delete state.units[unitId];
+  for (const cityId of civ.cities) delete state.cities[cityId];
+  civ.units = [];
+  civ.cities = [];
+  civ.gold = 200;
+
+  const gift = performMinorCivGift(state, eliminatedId, fixtureValue(minorCivId));
+  const war = setMinorCivWarState(state, eliminatedId, fixtureValue(minorCivId), true, new EventBus());
+
+  expect(gift.ok).toBe(false);
+  expect(gift.state).toBe(state);
+  expect(war.ok).toBe(false);
+  expect(war.state).toBe(state);
 });
 
 // These actions run inside every AI round (gifts, city-state war and peace). Each used to copy the whole game

@@ -333,6 +333,18 @@ describe('network plan lifecycle', () => {
     expect(validateNetworkPlanAssignment(state, cyberRequest)).toEqual({ ok: false, reason: 'invalid-source' });
   });
 
+  it('rejects embarked unit sources with invalid-source', () => {
+    const state = makeState();
+    owned(state.units, 'unit-cyber').transportId = 'ship-1';
+
+    expect(validateNetworkPlanAssignment(state, {
+      ownerCivId: 'player',
+      sourceUnitId: 'unit-cyber',
+      definitionId: 'harden',
+      target: { kind: 'city', cityId: 'city-player' },
+    })).toEqual({ ok: false, reason: 'invalid-source' });
+  });
+
   it('retargets an active Harden plan without allocating another ID', () => {
     const state = makeState();
     const secondCity = makeCity('city-player-2', 'player', 2);

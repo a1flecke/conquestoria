@@ -42,6 +42,21 @@ describe('embargoes', () => {
       expect(fixtureValue(result[0]).participants).toContain('civ-a');
       expect(fixtureValue(result[0]).participants).toContain('civ-b');
     });
+
+    it('rejects self-embargo when proposer equals target', () => {
+      const embargoes: Embargo[] = [];
+      const result = proposeEmbargo(embargoes, 'civ-a', 'civ-a', 10);
+      expect(result).toEqual([]);
+    });
+
+    it('allocates a unique embargo ID when an earlier embargo from the same turn was removed', () => {
+      const embargoes: Embargo[] = [
+        { id: 'embargo-10-1', targetCivId: 'civ-b', participants: ['civ-a'], proposedTurn: 10 },
+      ];
+      const result = proposeEmbargo(embargoes, 'civ-a', 'civ-c', 10);
+      expect(result).toHaveLength(2);
+      expect(fixtureValue(result[1]).id).toBe('embargo-10-2');
+    });
   });
 
   describe('joinEmbargo', () => {
@@ -51,6 +66,14 @@ describe('embargoes', () => {
       ];
       const result = joinEmbargo(embargoes, 'emb-1', 'civ-b');
       expect(fixtureValue(result[0]).participants).toContain('civ-b');
+    });
+
+    it('prevents the embargo target from joining an embargo against itself', () => {
+      const embargoes: Embargo[] = [
+        { id: 'emb-1', targetCivId: 'target', participants: ['civ-a'], proposedTurn: 5 },
+      ];
+      const result = joinEmbargo(embargoes, 'emb-1', 'target');
+      expect(fixtureValue(result[0]).participants).toEqual(['civ-a']);
     });
   });
 

@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, withMajorCiv } from '@/systems/civilization-liveness';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { modifyRelationship } from './diplomacy-state';
@@ -25,7 +25,7 @@ export interface MinorCivActionResult {
 }
 
 function validatePair(state: GameState, majorCivId: string, minorCivId: string): string | null {
-  if (!state.civilizations[majorCivId]) return 'Civilization not found.';
+  if (!state.civilizations[majorCivId] || !getCivilizationLiveness(state, majorCivId).living) return 'Civilization not found.';
   const minorCiv = state.minorCivs[minorCivId];
   if (!minorCiv || minorCiv.isDestroyed) return 'City-state not found.';
   if (isMinorCivAtWar(state, majorCivId, minorCivId)) return 'This action is unavailable while at war.';
@@ -145,7 +145,7 @@ export function setMinorCivWarState(
 ): MinorCivActionResult {
   const majorCiv = state.civilizations[majorCivId];
   const minorCiv = state.minorCivs[minorCivId];
-  if (!majorCiv || !minorCiv || minorCiv.isDestroyed) {
+  if (!majorCiv || !getCivilizationLiveness(state, majorCivId).living || !minorCiv || minorCiv.isDestroyed) {
     return { state, ok: false, reason: 'Diplomatic party not found.', transitions: [] };
   }
   if (majorCiv.diplomacy.vassalage.overlord) return { state, ok: false, reason: 'Your overlord controls war and peace.', transitions: [] };
@@ -188,5 +188,14 @@ export function setMinorCivWarState(
   nextState = withMinorCiv(nextState, minorCivId, ended.minor);
   const transitions: ChainTransition[] = ended.brokenChainId
     ? [{ type: 'alliance-broken', majorCivId, minorCivId, chainId: ended.brokenChainId }] : [];
-  return { state: reconcileMinorCivLeagues(applyVassalageWarConsequences(state, nextState, bus)), ok: true, transitions };
+  const beforeVassalPropagation = requireIndex(nextState.minorCivs, minorCivId);
+  nextState = applyVassalageWarConsequences(state, nextState, bus);
+  const afterVassalPropagation = requireIndex(nextState.minorCivs, minorCivId);
+  for (const vassalId of getActiveVassalIds(nextState, majorCivId)) {
+    const prevChain = beforeVassalPropagation.chainStatusByCiv[vassalId];
+    if (prevChain?.status === 'allied' && afterVassalPropagation.chainStatusByCiv[vassalId]?.status === 'broken') {
+      transitions.push({ type: 'alliance-broken', majorCivId: vassalId, minorCivId, chainId: prevChain.chainId });
+    }
+  }
+  return { state: reconcileMinorCivLeagues(nextState), ok: true, transitions };
 }

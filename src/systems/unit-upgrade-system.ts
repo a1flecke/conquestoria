@@ -364,6 +364,20 @@ export function applyUnitUpgradeToState(
     const based = baseNewAirUnit(next, city.id, requireIndex(next.units, unitId));
     if (!based.ok) return { state, upgraded: false, reason: based.reason };
     next = workingStateOf(based.state);
+  } else if (upgraded.transportId) {
+    const ship = next.units[upgraded.transportId];
+    if (ship) {
+      const shipCapacity = UNIT_DEFINITIONS[ship.type].cargoCapacity ?? 0;
+      const usedAfterUpgrade = (ship.cargoUnitIds ?? []).reduce((sum, cargoId) => {
+        const cargo = next.units[cargoId];
+        return sum + (cargo ? (UNIT_DEFINITIONS[cargo.type].cargoSize ?? 1) : 0);
+      }, 0);
+      if (usedAfterUpgrade > shipCapacity) {
+        next.units[ship.id] = { ...ship, cargoUnitIds: (ship.cargoUnitIds ?? []).filter(id => id !== unitId) };
+        const { transportId: _leftShip, ...ashore } = upgraded;
+        next.units[unitId] = ashore;
+      }
+    }
   }
   const espionage = next.espionage?.[unit.owner];
   if (espionage?.spies[unitId]) {

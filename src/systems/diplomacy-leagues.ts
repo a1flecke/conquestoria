@@ -29,9 +29,15 @@ export function proposeLeague(
   civB: string,
   turn: number,
 ): DefensiveLeague[] {
+  if (civA === civB || getLeagueForCiv(leagues, civA) || getLeagueForCiv(leagues, civB)) {
+    return [...leagues];
+  }
+  const existingIds = new Set(leagues.map(l => l.id));
+  let suffix = leagues.length;
+  while (existingIds.has(`league-${turn}-${suffix}`)) suffix += 1;
   return [
     ...leagues,
-    { id: `league-${turn}-${leagues.length}`, members: [civA, civB], formedTurn: turn },
+    { id: `league-${turn}-${suffix}`, members: [civA, civB], formedTurn: turn },
   ];
 }
 
@@ -40,6 +46,7 @@ export function inviteToLeague(
   leagueId: string,
   civId: string,
 ): DefensiveLeague[] {
+  if (getLeagueForCiv(leagues, civId)) return [...leagues];
   return leagues.map(l =>
     l.id === leagueId && !l.members.includes(civId)
       ? { ...l, members: [...l.members, civId] }

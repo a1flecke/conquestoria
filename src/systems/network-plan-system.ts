@@ -211,7 +211,7 @@ export function validateNetworkPlanAssignment(
   // formation definitions. Cyber Units retain Harden/Exploit; neither source
   // can borrow the other's actions through a UI-only exception.
   const requiredSourceType = definition.targetKind === 'formation' ? 'drone_controller' : 'cyber_unit';
-  if (source.owner !== request.ownerCivId || source.type !== requiredSourceType) {
+  if (source.owner !== request.ownerCivId || source.type !== requiredSourceType || source.transportId || source.airBase) {
     return { ok: false, reason: 'invalid-source' };
   }
   if (hasActivePlanForSource(state, source.id)) return { ok: false, reason: 'source-already-assigned' };
