@@ -9,6 +9,7 @@ import { registerCombatPresentation } from '@/presentation/register-combat-prese
 import { createNotificationDelivery } from '@/ui/notification-delivery';
 import { makePresentationContext } from '../../helpers/presentation-context';
 import { EventBus } from '@/kernel/event-bus';
+import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-system';
 import type { GameState, Unit, City } from '@/core/types';
@@ -746,6 +747,50 @@ describe('MapInteractionController', () => {
       controller.handleHexLongPress({ q: 2, r: 2 });
 
       expect(uiLayer.querySelector('#territory-inspection-panel')).toBeNull();
+    });
+
+    it('stops natural-wonder ambient audio when re-inspecting a plain tile or when the inspection panel is removed externally', async () => {
+      const state = makeFixture();
+      const uiLayer = document.createElement('div');
+      document.body.appendChild(uiLayer);
+      const wonderCoord = { q: 4, r: 4 };
+      const plainCoord = { q: 5, r: 5 };
+      owned(state, 'map').tiles[hexKey(wonderCoord)] = {
+        ...draftOf(fixtureValue(state.map.tiles[hexKey(wonderCoord)])),
+        terrain: 'mountain',
+        wonder: 'great_volcano',
+      };
+      owned(state, 'map').tiles[hexKey(plainCoord)] = {
+        ...draftOf(fixtureValue(state.map.tiles[hexKey(plainCoord)])),
+        terrain: 'grassland',
+        wonder: null,
+      };
+      state.wonderDiscoverers = { ...state.wonderDiscoverers, great_volcano: ['player'] };
+      makeVisible(state, wonderCoord);
+      makeVisible(state, plainCoord);
+      const { deps } = baseDeps(state, { uiLayer });
+      const controller = createMapInteractionController(deps);
+
+      // 1. Inspect Natural Wonder -> starts ambient audio; inspect plain tile -> stops ambient audio.
+      controller.handleHexLongPress(wonderCoord);
+      expect(deps.audio.startNaturalWonderMapFocusAmbient).toHaveBeenCalledWith('great_volcano');
+      expect(deps.audio.stopNaturalWonderAmbient).not.toHaveBeenCalled();
+
+      controller.handleHexLongPress(plainCoord);
+      expect(deps.audio.stopNaturalWonderAmbient).toHaveBeenCalledTimes(1);
+      expect(deps.audio.stopNaturalWonderAmbient).toHaveBeenCalledWith('panel-closed');
+
+      // 2. Inspect Natural Wonder again, then remove panel externally (simulating Escape / router close).
+      vi.mocked(deps.audio.stopNaturalWonderAmbient).mockClear();
+      controller.handleHexLongPress(wonderCoord);
+      const panel = uiLayer.querySelector('#territory-inspection-panel');
+      expect(panel).not.toBeNull();
+      panel!.remove();
+      await Promise.resolve();
+
+      expect(deps.audio.stopNaturalWonderAmbient).toHaveBeenCalledTimes(1);
+      expect(deps.audio.stopNaturalWonderAmbient).toHaveBeenCalledWith('panel-closed');
+      uiLayer.remove();
     });
   });
 

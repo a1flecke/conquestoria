@@ -35,6 +35,29 @@ export function createWorldThreatPanelActionsController(
   cross: PanelActionsCrossCalls,
 ): WorldThreatPanelActionsController {
   const views = deps.panelViews.worldThreat;
+  interface ActivePirateWatersSession {
+    readonly panel: HTMLElement | undefined;
+    readonly observer: MutationObserver | null;
+  }
+  let activePirateWaters: ActivePirateWatersSession | null = null;
+  let activePirateAssaultPanel: HTMLElement | undefined;
+  let activeNetworkIntentPanel: HTMLElement | undefined;
+  let activeNetworkPanel: HTMLElement | undefined;
+
+  function clearPirateWatersObserver(): void {
+    activePirateWaters?.observer?.disconnect();
+    activePirateWaters = null;
+  }
+
+  function closePirateWaters(): void {
+    const current = activePirateWaters;
+    clearPirateWatersObserver();
+    current?.panel?.remove();
+    deps.getElementById('pirate-waters-panel')?.remove();
+    deps.renderLoop.setSelectedPirateFactionId(null);
+    deps.audio.stopPirateAmbience('panel-closed');
+  }
+
   function openPirateWaters(focus?: { factionId?: string; historyId?: string }): void {
     if (focus?.factionId) {
       deps.selection.setPirateSelection(focus.factionId, null);
@@ -44,7 +67,10 @@ export function createWorldThreatPanelActionsController(
 
     const renderPanel = (): void => {
       const base = getPirateWatersPresentation(deps.session.getState(), deps.session.getState().currentPlayer);
-      if (!base.available) return;
+      if (!base.available) {
+        if (activePirateWaters) closePirateWaters();
+        return;
+      }
       const { factionId: selectedPirateFactionId, historyId: selectedPirateHistoryId } = deps.selection.getPirateSelection();
       const factionId = selectedPirateFactionId && base.factions.some(faction => faction.factionId === selectedPirateFactionId)
         ? selectedPirateFactionId
@@ -65,12 +91,11 @@ export function createWorldThreatPanelActionsController(
         ...(factionId && !historyId ? { selectedFactionId: factionId } : {}),
         ...(historyId ? { selectedHistoryId: historyId } : {}),
       };
+      // Disconnect any previous detach observer before re-rendering replaces the
+      // DOM node so switching factions/history does not fire external-close cleanup.
+      clearPirateWatersObserver();
       views.pirateWaters(deps.uiLayer, presentation, {
-        onClose: () => {
-          deps.getElementById('pirate-waters-panel')?.remove();
-          deps.renderLoop.setSelectedPirateFactionId(null);
-          deps.audio.stopPirateAmbience('panel-closed');
-        },
+        onClose: closePirateWaters,
         onSelectFaction: nextFactionId => {
           deps.selection.setPirateSelection(nextFactionId, null);
           renderPanel();
@@ -106,6 +131,17 @@ export function createWorldThreatPanelActionsController(
           deps.showNotification('Select an adjacent available naval combat unit to assault this enclave.', 'info');
         },
       });
+      const panel = deps.uiLayer.querySelector<HTMLElement>('#pirate-waters-panel') ?? undefined;
+      let observer: MutationObserver | null = null;
+      if (panel && typeof MutationObserver === 'function') {
+        observer = new MutationObserver(() => {
+          if (!deps.uiLayer.contains(panel)) {
+            closePirateWaters();
+          }
+        });
+        observer.observe(deps.uiLayer, { childList: true });
+      }
+      activePirateWaters = { panel, observer };
     };
 
     renderPanel();
@@ -117,12 +153,26 @@ export function createWorldThreatPanelActionsController(
       deps.showNotification(pending.preview.reason ?? 'This enclave cannot be assaulted now.', 'warning');
       return;
     }
-    const panel = views.pirateHeadquartersAssault(deps.uiLayer, pending, {
-      onCancel: () => panel.remove(),
+    activePirateAssaultPanel?.remove();
+    activePirateAssaultPanel = undefined;
+    let assaultState: 'active' | 'resolved' = 'active';
+    let panel: HTMLElement | undefined;
+    const closeAssaultPanel = (): void => {
+      panel?.remove();
+      if (activePirateAssaultPanel === panel) activePirateAssaultPanel = undefined;
+    };
+    panel = views.pirateHeadquartersAssault(deps.uiLayer, pending, {
+      onCancel: () => {
+        if (assaultState !== 'active') return;
+        assaultState = 'resolved';
+        closeAssaultPanel();
+      },
       onConfirm: () => {
+        if (assaultState !== 'active') return;
+        assaultState = 'resolved';
         const result = confirmPirateHeadquartersAssault(deps.session.getState(), pending);
         if (!result.success) {
-          panel.remove();
+          closeAssaultPanel();
           deps.showNotification(result.reason ?? 'The assault is no longer available.', 'warning');
           if (deps.session.getState().units[unitId]) deps.selectionController.selectUnit(unitId);
           return;
@@ -138,7 +188,7 @@ export function createWorldThreatPanelActionsController(
           });
         }
         deps.session.commit(result.state);
-        panel.remove();
+        closeAssaultPanel();
         deps.audio.playCue('combat');
         const bountyAwarded = result.events.find(event => event.type === 'faction-destroyed')?.bountyAwarded ?? 0;
         deps.showNotification(
@@ -152,6 +202,7 @@ export function createWorldThreatPanelActionsController(
         openPirateWaters({ factionId });
       },
     });
+    activePirateAssaultPanel = panel;
   }
 
   function openNetworkIntentPanel(sourceUnitId: string): void {
@@ -173,8 +224,13 @@ export function createWorldThreatPanelActionsController(
       return;
     }
 
+    activeNetworkIntentPanel?.remove();
+    activeNetworkIntentPanel = undefined;
     let panel: HTMLElement | undefined;
-    const close = () => panel?.remove();
+    const close = () => {
+      panel?.remove();
+      if (activeNetworkIntentPanel === panel) activeNetworkIntentPanel = undefined;
+    };
     panel = views.networkIntent(deps.session.getState(), ownerCivId, sourceUnitId, {
       onAssign: (definitionId, cityId) => {
         const current = Object.values(deps.session.getState().autonomyByCiv?.[ownerCivId]?.plans ?? {})
@@ -211,15 +267,17 @@ export function createWorldThreatPanelActionsController(
       },
       onClose: close,
     });
+    activeNetworkIntentPanel = panel;
     deps.uiLayer.appendChild(panel);
   }
 
   function openNetworkPanel(): void {
     const civId = deps.session.getState().currentPlayer;
     if (!isAutonomyActivated(deps.session.getState(), civId)) return;
-    let panel: HTMLElement | undefined;
     const rerender = () => {
-      panel?.remove();
+      activeNetworkPanel?.remove();
+      activeNetworkPanel = undefined;
+      let panel: HTMLElement | undefined;
       panel = views.network(getNetworkPanelModel(deps.session.getState(), civId), {
         onAssign: request => {
           const result = assignNetworkPlan(deps.session.getState(), request);
@@ -250,8 +308,12 @@ export function createWorldThreatPanelActionsController(
           deps.session.commit(requestAutonomyPosture(deps.session.getState(), civId, posture));
           rerender();
         },
-        onClose: () => panel?.remove(),
+        onClose: () => {
+          panel?.remove();
+          if (activeNetworkPanel === panel) activeNetworkPanel = undefined;
+        },
       });
+      activeNetworkPanel = panel;
       deps.uiLayer.appendChild(panel);
     };
     rerender();

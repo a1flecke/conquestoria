@@ -303,4 +303,34 @@ describe('wonder-codex-panel — rival intel catalog badge', () => {
     expect(entryIds()).toContain('great_volcano');
     expect(entryIds()).toContain('oracle-of-delphi');
   });
+
+  it('stops natural-wonder ambient audio when the panel is removed externally without clicking close', async () => {
+    const state = createNewGame(undefined, 'codex-external-detach', 'small');
+    const coord = { q: 2, r: 2 };
+    const tile = fixtureValue(owned(state, 'map').tiles[hexKey(coord)]);
+    tile.terrain = 'mountain';
+    tile.wonder = 'great_volcano';
+    state.wonderDiscoverers = { ...state.wonderDiscoverers, great_volcano: ['player'] };
+    const onNaturalWonderPageShown = vi.fn();
+    const onNaturalWonderPageHidden = vi.fn();
+
+    const panel = createWonderCodexPanel(document.body, state, {
+      mode: 'desktop',
+      initialWonderId: 'great_volcano',
+      onViewOnMap: vi.fn(),
+      onOpenCity: vi.fn(),
+      onClose: vi.fn(),
+      onNaturalWonderPageShown,
+      onNaturalWonderPageHidden,
+    });
+
+    expect(onNaturalWonderPageShown).toHaveBeenCalledWith('great_volcano');
+    expect(onNaturalWonderPageHidden).not.toHaveBeenCalled();
+
+    panel.remove();
+    await Promise.resolve();
+
+    expect(onNaturalWonderPageHidden).toHaveBeenCalledTimes(1);
+    expect(onNaturalWonderPageHidden).toHaveBeenCalledWith('great_volcano');
+  });
 });

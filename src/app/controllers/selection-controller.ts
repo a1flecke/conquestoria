@@ -44,6 +44,7 @@ export interface SelectionController {
   cancelJourney(unitId: string): void;
   openUnitContextMenu(unitId: string): void;
   selectNextUnit(): void;
+  scheduleSelectNextUnit(delayMs?: number): void;
   refreshSelectedUnitAfterCombat(): void;
   refreshCurrentPlayerVisibility(): void;
 }
@@ -56,21 +57,29 @@ const MOVE_FOCUS_SETTLE_MS = 400;
 
 export function createSelectionController(deps: SelectionControllerDeps): SelectionController {
   const { session, selection, renderLoop, ceremonies } = deps;
-  interface PendingMoveSettle {
-    readonly timer: ReturnType<typeof setTimeout>;
-    readonly unitId: string;
-    readonly turn: number;
-    readonly viewerId: string;
-    readonly mode: 'guided' | 'standard';
-  }
+  type PendingFocusTask =
+    | {
+        readonly kind: 'move-settle';
+        readonly timer: ReturnType<typeof setTimeout>;
+        readonly unitId: string;
+        readonly turn: number;
+        readonly viewerId: string;
+        readonly mode: 'guided' | 'standard';
+      }
+    | {
+        readonly kind: 'select-next-unit';
+        readonly timer: ReturnType<typeof setTimeout>;
+        readonly turn: number;
+        readonly viewerId: string;
+      };
 
   let guidedMoveUnitId: string | null = null;
-  let pendingMoveSettle: PendingMoveSettle | null = null;
+  let pendingFocusTask: PendingFocusTask | null = null;
 
-  function cancelPendingMoveSettle(): void {
-    if (!pendingMoveSettle) return;
-    clearTimeout(pendingMoveSettle.timer);
-    pendingMoveSettle = null;
+  function cancelPendingFocusTask(): void {
+    if (!pendingFocusTask) return;
+    clearTimeout(pendingFocusTask.timer);
+    pendingFocusTask = null;
   }
 
   // Filled below once the slices exist; slices only call it from event handlers,
@@ -104,7 +113,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     const state = session.getState();
     const unit = state.units[unitId];
     if (!unit || unit.owner !== state.currentPlayer) return;
-    cancelPendingMoveSettle();
+    cancelPendingFocusTask();
     guidedMoveUnitId = null;
     selection.setSelectedUnitId(unitId);
     renderLoop.setSelectedUnitId(unitId);
@@ -170,7 +179,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     // Clears the selection, both ranges, and any pending air mission, journey, or
     // unload. A pending city-capture choice deliberately survives — see the
     // `SelectionStore.clear()` contract.
-    cancelPendingMoveSettle();
+    cancelPendingFocusTask();
     guidedMoveUnitId = null;
     selection.clear();
     renderLoop.setSelectedUnitId(null);
@@ -242,15 +251,15 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
         }
         renderLoop.setJourneyPath(null);
       }
-      cancelPendingMoveSettle();
+      cancelPendingFocusTask();
       const stateAtMove = session.getState();
       const guidedMove = guidedMoveUnitId === unitId;
       guidedMoveUnitId = null;
       if (guidedMove) {
-        let activePending: PendingMoveSettle | null = null;
+        let activePending: Extract<PendingFocusTask, { kind: 'move-settle' }> | null = null;
         const refreshMover = () => {
-          if (!activePending || pendingMoveSettle !== activePending || renderLoop.hasMovingUnit(unitId)) return;
-          cancelPendingMoveSettle();
+          if (!activePending || pendingFocusTask !== activePending || renderLoop.hasMovingUnit(unitId)) return;
+          cancelPendingFocusTask();
           const current = session.getState();
           if (current.turn !== stateAtMove.turn || current.currentPlayer !== stateAtMove.currentPlayer) return;
           if (selection.getSelectedUnitId() === unitId) selectUnit(unitId, { suppressSelectionSfx: true });
@@ -259,24 +268,26 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
         // ends, with the usual timer as a fallback if no animation ran.
         const timer = setTimeout(refreshMover, MOVE_FOCUS_SETTLE_MS);
         activePending = {
+          kind: 'move-settle',
           timer,
           unitId,
           turn: stateAtMove.turn,
           viewerId: stateAtMove.currentPlayer,
           mode: 'guided',
         };
-        pendingMoveSettle = activePending;
+        pendingFocusTask = activePending;
         animateMovedUnit(unitId, moveResult.path, refreshMover);
       } else {
         animateMovedUnit(unitId, moveResult.path);
         const timer = setTimeout(() => {
-          if (pendingMoveSettle?.timer !== timer) return;
-          pendingMoveSettle = null;
+          if (pendingFocusTask?.kind !== 'move-settle' || pendingFocusTask.timer !== timer) return;
+          pendingFocusTask = null;
           const current = session.getState();
           if (current.turn !== stateAtMove.turn || current.currentPlayer !== stateAtMove.currentPlayer) return;
           settleFocusAfterMove(unitId);
         }, MOVE_FOCUS_SETTLE_MS);
-        pendingMoveSettle = {
+        pendingFocusTask = {
+          kind: 'move-settle',
           timer,
           unitId,
           turn: stateAtMove.turn,
@@ -292,6 +303,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
   }
 
   function selectNextUnit(): void {
+    cancelPendingFocusTask();
     const unmoved = getUnmovedUnits(session.getState().units, session.getState().currentPlayer);
     if (unmoved.length === 0) {
       // All units have moved — silently deselect
@@ -303,6 +315,24 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     const next = filtered.length > 0 ? requireIndex(filtered, 0) : requireIndex(unmoved, 0);
     selectUnit(next.id);
     renderLoop.camera.centerOn(next.position);
+  }
+
+  function scheduleSelectNextUnit(delayMs = MOVE_FOCUS_SETTLE_MS): void {
+    cancelPendingFocusTask();
+    const stateAtSchedule = session.getState();
+    const timer = setTimeout(() => {
+      if (pendingFocusTask?.kind !== 'select-next-unit' || pendingFocusTask.timer !== timer) return;
+      pendingFocusTask = null;
+      const current = session.getState();
+      if (current.turn !== stateAtSchedule.turn || current.currentPlayer !== stateAtSchedule.currentPlayer) return;
+      selectNextUnit();
+    }, delayMs);
+    pendingFocusTask = {
+      kind: 'select-next-unit',
+      timer,
+      turn: stateAtSchedule.turn,
+      viewerId: stateAtSchedule.currentPlayer,
+    };
   }
 
   function refreshSelectedUnitAfterCombat(): void {
@@ -331,6 +361,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     cancelJourney: automation.cancelJourney,
     openUnitContextMenu: automation.openUnitContextMenu,
     selectNextUnit,
+    scheduleSelectNextUnit,
     refreshSelectedUnitAfterCombat,
     refreshCurrentPlayerVisibility: visibility.refreshCurrentPlayerVisibility,
   };

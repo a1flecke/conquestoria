@@ -48,6 +48,10 @@ export function createHomelandPanelController(deps: HomelandPanelControllerDeps)
     shownFor = civId;
     deps.panelViews.turnFlow.homelandChoice(uiLayer, choice, {
       onChoose: (index) => {
+        if (session.getState().currentPlayer !== civId) {
+          close();
+          return;
+        }
         const result = confirmHomeland(session.getState(), civId, index);
         if (!result.ok) {
           deps.showNotification(result.message, 'warning');
@@ -58,7 +62,9 @@ export function createHomelandPanelController(deps: HomelandPanelControllerDeps)
         deps.renderLoop.camera.centerOn(requireIndex(choice.options, index).coord);
         render();
       },
-      onClose: () => {},
+      onClose: () => {
+        if (shownFor === civId) shownFor = null;
+      },
     });
     return true;
   }

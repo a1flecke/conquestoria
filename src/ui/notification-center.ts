@@ -135,6 +135,9 @@ export function createNotificationCenter(deps: NotificationCenterDeps): Notifier
     const existing = document.getElementById('capture-verdict-modal');
     if (existing) existing.remove();
 
+    type ChoiceModalState = 'active' | 'resolved';
+    let modalState: ChoiceModalState = 'active';
+
     const overlay = document.createElement('div');
     overlay.id = 'capture-verdict-modal';
     overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:999;';
@@ -158,6 +161,8 @@ export function createNotificationCenter(deps: NotificationCenterDeps): Notifier
         ? 'min-height:44px;padding:8px 14px;border-radius:8px;background:rgba(220,60,60,0.25);border:1px solid rgba(220,60,60,0.5);color:#ff9999;font-size:12px;cursor:pointer;'
         : 'min-height:44px;padding:8px 14px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#f5f7fb;font-size:12px;cursor:pointer;';
       btn.addEventListener('click', () => {
+        if (modalState !== 'active' || !overlay.isConnected) return;
+        modalState = 'resolved';
         overlay.remove();
         action.onClick();
       });

@@ -507,6 +507,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     getUnitTurnFlow: () => playerActions.getUnitTurnFlow(),
     deselectUnit: selectionController.deselectUnit,
     selectNextUnit: selectionController.selectNextUnit,
+    scheduleSelectNextUnit: selectionController.scheduleSelectNextUnit,
     scanBeastSightings: () => scanBeastSightings(session, unpublished, bus),
     scanSubmarineSightings: () => scanSubmarineSightings(session, bus),
     maybeShowPendingHoardChoice,

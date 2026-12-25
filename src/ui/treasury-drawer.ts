@@ -10,8 +10,6 @@ const NET_COLORS: Record<TreasuryStrainLevel, string> = {
 };
 
 export function createTreasuryDrawer(): TreasuryDrawer {
-  let open = false;
-
   const el = document.createElement('div');
   el.style.cssText =
     'position:absolute;top:calc(var(--hud-height, 60px) - 16px);left:0;width:66%;background:rgba(0,0,0,0.85);' +
@@ -66,23 +64,25 @@ export function createTreasuryDrawer(): TreasuryDrawer {
     treasuryVal.textContent = `${currentGold} 💰`;
   }
 
+  function isOpen(): boolean {
+    return el.style.display !== 'none';
+  }
+
   function show(): void {
-    open = true;
     el.style.display = '';
   }
 
   function close(): void {
-    open = false;
     el.style.display = 'none';
   }
 
   function toggle(): void {
-    open ? close() : show();
+    isOpen() ? close() : show();
   }
 
   return {
     element: el,
-    isOpen:  () => open,
+    isOpen,
     update,
     toggle,
     close,

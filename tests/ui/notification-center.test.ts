@@ -314,4 +314,24 @@ describe('notification center queue', () => {
     vi.runOnlyPendingTimers();
     expect(layer.textContent).toContain('second');
   });
+
+  it('invokes at most one verdict when choice() buttons are double-clicked or clicked in a race', () => {
+    const center = make();
+    const first = vi.fn();
+    const second = vi.fn();
+
+    center.choice('Verdict', [
+      { label: 'Execute', danger: true, onClick: first },
+      { label: 'Release', onClick: second },
+    ]);
+
+    const overlay = document.getElementById('capture-verdict-modal')!;
+    const [firstBtn, secondBtn] = Array.from(overlay.querySelectorAll<HTMLButtonElement>('button'));
+    firstBtn!.click();
+    firstBtn!.click();
+    secondBtn!.click();
+
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).not.toHaveBeenCalled();
+  });
 });

@@ -85,8 +85,9 @@ function makeDeps(state: GameState, overrides: Partial<PlayerActionControllerDep
     panelViews,
     selection: { getSelectedUnitId: vi.fn(() => null), setPendingIntent: vi.fn() },
     selectionController: {
-      selectUnit: vi.fn(), deselectUnit: vi.fn(), selectNextUnit: vi.fn(), refreshCurrentPlayerVisibility: vi.fn(),
-      executeAnimatedUnitMove: vi.fn((_unitId: string, execute: () => ExecuteUnitMoveResult) => execute()), refreshSelectedUnitAfterCombat: vi.fn(),    },
+      selectUnit: vi.fn(), deselectUnit: vi.fn(), selectNextUnit: vi.fn(), scheduleSelectNextUnit: vi.fn(), refreshCurrentPlayerVisibility: vi.fn(),
+      executeAnimatedUnitMove: vi.fn((_unitId: string, execute: () => ExecuteUnitMoveResult) => execute()), refreshSelectedUnitAfterCombat: vi.fn(),
+    },
     turnFlow: { endTurn: vi.fn(() => Promise.resolve()), finalizePendingCityCaptureChoice: vi.fn() },
     hud: { update: vi.fn() },
     renderLoop: { camera: { centerOn: vi.fn() }, setGameState: vi.fn(), playEffect: vi.fn() },
@@ -844,7 +845,7 @@ describe('PlayerActionController', () => {
       const mcId = Object.keys(state.minorCivs)[0]!;
       const { deps, controller } = build(state, {
         selectionController: {
-          selectUnit: vi.fn(), deselectUnit: vi.fn(), selectNextUnit: vi.fn(), refreshCurrentPlayerVisibility: vi.fn(),
+          selectUnit: vi.fn(), deselectUnit: vi.fn(), selectNextUnit: vi.fn(), scheduleSelectNextUnit: vi.fn(), refreshCurrentPlayerVisibility: vi.fn(),
           refreshSelectedUnitAfterCombat: vi.fn(),
           executeAnimatedUnitMove: vi.fn(() => fakeFailedMove('blocked')),
         },

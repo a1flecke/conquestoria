@@ -389,6 +389,30 @@ describe('PanelActionsController', () => {
       // onPayTribute re-renders the panel -- a second createPirateWatersPanel call
       expect(createPirateWatersPanel).toHaveBeenCalledTimes(2);
     });
+
+    it('clears pirate highlight and stops pirate ambience when #pirate-waters-panel is removed externally', async () => {
+      const { state } = makeFixture('pirate-waters-external-detach');
+      addPirateFixture(state, { q: 5, r: 5 }, { q: 5, r: 4 }, 'attacker');
+      (createPirateWatersPanel as ReturnType<typeof vi.fn>).mockImplementationOnce((container: HTMLElement) => {
+        const el = document.createElement('div');
+        el.id = 'pirate-waters-panel';
+        container.appendChild(el);
+        return el;
+      });
+      const { deps, controller } = build(state);
+
+      controller.openPirateWaters();
+      expect(deps.renderLoop.setSelectedPirateFactionId).toHaveBeenCalledWith('pirate-1');
+      expect(deps.audio.startPirateHeadquartersAmbience).toHaveBeenCalledWith('pirate-1');
+
+      const panel = deps.uiLayer.querySelector('#pirate-waters-panel');
+      expect(panel).not.toBeNull();
+      panel!.remove();
+      await Promise.resolve();
+
+      expect(deps.renderLoop.setSelectedPirateFactionId).toHaveBeenLastCalledWith(null);
+      expect(deps.audio.stopPirateAmbience).toHaveBeenCalledWith('panel-closed');
+    });
   });
 
   describe('openPirateHeadquartersAssault', () => {
@@ -414,6 +438,8 @@ describe('PanelActionsController', () => {
       expect(createPirateHeadquartersAssaultPanel).toHaveBeenCalledTimes(1);
       const options = mockedCallArg<{ onConfirm: () => void; onCancel: () => void }>(createPirateHeadquartersAssaultPanel, 0, 2);
 
+      options.onConfirm();
+      // A rapid second confirm click must be a no-op.
       options.onConfirm();
 
       expect(fakePanel.remove).toHaveBeenCalledTimes(1);
@@ -513,6 +539,40 @@ describe('PanelActionsController', () => {
 
           secondOptions.onClose();
           expect(removeSpy).toHaveBeenCalledWith('click', armedHandler);
+        } finally {
+          deps.uiLayer.remove();
+        }
+      } finally {
+        addSpy.mockRestore();
+        removeSpy.mockRestore();
+        vi.useRealTimers();
+      }
+    });
+
+    it('tears down a previous notification log panel and its click listener when reopened', () => {
+      vi.useFakeTimers();
+      const addSpy = vi.spyOn(document, 'addEventListener');
+      const removeSpy = vi.spyOn(document, 'removeEventListener');
+      try {
+        const { state } = makeFixture('notification-log-reopen');
+        const firstPanel = document.createElement('div');
+        const secondPanel = document.createElement('div');
+        (createNotificationLogPanel as ReturnType<typeof vi.fn>)
+          .mockReturnValueOnce(firstPanel)
+          .mockReturnValueOnce(secondPanel);
+        const { deps, controller } = build(state);
+        document.body.appendChild(deps.uiLayer);
+        try {
+          controller.openNotificationLog();
+          vi.advanceTimersByTime(150);
+          const firstHandler = addSpy.mock.calls.find(([evt]) => evt === 'click')?.[1];
+          expect(firstHandler).toBeTypeOf('function');
+          expect(deps.uiLayer.contains(firstPanel)).toBe(true);
+
+          controller.openNotificationLog();
+          expect(deps.uiLayer.contains(firstPanel)).toBe(false);
+          expect(deps.uiLayer.contains(secondPanel)).toBe(true);
+          expect(removeSpy).toHaveBeenCalledWith('click', firstHandler);
         } finally {
           deps.uiLayer.remove();
         }

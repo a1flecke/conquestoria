@@ -17,6 +17,14 @@ interface ActiveSfxComponents {
 let outputTarget: SfxOutputTarget = { kind: 'uninitialized' };
 let activeComponents: ActiveSfxComponents | null = null;
 let nextRoutingGeneration = 0;
+const pendingToneTimers = new Set<ReturnType<typeof setTimeout>>();
+
+function clearPendingToneTimers(): void {
+  for (const timer of pendingToneTimers) {
+    clearTimeout(timer);
+  }
+  pendingToneTimers.clear();
+}
 
 function isPresentationSuppressed(): boolean {
   return activeComponents?.isPresentationSuppressed() ?? false;
@@ -39,6 +47,7 @@ export function routeSfxComponents(
   loader: AudioLoader,
   isSuppressed: () => boolean = () => false,
 ): () => void {
+  clearPendingToneTimers();
   const generation = ++nextRoutingGeneration;
   activeComponents = {
     generation,
@@ -48,6 +57,7 @@ export function routeSfxComponents(
   };
   return () => {
     if (activeComponents?.generation !== generation) return;
+    clearPendingToneTimers();
     activeComponents = null;
     if (outputTarget.kind === 'routed' && outputTarget.destination === mixer.getSfxRoutingNode()) {
       outputTarget = { kind: 'uninitialized' };
@@ -98,23 +108,34 @@ function playTone(frequency: number, duration: number, volume: number, type: Osc
   }
 }
 
+function scheduleTone(delayMs: number, play: () => void): void {
+  if (isPresentationSuppressed()) return;
+  const generation = activeComponents?.generation ?? null;
+  const timer = setTimeout(() => {
+    pendingToneTimers.delete(timer);
+    if (generation !== null && activeComponents?.generation !== generation) return;
+    play();
+  }, delayMs);
+  pendingToneTimers.add(timer);
+}
+
 export const SFX = {
   tap: () => playTone(800, 0.05, 0.15),
   select: () => playTone(600, 0.08, 0.2, 'triangle'),
   endTurn: () => {
     playTone(523, 0.1, 0.15);
-    setTimeout(() => playTone(659, 0.1, 0.15), 100);
-    setTimeout(() => playTone(784, 0.15, 0.15), 200);
+    scheduleTone(100, () => playTone(659, 0.1, 0.15));
+    scheduleTone(200, () => playTone(784, 0.15, 0.15));
   },
   foundCity: () => {
     playTone(523, 0.15, 0.2);
-    setTimeout(() => playTone(659, 0.15, 0.2), 150);
-    setTimeout(() => playTone(784, 0.2, 0.25), 300);
-    setTimeout(() => playTone(1047, 0.3, 0.2), 450);
+    scheduleTone(150, () => playTone(659, 0.15, 0.2));
+    scheduleTone(300, () => playTone(784, 0.2, 0.25));
+    scheduleTone(450, () => playTone(1047, 0.3, 0.2));
   },
   combat: () => {
     playTone(200, 0.1, 0.3, 'sawtooth');
-    setTimeout(() => playTone(150, 0.15, 0.25, 'sawtooth'), 100);
+    scheduleTone(100, () => playTone(150, 0.15, 0.25, 'sawtooth'));
   },
   // #545 MR4: a strategic strike is the most consequential single action in
   // the game -- deliberately deeper, longer, and more layered than `combat`
@@ -124,8 +145,8 @@ export const SFX = {
   // licensing surface.
   strategicStrike: () => {
     playTone(90, 0.6, 0.35, 'square');
-    setTimeout(() => playTone(65, 0.8, 0.3, 'sawtooth'), 90);
-    setTimeout(() => playTone(45, 1.1, 0.28, 'square'), 220);
+    scheduleTone(90, () => playTone(65, 0.8, 0.3, 'sawtooth'));
+    scheduleTone(220, () => playTone(45, 1.1, 0.28, 'square'));
   },
   // #974: bombardment is a stand-off action repeated across a multi-turn siege, so it reads
   // as a duller, more distant thud than `combat`'s sharp exchange -- distinguishable at a
@@ -133,41 +154,41 @@ export const SFX = {
   // oscillator synthesis like every other entry, no asset file.
   bombard: () => {
     playTone(110, 0.25, 0.25, 'square');
-    setTimeout(() => playTone(80, 0.35, 0.2, 'sawtooth'), 120);
+    scheduleTone(120, () => playTone(80, 0.35, 0.2, 'sawtooth'));
   },
   research: () => {
     playTone(880, 0.1, 0.15);
-    setTimeout(() => playTone(1100, 0.1, 0.15), 80);
-    setTimeout(() => playTone(1320, 0.2, 0.2), 160);
+    scheduleTone(80, () => playTone(1100, 0.1, 0.15));
+    scheduleTone(160, () => playTone(1320, 0.2, 0.2));
   },
   notification: () => playTone(700, 0.1, 0.1, 'triangle'),
   error: () => playTone(200, 0.2, 0.15, 'square'),
   airRebase: () => {
     playTone(420, 0.08, 0.12, 'triangle');
-    setTimeout(() => playTone(620, 0.12, 0.12, 'triangle'), 70);
+    scheduleTone(70, () => playTone(620, 0.12, 0.12, 'triangle'));
   },
   airScramble: () => {
     playTone(280, 0.08, 0.14, 'sawtooth');
-    setTimeout(() => playTone(460, 0.14, 0.14, 'sawtooth'), 60);
+    scheduleTone(60, () => playTone(460, 0.14, 0.14, 'sawtooth'));
   },
   airRecon: () => {
     playTone(740, 0.08, 0.1, 'sine');
-    setTimeout(() => playTone(960, 0.14, 0.1, 'sine'), 90);
+    scheduleTone(90, () => playTone(960, 0.14, 0.1, 'sine'));
   },
   airBaseLoss: () => {
     playTone(320, 0.12, 0.15, 'square');
-    setTimeout(() => playTone(180, 0.18, 0.13, 'square'), 100);
+    scheduleTone(100, () => playTone(180, 0.18, 0.13, 'square'));
   },
   nationalProjectBuilt: () => {
     playTone(523, 0.12, 0.2);
-    setTimeout(() => playTone(659, 0.12, 0.2), 120);
-    setTimeout(() => playTone(784, 0.2, 0.25), 240);
-    setTimeout(() => playTone(1047, 0.25, 0.2), 360);
+    scheduleTone(120, () => playTone(659, 0.12, 0.2));
+    scheduleTone(240, () => playTone(784, 0.2, 0.25));
+    scheduleTone(360, () => playTone(1047, 0.25, 0.2));
   },
   nationalProjectExpired: () => {
     playTone(523, 0.15, 0.2);
-    setTimeout(() => playTone(415, 0.15, 0.2), 150);
-    setTimeout(() => playTone(349, 0.25, 0.15), 300);
+    scheduleTone(150, () => playTone(415, 0.15, 0.2));
+    scheduleTone(300, () => playTone(349, 0.25, 0.15));
   },
   transportLoad: () => {
     if (isPresentationSuppressed()) return;
@@ -175,7 +196,7 @@ export const SFX = {
       playTransportFile(TRANSPORT_SFX.load.file);
     } else {
       playTone(330, 0.08, 0.12, 'triangle');
-      setTimeout(() => playTone(440, 0.1, 0.12, 'triangle'), 80);
+      scheduleTone(80, () => playTone(440, 0.1, 0.12, 'triangle'));
     }
   },
   transportUnload: () => {
@@ -184,7 +205,7 @@ export const SFX = {
       playTransportFile(TRANSPORT_SFX.unload.file);
     } else {
       playTone(440, 0.08, 0.12, 'triangle');
-      setTimeout(() => playTone(330, 0.1, 0.12, 'triangle'), 80);
+      scheduleTone(80, () => playTone(330, 0.1, 0.12, 'triangle'));
     }
   },
 

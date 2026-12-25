@@ -39,6 +39,7 @@ export function createKnowledgePanelActionsController(
   cross: PanelActionsCrossCalls,
 ): KnowledgePanelActionsController {
   const views = deps.panelViews.knowledge;
+  let activeNotificationLogCleanup: (() => void) | null = null;
   /**
    * The pacing-debug opener self-removes any prior instance from `uiLayer`,
    * so the router's own DOM-derived `isOpen`/`close` need no extra bookkeeping
@@ -98,6 +99,7 @@ export function createKnowledgePanelActionsController(
    * build and append the panel now.
    */
   function openNotificationLog(): void {
+    activeNotificationLogCleanup?.();
     const state = deps.session.getStateIfPresent();
     const entries = state
       ? getNotificationsForPlayer(state.notificationLog ?? {}, state.currentPlayer)
@@ -119,6 +121,9 @@ export function createKnowledgePanelActionsController(
     };
     const closePanel = (): void => {
       disarmOutsideDismiss();
+      if (activeNotificationLogCleanup === closePanel) {
+        activeNotificationLogCleanup = null;
+      }
       panel.remove();
     };
 
@@ -157,6 +162,7 @@ export function createKnowledgePanelActionsController(
       },
     });
 
+    activeNotificationLogCleanup = closePanel;
     deps.uiLayer.appendChild(panel);
     const wasConnected = panel.isConnected;
     const isStillMounted = (): boolean => (wasConnected ? panel.isConnected : deps.uiLayer.contains(panel));
@@ -164,6 +170,9 @@ export function createKnowledgePanelActionsController(
     const timer = setTimeout(() => {
       if (outsideDismiss.kind !== 'arming' || outsideDismiss.timer !== timer) return;
       if (!isStillMounted()) {
+        if (activeNotificationLogCleanup === closePanel) {
+          activeNotificationLogCleanup = null;
+        }
         outsideDismiss = { kind: 'closed' };
         return;
       }

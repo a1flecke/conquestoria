@@ -69,7 +69,7 @@ const surface: ViewerSurface<World, unknown> = {
       panelViews,
       selection: { getSelectedUnitId: () => null, setPendingIntent: vi.fn() },
       selectionController: {
-        selectUnit: vi.fn(), deselectUnit: vi.fn(), selectNextUnit: vi.fn(), refreshCurrentPlayerVisibility: vi.fn(),
+        selectUnit: vi.fn(), deselectUnit: vi.fn(), selectNextUnit: vi.fn(), scheduleSelectNextUnit: vi.fn(), refreshCurrentPlayerVisibility: vi.fn(),
         executeAnimatedUnitMove: vi.fn(), refreshSelectedUnitAfterCombat: vi.fn(),
       },
       turnFlow: { endTurn: vi.fn(), finalizePendingCityCaptureChoice: vi.fn() },

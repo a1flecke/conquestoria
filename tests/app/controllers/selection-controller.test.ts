@@ -952,5 +952,42 @@ describe('SelectionController', () => {
         vi.useRealTimers();
       }
     });
+
+    it('cancels scheduleSelectNextUnit on selectUnit, deselectUnit, and turn/seat change', () => {
+      vi.useFakeTimers();
+      try {
+        const state = makeFixture();
+        placePlayerUnit(state, 'u1', { type: 'warrior', position: { q: 0, r: 0 }, movementPointsLeft: 2 });
+        placePlayerUnit(state, 'u2', { type: 'warrior', position: { q: 1, r: 0 }, movementPointsLeft: 2 });
+        document.body.innerHTML = '<div id="info-panel"></div>';
+        const deps = baseDeps(state);
+        const controller = createSelectionController(deps);
+
+        // Cancelled by explicit selectUnit
+        controller.scheduleSelectNextUnit();
+        controller.selectUnit('u2');
+        vi.advanceTimersByTime(500);
+        expect(deps.selection.getSelectedUnitId()).toBe('u2');
+
+        // Cancelled by deselectUnit
+        controller.scheduleSelectNextUnit();
+        controller.deselectUnit();
+        vi.advanceTimersByTime(500);
+        expect(deps.selection.getSelectedUnitId()).toBeNull();
+
+        // Ignored after turn change
+        controller.scheduleSelectNextUnit();
+        deps.session.commit({ ...deps.session.getState(), turn: deps.session.getState().turn + 1 });
+        vi.advanceTimersByTime(500);
+        expect(deps.selection.getSelectedUnitId()).toBeNull();
+
+        // Fires normally when uninterrupted
+        controller.scheduleSelectNextUnit();
+        vi.advanceTimersByTime(500);
+        expect(deps.selection.getSelectedUnitId()).toBe('u1');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

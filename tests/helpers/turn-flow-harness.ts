@@ -119,6 +119,7 @@ export function baseDeps(state: GameState, overrides: Partial<TurnFlowController
     getUnitTurnFlow: () => ({ showEndTurnUnitWarningIfNeeded: () => false }),
     deselectUnit: vi.fn(),
     selectNextUnit: vi.fn(),
+    scheduleSelectNextUnit: vi.fn(),
     scanBeastSightings: vi.fn(),
     scanSubmarineSightings: vi.fn(),
     maybeShowPendingHoardChoice: vi.fn(),

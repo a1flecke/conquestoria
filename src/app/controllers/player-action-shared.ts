@@ -51,7 +51,7 @@ export interface PlayerActionControllerDeps {
   readonly selection: Pick<SelectionStore, 'getSelectedUnitId' | 'setPendingIntent'>;
   readonly selectionController: Pick<
     SelectionController,
-    | 'selectUnit' | 'deselectUnit' | 'selectNextUnit' | 'refreshCurrentPlayerVisibility'
+    | 'selectUnit' | 'deselectUnit' | 'selectNextUnit' | 'scheduleSelectNextUnit' | 'refreshCurrentPlayerVisibility'
     | 'executeAnimatedUnitMove' | 'refreshSelectedUnitAfterCombat'
   >;
   /** Lazy wrapper not needed here -- constructed after `turnFlow` in `bootstrap.ts`. */
