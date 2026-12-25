@@ -21,6 +21,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/systems/unit-spawn-placement';
 import { assertGameStateInvariants } from './game-state-invariants';
+import { researchEraVariant } from './corpus-orders';
 
 // df9ffcfef: use the normal capture family on a real undefended city with a based aircraft.
 export function airfieldAssault(snapshot: GameState): GameState | undefined {
@@ -55,9 +56,13 @@ export function airfieldAssault(snapshot: GameState): GameState | undefined {
 // eligibility to the conversion so the resulting save includes its real relationships.
 export function graduatedCampaign(snapshot: GameState): GameState | undefined {
   const tuning = MINOR_CIV_GRADUATION_TUNING[resolveOpponentChallenge(snapshot)];
-  for (const [id, minor] of Object.entries(snapshot.minorCivs)) {
-    if (minor.isDestroyed || !snapshot.cities[minor.cityId]) continue;
-    const state = structuredClone(snapshot);
+  // #2305: a short campaign has not reached the world age or city-state age graduation needs; both are set here.
+  const mature = researchEraVariant(snapshot, tuning.minWorldAge);
+  for (const [id, minor] of Object.entries(mature.minorCivs)) {
+    if (minor.isDestroyed || !mature.cities[minor.cityId]) continue;
+    const state = workingStateOf(structuredClone(mature));
+    // And old enough: the clock moves on so the city-state can have been founded `minAgeTurns` ago.
+    state.turn = Math.max(state.turn, tuning.minAgeTurns + 1);
     const city = owned(state.cities, minor.cityId);
     owned(state.minorCivs, id).foundedTurn = state.turn - tuning.minAgeTurns;
     city.population = Math.max(city.population, getMinorCivPopulationCeiling(state, id));

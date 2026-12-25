@@ -40,6 +40,7 @@
     "test:ai-playability:status": "sh scripts/read-durable-test-result.sh ai-playability",
     "test:ai-long": "sh scripts/run-durable-test-suite.sh ai-long -- bash scripts/run-ai-long-horizon.sh",
     "test:ai-long:status": "sh scripts/read-durable-test-result.sh ai-long",
+    "test:corpus-deep": "CORPUS_DEEP=1 sh scripts/run-with-capacity-slot.sh corpus-deep -- vitest run tests/integration/state-machine-fuzzer-deep.test.ts",
     "test:arena": "sh scripts/run-with-capacity-slot.sh arena -- vitest run --config vitest.arena.config.ts",
     "test:ai-paired": "bash scripts/run-paired-seeds.sh",
     "test:mutation:pilot": "bash scripts/run-mutation-pilot.sh",

@@ -19,6 +19,15 @@ export const corpusCases = [
 
 type Scenario = typeof corpusCases[number];
 
+/** #2305: `yarn test:corpus-deep` sweeps 160-round campaigns; the merge gate sweeps the same four worlds to round 40. */
+export const CORPUS_DEEP = process.env.CORPUS_DEEP === '1';
+
+/** The rounds swept, and at which of them the seeded airfield and airborne openings are tried. */
+export const corpusPlan: Readonly<{ rounds: readonly number[]; airfield: readonly number[]; airborne: readonly number[] }> =
+  CORPUS_DEEP
+    ? { rounds: [1, 25, 80, 160], airfield: [25, 80, 160], airborne: [80, 160] }
+    : { rounds: [1, 40], airfield: [1, 40], airborne: [40] };
+
 function initialState({ seed, hotSeat, mapScript, enabled }: Scenario) {
   const toggle: 'on' | 'off' = enabled ? 'on' : 'off';
   const setup = {
@@ -92,7 +101,7 @@ export function* corpusSnapshots(scenario: Scenario, cacheRoot = '.vite/corpus')
   const reuseSaved = process.env.CI_SHARD_PROFILE !== '1';
   let state: GameState | undefined;
   let previous = 0;
-  for (const round of [1, 25, 80, 160]) {
+  for (const round of corpusPlan.rounds) {
     const path = dir + '/' + scenario.seed + '-' + round;
     if (reuseSaved && existsSync(path)) {
       state = deserialize(readFileSync(path)) as GameState;

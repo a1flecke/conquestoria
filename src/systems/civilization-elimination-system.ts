@@ -316,10 +316,12 @@ export function eliminateCivilization(
         .filter(([offerId]) => !removedOfferIds.has(offerId))
         .map(([offerId, served]) => [offerId, served.filter(buyer => buyer !== civId)]),
     );
-    const procurementByCiv = { ...(next.commerceMarket.procurementByCiv ?? {}) };
+    const { procurementByCiv: policies, ...market } = next.commerceMarket;
+    const procurementByCiv = { ...(policies ?? {}) };
     delete procurementByCiv[civId];
     next.commerceMarket = {
-      ...next.commerceMarket,
+      // Spread without the old record: an emptied one must not survive underneath.
+      ...market,
       offers,
       serviceCursorByOffer,
       ...(Object.keys(servedByOffer).length > 0 ? { servedByOffer } : { servedByOffer: {} }),

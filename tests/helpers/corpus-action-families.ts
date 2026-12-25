@@ -164,7 +164,7 @@ export const cityAssault: CorpusActionFamily = {
     })),
 };
 
-const unitAttack: CorpusActionFamily = {
+export const unitAttack: CorpusActionFamily = {
   family: 'Unit attack',
   probes: (state, actorId) => ownUnits(state, actorId).flatMap(unit => getAttackTargets(state, unit)
     .flatMap(target => target.result.targetType === 'unit' ? [target.result.targetUnitId] : [])
@@ -220,7 +220,7 @@ const rushBuy: CorpusActionFamily = {
   }),
 };
 
-const unitUpgrade: CorpusActionFamily = {
+export const unitUpgrade: CorpusActionFamily = {
   family: 'Unit upgrade',
   probes: (state, actorId) => ownUnits(state, actorId).flatMap(unit => {
     const target = TRAINABLE_UNITS.find(entry => entry.type === unit.type)?.upgradesTo as UnitType | undefined;
