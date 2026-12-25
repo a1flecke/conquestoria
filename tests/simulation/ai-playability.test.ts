@@ -1,27 +1,26 @@
-import { workingStateOf, type WorkingState } from '@/core/working-state';
+import type { WorkingState } from '@/core/working-state';
 import { afterAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { captureAIUsage, emptyUsage, inventory, refusedByHiddenUnit, usageFailures } from './ai-action-usage';
 import { campaignUsage, campaignUsageFailures } from './ai-usage-policy';
 import type { GameState, OpponentChallenge } from '@/core/types';
-import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
-import { findPath } from '@/systems/unit-pathfinding';
+import { hexKey } from '@/kernel/hex-utils';
 import { declareWarGoal } from '@/systems/war-goal-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
-import { hexRing } from '@/kernel/deterministic-hex-plane';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { foundCity } from '@/systems/city-lifecycle';
 import { createNewGame } from '@/engine/setup/game-state';
-import { declareMajorWar } from '@/systems/diplomacy-war';
+import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
+import { processTurn } from '@/engine/turn/turn-manager';
+import { EventBus } from '@/kernel/event-bus';
 import { createSpyFromUnit } from '@/systems/espionage-system';
 import {
   runAICampaign,
-  simulateAIRounds,
-  simulateLateEraAIRounds,
   type AISimulationOptions,
 } from './ai-playability-fixture';
 import type { CampaignRoundSample } from './campaign-sample';
-import { owned, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';
+import { scoreAIQuality } from './ai-quality-scorecard';
+import { createMicroBoard } from '../helpers/micro-board';
+import { techsThrough } from '../helpers/midgame-boards';
+import { owned, ownedAll, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';
+import { simTimeout } from '../helpers/sim-timeout';
 
 /**
  * #1693: hand the campaign an AI spy that is already in a mission-ready position.
@@ -58,62 +57,35 @@ function seedMissionReadyAiSpy(state: WorkingState): GameState {
   return state;
 }
 
+/**
+ * #2305: the two end-to-end smokes of default CI are this hot-seat campaign and the Era 9 campaign below. Every other
+ * action family is given its own MicroBoard opportunity. The thirty-campaign matrix runs with AI_SIM_EXTENDED=1.
+ */
 const SHORT_SCENARIOS: AISimulationOptions[] = [
-  {
-    seed: 'playability-a',
-    challenge: 'explorer',
-    turns: 30,
-    mapSize: 'small',
-    humanCount: 1,
-    aiCount: 2,
-    personalitySet: ['aggressive', 'diplomatic'],
-  },
-  {
-    seed: 'playability-b',
-    challenge: 'standard',
-    turns: 30,
-    mapSize: 'small',
-    humanCount: 1,
-    aiCount: 2,
-    personalitySet: ['expansionist', 'trader'],
-  },
-  {
-    seed: 'playability-c',
-    challenge: 'veteran',
-    turns: 30,
-    mapSize: 'small',
-    humanCount: 1,
-    aiCount: 2,
-    personalitySet: ['aggressive', 'expansionist'],
-  },
-  {
-    seed: 'playability-d',
-    challenge: 'explorer',
-    turns: 30,
-    mapSize: 'small',
-    humanCount: 1,
-    aiCount: 2,
-    personalitySet: ['diplomatic', 'trader'],
-  },
   {
     seed: 'playability-e',
     challenge: 'standard',
-    turns: 30,
+    turns: 20,
     mapSize: 'small',
     humanCount: 2,
     aiCount: 1,
     personalitySet: ['aggressive'],
   },
-  {
-    seed: 'playability-f',
-    challenge: 'veteran',
-    turns: 30,
-    mapSize: 'small',
-    humanCount: 2,
-    aiCount: 1,
-    personalitySet: ['trader'],
-  },
 ];
+
+/** Every seed the usage matrix records beside its scenarios; the floor is checked only when all of them ran. */
+const SEEDED = [
+  'rally-opportunity-1989', 'idle-rest-opportunity-1934', 'intercept-opportunity-1934', 'trade-route-opportunity-1934',
+  'vassalage-settlement-opportunity-1934', 'war-opportunity-2305', 'playability-era-9', 'mission-metrics-1693',
+] as const;
+
+/** One AI round on a MicroBoard, with the AI's use of every action recorded. */
+function aiRound(board: GameState) {
+  const { result, usage } = captureAIUsage(() => processNonHumanMajorRound(board, new EventBus()).state);
+  return { after: result, usage };
+}
+
+const at = (q: number, r: number) => ({ q, r });
 
 function extendedScenarios(): AISimulationOptions[] {
   const challenges: OpponentChallenge[] = ['explorer', 'standard', 'veteran'];
@@ -138,200 +110,112 @@ describe('purposeful AI playability simulation', () => {
     matrix.record(seed, usage);
     return result;
   }
-  afterAll(() => { expect(matrix.failures(scenarios.length + 4)).toEqual([]); });
+  afterAll(() => { expect(matrix.failures(scenarios.length + SEEDED.length)).toEqual([]); });
 
   it('spends Rally on a wounded army through a real AI round', () => {
-    const seed = 'rally-opportunity-1989';
-    let woundedId = '';
-    const { result, usage } = captureAIUsage(() => runAICampaign({
-      seed, challenge: 'veteran', turns: 1, mapSize: 'small', humanCount: 1, aiCount: 2,
-      personalitySet: ['diplomatic', 'trader'],
-      prepareState(state) {
-        const civ = owned(state.civilizations, 'ai-1');
-        const warrior = ownedFirst(state.units, unit => unit.owner === civ.id && unit.type === 'warrior');
-        expect(warrior).toBeDefined();
-        woundedId = warrior.id;
-        warrior.health = 40;
-        warrior.landSupply = { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 };
-        const general = createUnit('great_general', civ.id, warrior.position, state.idCounters);
-        general.generalDefinitionId = 'gen_hannibal';
-        state.units[general.id] = general;
-        civ.units.push(general.id);
-        return state;
-      },
-    }));
-    matrix.record(seed, usage);
+    const board = createMicroBoard({
+      civs: { 'ai-1': { cities: [at(7, 7)], units: [['warrior', at(5, 5)], ['great_general', at(5, 5)]] } },
+    });
+    const warrior = ownedFirst(board.units, unit => unit.owner === 'ai-1' && unit.type === 'warrior');
+    warrior.health = 40;
+    warrior.landSupply = { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 };
+    ownedFirst(board.units, unit => unit.type === 'great_general').generalDefinitionId = 'gen_hannibal';
+    const { after, usage } = aiRound(board);
+    matrix.record(SEEDED[0], usage);
     expect(usage.rally).toEqual({ attempts: 1, successes: 1, denials: 0 });
-    expect(result.finalState.units[woundedId]!.health).toBeGreaterThan(40);
+    expect(after.units[warrior.id]!.health).toBeGreaterThan(40);
   });
 
   // #1934: before any plan forms, a wounded unit belongs to no plan, so only the idle-unit rest can heal it.
   it('rests a badly wounded unit that no plan owns through a real AI round', () => {
-    const seed = 'idle-rest-opportunity-1934';
-    let woundedId = '';
-    const { result, usage } = captureAIUsage(() => runAICampaign({
-      seed, challenge: 'veteran', turns: 1, mapSize: 'small', humanCount: 1, aiCount: 2,
-      personalitySet: ['diplomatic', 'trader'],
-      prepareState(state) {
-        const warrior = ownedFirst(state.units, unit => unit.owner === 'ai-1' && unit.type === 'warrior');
-        expect(warrior).toBeDefined();
-        // Off the tile the capital is founded on: in a friendly city it heals more than a rest would.
-        const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
-        const field = hexRing(warrior.position, 2).find(coord => {
-          const terrain = state.map.tiles[hexKey(coord)]?.terrain;
-          return terrain === 'grassland' || terrain === 'plains';
-        });
-        expect(field).toBeDefined();
-        expect(occupied.has(hexKey(field!))).toBe(false);
-        woundedId = warrior.id;
-        warrior.position = field!;
-        warrior.health = 40;
-        return state;
-      },
-    }));
-    matrix.record(seed, usage);
+    // Near the capital, so supplied, but not in it: in a friendly city a unit heals more than a rest would.
+    const board = createMicroBoard({
+      civs: { 'ai-1': { cities: [at(7, 7)], units: [['warrior', at(7, 5)], ['warrior', at(7, 7)]] } },
+    });
+    const warrior = ownedFirst(board.units, unit => unit.owner === 'ai-1' && unit.position.r === 5);
+    warrior.health = 40;
+    const { after, usage } = aiRound(board);
+    matrix.record(SEEDED[1], usage);
     expect(usage.rest).toEqual({ attempts: 1, successes: 1, denials: 0 });
     // A rest heals HEAL_RESTING; walking on outside its own territory would have healed nothing.
-    expect(result.finalState.units[woundedId]!.health).toBe(55);
+    expect(processTurn(after, new EventBus()).units[warrior.id]!.health).toBe(55);
   });
 
   // #1934: an intercept needs a fighter at war beside an enemy it can see, which a short campaign reaches only by luck.
-  // A change to where expansion starts moved the Era 9 campaign's only sighting away, so the usage floor lost its one
-  // intercept. This round seeds that opportunity and nothing else; the stance itself comes from the real AI turn.
   it('stands a fighter on intercept against an enemy bomber it can see through a real AI round', () => {
-    const seed = 'intercept-opportunity-1934';
-    let fighterId = '';
-    const { result, usage } = captureAIUsage(() => runAICampaign({
-      seed, challenge: 'veteran', turns: 1, mapSize: 'small', humanCount: 1, aiCount: 2,
-      personalitySet: ['aggressive', 'trader'],
-      prepareState(initial) {
-        let state = workingStateOf(declareMajorWar(initial, 'ai-1', 'player'));
-        const civ = owned(state.civilizations, 'ai-1');
-        const base = Object.values(state.cities)
-          .filter(city => city.owner === civ.id)
-          .sort((left, right) => left.id.localeCompare(right.id))
-          .at(0)!;
-        expect(base).toBeDefined();
-        owned(state.cities, base.id).buildings.push('airfield');
-        const fighter = createUnit('jet_fighter', civ.id, base.position, state.idCounters);
-        fighter.airBase = { kind: 'city', cityId: base.id };
-        state.units[fighter.id] = fighter;
-        civ.units.push(fighter.id);
-        fighterId = fighter.id;
-
-        const enemy = owned(state.civilizations, 'player');
-        const enemyAt = hexRing(base.position, 5).find(coord => {
-          const terrain = state.map.tiles[hexKey(coord)]?.terrain;
-          return terrain === 'grassland' || terrain === 'plains';
-        });
-        expect(enemyAt).toBeDefined();
-        const enemyBase = foundCity(enemy.id, enemyAt!, state.map, state.idCounters);
-        enemyBase.buildings = [...enemyBase.buildings, 'airfield'];
-        state.cities[enemyBase.id] = enemyBase;
-        enemy.cities.push(enemyBase.id);
-        const bomber = createUnit('bomber', enemy.id, enemyBase.position, state.idCounters);
-        bomber.airBase = { kind: 'city', cityId: enemyBase.id };
-        state.units[bomber.id] = bomber;
-        enemy.units.push(bomber.id);
-        owned(civ, 'visibility').tiles[hexKey(enemyBase.position)] = 'visible';
-        return state;
+    const board = createMicroBoard({
+      width: 12, height: 12,
+      civs: {
+        player: { cities: [at(8, 4)], units: [['bomber', at(8, 4)]] },
+        'ai-1': { cities: [at(3, 4)], units: [['jet_fighter', at(3, 4)]], atWarWith: ['player'] },
       },
-    }));
-    matrix.record(seed, usage);
+    });
+    for (const city of ownedAll(board.cities)) city.buildings.push('airfield');
+    for (const unit of ownedAll(board.units)) {
+      const base = Object.values(board.cities).find(city => city.owner === unit.owner)!;
+      unit.airBase = { kind: 'city', cityId: base.id };
+    }
+    const enemyBase = Object.values(board.cities).find(city => city.owner === 'player')!;
+    owned(owned(board.civilizations, 'ai-1'), 'visibility').tiles[hexKey(enemyBase.position)] = 'visible';
+    const fighter = ownedFirst(board.units, unit => unit.type === 'jet_fighter');
+    const { after, usage } = aiRound(board);
+    matrix.record(SEEDED[2], usage);
     expect(usage.intercept.successes).toBeGreaterThan(0);
-    expect(result.finalState.units[fighterId]?.airMission).toBe('intercept');
+    expect(after.units[fighter.id]?.airMission).toBe('intercept');
   });
 
   // #1934: a trade route needs an idle trader, which an AI trains only while a city waits on a material a partner could
-  // sell. The long matrix met that once, in one campaign, and an unrelated change moved it away. This round seeds an idle
-  // caravan and a second city to send it to; the route itself comes from the real AI turn.
+  // sell. This board seeds an idle caravan and a second city to send it to; the route comes from the real AI turn.
   it('sends an idle caravan on a trade route through a real AI round', () => {
-    const seed = 'trade-route-opportunity-1934';
-    let caravanId = '';
-    const { result, usage } = captureAIUsage(() => runAICampaign({
-      seed, challenge: 'veteran', turns: 1, mapSize: 'small', humanCount: 1, aiCount: 2,
-      personalitySet: ['trader', 'diplomatic'],
-      prepareState(state) {
-        const civ = owned(state.civilizations, 'ai-1');
-        const capital = Object.values(state.cities)
-          .filter(city => city.owner === civ.id)
-          .sort((left, right) => left.id.localeCompare(right.id))
-          .at(0)!;
-        expect(capital).toBeDefined();
-        const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
-        const site = hexRing(capital.position, 5).find(coord => {
-          const terrain = state.map.tiles[hexKey(coord)]?.terrain;
-          return (terrain === 'grassland' || terrain === 'plains') && !occupied.has(hexKey(coord))
-            && findPath(capital.position, coord, state.map) !== null;
-        });
-        expect(site).toBeDefined();
-        const second = foundCity(civ.id, site!, state.map, state.idCounters);
-        state.cities[second.id] = second;
-        civ.cities.push(second.id);
-        for (const coord of mapHexesInRange(state.map, capital.position, 8)) {
-          owned(civ, 'visibility').tiles[hexKey(coord)] ??= 'fog';
-        }
-        const caravan = createUnit('caravan', civ.id, capital.position, state.idCounters);
-        state.units[caravan.id] = caravan;
-        civ.units.push(caravan.id);
-        caravanId = caravan.id;
-        return state;
-      },
-    }));
-    matrix.record(seed, usage);
+    const board = createMicroBoard({
+      civs: { 'ai-1': { cities: [at(7, 7), at(7, 2)], units: [['caravan', at(7, 7)]] } },
+    });
+    const seen = owned(owned(board.civilizations, 'ai-1'), 'visibility').tiles;
+    for (const key of Object.keys(board.map.tiles)) seen[key] ??= 'fog';
+    const caravan = ownedFirst(board.units, unit => unit.type === 'caravan');
+    const { after, usage } = aiRound(board);
+    matrix.record(SEEDED[3], usage);
     expect(usage.route.successes).toBeGreaterThan(0);
-    expect(result.finalState.units[caravanId]?.committedToRouteId).toBeDefined();
+    expect(after.units[caravan.id]?.committedToRouteId).toBeDefined();
   });
 
-  // #1934: a vassalage settlement needs a war fought for vassalage and a two-to-one lead over the rival, which the long
-  // matrix met once, in one campaign. This round seeds that war and that lead; the offer comes from the real AI turn.
+  // #1934: a vassalage settlement needs a war fought for vassalage and a two-to-one lead over the rival.
   it('offers a vassalage settlement from a decisive lead through a real AI round', () => {
-    const seed = 'vassalage-settlement-opportunity-1934';
-    const { usage } = captureAIUsage(() => runAICampaign({
-      seed, challenge: 'veteran', turns: 1, mapSize: 'small', humanCount: 1, aiCount: 2,
-      personalitySet: ['aggressive', 'diplomatic'],
-      prepareState(initial) {
-        let state = workingStateOf(declareMajorWar(initial, 'ai-1', 'ai-2'));
-        state = workingStateOf(declareWarGoal(state, 'ai-1', 'ai-2', 'force_vassalage', undefined, state.turn));
-        expect(state.civilizations['ai-1']!.diplomacy.warGoals?.['ai-2']?.kind).toBe('force_vassalage');
-        const civ = owned(state.civilizations, 'ai-1');
-        const rival = owned(state.civilizations, 'ai-2');
-        const capital = Object.values(state.cities)
-          .filter(city => city.owner === civ.id)
-          .sort((left, right) => left.id.localeCompare(right.id))
-          .at(0)!;
-        expect(capital).toBeDefined();
-        for (const coord of hexRing(capital.position, 1)) {
-          const tank = createUnit('tank', civ.id, coord, state.idCounters);
-          state.units[tank.id] = tank;
-          civ.units.push(tank.id);
-        }
-        // A tank stands beside the rival's warrior, so the lead is measured against a rival the AI actually sees.
-        const warrior = rival.units.map(unitId => state.units[unitId]).find(unit => unit?.type === 'warrior');
-        expect(warrior).toBeDefined();
-        const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
-        const beside = hexRing(warrior!.position, 1).find(coord => {
-          const terrain = state.map.tiles[hexKey(coord)]?.terrain;
-          return (terrain === 'grassland' || terrain === 'plains') && !occupied.has(hexKey(coord));
-        });
-        expect(beside).toBeDefined();
-        const scout = createUnit('tank', civ.id, beside!, state.idCounters);
-        state.units[scout.id] = scout;
-        civ.units.push(scout.id);
-        // Vassalage is open to a rival that has met this civ, reached era 2 and lost more than half its peak army:
-        // the beaten-down rival a real war leaves behind.
-        civ.knownCivilizations = [...new Set([...(civ.knownCivilizations ?? []), rival.id])];
-        rival.knownCivilizations = [...new Set([...(rival.knownCivilizations ?? []), civ.id])];
-        owned(rival, 'techState').completed = [...new Set([
-          ...rival.techState.completed,
-          ...TECH_TREE.filter(tech => tech.era <= 2).map(tech => tech.id),
-        ])];
-        Object.assign(ownedDiplomacy(rival).vassalage, { peakCities: 2, peakMilitary: 4 });
-        return state;
+    const board = createMicroBoard({
+      width: 12, height: 12, turn: 40,
+      civs: {
+        'ai-1': {
+          cities: [at(2, 2)],
+          units: [['tank', at(3, 2)], ['tank', at(2, 3)], ['tank', at(1, 3)], ['tank', at(6, 6)]],
+          atWarWith: ['ai-2'],
+        },
+        // The beaten-down rival a real war leaves behind: era 2 and less than half its peak army.
+        'ai-2': { cities: [at(8, 8)], units: [['warrior', at(7, 6)]], atWarWith: ['ai-1'], techs: techsThrough(2) },
       },
-    }));
-    matrix.record(seed, usage);
+    });
+    Object.assign(ownedDiplomacy(owned(board.civilizations, 'ai-2')).vassalage, { peakCities: 2, peakMilitary: 4 });
+    const state = declareWarGoal(board, 'ai-1', 'ai-2', 'force_vassalage', undefined, board.turn);
+    expect(state.civilizations['ai-1']!.diplomacy.warGoals?.['ai-2']?.kind).toBe('force_vassalage');
+    const { usage } = aiRound(state);
+    matrix.record(SEEDED[4], usage);
     expect(usage.settlement.successes).toBeGreaterThan(0);
+  });
+
+  it('goes to war on an almost undefended neighbour through a real AI round', () => {
+    const board = createMicroBoard({
+      width: 12, height: 12, turn: 40,
+      civs: {
+        player: { cities: [at(2, 5)], units: [['warrior', at(2, 5)]] },
+        'ai-1': {
+          cities: [at(7, 5)],
+          units: [['swordsman', at(4, 5)], ['swordsman', at(4, 4)], ['swordsman', at(4, 6)], ['swordsman', at(7, 5)]],
+        },
+      },
+    });
+    const { after, usage } = aiRound(board);
+    matrix.record(SEEDED[5], usage);
+    expect(usage.war.successes).toBeGreaterThan(0);
+    expect(after.civilizations['ai-1']!.diplomacy.atWarWith).toContain('player');
   });
 
   it('covers every inventory row with an AI executor', () => {
@@ -378,7 +262,10 @@ describe('purposeful AI playability simulation', () => {
   it.each(scenarios)(
     '$seed completes bounded production rounds without violating strategic invariants',
     options => {
-      const metrics = measured(options.seed, () => simulateAIRounds(options));
+      const samples: CampaignRoundSample[] = [];
+      const metrics = measured(options.seed, () => runAICampaign({ ...options, observe: sample => samples.push(sample) }).metrics);
+
+      expect(scoreAIQuality(samples).categories['research-stall'].mistakes).toBe(0);
 
       expect(metrics.turns).toBe(options.turns);
       expect(metrics.maxObjectiveCandidatesPerActor).toBeLessThanOrEqual(12);
@@ -404,17 +291,22 @@ describe('purposeful AI playability simulation', () => {
         elapsedMs: Math.round(metrics.elapsedMs),
       }));
     },
-    120_000,
+    simTimeout(2_000),
   );
 
-  it('never submits a policy the empire lacks capacity for (#1989, turn 52)', () => {
-    const { usage } = captureAIUsage(() => simulateAIRounds({ ...extendedScenarios()[0]!, turns: 52 }));
-    expect(usage.policy.successes).toBeGreaterThan(0);
-    expect(usage.policy.denials).toBe(0);
-  }, 120_000);
+  it('never submits a policy the empire lacks capacity for (#1989)', () => {
+    // Twelve cities and no administration: every policy the empire might want is over its capacity.
+    const cities = [1, 5, 9].flatMap(q => [1, 5, 9, 13].map(r => at(q, r)));
+    const board = createMicroBoard({ width: 16, height: 16, turn: 52, civs: { 'ai-1': { cities, units: [], gold: 500 } } });
+    const { usage } = aiRound(board);
+    expect(usage.policy).toEqual({ attempts: 0, successes: 0, denials: 0 });
+  });
 
   it('keeps a viable modern mixed force in the deterministic Era 9 fixture', () => {
-    const metrics = measured('playability-era-9', () => simulateLateEraAIRounds({
+    const samples: CampaignRoundSample[] = [];
+    const metrics = measured('playability-era-9', () => runAICampaign({
+      lateEra: true,
+      observe: sample => samples.push(sample),
       seed: 'playability-era-9',
       challenge: 'standard',
       turns: 20,
@@ -422,15 +314,17 @@ describe('purposeful AI playability simulation', () => {
       humanCount: 1,
       aiCount: 2,
       personalitySet: ['aggressive', 'trader'],
-    }));
+    }).metrics);
 
+    expect(metrics.repeatedJourneyRefusals).toEqual([]);
+    expect(scoreAIQuality(samples).categories['research-stall'].mistakes).toBe(0);
     for (const share of Object.values(metrics.modernUnitShareByCiv)) {
       expect(share).toBeGreaterThanOrEqual(0.6);
     }
     for (const era of Object.values(metrics.eraByCiv)) {
       expect(era).toBeGreaterThanOrEqual(9);
     }
-  }, 120_000);
+  }, simTimeout(8_000));
 
   // #1693: `spyMissionsStarted` is derived from `espionage:mission-started` — it is not a
   // second, end-of-round derivation. This drives one real AI turn whose only non-default

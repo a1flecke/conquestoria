@@ -7,7 +7,7 @@
  * outside `it.fails`, so a broken board cannot pass as a known gap.
  */
 import { describe, expect, it } from 'vitest';
-import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
+import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import type { WorkingState } from '@/core/working-state';
 import { processTurn } from '@/engine/turn/turn-manager';

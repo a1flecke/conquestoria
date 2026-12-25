@@ -15,7 +15,9 @@ import { governors, governorVariant } from '../helpers/corpus-governors';
 import { autoExplore, journeys } from '../helpers/corpus-automation';
 import { tradeAssignment, routeControls, tradeVariant, routeVariants } from '../helpers/corpus-trade';
 import { checkSeatPrivacy } from '../helpers/seat-privacy';
-import { corpusCases, corpusPlan, corpusSnapshots } from '../helpers/state-corpus';
+import {
+  computeCorpusFingerprint, corpusCases, corpusPlan, corpusSnapshots, listCorpusFingerprintFiles,
+} from '../helpers/state-corpus';
 import { DEEP_SWEEPS } from '../helpers/deep-sweeps';
 import { overlordVariant, skirmishVariant, upgradeVariant } from '../helpers/corpus-skirmish';
 import { foreseeableAIRefusals } from '../helpers/corpus-ai-refusals';
@@ -297,4 +299,32 @@ describe('deep multi-seed state-machine fuzzer (#1957)', () => {
       });
     }
   }, 120_000);
+});
+
+describe('#2253 simulation-only corpus fingerprint', () => {
+  it('excludes UI, renderer, audio, input, and platform files from state-corpus cache fingerprint', () => {
+    const files = listCorpusFingerprintFiles();
+
+    expect(files.some(file => file.startsWith('src/core/'))).toBe(true);
+    expect(files.some(file => file.startsWith('src/systems/'))).toBe(true);
+    expect(files.some(file => file.startsWith('src/engine/ai/'))).toBe(true);
+    expect(files).toContain('yarn.lock');
+
+    for (const nonSimPrefix of ['src/ui/', 'src/renderer/', 'src/audio/', 'src/input/', 'src/platform/', 'src/app/']) {
+      expect(files.some(file => file.startsWith(nonSimPrefix)), `${nonSimPrefix} must not invalidate corpus cache`).toBe(false);
+    }
+
+    const fakeContents = new Map<string, string>([
+      ['src/engine/ai/ai-tactics.ts', 'v1'],
+      ['yarn.lock', 'lock-v1'],
+    ]);
+    const before = computeCorpusFingerprint(['src/engine/ai/ai-tactics.ts', 'yarn.lock'], file => fakeContents.get(file) ?? '');
+    fakeContents.set('src/ui/hud.ts', 'edited-ui-button');
+    const afterUiEdit = computeCorpusFingerprint(['src/engine/ai/ai-tactics.ts', 'yarn.lock'], file => fakeContents.get(file) ?? '');
+    expect(afterUiEdit).toBe(before);
+
+    fakeContents.set('src/engine/ai/ai-tactics.ts', 'v2');
+    const afterAiEdit = computeCorpusFingerprint(['src/engine/ai/ai-tactics.ts', 'yarn.lock'], file => fakeContents.get(file) ?? '');
+    expect(afterAiEdit).not.toBe(before);
+  });
 });
