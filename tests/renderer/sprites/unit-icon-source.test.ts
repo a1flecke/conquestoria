@@ -1,10 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getUnitIconSource } from '@/renderer/sprites/unit-icon-source';
 import { UNIT_SPRITE_CATALOG } from '@/renderer/sprites/sprite-catalog';
 import { getPngUnitManifest, listPngUnitManifests } from '@/renderer/sprites/png/png-sprite-catalog';
 import { derivePalette, NEUTRAL_FACTION_PALETTE } from '@/renderer/sprites/sprite-system';
 import { NEUTRAL_PNG_TINT } from '@/renderer/sprites/faction-accent-colors';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
+
+// Every unit has painted art now; hide one so the SVG fallback path stays tested (see the helper).
+vi.mock('@/renderer/sprites/png/png-sprite-catalog', async importOriginal =>
+  (await import('../../helpers/svg-only-unit')).hidePngArt(await importOriginal()));
 
 // #1535: the city panel shows a unit's real sprite. The source comes from the canonical catalogs (the SVG catalog, and the PNG
 // manifest table for the migrated units), never from a list kept beside them.

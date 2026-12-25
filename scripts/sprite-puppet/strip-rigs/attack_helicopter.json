@@ -1,0 +1,149 @@
+{
+  "id": "attack_helicopter",
+  "family": "aircraft",
+  "prompt": {
+    "name": "Attack Helicopter",
+    "look": "A Cold War attack helicopter seen from the side, nose pointing right: a narrow armoured olive-green fuselage with a tandem two-seat stepped glass canopy at the nose, a small chin gun turret under the nose, short stub wings with a chunky rocket pod and two missiles, a thick tail boom going left to a swept tail fin with a small tail rotor, two simple sturdy landing skids. On top, a short thick mast carries the MAIN ROTOR, drawn seen exactly edge-on as ONE long straight flat solid dark-grey blade bar, thick and clearly visible, spanning most of the length of the aircraft, with clear background between the blade bar and the fuselage except for the mast. A broad crimson band around the tail boom and a crimson tail fin.",
+    "team_area": "the band around the tail boom and the tail fin",
+    "identity": "exactly the same aircraft shape, canopy, colours, proportions, main rotor bar and crimson team markings",
+    "damage_gear": "scorch marks, dents and a few small holes",
+    "damage_gear_critical": "holes in the fuselage, a cracked canopy and a little grey smoke, with every part including the rotor still attached",
+    "theme": "cold war attack helicopter: clean hand-painted 2D strategy art matching the existing strip units, side view in level flight, nose pointing right. IMPORTANT: the helicopter is ONE connected solid shape, no thin wires or antennas; in damaged and falling drawings fire and smoke are each ONE solid opaque mass touching the aircraft, no separate puffs, sparks or pieces; no flag, no purple.",
+    "gear": "Level flight, fuselage level, the two landing skids below, the main rotor drawn as one flat bar."
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 62
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "despillMagenta": true
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "despillMagenta": true
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "flight",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ],
+        "prop": false,
+        "rotor": {
+          "cut": 0.115,
+          "hub": 0.595,
+          "hub_half": 0.07,
+          "tail": [
+            0.066,
+            0.242,
+            0.088
+          ]
+        }
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "flight",
+        "action": "fire",
+        "source": "a",
+        "prop": false,
+        "rotor": {
+          "cut": 0.115,
+          "hub": 0.595,
+          "hub_half": 0.07,
+          "tail": [
+            0.066,
+            0.242,
+            0.088
+          ]
+        },
+        "attack_fx": "missile",
+        "muzzle": [
+          0.62,
+          0.74
+        ],
+        "missile_scale": 0.65
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "flight",
+        "action": "hit",
+        "source": "a",
+        "prop": false,
+        "rotor": {
+          "cut": 0.115,
+          "hub": 0.595,
+          "hub_half": 0.07,
+          "tail": [
+            0.066,
+            0.242,
+            0.088
+          ]
+        }
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "down",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "despillMagenta": true
+    }
+  ]
+}

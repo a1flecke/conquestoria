@@ -21,8 +21,8 @@ describe('PNG unit sprite catalog (#1040 spike)', () => {
   it('has at least the Horseman', () => {
     expect(isPngUnit('horseman')).toBe(true);
     expect(getPngUnitManifest('horseman')?.id).toBe('horseman');
-    expect(isPngUnit('attack_helicopter')).toBe(false);
-    expect(getPngUnitManifest('attack_helicopter')).toBeNull();
+    expect(isPngUnit('no_such_unit')).toBe(false);
+    expect(getPngUnitManifest('no_such_unit')).toBeNull();
   });
 
   it.each(manifests.map(m => [m.id, m] as const))('%s: manifest is internally consistent', (_id, m) => {

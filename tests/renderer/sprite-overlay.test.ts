@@ -8,6 +8,10 @@ import { getUnitLayoutMetrics } from '@/renderer/unit-map-presentation';
 import type { SpriteEntity } from '@/renderer/sprite-overlay';
 import { LOD_SPRITE_ZOOM_THRESHOLD } from '@/renderer/sprites/sprite-system';
 
+// Every unit has painted art now; hide one so the SVG fallback path stays tested (see the helper).
+vi.mock('@/renderer/sprites/png/png-sprite-catalog', async importOriginal =>
+  (await import('../helpers/svg-only-unit')).hidePngArt(await importOriginal()));
+
 function cam(overrides: Record<string, unknown> = {}) {
   return { x: 0, y: 0, zoom: 1, hexSize: 32, width: 800, height: 600, ...overrides } as any;
 }

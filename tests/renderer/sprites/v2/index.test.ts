@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   getUnitSpriteV2,
   isV2NativeUnit,
@@ -10,6 +10,10 @@ import { UNIT_SPRITE_CATALOG } from '@/renderer/sprites/sprite-catalog';
 import { PIRATE_HULL_TYPES } from '@/systems/pirate-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { isPngUnit } from '@/renderer/sprites/png/png-sprite-catalog';
+
+// Every unit has painted art now; hide one so the SVG fallback path stays tested (see the helper).
+vi.mock('@/renderer/sprites/png/png-sprite-catalog', async importOriginal =>
+  (await import('../../../helpers/svg-only-unit')).hidePngArt(await importOriginal()));
 
 // All building types that must have a v2 serialization (MR 1 + MR 3).
 const ALL_SPRITE_BUILDING_TYPES = [

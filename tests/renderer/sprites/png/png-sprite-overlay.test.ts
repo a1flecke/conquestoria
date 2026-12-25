@@ -1,8 +1,12 @@
 import { fixtureValue } from '../../../helpers/fixture-value';
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SpriteOverlay, type SpriteEntity } from '@/renderer/sprite-overlay';
+
+// Every unit has painted art now; hide one so the SVG fallback path stays tested (see the helper).
+vi.mock('@/renderer/sprites/png/png-sprite-catalog', async importOriginal =>
+  (await import('../../../helpers/svg-only-unit')).hidePngArt(await importOriginal()));
 
 function cam(overrides: Record<string, unknown> = {}) {
   return { x: 0, y: 0, zoom: 2, hexSize: 32, width: 800, height: 600, ...overrides } as any;

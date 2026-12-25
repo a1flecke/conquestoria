@@ -871,6 +871,18 @@ describe('strip-units-showcase scenario (#1627)', () => {
     expect(state.units['showcase-freight-convoy-hurt']).toMatchObject({ type: 'freight_convoy', owner: 'player', health: 30 });
   });
 
+  it('places a player attack helicopter at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));
+    expect(state.units['showcase-attack-helicopter']).toMatchObject({ type: 'attack_helicopter', owner: 'player', health: 100 });
+    expect(state.units['showcase-attack-helicopter-hurt']).toMatchObject({ type: 'attack_helicopter', owner: 'player', health: 30 });
+  });
+
+  it('places a player expedition at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));
+    expect(state.units['showcase-expedition']).toMatchObject({ type: 'expedition', owner: 'player', health: 100 });
+    expect(state.units['showcase-expedition-hurt']).toMatchObject({ type: 'expedition', owner: 'player', health: 30 });
+  });
+
   it('places a player observation balloon so the strip e2e can find its root', () => {
     const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));
     expect(state.units['showcase-observation-balloon']).toMatchObject({ type: 'observation_balloon', owner: 'player', health: 100 });

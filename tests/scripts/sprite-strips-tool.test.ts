@@ -683,6 +683,33 @@ print(json.dumps(res))
     expect(new Set(out.move.blur.map((n: number) => Math.round(n))).size, note).toBeGreaterThan(1);
   }, 30000);
 
+  it('a helicopter rotor shortens and reaches out again, leaving the tail that pokes above the cut in place', () => {
+    const { root } = sandbox();
+    const out = flightPy(root, `
+img = Image.new('RGBA', (700, 480), (0, 0, 0, 0))
+d = ImageDraw.Draw(img)
+d.rectangle((200, 220, 560, 320), fill=(90, 90, 100, 255))   # fuselage
+d.rectangle((395, 140, 425, 220), fill=(90, 90, 100, 255))   # mast
+d.rectangle((160, 128, 660, 140), fill=(60, 60, 200, 255))   # main blade, the marker colour
+d.rectangle((80, 130, 110, 260), fill=(60, 200, 60, 255))    # tail rotor, reaching above the cut
+rig = {'kind': 'flight', 'action': 'move', 'bob': 0, 'pitch': 0, 'prop': False,
+       'rotor': {'cut': 0.08, 'hub': 0.569, 'hub_half': 0.05, 'tail': [0.026, 0.35, 0.12]}}
+reach, tail = [], []
+for rgba, mask, fx, lift in m.walk_frames(np.array(img), rig, 4):
+    solid = rgba[..., 3] > 0.9
+    blade = solid & (rgba[..., 2] > 0.6) & (rgba[..., 0] < 0.35)
+    green = solid & (rgba[..., 1] > 0.6) & (rgba[..., 0] < 0.35)
+    xs = np.where(blade.any(0))[0]
+    reach.append(int(xs.max() - xs.min()))
+    tail.append(int(green.any(1).sum()))
+print(json.dumps({'reach': reach, 'tail': tail}))
+`);
+    const note = JSON.stringify(out);
+    expect(out.reach[2], note).toBeLessThan(0.55 * out.reach[0]); // the blades at their shortest
+    expect(out.reach[1], note).toBe(out.reach[3]); // and back out the same way
+    expect(Math.min(...out.tail), note).toBeGreaterThan(0.5 * 130);
+  }, 30000);
+
   it('fire flashes at the muzzle once and build emits idle, move, fire and hit rows', () => {
     const { root, sources, tool } = sandbox();
     draw(`${VEHICLE}

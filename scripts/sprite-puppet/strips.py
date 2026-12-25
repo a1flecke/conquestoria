@@ -887,6 +887,11 @@ class FlightRig(VehicleRig):
     (default: read from the drawn blade, see `flight_prop`), or false for none (a jet); `prop_width` (0.02 of the width) is the disc's half-width. The blur is a soft grey
     disc whose strength alternates every frame so it shimmers; it is never red, so the tint key cannot pick it up. Fire
     flashes at `muzzle` (see `flight_muzzle`) with a small kick (`attack_fx: "bomb"` drops a bomb from there instead, `"missile"` launches one forward); hit jolts the aircraft and dips the nose.
+
+    `rotor` (a helicopter, drawn with its main rotor flat above everything else): {cut, hub, hub_half, tail}. All rows above
+    `cut` (a fraction of the figure's height) are the rotor; the two blades beyond `hub_half` of `hub` (fractions of the
+    width) shorten towards the mast and reach out again, which reads as a spin from the side, over a faint sweep. `tail`:
+    [x, y, radius] of the tail rotor (x and y as fractions of the box, radius of the width), which gets a disc and turning streaks.
     """
 
     def __init__(self, rgba: np.ndarray, rig: dict):
@@ -905,7 +910,29 @@ class FlightRig(VehicleRig):
         else:
             self.prop = (self.x0 + spec[0] * bw, self.y0 + spec[1] * bh, spec[2] * bh)
         self.muzzle = flight_muzzle(alpha, rig)
+        self.missile_scale = float(rig.get('missile_scale', 1.0))
         self.size = (rgba.shape[1], rgba.shape[0])
+        self.rotor = rig.get('rotor')
+        if self.rotor is not None:
+            cut = int(round(self.y0 + self.rotor['cut'] * bh))
+            half = self.rotor.get('hub_half', 0.07) * bw
+            hub = self.x0 + self.rotor['hub'] * bw
+            left, right = int(round(hub - half)), int(round(hub + half))
+            self.blades = []  # (image, root_x): each blade is squashed towards its own root at the hub
+            keep = np.zeros(alpha.shape, bool)  # a tail rotor that reaches above `cut` is not part of the main rotor
+            if 'tail' in self.rotor:
+                fx, fy, fr = self.rotor['tail']
+                yy, xx = np.mgrid[0:alpha.shape[0], 0:alpha.shape[1]]
+                keep = (xx - self.x0 - fx * bw) ** 2 + (yy - self.y0 - fy * bh) ** 2 <= (1.15 * fr * bw) ** 2
+            for lo, hi, root in ((0, left, left), (right, rgba.shape[1], right)):
+                blade = np.zeros_like(rgba)
+                blade[:cut, lo:hi] = rgba[:cut, lo:hi]
+                blade[keep] = 0
+                self.blades.append((Image.fromarray(blade), root))
+                above = np.zeros(alpha.shape, bool)
+                above[:cut, lo:hi] = True
+                self.rgb[above & ~keep, 3] = 0
+            self.rotor_y = float(np.where(alpha[:cut].any(1))[0].mean())
 
     def _prop_layer(self, i: int):
         img = Image.new('RGBA', self.size, (0, 0, 0, 0))
@@ -936,6 +963,8 @@ class FlightRig(VehicleRig):
             raise ValueError(f'flight action "{action}": expected idle, move, fire or hit')
         body = puppet.Layer(self._hull(None), pivot=self.centre)
         parts = [self._place(body, dx, dy, ang)]
+        if self.rotor is not None:
+            parts += [self._place(layer, dx, dy, ang) for layer in self._rotor_layers(i)]
         if self.prop is not None:
             parts.append(self._place(self._prop_layer(i), dx, dy, ang))
         if action == 'fire' and self.fx == 'bomb':
@@ -948,18 +977,48 @@ class FlightRig(VehicleRig):
             parts.append(self._flash(flash, 0.0, dx, dy))
         return self.cv.compose(parts)
 
+    def _rotor_layers(self, i: int) -> list:
+        """The main blades at one of four lengths over a faint sweep, and the tail rotor's disc. Grey only, so the tint key
+        leaves it alone."""
+        squash = (1.0, 0.68, 0.36, 0.68)[i % 4]
+        bw = self.x1 - self.x0 + 1
+        thick = max(3.0, 0.012 * bw)
+        sweep = Image.new('RGBA', self.size, (0, 0, 0, 0))
+        ImageDraw.Draw(sweep).ellipse([self.x0, self.rotor_y - thick, self.x1, self.rotor_y + thick], fill=(190, 194, 200, 90))
+        sweep = sweep.filter(ImageFilter.GaussianBlur(thick * 0.4))
+        for blade, root in self.blades:
+            # output x samples the source at root + (x - root) / squash
+            squashed = blade.transform(self.size, Image.AFFINE, (1 / squash, 0, root * (1 - 1 / squash), 0, 1, 0),
+                                       resample=Image.BILINEAR)
+            sweep.alpha_composite(squashed)
+        layers = [puppet.Layer(sweep, pivot=self.centre)]
+        if 'tail' in self.rotor:
+            fx, fy, fr = self.rotor['tail']
+            cx, cy = self.x0 + fx * bw, self.y0 + fy * (self.y1 - self.y0 + 1)
+            r = fr * bw
+            disc = Image.new('RGBA', self.size, (0, 0, 0, 0))
+            d = ImageDraw.Draw(disc)
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(190, 194, 200, 130))
+            a = math.radians(50 * i)
+            for turn in (0.0, math.pi):
+                d.line([cx, cy, cx + r * math.cos(a + turn), cy + r * math.sin(a + turn)], fill=(70, 74, 82, 235),
+                       width=max(2, round(0.2 * r)))
+            d.ellipse([cx - 0.16 * r, cy - 0.16 * r, cx + 0.16 * r, cy + 0.16 * r], fill=(40, 42, 48, 255))
+            layers.append(puppet.Layer(disc, pivot=self.centre))
+        return layers
+
     def _air_missile(self, prog: float):
         """`attack_fx: "missile"`: a missile drops clear of `muzzle` and streaks forward on a long flame. It starts aft and ends
         at the nose, so the row's box does not grow sideways and shrink the aircraft. White, yellow and orange, never red."""
         img = Image.new('RGBA', self.size, (0, 0, 0, 0))
         mx, my = self.muzzle
         bw, bh = self.x1 - self.x0 + 1, self.y1 - self.y0 + 1
-        length, h = 0.2 * bw, 0.055 * bw
+        length, h = 0.2 * bw * self.missile_scale, 0.055 * bw * self.missile_scale
         x = mx + (self.x1 - 0.5 * length - mx) * prog ** 1.3
         y = my + 0.08 * bh * min(1.0, prog * 3.0)
         d = ImageDraw.Draw(img)
         tail = x - 0.5 * length
-        flame = 0.3 * bw * min(1.0, 0.3 + prog * 2.0)
+        flame = 0.3 * bw * self.missile_scale * min(1.0, 0.3 + prog * 2.0)
         d.polygon([(tail, y - h), (tail, y + h), (tail - flame, y)], fill=(255, 150, 40, 240))
         d.polygon([(tail, y - 0.55 * h), (tail, y + 0.55 * h), (tail - 0.6 * flame, y)], fill=(255, 244, 190, 255))
         line = max(1, round(0.18 * h))

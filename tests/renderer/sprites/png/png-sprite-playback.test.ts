@@ -125,7 +125,7 @@ describe('hasPngDeathClip', () => {
     expect(getPngUnitManifest('observation_balloon')).not.toBeNull();
     expect(hasPngDeathClip('observation_balloon')).toBe(true);
     expect(fromPuppetManifest(balloonManifest).clips.death).toBeUndefined();
-    expect(hasPngDeathClip('attack_helicopter')).toBe(false);
+    expect(hasPngDeathClip('no_such_unit')).toBe(false);
     expect(hasPngDeathClip('__proto__')).toBe(false);
   });
 });

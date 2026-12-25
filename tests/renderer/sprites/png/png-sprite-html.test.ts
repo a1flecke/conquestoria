@@ -1,5 +1,5 @@
 import { fixtureValue } from '../../../helpers/fixture-value';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -12,6 +12,10 @@ import { PUPPET_SPRITE } from './helpers/puppet-fixture';
 import { getPngCanvasFrame } from '@/renderer/sprites/png/png-sprite-canvas';
 import { getUnitSpriteV2 } from '@/renderer/sprites/v2/index';
 import { FACTION_SPRITE_ACCENT, NEUTRAL_PNG_TINT } from '@/renderer/sprites/faction-accent-colors';
+
+// Every unit has painted art now; hide one so the SVG fallback path stays tested (see the helper).
+vi.mock('@/renderer/sprites/png/png-sprite-catalog', async importOriginal =>
+  (await import('../../../helpers/svg-only-unit')).hidePngArt(await importOriginal()));
 
 const submarine = getPngUnitManifest('observation_balloon')!;
 const puppet = PUPPET_SPRITE;
