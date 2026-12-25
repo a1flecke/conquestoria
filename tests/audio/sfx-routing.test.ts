@@ -50,4 +50,21 @@ describe('legacy SFX presentation routing', () => {
 
     expect(mixer.playOneShot).not.toHaveBeenCalled();
   });
+
+  it('ignores a stale disposer after a newer routeSfxComponents registration takes over', async () => {
+    const loader = { get: vi.fn().mockResolvedValue({} as AudioBuffer) } as unknown as AudioLoader;
+    const oldMixer = { playOneShot: vi.fn() } as unknown as AudioMixer;
+    const newMixer = { playOneShot: vi.fn() } as unknown as AudioMixer;
+
+    const disposeOld = routeSfxComponents(oldMixer, loader);
+    const disposeNew = routeSfxComponents(newMixer, loader);
+    disposeOld();
+
+    SFX.transportLoad();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(newMixer.playOneShot).toHaveBeenCalledOnce();
+    disposeNew();
+  });
 });

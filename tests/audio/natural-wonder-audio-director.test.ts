@@ -197,4 +197,32 @@ describe('NaturalWonderAudioDirector', () => {
     expect(mixer.setAmbienceLoop).toHaveBeenCalledTimes(1);
     expect(timers.setTimeout).not.toHaveBeenCalled();
   });
+
+  it('ignores a stale map-focus timeout callback after ambience has been superseded', async () => {
+    let firstTimeoutCallback: (() => void) | null = null;
+    const capturingTimers = {
+      setTimeout: vi.fn((fn: () => void, _ms: number) => {
+        if (!firstTimeoutCallback) firstTimeoutCallback = fn;
+        return 11;
+      }),
+      clearTimeout: vi.fn(),
+    };
+    const director = new NaturalWonderAudioDirector(
+      mixer as never,
+      loader as never,
+      playStingerWithDuck,
+      capturingTimers,
+    );
+
+    await director.startMapFocusAmbient('great_volcano');
+    expect(firstTimeoutCallback).toBeTypeOf('function');
+
+    await director.startCodexAmbient('coral_reef');
+    expect(capturingTimers.clearTimeout).toHaveBeenCalledWith(11);
+    mixer.stopAmbience.mockClear();
+
+    // Even if the superseded timer callback fires late, it must not stop the active Codex ambience.
+    firstTimeoutCallback!();
+    expect(mixer.stopAmbience).not.toHaveBeenCalled();
+  });
 });

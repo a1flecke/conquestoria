@@ -122,6 +122,22 @@ describe('PirateAudioDirector', () => {
 
     expect(mixer.stopAmbience).toHaveBeenCalledTimes(5);
   });
+
+  it('cancels an in-flight headquarters ambience load when focusing an invalid or hidden tile', async () => {
+    let resolveBuffer!: (buffer: AudioBuffer) => void;
+    loader.get = vi.fn(() => new Promise<AudioBuffer>(resolve => {
+      resolveBuffer = resolve;
+    }));
+    const director = new PirateAudioDirector(mixer, loader, playStinger, () => state);
+
+    const pending = director.startHeadquartersAmbience('pirate-1');
+    // Before the buffer finishes loading, focus a non-existent / hidden faction.
+    expect(await director.startHeadquartersAmbience('unknown-faction')).toBe(false);
+
+    resolveBuffer({} as AudioBuffer);
+    await expect(pending).resolves.toBe(false);
+    expect(mixer.setAmbienceLoop).not.toHaveBeenCalled();
+  });
 });
 
 describe('pirate audio source manifest', () => {

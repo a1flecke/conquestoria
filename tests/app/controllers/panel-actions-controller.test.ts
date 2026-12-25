@@ -481,6 +481,47 @@ describe('PanelActionsController', () => {
       expect(createWonderPanel).not.toHaveBeenCalled();
       expect(deps.showNotification).toHaveBeenCalledWith(expect.any(String), 'warning');
     });
+
+    it('cancels the outside-click arming timer and removes the document listener when closed', () => {
+      vi.useFakeTimers();
+      const addSpy = vi.spyOn(document, 'addEventListener');
+      const removeSpy = vi.spyOn(document, 'removeEventListener');
+      try {
+        const { state } = makeFixture('notification-log-outside-dismiss');
+        const firstPanel = document.createElement('div');
+        const secondPanel = document.createElement('div');
+        (createNotificationLogPanel as ReturnType<typeof vi.fn>)
+          .mockReturnValueOnce(firstPanel)
+          .mockReturnValueOnce(secondPanel);
+        const { deps, controller } = build(state);
+        document.body.appendChild(deps.uiLayer);
+        try {
+          // Case 1: closed via onClose before the 100ms arming timer fires -> no document listener ever attached.
+          controller.openNotificationLog();
+          const firstOptions = mockedCallArg<{ onClose: () => void }>(createNotificationLogPanel, 0, 1);
+          firstOptions.onClose();
+          vi.advanceTimersByTime(150);
+          const clickAddsAfterEarlyClose = addSpy.mock.calls.filter(([evt]) => evt === 'click').length;
+          expect(clickAddsAfterEarlyClose).toBe(0);
+
+          // Case 2: armed after 100ms, then closed via onClose -> document click listener is removed.
+          controller.openNotificationLog();
+          const secondOptions = mockedCallArg<{ onClose: () => void }>(createNotificationLogPanel, 1, 1);
+          vi.advanceTimersByTime(150);
+          const armedHandler = addSpy.mock.calls.find(([evt]) => evt === 'click')?.[1];
+          expect(armedHandler).toBeTypeOf('function');
+
+          secondOptions.onClose();
+          expect(removeSpy).toHaveBeenCalledWith('click', armedHandler);
+        } finally {
+          deps.uiLayer.remove();
+        }
+      } finally {
+        addSpy.mockRestore();
+        removeSpy.mockRestore();
+        vi.useRealTimers();
+      }
+    });
   });
 
   describe('openDiplomacyPanel', () => {

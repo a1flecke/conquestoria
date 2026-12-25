@@ -68,18 +68,20 @@ export interface HudControllerDeps {
   readonly panelViews: Pick<PanelViews, 'hud'>;
 }
 
+interface ActiveResearchBreakdown {
+  readonly element: HTMLElement;
+  readonly civId: string;
+  readonly signature: string;
+}
+
 export function createHudController(deps: HudControllerDeps): HudController {
   const views = deps.panelViews.hud;
   let drawer: TreasuryDrawer | undefined;
-  let researchBreakdown: HTMLElement | undefined;
-  let researchBreakdownCivId: string | undefined;
-  let researchBreakdownSignature: string | undefined;
+  let researchBreakdown: ActiveResearchBreakdown | null = null;
 
   const dismissResearchBreakdown = (): void => {
-    researchBreakdown?.remove();
-    researchBreakdown = undefined;
-    researchBreakdownCivId = undefined;
-    researchBreakdownSignature = undefined;
+    researchBreakdown?.element.remove();
+    researchBreakdown = null;
   };
 
   const getResearchBreakdownSignature = (
@@ -122,8 +124,8 @@ export function createHudController(deps: HudControllerDeps): HudController {
       // unchanged; otherwise remove it before the HUD can show stale or
       // hot-seat-private research details.
       if (researchBreakdown && (
-        researchBreakdownCivId !== civ.id
-        || researchBreakdownSignature !== researchSignature
+        researchBreakdown.civId !== civ.id
+        || researchBreakdown.signature !== researchSignature
       )) {
         dismissResearchBreakdown();
       }
@@ -171,15 +173,22 @@ export function createHudController(deps: HudControllerDeps): HudController {
         if (!latestCiv) return;
         const latestResearchId = latestCiv.techState.currentResearch;
         const latestOutput = calculateCivResearchOutput(latestState, latestCiv.id);
-        researchBreakdown = views.researchBreakdown(latestOutput, {
+        const element = views.researchBreakdown(latestOutput, {
           researchName: getResearchName(latestResearchId),
           returnFocusTo: button,
-          onClose: () => { researchBreakdown = undefined; },
+          onClose: () => {
+            if (researchBreakdown?.element === element) {
+              researchBreakdown = null;
+            }
+          },
         });
-        researchBreakdownCivId = latestCiv.id;
-        researchBreakdownSignature = getResearchBreakdownSignature(latestCiv.id, latestResearchId, latestOutput);
-        deps.getDrawerMountRoot().appendChild(researchBreakdown);
-        researchBreakdown.querySelector<HTMLButtonElement>('[data-action="close-research-breakdown"]')?.focus();
+        researchBreakdown = {
+          element,
+          civId: latestCiv.id,
+          signature: getResearchBreakdownSignature(latestCiv.id, latestResearchId, latestOutput),
+        };
+        deps.getDrawerMountRoot().appendChild(element);
+        element.querySelector<HTMLButtonElement>('[data-action="close-research-breakdown"]')?.focus();
       });
       yieldsRow.appendChild(scienceButton);
 

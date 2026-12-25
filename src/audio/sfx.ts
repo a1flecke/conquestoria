@@ -2,16 +2,32 @@ import type { AudioMixer } from './audio-mixer';
 import type { AudioLoader } from './audio-loader';
 import { TRANSPORT_SFX } from './sfx-catalog';
 
-let audioContext: AudioContext | null = null;
-let sfxDestination: AudioNode | null = null;
-let _mixer: AudioMixer | null = null;
-let _loader: AudioLoader | null = null;
-let _isPresentationSuppressed: () => boolean = () => false;
-let routingGeneration = 0;
+type SfxOutputTarget =
+  | { readonly kind: 'uninitialized' }
+  | { readonly kind: 'default-context'; readonly context: AudioContext }
+  | { readonly kind: 'routed'; readonly context: AudioContext; readonly destination: AudioNode };
+
+interface ActiveSfxComponents {
+  readonly generation: number;
+  readonly mixer: AudioMixer;
+  readonly loader: AudioLoader;
+  readonly isPresentationSuppressed: () => boolean;
+}
+
+let outputTarget: SfxOutputTarget = { kind: 'uninitialized' };
+let activeComponents: ActiveSfxComponents | null = null;
+let nextRoutingGeneration = 0;
+
+function isPresentationSuppressed(): boolean {
+  return activeComponents?.isPresentationSuppressed() ?? false;
+}
 
 export function routeSfxThrough(node: AudioNode): void {
-  sfxDestination = node;
-  audioContext = node.context as AudioContext;
+  outputTarget = {
+    kind: 'routed',
+    context: node.context as AudioContext,
+    destination: node,
+  };
 }
 
 /**
@@ -21,48 +37,50 @@ export function routeSfxThrough(node: AudioNode): void {
 export function routeSfxComponents(
   mixer: AudioMixer,
   loader: AudioLoader,
-  isPresentationSuppressed: () => boolean = () => false,
+  isSuppressed: () => boolean = () => false,
 ): () => void {
-  const generation = ++routingGeneration;
-  _mixer = mixer;
-  _loader = loader;
-  _isPresentationSuppressed = isPresentationSuppressed;
+  const generation = ++nextRoutingGeneration;
+  activeComponents = {
+    generation,
+    mixer,
+    loader,
+    isPresentationSuppressed: isSuppressed,
+  };
   return () => {
-    if (generation !== routingGeneration) return;
-    routingGeneration += 1;
-    _mixer = null;
-    _loader = null;
-    _isPresentationSuppressed = () => false;
-    if (sfxDestination === mixer.getSfxRoutingNode()) {
-      sfxDestination = null;
-      audioContext = null;
+    if (activeComponents?.generation !== generation) return;
+    activeComponents = null;
+    if (outputTarget.kind === 'routed' && outputTarget.destination === mixer.getSfxRoutingNode()) {
+      outputTarget = { kind: 'uninitialized' };
     }
   };
 }
 
 function playTransportFile(path: string): void {
-  const mixer = _mixer;
-  const loader = _loader;
-  const generation = routingGeneration;
-  if (!mixer || !loader) return;
-  void loader.get(path).then(buffer => {
-    if (generation === routingGeneration && !_isPresentationSuppressed()) {
-      return mixer.playOneShot('sfx', buffer);
+  const routed = activeComponents;
+  if (!routed) return;
+  void routed.loader.get(path).then(buffer => {
+    if (activeComponents?.generation === routed.generation && !routed.isPresentationSuppressed()) {
+      return routed.mixer.playOneShot('sfx', buffer);
     }
   });
 }
 
-function getContext(): AudioContext {
-  if (!audioContext) {
-    audioContext = new AudioContext();
+function getOutput(): { context: AudioContext; destination: AudioNode } {
+  if (outputTarget.kind === 'uninitialized') {
+    const context = new AudioContext();
+    outputTarget = { kind: 'default-context', context };
+    return { context, destination: context.destination };
   }
-  return audioContext;
+  if (outputTarget.kind === 'routed') {
+    return { context: outputTarget.context, destination: outputTarget.destination };
+  }
+  return { context: outputTarget.context, destination: outputTarget.context.destination };
 }
 
 function playTone(frequency: number, duration: number, volume: number, type: OscillatorType = 'sine'): void {
-  if (_isPresentationSuppressed()) return;
+  if (isPresentationSuppressed()) return;
   try {
-    const ctx = getContext();
+    const { context: ctx, destination } = getOutput();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
@@ -72,7 +90,7 @@ function playTone(frequency: number, duration: number, volume: number, type: Osc
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
 
     osc.connect(gain);
-    gain.connect(sfxDestination ?? ctx.destination);
+    gain.connect(destination);
     osc.start();
     osc.stop(ctx.currentTime + duration);
   } catch {
@@ -152,8 +170,8 @@ export const SFX = {
     setTimeout(() => playTone(349, 0.25, 0.15), 300);
   },
   transportLoad: () => {
-    if (_isPresentationSuppressed()) return;
-    if (_loader && _mixer) {
+    if (isPresentationSuppressed()) return;
+    if (activeComponents) {
       playTransportFile(TRANSPORT_SFX.load.file);
     } else {
       playTone(330, 0.08, 0.12, 'triangle');
@@ -161,8 +179,8 @@ export const SFX = {
     }
   },
   transportUnload: () => {
-    if (_isPresentationSuppressed()) return;
-    if (_loader && _mixer) {
+    if (isPresentationSuppressed()) return;
+    if (activeComponents) {
       playTransportFile(TRANSPORT_SFX.unload.file);
     } else {
       playTone(440, 0.08, 0.12, 'triangle');
@@ -171,9 +189,9 @@ export const SFX = {
   },
 
   seaHorn: () => {
-    if (_isPresentationSuppressed()) return;
+    if (isPresentationSuppressed()) return;
     try {
-      const ctx = getContext();
+      const { context: ctx, destination } = getOutput();
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -185,16 +203,16 @@ export const SFX = {
       gain.gain.setValueAtTime(0.5, now + 0.8);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
       osc.connect(gain);
-      gain.connect(sfxDestination ?? ctx.destination);
+      gain.connect(destination);
       osc.start(now);
       osc.stop(now + 1.5);
     } catch { /* audio unavailable */ }
   },
 
   piratePlunder: () => {
-    if (_isPresentationSuppressed()) return;
+    if (isPresentationSuppressed()) return;
     try {
-      const ctx = getContext();
+      const { context: ctx, destination } = getOutput();
       const now = ctx.currentTime;
       // White noise burst (impact)
       const bufferSize = Math.floor(ctx.sampleRate * 0.08);
@@ -211,7 +229,7 @@ export const SFX = {
       noiseGain.gain.setValueAtTime(0.7, now);
       noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
       noise.connect(noiseGain);
-      noiseGain.connect(sfxDestination ?? ctx.destination);
+      noiseGain.connect(destination);
       noise.start(now);
 
       // Rising sine sweep
@@ -223,16 +241,16 @@ export const SFX = {
       sweepGain.gain.setValueAtTime(0.3, now + 0.08);
       sweepGain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
       sweep.connect(sweepGain);
-      sweepGain.connect(sfxDestination ?? ctx.destination);
+      sweepGain.connect(destination);
       sweep.start(now + 0.08);
       sweep.stop(now + 0.5);
     } catch { /* audio unavailable */ }
   },
 
   pirateDestroyed: () => {
-    if (_isPresentationSuppressed()) return;
+    if (isPresentationSuppressed()) return;
     try {
-      const ctx = getContext();
+      const { context: ctx, destination } = getOutput();
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -242,21 +260,21 @@ export const SFX = {
       gain.gain.setValueAtTime(0.4, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
       osc.connect(gain);
-      gain.connect(sfxDestination ?? ctx.destination);
+      gain.connect(destination);
       osc.start(now);
       osc.stop(now + 0.6);
     } catch { /* audio unavailable */ }
   },
 
   barbarianResurgence: () => {
-    if (_isPresentationSuppressed()) return;
+    if (isPresentationSuppressed()) return;
     try {
-      const ctx = getContext();
+      const { context: ctx, destination } = getOutput();
       const now = ctx.currentTime;
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.setValueAtTime(300, now);
-      filter.connect(sfxDestination ?? ctx.destination);
+      filter.connect(destination);
 
       for (const [freq, detune] of [[80, 0], [120, 3]] as const) {
         const osc = ctx.createOscillator();

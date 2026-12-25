@@ -59,25 +59,31 @@ export function createWonderCodexPage(
   const mode = options.mode ?? 'desktop';
   const reducedMotion = options.reducedMotion ?? false;
   type CodexSpectacleMode = Extract<WonderSpectacleRenderMode, 'codex-ambient' | 'codex-static' | 'reveal-amplified' | 'reveal-static'>;
+  type CodexReplayState =
+    | { readonly kind: 'steady'; readonly mode: CodexSpectacleMode }
+    | {
+        readonly kind: 'replaying';
+        readonly timer: number;
+        readonly returnMode: CodexSpectacleMode;
+      };
   const initialSpectacleMode = getWonderSpectacleRenderMode({
     surface: 'codex',
     wonderId: page.id,
     discovered: page.kind === 'natural',
     reducedMotion,
   });
-  let codexSpectacleMode: CodexSpectacleMode =
+  const steadyMode: CodexSpectacleMode =
     initialSpectacleMode === 'codex-ambient' || initialSpectacleMode === 'codex-static'
       ? initialSpectacleMode
       : 'codex-static';
-  let vignetteHost: HTMLElement | null = null;
-  let replayTimer: number | null = null;
+  let replayState: CodexReplayState = { kind: 'steady', mode: steadyMode };
 
-  function renderVignette(): HTMLElement {
+  function renderVignette(spectacleMode: CodexSpectacleMode): HTMLElement {
     if (page.kind === 'natural') {
       return createWonderSpectacleVignette({
         wonderId: page.id,
         name: page.title,
-        mode: codexSpectacleMode,
+        mode: spectacleMode,
         reducedMotion,
       });
     }
@@ -119,9 +125,13 @@ export function createWonderCodexPage(
 
   const hero = document.createElement('div');
   hero.style.cssText = 'display:flex;gap:14px;align-items:center;flex-wrap:wrap;';
-  vignetteHost = document.createElement('div');
+  const vignetteHost = document.createElement('div');
   vignetteHost.dataset.codexSpectacleHost = 'true';
-  vignetteHost.appendChild(renderVignette());
+  const mountVignette = (spectacleMode: CodexSpectacleMode): void => {
+    vignetteHost.textContent = '';
+    vignetteHost.appendChild(renderVignette(spectacleMode));
+  };
+  mountVignette(steadyMode);
   hero.appendChild(vignetteHost);
   const gameArt = page.kind === 'legendary' ? createLegendaryWonderThumbnail(page.id, CODEX_ART_SIZE_PX) : null;
   if (gameArt) hero.appendChild(gameArt);
@@ -155,21 +165,22 @@ export function createWonderCodexPage(
       replay.title = 'Animation replay is disabled while reduced motion is enabled.';
     }
     replay.addEventListener('click', () => {
-      if (reducedMotion || !vignetteHost) return;
+      if (reducedMotion) return;
       options.onReplayNaturalWonder?.(page.id);
-      if (replayTimer !== null) {
-        window.clearTimeout(replayTimer);
+      const returnMode = replayState.kind === 'replaying' ? replayState.returnMode : replayState.mode;
+      if (replayState.kind === 'replaying') {
+        window.clearTimeout(replayState.timer);
       }
-      codexSpectacleMode = 'reveal-amplified';
-      vignetteHost.textContent = '';
-      vignetteHost.appendChild(renderVignette());
-      replayTimer = window.setTimeout(() => {
-        if (!vignetteHost) return;
-        codexSpectacleMode = 'codex-ambient';
-        vignetteHost.textContent = '';
-        vignetteHost.appendChild(renderVignette());
-        replayTimer = null;
+      const wasConnected = vignetteHost.isConnected;
+      const isDetachedFromDom = (): boolean => wasConnected && !vignetteHost.isConnected;
+      mountVignette('reveal-amplified');
+      const timer = window.setTimeout(() => {
+        if (replayState.kind !== 'replaying' || replayState.timer !== timer) return;
+        replayState = { kind: 'steady', mode: returnMode };
+        if (isDetachedFromDom()) return;
+        mountVignette(returnMode);
       }, 3600);
+      replayState = { kind: 'replaying', timer, returnMode };
     });
     copy.appendChild(replay);
   }

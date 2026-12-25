@@ -17,6 +17,11 @@ import { NetworkAudioDirector } from './network-audio-director';
 import type { GameEvents } from '@/core/types';
 import type { GameAudio, SoundCue } from '@/app/ports';
 
+interface ResumeListeners {
+  readonly visHandler: () => void;
+  gestureHandler: (() => void) | null;
+}
+
 export class AudioSystem implements GameAudio {
   private loader: AudioLoader;
   private mixer: AudioMixer;
@@ -33,8 +38,7 @@ export class AudioSystem implements GameAudio {
   private currentCivType = '';
   private civTypeById: Record<string, string> = {};
   private started = false;
-  private iosResumeListeners: Array<() => void> = [];
-  private gestureResumeHandler: (() => void) | null = null;
+  private resumeListeners: ResumeListeners | null = null;
   private isPresentationSuppressed: () => boolean = () => false;
   private loopLoadRequestId = 0;
   // Only the identity of what the bus is playing: the mixer owns the audio (a buffer, or a streamed loop).
@@ -58,19 +62,26 @@ export class AudioSystem implements GameAudio {
       this.mixer,
       this.loader,
       path => this.director.playStingerWithDuck(path),
-      () => this.stateProvider!(),
+      () => this.requireState(),
       () => this.isPresentationSuppressed(),
     );
     this.religionAudioDirector = new ReligionAudioDirector(
       path => this.director.playStingerWithDuck(path),
-      () => this.stateProvider!(),
+      () => this.requireState(),
       () => this.isPresentationSuppressed(),
     );
     this.networkAudioDirector = new NetworkAudioDirector(
       path => this.director.playStingerWithDuck(path),
-      () => this.stateProvider!(),
+      () => this.requireState(),
       () => this.isPresentationSuppressed(),
     );
+  }
+
+  private requireState(): GameState {
+    if (!this.stateProvider) {
+      throw new Error('AudioSystem state accessed before start()');
+    }
+    return this.stateProvider();
   }
 
   start(
@@ -97,7 +108,7 @@ export class AudioSystem implements GameAudio {
     this.pirateAudioDirector.start(bus);
     this.religionAudioDirector.start(bus);
     this.networkAudioDirector.start(bus);
-    this.unrouteSfx = routeSfxComponents(this.mixer, this.loader, () => this.isPresentationSuppressed());
+    this.installSfxComponentRouting();
     this.armIosResume();
     this.resumeAndDisarmGestureOnSuccess();
 
@@ -260,6 +271,11 @@ export class AudioSystem implements GameAudio {
     this.mixer.setStingerVolume(settings.stingerVolume ?? 1.0);
   }
 
+  private installSfxComponentRouting(): void {
+    this.unrouteSfx?.();
+    this.unrouteSfx = routeSfxComponents(this.mixer, this.loader, () => this.isPresentationSuppressed());
+  }
+
   private rebindCampaign(
     state: GameState,
     getState: () => GameState,
@@ -277,7 +293,7 @@ export class AudioSystem implements GameAudio {
     );
     this.naturalWonderDirector.stopAmbient('player-changed');
     this.pirateAudioDirector.stopAmbience('player-changed');
-    this.unrouteSfx = routeSfxComponents(this.mixer, this.loader, () => this.isPresentationSuppressed());
+    this.installSfxComponentRouting();
     this.initializeDirector(state);
     void this.preloadForEra(state.era, this.currentCivType);
   }
@@ -316,8 +332,8 @@ export class AudioSystem implements GameAudio {
       bus.on('ai:strategic-warning', warning => {
         if (!warning.playAudio) return;
         const turn = this.stateProvider?.().turn;
-        if (!Number.isFinite(turn)) return;
-        this.playStrategicWarning(warning.viewerId, turn!);
+        if (turn === undefined || !Number.isFinite(turn)) return;
+        this.playStrategicWarning(warning.viewerId, turn);
       }),
 
       bus.on('ai:strategic-warning-audio', event => {
@@ -516,38 +532,41 @@ export class AudioSystem implements GameAudio {
   private static readonly GESTURE_RESUME_EVENTS = ['pointerdown', 'keydown'] as const;
 
   private disarmGestureResume(): void {
-    if (!this.gestureResumeHandler || typeof document === 'undefined') return;
+    const active = this.resumeListeners;
+    if (!active?.gestureHandler || typeof document === 'undefined') return;
     for (const eventName of AudioSystem.GESTURE_RESUME_EVENTS) {
-      document.removeEventListener(eventName, this.gestureResumeHandler);
+      document.removeEventListener(eventName, active.gestureHandler);
     }
-    this.gestureResumeHandler = null;
+    active.gestureHandler = null;
   }
 
   private armIosResume(): void {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined' || this.resumeListeners !== null) return;
 
     // Existing visibilitychange handler covers iOS background/foreground resume.
     const visHandler = () => this.resumeAndDisarmGestureOnSuccess();
-    this.iosResumeListeners.push(visHandler);
     document.addEventListener('visibilitychange', visHandler);
 
     // Gesture resume: AudioContext created before the first user interaction is
     // suspended by the browser. Keep retrying on pointerdown and keydown until
     // an awaited resume attempt confirms that the context is running (so
     // keyboard-only players also unlock audio, #1830).
-    this.gestureResumeHandler = () => this.resumeAndDisarmGestureOnSuccess();
+    const gestureHandler = () => this.resumeAndDisarmGestureOnSuccess();
     for (const eventName of AudioSystem.GESTURE_RESUME_EVENTS) {
-      document.addEventListener(eventName, this.gestureResumeHandler);
+      document.addEventListener(eventName, gestureHandler);
     }
+    this.resumeListeners = { visHandler, gestureHandler };
   }
 
   private disarmIosResume(): void {
-    if (typeof document === 'undefined') return;
-    for (const handler of this.iosResumeListeners) {
-      document.removeEventListener('visibilitychange', handler);
+    const active = this.resumeListeners;
+    if (!active || typeof document === 'undefined') {
+      this.resumeListeners = null;
+      return;
     }
-    this.iosResumeListeners = [];
+    document.removeEventListener('visibilitychange', active.visHandler);
     this.disarmGestureResume();
+    this.resumeListeners = null;
   }
 
   private preloadSfx(): Promise<void> {

@@ -198,4 +198,21 @@ describe('wonder-discovery-ceremony', () => {
     expect(document.body.textContent).toContain('<img src=x onerror=alert(1)>');
     expect(document.body.innerHTML).not.toContain('<script>alert(1)</script>');
   });
+
+  it('cancels the settle timer when resolved so phase is not mutated after dismissal', () => {
+    const onResolve = vi.fn();
+    const overlay = createWonderDiscoveryCeremony(
+      document.body,
+      item(),
+      { onResolve },
+      { reducedMotion: false, revealDurationMs: 3600 },
+    );
+
+    expect(overlay.dataset.wonderDiscoveryPhase).toBeUndefined();
+    click('[data-wonder-discovery-action="skip"]');
+    expect(onResolve).toHaveBeenCalledWith('skip');
+
+    vi.advanceTimersByTime(4000);
+    expect(overlay.dataset.wonderDiscoveryPhase).toBeUndefined();
+  });
 });

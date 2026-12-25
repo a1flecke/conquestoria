@@ -62,14 +62,17 @@ const TECH_DISCOUNT_VALUE = 0.3;
  * `evaluateAITechCapabilities`, i.e. on the per-AI-round research path. The tables are static; the length guard
  * rebuilds the index if a caller extends one in place. Same sums, same caps, same 0 for a technology with no rows.
  */
-let economicValueByTech: ReadonlyMap<string, number> | null = null;
-let economicValueTableSize = -1;
-let combatValueByTech: ReadonlyMap<string, number> | null = null;
-let combatValueTableSize = -1;
+interface SizedTechValueCache {
+  readonly size: number;
+  readonly values: ReadonlyMap<string, number>;
+}
+
+let economicValueCache: SizedTechValueCache | null = null;
+let combatValueCache: SizedTechValueCache | null = null;
 
 export function getTechEconomicEffectValue(techId: string): number {
   const tableSize = TECH_YIELD_MODIFIERS.length + TECH_COST_DISCOUNTS.length;
-  if (economicValueByTech === null || economicValueTableSize !== tableSize) {
+  if (economicValueCache?.size !== tableSize) {
     const totals = new Map<string, number>();
     for (const modifier of TECH_YIELD_MODIFIERS) {
       totals.set(modifier.techId, (totals.get(modifier.techId) ?? 0) + yieldRowValue(modifier.effect));
@@ -77,29 +80,33 @@ export function getTechEconomicEffectValue(techId: string): number {
     for (const discount of TECH_COST_DISCOUNTS) {
       totals.set(discount.techId, (totals.get(discount.techId) ?? 0) + TECH_DISCOUNT_VALUE / TECH_EFFECT_VALUE_SCALE);
     }
-    economicValueByTech = new Map([...totals].map(([id, total]) => [
-      id,
-      Math.min(TECH_EFFECT_VALUE_CAP, total * TECH_EFFECT_VALUE_SCALE),
-    ]));
-    economicValueTableSize = tableSize;
+    economicValueCache = {
+      size: tableSize,
+      values: new Map([...totals].map(([id, total]) => [
+        id,
+        Math.min(TECH_EFFECT_VALUE_CAP, total * TECH_EFFECT_VALUE_SCALE),
+      ])),
+    };
   }
-  return economicValueByTech.get(techId) ?? 0;
+  return economicValueCache.values.get(techId) ?? 0;
 }
 
 export function getTechCombatEffectValue(techId: string): number {
-  if (combatValueByTech === null || combatValueTableSize !== UNIT_MODIFIERS.length) {
+  if (combatValueCache?.size !== UNIT_MODIFIERS.length) {
     const rows = new Map<string, number>();
     for (const modifier of UNIT_MODIFIERS) {
       if (modifier.source.kind !== 'tech' || modifier.effect !== 'combatStrength') continue;
       rows.set(modifier.source.id, (rows.get(modifier.source.id) ?? 0) + 1);
     }
-    combatValueByTech = new Map([...rows].map(([id, count]) => [
-      id,
-      Math.min(TECH_COMBAT_SPIKE_CAP, count * TECH_COMBAT_ROW_SPIKE),
-    ]));
-    combatValueTableSize = UNIT_MODIFIERS.length;
+    combatValueCache = {
+      size: UNIT_MODIFIERS.length,
+      values: new Map([...rows].map(([id, count]) => [
+        id,
+        Math.min(TECH_COMBAT_SPIKE_CAP, count * TECH_COMBAT_ROW_SPIKE),
+      ])),
+    };
   }
-  return combatValueByTech.get(techId) ?? 0;
+  return combatValueCache.values.get(techId) ?? 0;
 }
 
 export interface AITechCapabilities {

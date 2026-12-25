@@ -22,7 +22,6 @@ export function createWonderDiscoveryCeremony(
 ): HTMLElement {
   container.querySelector('#wonder-discovery-ceremony')?.remove();
   const reducedMotion = options.reducedMotion ?? false;
-  let resolved = false;
 
   const overlay = document.createElement('section');
   overlay.id = 'wonder-discovery-ceremony';
@@ -92,9 +91,18 @@ export function createWonderDiscoveryCeremony(
   atlasButton.dataset.wonderDiscoveryAction = 'open-atlas';
   actions.append(continueButton, atlasButton);
 
+  type CeremonyState =
+    | { readonly kind: 'active'; settleTimer: number | null }
+    | { readonly kind: 'resolved' };
+
+  let ceremonyState: CeremonyState = { kind: 'active', settleTimer: null };
+
   function resolve(action: WonderDiscoveryCeremonyAction): void {
-    if (resolved) return;
-    resolved = true;
+    if (ceremonyState.kind !== 'active') return;
+    if (ceremonyState.settleTimer !== null) {
+      window.clearTimeout(ceremonyState.settleTimer);
+    }
+    ceremonyState = { kind: 'resolved' };
     overlay.remove();
     callbacks.onResolve(action);
   }
@@ -117,7 +125,10 @@ export function createWonderDiscoveryCeremony(
   container.appendChild(overlay);
   overlay.focus();
 
-  window.setTimeout(() => {
+  ceremonyState.settleTimer = window.setTimeout(() => {
+    if (ceremonyState.kind !== 'active') return;
+    ceremonyState.settleTimer = null;
+    if (!overlay.isConnected) return;
     overlay.dataset.wonderDiscoveryPhase = 'settled';
   }, reducedMotion ? 0 : options.revealDurationMs ?? 3600);
 

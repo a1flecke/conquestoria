@@ -94,14 +94,30 @@ export {
   getHexHighlightStyle,
 };
 
+type LoopScheduleState =
+  | { readonly kind: 'stopped' }
+  | {
+      readonly kind: 'running';
+      frameId: number | null;
+      wakeTimer: ReturnType<typeof setTimeout> | null;
+    };
+
+interface AppliedCanvasMetrics {
+  readonly dpr: number;
+  readonly cssWidth: number;
+  readonly cssHeight: number;
+}
+
+interface LastPaintSnapshot {
+  readonly generation: number;
+  readonly ambientRegion: readonly PaintBounds[] | null;
+}
+
 export class RenderLoop implements MapRenderer {
   private ctx: CanvasRenderingContext2D;
   private canvas: HTMLCanvasElement;
-  /** DPR currently baked into the context transform; 0 until the first resize so it is always applied once. */
-  private appliedDpr = 0;
-  /** Canvas CSS size the current backing store and camera viewport were built from; -1 until the first resize. */
-  private appliedCssWidth = -1;
-  private appliedCssHeight = -1;
+  /** DPR and CSS size the current backing store and camera viewport were built from; null until the first resize. */
+  private appliedMetrics: AppliedCanvasMetrics | null = null;
   /** Releases the canvas-size observer (ResizeObserver, or the window-resize fallback). */
   private resizeObserverDisconnect: (() => void) | null = null;
   /** Releases the current device-pixel-ratio media query; re-armed whenever the ratio changes. */
@@ -122,11 +138,8 @@ export class RenderLoop implements MapRenderer {
   private loyaltyPressurePresentation: LoyaltyPressurePresentation = { cityBadges: [] };
   // #594 MR7: same per-setGameState caching convention as worldPressurePresentation above.
   private religionBadgePresentation: ReligionBadgePresentation = { cityBadges: [] };
-  private running = false;
-  /** Pending requestAnimationFrame handle; 0 when no frame is queued. */
-  private animFrameId = 0;
-  /** Deadline wake: completes timed work and repaints even if no animation frame is delivered. */
-  private wakeTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Stopped, or running with optional queued RAF handle and deadline wake timer. */
+  private schedule: LoopScheduleState = { kind: 'stopped' };
   private highlights: HexHighlight[] = [];
   private journeyPath: HexCoord[] | null = null;
   /** #1459: the keyboard map cursor; null when the player is not using the keyboard on the map. */
@@ -139,14 +152,12 @@ export class RenderLoop implements MapRenderer {
   private spriteOverlay: SpriteOverlay | null = null;
   private touchHandlerRef: { isPinching: boolean } | null = null;
   private pinchUnsubscribe: (() => void) | null = null;
-  /** Generation at the last DOM-overlay sync; -1 until the first sync. */
-  private lastSyncedGeneration = -1;
+  /** Generation at the last DOM-overlay sync; null until the first sync. */
+  private lastSyncedGeneration: number | null = null;
   /** Set when time-bound work (a death snapshot) retired and the overlay must drop it. */
   private overlayStale = false;
-  /** Generation the last paint started from; -1 until the first paint. */
-  private lastPaintedGeneration = -1;
-  /** Regions the last paint's time-varying content occupies; null when it had none or any was unbounded. */
-  private lastAmbientRegion: readonly PaintBounds[] | null = null;
+  /** Generation and bounded ambient regions from the previous paint; null until the first paint. */
+  private lastPaint: LastPaintSnapshot | null = null;
   private fullPaintCount = 0;
   private ambientPaintCount = 0;
   private selectedUnitId: string | null = null;
@@ -418,8 +429,8 @@ export class RenderLoop implements MapRenderer {
   }
 
   private requestFrame(): void {
-    if (!this.running || this.animFrameId) return;
-    this.animFrameId = requestAnimationFrame(this.tick);
+    if (this.schedule.kind !== 'running' || this.schedule.frameId !== null) return;
+    this.schedule.frameId = requestAnimationFrame(this.tick);
   }
 
   /** Release camera / asset / runtime-environment subscriptions. Safe to call more than once. */
@@ -485,16 +496,14 @@ export class RenderLoop implements MapRenderer {
     // Assigning width/height clears the context transform, so re-apply the DPR scale whenever the
     // backing store was resized or the ratio itself moved. `setTransform` replaces rather than
     // compounds, so the canvas never ends up double-scaled.
-    if (backingChanged || this.appliedDpr !== dpr) {
+    if (backingChanged || this.appliedMetrics?.dpr !== dpr) {
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     // The camera works in CSS pixels, not device pixels.
     if (this.camera.width !== rect.width || this.camera.height !== rect.height) {
       this.camera.setViewport(rect.width, rect.height);
     }
-    this.appliedDpr = dpr;
-    this.appliedCssWidth = rect.width;
-    this.appliedCssHeight = rect.height;
+    this.appliedMetrics = { dpr, cssWidth: rect.width, cssHeight: rect.height };
     this.invalidate();
   }
 
@@ -508,7 +517,12 @@ export class RenderLoop implements MapRenderer {
     if (typeof window === 'undefined') return;
     const dpr = window.devicePixelRatio || 1;
     const rect = this.canvas.getBoundingClientRect();
-    if (rect.width === this.appliedCssWidth && rect.height === this.appliedCssHeight && dpr === this.appliedDpr) {
+    if (
+      this.appliedMetrics !== null
+      && rect.width === this.appliedMetrics.cssWidth
+      && rect.height === this.appliedMetrics.cssHeight
+      && dpr === this.appliedMetrics.dpr
+    ) {
       return;
     }
     this.resizeCanvas();
@@ -549,23 +563,25 @@ export class RenderLoop implements MapRenderer {
   }
 
   start(): void {
-    if (this.running) return;
-    this.running = true;
+    if (this.schedule.kind === 'running') return;
+    this.schedule = { kind: 'running', frameId: null, wakeTimer: null };
     this.paintFrame();
   }
 
   stop(): void {
-    this.running = false;
-    if (this.animFrameId) {
-      cancelAnimationFrame(this.animFrameId);
-      this.animFrameId = 0;
+    if (this.schedule.kind !== 'running') return;
+    if (this.schedule.frameId !== null) {
+      cancelAnimationFrame(this.schedule.frameId);
     }
-    this.clearWakeTimer();
+    if (this.schedule.wakeTimer !== null) {
+      clearTimeout(this.schedule.wakeTimer);
+    }
+    this.schedule = { kind: 'stopped' };
   }
 
   private tick = (): void => {
-    this.animFrameId = 0;
-    if (!this.running) return;
+    if (this.schedule.kind !== 'running') return;
+    this.schedule.frameId = null;
     this.paintFrame();
   };
 
@@ -585,8 +601,10 @@ export class RenderLoop implements MapRenderer {
       this.fullPaintCount++;
       this.render();
     }
-    this.lastPaintedGeneration = paintedGeneration;
-    this.lastAmbientRegion = paintAmbientRegion();
+    this.lastPaint = {
+      generation: paintedGeneration,
+      ambientRegion: paintAmbientRegion(),
+    };
     const needsFrames = this.generation !== paintedGeneration
       || this.camera.isMoving()
       || this.unitMovementAnimations.length > 0
@@ -604,13 +622,13 @@ export class RenderLoop implements MapRenderer {
    * bounded ambient motion the previous paint reported (#1439 phase 3).
    */
   private ambientOnlyRegion(generation: number): readonly PaintBounds[] | null {
-    const region = this.lastAmbientRegion;
-    if (!region || !this.state) return null;
-    if (generation !== this.lastPaintedGeneration || this.camera.isMoving()) return null;
+    const previous = this.lastPaint;
+    if (!previous?.ambientRegion || !this.state) return null;
+    if (generation !== previous.generation || this.camera.isMoving()) return null;
     if (this.unitMovementAnimations.length > 0 || this.timeline.hasActive()) return null;
     if (this.overlayStale || this.pirateSpriteState.nextExpiryMs() !== null) return null;
     if (this.unitDeathSnapshots.size > 0 || this.pirateLandmarkDeathSnapshots.size > 0) return null;
-    return region;
+    return previous.ambientRegion;
   }
 
   /**
@@ -664,25 +682,26 @@ export class RenderLoop implements MapRenderer {
   }
 
   private clearWakeTimer(): void {
-    if (this.wakeTimer !== null) {
-      clearTimeout(this.wakeTimer);
-      this.wakeTimer = null;
+    if (this.schedule.kind === 'running' && this.schedule.wakeTimer !== null) {
+      clearTimeout(this.schedule.wakeTimer);
+      this.schedule.wakeTimer = null;
     }
   }
 
   /** Schedule the wake for the next deadline. Completion must not depend on a frame being delivered. */
   private armWakeTimer(): void {
     this.clearWakeTimer();
-    if (!this.running) return;
+    if (this.schedule.kind !== 'running') return;
     const deadline = this.nextDeadlineMs();
     if (deadline === null) return;
     const delay = Math.max(0, deadline - performance.now()) + 1;
-    this.wakeTimer = setTimeout(() => {
-      this.wakeTimer = null;
-      if (!this.running) return;
+    const running = this.schedule;
+    running.wakeTimer = setTimeout(() => {
+      if (this.schedule !== running) return;
+      running.wakeTimer = null;
       this.advance(performance.now());
       this.invalidate();
-      if (!this.animFrameId) this.armWakeTimer();
+      if (this.schedule === running && running.frameId === null) this.armWakeTimer();
     }, delay);
   }
 
@@ -755,7 +774,7 @@ export class RenderLoop implements MapRenderer {
     );
     const visibleTiles = collectVisibleMapTiles(this.state.map, this.camera, ambientRepaintRegion);
     this.terrainAtlasTier = selectTerrainAtlasTier(
-      this.camera.hexSize * 2 * this.camera.zoom * this.appliedDpr, this.terrainAtlasTier,
+      this.camera.hexSize * 2 * this.camera.zoom * (this.appliedMetrics?.dpr ?? 1), this.terrainAtlasTier,
     );
     let terrainLabelSuppressedCoords: ReadonlySet<string> | undefined;
     if (shouldShowTerrainLabel(this.camera.zoom)) {

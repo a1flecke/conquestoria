@@ -58,19 +58,22 @@ export function buildTechUnlockIndex(): TechUnlockIndex {
  * `TECH_TREE.find(tech => tech.unlocksUnits?.includes(type))` returned. Memoized by tree length, which is the same
  * contract as `getTechById`; no caller mutates `unlocksUnits` in place.
  */
-let unlockTechByUnitType: ReadonlyMap<string, TechEntry> | null = null;
-let unlockTechByUnitTypeSize = -1;
+interface UnitUnlockTechCache {
+  readonly size: number;
+  readonly byUnitType: ReadonlyMap<string, TechEntry>;
+}
+
+let unlockTechCache: UnitUnlockTechCache | null = null;
 
 export function getUnitUnlockTech(type: UnitTypeKey): TechEntry | undefined {
-  if (unlockTechByUnitType === null || unlockTechByUnitTypeSize !== TECH_TREE.length) {
+  if (unlockTechCache?.size !== TECH_TREE.length) {
     const index = new Map<string, TechEntry>();
     for (const tech of TECH_TREE) {
       for (const unitType of tech.unlocksUnits ?? []) {
         if (!index.has(unitType)) index.set(unitType, tech);
       }
     }
-    unlockTechByUnitType = index;
-    unlockTechByUnitTypeSize = TECH_TREE.length;
+    unlockTechCache = { size: TECH_TREE.length, byUnitType: index };
   }
-  return unlockTechByUnitType.get(type);
+  return unlockTechCache.byUnitType.get(type);
 }

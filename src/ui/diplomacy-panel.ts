@@ -897,25 +897,49 @@ export function createDiplomacyPanel(
 
   // Two-click in-panel confirm (no window.confirm on mobile, #554): the first
   // click arms the button; a second click within 3s actually breaks it.
+  type BreakTreatyArmState =
+    | { readonly kind: 'idle' }
+    | {
+        readonly kind: 'armed';
+        readonly button: HTMLButtonElement;
+        readonly timer: ReturnType<typeof setTimeout>;
+        readonly wasConnected: boolean;
+      };
+  let breakTreatyArm: BreakTreatyArmState = { kind: 'idle' };
+  const disarmBreakTreaty = (): void => {
+    if (breakTreatyArm.kind !== 'armed') return;
+    clearTimeout(breakTreatyArm.timer);
+    const stillMounted = breakTreatyArm.wasConnected
+      ? breakTreatyArm.button.isConnected
+      : container.contains(breakTreatyArm.button);
+    if (stillMounted) {
+      breakTreatyArm.button.textContent = 'Break';
+    }
+    breakTreatyArm = { kind: 'idle' };
+  };
+
   panel.querySelectorAll('.diplo-break-treaty').forEach(btn => {
     const button = btn as HTMLButtonElement;
-    let armed = false;
-    let disarmTimer: ReturnType<typeof setTimeout> | null = null;
     button.addEventListener('click', () => {
-      if (!armed) {
-        armed = true;
-        button.textContent = 'Confirm?';
-        disarmTimer = setTimeout(() => {
-          armed = false;
-          button.textContent = 'Break';
-        }, 3000);
+      if (breakTreatyArm.kind === 'armed' && breakTreatyArm.button === button) {
+        clearTimeout(breakTreatyArm.timer);
+        breakTreatyArm = { kind: 'idle' };
+        const civId = button.dataset.civId;
+        const treatyType = button.dataset.treatyType as TreatyType | undefined;
+        panel.remove();
+        if (civId && treatyType) {
+          callbacks.onBreakTreaty?.(civId, treatyType);
+        }
         return;
       }
-      if (disarmTimer) clearTimeout(disarmTimer);
-      const civId = button.dataset.civId!;
-      const treatyType = button.dataset.treatyType! as TreatyType;
-      panel.remove();
-      callbacks.onBreakTreaty?.(civId, treatyType);
+      disarmBreakTreaty();
+      button.textContent = 'Confirm?';
+      const wasConnected = button.isConnected;
+      const timer = setTimeout(() => {
+        if (breakTreatyArm.kind !== 'armed' || breakTreatyArm.timer !== timer) return;
+        disarmBreakTreaty();
+      }, 3000);
+      breakTreatyArm = { kind: 'armed', button, timer, wasConnected };
     });
   });
 

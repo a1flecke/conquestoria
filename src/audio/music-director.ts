@@ -54,10 +54,19 @@ const STINGER_RESTORE_MS = 1000;
 export const GAME_END_FADE_MS = 1500;
 const ADAPTIVE_CROSSFADE_MS = 2000;
 
+type AdaptiveTrackState =
+  | { readonly kind: 'idle' }
+  | {
+      readonly kind: 'loading';
+      readonly requestedFile: string;
+      readonly installedFile: string | null;
+      readonly requestId: number;
+    }
+  | { readonly kind: 'playing'; readonly file: string };
+
 export class MusicDirector {
   // Adaptive state flags — authoritative source of current music state
   private atWar = false;
-  private inUnrest = false;
   private nearDefeat = false;
   private beastTerritory = false;
   private crisisActiveForCurrentPlayer = false;
@@ -65,9 +74,8 @@ export class MusicDirector {
   private currentCivId = '';
   private currentEra = 1;
   private generation = 0;
-  private adaptiveRequestId = 0;
-  private adaptiveFile: string | null = null;
-  private installedAdaptiveFile: string | null = null;
+  private nextAdaptiveRequestId = 0;
+  private adaptive: AdaptiveTrackState = { kind: 'idle' };
 
   /**
    * Resolves when the current stinger (if any) completes.
@@ -88,9 +96,30 @@ export class MusicDirector {
   public resolveSnapshot(): SnapshotId {
     if (this.nearDefeat)      return 'brink-of-defeat';
     if (this.atWar)           return 'at-war';
-    if (this.inUnrest || this.crisisActiveForCurrentPlayer) return 'unrest';
+    if (this.unrestCityCount > 0 || this.crisisActiveForCurrentPlayer) return 'unrest';
     if (this.beastTerritory)  return 'beast-territory';
     return 'peace';
+  }
+
+  private currentAdaptiveFile(): string | null {
+    switch (this.adaptive.kind) {
+      case 'idle': return null;
+      case 'loading': return this.adaptive.requestedFile;
+      case 'playing': return this.adaptive.file;
+    }
+  }
+
+  private installedAdaptiveFile(): string | null {
+    switch (this.adaptive.kind) {
+      case 'idle': return null;
+      case 'loading': return this.adaptive.installedFile;
+      case 'playing': return this.adaptive.file;
+    }
+  }
+
+  private cancelInFlightAdaptiveLoad(): void {
+    const installed = this.installedAdaptiveFile();
+    this.adaptive = installed !== null ? { kind: 'playing', file: installed } : { kind: 'idle' };
   }
 
   private applySnapshot(fadeMs = CROSSFADE_MS): void {
@@ -109,18 +138,24 @@ export class MusicDirector {
     else if (snapshot === 'beast-territory') entry = BEAST_TERRITORY_LAYER;
 
     const file = entry?.file ?? null;
-    if (file === this.adaptiveFile) return;
-    this.adaptiveFile = file;
-    const requestId = ++this.adaptiveRequestId;
+    if (file === this.currentAdaptiveFile()) return;
     if (entry) {
       const captured = entry;
       const snapshotAtDispatch = snapshot;
       const eraAtDispatch = era;
+      const requestId = ++this.nextAdaptiveRequestId;
+      this.adaptive = {
+        kind: 'loading',
+        requestedFile: captured.file,
+        installedFile: this.installedAdaptiveFile(),
+        requestId,
+      };
       void this.loader.getLoop(captured).then(source => {
         // Stale-check: if the snapshot changed while the load was in flight, skip the source swap.
         // This prevents the wrong adaptive layer from being set after a rapid state transition.
         if (
-          requestId !== this.adaptiveRequestId
+          this.adaptive.kind !== 'loading'
+          || this.adaptive.requestId !== requestId
           || this.resolveSnapshot() !== snapshotAtDispatch
           || resolveEra(this.currentEra) !== eraAtDispatch
         ) {
@@ -128,13 +163,13 @@ export class MusicDirector {
           return;
         }
         this.mixer.setBusSource('adaptive', source, true, captured.loop, ADAPTIVE_CROSSFADE_MS);
-        this.installedAdaptiveFile = captured.file;
+        this.adaptive = { kind: 'playing', file: captured.file };
       });
     } else {
       // peace/silent — silence adaptive bus (snapshot gain is 0 anyway, but
       // clearing the source prevents an inaudible buffer playing in the background)
+      this.adaptive = { kind: 'idle' };
       this.mixer.setBusSource('adaptive', null, false, null, ADAPTIVE_CROSSFADE_MS);
-      this.installedAdaptiveFile = null;
     }
   }
 
@@ -200,7 +235,6 @@ export class MusicDirector {
   handleUnrestStarted(p: UnrestChangedPayload): void {
     if (p.owner !== this.currentCivId) return;
     this.unrestCityCount++;
-    this.inUnrest = true;
     this.applySnapshot(CROSSFADE_MS);
   }
 
@@ -213,7 +247,6 @@ export class MusicDirector {
   handleUnrestResolved(p: UnrestChangedPayload): void {
     if (p.owner !== this.currentCivId) return;
     this.unrestCityCount = Math.max(0, this.unrestCityCount - 1);
-    this.inUnrest = this.unrestCityCount > 0;
     this.applySnapshot(CROSSFADE_MS);
   }
 
@@ -237,14 +270,12 @@ export class MusicDirector {
 
   handlePlayerChanged(p: PlayerChangedPayload, fadeMs = CROSSFADE_MS): void {
     this.generation += 1;
-    this.adaptiveRequestId += 1;
-    this.adaptiveFile = this.installedAdaptiveFile;
+    this.cancelInFlightAdaptiveLoad();
     this.currentCivId = p.civId;
     this.currentEra = p.era;
     // Reset all flags from the authoritative payload — prevents hot-seat drift
     this.atWar = p.atWar;
     this.unrestCityCount = p.unrestCityCount;
-    this.inUnrest = p.unrestCityCount > 0;
     this.nearDefeat = p.nearDefeat;
     this.beastTerritory = p.inBeastTerritory;
     this.crisisActiveForCurrentPlayer = false; // main.ts recomputes and re-sets per the new currentPlayer
@@ -258,7 +289,7 @@ export class MusicDirector {
    */
   handleGameEnded(p: GameEndedPayload): Promise<void> {
     const generation = ++this.generation;
-    this.adaptiveRequestId += 1;
+    this.cancelInFlightAdaptiveLoad();
     const stingerFile = p.outcome === 'victory' ? STINGER.victory.file : STINGER.defeat.file;
     this.mixer.setSnapshot('stinger-duck', STINGER_DUCK_FADE_MS);
     this.currentStingerPromise = this.loader.get(stingerFile)
@@ -269,8 +300,7 @@ export class MusicDirector {
         if (generation !== this.generation) return;
         this.mixer.setSnapshot('silent', GAME_END_FADE_MS);
         this.mixer.setBusSource('adaptive', null, false, null, GAME_END_FADE_MS);
-        this.adaptiveFile = null;
-        this.installedAdaptiveFile = null;
+        this.adaptive = { kind: 'idle' };
       });
     return this.currentStingerPromise;
   }
@@ -295,8 +325,6 @@ export class MusicDirector {
 
   dispose(): void {
     this.generation += 1;
-    this.adaptiveRequestId += 1;
-    this.adaptiveFile = null;
-    this.installedAdaptiveFile = null;
+    this.adaptive = { kind: 'idle' };
   }
 }

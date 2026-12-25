@@ -177,6 +177,32 @@ describe('HudController', () => {
     expect(document.querySelector('[data-role="research-breakdown"]')).not.toBeNull();
   });
 
+  it('clears tracked breakdown state on close and does not let a stale close callback clobber a reopened breakdown', () => {
+    const state = makeFixture();
+    const deps = baseDeps(state);
+    const hud = createHudController(deps);
+
+    hud.update();
+    const openBtn = () => document.querySelector('[data-action="open-research-breakdown"]') as HTMLButtonElement;
+    openBtn().click();
+    const firstClose = document.querySelector('[data-action="close-research-breakdown"]') as HTMLButtonElement;
+    expect(firstClose).not.toBeNull();
+
+    // Reopen (replaces the first breakdown); firing the detached first close button must not affect the second.
+    openBtn().click();
+    const secondPanel = document.querySelector('[data-role="research-breakdown"]');
+    expect(secondPanel).not.toBeNull();
+    firstClose.click();
+    expect(document.querySelector('[data-role="research-breakdown"]')).toBe(secondPanel);
+
+    // Closing the active breakdown leaves HUD refreshes clean and reopenable.
+    (document.querySelector('[data-action="close-research-breakdown"]') as HTMLButtonElement).click();
+    expect(document.querySelector('[data-role="research-breakdown"]')).toBeNull();
+    hud.update();
+    openBtn().click();
+    expect(document.querySelector('[data-role="research-breakdown"]')).not.toBeNull();
+  });
+
   it('shows only the incoming hot-seat player\'s research in the HUD and breakdown', () => {
     const state = makeFixture();
     addPlayerAirDefenseCity(state);
