@@ -3,7 +3,10 @@ import type { BeastSlayCeremonyOptions } from '@/app/panel-views-port';
 import { NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
 import { markModal } from '@/ui/modal-contract';
 
+let activeCeremonyCleanup: (() => void) | null = null;
+
 export function showBeastSlayCeremony(container: HTMLElement, options: BeastSlayCeremonyOptions): HTMLElement {
+  activeCeremonyCleanup?.();
   container.querySelector('#beast-slay-ceremony')?.remove();
 
   const overlay = document.createElement('div');
@@ -44,18 +47,47 @@ export function showBeastSlayCeremony(container: HTMLElement, options: BeastSlay
   }
   card.appendChild(rewards);
 
+  type CeremonyState = { readonly kind: 'active' } | { readonly kind: 'dismissed' };
+  let ceremonyState: CeremonyState = { kind: 'active' };
+
+  const cleanup = (): void => {
+    if (ceremonyState.kind !== 'active') return;
+    ceremonyState = { kind: 'dismissed' };
+    document.removeEventListener('keydown', onKey);
+    overlay.remove();
+    if (activeCeremonyCleanup === cleanup) activeCeremonyCleanup = null;
+  };
+
+  const dismiss = (): void => {
+    if (ceremonyState.kind !== 'active') return;
+    cleanup();
+    options.onContinue();
+  };
+
   const continueButton = createGameButton('Continue', 'primary');
   continueButton.style.cssText += ';width:100%;min-height:44px;';
-  const dismiss = () => { overlay.remove(); document.removeEventListener('keydown', onKey); options.onContinue(); };
   continueButton.addEventListener('click', dismiss);
   card.appendChild(continueButton);
-
-  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); dismiss(); } };
-  document.addEventListener('keydown', onKey);
 
   overlay.appendChild(card);
   // Escape and Enter are handled by this ceremony; the shared contract adds the dialog role, name and Tab trap (#1459).
   markModal(overlay, { initialFocus: continueButton });
   container.appendChild(overlay);
+  const wasConnected = overlay.isConnected;
+  const isMounted = (): boolean => (wasConnected ? overlay.isConnected : container.contains(overlay));
+
+  const onKey = (e: KeyboardEvent): void => {
+    if (ceremonyState.kind !== 'active') return;
+    if (!isMounted()) {
+      cleanup();
+      return;
+    }
+    if (e.key === 'Escape' || e.key === 'Enter') {
+      e.preventDefault();
+      dismiss();
+    }
+  };
+  document.addEventListener('keydown', onKey);
+  activeCeremonyCleanup = cleanup;
   return overlay;
 }

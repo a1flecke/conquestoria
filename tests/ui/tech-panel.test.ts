@@ -1164,4 +1164,40 @@ describe('Research panel search, zoom pressed state, and queue aria labels (#193
     expect(removeBtn.getAttribute('aria-label')).toContain('Remove');
     panel.remove();
   }, simTimeout(1_245));
+
+  it('cancels a pending geometry requestAnimationFrame when re-rendering or closing', () => {
+    const state = createNewGame(undefined, 'tech-panel-raf-cancel');
+    const rafCallbacks = new Map<number, FrameRequestCallback>();
+    let nextId = 1;
+    const rafSpy = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(cb => {
+      const id = nextId++;
+      rafCallbacks.set(id, cb);
+      return id;
+    });
+    const cafSpy = vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(id => {
+      rafCallbacks.delete(id);
+    });
+    try {
+      const panel = createTechPanel(document.body, state, {
+        onQueueResearch: () => {},
+        onMoveQueuedResearch: () => {},
+        onRemoveQueuedResearch: () => {},
+        onClose: () => {},
+      });
+      expect(rafSpy).toHaveBeenCalledTimes(1);
+
+      // Re-rendering via zoom button must cancel the first pending RAF before scheduling the second.
+      panel.querySelector<HTMLButtonElement>('[data-zoom="all"]')!.click();
+      expect(cafSpy).toHaveBeenCalledWith(1);
+      expect(rafSpy).toHaveBeenCalledTimes(2);
+
+      // Closing the panel must cancel the second pending RAF.
+      panel.querySelector<HTMLButtonElement>('#tech-close')!.click();
+      expect(cafSpy).toHaveBeenCalledWith(2);
+      expect(rafCallbacks.size).toBe(0);
+    } finally {
+      rafSpy.mockRestore();
+      cafSpy.mockRestore();
+    }
+  });
 });

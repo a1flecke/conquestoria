@@ -56,7 +56,22 @@ const MOVE_FOCUS_SETTLE_MS = 400;
 
 export function createSelectionController(deps: SelectionControllerDeps): SelectionController {
   const { session, selection, renderLoop, ceremonies } = deps;
+  interface PendingMoveSettle {
+    readonly timer: ReturnType<typeof setTimeout>;
+    readonly unitId: string;
+    readonly turn: number;
+    readonly viewerId: string;
+    readonly mode: 'guided' | 'standard';
+  }
+
   let guidedMoveUnitId: string | null = null;
+  let pendingMoveSettle: PendingMoveSettle | null = null;
+
+  function cancelPendingMoveSettle(): void {
+    if (!pendingMoveSettle) return;
+    clearTimeout(pendingMoveSettle.timer);
+    pendingMoveSettle = null;
+  }
 
   // Filled below once the slices exist; slices only call it from event handlers,
   // never during construction.
@@ -89,6 +104,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     const state = session.getState();
     const unit = state.units[unitId];
     if (!unit || unit.owner !== state.currentPlayer) return;
+    cancelPendingMoveSettle();
     guidedMoveUnitId = null;
     selection.setSelectedUnitId(unitId);
     renderLoop.setSelectedUnitId(unitId);
@@ -154,6 +170,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     // Clears the selection, both ranges, and any pending air mission, journey, or
     // unload. A pending city-capture choice deliberately survives — see the
     // `SelectionStore.clear()` contract.
+    cancelPendingMoveSettle();
     guidedMoveUnitId = null;
     selection.clear();
     renderLoop.setSelectedUnitId(null);
@@ -225,22 +242,47 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
         }
         renderLoop.setJourneyPath(null);
       }
+      cancelPendingMoveSettle();
+      const stateAtMove = session.getState();
       const guidedMove = guidedMoveUnitId === unitId;
       guidedMoveUnitId = null;
       if (guidedMove) {
-        let settled = false;
+        let activePending: PendingMoveSettle | null = null;
         const refreshMover = () => {
-          if (settled || renderLoop.hasMovingUnit(unitId)) return;
-          settled = true;
+          if (!activePending || pendingMoveSettle !== activePending || renderLoop.hasMovingUnit(unitId)) return;
+          cancelPendingMoveSettle();
+          const current = session.getState();
+          if (current.turn !== stateAtMove.turn || current.currentPlayer !== stateAtMove.currentPlayer) return;
           if (selection.getSelectedUnitId() === unitId) selectUnit(unitId, { suppressSelectionSfx: true });
         };
         // A guided move can span multiple hexes. Refresh when the last slide
         // ends, with the usual timer as a fallback if no animation ran.
+        const timer = setTimeout(refreshMover, MOVE_FOCUS_SETTLE_MS);
+        activePending = {
+          timer,
+          unitId,
+          turn: stateAtMove.turn,
+          viewerId: stateAtMove.currentPlayer,
+          mode: 'guided',
+        };
+        pendingMoveSettle = activePending;
         animateMovedUnit(unitId, moveResult.path, refreshMover);
-        setTimeout(refreshMover, MOVE_FOCUS_SETTLE_MS);
       } else {
         animateMovedUnit(unitId, moveResult.path);
-        setTimeout(() => settleFocusAfterMove(unitId), MOVE_FOCUS_SETTLE_MS);
+        const timer = setTimeout(() => {
+          if (pendingMoveSettle?.timer !== timer) return;
+          pendingMoveSettle = null;
+          const current = session.getState();
+          if (current.turn !== stateAtMove.turn || current.currentPlayer !== stateAtMove.currentPlayer) return;
+          settleFocusAfterMove(unitId);
+        }, MOVE_FOCUS_SETTLE_MS);
+        pendingMoveSettle = {
+          timer,
+          unitId,
+          turn: stateAtMove.turn,
+          viewerId: stateAtMove.currentPlayer,
+          mode: 'standard',
+        };
       }
       return moveResult;
     } catch (error) {

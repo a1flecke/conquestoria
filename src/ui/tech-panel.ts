@@ -403,7 +403,15 @@ export function createTechPanel(
     ?? civ.techState.researchQueue[0]
     ?? (civ.techState.completed.length > 0 ? requireIndex(civ.techState.completed, civ.techState.completed.length - 1) : null);
 
+  let pendingGeometryFrame: number | null = null;
+  const cancelPendingGeometryFrame = (): void => {
+    if (pendingGeometryFrame === null) return;
+    if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(pendingGeometryFrame);
+    pendingGeometryFrame = null;
+  };
+
   const reopenPanel = (nextState: GameState | void = state) => {
+    cancelPendingGeometryFrame();
     panel.remove();
     createTechPanel(container, nextState ?? state, callbacks);
   };
@@ -426,6 +434,7 @@ export function createTechPanel(
   close.textContent = '✕';
   close.style.cssText = 'cursor:pointer;font-size:24px;opacity:0.6;background:none;border:0;color:white;';
   close.addEventListener('click', () => {
+    cancelPendingGeometryFrame();
     panel.remove();
     callbacks.onClose();
   });
@@ -901,21 +910,15 @@ export function createTechPanel(
       edgeLayer.querySelectorAll<SVGPathElement>('path').forEach(path => {
         const fromId = path.dataset.edgeFrom;
         const toId = path.dataset.edgeTo;
-        if (!fromId || !toId) {
-          return;
-        }
+        if (!fromId || !toId) return;
 
         const fromEl = techCard('data-tech-id', fromId) as HTMLElement | null;
         const toEl = techCard('data-tech-id', toId) as HTMLElement | null;
-        if (!fromEl || !toEl) {
-          return;
-        }
+        if (!fromEl || !toEl) return;
 
         const fromRect = fromEl.getBoundingClientRect();
         const toRect = toEl.getBoundingClientRect();
-        if (fromRect.width === 0 && toRect.width === 0) {
-          return;
-        }
+        if (fromRect.width === 0 && toRect.width === 0) return;
 
         const startX = fromRect.right - mapRect.left + mapWrap.scrollLeft;
         const startY = fromRect.top + fromRect.height / 2 - mapRect.top + mapWrap.scrollTop;
@@ -928,8 +931,13 @@ export function createTechPanel(
     };
 
     updateEdgeGeometry();
+    cancelPendingGeometryFrame();
     if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(() => {
+      const wasConnected = panel.isConnected;
+      const frameId = requestAnimationFrame(() => {
+        if (pendingGeometryFrame !== frameId) return;
+        pendingGeometryFrame = null;
+        if (!(wasConnected ? panel.isConnected : container.contains(panel))) return;
         updateEdgeGeometry();
         if (!hasScrolledToFocus) {
           hasScrolledToFocus = true;
@@ -940,6 +948,7 @@ export function createTechPanel(
           }
         }
       });
+      pendingGeometryFrame = frameId;
     }
 
     renderInspector(
@@ -959,26 +968,12 @@ export function createTechPanel(
       event.stopPropagation();
       const action = (el as HTMLElement).dataset.queueAction;
       const index = Number((el as HTMLElement).dataset.queueIndex);
-
-      if (!Number.isInteger(index)) {
-        return;
-      }
-
+      if (!Number.isInteger(index)) return;
       if (action === 'remove') {
         reopenPanel(callbacks.onRemoveQueuedResearch(index));
-        return;
-      }
-
-      if (action === 'up' && index > 0 && canMoveQueuedResearch(civ.techState, index, index - 1)) {
+      } else if (action === 'up' && index > 0 && canMoveQueuedResearch(civ.techState, index, index - 1)) {
         reopenPanel(callbacks.onMoveQueuedResearch(index, index - 1));
-        return;
-      }
-
-      if (
-        action === 'down'
-        && index < civ.techState.researchQueue.length - 1
-        && canMoveQueuedResearch(civ.techState, index, index + 1)
-      ) {
+      } else if (action === 'down' && index < civ.techState.researchQueue.length - 1 && canMoveQueuedResearch(civ.techState, index, index + 1)) {
         reopenPanel(callbacks.onMoveQueuedResearch(index, index + 1));
       }
     });

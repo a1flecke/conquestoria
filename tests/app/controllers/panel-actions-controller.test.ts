@@ -582,6 +582,40 @@ describe('PanelActionsController', () => {
       deps.session.commit({ ...deps.session.getState(), turn: deps.session.getState().turn + 1 });
       expect(createMarketplacePanel).toHaveBeenCalledTimes(2);
     });
+
+    it('does not resurrect the marketplace panel after external DOM removal and renders once on policy change', () => {
+      const { state } = makeFixture('marketplace-external-detach');
+      const mountedPanel = document.createElement('div');
+      mountedPanel.id = 'marketplace-panel';
+      (createMarketplacePanel as ReturnType<typeof vi.fn>).mockImplementation((uiLayer: HTMLElement) => {
+        uiLayer.appendChild(mountedPanel);
+        return mountedPanel;
+      });
+      const { deps, controller } = build(state);
+      document.body.appendChild(deps.uiLayer);
+      try {
+        controller.openMarketplacePanel();
+        expect(createMarketplacePanel).toHaveBeenCalledTimes(1);
+
+        // Policy commit should re-render exactly once via session subscription (no duplicate manual render).
+        const options = mockedCallArg<{ onSetFuelConservation: (policy: 'normal' | 'ration') => void }>(
+          createMarketplacePanel,
+          0,
+          2,
+        );
+        options.onSetFuelConservation('ration');
+        expect(createMarketplacePanel).toHaveBeenCalledTimes(2);
+
+        // External teardown (e.g. Escape / closeGroup) removes the panel; subsequent commits must not reopen it.
+        mountedPanel.remove();
+        deps.session.commit({ ...deps.session.getState(), turn: deps.session.getState().turn + 1 });
+        expect(createMarketplacePanel).toHaveBeenCalledTimes(2);
+        expect(deps.uiLayer.querySelector('#marketplace-panel')).toBeNull();
+      } finally {
+        (createMarketplacePanel as ReturnType<typeof vi.fn>).mockReset();
+        deps.uiLayer.remove();
+      }
+    });
   });
 
   describe('openWonderPanelForCityId', () => {
@@ -1034,6 +1068,34 @@ describe('PanelActionsController', () => {
       deps.session.commit({ ...deps.session.getState(), turn: deps.session.getState().turn + 1 });
       expect(view.update).toHaveBeenCalledTimes(callsBeforeClose);
       expect(view.close).toHaveBeenCalledTimes(1);
+    });
+
+    it('unsubscribes and stops updating when a mounted city panel is removed externally', () => {
+      const { state } = makeFixture('city-panel-external-remove');
+      state.cities['test-city'] = makeCity('test-city');
+      const element = document.createElement('div');
+      const view = {
+        element,
+        update: vi.fn(),
+        close: vi.fn(() => element.remove()),
+      };
+      const { deps, controller } = build(state);
+      vi.mocked(createCityPanelView).mockImplementation(() => {
+        deps.uiLayer.appendChild(element);
+        return view;
+      });
+      try {
+        controller.openCityPanelForCity(state.cities['test-city']);
+        deps.session.commit({ ...deps.session.getState(), turn: deps.session.getState().turn + 1 });
+        expect(view.update).toHaveBeenCalledTimes(1);
+
+        // External teardown (e.g. Escape / closeGroup) removes the DOM node directly.
+        element.remove();
+        deps.session.commit({ ...deps.session.getState(), turn: deps.session.getState().turn + 1 });
+        expect(view.update).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.mocked(createCityPanelView).mockReset();
+      }
     });
 
     it('Prepare Strategic Launch (#545 MR4/MR5): opens the flow, and a confirmed launch commits a real strike without calling SFX directly', () => {

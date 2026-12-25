@@ -155,17 +155,20 @@ export const TRAINABLE_UNITS: Array<TrainableUnitEntry & { pacing?: Building['pa
 // material recipe), so pricing a city's build list was (items x catalogue). Callers that price inside a
 // loop should use this accessor. First match wins, exactly as `find` did, and the length check rebuilds
 // the index when a caller extends the catalogue in place.
-let trainableUnitIndex: ReadonlyMap<string, TrainableUnitEntry & { pacing?: Building['pacing'] }> | null = null;
-let trainableUnitIndexSize = -1;
+interface TrainableUnitIndexCache {
+  readonly size: number;
+  readonly index: ReadonlyMap<string, TrainableUnitEntry & { pacing?: Building['pacing'] }>;
+}
+
+let trainableUnitIndexCache: TrainableUnitIndexCache | null = null;
 
 export function getTrainableUnit(type: string): (TrainableUnitEntry & { pacing?: Building['pacing'] }) | undefined {
-  if (trainableUnitIndex === null || trainableUnitIndexSize !== TRAINABLE_UNITS.length) {
+  if (trainableUnitIndexCache === null || trainableUnitIndexCache.size !== TRAINABLE_UNITS.length) {
     const index = new Map<string, TrainableUnitEntry & { pacing?: Building['pacing'] }>();
     for (const unit of TRAINABLE_UNITS) if (!index.has(unit.type)) index.set(unit.type, unit);
-    trainableUnitIndex = index;
-    trainableUnitIndexSize = TRAINABLE_UNITS.length;
+    trainableUnitIndexCache = { size: TRAINABLE_UNITS.length, index };
   }
-  return trainableUnitIndex.get(type);
+  return trainableUnitIndexCache.index.get(type);
 }
 
 /**

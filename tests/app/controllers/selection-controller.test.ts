@@ -914,4 +914,43 @@ describe('SelectionController', () => {
       expect(loadButtons[0]!.textContent).toContain('needs 1 slots, 0 remaining');
     });
   });
+
+  describe('pending move-settle timer cancellation', () => {
+    it('cancels the 400ms post-move focus jump when the player selects another unit or deselects', () => {
+      vi.useFakeTimers();
+      try {
+        const state = makeFixture();
+        placePlayerUnit(state, 'mover', { type: 'warrior', position: { q: 0, r: 0 }, movementPointsLeft: 0 });
+        placePlayerUnit(state, 'picked', { type: 'warrior', position: { q: 1, r: 0 }, movementPointsLeft: 2 });
+        placePlayerUnit(state, 'other', { type: 'warrior', position: { q: 2, r: 0 }, movementPointsLeft: 2 });
+        document.body.innerHTML = '<div id="info-panel"></div>';
+        const deps = baseDeps(state);
+        const controller = createSelectionController(deps);
+
+        // Move completes with 0 movement left, scheduling settleFocusAfterMove('mover') at 400ms.
+        controller.executeAnimatedUnitMove('mover', () => ({
+          ok: true,
+          path: [{ q: 0, r: 0 }, { q: 0, r: 1 }],
+          state: deps.session.getState(),
+        } as never));
+
+        // Within 400ms the player explicitly selects 'picked'; the old move timer must NOT hijack focus.
+        controller.selectUnit('picked');
+        vi.advanceTimersByTime(500);
+        expect(deps.selection.getSelectedUnitId()).toBe('picked');
+
+        // Start another move, then deselect within 400ms; the timer must NOT re-select a unit.
+        controller.executeAnimatedUnitMove('mover', () => ({
+          ok: true,
+          path: [{ q: 0, r: 0 }, { q: 0, r: 1 }],
+          state: deps.session.getState(),
+        } as never));
+        controller.deselectUnit();
+        vi.advanceTimersByTime(500);
+        expect(deps.selection.getSelectedUnitId()).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 });

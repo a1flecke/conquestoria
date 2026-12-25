@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createBestiaryPanel } from '@/ui/bestiary-panel';
+import { showBeastSlayCeremony } from '@/ui/beast-slay-ceremony';
 import { spriteArt } from '../helpers/sprite-art';
 import type { BestiaryEntry } from '@/systems/beast-presentation';
 
@@ -116,5 +117,57 @@ describe('bestiary panel', () => {
     resetBtn.click();
     expect(filterBtns[0]!.getAttribute('aria-pressed')).toBe('true');
     expect(visibleIds()).toEqual(['lair-1', 'lair-2']);
+  });
+});
+
+describe('showBeastSlayCeremony lifecycle', () => {
+  let container: HTMLElement;
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    container = document.createElement('div');
+    document.body.appendChild(container);
+  });
+
+  function show(onContinue = vi.fn()) {
+    const overlay = showBeastSlayCeremony(container, {
+      beastName: 'Ancient Dragon',
+      unitType: 'beast_dragon',
+      slayerName: 'Rome',
+      rewardLines: ['+50 Gold'],
+      art: spriteArt,
+      onContinue,
+    });
+    return { overlay, onContinue };
+  }
+
+  it('calls onContinue at most once across click and Escape/Enter keydown', () => {
+    const { overlay, onContinue } = show();
+
+    const button = overlay.querySelector('button')!;
+    button.click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(document.getElementById('beast-slay-ceremony')).toBeNull();
+  });
+
+  it('cleans up the prior ceremony keydown listener when a replacement ceremony opens', () => {
+    const first = show();
+    const second = show();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    expect(first.onContinue).not.toHaveBeenCalled();
+    expect(second.onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  it('self-cleans up without calling onContinue when externally removed from the DOM', () => {
+    const { overlay, onContinue } = show();
+
+    overlay.remove();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    expect(onContinue).not.toHaveBeenCalled();
   });
 });

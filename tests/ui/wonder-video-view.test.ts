@@ -133,4 +133,48 @@ describe('createWonderVideoView', () => {
     pause.mockRestore();
     play.mockRestore();
   });
+
+  it('pauses playback and disconnects the IntersectionObserver after a mounted view is detached', () => {
+    let observerCallback: ((entries: Array<{ isIntersecting: boolean }>) => void) | null = null;
+    const disconnect = vi.fn();
+    const observe = vi.fn();
+    const OriginalIO = window.IntersectionObserver;
+    class FakeIntersectionObserver {
+      constructor(cb: (entries: Array<{ isIntersecting: boolean }>) => void) {
+        observerCallback = cb;
+      }
+      observe = observe;
+      disconnect = disconnect;
+    }
+    Object.defineProperty(window, 'IntersectionObserver', {
+      configurable: true,
+      writable: true,
+      value: FakeIntersectionObserver,
+    });
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    try {
+      const element = createWonderVideoView({ preview: preview(), autoplay: 'in-view' });
+      document.body.appendChild(element);
+      try {
+        observerCallback!([{ isIntersecting: true }]);
+        expect(element.dataset.wonderVideoState).toBe('playing');
+
+        element.remove();
+        observerCallback!([{ isIntersecting: false }]);
+        expect(element.dataset.wonderVideoState).toBe('paused');
+        expect(disconnect).toHaveBeenCalledTimes(1);
+      } finally {
+        element.remove();
+      }
+    } finally {
+      pause.mockRestore();
+      play.mockRestore();
+      Object.defineProperty(window, 'IntersectionObserver', {
+        configurable: true,
+        writable: true,
+        value: OriginalIO,
+      });
+    }
+  });
 });

@@ -117,40 +117,45 @@ export function createWonderVideoView(options: WonderVideoViewOptions): HTMLElem
 
   controls.append(toggle, attribution);
 
-  type WonderVideoState = 'paused' | 'playing' | 'fallback';
+  type WonderVideoLifecycle =
+    | { readonly kind: 'paused'; observer: IntersectionObserver | null }
+    | { readonly kind: 'playing'; readonly attempt: number; observer: IntersectionObserver | null }
+    | { readonly kind: 'fallback' };
 
-  let state: WonderVideoState = 'paused';
-  let playAttempt = 0;
-  let observer: IntersectionObserver | null = null;
+  let lifecycle: WonderVideoLifecycle = { kind: 'paused', observer: null };
+  let nextPlayAttempt = 0;
+
+  const disconnectObserver = (): void => {
+    if (lifecycle.kind === 'fallback' || !lifecycle.observer) return;
+    lifecycle.observer.disconnect();
+    lifecycle.observer = null;
+  };
 
   const enterFallback = (): void => {
-    if (state === 'fallback') return;
-    state = 'fallback';
-    playAttempt += 1;
-    observer?.disconnect();
-    observer = null;
+    if (lifecycle.kind === 'fallback') return;
+    disconnectObserver();
+    lifecycle = { kind: 'fallback' };
     renderFallback(root, preview);
   };
 
   const pauseVideo = (): void => {
-    if (state === 'fallback') return;
-    playAttempt += 1;
-    state = 'paused';
+    if (lifecycle.kind === 'fallback') return;
+    lifecycle = { kind: 'paused', observer: lifecycle.observer };
     video.pause();
     root.dataset.wonderVideoState = 'paused';
     toggle.textContent = 'Play';
   };
 
   const playVideo = (): void => {
-    if (state === 'fallback') return;
-    const attempt = ++playAttempt;
-    state = 'playing';
+    if (lifecycle.kind === 'fallback') return;
+    const attempt = ++nextPlayAttempt;
+    lifecycle = { kind: 'playing', attempt, observer: lifecycle.observer };
     root.dataset.wonderVideoState = 'playing';
     toggle.textContent = 'Pause';
     const result = video.play();
     if (result && typeof result.catch === 'function') {
       result.catch(() => {
-        if (state !== 'playing' || attempt !== playAttempt) return;
+        if (lifecycle.kind !== 'playing' || lifecycle.attempt !== attempt) return;
         enterFallback();
       });
     }
@@ -159,7 +164,7 @@ export function createWonderVideoView(options: WonderVideoViewOptions): HTMLElem
   video.addEventListener('error', enterFallback);
 
   toggle.addEventListener('click', () => {
-    if (state === 'playing') {
+    if (lifecycle.kind === 'playing') {
       pauseVideo();
       return;
     }
@@ -171,12 +176,21 @@ export function createWonderVideoView(options: WonderVideoViewOptions): HTMLElem
   if (autoplay === 'immediate') {
     playVideo();
   } else if ('IntersectionObserver' in window) {
-    observer = new IntersectionObserver(entries => {
-      if (state === 'fallback') return;
+    let wasConnected = false;
+    const observer = new IntersectionObserver(entries => {
+      if (lifecycle.kind === 'fallback') return;
+      if (root.isConnected) {
+        wasConnected = true;
+      } else if (wasConnected) {
+        pauseVideo();
+        disconnectObserver();
+        return;
+      }
       const isVisible = entries.some(entry => entry.isIntersecting);
       if (isVisible) playVideo();
-      else if (state === 'playing') pauseVideo();
+      else if (lifecycle.kind === 'playing') pauseVideo();
     });
+    lifecycle.observer = observer;
     observer.observe(root);
   }
 

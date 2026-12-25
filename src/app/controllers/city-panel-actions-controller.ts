@@ -30,7 +30,7 @@ import { setCityLevy } from '@/systems/city-levy-system';
 import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/crisis-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
-import { controlTradeRoute, type PanelActionsCommonDeps, type PanelActionsCrossCalls } from './panel-actions-shared';
+import { controlTradeRoute, createPanelMountProbe, type PanelActionsCommonDeps, type PanelActionsCrossCalls } from './panel-actions-shared';
 
 type VictoryProgressProjector = (state: GameState, viewerId: string) => VictoryProgressSection | undefined;
 
@@ -51,17 +51,27 @@ export function createCityPanelActionsController(
   cross: PanelActionsCrossCalls,
 ): CityPanelActionsController {
   const views = deps.panelViews.city;
-  let stopVictoryProgressUpdates: (() => void) | null = null;
-  let renderVictoryProgressPanel: (() => void) | null = null;
-  let removeVictoryProgressPanel: (() => void) | null = null;
-  let stopCityPanelUpdates: (() => void) | null = null;
-  let cityPanelView: CityPanelView | null = null;
+  interface ActiveVictoryProgressSession {
+    panel: HTMLElement | null;
+    isMounted: () => boolean;
+    readonly render: (state: GameState) => void;
+    unsubscribe: () => void;
+  }
+
+  interface ActiveCityPanelSession {
+    readonly view: CityPanelView | undefined;
+    readonly isMounted: () => boolean;
+    readonly unsubscribe: () => void;
+  }
+
+  let victoryProgressSession: ActiveVictoryProgressSession | null = null;
+  let cityPanelSession: ActiveCityPanelSession | null = null;
 
   function closeCityPanel(): void {
-    stopCityPanelUpdates?.();
-    stopCityPanelUpdates = null;
-    cityPanelView?.close();
-    cityPanelView = null;
+    const active = cityPanelSession;
+    cityPanelSession = null;
+    active?.unsubscribe();
+    active?.view?.close();
   }
 
   function openStrategicArsenalPanel(): void {
@@ -114,15 +124,16 @@ export function createCityPanelActionsController(
   }
 
   function closeVictoryProgressPanel(): void {
-    stopVictoryProgressUpdates?.();
-    stopVictoryProgressUpdates = null;
-    renderVictoryProgressPanel = null;
-    removeVictoryProgressPanel?.();
-    removeVictoryProgressPanel = null;
+    const active = victoryProgressSession;
+    victoryProgressSession = null;
+    if (!active) return;
+    active.unsubscribe();
+    active.panel?.remove();
+    active.panel = null;
   }
 
   function refreshVictoryProgressPanel(): void {
-    renderVictoryProgressPanel?.();
+    victoryProgressSession?.render(deps.session.getState());
   }
 
   function openVictoryProgressPanel(projectAdditionalProgress?: VictoryProgressProjector): void {
@@ -130,74 +141,76 @@ export function createCityPanelActionsController(
     closeVictoryProgressPanel();
     deps.getElementById('victory-progress-panel')?.remove();
     const viewerId = deps.session.getState().currentPlayer;
-    let panel: HTMLElement | null = null;
     const close = () => closeVictoryProgressPanel();
-    const render = (state: GameState) => {
-      if (panel && !panel.isConnected) {
-        stopVictoryProgressUpdates?.();
-        stopVictoryProgressUpdates = null;
-        return;
-      }
-      if (state.currentPlayer !== viewerId) {
-        close();
-        return;
-      }
-      panel?.remove();
-      panel = views.victoryProgress(projectDominationProgressForViewer(state, viewerId), {
-        onClose: close,
-        onOpenDiplomacy: () => {
+    const activeSession: ActiveVictoryProgressSession = {
+      panel: null,
+      isMounted: () => true,
+      unsubscribe: () => {},
+      render: (state: GameState) => {
+        if (victoryProgressSession !== activeSession) return;
+        if (activeSession.panel && !activeSession.isMounted()) {
+          closeVictoryProgressPanel();
+          return;
+        }
+        if (state.currentPlayer !== viewerId) {
           close();
-          deps.router.open('diplomacy');
-        },
-        onOpenCity: cityId => {
-          const city = deps.session.getState().cities[cityId];
-          if (!city || city.owner !== deps.session.getState().currentPlayer) {
-            deps.showNotification('That city is no longer available to this seat.', 'info');
-            return;
-          }
-          close();
-          openCityPanelForCity(city);
-        },
-        onOpenEspionage: () => {
-          close();
-          deps.router.open('espionage');
-        },
-        onOpenTech: () => {
-          close();
-          deps.router.open('tech');
-        },
-        onOpenLegacyRoute: route => {
-          close();
-          if (route === 'diplomacy') {
+          return;
+        }
+        activeSession.panel?.remove();
+        const nextPanel = views.victoryProgress(projectDominationProgressForViewer(state, viewerId), {
+          onClose: close,
+          onOpenDiplomacy: () => {
+            close();
             deps.router.open('diplomacy');
-            return;
-          }
-          if (route === 'trade') {
-            deps.router.open('marketplace');
-            return;
-          }
-          const latest = deps.session.getState();
-          const ownedCity = Object.values(latest.cities).find(c => c.owner === latest.currentPlayer);
-          if (!ownedCity) {
-            deps.showNotification('Found a city first to start building Wonders.', 'info');
-            return;
-          }
-          if (route === 'wonders') {
-            openWonderPanelForCityId(ownedCity.id);
-          } else {
-            openCityPanelForCity(ownedCity);
-          }
-        },
-      }, projectAdditionalProgress?.(state, viewerId), projectLegacyVictoryHubForViewer(state, viewerId));
-      deps.uiLayer.appendChild(panel);
+          },
+          onOpenCity: cityId => {
+            const city = deps.session.getState().cities[cityId];
+            if (!city || city.owner !== deps.session.getState().currentPlayer) {
+              deps.showNotification('That city is no longer available to this seat.', 'info');
+              return;
+            }
+            close();
+            openCityPanelForCity(city);
+          },
+          onOpenEspionage: () => {
+            close();
+            deps.router.open('espionage');
+          },
+          onOpenTech: () => {
+            close();
+            deps.router.open('tech');
+          },
+          onOpenLegacyRoute: route => {
+            close();
+            if (route === 'diplomacy') {
+              deps.router.open('diplomacy');
+              return;
+            }
+            if (route === 'trade') {
+              deps.router.open('marketplace');
+              return;
+            }
+            const latest = deps.session.getState();
+            const ownedCity = Object.values(latest.cities).find(c => c.owner === latest.currentPlayer);
+            if (!ownedCity) {
+              deps.showNotification('Found a city first to start building Wonders.', 'info');
+              return;
+            }
+            if (route === 'wonders') {
+              openWonderPanelForCityId(ownedCity.id);
+            } else {
+              openCityPanelForCity(ownedCity);
+            }
+          },
+        }, projectAdditionalProgress?.(state, viewerId), projectLegacyVictoryHubForViewer(state, viewerId));
+        activeSession.panel = nextPanel;
+        deps.uiLayer.appendChild(nextPanel);
+        activeSession.isMounted = createPanelMountProbe(deps.uiLayer, nextPanel);
+      },
     };
-    removeVictoryProgressPanel = () => {
-      panel?.remove();
-      panel = null;
-    };
-    renderVictoryProgressPanel = () => render(deps.session.getState());
-    render(deps.session.getState());
-    stopVictoryProgressUpdates = deps.session.subscribe(render);
+    victoryProgressSession = activeSession;
+    activeSession.render(deps.session.getState());
+    activeSession.unsubscribe = deps.session.subscribe(activeSession.render);
   }
 
   function openWonderPanelForCityId(selectedCityId: string): void {
@@ -270,6 +283,7 @@ export function createCityPanelActionsController(
         const city = deps.session.getState().cities[cityId];
         if (!city) return;
         deps.getElementById('tech-panel')?.remove();
+        closeCityPanel();
         deps.getElementById('city-panel')?.remove();
         deps.getElementById('espionage-panel')?.remove();
         deps.getElementById('diplomacy-panel')?.remove();
@@ -288,7 +302,7 @@ export function createCityPanelActionsController(
 
     closeCityPanel();
     const viewerId = deps.session.getState().currentPlayer;
-    cityPanelView = views.cityPanel(deps.uiLayer, city, deps.session.getState(), {
+    const view = views.cityPanel(deps.uiLayer, city, deps.session.getState(), {
       art: deps.art,
       onBuild: (cityId, itemId) => {
         const targetCity = deps.session.getState().cities[cityId];
@@ -497,15 +511,21 @@ export function createCityPanelActionsController(
         const refreshedCity = deps.session.getState().cities[city.id];
         if (refreshedCity) openCityPanelForCity(refreshedCity);
       },
-    });
-    stopCityPanelUpdates = deps.session.subscribe(next => {
-      const current = next.cities[city.id];
-      if (next.currentPlayer !== viewerId || !current || current.owner !== viewerId) {
-        closeCityPanel();
-        return;
-      }
-      cityPanelView?.update(next);
-    });
+    }) as CityPanelView | undefined;
+    const activeSession: ActiveCityPanelSession = {
+      view,
+      isMounted: createPanelMountProbe(deps.uiLayer, view?.element),
+      unsubscribe: deps.session.subscribe(next => {
+        if (cityPanelSession !== activeSession) return;
+        const current = next.cities[city.id];
+        if (!activeSession.isMounted() || next.currentPlayer !== viewerId || !current || current.owner !== viewerId) {
+          closeCityPanel();
+          return;
+        }
+        activeSession.view?.update(next);
+      }),
+    };
+    cityPanelSession = activeSession;
   }
 
   // `cross` is part of the shared handle's contract; the city group currently
