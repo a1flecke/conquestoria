@@ -107,6 +107,29 @@ describe('air bases', () => {
     expect(getAirBaseKind(noBaseState, { kind: 'city', cityId: 'city-1' })).toBeUndefined();
   });
 
+  it('allows helicopter and stealth basing when a city also has an airfield', () => {
+    const multiBaseState = {
+      ...state,
+      units: {},
+      cities: {
+        'city-1': {
+          id: 'city-1',
+          owner: 'player',
+          position: { q: 2, r: 2 },
+          buildings: ['airfield', 'helicopter_base', 'stealth_airbase'],
+        },
+      },
+    } as unknown as GameState;
+    expect(canCompleteAirUnitProduction(multiBaseState, 'city-1', 'attack_helicopter')).toEqual({
+      ok: true,
+      base: { kind: 'city', cityId: 'city-1' },
+    });
+    expect(canCompleteAirUnitProduction(multiBaseState, 'city-1', 'stealth_bomber')).toEqual({
+      ok: true,
+      base: { kind: 'city', cityId: 'city-1' },
+    });
+  });
+
   it('lands a newly trained aircraft in the producing city only when its compatible base has capacity', () => {
     const newAircraft = { ...biplane, id: 'air-2', airBase: undefined };
 

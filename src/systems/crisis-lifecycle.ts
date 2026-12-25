@@ -52,6 +52,12 @@ export function resolveCrisis(
   return { ...state, activeCrises: rest };
 }
 
+function omitCityKey(record: Readonly<Record<string, number>> | undefined, cityId: string): Record<string, number> | undefined {
+  if (!record || !(cityId in record)) return record;
+  const { [cityId]: _removed, ...rest } = record;
+  return rest;
+}
+
 export function handleCityLeftCiv(state: GameState, cityId: string, bus: EventBus): GameState {
   let nextState = state;
   for (const [crisisId, crisis] of Object.entries(state.activeCrises ?? {})) {
@@ -64,6 +70,9 @@ export function handleCityLeftCiv(state: GameState, cityId: string, bus: EventBu
         ...crisis,
         cityIds,
         quarantinedCityIds: crisis.quarantinedCityIds?.filter(id => id !== cityId),
+        remedyCompletionByCity: omitCityKey(crisis.remedyCompletionByCity, cityId),
+        famineSurplusStreakByCity: omitCityKey(crisis.famineSurplusStreakByCity, cityId),
+        curedUntilTurn: omitCityKey(crisis.curedUntilTurn, cityId),
       };
       nextState = { ...nextState, activeCrises: { ...(nextState.activeCrises ?? {}), [crisisId]: updated } };
     }

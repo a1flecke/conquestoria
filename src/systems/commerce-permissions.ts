@@ -157,6 +157,7 @@ export function getCommercialPassagePermission(
   // --- Minor-civilization adapter: their own contact/relationship model, never a major-civ treaty.
   const minor = state.minorCivs?.[toCivId];
   if (minor) {
+    if (minor.isDestroyed || !holdsTerritory(state, toCivId)) return { allowed: false, reason: 'partner-eliminated' };
     if (isMinorCivAtWar(state, fromCivId, toCivId)) return { allowed: false, reason: 'at-war' };
     const minorRelationship = minor.diplomacy.relationships[fromCivId] ?? 0;
     if (minorRelationship < 0) return { allowed: false, reason: 'minor-civ-unavailable' };

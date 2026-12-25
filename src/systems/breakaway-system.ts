@@ -97,10 +97,10 @@ export function getReabsorbQuote(state: GameState, ownerId: string, breakawayId:
   const owner = state.civilizations[ownerId];
   const breakaway = state.civilizations[breakawayId];
   const meta = breakaway?.breakaway;
-  if (!owner || !meta) return { ok: false, reason: 'not-a-breakaway' };
+  if (!owner || !meta || owner.isEliminated || breakaway.isEliminated) return { ok: false, reason: 'not-a-breakaway' };
   if (meta.originOwnerId !== ownerId) return { ok: false, reason: 'not-origin-owner' };
   if (!Object.values(state.cities).some(city => city.owner === breakawayId)) return { ok: false, reason: 'no-city' };
-  if (isAtWar(owner.diplomacy, breakawayId)) return { ok: false, reason: 'at-war' };
+  if (isAtWar(owner.diplomacy, breakawayId) || isAtWar(breakaway.diplomacy, ownerId)) return { ok: false, reason: 'at-war' };
   let cost: number;
   if (meta.status === 'secession') {
     const meter = meta.reunification ?? 0;

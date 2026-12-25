@@ -194,7 +194,8 @@ function applyStrategicFallout(
 
   const tiles = { ...state.map.tiles };
   for (const key of affectedKeys) {
-    tiles[key] = { ...requireIndex(tiles, key), devastatedUntilTurn };
+    const existing = requireIndex(tiles, key);
+    tiles[key] = { ...existing, devastatedUntilTurn: Math.max(existing.devastatedUntilTurn ?? 0, devastatedUntilTurn) };
   }
 
   return { state: { ...state, map: { ...state.map, tiles } }, affectedKeys };

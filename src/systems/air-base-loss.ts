@@ -57,22 +57,26 @@ export function getAirBasePosition(state: GameState, base: AirBaseRef) {
   return base.kind === 'city' ? state.cities[base.cityId]?.position : state.units[base.unitId]?.position;
 }
 
-export function getAirBaseKind(state: GameState, base: AirBaseRef): string | undefined {
+export function getAirBaseKinds(state: GameState, base: AirBaseRef): string[] {
   if (base.kind === 'carrier') {
     const hostType = state.units[base.unitId]?.type;
     // #582: any carrier-family hull (Carrier, Supercarrier, ...) reports
     // 'carrier' -- driven by carrierDeckCapacity, not a hardcoded type name,
     // so a new carrier-family hull needs no change here.
-    return hostType && UNIT_DEFINITIONS[hostType].carrierDeckCapacity != null ? 'carrier' : undefined;
+    return hostType && UNIT_DEFINITIONS[hostType].carrierDeckCapacity != null ? ['carrier'] : [];
   }
   const buildings = state.cities[base.cityId]?.buildings ?? [];
-  return ['airfield', 'helicopter_base', 'stealth_airbase'].find(kind => buildings.includes(kind));
+  return ['airfield', 'helicopter_base', 'stealth_airbase'].filter(kind => buildings.includes(kind));
+}
+
+export function getAirBaseKind(state: GameState, base: AirBaseRef): string | undefined {
+  return getAirBaseKinds(state, base)[0];
 }
 
 export function isCompatibleBase(state: GameState, unit: Unit, base: AirBaseRef): boolean {
   const definition = UNIT_DEFINITIONS[unit.type].airOperation;
-  const baseKind = getAirBaseKind(state, base);
-  return Boolean(definition && baseKind && definition.baseKinds.includes(baseKind as never));
+  if (!definition) return false;
+  return getAirBaseKinds(state, base).some(baseKind => definition.baseKinds.includes(baseKind as never));
 }
 
 export function airDistance(state: GameState, from: { q: number; r: number }, to: { q: number; r: number }): number {

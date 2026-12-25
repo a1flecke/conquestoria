@@ -422,4 +422,21 @@ describe('#1940 — outbreak resolvability and bounded spread', () => {
       expect(crisis.cityIds).toEqual(['c1']);
     }
   });
+
+  it('scrubs per-city remedy, streak, and cure immunity maps when a city leaves during a multi-city crisis', () => {
+    const { state } = withCrisis({
+      cityIds: ['c1', 'c2'],
+      quarantinedCityIds: ['c1', 'c2'],
+      remedyCompletionByCity: { c1: 42, c2: 43 },
+      famineSurplusStreakByCity: { c1: 2, c2: 1 },
+      curedUntilTurn: { c1: 50, c2: 52 },
+    });
+    const next = handleCityLeftCiv(state, 'c1', new EventBus());
+    const crisis = fixtureValue(next.activeCrises?.['crisis-1']);
+    expect(crisis.cityIds).toEqual(['c2']);
+    expect(crisis.quarantinedCityIds).toEqual(['c2']);
+    expect(crisis.remedyCompletionByCity).toEqual({ c2: 43 });
+    expect(crisis.famineSurplusStreakByCity).toEqual({ c2: 1 });
+    expect(crisis.curedUntilTurn).toEqual({ c2: 52 });
+  });
 });

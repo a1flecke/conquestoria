@@ -116,6 +116,20 @@ describe('breakaway-system', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12, gold: 1000, reunification: 80 });
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [breakawayId];
     expect(getReabsorbQuote(state, 'player', breakawayId)).toEqual({ ok: false, reason: 'at-war' });
+
+    const reverseWar = makeBreakawayFixture({ breakawayStartedTurn: 12, gold: 1000, reunification: 80 });
+    ownedDiplomacy(owned(reverseWar.state.civilizations, reverseWar.breakawayId)).atWarWith = ['player'];
+    expect(getReabsorbQuote(reverseWar.state, 'player', reverseWar.breakawayId)).toEqual({ ok: false, reason: 'at-war' });
+  });
+
+  it('refuses an offer when the origin owner or breakaway is eliminated', () => {
+    const elimOwner = makeBreakawayFixture({ breakawayStartedTurn: 12, gold: 1000, reunification: 80 });
+    owned(elimOwner.state.civilizations, 'player').isEliminated = true;
+    expect(getReabsorbQuote(elimOwner.state, 'player', elimOwner.breakawayId)).toEqual({ ok: false, reason: 'not-a-breakaway' });
+
+    const elimBreakaway = makeBreakawayFixture({ breakawayStartedTurn: 12, gold: 1000, reunification: 80 });
+    owned(elimBreakaway.state.civilizations, elimBreakaway.breakawayId).isEliminated = true;
+    expect(getReabsorbQuote(elimBreakaway.state, 'player', elimBreakaway.breakawayId)).toEqual({ ok: false, reason: 'not-a-breakaway' });
   });
 
   it('rejects reabsorption attempts from civs other than the origin owner', () => {

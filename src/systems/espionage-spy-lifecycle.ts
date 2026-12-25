@@ -96,6 +96,10 @@ export function cleanupDeadSpyUnit(
   };
 }
 
+function getEmbeddedSpyCiBonus(spy: Pick<Spy, 'experience'>): number {
+  return 15 + Math.floor(spy.experience * 0.3);
+}
+
 export function embedSpy(
   state: EspionageCivState,
   spyId: string,
@@ -104,9 +108,7 @@ export function embedSpy(
 ): EspionageCivState {
   const spy = state.spies[spyId];
   if (!spy || spy.status !== 'idle') throw new Error('Spy must be idle to embed');
-  const baseCi = 15;
-  const expBonus = Math.floor(spy.experience * 0.3);
-  const newCi = (state.counterIntelligence[cityId] ?? 0) + baseCi + expBonus;
+  const newCi = (state.counterIntelligence[cityId] ?? 0) + getEmbeddedSpyCiBonus(spy);
   const withCi = setCounterIntelligence(state, cityId, newCi);
   return {
     ...withCi,
@@ -123,10 +125,17 @@ export function unembedSpy(
 ): EspionageCivState {
   const spy = state.spies[spyId];
   if (!spy || spy.status !== 'embedded') return state;
+  const withCi = spy.targetCityId
+    ? setCounterIntelligence(
+      state,
+      spy.targetCityId,
+      (state.counterIntelligence[spy.targetCityId] ?? 0) - getEmbeddedSpyCiBonus(spy),
+    )
+    : state;
   return {
-    ...state,
+    ...withCi,
     spies: {
-      ...state.spies,
+      ...withCi.spies,
       [spyId]: { ...spy, status: 'cooldown', cooldownTurns: 5, targetCityId: null },
     },
   };

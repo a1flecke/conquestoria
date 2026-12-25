@@ -27,8 +27,9 @@ export function withdrawOwnSpiesFromCity(state: GameState, cityId: string, newOw
   if (inCity.length === 0) return state;
   const spies = { ...civEspionage.spies };
   for (const spy of inCity) {
+    const { debriefUntilTurn: _abandonedDebrief, ...rest } = spy;
     spies[spy.id] = {
-      ...spy,
+      ...rest,
       status: 'cooldown',
       cooldownTurns: 5,
       targetCivId: null,
@@ -55,8 +56,9 @@ export function recallSpiesFromRemovedCity(state: GameState, cityId: string): Ga
     if (inCity.length === 0) continue;
     const spies = { ...civEspionage.spies };
     for (const spy of inCity) {
+      const { debriefUntilTurn: _abandonedDebrief, ...rest } = spy;
       spies[spy.id] = {
-        ...spy,
+        ...rest,
         status: 'idle',
         targetCivId: null,
         targetCityId: null,

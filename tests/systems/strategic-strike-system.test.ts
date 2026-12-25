@@ -277,6 +277,24 @@ describe('resolveStrategicStrike fallout (#545 MR3 §8)', () => {
     resolveStrategicStrike(state, 'attacker', 'target');
     expect(fixtureValue(state.map.tiles[hexKey(TARGET_POS)]).devastatedUntilTurn).toBeUndefined();
   });
+
+  it('preserves a longer existing devastatedUntilTurn instead of shortening it', () => {
+    const base = makeStrikeState();
+    const targetKey = hexKey(TARGET_POS);
+    const existingExpiry = base.turn + 30;
+    const state = makeStrikeState({
+      map: {
+        ...base.map,
+        tiles: {
+          ...base.map.tiles,
+          [targetKey]: { ...base.map.tiles[targetKey]!, devastatedUntilTurn: existingExpiry },
+        },
+      },
+    });
+    const result = resolveStrategicStrike(state, 'attacker', 'target');
+    if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
+    expect(fixtureValue(result.state.map.tiles[targetKey]).devastatedUntilTurn).toBe(existingExpiry);
+  });
 });
 
 describe('getStrategicStrikeBlastRadiusPreview (#545 MR4 stage-2 preview)', () => {

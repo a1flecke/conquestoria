@@ -7,8 +7,9 @@ import {
   createEspionageCivState, createSpyFromUnit,
   embedSpy, unembedSpy, attemptSweep, processEspionageTurn,
 } from '@/systems/espionage-system';
+import { recallSpiesFromRemovedCity, withdrawOwnSpiesFromCity } from '@/systems/spy-city-transitions';
 import { EventBus } from '@/kernel/event-bus';
-import type { GameState } from '@/core/types';
+import type { GameState, Spy } from '@/core/types';
 
 describe('relational penalty by distance', () => {
   it('returns 0 when spy is more than 5 hexes from any city', () => {
@@ -166,6 +167,15 @@ describe('unembedSpy', () => {
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     const result = unembedSpy(civEsp, 'unit-1');
     expect(fixtureValue(result.spies['unit-1']).status).toBe('idle');
+  });
+
+  it('removes the embedded spy counter-intelligence bonus from the city', () => {
+    let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
+    ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
+    civEsp = embedSpy(civEsp, 'unit-1', 'city-1', { q: 0, r: 0 });
+    expect(civEsp.counterIntelligence['city-1']).toBe(15);
+    const result = unembedSpy(civEsp, 'unit-1');
+    expect(result.counterIntelligence['city-1']).toBe(0);
   });
 });
 
@@ -454,5 +464,56 @@ describe('processEspionageTurn embedded spy cleanup', () => {
     const state = makeEmbedCleanupState(true, 'enemy');
     const result = processEspionageTurn(state, new EventBus());
     expect(fixtureValue(fixtureValue(result.espionage!['player']).spies['spy-1']).status).toBe('cooldown');
+  });
+});
+
+describe('spy-city-transitions debrief cleanup', () => {
+  function makeDebriefingSpy(): Spy {
+    return {
+      id: 'spy-1',
+      owner: 'p1',
+      name: 'Agent Alpha',
+      unitType: 'spy_agent',
+      targetCivId: 'p2',
+      targetCityId: 'c1',
+      position: { q: 1, r: 1 },
+      status: 'stationed',
+      experience: 0,
+      currentMission: null,
+      cooldownTurns: 0,
+      promotionAvailable: false,
+      feedsFalseIntel: false,
+      disguiseAs: null,
+      infiltrationCityId: 'c1',
+      cityVisionTurnsLeft: 2,
+      stolenTechFrom: {},
+      debriefUntilTurn: 25,
+    };
+  }
+
+  it('clears debriefUntilTurn when withdrawing own spies from a captured city', () => {
+    const state = {
+      espionage: {
+        p1: { spies: { 'spy-1': makeDebriefingSpy() }, maxSpies: 2, counterIntelligence: {} },
+      },
+    } as unknown as GameState;
+
+    const next = withdrawOwnSpiesFromCity(state, 'c1', 'p1');
+    const spy = fixtureValue(next.espionage?.p1?.spies['spy-1']);
+    expect(spy.status).toBe('cooldown');
+    expect(spy.debriefUntilTurn).toBeUndefined();
+  });
+
+  it('clears debriefUntilTurn when recalling spies from a removed city', () => {
+    const state = {
+      espionage: {
+        p1: { spies: { 'spy-1': makeDebriefingSpy() }, maxSpies: 2, counterIntelligence: {} },
+      },
+    } as unknown as GameState;
+
+    const next = recallSpiesFromRemovedCity(state, 'c1');
+    const spy = fixtureValue(next.espionage?.p1?.spies['spy-1']);
+    expect(spy.status).toBe('idle');
+    expect(spy.debriefUntilTurn).toBeUndefined();
   });
 });
