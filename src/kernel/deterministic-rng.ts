@@ -1,5 +1,5 @@
 /**
- * The two seeded number generators, in the kernel so any layer may draw from them (#2056). Simulation code asks
+ * The seeded number generators, in the kernel so any layer may draw from them (#2056). Simulation code asks
  * `createSimulationRng` (`simulation-rng.ts`) for a stream instead of seeding one of these itself.
  */
 import { rolling31Signed } from '@/kernel/deterministic-hash';
@@ -21,5 +21,17 @@ export function seededLcg(seed: number): () => number {
   return () => {
     s = Math.imul(1664525, s) + 1013904223;
     return (s >>> 0) / 0xffffffff;
+  };
+}
+
+/**
+ * The Lehmer (48271, mod 2^31-1) stream behind combat, city assaults, beasts and barbarian camps. Its recurrence is
+ * not `seededLcg`'s: exchanging the two would change every outcome drawn from it.
+ */
+export function lehmerRng(seed: number): () => number {
+  let s = seed;
+  return () => {
+    s = (s * 48271) % 2147483647;
+    return s / 2147483647;
   };
 }

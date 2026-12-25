@@ -41,6 +41,7 @@ import {
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
+import { lehmerRng } from '@/kernel/deterministic-rng';
 
 /** Age-of-Sail through ironclad — boarding-action flavor. Everything else
  * (destroyer onward) uses modern "disabled and captured" phrasing. Same
@@ -158,9 +159,7 @@ export interface CombatOutcomeApplication {
 }
 
 function seededRoll(seed: number, victorId: string, defeatedId: string): number {
-  let state = lehmerFoldByCodePoint(Math.abs(seed), `${victorId}:${defeatedId}`);
-  state = (state * 48271) % 2147483647;
-  return state / 2147483647;
+  return lehmerRng(lehmerFoldByCodePoint(Math.abs(seed), `${victorId}:${defeatedId}`))();
 }
 
 export function calculateDefeatReward(input: DefeatRewardInput): DefeatRewardResult {
