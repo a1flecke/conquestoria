@@ -451,4 +451,15 @@ describe('network plan lifecycle', () => {
 
     expect(cancelInvalidNetworkPlans(state).cancelled).toEqual([]);
   });
+
+  it('rejects network plan assignment for an eliminated civilization', () => {
+    const state = makeState();
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(validateNetworkPlanAssignment(state, {
+      ownerCivId: 'player',
+      sourceUnitId: 'unit-cyber',
+      definitionId: 'harden',
+      target: { kind: 'city', cityId: 'city-player' },
+    })).toEqual({ ok: false, reason: 'missing-owner' });
+  });
 });

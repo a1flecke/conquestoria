@@ -281,4 +281,33 @@ describe('Wonder Effects', () => {
     expect(getWonderCombatBonus('crystal_caverns')).toBe(0);
     expect(getWonderCombatBonus(null)).toBe(0);
   });
+
+  it('processWonderDiscovery ignores unknown or eliminated civs and eruptions clear improvementOwner', () => {
+    const state = makeGameState();
+    expect(processWonderDiscovery(state, 'ghost-civ', 'crystal_caverns')).toBe(false);
+    expect(state.discoveredWonders['crystal_caverns']).toBeUndefined();
+
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(processWonderDiscovery(state, 'player', 'crystal_caverns')).toBe(false);
+    expect(state.discoveredWonders['crystal_caverns']).toBeUndefined();
+
+    const volcanicTile = Object.values(owned(state, 'map').tiles).find(t => t.terrain === 'volcanic');
+    if (!volcanicTile) return;
+    volcanicTile.wonder = 'great_volcano';
+    let targetKey: string | null = null;
+    for (const n of hexNeighbors(volcanicTile.coord)) {
+      const nTile = owned(state, 'map').tiles[hexKey(n)];
+      if (nTile && nTile.terrain !== 'ocean' && nTile.terrain !== 'mountain') {
+        nTile.improvement = 'farm';
+        nTile.improvementTurnsLeft = 1;
+        nTile.improvementOwner = 'player';
+        targetKey = hexKey(n);
+        break;
+      }
+    }
+    if (!targetKey) return;
+    processWonderEffects(state, () => 0.01);
+    expect(fixtureValue(state.map.tiles[targetKey]).improvement).toBe('none');
+    expect(fixtureValue(state.map.tiles[targetKey]).improvementOwner).toBeUndefined();
+  });
 });

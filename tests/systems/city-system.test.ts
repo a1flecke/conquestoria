@@ -3076,4 +3076,22 @@ describe('Era 2-4 building cost-to-yield progression (#1942)', () => {
     expect(fixtureValue(BUILDINGS.observatory).productionCost).toBeLessThan(100);
     expect(fixtureValue(BUILDINGS.bank).yields.gold).toBeGreaterThan(fixtureValue(BUILDINGS.marketplace).yields.gold);
   });
+
+  it('civHasCoastalCity ignores stale city IDs in civ.cities owned by another civilization', () => {
+    const state = createNewGame(undefined, 'coastal-owner-check', 'small');
+    const coastalLand = Object.values(state.map.tiles).find(t =>
+      (t.terrain === 'grassland' || t.terrain === 'plains')
+      && isPositionCoastal(t.coord, state.map),
+    )!;
+    const foreignCity = foundCity('ai-1', coastalLand.coord, state.map, mkC());
+    const next: GameState = {
+      ...state,
+      cities: { [foreignCity.id]: foreignCity },
+      civilizations: {
+        ...state.civilizations,
+        player: { ...fixtureValue(state.civilizations.player), cities: [foreignCity.id] },
+      },
+    };
+    expect(civHasCoastalCity(next, 'player')).toBe(false);
+  });
 });

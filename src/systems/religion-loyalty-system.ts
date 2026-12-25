@@ -19,6 +19,16 @@ export interface ForeignFaithPressure {
   pressuringCivId: string;
 }
 
+function isEliminatedOrMissingCiv(
+  state: Partial<Pick<GameState, 'civilizations'>>,
+  civId: string,
+): boolean {
+  const civs = state.civilizations;
+  if (!civs) return false;
+  const civ = civs[civId];
+  return !civ || Boolean(civ.isEliminated);
+}
+
 // Shared adjacency + faith-mismatch check, used both by the loyalty track (AI/minor-civ
 // cities, via isLoyaltyTrackEligible) and the human-immunity "Foreign faith pressure"
 // unrest row (human-owned cities, via faction-system.ts) -- see #593 MR6.
@@ -29,6 +39,7 @@ export function getForeignFaithPressure(state: GameState, cityId: string): Forei
   if (!faith) return null;
   const religion = state.religions?.[faith.religionId];
   if (!religion || religion.ownerCivId === city.owner) return null;
+  if (isEliminatedOrMissingCiv(state, religion.ownerCivId)) return null;
 
   const bordersPressuringTerritory = city.ownedTiles.some(coord =>
     mapNeighbors(state.map, coord).some(n => state.map.tiles[hexKey(n)]?.owner === religion.ownerCivId),
@@ -97,7 +108,8 @@ export function executeLoyaltyDefection(
   pressuringCivId: string,
 ): GameState {
   const city = state.cities[cityId];
-  if (!city) return state;
+  const pressuringOwner = state.civilizations[pressuringCivId];
+  if (!city || city.owner === pressuringCivId || !pressuringOwner || pressuringOwner.isEliminated) return state;
   const fromCivId = city.owner;
 
   let next = state;
@@ -147,6 +159,8 @@ function applyAmbientFaithDrift(state: GameState): GameState {
     if (!faith) continue;
     const religion = state.religions?.[faith.religionId];
     if (!religion) continue;
+    const religionOwner = state.civilizations[religion.ownerCivId];
+    if (!religionOwner || religionOwner.isEliminated) continue;
     const current = mc.diplomacy.relationships[religion.ownerCivId] ?? 0;
     if (current >= AMBIENT_FAITH_DRIFT_CAP) continue;
     const updated = Math.min(AMBIENT_FAITH_DRIFT_CAP, current + AMBIENT_FAITH_DRIFT_PER_TURN);
@@ -204,11 +218,12 @@ export function processLoyaltyTurn(state: GameState, bus: EventBus): GameState {
     // civ (unrelated to the loyalty flip) that happens to still border the same faith
     // owner would let the new owner inherit the previous owner's accumulated points.
     const existingProgress = faith!.loyaltyProgress;
-    const currentPoints = existingProgress
+    const progressMatches = Boolean(
+      existingProgress
       && existingProgress.toCivId === pressure.pressuringCivId
-      && existingProgress.sinceOwnerId === liveCity.owner
-      ? existingProgress.points
-      : 0;
+      && existingProgress.sinceOwnerId === liveCity.owner,
+    );
+    const currentPoints = progressMatches ? existingProgress!.points : 0;
 
     const tick = getLoyaltyTickAmount(next, liveCity, pressure.religion);
     const newPoints = Math.min(threshold, currentPoints + tick);
@@ -216,6 +231,8 @@ export function processLoyaltyTurn(state: GameState, bus: EventBus): GameState {
     if (tick > 0) {
       next = setLoyaltyPoints(next, city.id, pressure.pressuringCivId, newPoints, liveCity.owner);
       emitLoyaltyWarning(bus, city.id, pressure.pressuringCivId, currentPoints, newPoints, threshold, tick);
+    } else if (existingProgress && !progressMatches) {
+      next = clearLoyaltyProgress(next, city.id);
     }
 
     if (newPoints >= threshold) {

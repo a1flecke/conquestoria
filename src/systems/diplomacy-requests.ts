@@ -120,6 +120,7 @@ export function enqueueTreatyProposal(
   turnsRemaining: number,
   bus?: EventBus,
 ): GameState {
+  if (fromCivId === toCivId) return state;
   const requests = state.pendingDiplomacyRequests ?? [];
   if (requests.some(request => request.type === 'treaty'
     && request.treatyType === treatyType
@@ -168,6 +169,7 @@ export function enqueuePeaceRequest(
   toCivId: string,
   bus?: EventBus,
 ): GameState {
+  if (fromCivId === toCivId) return state;
   const requests = state.pendingDiplomacyRequests ?? [];
   if (
     requests.some(request => isSamePeaceRequest(request, fromCivId, toCivId))

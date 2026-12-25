@@ -91,6 +91,7 @@ export function shouldApplyLeaveLeagueTreachery(
   leavingCivId: string,
   warPairs: Array<{ civA: string; civB: string }>,
 ): boolean {
+  if (!league.members.includes(leavingCivId)) return false;
   const remaining = league.members.filter(m => m !== leavingCivId);
   return remaining.some(member =>
     warPairs.some(w => w.civA === member || w.civB === member),
@@ -123,6 +124,7 @@ export function triggerLeagueDefense(
   defenderId: string,
   attackerId: string,
 ): string[] {
+  if (defenderId === attackerId) return [];
   const league = leagues.find(l => l.members.includes(defenderId));
   if (!league) return [];
   return league.members.filter(m => m !== defenderId && m !== attackerId);

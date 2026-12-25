@@ -78,7 +78,8 @@ export function processWonderDiscovery(
   wonderId: string,
 ): boolean {
   const wonder = getWonderDefinition(wonderId);
-  if (!wonder) return false;
+  const civ = state.civilizations[civId];
+  if (!wonder || !civ || civ.isEliminated) return false;
 
   // Track all discoverers
   const discoverers = state.wonderDiscoverers[wonderId] ?? [];
@@ -94,41 +95,38 @@ export function processWonderDiscovery(
     state.discoveredWonders[wonderId] = civId;
 
     // Grant discovery bonus
-    const civ = state.civilizations[civId];
-    if (civ) {
-      const rewardMultiplier = civ.civType === 'spain' ? 1.25 : 1;
-      const scaledAmount = Math.round(wonder.discoveryBonus.amount * rewardMultiplier);
-      switch (wonder.discoveryBonus.type) {
-        case 'gold':
+    const rewardMultiplier = civ.civType === 'spain' ? 1.25 : 1;
+    const scaledAmount = Math.round(wonder.discoveryBonus.amount * rewardMultiplier);
+    switch (wonder.discoveryBonus.type) {
+      case 'gold':
+        updateMajorCiv(state, civId, current => ({ ...current, gold: current.gold + scaledAmount }));
+        break;
+      case 'science':
+        if (civ.techState.currentResearch) {
+          const bonusResult = applyResearchBonus(civ.techState, scaledAmount);
+          updateMajorCiv(state, civId, current => ({ ...current, techState: bonusResult.state }));
+        } else {
+          // Fallback: convert to gold if no active research
           updateMajorCiv(state, civId, current => ({ ...current, gold: current.gold + scaledAmount }));
-          break;
-        case 'science':
-          if (civ.techState.currentResearch) {
-            const bonusResult = applyResearchBonus(civ.techState, scaledAmount);
-            updateMajorCiv(state, civId, current => ({ ...current, techState: bonusResult.state }));
-          } else {
-            // Fallback: convert to gold if no active research
-            updateMajorCiv(state, civId, current => ({ ...current, gold: current.gold + scaledAmount }));
-          }
-          break;
-        case 'production': {
-          // Find the wonder's position on the map
-          // Find nearest city to the wonder
-          let nearestCity = null;
-          let nearestDist = Infinity;
-          for (const city of getOwnedCities(state, civId)) {
-            const dist = mapDistance(state.map, wonderPosition, city.position);
-            if (dist < nearestDist) {
-              nearestDist = dist;
-              nearestCity = city;
-            }
-          }
-
-          if (nearestCity) {
-            replaceCity(state, nearestCity.id, { productionProgress: nearestCity.productionProgress + scaledAmount });
-          }
-          break;
         }
+        break;
+      case 'production': {
+        // Find the wonder's position on the map
+        // Find nearest city to the wonder
+        let nearestCity = null;
+        let nearestDist = Infinity;
+        for (const city of getOwnedCities(state, civId)) {
+          const dist = mapDistance(state.map, wonderPosition, city.position);
+          if (dist < nearestDist) {
+            nearestDist = dist;
+            nearestCity = city;
+          }
+        }
+
+        if (nearestCity) {
+          replaceCity(state, nearestCity.id, { productionProgress: nearestCity.productionProgress + scaledAmount });
+        }
+        break;
       }
     }
   }
@@ -174,7 +172,7 @@ export function processWonderEffects(state: WorkingState, rng: () => number): Er
           for (const n of neighbors) {
             const nTile = state.map.tiles[hexKey(n)];
             if (nTile && nTile.improvement !== 'none') {
-              destroyed[hexKey(n)] = { ...nTile, improvement: 'none', improvementTurnsLeft: 0 };
+              destroyed[hexKey(n)] = { ...nTile, improvement: 'none', improvementTurnsLeft: 0, improvementOwner: undefined };
               affected.push(n);
             }
           }

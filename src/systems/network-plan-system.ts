@@ -165,7 +165,7 @@ export function validateNetworkPlanAssignment(
   options: { allowDuringRecovery?: boolean } = {},
 ): NetworkPlanValidation {
   const owner = state.civilizations[request.ownerCivId];
-  if (!owner) return { ok: false, reason: 'missing-owner' };
+  if (!owner || owner.isEliminated) return { ok: false, reason: 'missing-owner' };
   if (!isAutonomyActivated(state, request.ownerCivId)) return { ok: false, reason: 'autonomy-not-activated' };
   const autonomy = state.autonomyByCiv?.[request.ownerCivId];
   if (!options.allowDuringRecovery && autonomy?.surgeRecoveryUntilTurn !== null

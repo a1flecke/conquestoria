@@ -7,6 +7,7 @@ import type { GameState } from '@/core/types';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import {
   applyRegionalGrievanceForMinorCivConquest,
+  getMinorCivMobilizationBudget,
   MINOR_CIV_REGIONAL_GRIEVANCE_RADIUS,
   processMinorCivCoalitionsTurn,
   processMinorCivRegionalGrievanceTurn,
@@ -173,6 +174,29 @@ describe('coalition war activation and grievance lifecycle (Round 3)', () => {
 
     const next = processMinorCivRegionalGrievanceTurn(state, fixtureValue(observer).id);
     expect(fixtureValue(next.minorCivs[fixtureValue(observer).id]).regionalGrievanceByCiv?.[deadTarget]).toBeUndefined();
+  });
+
+  it('returns an empty mobilization budget for destroyed minor civs and ignores eliminated direct-war targets', () => {
+    const state = createNewGame(undefined, 'coalition-budget-destroyed', 'small');
+    const [minor] = Object.values(state.minorCivs).filter(candidate => !candidate.isDestroyed);
+    const minorId = fixtureValue(minor).id;
+    owned(state.minorCivs, minorId).regionalGrievanceByCiv = {
+      player: { targetCivId: 'player', pressure: 85, status: 'coalition-talks', lastUpdatedTurn: state.turn, causes: [] },
+    };
+    owned(state.minorCivs, minorId).isDestroyed = true;
+    expect(getMinorCivMobilizationBudget(state, minorId)).toEqual({
+      targetCivId: null,
+      pressure: 0,
+      status: null,
+      wantsDefender: false,
+      allowsEmergencyLevy: false,
+    });
+
+    owned(state.minorCivs, minorId).isDestroyed = false;
+    owned(state.minorCivs, minorId).regionalGrievanceByCiv = {};
+    owned(owned(state.minorCivs, minorId), 'diplomacy').atWarWith = ['ai-1'];
+    owned(state.civilizations, 'ai-1').isEliminated = true;
+    expect(getMinorCivMobilizationBudget(state, minorId).targetCivId).toBeNull();
   });
 });
 

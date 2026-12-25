@@ -101,7 +101,12 @@ export function acceptVassalage(
   };
   const overlordState: DiplomacyState = {
     ...overlordDip,
-    vassalage: { ...overlordDip.vassalage, vassals: [...overlordDip.vassalage.vassals, vassalId] },
+    vassalage: {
+      ...overlordDip.vassalage,
+      vassals: overlordDip.vassalage.vassals.includes(vassalId)
+        ? overlordDip.vassalage.vassals
+        : [...overlordDip.vassalage.vassals, vassalId],
+    },
     treaties: [...overlordDip.treaties, { ...treaty, civA: overlordId, civB: vassalId }],
     events: [...overlordDip.events, { type: 'vassalage_accepted', turn, otherCiv: vassalId, weight: 1 }],
   };
@@ -230,6 +235,7 @@ export function onVassalAttacked(
   vassalDip: DiplomacyState,
   attackerId: string,
 ): DiplomacyState {
+  if (vassalDip.vassalage.overlord && attackerId === vassalDip.vassalage.overlord) return vassalDip;
   const alreadyTracked = vassalDip.vassalage.protectionTimers.some(t => t.attackerCivId === attackerId);
   if (alreadyTracked) return vassalDip;
   return {

@@ -30,14 +30,14 @@ export function getCitiesConnectedToCapital(
   const capitalId = getCapitalCityId(state, civId);
   if (!capitalId) return connected;
   const capital = state.cities[capitalId];
-  if (!capital) return connected;
+  if (!capital || capital.owner !== civId) return connected;
 
   const ownCityIdByTileKey = new Map<string, string>();
   const cacheParts: string[] = [civId, policy, capitalId, hexKey(capital.position)];
   for (const cityId of state.civilizations[civId]?.cities ?? []) {
     if (cityId === capitalId) continue;
     const city = state.cities[cityId];
-    if (city) {
+    if (city && city.owner === civId) {
       const tileKey = hexKey(city.position);
       ownCityIdByTileKey.set(tileKey, cityId);
       cacheParts.push(cityId, tileKey);
@@ -208,7 +208,7 @@ export function getRoadBuildTarget(state: GameState, civId: string): HexCoord | 
 
   for (const cityId of candidateCityIds) {
     const city = state.cities[cityId];
-    if (!city) continue;
+    if (!city || city.owner !== civId) continue;
     const path = completedTechs.includes('military-logistics')
       ? getOwnedRoadConnectionPath(state, civId, cityId)
       : findPath(capital.position, city.position, state.map, 'land', { completedTechs });

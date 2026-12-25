@@ -842,5 +842,24 @@ describe('#1516 MR19 — the instant access market is retired', () => {
 
     expect(getCivAvailableResources(state, 'player').has('silk')).toBe(false);
   });
+
+  it('ignores stale city IDs owned by another civ and blocks outpost founding for eliminated civs', () => {
+    const state = makeState({
+      tileResource: 'iron',
+      tileImprovement: 'mine',
+      completed: ['bronze-working'],
+    });
+    owned(state.cities, 'city-1').owner = 'ai-1';
+    expect(getCivAvailableResources(state, 'player').has('iron')).toBe(false);
+
+    const { state: outpostState, unitId } = makeStateWithExpedition({
+      resource: 'iron',
+      improvement: 'none',
+      tileInCityTerritory: false,
+      civTechs: ['bronze-working'],
+    });
+    owned(outpostState.civilizations, 'player').isEliminated = true;
+    expect(canEstablishOutpost(outpostState, unitId)).toBe(false);
+  });
 });
 

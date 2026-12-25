@@ -454,4 +454,21 @@ describe('completeUnitProduction — Grand Contest unit XP (#1693)', () => {
     expect(experienceOf(withFlightGold(fixtureFor(landCombat, 'contest-xp'), 'off'), landCombat))
       .toBe(experienceOf(fixtureFor(landCombat, 'contest-xp'), landCombat));
   });
+
+  it('rejects eliminated civilizations and cities owned by another civilization', () => {
+    const { state, civId, cityId } = fixtureFor('warrior', 'production-ownership-guard');
+    const foreignCityState: GameState = {
+      ...state,
+      cities: { ...state.cities, [cityId]: { ...fixtureValue(state.cities[cityId]), owner: 'ai-1' } },
+    };
+    expect(completeUnitProduction(foreignCityState, { civId, cityId, unitType: 'warrior' }))
+      .toEqual({ ok: false, reason: 'unknown-civ-or-city' });
+
+    const eliminatedState: GameState = {
+      ...state,
+      civilizations: { ...state.civilizations, [civId]: { ...fixtureValue(state.civilizations[civId]), isEliminated: true } },
+    };
+    expect(completeUnitProduction(eliminatedState, { civId, cityId, unitType: 'warrior' }))
+      .toEqual({ ok: false, reason: 'unknown-civ-or-city' });
+  });
 });

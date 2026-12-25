@@ -2325,4 +2325,25 @@ describe('Imperial Levy (#1338)', () => {
   it('pins the lock duration to the governance-policy precedent', () => {
     expect(CITY_LEVY_LOCK_TURNS).toBe(GOVERNANCE_POLICY_LOCK_TURNS);
   });
+
+  it('rejects eliminated civilizations in setFederalismStance', () => {
+    const base = makeState({ era: 8 });
+    const eliminated: GameState = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        player: {
+          ...fixtureValue(base.civilizations.player),
+          isEliminated: true,
+          techState: {
+            ...fixtureValue(base.civilizations.player).techState,
+            completed: [...fixtureValue(base.civilizations.player).techState.completed, FEDERALISM_TECH_ID],
+          },
+        },
+      },
+    };
+    const result = setFederalismStance(eliminated, 'player', true);
+    expect(result.success).toBe(false);
+    expect(result.state).toBe(eliminated);
+  });
 });

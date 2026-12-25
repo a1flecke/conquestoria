@@ -139,7 +139,11 @@ export function defendVassal(state: GameState, overlordId: string, vassalId: str
   let next = state;
   for (const timer of requireIndex(state.civilizations, vassalId).diplomacy.vassalage.protectionTimers) {
     const enemyId = timer.attackerCivId;
-    if (enemyId === overlordId || !requireIndex(state.civilizations, vassalId).diplomacy.atWarWith.includes(enemyId)) continue;
+    if (
+      enemyId === overlordId
+      || !requireIndex(state.civilizations, vassalId).diplomacy.atWarWith.includes(enemyId)
+      || !getCivilizationLiveness(next, enemyId).living
+    ) continue;
     const updated = addWarPair(next, overlordId, enemyId, false, bus);
     if (updated !== next) bus.emit('diplomacy:war-declared', { attackerId: overlordId, defenderId: enemyId, opponentKind: resolveOpponentKind(enemyId) });
     next = updated;

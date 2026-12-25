@@ -371,4 +371,37 @@ describe('#593 MR6 — currentPlayer correctness for badge/row visibility', () =
     expect(getLoyaltyPressurePresentationForViewer(seeded, p2).cityBadges.map(b => b.cityId)).toContain(p2City);
     expect(getLoyaltyPressurePresentationForViewer({ ...seeded, currentPlayer: p1 }, p2).cityBadges.map(b => b.cityId)).toContain(p2City);
   });
+
+  it('ignores eliminated pressuring civilizations and clears stale progress when garrisoned after capture', () => {
+    const { state, p1, p2, p2City } = makeLoyaltyFixture();
+    const bus = new EventBus();
+    const eliminatedState = withFaith(p1, p2City, state);
+    eliminatedState.civilizations = {
+      ...eliminatedState.civilizations,
+      [p1]: { ...eliminatedState.civilizations[p1], isEliminated: true },
+    };
+    expect(getForeignFaithPressure(eliminatedState, p2City)).toBeNull();
+    expect(executeLoyaltyDefection(eliminatedState, bus, p2City, p1)).toBe(eliminatedState);
+
+    let captured = withFaith(p1, p2City, state);
+    captured = processLoyaltyTurn(captured, bus);
+    expect(captured.cityFaith![p2City].loyaltyProgress).toEqual({ toCivId: p1, points: 10, sinceOwnerId: p2 });
+
+    const p3 = 'p3';
+    const garrison = {
+      id: 'g-p3', type: 'warrior', owner: p3, position: fixtureValue(captured.cities[p2City]).position,
+      movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
+    } as any;
+    captured = {
+      ...captured,
+      cities: { ...captured.cities, [p2City]: { ...captured.cities[p2City], owner: p3 } },
+      civilizations: {
+        ...captured.civilizations,
+        [p3]: { ...captured.civilizations[p2], id: p3, cities: [p2City], units: [garrison.id] },
+      },
+      units: { [garrison.id]: garrison },
+    };
+    const afterGarrisonedTurn = processLoyaltyTurn(captured, bus);
+    expect(afterGarrisonedTurn.cityFaith?.[p2City]?.loyaltyProgress).toBeUndefined();
+  });
 });

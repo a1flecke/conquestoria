@@ -22,7 +22,7 @@ import {
 } from '@/systems/diplomacy-tribute';
 import { acceptDiplomaticRequest, declareMajorWar, makeMajorPeace, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
 import { PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
-import { tickTreaties } from '@/systems/diplomacy-treaties';
+import { commitTributeAgreement, tickTreaties } from '@/systems/diplomacy-treaties';
 import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
@@ -476,6 +476,14 @@ describe('tribute payments and lifecycle (#1334)', () => {
     expect(fixtureValue(result.state.civilizations[DEMANDER]).diplomacy.relationships[TARGET]).toBe(0);
     expect(fixtureValue(result.state.civilizations[TARGET]).diplomacy.relationships[DEMANDER]).toBe(0);
     expect(fixtureValue(result.state.civilizations[DEMANDER]).diplomacy.events.filter(e => e.type === 'tribute_refused')).toHaveLength(0);
+  });
+
+  it('commitTributeAgreement rejects non-integer terms and eliminated civilizations', () => {
+    const state = makeState();
+    expect(commitTributeAgreement(state, { demanderId: DEMANDER, payerId: TARGET, goldPerRound: 2.5 }, 10)).toBe(state);
+    expect(commitTributeAgreement(state, { demanderId: DEMANDER, payerId: TARGET, goldPerRound: 5 }, 4.5)).toBe(state);
+    owned(state.civilizations, TARGET).isEliminated = true;
+    expect(commitTributeAgreement(state, { demanderId: DEMANDER, payerId: TARGET, goldPerRound: 5 }, 10)).toBe(state);
   });
 });
 

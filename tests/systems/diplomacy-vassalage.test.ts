@@ -1,6 +1,10 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { canOfferVassalage, acceptVassalage, endVassalage, processVassalageTribute, processProtectionTimers, checkIndependenceThreshold, petitionIndependence, onVassalAttacked, isVassalBlocked } from '@/systems/diplomacy-vassal-rules';
+import { defendVassal } from '@/systems/diplomacy-vassalage';
+import { createNewGame } from '@/core/game-state';
+import { EventBus } from '@/kernel/event-bus';
+import { owned, ownedDiplomacy } from '../helpers/owned-state';
 import { civilizationEraFromNumber } from '@/systems/era-types';
 import type { DiplomacyState } from '@/core/types';
 
@@ -176,6 +180,50 @@ describe('vassalage', () => {
 
     it('allows actions for non-vassals', () => {
       expect(isVassalBlocked('declare_war', false)).toBe(false);
+    });
+  });
+
+  describe('vassalage guards (Round 8)', () => {
+    it('onVassalAttacked ignores attacks by the vassal own overlord', () => {
+      const vassal = makeDipState({
+        vassalage: { overlord: 'overlord-id', vassals: [], protectionScore: 100, protectionTimers: [], peakCities: 3, peakMilitary: 5 },
+      });
+      const result = onVassalAttacked(vassal, 'overlord-id');
+      expect(result).toBe(vassal);
+      expect(result.vassalage.protectionTimers).toHaveLength(0);
+    });
+
+    it('acceptVassalage does not duplicate vassalId in overlord vassals list', () => {
+      const vassal = makeDipState();
+      const overlord = makeDipState({
+        vassalage: { overlord: null, vassals: ['vassal-id'], protectionScore: 100, protectionTimers: [], peakCities: 3, peakMilitary: 5 },
+      });
+      const result = acceptVassalage(vassal, overlord, 'vassal-id', 'overlord-id', 10);
+      expect(result.overlordState.vassalage.vassals).toEqual(['vassal-id']);
+    });
+
+    it('defendVassal skips eliminated attackers without declaring war on them', () => {
+      const state = createNewGame(undefined, 'defend-vassal-dead-enemy', 'small');
+      const [overlordId, vassalId] = Object.keys(state.civilizations) as [string, string];
+      const deadEnemyId = 'ai-dead';
+      state.civilizations[deadEnemyId] = {
+        ...fixtureValue(state.civilizations[vassalId]),
+        id: deadEnemyId,
+        cities: [],
+        units: [],
+        isEliminated: true,
+        diplomacy: makeDipState(),
+      };
+      ownedDiplomacy(owned(state.civilizations, overlordId)).vassalage.vassals = [vassalId];
+      ownedDiplomacy(owned(state.civilizations, vassalId)).vassalage.overlord = overlordId;
+      ownedDiplomacy(owned(state.civilizations, vassalId)).atWarWith = [deadEnemyId];
+      ownedDiplomacy(owned(state.civilizations, vassalId)).vassalage.protectionTimers = [
+        { attackerCivId: deadEnemyId, turnsRemaining: 2 },
+      ];
+
+      const bus = new EventBus();
+      const next = defendVassal(state, overlordId, vassalId, bus);
+      expect(fixtureValue(next.civilizations[overlordId]).diplomacy.atWarWith).not.toContain(deadEnemyId);
     });
   });
 });

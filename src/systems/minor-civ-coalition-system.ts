@@ -97,7 +97,7 @@ function isDirectWarGrievance(state: GameState, minorCiv: MinorCivState, targetC
 // bias, or a gated emergency levy respecting cooldown/population/cap/spawn legality).
 export function getMinorCivMobilizationBudget(state: GameState, minorCivId: string): MinorCivMobilizationBudget {
   const minorCiv = state.minorCivs[minorCivId];
-  if (!minorCiv) {
+  if (!minorCiv || minorCiv.isDestroyed) {
     return {
       targetCivId: null,
       pressure: 0,
@@ -110,7 +110,10 @@ export function getMinorCivMobilizationBudget(state: GameState, minorCivId: stri
   const grievances = Object.values(minorCiv.regionalGrievanceByCiv ?? {})
     .sort((left, right) => right.pressure - left.pressure || left.targetCivId.localeCompare(right.targetCivId));
   const top = grievances[0];
-  const directWarTarget = minorCiv.diplomacy.atWarWith.find(targetId => state.civilizations[targetId]);
+  const directWarTarget = minorCiv.diplomacy.atWarWith.find(targetId => {
+    const target = state.civilizations[targetId];
+    return Boolean(target && !target.isEliminated);
+  });
 
   return {
     targetCivId: top?.targetCivId ?? directWarTarget ?? null,

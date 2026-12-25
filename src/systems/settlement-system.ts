@@ -231,6 +231,13 @@ export function enqueueSettlementOffer(
   terms: readonly SettlementTerm[],
   bus?: EventBus,
 ): GameState {
+  if (
+    fromCivId === toCivId
+    || !getCivilizationLiveness(state, fromCivId).living
+    || !getCivilizationLiveness(state, toCivId).living
+  ) {
+    return state;
+  }
   const requests = state.pendingDiplomacyRequests ?? [];
   if (requests.some(request => isWarResolutionRequestPair(request, fromCivId, toCivId))) {
     return state;
