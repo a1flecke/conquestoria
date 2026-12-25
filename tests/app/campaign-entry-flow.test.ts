@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { beginCampaignEntry, type CampaignEntryDependencies } from '@/ui/campaign-entry-flow';
+import { beginCampaignEntry, type CampaignEntryDependencies } from '@/app/campaign-entry-flow';
 import { showLegacyOpponentChallengePrompt } from '@/ui/legacy-opponent-challenge-prompt';
 import { normalizeLoadedState } from '@/storage/save-manager';
 

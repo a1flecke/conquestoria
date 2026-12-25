@@ -37,7 +37,6 @@ import { showGameModeSelect } from '@/ui/game-mode-select';
 import { showCampaignSetup } from '@/ui/campaign-setup';
 import { showHotSeatSetup } from '@/ui/hotseat-setup';
 import { showLegacyOpponentChallengePrompt } from '@/ui/legacy-opponent-challenge-prompt';
-import { beginCampaignEntry } from '@/ui/campaign-entry-flow';
 import { createBeastHoardPanel } from '@/ui/beast-hoard-panel';
 import { createGeneralCandidatePanel } from '@/ui/general-candidate-panel';
 import { createAirDefenseControl, createResearchButton } from '@/ui/hud-controls';
@@ -163,10 +162,7 @@ export const panelViews: PanelViews = {
     gameModeSelect: (container, callbacks) => showGameModeSelect(container, callbacks),
     campaignSetup: (...args) => showCampaignSetup(...args),
     hotSeatSetup: (...args) => showHotSeatSetup(...args),
-    beginEntry: (candidate, invoker, handlers) => beginCampaignEntry(candidate, invoker, {
-      ...handlers,
-      showChallengePrompt: showLegacyOpponentChallengePrompt,
-    }),
+    legacyChallengePrompt: (container, options) => showLegacyOpponentChallengePrompt(container, options),
   },
   rewardChoices: {
     beastHoard: (container, preview, onChoose) => createBeastHoardPanel(container, preview, onChoose),

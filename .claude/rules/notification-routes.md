@@ -2,6 +2,7 @@
 paths:
   - "src/ui/notification-*.ts"
   - "src/ui/notification-routes/**"
+  - "src/app/notification-delivery.ts"
   - "src/presentation/**"
 ---
 

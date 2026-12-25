@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { projectUnitForPlayer } from '@/systems/espionage-stealth';
 import { registerCombatPresentation } from '@/presentation/register-combat-presentation';
-import { createNotificationDelivery } from '@/ui/notification-delivery';
+import { createNotificationDelivery } from '@/app/notification-delivery';
 import { makePresentationContext } from '../../helpers/presentation-context';
 import { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';

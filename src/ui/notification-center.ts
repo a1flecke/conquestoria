@@ -1,5 +1,5 @@
 import type { NotificationEntry } from '@/core/notification-log';
-import { createNotificationDelivery } from '@/ui/notification-delivery';
+import { createNotificationDelivery } from '@/app/notification-delivery';
 import type { ChoiceAction, Notifier } from '@/app/ports';
 import type { NotificationCenterDeps } from '@/app/game-shell-panel-views';
 

@@ -58,7 +58,6 @@ import { showGameModeSelect } from '@/ui/game-mode-select';
 import { showCampaignSetup } from '@/ui/campaign-setup';
 import { showHotSeatSetup } from '@/ui/hotseat-setup';
 import { showLegacyOpponentChallengePrompt } from '@/ui/legacy-opponent-challenge-prompt';
-import { beginCampaignEntry } from '@/ui/campaign-entry-flow';
 import { createBeastHoardPanel } from '@/ui/beast-hoard-panel';
 import { createGeneralCandidatePanel } from '@/ui/general-candidate-panel';
 import { createAirDefenseControl, createResearchButton } from '@/ui/hud-controls';
@@ -103,7 +102,6 @@ vi.mock('@/ui/game-mode-select', () => ({ showGameModeSelect: vi.fn() }));
 vi.mock('@/ui/campaign-setup', () => ({ showCampaignSetup: vi.fn() }));
 vi.mock('@/ui/hotseat-setup', () => ({ showHotSeatSetup: vi.fn() }));
 vi.mock('@/ui/legacy-opponent-challenge-prompt', () => ({ showLegacyOpponentChallengePrompt: vi.fn() }));
-vi.mock('@/ui/campaign-entry-flow', () => ({ beginCampaignEntry: vi.fn() }));
 vi.mock('@/ui/beast-hoard-panel', () => ({ createBeastHoardPanel: vi.fn() }));
 vi.mock('@/ui/general-candidate-panel', () => ({ createGeneralCandidatePanel: vi.fn() }));
 vi.mock('@/ui/hud-controls', () => ({ createAirDefenseControl: vi.fn(), createResearchButton: vi.fn() }));
@@ -251,17 +249,15 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     expect(vi.mocked(showHotSeatSetup).mock.lastCall).toHaveLength(2);
   });
 
-  it('campaignEntry.beginEntry supplies the legacy opponent-challenge prompt itself', async () => {
-    vi.mocked(beginCampaignEntry).mockResolvedValueOnce('entered');
-    const candidate = { kind: 'import', state } as const;
-    const invoker = document.createElement('button');
-    const handlers = { persistStoredChoice: vi.fn(), persistImport: vi.fn(), onReady: vi.fn() };
-    await expect(panelViews.campaignEntry.beginEntry(candidate, invoker, handlers)).resolves.toBe('entered');
-    expect(beginCampaignEntry).toHaveBeenCalledWith(candidate, invoker, { ...handlers, showChallengePrompt: showLegacyOpponentChallengePrompt });
+  it('campaignEntry.legacyChallengePrompt opens the legacy opponent-challenge prompt', () => {
+    const container = document.createElement('div');
+    const options = { hotSeat: false, onContinue: vi.fn(), onCancel: vi.fn() };
+    panelViews.campaignEntry.legacyChallengePrompt(container, options);
+    expect(showLegacyOpponentChallengePrompt).toHaveBeenCalledWith(container, options);
   });
 
   it('covers every opener in every group', () => {
     const adapter = Object.entries(panelViews).flatMap(([group, views]) => Object.keys(views).map(method => `${group}.${method}`));
-    expect(adapter.sort()).toEqual([...cases.map(([group, method]) => `${group}.${method}`), 'campaignEntry.beginEntry'].sort());
+    expect(adapter.sort()).toEqual([...cases.map(([group, method]) => `${group}.${method}`), 'campaignEntry.legacyChallengePrompt'].sort());
   });
 });

@@ -4,6 +4,7 @@ paths:
   - "src/ui/**"
   - "src/app/controllers/**"
   - "src/app/game-session.ts"
+  - "src/app/campaign-entry-flow.ts"
   - "src/systems/diplomacy-requests.ts"
   - "tests/helpers/model-check.ts"
   - "tests/e2e/**"
