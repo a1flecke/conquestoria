@@ -88,11 +88,13 @@ export function getCityTechYields(
   const total = emptyYield();
   const parts: TechYieldPart[] = [];
   const techSet = new Set(completedTechs);
-  const workedTiles = getWorkedTilesForTechYields(city, map);
-  const naturalWonderCount = city.ownedTiles.filter(coord => {
+  // Both walk the city's tiles, so each is worked out only for a completed modifier that reads it (#2303).
+  let workedTiles: ReturnType<typeof getWorkedTilesForTechYields> | undefined;
+  let naturalWonders: number | undefined;
+  const naturalWonderCount = () => (naturalWonders ??= city.ownedTiles.filter(coord => {
     const tile = map.tiles[hexKey(canonicalizeCoord(coord, map))];
     return Boolean(tile?.wonder);
-  }).length;
+  }).length);
 
   for (const modifier of TECH_YIELD_MODIFIERS) {
     if (!techSet.has(modifier.techId)) continue;
@@ -104,7 +106,7 @@ export function getCityTechYields(
         addYield(contribution, effect.yields);
         break;
       case 'cityFlatConditional':
-        if (cityFlatConditionalMatches(city, map, effect, context, naturalWonderCount > 0)) {
+        if (cityFlatConditionalMatches(city, map, effect, context, naturalWonderCount() > 0)) {
           addYield(contribution, effect.yields);
         }
         break;
@@ -119,6 +121,7 @@ export function getCityTechYields(
         break;
       }
       case 'perImprovement': {
+        workedTiles ??= getWorkedTilesForTechYields(city, map);
         const count = workedTiles.filter(coord => {
           const tile = map.tiles[hexKey(coord)];
           return tile?.improvement === effect.improvement && tile.improvementTurnsLeft === 0;
@@ -132,7 +135,7 @@ export function getCityTechYields(
         break;
       }
       case 'perOwnedNaturalWonder':
-        contribution.science += effect.science * naturalWonderCount;
+        contribution.science += effect.science * naturalWonderCount();
         break;
       case 'perCityRoute': {
         if (city.buildings.includes(effect.requiresBuilding)) {
@@ -387,12 +390,12 @@ export function canBuildingAffectCityTechYields(
 
 /** Building-upkeep multiplier for a city with `buildingCount` buildings (e.g. green-architecture). */
 export function getMaintenanceDiscountMultiplier(completedTechs: readonly string[], buildingCount: number): number {
-  const techSet = new Set(completedTechs);
   let multiplier = 1;
 
+  // Asked for every upkeep forecast, and few modifiers are discounts: check the tech only for those (#2303).
   for (const modifier of TECH_YIELD_MODIFIERS) {
     if (modifier.effect.kind !== 'maintenanceDiscount') continue;
-    if (!techSet.has(modifier.techId)) continue;
+    if (!completedTechs.includes(modifier.techId)) continue;
     if (buildingCount < modifier.effect.minBuildings) continue;
     multiplier *= modifier.effect.multiplier;
   }
