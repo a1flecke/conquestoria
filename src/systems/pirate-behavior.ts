@@ -13,7 +13,7 @@ import {
   resolveOpponentChallenge,
 } from '@/systems/opponent-challenge';
 import { isAlwaysHostilePair } from '@/kernel/owner-kind';
-import { mapDistance, hexKey, mapNeighbors, wrapHexCoord } from '@/kernel/hex-utils';
+import { mapDistance, hexKey, mapNeighbors, canonicalMapCoord } from '@/kernel/hex-utils';
 import { createRng } from '@/kernel/deterministic-rng';
 import {
   PIRATE_PLUNDER_CAP,
@@ -110,10 +110,6 @@ const DIRECTION_DELTAS = [
   name: PirateRelocationPlan['direction'];
   delta: HexCoord;
 }>;
-
-function canonicalCoord(state: GameState, coord: HexCoord): HexCoord {
-  return state.map.wrapsHorizontally ? wrapHexCoord(coord, state.map.width) : { ...coord };
-}
 
 function neighbors(state: GameState, coord: HexCoord): HexCoord[] {
   return mapNeighbors(state.map, coord);
@@ -499,7 +495,7 @@ function relocationAnchorRound(faction: NonNullable<GameState['pirates']>['facti
 }
 
 function stepCoord(state: GameState, coord: HexCoord, delta: HexCoord): HexCoord {
-  return canonicalCoord(state, { q: coord.q + delta.q, r: coord.r + delta.r });
+  return canonicalMapCoord(state.map, { q: coord.q + delta.q, r: coord.r + delta.r });
 }
 
 export function planFlotillaRelocation(state: GameState, factionId: string): PirateRelocationPlan | null {
@@ -591,7 +587,7 @@ export function applyPlannedRelocation(state: GameState, factionId: string): Pir
   let expected = flagship.position;
   for (const pathCoord of plan.path) {
     expected = stepCoord(state, expected, direction.delta);
-    if (hexKey(expected) !== hexKey(canonicalCoord(state, pathCoord)) || state.map.tiles[hexKey(expected)]?.terrain !== 'ocean') {
+    if (hexKey(expected) !== hexKey(canonicalMapCoord(state.map, pathCoord)) || state.map.tiles[hexKey(expected)]?.terrain !== 'ocean') {
       return cancel('invalid-path');
     }
   }
@@ -603,7 +599,7 @@ export function applyPlannedRelocation(state: GameState, factionId: string): Pir
   const movingIds = new Set(movingUnits.map(unit => unit.id));
   const stationary = new Set(Object.values(state.units)
     .filter(unit => !unit.transportId && !movingIds.has(unit.id))
-    .map(unit => hexKey(canonicalCoord(state, unit.position))));
+    .map(unit => hexKey(canonicalMapCoord(state.map, unit.position))));
   const paths = new Map<string, HexCoord[]>();
   const relocatedUnits = new Map<string, Unit>();
   const finalKeys = new Set<string>();

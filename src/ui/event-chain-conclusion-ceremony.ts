@@ -3,6 +3,7 @@ import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
 import type { EventChainConclusionCeremonyCallbacks } from '@/app/panel-views-port';
 import { appendText } from './dom-text';
+import { once } from '@/kernel/once';
 
 /** #993: the simplest possible "big moment" ceremony -- a static resolution
  * card, no animation or sound. Financial Panic (#990's only shipped chain)
@@ -14,7 +15,6 @@ export function createEventChainConclusionCeremony(
   callbacks: EventChainConclusionCeremonyCallbacks,
 ): HTMLElement {
   container.querySelector('#event-chain-conclusion-ceremony')?.remove();
-  let resolved = false;
 
   const overlay = document.createElement('section');
   overlay.id = 'event-chain-conclusion-ceremony';
@@ -46,12 +46,10 @@ export function createEventChainConclusionCeremony(
     'text-align:center',
   ].join(';');
 
-  function resolve(): void {
-    if (resolved) return;
-    resolved = true;
+  const resolve = once(() => {
     overlay.remove();
     callbacks.onResolve();
-  }
+  });
 
   const continueButton = createGameButton('Continue', 'primary');
   continueButton.dataset.eventChainConclusionAction = 'continue';

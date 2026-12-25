@@ -11,6 +11,7 @@ import type { WonderCodexContent, WonderCodexSection } from '@/systems/wonder-co
 import {
   getWonderVideoPreviewForSurface,
   type WonderVideoPreviewView,
+  publicAssetUrl,
 } from '@/systems/wonder-codex/video-presentation';
 import {
   getLegendaryWonderRivalIntelSummariesForViewer,
@@ -24,6 +25,7 @@ import {
   type KnownRivalLegendaryLandmarkPreviewView,
   type LegendaryWonderLandmarkPreviewView,
 } from '@/systems/legendary-wonder-landmark-presentation';
+import { findWonderCoord, formatWonderLocation } from '@/systems/wonder-atlas-presentation';
 
 export type WonderCodexResponsiveMode = 'desktop' | 'mobile';
 
@@ -77,15 +79,6 @@ export interface WonderCodexViewModel {
 export interface WonderCodexViewOptions {
   mode?: WonderCodexResponsiveMode;
   initialWonderId?: string;
-}
-
-function findWonderCoord(state: GameState, wonderId: string): HexCoord | null {
-  const tile = Object.values(state.map.tiles).find(candidate => candidate.wonder === wonderId);
-  return tile ? { ...tile.coord } : null;
-}
-
-function formatLocation(coord: HexCoord | null): string {
-  return coord ? `Q${coord.q}, R${coord.r}` : 'Location unknown';
 }
 
 function isNaturalVisible(state: GameState, viewerId: string, wonderId: string): boolean {
@@ -173,18 +166,12 @@ function buildNaturalStatus(state: GameState, wonderId: string): StatusResult {
   const coord = findWonderCoord(state, wonderId);
   const statusLines = [
     formatNaturalWonderEffectSummary(wonderId),
-    `Known location: ${formatLocation(coord)}`,
+    `Known location: ${formatWonderLocation(coord)}`,
   ];
   const actions: WonderCodexAction[] = coord
     ? [{ type: 'view-map', label: 'View on Map', wonderId, coord }]
     : [];
   return { statusLines, actions, canStartBuild: false };
-}
-
-function publicAssetUrl(localPath: string): string {
-  const base = import.meta.env?.BASE_URL ?? '/';
-  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
-  return `${normalizedBase}${localPath.replace(/^\/+/, '')}`;
 }
 
 function buildLegendaryStatus(

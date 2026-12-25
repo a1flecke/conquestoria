@@ -18,3 +18,7 @@ export function isNonNegativeInteger(value: unknown): value is number {
 export function isFiniteCoord(value: unknown): value is { q: number; r: number } {
   return isRecord(value) && Number.isFinite(value.q) && Number.isFinite(value.r);
 }
+
+export function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}

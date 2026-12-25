@@ -41,6 +41,7 @@ import {
 } from './trade-good-definitions';
 import { movementStepCostParamsForType } from './unit-movement-cost';
 import { isAtRouteServicePoint } from './trade-route-travel';
+import { withCivMaterialLedger } from '@/systems/resource-material-state';
 
 function routeById(state: GameState, routeId: string): TradeRoute | undefined {
   return state.marketplace?.tradeRoutes.find(route => route.id === routeId);
@@ -54,13 +55,6 @@ function withRoute(state: GameState, route: TradeRoute): GameState {
       ...state.marketplace,
       tradeRoutes: state.marketplace.tradeRoutes.map(candidate => candidate.id === route.id ? route : candidate),
     },
-  };
-}
-
-function withLedger(state: GameState, civId: string, ledger: ReturnType<typeof getCivMaterialLedger>): GameState {
-  return {
-    ...state,
-    materialReservesByCiv: { ...(state.materialReservesByCiv ?? {}), [civId]: ledger },
   };
 }
 
@@ -206,7 +200,7 @@ export function deliverRouteManifest(
   }
   const current = routeById(nextState, routeId);
   if (!current) return { state, delivered: [] };
-  let settled = withRoute(withLedger(nextState, manifest.ownerCivId, ledger), { ...current, manifest: undefined });
+  let settled = withRoute(withCivMaterialLedger(nextState, manifest.ownerCivId, ledger), { ...current, manifest: undefined });
   if (trackingProject && getSettledHomeCarrier(settled, manifest, arrivalCityId)) {
     const quantity = stock.reduce((total, entry) => total + (entry.goodId === project.goodId ? entry.quantity : 0), 0);
     if (quantity > 0) {

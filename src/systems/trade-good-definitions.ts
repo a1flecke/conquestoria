@@ -233,3 +233,11 @@ export function validateTradeGoodDefinitions(
 
   return errors;
 }
+
+/**
+ * A recipe needing the standard quantity of each listed hard material. #1506 MR09: a catalog entry's
+ * `materialCosts` is the one editable authority; `resourceRequired` is derived from it so the two cannot drift.
+ */
+export function hardRecipe(...resources: ResourceType[]) {
+  return resources.map(resource => ({ goodId: resourceGoodId(resource), quantity: STANDARD_HARD_RECIPE_QUANTITY }));
+}

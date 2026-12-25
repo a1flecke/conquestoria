@@ -1,5 +1,6 @@
 import type { BattleForecastView } from '@/app/view-models/battle-forecast-projection';
 import type { BattleForecastCardCallbacks, BattleForecastCardInput } from '@/app/panel-views-port';
+import { capitalise } from '@/kernel/text';
 
 /**
  * The unit-vs-unit battle preview card (#1135), extracted from `map-interaction-controller.ts`.
@@ -113,6 +114,3 @@ export function renderBattleForecastCard(
   attackBtn.addEventListener('click', callbacks.onAttack);
 }
 
-function capitalise(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}

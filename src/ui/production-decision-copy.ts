@@ -4,6 +4,7 @@
 // sentence is built from the decision's own fields and says "about"/"expected" because the per-turn figure is an
 // estimate. Nothing here decides anything; a rule change belongs in the systems query, not in this copy.
 import type { ProductionDecision } from '@/systems/production-decision';
+import { countLabel } from '@/kernel/text';
 
 export interface ProductionDecisionNotes {
   /** Why buying now is or is not worth gold. Null when there is nothing useful to add (e.g. already disabled with its own reason). */
@@ -13,8 +14,6 @@ export interface ProductionDecisionNotes {
   /** Why the item cannot progress by itself (locked or no output). Null when it is progressing. */
   stalledNote: string | null;
 }
-
-const turns = (count: number): string => `${count} turn${count === 1 ? '' : 's'}`;
 
 export function describeProductionDecision(decision: ProductionDecision | null): ProductionDecisionNotes {
   if (!decision) return { rushNote: null, overflowNote: null, stalledNote: null };
@@ -33,7 +32,7 @@ export function describeProductionDecision(decision: ProductionDecision | null):
     } else if (decision.rush.turnsSaved === null) {
       rushNote = 'Buying is the only way to finish this item while the city is not producing.';
     } else if (decision.rush.turnsSaved > 0) {
-      rushNote = `Buying now finishes this about ${turns(decision.rush.turnsSaved)} sooner than waiting.`;
+      rushNote = `Buying now finishes this about ${countLabel(decision.rush.turnsSaved, 'turn')} sooner than waiting.`;
     }
   }
 

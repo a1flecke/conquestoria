@@ -42,6 +42,7 @@ import {
   type TradeGoodDefinition,
   type TradeGoodId,
 } from './trade-good-definitions';
+import { holdsTerritory } from '@/systems/commerce-permissions';
 
 export { setCommerceResourcePolicy };
 export type { CommerceMarketOffer };
@@ -130,10 +131,6 @@ export function getExportableSurplus(
     goodId,
     policy?.protectedReserve ?? 0,
   );
-}
-
-function holdsTerritory(state: GameState, civId: string): boolean {
-  return Object.values(state.cities).some(city => city.owner === civId);
 }
 
 function goodDefinition(

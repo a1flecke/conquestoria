@@ -11,7 +11,7 @@ import type { Draft } from '@/kernel/immutability';
 import { copyObjectiveTarget, isObjectiveTarget } from '@/systems/ai-objective-target';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
-import { isRecord, isFiniteCoord } from '@/kernel/guards';
+import { isRecord, isFiniteCoord, isFiniteNumber } from '@/kernel/guards';
 
 const PLAN_PHASES = new Set<AIStrategicPlan['phase']>([
   'scouting',
@@ -75,10 +75,6 @@ const NATIONAL_INTENT_REASONS = new Set<NationalIntentReason>([
 function isSetMember<T>(options: ReadonlySet<T>, value: unknown): value is T {
   const candidates: ReadonlySet<unknown> = options;
   return candidates.has(value);
-}
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
 }
 
 function isIndependentThreatId(threatId: unknown): threatId is string {

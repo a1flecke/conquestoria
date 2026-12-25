@@ -17,6 +17,7 @@ import { hasAllianceTreaty, hasTreatyBetween, isAtWar } from './diplomacy-querie
 import { getLeagueForCiv } from './diplomacy-leagues';
 import { computeLegacyThresholds, getLegacyPathDefinition, type LegacyThresholds } from './legacy-victory-definitions';
 import { compareIds } from '@/kernel/compare';
+import { getRecordedStage, hasCompetitiveFoundingRecords } from '@/systems/legacy-victory-rewards';
 export {
   getLegacyTradeGoldMultiplier,
   getLegacyExtraTradeRouteCap,
@@ -70,22 +71,12 @@ function getLivingMinorIds(state: GameState): string[] {
     .sort(compareIds);
 }
 
-function hasCompetitiveFoundingRecords(state: GameState): boolean {
-  return Object.entries(state.civilizations)
-    .filter(([civId, civ]) => isMajorCivOwner(civId) && !civ.breakaway)
-    .length >= 2;
-}
-
 function getActiveRoutesForCiv(state: GameState, civId: string) {
   return (state.marketplace?.tradeRoutes ?? []).filter(route => {
     if (route.paused || route.cancelPending || route.endpointLost) return false;
     const fromCity = state.cities[route.fromCityId];
     return fromCity?.owner === civId;
   });
-}
-
-function getRecordedStage(state: GameState, civId: string, pathId: LegacyPathId): LegacyStage {
-  return state.legacyVictory?.milestonesByCiv?.[civId]?.[pathId]?.highestStage ?? 0;
 }
 
 function countAggressiveMajorWars(state: GameState, civId: string): number {

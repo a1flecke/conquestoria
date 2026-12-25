@@ -6,7 +6,7 @@ import {
   type AttackTargetOptions,
   type AttackTargetResult,
 } from '@/systems/attack-targeting';
-import { mapDistance, hexKey, mapNeighbors, wrapHexCoord } from '@/kernel/hex-utils';
+import { mapDistance, hexKey, mapNeighbors, canonicalMapCoord } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getMovementCostForUnit } from '@/systems/unit-movement-cost';
 import { getBlockingMapEntityAt, getBlockingMapEntityMessage } from '@/systems/unit-movement-legality';
@@ -70,10 +70,6 @@ export function isNavalTransportUnit(unit: Unit | undefined): boolean {
 
 const isTransport = isNavalTransportUnit;
 
-function normalizeDestination(state: GameState, coord: HexCoord): HexCoord {
-  return state.map.wrapsHorizontally ? wrapHexCoord(coord, state.map.width) : { ...coord };
-}
-
 function transportNeighbors(state: GameState, coord: HexCoord): HexCoord[] {
   return mapNeighbors(state.map, coord);
 }
@@ -106,7 +102,7 @@ function isAdjacentLoad(state: GameState, unit: Unit, transport: Unit): boolean 
 }
 
 function isLandDestination(state: GameState, unit: Unit, destination: HexCoord): boolean {
-  const normalized = normalizeDestination(state, destination);
+  const normalized = canonicalMapCoord(state.map, destination);
   const tile = state.map.tiles[hexKey(normalized)];
   if (!tile) return false;
   const domain = UNIT_DEFINITIONS[unit.type]?.domain ?? 'land';
@@ -114,7 +110,7 @@ function isLandDestination(state: GameState, unit: Unit, destination: HexCoord):
 }
 
 function isDestinationOccupied(state: GameState, destination: HexCoord): boolean {
-  const normalized = normalizeDestination(state, destination);
+  const normalized = canonicalMapCoord(state.map, destination);
   const occupancy = buildUnitOccupancy(state.units);
   return getUnitIdsAtCoord(occupancy, normalized).length > 0;
 }
@@ -132,7 +128,7 @@ function isDestinationOccupied(state: GameState, destination: HexCoord): boolean
  * before #970, where the two kept independent legality lists.
  */
 function blockingStructureAt(state: GameState, cargo: Unit, destination: HexCoord) {
-  return getBlockingMapEntityAt(state, cargo, normalizeDestination(state, destination));
+  return getBlockingMapEntityAt(state, cargo, canonicalMapCoord(state.map, destination));
 }
 
 /**
@@ -144,7 +140,7 @@ function blockingStructureAt(state: GameState, cargo: Unit, destination: HexCoor
 function unloadTileFailure(state: GameState, cargo: Unit, destination: HexCoord): TransportCheckResult | null {
   const blocker = blockingStructureAt(state, cargo, destination);
   if (blocker) return failure(blocker.reason, getBlockingMapEntityMessage(cargo, blocker));
-  const denial = getTerritorialAccessDenial(state, cargo, normalizeDestination(state, destination));
+  const denial = getTerritorialAccessDenial(state, cargo, canonicalMapCoord(state.map, destination));
   return denial ? failure(denial.reason, TERRITORIAL_ACCESS_MESSAGE) : null;
 }
 
@@ -157,10 +153,10 @@ export type EmbarkedAssaultTarget = Extract<AttackTargetResult, { ok: true }> & 
 };
 
 function isCoastalLandDestination(state: GameState, cargo: Unit, destination: HexCoord): boolean {
-  const normalized = normalizeDestination(state, destination);
+  const normalized = canonicalMapCoord(state.map, destination);
   if (!isLandDestination(state, cargo, normalized)) return false;
   return transportNeighbors(state, normalized).some(neighbor => {
-    const terrain = state.map.tiles[hexKey(normalizeDestination(state, neighbor))]?.terrain;
+    const terrain = state.map.tiles[hexKey(canonicalMapCoord(state.map, neighbor))]?.terrain;
     return terrain === 'coast' || terrain === 'ocean';
   });
 }
@@ -180,7 +176,7 @@ export function getEmbarkedAssaultTarget(
   if (!transport || !isTransport(transport) || transport.owner !== cargo.owner || !(transport.cargoUnitIds ?? []).includes(cargo.id)) {
     return { ok: false, reason: 'no-target' };
   }
-  const destination = normalizeDestination(state, coord);
+  const destination = canonicalMapCoord(state.map, coord);
   if (mapDistance(state.map, transport.position, destination) !== 1 || !isCoastalLandDestination(state, cargo, destination)) {
     return { ok: false, reason: 'no-target' };
   }
@@ -204,7 +200,7 @@ export function getEmbarkedAssaultTargets(
   if (!cargo || !transport) return [];
 
   return transportNeighbors(state, transport.position)
-    .map(coord => ({ coord: normalizeDestination(state, coord), result: getEmbarkedAssaultTarget(state, cargoUnitId, coord, options) }))
+    .map(coord => ({ coord: canonicalMapCoord(state.map, coord), result: getEmbarkedAssaultTarget(state, cargoUnitId, coord, options) }))
     .filter((target): target is { coord: HexCoord; result: EmbarkedAssaultTarget } => target.result.ok);
 }
 
@@ -353,7 +349,7 @@ export function canUnloadUnitFromTransport(
   }
   if (!destination) return failure('missing-destination', 'Choose where to unload');
   if (!canCargoSpendUnloadAction(cargo)) return failure('no-action', 'Unit needs movement left to unload');
-  const normalizedDestination = normalizeDestination(state, destination);
+  const normalizedDestination = canonicalMapCoord(state.map, destination);
   if (!isLandDestination(state, cargo, normalizedDestination)) return failure('destination-not-land', 'Unload onto land');
   if (mapDistance(state.map, transport.position, normalizedDestination) !== 1) return failure('invalid-destination', 'Unload next to land');
   if (isDestinationOccupied(state, normalizedDestination)) return failure('destination-occupied', 'Unload tile is occupied');
@@ -374,7 +370,7 @@ function isUncontestedFriendlyDisembark(
   cargo: Unit,
   destination: HexCoord,
 ): boolean {
-  const normalized = normalizeDestination(state, destination);
+  const normalized = canonicalMapCoord(state.map, destination);
   const tile = state.map.tiles[hexKey(normalized)];
   if (!tile) return false;
   if (tile.owner && isHostileOwnerTo(state, cargo.owner, tile.owner)) return false;
@@ -382,11 +378,11 @@ function isUncontestedFriendlyDisembark(
   if (relation === 'war' || relation === 'closed') return false;
 
   const neighbors = transportNeighbors(state, normalized);
-  const neighborKeys = new Set(neighbors.map(n => hexKey(normalizeDestination(state, n))));
+  const neighborKeys = new Set(neighbors.map(n => hexKey(canonicalMapCoord(state.map, n))));
   for (const candidate of Object.values(state.units)) {
     if (candidate.transportId) continue;
     if (!isHostileOwnerTo(state, cargo.owner, candidate.owner)) continue;
-    if (neighborKeys.has(hexKey(normalizeDestination(state, candidate.position)))) {
+    if (neighborKeys.has(hexKey(canonicalMapCoord(state.map, candidate.position)))) {
       return false;
     }
   }
@@ -405,7 +401,7 @@ export function unloadUnitFromTransport(
   const transport = requireIndex(state.units, transportId);
   const cargo = requireIndex(state.units, cargoUnitId);
   const { transportId: _transportId, ...cargoWithoutTransport } = cargo;
-  const normalizedDestination = normalizeDestination(state, destination);
+  const normalizedDestination = canonicalMapCoord(state.map, destination);
   const uncontestedFriendly = isUncontestedFriendlyDisembark(state, cargo, normalizedDestination);
   const movementPointsLeft = uncontestedFriendly
     ? Math.max(0, cargo.movementPointsLeft - 1)

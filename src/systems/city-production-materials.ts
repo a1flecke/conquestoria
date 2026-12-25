@@ -29,6 +29,7 @@ import {
 } from './resource-material-costs';
 import { getCivMaterialLedger } from './resource-material-state';
 import { selectSoftMaterialTerms } from './soft-material-terms';
+import { withCivMaterialLedger } from '@/systems/resource-material-state';
 
 export interface CityMaterialProjection {
   itemId: string | null;
@@ -72,7 +73,7 @@ function commitmentOf(city: City): ActiveMaterialCommitment | null {
 }
 
 /** The item's quantity currently held by *this* commitment, so already-reserved work reads funded. */
-function ownCommitmentByGood(
+export function ownCommitmentByGood(
   ledger: ReserveLedger,
   commitment: ActiveMaterialCommitment | null,
 ): Record<string, number> {
@@ -138,13 +139,6 @@ function releaseCommitment(ledger: ReserveLedger, commitment: ActiveMaterialComm
   return next;
 }
 
-function withLedger(state: GameState, ownerCivId: string, ledger: ReserveLedger): GameState {
-  return {
-    ...state,
-    materialReservesByCiv: { ...(state.materialReservesByCiv ?? {}), [ownerCivId]: ledger },
-  };
-}
-
 function withCity(state: GameState, city: City): GameState {
   return { ...state, cities: { ...state.cities, [city.id]: city } };
 }
@@ -161,7 +155,7 @@ export function releaseCityMaterialCommitment(state: GameState, cityId: string):
   const materials = materialsOf(city);
   if (!materials.commitment && !materials.softTerms) return state;
   const ledger = getCivMaterialLedger(state, city.owner);
-  return withCity(withLedger(state, city.owner, releaseCommitment(ledger, materials.commitment)), {
+  return withCity(withCivMaterialLedger(state, city.owner, releaseCommitment(ledger, materials.commitment)), {
     ...city,
     productionMaterials: { ...materials, commitment: null, softTerms: null },
   });
@@ -209,13 +203,13 @@ export function spendActiveMaterialRecipe(state: GameState, cityId: string): { o
       { itemId, kind: lookup.known ? lookup.recipe.kind : 'unit', rows },
       { reservationIds },
     );
-    return spent.ok ? { ok: true, state: withLedger(state, city.owner, spent.ledger) } : { ok: false, state };
+    return spent.ok ? { ok: true, state: withCivMaterialLedger(state, city.owner, spent.ledger) } : { ok: false, state };
   }
 
   const lookup = getMaterialRecipe(itemId);
   if (!lookup.known || lookup.recipe.rows.length === 0) return { ok: true, state };
   const spent = consumeMaterialRecipe(ledger, lookup.recipe);
-  return spent.ok ? { ok: true, state: withLedger(state, city.owner, spent.ledger) } : { ok: false, state };
+  return spent.ok ? { ok: true, state: withCivMaterialLedger(state, city.owner, spent.ledger) } : { ok: false, state };
 }
 
 /** A successful queue edit advances the revision, even when it only moves a tail item. */
@@ -312,7 +306,7 @@ export function beginCityMaterialOccurrence(state: GameState, cityId: string): G
     ? reserveActiveTerms(state, city, released, occurrence, itemId)
     : { ledger: released, commitment: null, softTerms: null };
 
-  return withCity(withLedger(state, city.owner, terms.ledger), {
+  return withCity(withCivMaterialLedger(state, city.owner, terms.ledger), {
     ...city,
     productionMaterials: {
       ...materials,
@@ -337,7 +331,7 @@ export function syncCityMaterialCommitment(state: GameState, cityId: string): Ga
 
   if (!itemId) {
     if (!materials.commitment && !materials.softTerms) return state;
-    return withCity(withLedger(state, city.owner, releaseCommitment(ledger, materials.commitment)), {
+    return withCity(withCivMaterialLedger(state, city.owner, releaseCommitment(ledger, materials.commitment)), {
       ...city,
       productionMaterials: { ...materials, commitment: null, softTerms: null },
     });
@@ -356,7 +350,7 @@ export function syncCityMaterialCommitment(state: GameState, cityId: string): Ga
 
   const released = releaseCommitment(ledger, materials.commitment);
   const terms = reserveActiveTerms(state, city, released, materials.activeOccurrence, itemId);
-  return withCity(withLedger(state, city.owner, terms.ledger), {
+  return withCity(withCivMaterialLedger(state, city.owner, terms.ledger), {
     ...city,
     productionMaterials: {
       ...materials,

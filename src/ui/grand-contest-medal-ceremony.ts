@@ -4,6 +4,7 @@ import { markModal } from '@/ui/modal-contract';
 import type { GrandContestMedalCeremonyCallbacks } from '@/app/panel-views-port';
 import { GRAND_CONTEST_MEDAL_CEREMONY_ID } from '@/app/panel-dom-ids';
 import { appendText } from './dom-text';
+import { once } from '@/kernel/once';
 
 /**
  * #1693: a static card for the seat's own Grand Contest result, the same weight as the world-race conclusion. The
@@ -15,7 +16,6 @@ export function createGrandContestMedalCeremony(
   callbacks: GrandContestMedalCeremonyCallbacks,
 ): HTMLElement {
   container.querySelector(`#${GRAND_CONTEST_MEDAL_CEREMONY_ID}`)?.remove();
-  let resolved = false;
 
   const overlay = document.createElement('section');
   overlay.id = 'grand-contest-medal-ceremony';
@@ -25,12 +25,10 @@ export function createGrandContestMedalCeremony(
   const panel = document.createElement('div');
   panel.style.cssText = 'width:min(480px,calc(100vw - 28px));border:1px solid rgba(232,193,112,0.42);border-radius:8px;background:linear-gradient(180deg,rgba(20,24,32,0.98),rgba(30,34,44,0.98));box-shadow:0 22px 70px rgba(0,0,0,0.62);padding:22px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;';
 
-  function resolve(): void {
-    if (resolved) return;
-    resolved = true;
+  const resolve = once(() => {
     overlay.remove();
     callbacks.onResolve();
-  }
+  });
 
   const continueButton = createGameButton('Continue', 'primary');
   continueButton.dataset.grandContestMedalAction = 'continue';

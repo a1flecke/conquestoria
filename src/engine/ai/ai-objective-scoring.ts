@@ -14,6 +14,7 @@ import {
 } from './ai-amphibious-routing';
 import { entryOf } from '@/systems/record-entry';
 import { clampFinite } from '@/kernel/compare';
+import { targetAnchor } from '@/engine/ai/ai-target-anchor';
 
 interface AIObjectiveCandidateDetails {
   theaterId: string;
@@ -135,19 +136,6 @@ export function getObjectiveApproximateDistance(
   return mapDistance(map, start, target);
 }
 
-function targetPosition(target: AITarget): { q: number; r: number } {
-  switch (target.kind) {
-    case 'city':
-    case 'unit':
-    case 'camp':
-      return target.lastKnownPosition;
-    case 'resource':
-      return target.position;
-    case 'region':
-      return target.anchor;
-  }
-}
-
 /** #1066: a land-domain candidate embarks for one whole turn regardless of
  * remaining movement points -- verified against `loadUnitOntoTransport`
  * (`transport-system.ts`), which unconditionally sets `movementPointsLeft: 0,
@@ -168,7 +156,7 @@ export function resolveObjectiveTravelCandidates(
   // tier. Ordered by distance alone, eight nearer targets on land no route reaches filled an objective's cut and hid
   // every reachable target behind them. Keys are computed once per candidate.
   const keys = new Map(candidates.map(candidate => {
-    const destination = targetPosition(candidate.target);
+    const destination = targetAnchor(candidate.target);
     const startRegion = entryOf(map.tiles, hexKey(candidate.start))?.regionKey;
     const targetRegion = entryOf(map.tiles, hexKey(destination))?.regionKey;
     const tier = candidate.domain !== 'land' || startRegion === undefined || targetRegion === undefined
@@ -220,7 +208,7 @@ export function resolveObjectiveTravelCandidates(
   };
 
   return approximate.map(candidate => {
-    const destination = targetPosition(candidate.target);
+    const destination = targetAnchor(candidate.target);
     const movementPoints = Math.max(1, Math.floor(candidate.movementPoints));
     const directLength = pathLength(
       candidate.start,

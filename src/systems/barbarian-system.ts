@@ -170,10 +170,6 @@ const BARBARIAN_SENSE_RADIUS = 7;
 const BARBARIAN_DEFENSE_RADIUS = 4;
 const MAX_BARBARIAN_CAMP_STRENGTH = 10;
 
-function barbarianDistance(state: GameState, a: HexCoord, b: HexCoord): number {
-  return mapDistance(state.map, a, b);
-}
-
 function isPassableBarbarianTile(state: GameState, coord: HexCoord): boolean {
   const terrain = state.map.tiles[hexKey(coord)]?.terrain;
   return Boolean(terrain && terrain !== 'ocean' && terrain !== 'coast' && terrain !== 'mountain');
@@ -191,7 +187,7 @@ function sensedByCamp(
   coord: HexCoord,
 ): boolean {
   return campSenseOrigins(camp, assignedUnits)
-    .some(origin => barbarianDistance(state, origin, coord) <= BARBARIAN_SENSE_RADIUS);
+    .some(origin => mapDistance(state.map, origin, coord) <= BARBARIAN_SENSE_RADIUS);
 }
 
 function planTargetPosition(state: GameState, plan: AIStrategicPlan): HexCoord | null {
@@ -269,7 +265,7 @@ function chooseStepToward(
   blockedHexKeys: ReadonlySet<string>,
 ): HexCoord | null {
   const selfKey = hexKey(unit.position);
-  const startDist = barbarianDistance(state, unit.position, target);
+  const startDist = mapDistance(state.map, unit.position, target);
   const onRoute = firstStepOnOpenRoute(state.map, unit.position, target,
     coord => isBarbarianStepOpen(state, coord, selfKey, occupiedCountByKey, blockedHexKeys));
   if (onRoute) return onRoute;
@@ -277,10 +273,10 @@ function chooseStepToward(
   const neighboringCoords = mapNeighbors(state.map, unit.position);
   const greedy = neighboringCoords
     .filter(coord => isBarbarianStepOpen(state, coord, selfKey, occupiedCountByKey, blockedHexKeys))
-    .filter(coord => barbarianDistance(state, coord, target) < startDist)
+    .filter(coord => mapDistance(state.map, coord, target) < startDist)
     // straight-line: the fallback when no route to the target is found
     .sort((a, b) =>
-      barbarianDistance(state, a, target) - barbarianDistance(state, b, target)
+      mapDistance(state.map, a, target) - mapDistance(state.map, b, target)
       || a.q - b.q
       || a.r - b.r)
     .at(0);
@@ -294,7 +290,7 @@ function chooseStepToward(
     .filter(coord => isBarbarianStepOpen(state, coord, selfKey, occupiedCountByKey, blockedHexKeys))
     // straight-line: neighbor order inside the bounded route search
     .sort((a, b) =>
-      barbarianDistance(state, a, target) - barbarianDistance(state, b, target)
+      mapDistance(state.map, a, target) - mapDistance(state.map, b, target)
       || a.q - b.q
       || a.r - b.r);
   for (const step of openStarts) {
@@ -311,7 +307,7 @@ function chooseStepToward(
     const nextNeighbors = mapNeighbors(state.map, current.coord)
       // straight-line: neighbor order inside the bounded route search
       .sort((a, b) =>
-        barbarianDistance(state, a, target) - barbarianDistance(state, b, target)
+        mapDistance(state.map, a, target) - mapDistance(state.map, b, target)
         || a.q - b.q
         || a.r - b.r);
     for (const next of nextNeighbors) {
@@ -320,7 +316,7 @@ function chooseStepToward(
       if (!isBarbarianStepOpen(state, next, selfKey, occupiedCountByKey, blockedHexKeys)) continue;
       visited.add(key);
       const nextDepth = current.depth + 1;
-      const dist = barbarianDistance(state, next, target);
+      const dist = mapDistance(state.map, next, target);
       if (dist < startDist) {
         if (
           !best
@@ -374,10 +370,10 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
   for (const unit of barbarianUnits) {
     if (opponentAI.barbarianHomeCampByUnitId[unit.id]) continue;
     const nearest = camps
-      .filter(camp => barbarianDistance(state, unit.position, camp.position) <= BARBARIAN_SENSE_RADIUS)
+      .filter(camp => mapDistance(state.map, unit.position, camp.position) <= BARBARIAN_SENSE_RADIUS)
       // straight-line: a unit joins a camp by sense radius, which is a range
       .sort((a, b) =>
-        barbarianDistance(state, unit.position, a.position) - barbarianDistance(state, unit.position, b.position)
+        mapDistance(state.map, unit.position, a.position) - mapDistance(state.map, unit.position, b.position)
         || a.id.localeCompare(b.id))[0];
     if (nearest) opponentAI.barbarianHomeCampByUnitId[unit.id] = nearest.id;
   }
@@ -413,7 +409,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
     });
     // straight-line: orders what the camp senses; each plan below filters what it may march on
     const sensedUnits = [...view.foreignUnits].sort((a, b) =>
-      barbarianDistance(state, camp.position, a.position) - barbarianDistance(state, camp.position, b.position)
+      mapDistance(state.map, camp.position, a.position) - mapDistance(state.map, camp.position, b.position)
       || a.id.localeCompare(b.id));
     observationState = observeCampPressure(observationState, view);
     const spawn = campTick.spawnedUnits.find(candidate => candidate.campId === camp.id);
@@ -422,7 +418,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
         .filter(coord => isPassableBarbarianTile(state, coord) && !occupiedCountByKey.has(hexKey(coord)) && !blockedHexKeys.has(hexKey(coord)))
         // straight-line: worker order within sense range, filtered by each plan
         .sort((a, b) =>
-          barbarianDistance(state, a, camp.position) - barbarianDistance(state, b, camp.position)
+          mapDistance(state.map, a, camp.position) - mapDistance(state.map, b, camp.position)
           || a.q - b.q
           || a.r - b.r)[0];
       const seed = rolling31UnsignedByCodePoint(`${state.gameId ?? 'game'}:${state.turn}:${camp.id}`);
@@ -444,7 +440,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
     }
     const campThreat = sensedUnits.find(unit =>
       UNIT_DEFINITIONS[unit.type].strength > 0
-      && barbarianDistance(state, camp.position, unit.position) <= BARBARIAN_DEFENSE_RADIUS);
+      && mapDistance(state.map, camp.position, unit.position) <= BARBARIAN_DEFENSE_RADIUS);
     const existing = opponentAI.barbarianCamps[camp.id];
     const existingPosition = existing ? planTargetPosition(state, existing) : null;
     // #1089: archetype is stable and derived -- within one continuous game a camp's archetype
@@ -513,7 +509,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
         .sort((a, b) => {
           const priority = (unit: Unit) => isTradeUnitTypeInDomain(unit.type, 'land') ? 0 : 1;
           return priority(a) - priority(b)
-            || barbarianDistance(state, camp.position, a.position) - barbarianDistance(state, camp.position, b.position)
+            || mapDistance(state.map, camp.position, a.position) - mapDistance(state.map, camp.position, b.position)
             || a.id.localeCompare(b.id);
         })[0];
       return raidUnit
@@ -540,7 +536,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
           && sensedByCamp(state, camp, assigned, tile.coord))
         // straight-line: nearest among tiles already filtered to the camp landmass
         .sort((a, b) =>
-          barbarianDistance(state, camp.position, a.coord) - barbarianDistance(state, camp.position, b.coord)
+          mapDistance(state.map, camp.position, a.coord) - mapDistance(state.map, camp.position, b.coord)
           || hexKey(a.coord).localeCompare(hexKey(b.coord)))[0];
       return resource?.resource
         ? makeBarbarianPlan(
@@ -601,7 +597,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
           && (city.hp ?? 100) <= Math.max(40, camp.strength * 10))
         // straight-line: nearest among cities already filtered to the camp landmass
         .sort((a, b) =>
-          barbarianDistance(state, camp.position, a.position) - barbarianDistance(state, camp.position, b.position)
+          mapDistance(state.map, camp.position, a.position) - mapDistance(state.map, camp.position, b.position)
           || a.id.localeCompare(b.id))[0];
       if (city) {
         const mobilized = isMobilizedForAssault(assigned.length, archetype);
@@ -714,7 +710,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
           continue;
         }
       }
-      if (!withdrawing && plan.target.kind === 'city' && barbarianDistance(state, unit.position, destination) <= 1) {
+      if (!withdrawing && plan.target.kind === 'city' && mapDistance(state.map, unit.position, destination) <= 1) {
         const city = state.cities[plan.target.id];
         const garrison = city ? getCityGarrisonUnit(state.units, city) : undefined;
         if (garrison) {

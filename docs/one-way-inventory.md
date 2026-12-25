@@ -45,9 +45,10 @@ not counting sprites. The largest:
 Also: destroying a lost carrier's incoming claims is written out in both `unit-removal-system.ts` and
 `resource-shipment-system.ts`.
 
-**Done (#2358):** the helpers above except `setText` and `lcg` now have one home
-(`kernel/guards`, `kernel/compare`, `ui/dom-text`, `ai/ai-personality`), and source lint refuses a second declaration
-of each name. Left: `setText`, and the other identical groups not in this table.
+**Done (#2358):** the helpers above except `lcg`, and the other identical groups the comparison found, now have one
+home. Source lint refuses a second declaration of the generic ones. Left on purpose: `lcg` (see "Seeded randomness");
+four ID builders that only look alike, because their template strings differ; and the carrier-claim loop above, which
+is a block inside two larger functions.
 
 ### 2. How a command reports failure
 

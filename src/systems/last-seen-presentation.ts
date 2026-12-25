@@ -47,7 +47,7 @@ export function isTrustedObservedLastSeenTile(
     && isNullableString(value.wonder);
 }
 
-function healthBand(health: number): LastSeenHealthBand {
+export function healthBand(health: number): LastSeenHealthBand {
   if (health >= 70) return 'healthy';
   if (health >= 30) return 'damaged';
   return 'critical';

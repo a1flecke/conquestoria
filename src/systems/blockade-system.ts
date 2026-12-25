@@ -34,7 +34,7 @@ export interface MajorCivBlockade {
  * attack strength. Excludes transports (strength 0), embarked cargo (land domain
  * or `transportId` set) and every non-major-civ actor.
  */
-function isCombatWarship(unit: Unit): boolean {
+export function isCombatWarship(unit: Unit): boolean {
   if (unit.transportId) return false;
   const definition = UNIT_DEFINITIONS[unit.type];
   return definition?.domain === 'naval' && definition.strength > 0;

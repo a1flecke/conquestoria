@@ -168,6 +168,7 @@ import {
   spyProcurementDemand,
   tradeProcurementDemand,
 } from './ai-demand-seeds';
+import { targetAnchor } from '@/engine/ai/ai-target-anchor';
 
 export {
   HOME_GUARD_PRIORITY,
@@ -616,13 +617,6 @@ function objectiveCandidates(
     candidates: [...resolved.filter(candidate => candidate.objective !== 'expand'), ...(atSoftCap ? [] : expand)],
     settlementOnly: atSoftCap ? expand : [],
   };
-}
-
-function planTargetPosition(plan: AIStrategicPlan): { q: number; r: number } {
-  if ('lastKnownPosition' in plan.target) return plan.target.lastKnownPosition;
-  return plan.target.kind === 'resource'
-    ? plan.target.position
-    : plan.target.anchor;
 }
 
 /**
@@ -1087,7 +1081,7 @@ export function prepareMajorCivStrategicPlan(
           const plan = plans.find(candidate => candidate.id === planId)!;
           const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
           const denied = state.units[unit.id] ? travelDeniedOwners(requireIndex(state.units, unit.id), plan) : undefined;
-          const direct = pathTurns(unit, plan.rallyPoint ?? planTargetPosition(plan), denied);
+          const direct = pathTurns(unit, plan.rallyPoint ?? targetAnchor(plan.target), denied);
           const crossing = amphibiousCrossingByPlanId.get(plan.id);
           if (Number.isFinite(direct) || !crossing) return direct;
           if (domain === 'land') return pathTurns(unit, crossing.embarkTile, denied);
@@ -1175,7 +1169,7 @@ export function prepareMajorCivStrategicPlan(
     ].filter((plan): plan is AIStrategicPlan => plan !== null);
     const warStarts = warStartingOwners(planList, perception.knownCities, civ.diplomacy.atWarWith);
     const closed = getTerritoryClosedToArmies(state, civId);
-    const staging = new Map(planList.map(plan => [plan.id, [plan.rallyPoint ?? planTargetPosition(plan),
+    const staging = new Map(planList.map(plan => [plan.id, [plan.rallyPoint ?? targetAnchor(plan.target),
       ...(crossings.has(plan.id) ? [crossings.get(plan.id)!.embarkTile] : [])]] as const));
     assignments = { ...assignments, forceDemands: restrictLandDemandsToReach(
       assignments.forceDemands, staging, perception.ownCities, knownMap,

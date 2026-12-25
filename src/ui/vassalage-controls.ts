@@ -1,8 +1,8 @@
 import type { GameState } from '@/core/types';
 import type { DiplomacyPanelCallbacks } from '@/ui/diplomacy-panel';
-import { createGameButton } from '@/ui/ui-kit';
 import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { canPetitionIndependence, getVassalageEligibility, VASSALAGE_TRIBUTE_RATE, VASSALAGE_PROTECTION_TURNS, VASSALAGE_PROTECTION_PENALTY } from '@/systems/diplomacy-vassal-rules';
+import { createDiplomacyActionControls } from '@/ui/diplomacy-action-controls';
 
 /** Viewer-owned controls mounted by the live diplomacy panel. */
 export function createVassalageControls(state: GameState, otherId: string, callbacks: DiplomacyPanelCallbacks): HTMLElement {
@@ -13,41 +13,7 @@ export function createVassalageControls(state: GameState, otherId: string, callb
   const viewer = state.civilizations[viewerId];
   const other = state.civilizations[otherId];
   if (!viewer || !other) return box;
-  const text = (message: string) => {
-    const line = document.createElement('p');
-    line.style.cssText = 'flex-basis:100%;margin:0;line-height:1.5;';
-    line.textContent = message; box.append(line);
-  };
-  type ControlActionState =
-    | { readonly kind: 'idle' }
-    | { readonly kind: 'armed'; readonly control: HTMLButtonElement; readonly label: string }
-    | { readonly kind: 'used' };
-  let actionState: ControlActionState = { kind: 'idle' };
-  const disarm = (): void => {
-    if (actionState.kind !== 'armed') return;
-    actionState.control.textContent = actionState.label;
-    actionState.control.setAttribute('aria-label', `${actionState.label}: ${other.name}`);
-    actionState = { kind: 'idle' };
-  };
-  const button = (label: string, callback: () => void, danger = false, confirmLabel?: string) => {
-    const control = createGameButton(label, danger ? 'danger' : 'secondary');
-    control.setAttribute('aria-label', `${label}: ${other.name}`);
-    control.addEventListener('click', () => {
-      if (actionState.kind === 'used' || !box.parentElement) return;
-      if (confirmLabel && !(actionState.kind === 'armed' && actionState.control === control)) {
-        disarm();
-        actionState = { kind: 'armed', control, label };
-        control.textContent = confirmLabel;
-        control.setAttribute('aria-label', `${confirmLabel}: ${other.name}`);
-        return;
-      }
-      disarm();
-      actionState = { kind: 'used' };
-      box.querySelectorAll('button').forEach(b => { b.disabled = true; });
-      callback();
-    });
-    box.append(control);
-  };
+  const { text, button } = createDiplomacyActionControls(box, other.name);
   const requests = (state.pendingDiplomacyRequests ?? []).filter(r => isDiplomaticRequestLive(state, r)
     && ((r.fromCivId === viewerId && r.toCivId === otherId) || (r.fromCivId === otherId && r.toCivId === viewerId))
     && (r.type === 'independence' || r.treatyType === 'vassalage'));
@@ -73,7 +39,7 @@ export function createVassalageControls(state: GameState, otherId: string, callb
         button('Defend Vassal', () => callbacks.onAction(otherId, 'defend_vassal'));
       }
       text('Releasing this vassal ends tribute and protection peacefully and adds 40 treachery for abandoning your promise.');
-      button('Release Vassal', () => callbacks.onAction(otherId, 'release_vassal'), true, 'Confirm Release');
+      button('Release Vassal', () => callbacks.onAction(otherId, 'release_vassal'), { danger: true, confirmLabel: 'Confirm Release' });
     } else if (!outgoing && canPetitionIndependence(state, viewerId)) {
       text('Ask for independence. Refusal starts a war with your overlord and adds 20 treachery to your civilization.');
       button('Petition Independence', () => callbacks.onAction(otherId, 'petition_independence'));
@@ -87,7 +53,7 @@ export function createVassalageControls(state: GameState, otherId: string, callb
     text(petition ? `${other.name} asks for independence. Grant it peacefully, or refuse and face war. Expires in ${expires} turns.`
       : `${other.name} offers to become your vassal. Accept to receive tribute and take responsibility for protection. Expires in ${expires} turns.`);
     button(petition ? 'Grant Independence' : 'Accept Vassalage', () => callbacks.onAcceptTreatyProposal?.(incoming.id));
-    button(petition ? 'Refuse — War' : 'Decline Vassalage', () => callbacks.onDeclineTreatyProposal?.(incoming.id), petition);
+    button(petition ? 'Refuse — War' : 'Decline Vassalage', () => callbacks.onDeclineTreatyProposal?.(incoming.id), { danger: petition });
   } else if (outgoing) {
     text(`Awaiting ${other.name}'s decision on ${outgoing.type === 'independence' ? 'independence' : 'your vassalage offer'}. Expires in ${PENDING_DIPLOMATIC_REQUEST_TTL_TURNS - (state.turn - outgoing.turnIssued)} turns.`);
   } else if (!vassal && eligible) {

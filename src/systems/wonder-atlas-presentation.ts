@@ -9,6 +9,15 @@ import {
   type LegendaryWonderRivalIntelSummary,
 } from '@/systems/legendary-wonder-intel-presentation';
 
+export function findWonderCoord(state: GameState, wonderId: string): HexCoord | null {
+  const tile = Object.values(state.map.tiles).find(candidate => candidate.wonder === wonderId);
+  return tile ? { ...tile.coord } : null;
+}
+
+export function formatWonderLocation(coord: HexCoord | null): string {
+  return coord ? `Q${coord.q}, R${coord.r}` : 'Location unknown';
+}
+
 export type WonderAtlasEntry =
   | NaturalWonderAtlasEntry
   | LegendaryWonderAtlasEntry;
@@ -38,15 +47,6 @@ export interface LegendaryWonderAtlasEntry {
   rivalIntelBadgeLabel?: string;
 }
 
-function findWonderCoord(state: GameState, wonderId: string): HexCoord | null {
-  const tile = Object.values(state.map.tiles).find(candidate => candidate.wonder === wonderId);
-  return tile ? { ...tile.coord } : null;
-}
-
-function formatLocation(coord: HexCoord | null): string {
-  return coord ? `Q${coord.q}, R${coord.r}` : 'Location unknown';
-}
-
 function naturalWonderEntry(state: GameState, wonderId: string): NaturalWonderAtlasEntry | null {
   const definition = getWonderDefinition(wonderId);
   if (!definition) return null;
@@ -58,7 +58,7 @@ function naturalWonderEntry(state: GameState, wonderId: string): NaturalWonderAt
     visibility: 'discovered',
     name: definition.name,
     effectSummary: formatNaturalWonderEffectSummary(wonderId),
-    locationLabel: formatLocation(coord),
+    locationLabel: formatWonderLocation(coord),
     coord,
     canViewOnMap: coord !== null,
     visual: getWonderVisualDefinition(wonderId),

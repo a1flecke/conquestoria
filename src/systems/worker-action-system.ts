@@ -23,6 +23,7 @@ import { getActiveNationalProjectsForCiv } from './national-project-system';
 import { getFortificationPlacement } from './fortification-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { resolveCivDefinition } from '@/systems/civ-registry';
+import { isCityCenterTile } from '@/systems/city-territory-system';
 
 export const DEFAULT_WORKER_CHARGES = 2;
 export const MAX_WORKER_CHARGES = 5;
@@ -86,11 +87,6 @@ function findNearestOwnedCity(state: GameState, owner: string, coord: HexCoord):
       return distanceDiff !== 0 ? distanceDiff : left.id.localeCompare(right.id);
     });
   return cities[0] ?? null;
-}
-
-function isCityCenterTile(state: GameState, coord: HexCoord): boolean {
-  const key = hexKey(coord);
-  return Object.values(state.cities).some(city => hexKey(city.position) === key);
 }
 
 function removeUnit(state: GameState, unit: Unit): GameState {

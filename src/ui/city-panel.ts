@@ -98,6 +98,7 @@ import {
   getWonderBuildListStatus,
   mountCityUpgradeSection,
 } from './city-panel-helpers';
+import { setSlotText } from '@/ui/dom-slot-index';
 
 export type { CityPanelCallbacks, CityPanelView };
 
@@ -1265,36 +1266,30 @@ export function createCityPanelView(
 
   // Inject dynamic text via textContent (safe). Placeholders are found through one index, not a DOM walk per row.
   const slot = createSlotIndex(panel);
-  const setText = (sel: string, text: string) => {
-    const el = slot('data-text', sel);
-    if (el) el.textContent = text;
-  };
   const byId = <T extends HTMLElement>(id: string): T | null => slot('id', id) as T | null;
 
-  setText('city-name', city.name);
-  setText('city-pop', String(city.population));
+  setSlotText(slot, 'city-name', city.name);
+  setSlotText(slot, 'city-pop', String(city.population));
   if (city.occupation) {
-    setText('occupied-status', occupiedStatus);
+    setSlotText(slot, 'occupied-status', occupiedStatus);
   }
   if (occupiedMoodText) {
-    setText('occupied-mood', occupiedMoodText);
+    setSlotText(slot, 'occupied-mood', occupiedMoodText);
   }
-  setText('yield-food', String(yields.food));
-  setText('yield-prod', String(yields.production));
-  setText('yield-gold', String(yields.gold));
-  setText('yield-science', String(yields.science));
-  if (stampedeStatus) setText('stampede-status', stampedeStatus);
+  setSlotText(slot, 'yield-food', String(yields.food));
+  setSlotText(slot, 'yield-prod', String(yields.production));
+  setSlotText(slot, 'yield-gold', String(yields.gold));
+  setSlotText(slot, 'yield-science', String(yields.science));
+  if (stampedeStatus) setSlotText(slot, 'stampede-status', stampedeStatus);
 
   if (showSpreadWarning && contagionSourceCity) {
-    setText(
-      'contagion-spread-warning',
+    setSlotText(slot, 'contagion-spread-warning',
       `Unrest is spreading from ${contagionSourceCity.name} (+${Math.round(contagionSpread.pressure)} pressure/turn) — garrison a unit to block it.`,
     );
   }
 
   if (city.unrestLevel > 0) {
-    setText(
-      'concede-appease-help',
+    setSlotText(slot, 'concede-appease-help',
       'Appease is cheap and repeatable but unrest can return. Concede costs more but grants long immunity to new unrest.',
     );
   }
@@ -1310,11 +1305,11 @@ export function createCityPanelView(
       : chip.isQuarantined
         ? `Quarantined — spread stopped, −${chip.quarantinedPenaltyPct}% yields`
         : `⚠️ ${displayName} — −${chip.yieldPenaltyPct}% yields`;
-    setText(`crisis-stage-${idx}`, stageText);
+    setSlotText(slot, `crisis-stage-${idx}`, stageText);
     const advisorLine = chip.flavor.advisorLine
       .replace('{name}', displayName)
       .replace('{city}', city.name);
-    setText(`crisis-advisor-${idx}`, advisorLine);
+    setSlotText(slot, `crisis-advisor-${idx}`, advisorLine);
   });
 
   famineChips.forEach((chip, idx) => {
@@ -1324,17 +1319,17 @@ export function createCityPanelView(
       : chip.isQuarantined
         ? `Quarantined — spread stopped, −${chip.foodPenaltyPct}% food`
         : `⚠️ ${displayName} — −${chip.foodPenaltyPct}% food`;
-    setText(`famine-stage-${idx}`, stageText);
+    setSlotText(slot, `famine-stage-${idx}`, stageText);
     const advisorLine = chip.flavor.advisorLine
       .replace('{name}', displayName)
       .replace('{city}', city.name);
-    setText(`famine-advisor-${idx}`, advisorLine);
+    setSlotText(slot, `famine-advisor-${idx}`, advisorLine);
     const progressText = chip.surplusStreak > 0
       ? `Food surplus is recovering — ${chip.turnsToAutoContain} more turn${chip.turnsToAutoContain === 1 ? '' : 's'} of surplus ends the famine here`
       : 'Build farms or a granary to run a food surplus and end the famine naturally';
-    setText(`famine-progress-${idx}`, progressText);
+    setSlotText(slot, `famine-progress-${idx}`, progressText);
     if (chip.showsEpidemicControlLine) {
-      setText(`famine-epidemic-control-${idx}`, 'Epidemic Control halves how often this famine costs population on Veteran difficulty.');
+      setSlotText(slot, `famine-epidemic-control-${idx}`, 'Epidemic Control halves how often this famine costs population on Veteran difficulty.');
     }
   });
 
@@ -1344,10 +1339,10 @@ export function createCityPanelView(
       : faithData.inProgress
         ? `Converting to ${faithData.religionName}${faithData.turnsRemaining !== null ? ` — ~${faithData.turnsRemaining} turn${faithData.turnsRemaining === 1 ? '' : 's'} remaining` : ''}`
         : `Follows ${faithData.religionName}`;
-    setText('faith-status', statusText);
+    setSlotText(slot, 'faith-status', statusText);
     if (faithData.loyalty) {
       const { pressuringCivName, points, threshold, tick, counterplaySuffix } = faithData.loyalty;
-      setText('faith-loyalty', `Loyalty to ${pressuringCivName}: ${points} / ${threshold}${counterplaySuffix}`);
+      setSlotText(slot, 'faith-loyalty', `Loyalty to ${pressuringCivName}: ${points} / ${threshold}${counterplaySuffix}`);
       const loyaltyRowEl = slot('data-text', 'faith-loyalty') as HTMLElement | null;
       if (loyaltyRowEl) {
         loyaltyRowEl.title = `Rises by ${tick}/turn toward ${pressuringCivName}. Garrisoning a unit in this city pauses the tick entirely. A Temple halves the tick. At ${threshold} points the city defects.`;
@@ -1362,11 +1357,11 @@ export function createCityPanelView(
     const stageText = chip.crisis.stage === 'recovery'
       ? `Recovering — restore devastated tiles, −${chip.recoveryPenaltyPct}% city yields`
       : `⚠️ ${displayName} strikes!`;
-    setText(`catastrophe-stage-${idx}`, stageText);
+    setSlotText(slot, `catastrophe-stage-${idx}`, stageText);
     const advisorLine = chip.flavor.advisorLine
       .replace('{name}', displayName)
       .replace('{city}', city.name);
-    setText(`catastrophe-advisor-${idx}`, advisorLine);
+    setSlotText(slot, `catastrophe-advisor-${idx}`, advisorLine);
   });
 
   // Tech-yield breakdown rows via textContent (XSS-safe)
@@ -1419,17 +1414,15 @@ export function createCityPanelView(
     const turnsLeft = productionDecision
       ? (productionDecision.turnsToComplete ?? '∞')
       : (yields.production > 0 ? Math.max(1, Math.ceil((totalCost - city.productionProgress) / yields.production)) : '∞');
-    setText(
-      'city-fuel-status',
+    setSlotText(slot, 'city-fuel-status',
       fuelStatus
         .map(entry => `${entry.buildingId}: ${entry.powered ? 'fueled' : 'fallback (no fuel)'} · ${entry.goodId.replace('resource:', '')}`)
         .join(' · '),
     );
-    setText('prod-name', getProductionDisplayName(currentItem));
+    setSlotText(slot, 'prod-name', getProductionDisplayName(currentItem));
     const waitingForMaterials = activeMaterial !== null && !activeMaterial.funded;
     const unknownHead = activeMaterial !== null && !activeMaterial.known;
-    setText(
-      'prod-eta',
+    setSlotText(slot, 'prod-eta',
       unknownHead
         ? 'Unknown production item — completion cannot be estimated'
         : waitingForMaterials
@@ -1437,16 +1430,15 @@ export function createCityPanelView(
           : `${turnsLeft} turns remaining (estimate from current production)`,
     );
     if (activeMaterial && activeMaterial.rows.length > 0) {
-      setText('prod-material-status', waitingForMaterials ? 'Waiting for materials' : 'Funded — materials are available');
+      setSlotText(slot, 'prod-material-status', waitingForMaterials ? 'Waiting for materials' : 'Funded — materials are available');
       for (const row of activeMaterial.rows) {
         const parts = [`${row.icon} ${row.name}: ${row.available}/${row.required} available`];
         parts.push(`${row.free} free`);
         if (row.committed > 0) parts.push(`${row.committed} reserved`);
         if (row.missing > 0) parts.push(`missing ${row.missing}`);
-        setText(`prod-material-${row.goodId}`, parts.join(' · '));
+        setSlotText(slot, `prod-material-${row.goodId}`, parts.join(' · '));
       }
-      setText(
-        'prod-material-effort',
+      setSlotText(slot, 'prod-material-effort',
         waitingForMaterials && activeMaterial.productionOnlyTurns !== null
           ? `Production-only effort: ${activeMaterial.productionOnlyTurns} turn${activeMaterial.productionOnlyTurns === 1 ? '' : 's'} after materials are funded (not a completion estimate)`
           : '',
@@ -1464,19 +1456,19 @@ export function createCityPanelView(
         reserved ? `${reserved} reserved` : '',
         substituted ? `${substituted} via Circular Manufacturing` : '',
       ].filter(Boolean).join(' · ');
-      setText('prod-soft-term', `Soft term: ${saved}% cheaper${via ? ` · ${via}` : ''}`);
+      setSlotText(slot, 'prod-soft-term', `Soft term: ${saved}% cheaper${via ? ` · ${via}` : ''}`);
     }
     if (productionNotes.rushNote) panel.querySelector('[data-rush-note]')!.textContent = productionNotes.rushNote;
     if (productionNotes.stalledNote) panel.querySelector('[data-production-stalled]')!.textContent = productionNotes.stalledNote;
     if (productionNotes.overflowNote) panel.querySelector('[data-overflow-note]')!.textContent = productionNotes.overflowNote;
     if (rushBuyReason) {
-      setText('rush-reason', rushBuyReason);
+      setSlotText(slot, 'rush-reason', rushBuyReason);
     }
     if (activeLegendaryEntry) {
-      setText('legendary-milestone', activeLegendaryEntry.milestoneLabel ?? '');
-      setText('legendary-reward-teaser', `Reward: ${activeLegendaryEntry.rewardSummary}`);
-      setText('legendary-race-tension', activeLegendaryEntry.raceTensionLabel ?? 'Construction underway');
-      setText('legendary-queue-continuity', activeLegendaryEntry.queueContinuityLabel ?? '');
+      setSlotText(slot, 'legendary-milestone', activeLegendaryEntry.milestoneLabel ?? '');
+      setSlotText(slot, 'legendary-reward-teaser', `Reward: ${activeLegendaryEntry.rewardSummary}`);
+      setSlotText(slot, 'legendary-race-tension', activeLegendaryEntry.raceTensionLabel ?? 'Construction underway');
+      setSlotText(slot, 'legendary-queue-continuity', activeLegendaryEntry.queueContinuityLabel ?? '');
     }
     const rushButton = panel.querySelector<HTMLElement>('[data-rush-buy]');
     if (rushButton && rushBuyReason) rushButton.title = rushBuyReason;
@@ -1490,26 +1482,26 @@ export function createCityPanelView(
       : economyStatus.strainLevel === 'high'
         ? 'High strain'
         : 'Low strain';
-    setText('economy-strain', strainLabel);
+    setSlotText(slot, 'economy-strain', strainLabel);
   }
 
   let bldgIdx = 0;
   for (const bid of city.buildings) {
     const b = BUILDINGS[bid];
     if (b) {
-      setText(`bldg-name-${bldgIdx}`, b.name);
-      setText(`bldg-desc-${bldgIdx}`, resolveSuperweaponContentDescription(b.id, b.description, state));
+      setSlotText(slot, `bldg-name-${bldgIdx}`, b.name);
+      setSlotText(slot, `bldg-desc-${bldgIdx}`, resolveSuperweaponContentDescription(b.id, b.description, state));
       bldgIdx++;
     }
   }
 
   orderedBuildings.forEach((b, i) => {
-    setText(`build-name-${i}`, b.name);
-    setText(`build-desc-${i}`, resolveSuperweaponContentDescription(b.id, b.description, state));
+    setSlotText(slot, `build-name-${i}`, b.name);
+    setSlotText(slot, `build-desc-${i}`, resolveSuperweaponContentDescription(b.id, b.description, state));
   });
 
   availableUnits.forEach((u, i) => {
-    setText(`unit-name-${i}`, u.name);
+    setSlotText(slot, `unit-name-${i}`, u.name);
     const roleSummary = slot('data-unit-role-summary', u.type);
     if (roleSummary) {
       roleSummary.textContent = getUnitRolePresentation(u.type, completedTechs)?.summary ?? '';
@@ -1536,7 +1528,7 @@ export function createCityPanelView(
 
   city.productionQueue.forEach((itemId, index) => {
     const displayName = getProductionDisplayName(itemId);
-    setText(`queue-name-${index}`, displayName);
+    setSlotText(slot, `queue-name-${index}`, displayName);
     if (index > 0) {
       panel.querySelector<HTMLElement>(`[data-queue-action="up"][data-queue-index="${index}"]`)
         ?.setAttribute('aria-label', `Move ${displayName} earlier in queue`);
@@ -1548,8 +1540,7 @@ export function createCityPanelView(
     const material = materialQueueRows[index];
     if (material && material.rows.length > 0) {
       const parts = material.rows.map(row => `${row.icon} ${row.name}: ${row.available}/${row.required} (${row.free} free)${row.missing > 0 ? ` · missing ${row.missing}` : ' available'}`);
-      setText(
-        `queue-material-${index}`,
+      setSlotText(slot, `queue-material-${index}`,
         material.funded ? `Materials available — ${parts.join(' · ')}` : `Planned, not reserved — ${parts.join(' · ')}`,
       );
     }
@@ -1559,20 +1550,20 @@ export function createCityPanelView(
   if (headWarningEl) headWarningEl.textContent = describeHeadChangeLoss(headChangeLoss) ?? '';
 
   compactWonderEntries.forEach((entry, index) => {
-    setText(`wonder-name-${index}`, entry.name);
-    setText(`wonder-state-${index}`, getWonderBuildListStatus(entry.visibleState));
+    setSlotText(slot, `wonder-name-${index}`, entry.name);
+    setSlotText(slot, `wonder-state-${index}`, getWonderBuildListStatus(entry.visibleState));
     const missing = entry.missingRequirements.slice(0, 2).join(', ');
-    setText(`wonder-summary-${index}`, entry.canStartBuild
+    setSlotText(slot, `wonder-summary-${index}`, entry.canStartBuild
       ? 'Open the journal to start construction.'
       : missing
         ? `Needs ${missing}.`
         : entry.rewardSummary);
-    setText(`wonder-recovery-${index}`, entry.recoveryLabel ?? '');
-    setText(`wonder-resumed-${index}`, entry.productionResumedLabel ?? '');
+    setSlotText(slot, `wonder-recovery-${index}`, entry.recoveryLabel ?? '');
+    setSlotText(slot, `wonder-resumed-${index}`, entry.productionResumedLabel ?? '');
   });
 
   landmarkPreview?.items.forEach((item, index) => {
-    setText(`landmark-preview-${index}`, item.state === 'under-construction'
+    setSlotText(slot, `landmark-preview-${index}`, item.state === 'under-construction'
       ? `${item.label} — Under construction`
       : `${item.label} — Completed`);
   });

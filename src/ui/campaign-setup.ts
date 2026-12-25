@@ -22,6 +22,7 @@ import { selectAIRoster } from '@/systems/ai-roster-selection';
 import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
 import { START_STYLE_DESCRIPTIONS, START_STYLE_LABELS, START_STYLE_ORDER } from '@/ui/start-style-copy';
 import type { CampaignSetupCallbacks, CampaignSetupOptions } from '@/app/campaign-entry-panel-views';
+import { replaceSetupOverlay } from '@/ui/setup-overlays';
 
 export type { CampaignSetupCallbacks, CampaignSetupOptions } from '@/app/campaign-entry-panel-views';
 
@@ -595,22 +596,13 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
     startButton.textContent = 'Start Campaign';
   };
 
-  // The picker and the custom-civilization editor are separate screens stacked on this one. They are mounted in the
-  // same layer as this screen (not inside it) so the shared focus contract (src/app/panel-focus-manager.ts) manages
-  // them: focus enters the top screen, Tab cannot reach the screens beneath, Escape goes back one step.
-  const replaceSetupOverlay = (render: () => void): void => {
-    container.querySelector('#custom-civ-panel')?.remove();
-    container.querySelector('#civ-select')?.remove();
-    render();
-  };
-
   const selectCivilization = (civId: string): void => {
     selectedCivId = civId;
     syncCampaignReadiness();
   };
 
   const openCivPicker = (): void => {
-    replaceSetupOverlay(() => {
+    replaceSetupOverlay(container, () => {
       createCivSelectPanel(container, {
         onSelect: selectCivilization,
         onCancel: () => {},
@@ -625,7 +617,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
   };
 
   const openCustomCivEditor = (): void => {
-    replaceSetupOverlay(() => {
+    replaceSetupOverlay(container, () => {
       createCustomCivPanel(container, {
         onSave: async (definition) => {
           const loaded = (await callbacks.settings.loadSettings()) ?? createDefaultSettings('small');

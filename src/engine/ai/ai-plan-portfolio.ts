@@ -16,6 +16,7 @@ import { copyObjectiveTarget } from '@/systems/ai-objective-target';
 import { targetStableKey } from './ai-objective-scoring';
 import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
 import { clampFinite } from '@/kernel/compare';
+import { targetAnchor } from '@/engine/ai/ai-target-anchor';
 
 export type AIPlanCandidate = AIObjectiveTarget & {
   theaterId: string;
@@ -136,19 +137,6 @@ function deterministicPlanId(
 function normalizedTheater(theaterId: string | undefined, anchor: HexCoord): string {
   const trimmed = theaterId?.trim();
   return trimmed ? trimmed : `local:${hexKey(anchor)}`;
-}
-
-function targetAnchor(target: AITarget): HexCoord {
-  switch (target.kind) {
-    case 'city':
-    case 'unit':
-    case 'camp':
-      return target.lastKnownPosition;
-    case 'resource':
-      return target.position;
-    case 'region':
-      return target.anchor;
-  }
 }
 
 function createPlan(

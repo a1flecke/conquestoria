@@ -54,6 +54,7 @@ import {
   describeWarGoal,
   summarizeSettlementTerms,
 } from './diplomacy-panel-formatting';
+import { setSlotText } from '@/ui/dom-slot-index';
 
 export type { DiplomacyPanelCallbacks };
 
@@ -660,14 +661,10 @@ export function createDiplomacyPanel(
 
   // Inject all dynamic text via textContent (XSS-safe), found through one index rather than a DOM walk per row
   const slot = createSlotIndex(panel);
-  const setText = (sel: string, text: string) => {
-    const el = slot('data-text', sel);
-    if (el) el.textContent = text;
-  };
 
   if (religionSummary) {
-    setText('religion-name', religionSummary.nameLine);
-    setText('religion-status', religionSummary.statusLine);
+    setSlotText(slot, 'religion-name', religionSummary.nameLine);
+    setSlotText(slot, 'religion-status', religionSummary.statusLine);
   }
 
   for (const row of civRows) {
@@ -689,87 +686,87 @@ export function createDiplomacyPanel(
       onAcceptWithdrawalDemand: id => { panel.remove(); callbacks.onAcceptWithdrawalDemand?.(id); },
       onRefuseWithdrawalDemand: id => { panel.remove(); callbacks.onRefuseWithdrawalDemand?.(id); },
     }));
-    setText(`civ-name-${row.civIdx}`, row.name);
-    setText(`civ-bonus-${row.civIdx}`, row.bonusName);
-    setText(`civ-status-${row.civIdx}`, row.statusText);
-    setText(`civ-rel-${row.civIdx}`, String(row.relationship));
+    setSlotText(slot, `civ-name-${row.civIdx}`, row.name);
+    setSlotText(slot, `civ-bonus-${row.civIdx}`, row.bonusName);
+    setSlotText(slot, `civ-status-${row.civIdx}`, row.statusText);
+    setSlotText(slot, `civ-rel-${row.civIdx}`, String(row.relationship));
     row.treaties.forEach((t, tIdx) => {
-      setText(`treaty-label-${row.civIdx}-${tIdx}`, t.label);
+      setSlotText(slot, `treaty-label-${row.civIdx}-${tIdx}`, t.label);
       if (t.turns > 0) {
-        setText(`treaty-turns-${row.civIdx}-${tIdx}`, String(t.turns));
+        setSlotText(slot, `treaty-turns-${row.civIdx}-${tIdx}`, String(t.turns));
       }
     });
     row.actions.forEach((a, aIdx) => {
-      setText(`action-label-${row.civIdx}-${aIdx}`, a.label ?? a.action.replace(/_/g, ' '));
+      setSlotText(slot, `action-label-${row.civIdx}-${aIdx}`, a.label ?? a.action.replace(/_/g, ' '));
     });
     if (row.warSinceText) {
-      setText(`war-since-${row.civIdx}`, row.warSinceText);
+      setSlotText(slot, `war-since-${row.civIdx}`, row.warSinceText);
     }
     if (row.borderTensionText) {
-      setText(`border-tension-${row.civIdx}`, row.borderTensionText);
+      setSlotText(slot, `border-tension-${row.civIdx}`, row.borderTensionText);
     }
     if (row.reunificationText) {
-      setText(`reunification-${row.civIdx}`, row.reunificationText);
+      setSlotText(slot, `reunification-${row.civIdx}`, row.reunificationText);
     }
     if (row.formerCityStateText) {
-      setText(`former-city-state-${row.civIdx}`, row.formerCityStateText);
+      setSlotText(slot, `former-city-state-${row.civIdx}`, row.formerCityStateText);
     }
     if (row.worldPressureStatusText) {
-      setText(`world-pressure-${row.civIdx}`, row.worldPressureStatusText);
+      setSlotText(slot, `world-pressure-${row.civIdx}`, row.worldPressureStatusText);
     }
     if (row.worldPressureDetailText) {
-      setText(`world-pressure-detail-${row.civIdx}`, row.worldPressureDetailText);
+      setSlotText(slot, `world-pressure-detail-${row.civIdx}`, row.worldPressureDetailText);
     }
     if (row.strategicCautionNoteText) {
-      setText(`strategic-caution-${row.civIdx}`, row.strategicCautionNoteText);
+      setSlotText(slot, `strategic-caution-${row.civIdx}`, row.strategicCautionNoteText);
     }
     if (row.rivalryText) {
-      setText(`rivalry-${row.civIdx}`, row.rivalryText);
+      setSlotText(slot, `rivalry-${row.civIdx}`, row.rivalryText);
     }
     if (row.warGoalStatusText) {
-      setText(`war-goal-status-${row.civIdx}`, row.warGoalStatusText);
+      setSlotText(slot, `war-goal-status-${row.civIdx}`, row.warGoalStatusText);
     }
     if (row.settlementOfferSummaryText) {
-      setText(`settlement-offer-summary-${row.civIdx}`, row.settlementOfferSummaryText);
+      setSlotText(slot, `settlement-offer-summary-${row.civIdx}`, row.settlementOfferSummaryText);
     }
     if (row.sendAidCrisisId) {
-      setText(`send-aid-help-${row.civIdx}`, row.sendAidHelpText ?? '');
-      const slot = panel.querySelector<HTMLElement>(`[data-role="send-aid-${row.civIdx}"]`);
-      if (slot) {
+      setSlotText(slot, `send-aid-help-${row.civIdx}`, row.sendAidHelpText ?? '');
+      const aidSlot = panel.querySelector<HTMLElement>(`[data-role="send-aid-${row.civIdx}"]`);
+      if (aidSlot) {
         const button = createGameButton(row.sendAidLabel ?? 'Send Aid', 'secondary', { disabled: row.sendAidDisabled });
         button.className = 'diplo-send-aid';
         button.dataset.crisisId = row.sendAidCrisisId;
         if (row.sendAidDisabledReason) button.title = row.sendAidDisabledReason;
-        slot.appendChild(button);
+        aidSlot.appendChild(button);
       }
     }
     row.incomingTreatyProposals.forEach((proposal, pIdx) => {
-      setText(`treaty-proposal-label-${row.civIdx}-${pIdx}`, proposal.label);
-      setText(`treaty-proposal-expiry-${row.civIdx}-${pIdx}`, `(expires in ${proposal.expiresInTurns} turns)`);
+      setSlotText(slot, `treaty-proposal-label-${row.civIdx}-${pIdx}`, proposal.label);
+      setSlotText(slot, `treaty-proposal-expiry-${row.civIdx}-${pIdx}`, `(expires in ${proposal.expiresInTurns} turns)`);
     });
   }
 
   for (const row of minorCivRows) {
-    setText(`mc-name-${row.mcIdx}`, row.defName);
-    setText(`mc-status-${row.mcIdx}`, row.statusText);
+    setSlotText(slot, `mc-name-${row.mcIdx}`, row.defName);
+    setSlotText(slot, `mc-status-${row.mcIdx}`, row.statusText);
     if (row.questDescription !== null) {
-      setText(`mc-quest-${row.mcIdx}`, row.questDescription);
+      setSlotText(slot, `mc-quest-${row.mcIdx}`, row.questDescription);
     }
     if (row.regionalGrievanceText !== null) {
-      setText(`mc-grievance-${row.mcIdx}`, row.regionalGrievanceText);
+      setSlotText(slot, `mc-grievance-${row.mcIdx}`, row.regionalGrievanceText);
     }
     if (row.economyHintText !== null) {
-      setText(`mc-economy-hint-${row.mcIdx}`, row.economyHintText);
+      setSlotText(slot, `mc-economy-hint-${row.mcIdx}`, row.economyHintText);
     }
     if (row.compactText !== null) {
-      setText(`mc-compact-${row.mcIdx}`, row.compactText);
+      setSlotText(slot, `mc-compact-${row.mcIdx}`, row.compactText);
       const compactDetails = panel.querySelector<HTMLElement>(`[data-role="mc-compact-details-${row.mcIdx}"]`);
       if (compactDetails && row.compactPresentation) {
         compactDetails.append(createMinorCivLeagueDetails(row.compactPresentation));
       }
     }
-    if (row.festivalDisabledReason) setText(`mc-festival-reason-${row.mcIdx}`, row.festivalDisabledReason);
-    if (row.reparationsDisabledReason) setText(`mc-reparations-reason-${row.mcIdx}`, row.reparationsDisabledReason);
+    if (row.festivalDisabledReason) setSlotText(slot, `mc-festival-reason-${row.mcIdx}`, row.festivalDisabledReason);
+    if (row.reparationsDisabledReason) setSlotText(slot, `mc-reparations-reason-${row.mcIdx}`, row.reparationsDisabledReason);
     const actions = panel.querySelector<HTMLElement>(`[data-role="mc-actions-${row.mcIdx}"]`);
     if (actions) {
       const gift = createGameButton(row.giftLabel, 'secondary', { disabled: row.atWar });

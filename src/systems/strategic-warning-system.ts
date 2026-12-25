@@ -1,9 +1,9 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameEvents, GameState, HexCoord, ResourceType } from '@/core/types';
-import type { AIStrategicPlan, CivPressureLedger } from '@/core/types/ai';
+import type { AIStrategicPlan } from '@/core/types/ai';
 import type { EventBus } from '@/kernel/event-bus';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
-import { draftOf, type Draft } from '@/kernel/immutability';
+import { draftOf } from '@/kernel/immutability';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/kernel/hex-utils';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
@@ -17,6 +17,7 @@ import { getDominationThreats } from '@/systems/domination-presentation';
 import { resolveBarbarianArchetype, type BarbarianArchetype } from '@/systems/barbarian-archetype';
 import { getObservedUnitForViewer, shouldListMajorCivForViewer } from '@/systems/viewer-intel';
 import { getTrustedLastSeenSnapshots } from '@/systems/viewer-military-intel';
+import { emptyPressureLedger } from '@/systems/threat-pressure-system';
 
 // #1090: archetype identity is a behavioral pattern the player is meant to learn to
 // recognize (matching the issue's own "clues that distinguish raiders, warlords..."
@@ -30,16 +31,6 @@ const BARBARIAN_ARCHETYPE_ACTOR_NAME: Record<BarbarianArchetype, string> = {
 };
 
 type StrategicWarning = GameEvents['ai:strategic-warning'];
-
-function emptyLedger(): Draft<CivPressureLedger> {
-  return {
-    activeIndependentThreatIds: [],
-    recoveryUntilTurn: 0,
-    lastResolvedThreatTurn: null,
-    lastWarningTurnByKey: {},
-    lastStrategicAudioTurn: null,
-  };
-}
 
 function isVisible(state: GameState, viewerId: string, coord: HexCoord): boolean {
   const visibility = state.civilizations[viewerId]?.visibility;
@@ -474,7 +465,7 @@ export function deriveStrategicWarningTransitions(
 ): StrategicWarning[] {
   const viewer = finalState.civilizations[viewerId];
   if (!viewer?.isHuman || !getCivilizationLiveness(finalState, viewerId).living) return [];
-  const ledger = finalState.opponentAI?.pressureByCiv[viewerId] ?? emptyLedger();
+  const ledger = finalState.opponentAI?.pressureByCiv[viewerId] ?? emptyPressureLedger();
   const warnings = [
     ...deriveMajorWarnings(beforeRound as GameState, finalState, viewerId),
     ...derivePirateWarnings(beforeRound as GameState, finalState, viewerId),
@@ -523,7 +514,7 @@ export function applyStrategicWarningTransitions(
       viewerId,
     );
     if (viewerWarnings.length === 0) continue;
-    const ledger = opponentAI.pressureByCiv[viewerId] ?? emptyLedger();
+    const ledger = opponentAI.pressureByCiv[viewerId] ?? emptyPressureLedger();
     opponentAI.pressureByCiv[viewerId] = {
       ...ledger,
       lastWarningTurnByKey: {
