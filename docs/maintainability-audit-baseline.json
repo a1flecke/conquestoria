@@ -45,11 +45,11 @@
  "crossLayerEdges": [
   {
    "pair": "app -> core",
-   "count": 1
+   "count": 2
   },
   {
    "pair": "app -> engine",
-   "count": 12
+   "count": 14
   },
   {
    "pair": "app -> kernel",
@@ -61,7 +61,7 @@
   },
   {
    "pair": "app -> systems",
-   "count": 327
+   "count": 328
   },
   {
    "pair": "app -> ui",
@@ -201,15 +201,11 @@
   },
   {
    "pair": "ui -> app",
-   "count": 15
-  },
-  {
-   "pair": "ui -> core",
-   "count": 1
+   "count": 16
   },
   {
    "pair": "ui -> engine",
-   "count": 6
+   "count": 4
   },
   {
    "pair": "ui -> kernel",
@@ -217,7 +213,7 @@
   },
   {
    "pair": "ui -> systems",
-   "count": 307
+   "count": 306
   }
  ]
 }

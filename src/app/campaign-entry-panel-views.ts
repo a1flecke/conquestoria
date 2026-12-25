@@ -68,19 +68,26 @@ export type CampaignEntryCandidate =
   | { kind: 'stored'; loaded: LoadedSaveEntry }
   | { kind: 'import'; state: GameState };
 
-/** What entering a loaded or imported campaign needs from its caller; the UI asks the legacy opponent-challenge question itself. */
+export interface LegacyOpponentChallengePromptOptions {
+  hotSeat: boolean;
+  returnFocusTo?: HTMLElement;
+  onContinue: (challenge: OpponentChallenge) => Promise<void>;
+  onCancel: () => void;
+}
+
+/** What entering a loaded or imported campaign needs from its caller. */
 export interface CampaignEntryHandlers {
   persistStoredChoice: SaveRepository['rewriteLoadedSaveEntry'];
   persistImport: SaveRepository['autoSave'];
   onReady: (state: GameState) => void;
 }
 
-/** The main menu and new-campaign setup screens, and entry into a stored or imported campaign. */
+/** The main menu and new-campaign setup screens, and the legacy-save question. */
 export interface CampaignEntryPanelViews {
   savePanel(container: HTMLElement, storage: SavePanelStorage, callbacks: SavePanelCallbacks): Promise<void>;
   gameModeSelect(container: HTMLElement, callbacks: GameModeSelectCallbacks): HTMLElement;
   campaignSetup(container: HTMLElement, callbacks: CampaignSetupCallbacks, options?: CampaignSetupOptions): HTMLElement;
   hotSeatSetup(container: HTMLElement, callbacks: HotSeatSetupCallbacks, options?: HotSeatSetupOptions): void;
-  /** Normalizes the save and enters it, first asking for an opponent challenge when a legacy save has none. */
-  beginEntry(candidate: CampaignEntryCandidate, invoker: HTMLButtonElement, handlers: CampaignEntryHandlers): Promise<'entered' | 'cancelled'>;
+  /** Asks a legacy save's opponent-challenge question, used while entering it (`campaign-entry-flow`). */
+  legacyChallengePrompt(container: HTMLElement, options: LegacyOpponentChallengePromptOptions): HTMLElement;
 }

@@ -8,7 +8,7 @@ import { acknowledgeTurnHandoffSummary, generateSummary } from '@/engine/turn/ho
 import { EventBus } from '@/kernel/event-bus';
 import { registerGeneralPresentation } from '@/presentation/register-general-presentation';
 import { registerSupplyPresentation } from '@/presentation/register-supply-presentation';
-import { createNotificationDelivery } from '@/ui/notification-delivery';
+import { createNotificationDelivery } from '@/app/notification-delivery';
 import { makePresentationContext } from '../helpers/presentation-context';
 
 function makeFixture() {

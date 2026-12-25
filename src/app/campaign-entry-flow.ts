@@ -1,16 +1,10 @@
 import type { GameState } from '@/core/types';
 import { isOpponentChallenge } from '@/systems/opponent-challenge';
-import type { CampaignEntryCandidate, CampaignEntryHandlers } from '@/app/campaign-entry-panel-views';
+import type { CampaignEntryCandidate, CampaignEntryHandlers, CampaignEntryPanelViews } from '@/app/campaign-entry-panel-views';
 import { initializeLegacyOpponentChallenge, normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
-import {
-  showLegacyOpponentChallengePrompt,
-} from '@/ui/legacy-opponent-challenge-prompt';
-
-
-export type { CampaignEntryCandidate, CampaignEntryHandlers } from '@/app/campaign-entry-panel-views';
 
 export interface CampaignEntryDependencies extends CampaignEntryHandlers {
-  showChallengePrompt: typeof showLegacyOpponentChallengePrompt;
+  showChallengePrompt: CampaignEntryPanelViews['legacyChallengePrompt'];
 }
 
 export function beginCampaignEntry(

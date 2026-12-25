@@ -10,7 +10,7 @@ import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/syste
 import { projectUnitForPlayer } from '@/systems/espionage-stealth';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { buildCombatPresentation, buildCombatSpyIdentifications } from '@/systems/viewer-event-presentation';
-import { createNotificationDelivery } from '@/ui/notification-delivery';
+import { createNotificationDelivery } from '@/app/notification-delivery';
 import { makePresentationContext } from '../helpers/presentation-context';
 import { AI_A, createTwoViewerWorld, HUMAN_A, HUMAN_B, setTileVisibility } from '../helpers/viewer-knowledge-fixtures';
 import { expectHotSeatDifferential } from '../helpers/viewer-safety';

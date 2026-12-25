@@ -15,6 +15,8 @@
  * the `PanelViews` port (#2056 B4); platform services and `showNotification`
  * are threaded through as deps.
  */
+import { beginCampaignEntry } from '@/app/campaign-entry-flow';
+import type { CampaignEntryCandidate, CampaignEntryHandlers } from '@/app/campaign-entry-panel-views';
 import type { EventBus } from '@/kernel/event-bus';
 import { reportHandledFailure } from '@/app/diagnostics-journal';
 import type { GameState, MapScript } from '@/core/types';
@@ -173,6 +175,14 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
     return spritesReady;
   }
 
+  function beginEntry(
+    candidate: CampaignEntryCandidate,
+    invoker: HTMLButtonElement,
+    handlers: CampaignEntryHandlers,
+  ): Promise<'entered' | 'cancelled'> {
+    return beginCampaignEntry(candidate, invoker, { ...handlers, showChallengePrompt: views.legacyChallengePrompt });
+  }
+
   async function showStartSavePanel(): Promise<void> {
     entryFlowGeneration += 1;
     await views.savePanel(deps.uiLayer, deps.saves, {
@@ -182,7 +192,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
       onContinue: async invoker => {
         const loaded = await deps.saves.loadMostRecentAutoSaveEntry();
         if (!loaded) throw new Error('Autosave no longer exists.');
-        await views.beginEntry(
+        await beginEntry(
           { kind: 'stored', loaded },
           invoker,
           {
@@ -195,7 +205,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
       onLoadEntry: async (source, invoker) => {
         const loaded = await deps.saves.loadSaveEntry(source);
         if (!loaded) throw new Error('Save no longer exists.');
-        await views.beginEntry(
+        await beginEntry(
           { kind: 'stored', loaded },
           invoker,
           {
@@ -206,7 +216,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
         );
       },
       onImportSave: async (state, invoker) => {
-        await views.beginEntry(
+        await beginEntry(
           { kind: 'import', state },
           invoker,
           {

@@ -8,7 +8,7 @@ import type { GameState, Quest } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { registerMinorCivNotificationListeners } from '@/ui/minor-civ-notification-listeners';
-import { createNotificationDelivery } from '@/ui/notification-delivery';
+import { createNotificationDelivery } from '@/app/notification-delivery';
 
 function getFirstMinorCivId(state: GameState): string {
   return Object.keys(state.minorCivs)[0]!;
