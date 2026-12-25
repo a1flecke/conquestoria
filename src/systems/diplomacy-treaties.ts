@@ -132,7 +132,19 @@ export function commitTreatyAgreement(state: GameState, civAId: string, civBId: 
 export function commitTributeAgreement(state: GameState, terms: TributeTerms, rounds: number): GameState {
   const demander = state.civilizations[terms.demanderId];
   const payer = state.civilizations[terms.payerId];
-  if (!demander || !payer || terms.demanderId === terms.payerId || rounds < 1 || terms.goldPerRound < 1) return state;
+  if (
+    !demander
+    || !payer
+    || terms.demanderId === terms.payerId
+    || !getCivilizationLiveness(state, terms.demanderId).living
+    || !getCivilizationLiveness(state, terms.payerId).living
+    || !Number.isSafeInteger(rounds)
+    || rounds < 1
+    || !Number.isSafeInteger(terms.goldPerRound)
+    || terms.goldPerRound < 1
+  ) {
+    return state;
+  }
   const record = (selfId: string, otherId: string): Treaty => ({
     type: 'tribute',
     civA: selfId,

@@ -369,6 +369,21 @@ describe('getRoadBuildTarget', () => {
     expect(getRoadBuildTarget(s, 'player')).toBeNull();
   });
 
+  it('ignores stale city IDs in civ.cities that are now owned by another civilization', () => {
+    const s = baseState({
+      map: makeMap(3, false, new Set(['1,0'])),
+      cities: {
+        capital: city({ id: 'capital', position: { q: 0, r: 0 }, owner: 'player' }),
+        captured: city({ id: 'captured', position: { q: 2, r: 0 }, owner: 'rival' }),
+      },
+      civilizations: {
+        player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'captured'] },
+      },
+    });
+    expect(getCitiesConnectedToCapital(s, 'player', 'any-road').has('captured')).toBe(false);
+    expect(getRoadBuildTarget(s, 'player')).toBeNull();
+  });
+
 });
 
 describe('resolveTileHasRail', () => {

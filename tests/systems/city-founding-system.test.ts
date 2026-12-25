@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, HexCoord } from '@/core/types';
-import { foundCityInState } from '@/systems/city-founding-system';
+import { applyAutoRoadsForNewCity, foundCityInState } from '@/systems/city-founding-system';
 import { foundCity } from '@/systems/city-system';
 import { canFoundCityAt, cityDistance } from '@/systems/city-territory-system';
 import { hexKey } from '@/kernel/hex-utils';
@@ -310,5 +310,35 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
     expect(result.state.units[settlerId]).toBeUndefined();
     expect(fixtureValue(state.civilizations.player).cities).toEqual(beforeCivCities);
     expect(fixtureValue(result.state.civilizations.player).cities).toContain(result.cityId);
+  });
+
+  it('applyAutoRoadsForNewCity clears in-progress roadTurnsLeft and roadOwner when laying a road', () => {
+    const state = createNewGame(undefined, 'auto-road-clear-timer', 'small');
+    for (const tile of Object.values(owned(state, 'map').tiles)) {
+      tile.terrain = 'grassland';
+      tile.hasRoad = false;
+      tile.roadTurnsLeft = 0;
+      tile.roadOwner = undefined;
+      tile.owner = null;
+    }
+    const existing = foundCity('player', { q: 2, r: 2 }, state.map, state.idCounters);
+    const created = foundCity('player', { q: 5, r: 2 }, state.map, state.idCounters);
+    state.cities[existing.id] = existing;
+    state.cities[created.id] = created;
+    owned(state.civilizations, 'player').civType = 'rome';
+    owned(state.civilizations, 'player').cities = [existing.id, created.id];
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('road-building');
+    const midTile = fixtureValue(owned(state, 'map').tiles['3,2']);
+    midTile.roadTurnsLeft = 2;
+    midTile.roadOwner = 'player';
+
+    const result = applyAutoRoadsForNewCity(state, created.id);
+    expect(result.roadTiles.length).toBeGreaterThan(0);
+    for (const coord of result.roadTiles) {
+      const tile = fixtureValue(result.state.map.tiles[hexKey(coord)]);
+      expect(tile.hasRoad).toBe(true);
+      expect(tile.roadTurnsLeft).toBe(0);
+      expect(tile.roadOwner).toBeUndefined();
+    }
   });
 });

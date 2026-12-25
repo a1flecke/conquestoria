@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { canProposeLeague, proposeLeague, inviteToLeague, votePetition, leaveLeague, checkLeagueDissolution, getLeagueForCiv, triggerLeagueDefense } from '@/systems/diplomacy-leagues';
+import { canProposeLeague, proposeLeague, inviteToLeague, votePetition, leaveLeague, shouldApplyLeaveLeagueTreachery, checkLeagueDissolution, getLeagueForCiv, triggerLeagueDefense } from '@/systems/diplomacy-leagues';
 import type { DefensiveLeague } from '@/core/types';
 
 describe('defensive leagues', () => {
@@ -146,6 +146,20 @@ describe('defensive leagues', () => {
     it('returns empty if target not in a league', () => {
       const result = triggerLeagueDefense([], 'civ-a', 'attacker');
       expect(result).toHaveLength(0);
+    });
+
+    it('returns empty when defenderId equals attackerId', () => {
+      const leagues: DefensiveLeague[] = [
+        { id: 'l-1', members: ['civ-a', 'civ-b', 'civ-c'], formedTurn: 5 },
+      ];
+      expect(triggerLeagueDefense(leagues, 'civ-a', 'civ-a')).toEqual([]);
+    });
+  });
+
+  describe('shouldApplyLeaveLeagueTreachery', () => {
+    it('returns false for a civilization that is not a member of the league', () => {
+      const league: DefensiveLeague = { id: 'l-1', members: ['civ-a', 'civ-b'], formedTurn: 5 };
+      expect(shouldApplyLeaveLeagueTreachery(league, 'outsider', [{ civA: 'civ-a', civB: 'enemy' }])).toBe(false);
     });
   });
 });

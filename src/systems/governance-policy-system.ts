@@ -43,7 +43,8 @@ export function getGovernancePolicyEligibility(
   enabled: boolean,
   freeCapacity?: number,
 ): GovernancePolicyEligibility {
-  if (!state.civilizations[civId]) return { ok: false, message: 'Unknown civilization.' };
+  const civ = state.civilizations[civId];
+  if (!civ || civ.isEliminated) return { ok: false, message: 'Unknown civilization.' };
   const definition = getGovernancePolicyDefinition(policyId);
   if (isGovernancePolicyActive(state, civId, policyId) === enabled) {
     return { ok: false, message: enabled ? `${definition.name} is already active.` : `${definition.name} is already disabled.` };

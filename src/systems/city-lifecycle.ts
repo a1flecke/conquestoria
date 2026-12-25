@@ -84,6 +84,6 @@ export function civHasCoastalCity(state: GameState, civId: string): boolean {
   if (!civ) return false;
   return civ.cities.some(cityId => {
     const city = state.cities[cityId];
-    return city ? isCityCoastal(city, state.map) : false;
+    return city && city.owner === civId ? isCityCoastal(city, state.map) : false;
   });
 }

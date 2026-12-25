@@ -323,6 +323,18 @@ describe('settlement system (#988)', () => {
       expect(validateSettlementOffer(state, 'attacker', 'defender', fractional).ok).toBe(false);
       expect(proposeSettlement(state, 'attacker', 'defender', fractional, bus)).toBe(state);
     });
+
+    it('rejects self-targeted and eliminated-civilization settlement offers in enqueueSettlementOffer', () => {
+      const bus = new EventBus();
+      const proposed = vi.fn();
+      bus.on('diplomacy:settlement-proposed', proposed);
+      const state = makeWarGoalFixture(bus);
+      expect(enqueueSettlementOffer(state, 'attacker', 'attacker', [], bus)).toBe(state);
+
+      owned(state.civilizations, 'defender').isEliminated = true;
+      expect(enqueueSettlementOffer(state, 'attacker', 'defender', [], bus)).toBe(state);
+      expect(proposed).not.toHaveBeenCalled();
+    });
   });
 });
 

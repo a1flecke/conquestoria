@@ -113,8 +113,11 @@ function hasMetCivilizationByCurrentEvidence(
   if (target.breakaway?.originOwnerId === viewerCivId) return true;
   if (viewer.breakaway?.originOwnerId === targetCivId) return true;
 
-  if (viewer.diplomacy.atWarWith.includes(targetCivId)) return true;
-  if (viewer.diplomacy.treaties.some(t => t.civA === targetCivId || t.civB === targetCivId)) return true;
+  if (viewer.diplomacy.atWarWith.includes(targetCivId) || target.diplomacy.atWarWith.includes(viewerCivId)) return true;
+  if (
+    viewer.diplomacy.treaties.some(t => t.civA === targetCivId || t.civB === targetCivId)
+    || target.diplomacy.treaties.some(t => t.civA === viewerCivId || t.civB === viewerCivId)
+  ) return true;
 
   return hasCurrentVisibleEvidence(state, viewerCivId, targetCivId, visibleTerritoryOwners);
 }

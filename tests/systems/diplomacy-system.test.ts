@@ -1071,4 +1071,16 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
     });
     expect(counterexample && formatCounterexample(counterexample, op => op)).toBeNull();
   }, simTimeout(40_000));
+
+  it('rejects self-targeted treaty proposals and peace requests without mutating state or emitting events', () => {
+    const state = makeWarState();
+    const bus = new EventBus();
+    const events: string[] = [];
+    bus.on('diplomacy:treaty-proposed', () => events.push('treaty'));
+    bus.on('diplomacy:peace-requested', () => events.push('peace'));
+
+    expect(enqueueTreatyProposal(state, 'player', 'player', 'open_borders', 10, bus)).toBe(state);
+    expect(enqueuePeaceRequest(state, 'player', 'player', bus)).toBe(state);
+    expect(events).toEqual([]);
+  });
 });

@@ -46,7 +46,7 @@ export function completeUnitProduction(
   const { civId, cityId, unitType } = input;
   const civ = state.civilizations[civId];
   const city = state.cities[cityId];
-  if (!civ || !city) return { ok: false, reason: 'unknown-civ-or-city' };
+  if (!civ || civ.isEliminated || !city || city.owner !== civId) return { ok: false, reason: 'unknown-civ-or-city' };
 
   const unitDef = UNIT_DEFINITIONS[unitType];
   if (unitDef?.airOperation) {

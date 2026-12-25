@@ -315,4 +315,20 @@ describe('discovery-system', () => {
     expect(hasMetCivilization(state, 'player', 'outsider')).toBe(true);
     expect(hasDiscoveredCity(state, 'player', 'outsider-city')).toBe(false);
   });
+
+  it('recognizes asymmetric war or treaty records on target diplomacy as current contact evidence', () => {
+    const { state } = makeBreakawayFixture({ includeThirdCiv: true });
+    owned(state.civilizations, 'player').knownCivilizations = [];
+    owned(state.civilizations, 'outsider').knownCivilizations = [];
+    expect(hasMetCivilization(state, 'player', 'outsider')).toBe(false);
+
+    ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
+    expect(hasMetCivilization(state, 'player', 'outsider')).toBe(true);
+
+    ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, 'outsider')).treaties = [
+      { type: 'open_borders', civA: 'outsider', civB: 'player', turnsRemaining: 5 },
+    ];
+    expect(hasMetCivilization(state, 'player', 'outsider')).toBe(true);
+  });
 });

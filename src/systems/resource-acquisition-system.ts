@@ -67,7 +67,7 @@ export function getCivAvailableResources(
 
   for (const cityId of civ.cities ?? []) {
     const city = state.cities[cityId];
-    if (!city) continue;
+    if (!city || city.owner !== civId) continue;
 
     const cityKey = hexKey(city.position);
 
@@ -254,7 +254,7 @@ export function canEstablishOutpost(state: GameState, unitId: string): boolean {
   const tileKey = hexKey(unit.position);
   const tile = state.map.tiles[tileKey];
   const civ = state.civilizations[unit.owner];
-  if (!tile || !civ) return false;
+  if (!tile || !civ || civ.isEliminated) return false;
   return getOutpostSiteDenial(tile, {
     civId: unit.owner,
     completedTechs: civ.techState.completed,

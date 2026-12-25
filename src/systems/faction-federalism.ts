@@ -41,7 +41,7 @@ export function getFederalismLockedUntilTurn(civ: { federalismChangedTurn?: numb
 
 export function canToggleFederalism(state: GameState, civId: string): boolean {
   const civ = state.civilizations[civId];
-  if (!civ) return false;
+  if (!civ || civ.isEliminated) return false;
   return state.turn >= getFederalismLockedUntilTurn(civ);
 }
 
@@ -53,7 +53,7 @@ export interface FederalismToggleResult {
 
 export function setFederalismStance(state: GameState, civId: string, enabled: boolean): FederalismToggleResult {
   const civ = state.civilizations[civId];
-  if (!civ) return { success: false, state, message: 'Unknown civilization.' };
+  if (!civ || civ.isEliminated) return { success: false, state, message: 'Unknown civilization.' };
   if (!civ.techState.completed.includes(FEDERALISM_TECH_ID)) {
     return { success: false, state, message: 'Research Decolonization before enabling Federal Autonomy.' };
   }

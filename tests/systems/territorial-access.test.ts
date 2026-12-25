@@ -19,6 +19,7 @@ import {
   BORDER_OBEDIENCE,
   classifyBorderMover,
   classifyTerritorialRelation,
+  findUnitsStrandedByAccessLoss,
   getDeniedTerritoryOwners,
   getTerritorialAccessDenial,
   relationGrantsPassage,
@@ -486,5 +487,18 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
     // Legality is owner-scoped, so who happens to be viewing cannot change what a unit may do.
     world.state.currentPlayer = 'rival';
     expect(resolve(world).ok).toBe(false);
+  });
+
+  it('findUnitsStrandedByAccessLoss skips embarked cargo units', () => {
+    const before = makeTerritorialWorld();
+    signBoth(before, 'player', 'rival', 'open_borders');
+    addUnit(before, 'cargo', 'warrior', 'player', 4, 1);
+    const cargoId = before.units.cargo!;
+    before.state.units[cargoId] = { ...before.state.units[cargoId]!, transportId: 'ship-1' };
+
+    const after = workingStateOf(structuredClone(before.state));
+    removeBoth({ ...before, state: after }, 'player', 'rival', 'open_borders');
+
+    expect(findUnitsStrandedByAccessLoss(before.state, after)).toEqual({});
   });
 });
