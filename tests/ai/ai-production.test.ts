@@ -28,6 +28,11 @@ import {
 } from '@/systems/city-system';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import * as researchOutput from '@/systems/research-output-system';
+import * as economy from '@/systems/economy-system';
+import { calculateMaintenance } from '@/systems/economy-system';
+import { projectedBuildingMaintenanceImpact, withBuilding } from '@/ai/ai-production-scoring';
+import { createMicroBoard } from '../helpers/micro-board';
+import { workingStateOf } from '@/core/working-state';
 import { computeUnrestPressure } from '@/systems/faction-pressure';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
@@ -2004,3 +2009,54 @@ describe('foundational science building bootstrap (#2271)', () => {
   });
 });
 
+
+describe('#2303 — the building upkeep forecast prices only the city that changes', () => {
+  it('equals a full recalculation for every city and building without repricing the empire', () => {
+    const board = createMicroBoard({
+      width: 20,
+      height: 10,
+      civs: {
+        player: { cities: [{ q: 16, r: 5 }] },
+        'ai-1': {
+          cities: [{ q: 2, r: 2 }, { q: 7, r: 2 }, { q: 12, r: 2 }],
+          units: [['warrior', { q: 2, r: 5 }], ['archer', { q: 3, r: 5 }]],
+          // A maintenance discount, so rounding of one city's total is covered too.
+          techs: ['green-architecture'],
+        },
+      },
+    });
+    const state = workingStateOf(board);
+    const cityIds = state.civilizations['ai-1']!.cities;
+    const catalog = Object.keys(BUILDINGS);
+    // Different building counts per city, past every free-support allowance.
+    cityIds.forEach((cityId, index) => {
+      owned(state.cities, cityId).buildings.push(...catalog.filter((_, at) => at % (index + 3) === 0));
+    });
+    const total = (from: GameState) => {
+      const upkeep = calculateMaintenance(from, 'ai-1');
+      return upkeep.buildingUpkeep + upkeep.unitUpkeep;
+    };
+    const cityPricing = vi.spyOn(economy, 'calculateCityBuildingMaintenance');
+    const empirePricing = vi.spyOn(economy, 'calculateMaintenance');
+    try {
+      let raised = 0;
+      for (const cityId of cityIds) {
+        for (const buildingId of catalog) {
+          const expected = Math.max(0, total(withBuilding(state, cityId, buildingId)) - total(state));
+          cityPricing.mockClear();
+          empirePricing.mockClear();
+          expect(projectedBuildingMaintenanceImpact(state, 'ai-1', cityId, buildingId), `${cityId} ${buildingId}`)
+            .toBe(expected);
+          expect(empirePricing).not.toHaveBeenCalled();
+          expect(cityPricing).toHaveBeenCalledTimes(2);
+          if (expected > 0) raised += 1;
+        }
+      }
+      expect(raised, 'the board must have buildings that raise upkeep').toBeGreaterThan(0);
+      expect(projectedBuildingMaintenanceImpact(state, 'ai-1', state.civilizations.player!.cities[0]!, 'library')).toBe(0);
+    } finally {
+      cityPricing.mockRestore();
+      empirePricing.mockRestore();
+    }
+  });
+});

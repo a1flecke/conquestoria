@@ -50,6 +50,9 @@ import { getLegalAirMissionTargets } from '@/systems/air-operations-system';
 import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { createOperationalRouting, getOperationalRoute, MAX_OPERATIONAL_ROUTE_QUERIES } from '@/ai/ai-operational-routing';
 import * as pathfinding from '@/systems/unit-pathfinding';
+import * as movementLegality from '@/systems/unit-movement-legality';
+import { createMicroBoard } from '../helpers/micro-board';
+import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 import type { AITarget } from '@/core/types/ai';
@@ -3086,6 +3089,36 @@ describe('#2253 decoupled Major AI situation puzzles', () => {
     expect(action.kind).toBe('move');
     if (action.kind === 'move') {
       expect(['ocean', 'coast']).toContain(state.map.tiles[hexKey(action.destination)]?.terrain);
+    }
+  });
+});
+
+describe('#2303 — a fogged ranking reads the known blockers once per state', () => {
+  it('does not rebuild the blocked-tile set for each candidate tile', () => {
+    const state = createMicroBoard({
+      civs: {
+        [HUMAN]: { units: [['warrior', { q: 9, r: 5 }]], cities: [{ q: 11, r: 5 }], atWarWith: [AI] },
+        [AI]: { units: [['warrior', { q: 4, r: 5 }]], cities: [{ q: 1, r: 5 }], atWarWith: [HUMAN] },
+      },
+      width: 14,
+      height: 10,
+    });
+    const unit = Object.values(state.units).find(candidate => candidate.owner === AI)!;
+    const city = Object.values(state.cities).find(candidate => candidate.owner === HUMAN)!;
+    const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, [unit.id]);
+    const builds = vi.spyOn(movementLegality, 'getBlockingMapEntitiesByHex');
+    try {
+      const ranked = rankUnitTacticalActions(
+        { ...context(state, plan), routing: createOperationalRouting() }, unit.id,
+      );
+      expect(ranked.length).toBeGreaterThan(0);
+      // Read before the query below, which builds its own set.
+      const built = builds.mock.calls.length;
+      // Several tiles are in reach. A set for the blockers and one for the route search, never one per tile.
+      expect(getMovementRangeDetails(state, unit.id).reachable.length).toBeGreaterThan(3);
+      expect(built).toBeLessThanOrEqual(2);
+    } finally {
+      builds.mockRestore();
     }
   });
 });

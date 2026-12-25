@@ -315,13 +315,13 @@ export function getCivRoutePartnerTechGold(completedTechs: readonly string[], di
 
 /** Tile-terrain tech bonus (e.g. polar-operations tundra/snow) — consumed by tile-yield.ts. */
 export function getTerrainTechYieldBonus(terrain: string, completedTechs: readonly string[]): Partial<ResourceYield> {
-  const techSet = new Set(completedTechs);
   const total = emptyYield();
 
+  // Asked for every worked tile, and few modifiers match a terrain: check the tech only for those (#2303).
   for (const modifier of TECH_YIELD_MODIFIERS) {
     if (modifier.effect.kind !== 'terrainYield') continue;
-    if (!techSet.has(modifier.techId)) continue;
     if (!modifier.effect.terrains.includes(terrain as TerrainType)) continue;
+    if (!completedTechs.includes(modifier.techId)) continue;
     addYield(total, modifier.effect.yields);
   }
 

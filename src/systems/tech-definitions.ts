@@ -35,20 +35,40 @@ export function getEraAdvancementFraction(era: number): number {
   return getProfileEraAdvancementFraction(era);
 }
 
+/** What an era check reads of the tree, worked out once: the era of a civ is asked many times a round (#2303). */
+let eraIndex: { size: number; maxEra: number; advancementIds: ReadonlyMap<number, readonly string[]> } | null = null;
+
+function getEraIndex() {
+  if (eraIndex?.size !== TECH_TREE.length) {
+    const eras = [...new Set(TECH_TREE.map(tech => tech.era))];
+    eraIndex = {
+      size: TECH_TREE.length,
+      maxEra: Math.max(1, ...eras),
+      advancementIds: new Map(eras.map(era => [era, getEraAdvancementTechs(era).map(tech => tech.id)])),
+    };
+  }
+  return eraIndex;
+}
+
+function reachesEra(completed: ReadonlySet<string>, era: number): boolean {
+  const advancementIds = getEraIndex().advancementIds.get(era) ?? [];
+  if (advancementIds.length === 0) return false;
+  let count = 0;
+  for (const id of advancementIds) if (completed.has(id)) count += 1;
+  return count >= Math.ceil(advancementIds.length * getEraAdvancementFraction(era));
+}
+
 export function hasReachedEraThreshold(completedTechIds: readonly string[], era: number): boolean {
-  const advancementTechs = getEraAdvancementTechs(era);
-  if (advancementTechs.length === 0) return false;
-  const completed = new Set(completedTechIds);
-  const completedCount = advancementTechs.filter(tech => completed.has(tech.id)).length;
-  return completedCount >= Math.ceil(advancementTechs.length * getEraAdvancementFraction(era));
+  return reachesEra(new Set(completedTechIds), era);
 }
 
 export function resolveCivilizationEra(completedTechIds: readonly string[]): CivilizationEra {
-  const maxEra = Math.max(1, ...TECH_TREE.map(tech => tech.era));
+  const { maxEra } = getEraIndex();
+  const completed = new Set(completedTechIds);
   let era = 1;
 
   for (let candidate = 2; candidate <= maxEra; candidate++) {
-    if (!hasReachedEraThreshold(completedTechIds, candidate)) break;
+    if (!reachesEra(completed, candidate)) break;
     era = candidate;
   }
 
