@@ -6,6 +6,7 @@ import type {
 } from '@/systems/legendary-wonder-presentation';
 import { createGameButton } from '@/ui/ui-kit';
 import { LEGENDARY_WONDER_ICON_SIZE_PX, createLegendaryWonderThumbnail } from '@/ui/legendary-wonder-icon';
+import { appendText } from './dom-text';
 
 export type WonderCardMode = 'recommended' | 'compact';
 export type StartWonderAction = (wonderId: string) => void;
@@ -66,19 +67,6 @@ const STATUS_COLORS: Record<LegendaryWonderVisibleState, string> = {
   near: 'background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.20);color:#e8eef8',
   blocked: 'background:rgba(224,114,114,0.14);border:1px solid rgba(224,114,114,0.42);color:#f3b5b5',
 };
-
-function appendText(
-  parent: HTMLElement,
-  tagName: keyof HTMLElementTagNameMap,
-  text: string,
-  style?: string,
-): HTMLElement {
-  const element = document.createElement(tagName);
-  element.textContent = text;
-  if (style) element.style.cssText = style;
-  parent.appendChild(element);
-  return element;
-}
 
 function appendStatusChip(parent: HTMLElement, entry: LegendaryWonderPresentationEntry): void {
   const chip = document.createElement('span');

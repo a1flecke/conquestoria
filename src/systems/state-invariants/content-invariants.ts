@@ -6,6 +6,7 @@ import { isLegendaryQueueItem } from '@/systems/legendary-wonder-production';
 import { hexKey } from '@/kernel/hex-utils';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { invariantViolated } from './invariant-support';
+import { isPlainRecord } from '@/kernel/guards';
 
 /**
  * #1957 — content and shape invariants: JSON-serializable finite values, entity id/key parity and numeric bounds,
@@ -14,12 +15,6 @@ import { invariantViolated } from './invariant-support';
  */
 
 const TECH_BY_ID = new Map(TECH_TREE.map(t => [t.id, t] as const));
-
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  const proto = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
-}
 
 /**
  * Deeply validates that `GameState` contains only JSON-serializable plain objects,

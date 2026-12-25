@@ -2,14 +2,7 @@ import type { EventChainConclusionMomentItem } from '@/systems/event-chain-prese
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
 import type { EventChainConclusionCeremonyCallbacks } from '@/app/panel-views-port';
-
-function appendText(parent: HTMLElement, tag: keyof HTMLElementTagNameMap, text: string, style: string): HTMLElement {
-  const element = document.createElement(tag);
-  element.textContent = text;
-  element.style.cssText = style;
-  parent.appendChild(element);
-  return element;
-}
+import { appendText } from './dom-text';
 
 /** #993: the simplest possible "big moment" ceremony -- a static resolution
  * card, no animation or sound. Financial Panic (#990's only shipped chain)

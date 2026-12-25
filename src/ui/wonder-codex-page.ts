@@ -6,6 +6,7 @@ import { createWonderVideoView } from '@/ui/wonder-video-view';
 import { createWonderSpectacleVignette } from '@/ui/wonder-spectacle-vignette';
 import { createWonderVisualVignette } from '@/ui/wonder-vignette';
 import { createLegendaryWonderThumbnail } from '@/ui/legendary-wonder-icon';
+import { appendText } from './dom-text';
 
 /** Game art beside the Codex hero; the sourced photo and its credit below stay as they are. */
 const CODEX_ART_SIZE_PX = 96;
@@ -16,14 +17,6 @@ export interface WonderCodexPageOptions {
   onAction: (action: WonderCodexAction) => void;
   onSelectRelated: (wonderId: string) => void;
   onReplayNaturalWonder?: (wonderId: string) => void;
-}
-
-function appendText(parent: HTMLElement, tag: keyof HTMLElementTagNameMap, text: string, style?: string): HTMLElement {
-  const el = document.createElement(tag);
-  el.textContent = text;
-  if (style) el.style.cssText = style;
-  parent.appendChild(el);
-  return el;
 }
 
 function createSectionList(page: WonderCodexPageViewModel, mode: WonderCodexResponsiveMode): HTMLElement {

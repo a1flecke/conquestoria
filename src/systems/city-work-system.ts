@@ -13,6 +13,7 @@ import {
   normalizeWorkClaimsForCity,
   type TileWorkClaim,
 } from './city-territory-system';
+import { sameCoord } from '@/kernel/compare';
 
 export interface WorkableCityTile {
   coord: HexCoord;
@@ -39,10 +40,6 @@ export function calculateWorkedTileYield(state: GameState, coord: HexCoord): Res
     : [];
 
   return getTileYield(tile, state.map, canonical, { completedTechs, currentTurn: state.turn });
-}
-
-function sameCoord(left: HexCoord, right: HexCoord): boolean {
-  return left.q === right.q && left.r === right.r;
 }
 
 // Ocean tiles are normally unworkable, but a tile bearing a natural wonder (e.g.

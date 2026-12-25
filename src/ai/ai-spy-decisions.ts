@@ -1,21 +1,11 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
-import type { EspionageCivState, GameState, HexCoord, PersonalityTraits, SpyMissionType } from './ai-perception';
+import type { EspionageCivState, GameState, HexCoord, SpyMissionType } from './ai-perception';
 import type { MajorCivView } from '@/systems/actor-perception';
-import { resolveCivDefinition } from '@/systems/civ-registry';
 import { getAvailableMissions } from '@/systems/espionage-catalog';
 import { getCapitalCity, getCapitalCityId } from '@/systems/capital-system';
 import { getAiGrudgeBonuses } from './ai-espionage-grudges';
-
-function getPersonality(state: GameState, civType: string): PersonalityTraits {
-  const def = resolveCivDefinition(state, civType);
-  return def?.personality ?? {
-    traits: [],
-    warLikelihood: 0.5,
-    diplomacyFocus: 0.5,
-    expansionDrive: 0.5,
-  };
-}
+import { getPersonality } from './ai-personality';
 
 export function shouldAiStationDefensiveSpy(state: GameState, civId: string): boolean {
   const civ = state.civilizations[civId];

@@ -42,11 +42,10 @@ import { createTechState } from '@/systems/tech-system';
 import { normalizeNationalProjects } from '@/systems/national-project-system';
 import { ensureFuelStartupAllowance } from '@/systems/resource-fuel-system';
 import {
-  isFiniteCoord,
-  isRecord,
   migrateLegacyPirateFleets,
   normalizePirateState,
 } from './pirate-state-normalization';
+import { isFiniteCoord, isRecord } from '@/kernel/guards';
 
 export type NormalizedGameState = GameState & {
   pirates: PirateState;

@@ -19,6 +19,7 @@ import {
   type MinorCivGraduationIneligibleReason,
   type MinorCivGraduationSignals,
 } from '@/systems/minor-civ-graduation-rules';
+import { compareIds } from '@/kernel/compare';
 
 /**
  * City-state graduation (#497), read side. Everything here is a pure function of `GameState`: no
@@ -173,10 +174,6 @@ export type MinorCivGraduationPlan =
     /** At most one city-state graduates per cadence turn. */
     selectedMinorCivId: string | null;
   };
-
-function compareIds(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
 
 /**
  * Of the rolls that succeeded, the strongest candidate (highest score, then lowest id, so the answer

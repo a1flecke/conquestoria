@@ -19,7 +19,6 @@ import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system'
 import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
-import { resolveCivDefinition } from '@/systems/civ-registry';
 import { resolveCombatEra } from '@/systems/era-resolution';
 import { payPirateTribute, hirePirateFlotilla, getEnclaveAssaultPreview, assaultPirateEnclave } from '@/systems/pirate-actions';
 import { getPirateWatersPresentation, type PirateFactionPresentation } from '@/systems/pirate-presentation';
@@ -27,16 +26,7 @@ import { derivePirateBlockades } from '@/systems/pirate-behavior';
 import { buildCombatPresentation } from '@/systems/viewer-event-presentation';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { isAIHostileOwner } from './ai-hostility';
-
-function getPersonality(state: GameState, civType: string): PersonalityTraits {
-  const def = resolveCivDefinition(state, civType);
-  return def?.personality ?? {
-    traits: [],
-    warLikelihood: 0.5,
-    diplomacyFocus: 0.5,
-    expansionDrive: 0.5,
-  };
-}
+import { getPersonality } from './ai-personality';
 
 export function personalitySafe(state: GameState, civId: string): PersonalityTraits {
   return getPersonality(state, state.civilizations[civId]?.civType ?? 'generic');

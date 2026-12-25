@@ -1,5 +1,6 @@
 import type { OpponentChallenge } from '@/core/types/ai';
 import { createGameButton } from '@/ui/ui-kit';
+import { appendText } from './dom-text';
 
 export const OPPONENT_CHALLENGE_COPY = {
   explorer: {
@@ -25,17 +26,6 @@ export interface OpponentChallengeSelectorOptions {
   mode: 'new-game' | 'migration' | 'settings';
   /** The group's accessible name. Two selectors can be on one screen (opponent and personal difficulty). */
   label?: string;
-}
-
-function appendText(
-  parent: HTMLElement,
-  tagName: keyof HTMLElementTagNameMap,
-  text: string,
-): HTMLElement {
-  const element = document.createElement(tagName);
-  element.textContent = text;
-  parent.appendChild(element);
-  return element;
 }
 
 export function createOpponentChallengeSelector(

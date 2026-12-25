@@ -15,6 +15,7 @@ import type { CivilizationEra, WorldAge } from '@/systems/era-types';
 import { copyObjectiveTarget } from '@/systems/ai-objective-target';
 import { targetStableKey } from './ai-objective-scoring';
 import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
+import { clampFinite } from '@/kernel/compare';
 
 export type AIPlanCandidate = AIObjectiveTarget & {
   theaterId: string;
@@ -81,11 +82,6 @@ export interface AIPortfolioRefreshResult {
   unplannedDefenseCityIds: string[];
 }
 
-function clamp(value: number, minimum: number, maximum: number): number {
-  if (!Number.isFinite(value)) return minimum;
-  return Math.max(minimum, Math.min(maximum, value));
-}
-
 export function createEmptyMajorCivPortfolio(): Draft<MajorCivPlanPortfolio> {
   return createEmptyMajorCivPlanPortfolio();
 }
@@ -125,7 +121,7 @@ export function primaryPlanSwitchingBonus(
   plan: Pick<AIStrategicPlan, 'commitment'> & { readonly phase?: AIStrategicPlan['phase'] },
 ): number {
   const siegeBonus = plan.phase === 'attacking' ? 18 : 0;
-  return 10 + 20 * clamp(plan.commitment, 0, 1) + siegeBonus;
+  return 10 + 20 * clampFinite(plan.commitment, 0, 1) + siegeBonus;
 }
 
 function deterministicPlanId(
@@ -171,7 +167,7 @@ function createPlan(
     theaterId: normalizedTheater(candidate.theaterId, targetAnchor(candidate.target)),
     phase: 'mobilizing',
     reasonCodes: [...candidate.reasonCodes],
-    commitment: clamp(candidate.commitment, 0, 1),
+    commitment: clampFinite(candidate.commitment, 0, 1),
     createdTurn: context.turn,
     reconsiderAfterTurn: context.turn + 3,
     expiresAfterTurn: context.turn + 12,
@@ -238,7 +234,7 @@ function retainUpdatedPlan(
     expiresAfterTurn: context.turn > current.expiresAfterTurn
       ? context.turn + (current.expiresAfterTurn - current.createdTurn)
       : current.expiresAfterTurn,
-    commitment: clamp(current.commitment, 0, 1),
+    commitment: clampFinite(current.commitment, 0, 1),
     reasonCodes: currentCandidate ? [...currentCandidate.reasonCodes] : [...current.reasonCodes],
     requiredRoles: currentCandidate
       ? { ...currentCandidate.requiredRoles }
@@ -425,9 +421,9 @@ function calculateModernizationDemand(
   const rivalGap = factors.knownRivalMaxStrength > 0
     ? Math.max(0, factors.knownRivalMaxStrength - deployed) / factors.knownRivalMaxStrength
     : 0;
-  const obsoleteShare = clamp(factors.obsoleteUnitShare, 0, 1);
+  const obsoleteShare = clampFinite(factors.obsoleteUnitShare, 0, 1);
   const raw = roleGap * 35 + eraGap * 20 + rivalGap * 25 + obsoleteShare * 20;
-  return Math.round(clamp(raw * (factors.treasuryCanAct ? 1 : 0.8), 0, 100));
+  return Math.round(clampFinite(raw * (factors.treasuryCanAct ? 1 : 0.8), 0, 100));
 }
 
 export function refreshMajorCivPortfolio(

@@ -8,6 +8,7 @@ import { evaluateDominationFacts, type DominationProgress } from './domination-r
 import { buildDominationActorFacts } from './domination-sovereignty';
 import { getAllWorldRaceKinds, getWorldRaceDefinition } from './world-race-definitions';
 import { checkLegacyVictory, updateLegacyMilestones } from './legacy-victory-system';
+import { compareIds } from '@/kernel/compare';
 
 export function getDominationProgress(state: GameState, civId: string): DominationProgress {
   return evaluateDominationFacts(
@@ -106,8 +107,4 @@ export function finalizeLegacyVictory(state: GameState, bus: EventBus): GameStat
     turn: withMilestones.turn,
   });
   return finished;
-}
-
-function compareIds(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }

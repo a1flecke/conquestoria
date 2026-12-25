@@ -21,6 +21,7 @@ import {
   saveSettings,
   writeDiagnosticsJournal,
 } from '@/storage/save-manager';
+import { isRecord } from '@/kernel/guards';
 
 export type SaveFileParseResult =
   | { status: 'success'; state: GameState }
@@ -30,10 +31,6 @@ export type SaveFileImportResult =
   | { status: 'success'; state: GameState }
   | { status: 'cancelled' }
   | { status: 'error'; message: string };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function isGameStateShape(value: unknown): value is GameState {
   if (

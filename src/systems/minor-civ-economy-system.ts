@@ -40,6 +40,7 @@ import {
 } from '@/systems/minor-civ-league-definitions';
 import { getMinorCivLeaguePreference } from '@/systems/minor-civ-league-system';
 import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
+import { isRecord } from '@/kernel/guards';
 
 export const MINOR_CIV_ECONOMY_TUNING = {
   explorer: {
@@ -180,10 +181,6 @@ export interface MinorCivEconomyTurnResult {
     itemId: string;
     itemClass: 'building' | 'unit';
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isFiniteNonNegativeNumber(value: unknown): value is number {

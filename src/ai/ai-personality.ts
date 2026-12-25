@@ -2,7 +2,15 @@ import type { PersonalityTraits, Tech, TechTrack, UnitType } from '@/core/types'
 import type { AIStrategicRole } from '@/core/types/ai';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { resolveCivDefinition } from '@/systems/civ-registry';
 import type { NationalIntentPosture } from './ai-national-intent-posture';
+
+/** A civilization type's authored personality, or the even-handed default for one without. */
+export function getPersonality(state: Parameters<typeof resolveCivDefinition>[0], civType: string): PersonalityTraits {
+  return resolveCivDefinition(state, civType)?.personality ?? {
+    traits: [], warLikelihood: 0.5, diplomacyFocus: 0.5, expansionDrive: 0.5,
+  };
+}
 
 const TRACK_WEIGHTS: Record<string, Record<TechTrack, number>> = {
   aggressive:   { military: 3, economy: 1, science: 1, civics: 0.5, exploration: 1.5, agriculture: 1, medicine: 0.5, philosophy: 0.5, arts: 0.5, maritime: 1, metallurgy: 2.5, construction: 1.5, communication: 0.5, espionage: 1.5, spirituality: 0.5 },

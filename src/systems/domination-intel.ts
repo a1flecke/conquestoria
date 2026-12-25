@@ -7,6 +7,7 @@ import { getDominationActorFact } from './domination-sovereignty';
 import type { DominationObserverIntel, DominationPoliticalReport } from './domination-types';
 import { isVisible } from './fog-of-war';
 import { shouldListMajorCivForViewer } from './viewer-intel';
+import { compareIds } from '@/kernel/compare';
 
 export function recordDominationPoliticalReport(
   state: GameState,
@@ -135,8 +136,4 @@ function witnessedDecisiveSurvivalLoss(
       && !isUnitConcealedFrom(before, host, observerId);
     return visibleSettler || visibleHost;
   });
-}
-
-function compareIds(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }

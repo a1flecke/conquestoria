@@ -20,10 +20,7 @@ import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
 import { canInspectUnitForViewer } from './viewer-intel';
 import { getVisibleUnitsForPlayer } from './espionage-stealth';
 import { getOwnedUnits } from '@/systems/unit-ownership';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
+import { isRecord } from '@/kernel/guards';
 
 function isNullableString(value: unknown): value is string | null {
   return value === null || typeof value === 'string';

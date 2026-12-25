@@ -1,4 +1,5 @@
 import type { DominationActorFact, DominationProgress } from './domination-types';
+import { compareIds } from '@/kernel/compare';
 
 export type { DominationActorFact, DominationProgress } from './domination-types';
 
@@ -54,10 +55,6 @@ export function evaluateDominationFacts(
     provisionalCivIds,
     conditionMet: eligible && unresolvedRivalIds.length === 0,
   };
-}
-
-function compareIds(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 function classifyDominationRival(

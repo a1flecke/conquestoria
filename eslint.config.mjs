@@ -18,6 +18,12 @@ const htmlInterpolation = {
   message: 'Build DOM nodes with textContent or createTextNode instead of interpolating HTML.',
 };
 
+// #2358: these each have one home. A second declaration is how ten copies of `compareIds` happened.
+const sharedHelper = {
+  selector: 'FunctionDeclaration[id.name=/^(appendText|clampFinite|compareIds|getPersonality|isFiniteCoord|isNonNegativeInteger|isNonNegativeInt|isObject|isPlainRecord|isRecord|sameCoord)$/]',
+  message: 'Import the shared helper (@/kernel/guards, @/kernel/compare, src/ui/dom-text.ts, src/ai/ai-personality.ts).',
+};
+
 export default defineConfig([
   { ignores: ['**/.verification/**', '**/dist/**'] },
   {
@@ -49,7 +55,7 @@ export default defineConfig([
         'ts-ignore': true,
         'ts-nocheck': true,
       }],
-      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation],
+      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper],
       'no-unsanitized/property': 'error',
       'no-unsanitized/method': 'error',
       'conquestoria/ai-shift-left': 'error',
@@ -59,6 +65,10 @@ export default defineConfig([
       'conquestoria/source-presentation': 'error',
       'conquestoria/source-transitions': 'error',
     },
+  },
+  {
+    files: ['src/kernel/guards.ts', 'src/kernel/compare.ts', 'src/ui/dom-text.ts', 'src/ai/ai-personality.ts'],
+    rules: { 'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation] },
   },
   {
     // #1995: the GameState invariant oracle inspects state that may break its own types (a corrupt save or a buggy
@@ -73,7 +83,7 @@ export default defineConfig([
   {
     files: ['src/ai/ai-production.ts'],
     rules: {
-      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, {
+      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, {
         selector: 'BinaryExpression[operator=/^(===|!==|==|!=)$/] > Literal[value="warhead"]',
         message: 'Score buildings via the generic production rules instead of branching on the warhead ID.',
       }, {

@@ -5,12 +5,8 @@ import type {
   DominationObserverIntel,
   DominationPoliticalReport,
 } from '@/systems/domination-types';
+import { isRecord } from '@/kernel/guards';
 
-type UnknownRecord = Record<string, unknown>;
-
-function isRecord(value: unknown): value is UnknownRecord {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function isTurn(value: unknown, currentTurn: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= currentTurn;
