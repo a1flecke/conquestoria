@@ -1,3 +1,4 @@
+import { simTimeout } from '../helpers/sim-timeout';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, UnitType } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
