@@ -1,8 +1,6 @@
 import type { GameState, Spy, SpyMissionType, SpyPromotion, InterrogationIntel } from '@/core/types';
 import type { AdvisorType } from '@/core/types/council';
 import {
-  DEBRIEF_TURNS,
-  PROMOTION_XP_THRESHOLD,
   getAvailableMissions,
   getDebriefDenial,
   getEspionageModifierBreakdown,
@@ -15,7 +13,7 @@ import {
 import { getProductionLabel } from '@/systems/economy-system';
 
 export type { GameState, Spy, SpyMissionType, SpyPromotion, InterrogationIntel };
-export { DEBRIEF_TURNS, PROMOTION_XP_THRESHOLD, getDebriefDenial, getGoPublicDenial };
+;
 
 export interface MissionCatalogEntry {
   id: SpyMissionType;

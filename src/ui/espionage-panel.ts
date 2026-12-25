@@ -26,14 +26,14 @@ import {
 } from './espionage-panel-reports';
 
 export {
-  type MissionCatalogEntry,
-  type SpySummary,
-  type EspionagePanelData,
-  type MissionStageGroup,
-  type EspionagePanelViewModel,
-  type SpyAction,
+  
+  
+  
+  
+  
+  
   type EspionagePanelCallbacks,
-  getSpyMissionLabel,
+  
   getEspionagePanelViewModel,
   getEspionagePanelData,
   getSpyActions,

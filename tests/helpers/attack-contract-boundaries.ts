@@ -12,14 +12,14 @@
 
 import ts from 'typescript';
 
-export const LEGALITY_TOKENS = ['resolveUnitVsUnitAttack(', 'canUnitAttackTarget(', 'getEmbarkedAssaultTarget('] as const;
+const LEGALITY_TOKENS = ['resolveUnitVsUnitAttack(', 'canUnitAttackTarget(', 'getEmbarkedAssaultTarget('] as const;
 export const EXEMPT_CATEGORIES = ['preview', 'world-actor', 'air-mission'] as const;
 export type ExemptCategory = typeof EXEMPT_CATEGORIES[number];
 
 /** How far above a call its marker may sit (the comment, plus the line of context it annotates). */
-export const MARKER_WINDOW_LINES = 3;
+const MARKER_WINDOW_LINES = 3;
 /** Cap on how far back the legality search may reach inside one function (guards giant orchestrators). */
-export const LEGALITY_WINDOW_LINES = 90;
+const LEGALITY_WINDOW_LINES = 90;
 
 export interface SourceFile { path: string; source: string }
 

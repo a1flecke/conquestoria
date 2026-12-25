@@ -38,9 +38,9 @@ export const EXPANSION_SEARCH_RADIUS = 8;
 export const EXPANSION_SITE_SHORTLIST = 3;
 
 /** Tiles around a site whose terrain is scored. */
-export const EXPANSION_NEIGHBOURHOOD_RADIUS = 2;
+const EXPANSION_NEIGHBOURHOOD_RADIUS = 2;
 
-export const EXPANSION_CITY_SOFT_CAP_BASE = 2;
+const EXPANSION_CITY_SOFT_CAP_BASE = 2;
 
 /**
  * #1107 -- score bonus applied to a candidate site that would itself pass
@@ -51,7 +51,7 @@ export const EXPANSION_CITY_SOFT_CAP_BASE = 2;
  * tests/ai/ai-expansion-sites.test.ts before this value was finalized here --
  * if you need to change it, re-measure against real data, don't guess.
  */
-export const COASTAL_ACCESS_RECOVERY_BONUS = 40;
+const COASTAL_ACCESS_RECOVERY_BONUS = 40;
 
 export interface AIExpansionSite {
   anchor: HexCoord;

@@ -70,7 +70,7 @@ export function hasAccessibleLuxury(state: GameState, majorCivId: string): boole
   return [...getCivAvailableResources(state, majorCivId)].some(resource => luxuryIds.has(resource));
 }
 
-export function isQuestHostileOwner(state: GameState, majorCivId: string, ownerId: string): boolean {
+function isQuestHostileOwner(state: GameState, majorCivId: string, ownerId: string): boolean {
   if (ownerId === majorCivId) return false;
   if (ownerId === 'barbarian' || ownerId === 'rebels' || ownerId === 'beasts') return true;
   if (ownerId.startsWith('mc-')) {

@@ -208,10 +208,10 @@ export function startDebrief(state: EspionageCivState, spyId: string, turn: numb
 }
 
 /** Chance a debrief exposes a turned spy; a Sentinel (counter-intelligence) spy is harder to fool. */
-export const DEBRIEF_EXPOSE_CHANCE = 0.75;
-export const DEBRIEF_EXPOSE_CHANCE_SENTINEL = 0.9;
+const DEBRIEF_EXPOSE_CHANCE = 0.75;
+const DEBRIEF_EXPOSE_CHANCE_SENTINEL = 0.9;
 
-export function getDebriefExposeChance(spy: Pick<Spy, 'promotion'>): number {
+function getDebriefExposeChance(spy: Pick<Spy, 'promotion'>): number {
   return spy.promotion === 'sentinel' ? DEBRIEF_EXPOSE_CHANCE_SENTINEL : DEBRIEF_EXPOSE_CHANCE;
 }
 

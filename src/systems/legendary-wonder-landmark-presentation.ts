@@ -5,7 +5,7 @@ import { getLegendaryWonderLandmarkMetadata } from '@/systems/legendary-wonder-l
 import { getLegendaryWonderHostLocationIntelForViewer } from '@/systems/legendary-wonder-intel-presentation';
 import type { LegendaryWonderLandmarkView } from '@/systems/legendary-wonder-landmark-types';
 
-export const LEGENDARY_CONSTRUCTION_GHOST_MAP_THRESHOLD = 0.6;
+const LEGENDARY_CONSTRUCTION_GHOST_MAP_THRESHOLD = 0.6;
 
 export function getCompletedLegendaryLandmarksForCity(
   state: GameState,
@@ -58,7 +58,7 @@ export function getActiveLegendaryConstructionGhostForCity(
   };
 }
 
-export function getLegendaryLandmarkPreviewForCity(
+function getLegendaryLandmarkPreviewForCity(
   state: GameState,
   viewerId: string,
   cityId: string,

@@ -60,13 +60,10 @@ import { getRogueElephantCommandFact } from '@/systems/world-actor-queries';
 import {
   type AirBaseRef,
   type BuildableImprovementType,
-  type CargoBoardItem,
   type DisguiseType,
   type GameState,
   type SelectedUnitInfoCallbacks,
   type SelectedUnitInfoPresentation,
-  type TransportLoadOption,
-  COMPACT_UNIT_PANEL_MAX_WIDTH,
   applyCompactReference,
   chooseWorkerBlockerReason,
   findEligiblePreachTargetCityId,
@@ -78,11 +75,11 @@ import {
 } from './selected-unit-info-helpers';
 
 export {
-  type TransportLoadOption,
-  type CargoBoardItem,
+  
+  
   type SelectedUnitInfoCallbacks,
   type SelectedUnitInfoPresentation,
-  COMPACT_UNIT_PANEL_MAX_WIDTH,
+  
 };
 
 export function renderSelectedUnitInfo(

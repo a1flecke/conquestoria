@@ -22,7 +22,7 @@ export function addShip(state: WorkingState, owner: string, type: UnitType, posi
   if (state.civilizations[owner]) owned(state.civilizations, owner).units.push(id);
 }
 
-export function declareWar(state: GameState, a: string, b: string): void {
+function declareWar(state: GameState, a: string, b: string): void {
   ownedDiplomacy(owned(state.civilizations, a)).atWarWith = [b];
   ownedDiplomacy(owned(state.civilizations, b)).atWarWith = [a];
 }

@@ -415,7 +415,7 @@ function rankRetainedThreats(
       || left.cityId.localeCompare(right.cityId));
 }
 
-export function calculateModernizationDemand(
+function calculateModernizationDemand(
   factors: AIModernizationFactors,
 ): number {
   const trainable = Math.max(0, factors.bestTrainableStrength);

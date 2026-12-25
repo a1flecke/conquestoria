@@ -19,7 +19,7 @@ const BASE_FIXTURE = JSON.parse(readFileSync(FIXTURE_PATH, 'utf8')) as GameState
 
 export type ProductionScenario = 'building' | 'unit' | 'legendary';
 
-export function createBaseFixture(): GameState {
+function createBaseFixture(): GameState {
   return structuredClone(BASE_FIXTURE);
 }
 

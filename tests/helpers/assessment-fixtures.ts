@@ -50,7 +50,7 @@ export function addCity(
 }
 
 /** The two-viewer world with every civ's city roster cleared and the first viewer's units removed. */
-export function emptyEmpire(owner = HUMAN_A): WorkingState {
+function emptyEmpire(owner = HUMAN_A): WorkingState {
   const state = createTwoViewerWorld();
   for (const civ of ownedAll(state.civilizations)) civ.cities = [];
   state.cities = {};

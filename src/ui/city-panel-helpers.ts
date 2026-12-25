@@ -1,4 +1,4 @@
-import type { City, CityFocus, GameState, HexCoord, ResourceType } from '@/core/types';
+import type { City, GameState, HexCoord, ResourceType } from '@/core/types';
 import { getCivTotalHappiness } from '@/systems/civ-happiness';
 import { canUpgradeUnit } from '@/systems/unit-upgrade-system';
 import { getCivMaterialLedger } from '@/systems/resource-material-state';
@@ -9,7 +9,7 @@ import type { CityPanelCallbacks, CityPanelTab, CityPanelView } from '@/app/pane
 
 export type { CityPanelCallbacks, CityPanelTab, CityPanelView };
 
-export type { City, CityFocus, GameState, HexCoord, ResourceType };
+export type { City, GameState, HexCoord, ResourceType };
 
 export function getWonderBuildListStatus(state: string): string {
   switch (state) {

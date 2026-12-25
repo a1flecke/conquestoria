@@ -24,7 +24,7 @@ export function getAirBaseRoster(state: GameState, base: AirBaseRef): Unit[] {
     .sort((left, right) => left.id.localeCompare(right.id));
 }
 
-export function hasAirForceCommand(state: GameState, civId: string): boolean {
+function hasAirForceCommand(state: GameState, civId: string): boolean {
   return Object.entries(state.builtNationalProjects ?? {})
     .some(([key, project]) => project.civId === civId && key === `${civId}:air_force_command`);
 }
@@ -49,7 +49,7 @@ export function getAirBaseCapacity(state: GameState, base: AirBaseRef): number {
   return 0;
 }
 
-export function getAirBaseOwner(state: GameState, base: AirBaseRef): string | undefined {
+function getAirBaseOwner(state: GameState, base: AirBaseRef): string | undefined {
   return base.kind === 'city' ? state.cities[base.cityId]?.owner : state.units[base.unitId]?.owner;
 }
 

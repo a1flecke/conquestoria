@@ -28,7 +28,7 @@ export function isUnitAwaitingOrders(unit: Unit): boolean {
  * Same owner turn, not yet spent. `resetUnitTurn` clears the whole marker, so a stale
  * entry can only exist in hand-built fixtures and old saves — both covered by tests.
  */
-export function isSeizeGrantSpendable(
+function isSeizeGrantSpendable(
   unit: Pick<Unit, 'seizeGrantedBy'>,
   turn: number,
 ): boolean {

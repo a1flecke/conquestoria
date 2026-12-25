@@ -54,7 +54,6 @@
  */
 export const SIMULATION_EQUIVALENCE_EXCLUSIONS = ['playthroughId', 'saveSchemaVersion'] as const;
 
-export type SimulationEquivalenceExclusion = (typeof SIMULATION_EQUIVALENCE_EXCLUSIONS)[number];
 
 /**
  * Deep-clone `state` and remove exactly the excluded top-level keys. The

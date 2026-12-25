@@ -211,7 +211,7 @@ function finalCivFacts(state: GameState): Map<string, FinalCivFacts> {
   return facts;
 }
 
-export function summarizeArenaSides(
+function summarizeArenaSides(
   seats: Readonly<Record<string, ArenaSide>>,
   facts: ReadonlyMap<string, FinalCivFacts>,
   samples: readonly CampaignRoundSample[],

@@ -5,7 +5,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
 import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 
-export function getVisibleHostileUnits(state: GameState, viewerId: string): Unit[] {
+function getVisibleHostileUnits(state: GameState, viewerId: string): Unit[] {
   const viewer = state.civilizations[viewerId];
   if (!viewer) {
     return [];
@@ -16,7 +16,7 @@ export function getVisibleHostileUnits(state: GameState, viewerId: string): Unit
   );
 }
 
-export function isUnitHostileToCiv(state: GameState, viewerId: string, unitOwnerId: string): boolean {
+function isUnitHostileToCiv(state: GameState, viewerId: string, unitOwnerId: string): boolean {
   if (unitOwnerId === viewerId) {
     return false;
   }

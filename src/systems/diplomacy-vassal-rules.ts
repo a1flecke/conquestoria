@@ -76,12 +76,6 @@ export function canOfferVassalage(
   return citiesBelow || militaryBelow;
 }
 
-export function offerVassalage(
-  fromCivId: string,
-  toCivId: string,
-): { action: string; fromCivId: string; toCivId: string } {
-  return { action: 'offer_vassalage', fromCivId, toCivId };
-}
 
 // Note: acceptVassalage also returns leagueUpdates if the vassal was in a league.
 // The caller must apply leagueUpdates to GameState.defensiveLeagues.

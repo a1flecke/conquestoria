@@ -1,9 +1,9 @@
 import type { LandSupplyState, UnitLandSupplyStatus } from '@/core/types';
 import type { LandSupplyTerritoryClass } from './supply-territory';
 
-export type { UnitLandSupplyStatus, LandSupplyState };
+export type { UnitLandSupplyStatus };
 
-export const OVEREXTENSION_STAGE_TURNS = {
+const OVEREXTENSION_STAGE_TURNS = {
   graceEndsAfter: 2,   // turns 1-2 grace
   degradedEndsAfter: 4, // turns 3-4 degraded, 5+ severe
 } as const;

@@ -3,7 +3,6 @@ import { WONDER_DEFINITIONS } from '@/systems/wonder-definitions';
 import { getWonderSpectacleRecipe } from '@/systems/wonder-spectacle/presentation';
 import type { WonderSpectacleSoundMood } from '@/systems/wonder-spectacle/types';
 
-export type NaturalWonderAudioStatus = 'complete' | 'pending';
 export type NaturalWonderSoundMood = WonderSpectacleSoundMood;
 
 export interface NaturalWonderAudioClip {
@@ -410,7 +409,7 @@ export function getNaturalWonderAudioCatalog(): NaturalWonderAudioEntry[] {
   });
 }
 
-export function getNaturalWonderAudioEntry(wonderId: string): NaturalWonderAudioEntry | null {
+function getNaturalWonderAudioEntry(wonderId: string): NaturalWonderAudioEntry | null {
   return getNaturalWonderAudioCatalog().find(entry => entry.wonderId === wonderId) ?? null;
 }
 

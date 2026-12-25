@@ -86,7 +86,7 @@ function coalitionTalksCountdown(state: GameState): number {
 
 // Exported so minor-civ-economy-system.ts (the sole emergency-levy mutation owner, #951) can gate
 // on the same war signal instead of re-deriving it.
-export function isDirectWarGrievance(state: GameState, minorCiv: MinorCivState, targetCivId: string): boolean {
+function isDirectWarGrievance(state: GameState, minorCiv: MinorCivState, targetCivId: string): boolean {
   return minorCiv.diplomacy.atWarWith.includes(targetCivId)
     || Boolean(state.civilizations[targetCivId]?.diplomacy.atWarWith.includes(minorCiv.id));
 }

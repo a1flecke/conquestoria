@@ -30,7 +30,7 @@ export interface GovernanceOpportunity {
 }
 
 /** Unrest, and with it everything governance does, starts in this era (`processFactionTurn` skips era 1). */
-export const GOVERNANCE_FIRST_ERA = 2;
+const GOVERNANCE_FIRST_ERA = 2;
 
 /**
  * Whether governance is worth showing this civilization at all. One definition for the HUD's Governance button and

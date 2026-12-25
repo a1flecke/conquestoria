@@ -63,7 +63,7 @@ export const SAVE_STATE_INVARIANTS: readonly GameStateInvariant[] = [
 ];
 
 /** Every invariant (#1957): content and shape checks, then the cross-system structural ones. */
-export const GAME_STATE_INVARIANTS: readonly GameStateInvariant[] = [
+const GAME_STATE_INVARIANTS: readonly GameStateInvariant[] = [
   { name: 'json-serializable-and-finite', check: assertJsonSerializableAndFinite },
   { name: 'entity-id-and-numeric-bounds', check: assertEntityIdsAndNumericBounds },
   { name: 'production-queue-legality', check: assertProductionQueueLegality },

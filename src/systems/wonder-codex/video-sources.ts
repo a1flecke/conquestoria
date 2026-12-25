@@ -1,9 +1,8 @@
 import type { WonderCodexVideoSource, WonderCodexVideoSurface } from '@/systems/wonder-codex/types';
 
 export const HARD_VIDEO_ASSET_REVIEW_BYTES = 5 * 1024 * 1024;
-export const TARGET_VIDEO_ASSET_BYTES = 2 * 1024 * 1024;
 
-export const WONDER_CODEX_VIDEO_SOURCES = [
+const WONDER_CODEX_VIDEO_SOURCES = [
   {
     id: 'video-great-volcano-tonga-eruption',
     wonderId: 'great_volcano',
@@ -279,9 +278,6 @@ export function getWonderCodexVideoSources(): WonderCodexVideoSource[] {
   }));
 }
 
-export function getWonderCodexVideoSource(id: string): WonderCodexVideoSource | undefined {
-  return WONDER_CODEX_VIDEO_SOURCES.find(source => source.id === id);
-}
 
 export function getWonderCodexVideoSourceForWonder(
   wonderId: string,

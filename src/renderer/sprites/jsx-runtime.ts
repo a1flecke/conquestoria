@@ -55,6 +55,7 @@ export function jsx(
   return `<${tag}${attrs}>${children}</${tag}>`;
 }
 
+/** @alias The automatic JSX runtime requires both names. */
 export const jsxs = jsx;
 
 export function Fragment({ children }: { children?: unknown }): string {

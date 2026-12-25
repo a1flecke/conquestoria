@@ -34,7 +34,7 @@ const MAX_PRESSURE_ECONOMY = 20;
 // Uprising contagion (MR4, issue #354): a same-owner city in open revolt radiates
 // unrest pressure to nearby cities. Garrisoning or concession immunity blocks the
 // *receiving* city from being affected entirely (see getContagionSpread).
-export const CONTAGION_GROUP_RANGE = 3;
+const CONTAGION_GROUP_RANGE = 3;
 const CONTAGION_PRESSURE_PER_NEIGHBOR = 8;
 const MAX_PRESSURE_CONTAGION = 16;
 

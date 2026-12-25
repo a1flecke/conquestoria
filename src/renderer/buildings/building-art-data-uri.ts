@@ -31,6 +31,3 @@ export function loadBuildingArtDataUri(buildingId: string): Promise<string> {
   return pending;
 }
 
-export function resetBuildingArtForTests(): void {
-  dataUris.clear();
-}

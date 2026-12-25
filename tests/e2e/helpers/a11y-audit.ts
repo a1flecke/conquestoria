@@ -58,7 +58,7 @@ export async function findPointerOnlyControls(page: Page, scope = 'body'): Promi
 }
 
 /** Describe the focused element: tag, id, accessible-ish name. */
-export async function activeLabel(page: Page): Promise<string> {
+async function activeLabel(page: Page): Promise<string> {
   return page.evaluate(() => {
     const el = document.activeElement as HTMLElement | null;
     if (!el || el === document.body) return 'body';

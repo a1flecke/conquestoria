@@ -155,7 +155,7 @@ export const QUEST_CHAINS_BY_ARCHETYPE = {
   cultural: [{ id: 'festivals-and-exchange', name: 'Festivals And Exchange', theme: 'Deepen cultural ties through patronage, exchange, and celebration.', priority: 10, steps: culturalSteps }],
 } satisfies Record<MinorCivArchetype, readonly QuestChainDefinition[]>;
 
-export function getAllQuestChains(): QuestChainDefinition[] {
+function getAllQuestChains(): QuestChainDefinition[] {
   return Object.values(QUEST_CHAINS_BY_ARCHETYPE)
     .flatMap(chains => [...chains])
     .sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));

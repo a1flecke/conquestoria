@@ -20,7 +20,7 @@
 import { noUsefulRush, type CampaignRoundSample, type CampaignCivSample } from '../campaign-sample';
 import { classifyProductionIdleState } from '../ai-production-continuity';
 
-export { classifyProductionIdleState, type ProductionIdleState } from '../ai-production-continuity';
+export { classifyProductionIdleState } from '../ai-production-continuity';
 
 export type CampaignFindingCode =
   | 'no-research-choice'

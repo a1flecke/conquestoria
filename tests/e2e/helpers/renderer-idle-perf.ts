@@ -25,10 +25,10 @@ const FIXTURE_TEXT = readFileSync(FIXTURE_PATH, 'utf8');
 /** Warm-up after mount before the measurement window: lets sprite loads, the
  * first paints, and any post-mount one-shot work settle so the idle window
  * describes steady state, not startup. */
-export const WARM_UP_MS = 1_000;
+const WARM_UP_MS = 1_000;
 /** Fixed idle observation window. Deliberately fixed so before/after runs are
  * comparable; it is a measurement parameter, never a test timeout. */
-export const OBSERVATION_MS = 5_000;
+const OBSERVATION_MS = 5_000;
 
 export interface RendererIdleMeasurement {
   scenario: 'reduced-motion' | 'motion-allowed';
@@ -168,7 +168,7 @@ export async function readSpriteLoads(page: Page): Promise<{ created: number; ou
   });
 }
 
-export async function readAmbientRedrawCount(page: Page): Promise<number> {
+async function readAmbientRedrawCount(page: Page): Promise<number> {
   return page.evaluate(() => (window as typeof window & { __issue1439RendererRedraws?: { count: number; ambient: number } }).__issue1439RendererRedraws?.ambient ?? 0);
 }
 

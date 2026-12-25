@@ -104,8 +104,8 @@ export function getCaptureNotificationLabel(type: UnitType): string {
 
 // The table moved to a leaf (`veterancy-tiers.ts`, #1014) so `beast-system` can use it without
 // importing this module; re-exported here so existing importers are unchanged.
-export type { VeterancyTier, VeterancyTierId } from '@/systems/veterancy-tiers';
-export { VETERANCY_TIERS } from '@/systems/veterancy-tiers';
+;
+;
 
 export interface CombatRewardSurprise {
   type: 'battlefield_insight' | 'salvaged_supplies';
@@ -203,7 +203,7 @@ export function calculateDefeatReward(input: DefeatRewardInput): DefeatRewardRes
   };
 }
 
-export function formatCombatRewardMessage(reward: CombatReward): string {
+function formatCombatRewardMessage(reward: CombatReward): string {
   const parts = [`+${reward.experienceAwarded} XP`];
   if (reward.healthRestored > 0) parts.push(`+${reward.healthRestored} HP`);
   if (reward.goldAwarded > 0) parts.push(`+${reward.goldAwarded} gold`);

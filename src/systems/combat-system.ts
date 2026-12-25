@@ -210,7 +210,7 @@ export interface CombatExchangeModifiers {
   label?: string;
 }
 
-export function defendsPoorly(profile: UnitAttackProfile | undefined): boolean {
+function defendsPoorly(profile: UnitAttackProfile | undefined): boolean {
   return profile?.kind === 'siege' || profile?.kind === 'bombard';
 }
 
@@ -385,7 +385,7 @@ export function calculateCombatStrengths(
 }
 
 /** Below this health a Bushido unit stops losing strength to its wounds (#1692 A8). */
-export const BUSHIDO_HEALTH_THRESHOLD = 50;
+const BUSHIDO_HEALTH_THRESHOLD = 50;
 
 /**
  * How much of its strength a wounded unit fights with. Japan "Bushido": below half health a unit fights as if

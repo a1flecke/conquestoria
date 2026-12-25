@@ -10,7 +10,7 @@ interface CityStateGraduationSettings {
   cityStateGraduation?: 'off' | 'on';
 }
 
-export function resolveCityStateGraduationFlag(settings: CityStateGraduationSettings | undefined): 'off' | 'on' {
+function resolveCityStateGraduationFlag(settings: CityStateGraduationSettings | undefined): 'off' | 'on' {
   return settings?.cityStateGraduation ?? 'off';
 }
 

@@ -76,7 +76,6 @@ import {
 } from './render-loop-entities';
 import {
   type HexHighlight,
-  type HexHighlightStyle,
   getHexHighlightStyle,
   prefersReducedMotion,
   REDUCED_MOTION_QUERY,
@@ -85,12 +84,12 @@ import {
 } from './render-loop-highlights';
 
 export {
-  drawZoneOfControlChevrons,
+  
   buildUnitEntities,
   buildMovingUnitEntities,
   positionMovingPirateHeadquarters,
   type HexHighlight,
-  type HexHighlightStyle,
+  
   getHexHighlightStyle,
 };
 

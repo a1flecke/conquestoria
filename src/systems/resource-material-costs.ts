@@ -19,7 +19,6 @@ import {
   consumeStock,
   getFreeQuantity,
   getReserveBalance,
-  releaseStock,
   reserveStock,
   type ProductionMaterialRef,
   type ReserveLedger,
@@ -171,7 +170,7 @@ export type ReserveMaterialRecipeResult =
   | { ok: false; ledger: ReserveLedger; missing: readonly MaterialFundingRow[] };
 
 /** One occurrence of one item owns one reservation per good. */
-export function defaultMaterialReservationId(
+function defaultMaterialReservationId(
   consumer: ProductionMaterialRef,
   goodId: TradeGoodId,
 ): string {
@@ -248,19 +247,6 @@ export function consumeMaterialRecipe(
   return { ok: true, ledger: next, consumed };
 }
 
-/** Release every named reservation or none (the input ledger is returned on an unknown id). */
-export function releaseMaterialRecipeReservations(
-  ledger: ReserveLedger,
-  reservationIds: readonly string[],
-): ReserveResult {
-  let next = ledger;
-  for (const reservationId of reservationIds) {
-    const result = releaseStock(next, reservationId);
-    if (!result.ok) return { ok: false, ledger, reason: result.reason };
-    next = result.ledger;
-  }
-  return { ok: true, ledger: next };
-}
 
 /**
  * Release one reservation **and extinguish its still-tagged migration grant**.

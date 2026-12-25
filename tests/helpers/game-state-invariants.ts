@@ -13,7 +13,7 @@ import { assertSimulationEquivalent } from './deterministic-state';
  * and e2e, and at autosave in production. This module adds the throwing form and the optional save/load round trip.
  */
 export * from '@/systems/state-invariants/content-invariants';
-export { GAME_STATE_INVARIANTS, GameStateInvariantError } from '@/systems/state-invariants';
+export { GameStateInvariantError } from '@/systems/state-invariants';
 
 export interface AssertGameStateInvariantsOptions {
   /** Human-readable label included in failure messages (e.g. seed + step). */

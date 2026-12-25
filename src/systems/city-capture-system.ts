@@ -446,7 +446,7 @@ export function beginMajorCityAssault(
   };
 }
 
-export function computeRazeGold(city: City): number {
+function computeRazeGold(city: City): number {
   const salvage = city.buildings.reduce((sum, buildingId) => {
     const building = BUILDINGS[buildingId];
     return sum + Math.floor((building?.productionCost ?? 0) / 2);

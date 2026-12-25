@@ -23,7 +23,7 @@ export function getUnitCombatStrength(unit: Unit): number {
   return unit.combatStrengthOverride ?? UNIT_DEFINITIONS[unit.type].strength;
 }
 
-export function getEffectiveDefenseStrength(defender: Unit, map: GameMap): number {
+function getEffectiveDefenseStrength(defender: Unit, map: GameMap): number {
   let strength = getUnitCombatStrength(defender) * (defender.health / 100);
   const tile = map.tiles[hexKey(defender.position)];
   if (tile) {

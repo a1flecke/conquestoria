@@ -30,7 +30,7 @@ import { listResourceSources } from './resource-source-eligibility';
 import { accrueNativeStock, createEmptyReserveLedger, getStorageHeadroom } from './resource-reserve-system';
 
 /** A ledger that has never accrued. The new phase advances this exactly once per completed round. */
-export const NO_MATERIAL_ACCRUAL_TURN = -1;
+const NO_MATERIAL_ACCRUAL_TURN = -1;
 
 /** Neutral occurrence identity + no commitment. Re-exported so city creation and migration share it. */
 export function createNeutralCityMaterials(): CityProductionMaterials {

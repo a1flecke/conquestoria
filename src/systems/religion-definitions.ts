@@ -13,7 +13,6 @@ export const FERVOR_MULTIPLIER = 1.25;
 export const TITHES_CAP = 10;
 
 // #592 MR5: missionary unit + active preach conversion.
-export const MISSIONARY_COST = 16;
 export const MISSIONARY_BASE_CHARGES = 2;
 export const MISSIONARY_ZEAL_CHARGES = 3;
 export const PREACH_POINTS = 50;

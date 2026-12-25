@@ -11,7 +11,7 @@ import { civTypeToFaction } from './civilization-visual-family';
 import { resolveUnitVisual, type UnitRoleMarker } from './unit-visual-resolver';
 import { isAlwaysHostilePair, isCrisisForceOwner, isPirateOwner } from '@/kernel/owner-kind';
 
-export const UNIT_DISPLAY_SIZE_FACTOR = 0.9;
+const UNIT_DISPLAY_SIZE_FACTOR = 0.9;
 
 export interface UnitLayoutMetrics {
   displaySize: number;

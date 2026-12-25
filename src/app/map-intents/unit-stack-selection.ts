@@ -11,7 +11,7 @@ export interface FriendlyUnitStackTapCallbacks {
   onOpenStackPicker: (coord: HexCoord, unitIds: string[]) => void;
 }
 
-export function getFriendlyUnitIdsAtHex(
+function getFriendlyUnitIdsAtHex(
   state: GameState,
   coord: HexCoord,
 ): string[] {

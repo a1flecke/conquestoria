@@ -34,7 +34,6 @@ export const CITY_LEVY_DECOLONIZATION_RELIEF = 4;
  */
 export const CITY_LEVY_LOCK_TURNS = 5;
 
-export type CityLevyLevel = 'light';
 
 export function isCityHeldByRecentConquest(city: City, state: Pick<GameState, 'turn'>): boolean {
   if (city.conquestTurn === undefined) return false;
@@ -68,7 +67,7 @@ export function getCityLevyUnrestAmount(state: GameState, city: City): number {
   return city.levy === 'light' ? getProjectedCityLevyUnrestAmount(state, city) : 0;
 }
 
-export function getCityLevyLockedUntilTurn(city: City): number {
+function getCityLevyLockedUntilTurn(city: City): number {
   return city.levyChangedTurn === undefined ? -Infinity : city.levyChangedTurn + CITY_LEVY_LOCK_TURNS;
 }
 

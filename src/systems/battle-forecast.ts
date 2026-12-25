@@ -46,7 +46,7 @@ export interface CombatForecast {
 /** Grid resolution per roll: 11 x 11 evaluations of a cheap closed-form formula. */
 const FORECAST_GRID = 11;
 
-export const BAND_THRESHOLDS = {
+const BAND_THRESHOLDS = {
   /** attacker death chance at or above which the fight is a severe risk */
   severeRiskDeathChance: 0.5,
   /** attacker death chance at or above which the fight is risky */

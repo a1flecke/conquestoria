@@ -21,7 +21,7 @@ export const NATIONAL_INTENT_RECOVERY_STABLE_TURNS = 4;
 // the design doc's first draft assumed. Verified directly against the source before
 // wiring this in, per .claude/rules/spec-fidelity.md. 50 means the nearest hostile
 // combat unit is within ~2.5 travel turns of the civ's only city.
-export const SHOCK_CAPTURE_RISK_THRESHOLD = 50;
+const SHOCK_CAPTURE_RISK_THRESHOLD = 50;
 
 /** The four intents ordinary ambition-scoring can select. `recover` is shock-only. */
 type AmbitionIntent = Exclude<NationalIntent, 'recover'>;

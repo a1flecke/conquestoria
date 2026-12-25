@@ -17,7 +17,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
  * bystander that owns nothing (used to prove relations are pairwise, never global).
  * Every tile is visible to `player` unless a test overrides it.
  */
-export const RIVAL_COLUMNS = [3, 4, 5] as const;
+const RIVAL_COLUMNS = [3, 4, 5] as const;
 export const BOARD_WIDTH = 10;
 export const BOARD_HEIGHT = 3;
 

@@ -134,7 +134,7 @@ export function isStoredQuantityGood(
  * bridge between the editable `materialCosts` authority and the legacy `resourceRequired` list, so
  * the two can never drift. A non-deposit good contributes no entry.
  */
-export function resourcesForMaterialCosts(
+function resourcesForMaterialCosts(
   rows: readonly MaterialCostRow[],
   definitions: readonly TradeGoodDefinition[] = RESOURCE_BACKED_GOODS,
 ): ResourceType[] {
@@ -163,7 +163,7 @@ export interface TradeGoodCatalogContext {
   knownProducers: ReadonlySet<string>;
 }
 
-export const DEFAULT_TRADE_GOOD_CONTEXT: TradeGoodCatalogContext = {
+const DEFAULT_TRADE_GOOD_CONTEXT: TradeGoodCatalogContext = {
   knownResources: new Set(RESOURCE_DEFINITIONS.map(definition => definition.id)),
   knownProducers: new Set<string>(),
 };

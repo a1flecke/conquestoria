@@ -6,7 +6,7 @@ import { mapDistance } from '@/kernel/hex-utils';
 
 export type BarbarianPressureKind = 'armor' | 'air';
 
-export const BARBARIAN_PRESSURE_EXPIRY_TURNS = 10;
+const BARBARIAN_PRESSURE_EXPIRY_TURNS = 10;
 
 const pressureFieldByKind: Record<BarbarianPressureKind, keyof BarbarianCampPressure> = {
   armor: 'armorLastObservedTurn',

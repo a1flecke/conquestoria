@@ -5,7 +5,7 @@ import { getCivilizationLiveness } from './civilization-liveness';
 import { resolveCivilizationEra } from './tech-definitions';
 import { mapDistance } from '@/kernel/hex-utils';
 
-export const NEUTRAL_PRESSURE_LOCAL_RADIUS = 7;
+const NEUTRAL_PRESSURE_LOCAL_RADIUS = 7;
 
 function ownerEra(state: GameState, ownerId: string, opposingOwnerId: string): number {
   if (classifyOwner(ownerId) === 'major') {

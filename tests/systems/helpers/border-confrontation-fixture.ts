@@ -14,9 +14,9 @@ import { hexKey } from '@/kernel/hex-utils';
 export const BORDER_WIDTH = 20;
 export const HOST = 'host';
 export const INTRUDER = 'rival';
-export const HOST_CITY_POSITION = { q: 0, r: 2 };
-export const INTRUDER_CITY_POSITION = { q: 15, r: 5 };
-export const INTRUDER_UNIT_POSITION = { q: 1, r: 2 };
+const HOST_CITY_POSITION = { q: 0, r: 2 };
+const INTRUDER_CITY_POSITION = { q: 15, r: 5 };
+const INTRUDER_UNIT_POSITION = { q: 1, r: 2 };
 export const FAR_SPOT = { q: 10, r: 5 };
 
 export interface BorderFixtureOptions {

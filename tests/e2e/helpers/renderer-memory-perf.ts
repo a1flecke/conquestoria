@@ -172,7 +172,7 @@ async function enter(page: Page): Promise<void> {
   await page.locator('#sprite-overlay').waitFor({ state: 'attached' });
 }
 
-export async function measureRendererMemory(options: { baseUrl: string; civs: number; motion: Motion;
+async function measureRendererMemory(options: { baseUrl: string; civs: number; motion: Motion;
   cache: 'cold' | 'warm'; experiment: Experiment; index: number; dpr?: number; lifecycle?: boolean; native?: boolean;
   buildLabel?: string }) {
   const { baseUrl, civs, motion, cache, experiment, index } = options;

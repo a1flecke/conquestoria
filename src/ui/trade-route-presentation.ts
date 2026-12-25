@@ -29,7 +29,7 @@ const NOT_OPERATING_LABEL: Record<TradeRouteNonOperatingReason, string> = {
   'endpoint-lost': 'endpoint lost',
 };
 
-export { NOT_OPERATING_LABEL };
+;
 
 /** The owner controls a route row exposes (#1502 MR05). */
 export type RouteControlHandler = (routeId: string, action: RouteControlAction) => void;

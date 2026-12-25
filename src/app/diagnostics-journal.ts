@@ -27,7 +27,7 @@ export interface DiagnosticsSaveSnapshot {
 
 export type { DiagnosticsEventKind, DiagnosticsJournalEntry };
 
-export const DIAGNOSTICS_JOURNAL_LIMIT = 100;
+const DIAGNOSTICS_JOURNAL_LIMIT = 100;
 const MAX_CONTEXT_LENGTH = 96;
 const MAX_ERROR_NAME_LENGTH = 64;
 const MAX_MESSAGE_LENGTH = 240;

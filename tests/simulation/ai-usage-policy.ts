@@ -26,7 +26,7 @@ const required: Record<Matrix, Family[]> = {
 // Missing from natural runs, not necessarily unsupported by the AI. #1934
 // owns AI decision gaps. #1973 owns missing opportunities in test fixtures.
 // The scheduler's forced Seize scenario separately requires a spent grant.
-export const AI_DOES_NOT_USE: Partial<Record<Family, `#${number}`>> = {
+const AI_DOES_NOT_USE: Partial<Record<Family, `#${number}`>> = {
   airAssault: '#1934',
   reorder: '#1934', reabsorb: '#1934',
   breach: '#1973', recon: '#1934', patrol: '#1934',

@@ -236,7 +236,7 @@ function markPass(ctx: CanvasRenderingContext2D, passName: CityRenderPassName): 
   recordRenderOperation(ctx, `city-pass:${passName}`);
 }
 
-export function drawCityBasePass(ctx: CanvasRenderingContext2D, item: CityRenderItem): void {
+function drawCityBasePass(ctx: CanvasRenderingContext2D, item: CityRenderItem): void {
   if (item.projection.renderMode === 'landmark-only') return;
   markPass(ctx, 'base');
   ctx.beginPath();
@@ -669,7 +669,7 @@ export function drawCityReligionBadgePass(ctx: CanvasRenderingContext2D, item: C
   ctx.drawImage(img, bounds.x, bounds.y, bounds.width, bounds.height);
 }
 
-export const CITY_RENDER_PASSES: CityRenderPass[] = [
+const CITY_RENDER_PASSES: CityRenderPass[] = [
   { name: 'base', draw: drawCityBasePass },
   { name: 'icon', draw: drawCityIconPass },
   { name: 'landmarks', draw: drawCityLandmarkPass },

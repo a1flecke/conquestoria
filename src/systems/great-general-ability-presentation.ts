@@ -41,12 +41,6 @@ type GameState = Parameters<typeof getHeroicCommandEligibility>[0] & {
 /** Enough to read as a formation without turning a ten-unit command into a screen of rings. */
 export const MAX_DRAWN_AFFECTED_HEXES = 6;
 
-const KIND_LABEL: Readonly<Record<GeneralAbilityKind, string>> = {
-  rally: 'Rally',
-  seize: 'Seize the Moment',
-  'last-stand': 'Last Stand',
-  breach: 'Breach the Walls',
-};
 
 /** The city a Breach newly opened (the markers it wrote on cities, mirroring `touchedUnits` for unit-touching kinds). */
 function newlyBreachedCities(before: GameState, after: GameState): BreachableCity[] {
@@ -166,6 +160,3 @@ export function describeGeneralAbilityMoment(
   };
 }
 
-export function getGeneralAbilityLabel(kind: GeneralAbilityKind): string {
-  return KIND_LABEL[kind];
-}

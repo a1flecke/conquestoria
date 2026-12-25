@@ -1,6 +1,5 @@
 import type { WorkingState } from '@/core/working-state';
 import type { GameMap, Unit } from '@/core/types';
-import { hexKey } from '@/kernel/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 
 /**
@@ -36,4 +35,4 @@ export function explainerState(
 
 // Explicit re-export path helper so the exact hexKey string form stays consistent
 // with production (`q,r`, no spaces).
-export { hexKey };
+;

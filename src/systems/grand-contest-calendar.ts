@@ -9,7 +9,7 @@ import { getGrandContestEligibility } from './grand-contest-eligibility';
  */
 
 /** A contest is unlocked once at least one living major civilization may enter it. */
-export function isGrandContestUnlocked(state: GameState, contestId: GrandContestId): boolean {
+function isGrandContestUnlocked(state: GameState, contestId: GrandContestId): boolean {
   return Object.keys(state.civilizations)
     .some(civId => getGrandContestEligibility(state, civId, contestId).eligible);
 }

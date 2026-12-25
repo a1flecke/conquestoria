@@ -10,7 +10,7 @@ import type { TurnFlowController, TurnFlowControllerDeps } from './turn-flow-sha
 type GameState = ReturnType<TurnFlowControllerDeps['session']['getState']>;
 
 /** One line saying what a technology gives, so the quick pick is not a list of bare names (#1692). */
-export function describeResearchChoice(tech: ReturnType<typeof getAvailableTechs>[number]): string {
+function describeResearchChoice(tech: ReturnType<typeof getAvailableTechs>[number]): string {
   const unlocked = [...(tech.unlocksUnits ?? []), ...(tech.unlocksBuildings ?? [])].map(getProductionDisplayName);
   const parts = [
     ...(unlocked.length > 0 ? [`Unlocks ${unlocked.join(', ')}`] : []),

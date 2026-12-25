@@ -41,7 +41,7 @@ export interface DiplomaticDecision {
  * Own perceived strength over a rival's, the one ratio `shouldDeclareWar` and the peace check read. 1 when either side
  * is unknown or zero, so a missing estimate never reads as an overwhelming edge.
  */
-export function militaryAdvantage(ownStrength: number, theirStrength: number): number {
+function militaryAdvantage(ownStrength: number, theirStrength: number): number {
   return ownStrength > 0 && theirStrength > 0 ? ownStrength / theirStrength : 1;
 }
 
@@ -232,11 +232,11 @@ export function evaluateMinorCivDiplomacy(
 }
 
 /** `warLikelihood` plus the posture's war bias a civ needs before it will attack a city-state. */
-export const CITY_STATE_CONQUEST_AGGRESSION = 0.7;
+const CITY_STATE_CONQUEST_AGGRESSION = 0.7;
 /** The city-state must lie within this many tiles of one of the civ's own cities. */
-export const CITY_STATE_CONQUEST_RADIUS = 8;
+const CITY_STATE_CONQUEST_RADIUS = 8;
 /** Land combat units the civ must field before it starts such a war. */
-export const CITY_STATE_CONQUEST_MIN_ARMY = 4;
+const CITY_STATE_CONQUEST_MIN_ARMY = 4;
 /** No city-state wars in the first era: a young city-state would be gone before the game began. */
 const CITY_STATE_CONQUEST_MIN_ERA = 2;
 /** A city-state that likes the civ this much is a friend, not a target. */

@@ -51,7 +51,7 @@ function copyCoord(coord: HexCoord): HexCoord {
   return { q: coord.q, r: coord.r };
 }
 
-export function toHealthBand(health: number): LastSeenHealthBand {
+function toHealthBand(health: number): LastSeenHealthBand {
   if (health >= 70) return 'healthy';
   if (health >= 30) return 'damaged';
   return 'critical';

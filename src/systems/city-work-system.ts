@@ -118,7 +118,7 @@ const BALANCED_CENTRE_FOOD = 1;
 const BALANCED_CENTRE_PRODUCTION = 1;
 const BALANCED_SCARCE_WEIGHT = 5;
 /** Food a focused city keeps beyond what its citizens eat, so it still grows (#1693). */
-export const FOCUS_GROWTH_SURPLUS = 1;
+const FOCUS_GROWTH_SURPLUS = 1;
 
 /**
  * Balanced focus picks one citizen at a time and favours whichever of food and production the city

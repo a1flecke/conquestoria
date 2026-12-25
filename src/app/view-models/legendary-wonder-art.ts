@@ -17,7 +17,6 @@ export const LEGENDARY_WONDER_ART_IDS = [
   'wright-flyer',
 ] as const;
 
-export type LegendaryWonderArtId = typeof LEGENDARY_WONDER_ART_IDS[number];
 
 const ART_IDS: ReadonlySet<string> = new Set(LEGENDARY_WONDER_ART_IDS);
 

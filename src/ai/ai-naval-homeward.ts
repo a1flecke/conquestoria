@@ -8,9 +8,9 @@ type GameState = Parameters<typeof getOperationalRoute>[0];
 type Unit = Parameters<typeof getOperationalRoute>[1];
 
 /** Routes compared for a ship heading home: the nearest ports on its own known sea that it has a route to. */
-export const NAVAL_WITHDRAWAL_PORT_ROUTES = 3;
+const NAVAL_WITHDRAWAL_PORT_ROUTES = 3;
 /** Route searches one ship may spend finding them, so blocked routes cannot run up the cost without bound. */
-export const NAVAL_WITHDRAWAL_PORT_CHECKS = 2 * NAVAL_WITHDRAWAL_PORT_ROUTES;
+const NAVAL_WITHDRAWAL_PORT_CHECKS = 2 * NAVAL_WITHDRAWAL_PORT_ROUTES;
 
 /**
  * #1866: a ship goes home along the water. #1922: only a port on the water the ship can sail to, as far as its owner

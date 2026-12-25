@@ -33,9 +33,9 @@ import { getMissionDuration, missionRequiresPlacedSpy } from './espionage-catalo
 // The full-strength persistent effects. Re-running a mission that applies one
 // of these while the timer is already at (or above) its full duration cannot
 // improve the target's state, so the AI skips it (#419).
-export const CYBER_ATTACK_LOCKOUT_TURNS = 3;
-export const MISINFORMATION_RESEARCH_PENALTY_TURNS = 10;
-export const MISINFORMATION_RESEARCH_PENALTY_MULTIPLIER = 0.2;
+const CYBER_ATTACK_LOCKOUT_TURNS = 3;
+const MISINFORMATION_RESEARCH_PENALTY_TURNS = 10;
+const MISINFORMATION_RESEARCH_PENALTY_MULTIPLIER = 0.2;
 
 /**
  * True when re-running `missionType` against this target this turn would only

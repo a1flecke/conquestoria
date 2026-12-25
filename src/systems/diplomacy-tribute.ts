@@ -33,7 +33,7 @@ export const TRIBUTE_STRENGTH_RATIO = 1.5;
 /** Below this, relations are too hostile for a coercive diplomatic channel. */
 export const TRIBUTE_RELATIONSHIP_FLOOR = -50;
 export const TRIBUTE_DURATION_ROUNDS = 10;
-export const TRIBUTE_BASE_GOLD = 5;
+const TRIBUTE_BASE_GOLD = 5;
 export const TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY = 10;
 /** Rounds from the most recent demand between a pair before another may be made. */
 export const TRIBUTE_COOLDOWN_ROUNDS = 10;
@@ -90,7 +90,7 @@ export type TributeEligibility =
   | { ok: false; reason: TributeDenialReason };
 
 /** Terms are a pure function of the demander's own civilization era, fixed when the demand is made. */
-export function getTributeTerms(demanderId: string, payerId: string, demanderEra: number): TributeProposedTerms {
+function getTributeTerms(demanderId: string, payerId: string, demanderEra: number): TributeProposedTerms {
   return {
     demanderId,
     payerId,
@@ -145,7 +145,7 @@ function pendingTributeBetween(state: GameState, civA: string, civB: string): Pe
 }
 
 /** Turn of the most recent demand between the pair, from either side's diplomatic history (nothing extra is persisted). */
-export function getLastTributeDemandTurn(state: GameState, civA: string, civB: string): number | null {
+function getLastTributeDemandTurn(state: GameState, civA: string, civB: string): number | null {
   let latest: number | null = null;
   const scan = (holderId: string, otherId: string) => {
     for (const event of state.civilizations[holderId]?.diplomacy.events ?? []) {

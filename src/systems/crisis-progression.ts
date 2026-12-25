@@ -31,7 +31,7 @@ import { cureImmunityWindow } from './crisis-effects';
 // ── Outbreak resolver ────────────────────────────────────────────────────────
 
 // #1940: outbreaks spread to nearby same-owner cities rather than teleporting across oceans.
-export const OUTBREAK_MAX_SPREAD_DISTANCE = 8;
+const OUTBREAK_MAX_SPREAD_DISTANCE = 8;
 
 // #919 MR1: drop expired re-infection-immunity entries so curedUntilTurn stays bounded.
 function pruneExpiredCureImmunity(crisis: ActiveCrisis, turn: number): ActiveCrisis {

@@ -259,7 +259,7 @@ export function getOperationAttribution(
 /** At most this many incidents are kept per victim; the oldest are dropped first. */
 const MAX_INCIDENTS_PER_CIV = 8;
 
-export function getIncidentId(event: Pick<OperationLandedEvent, 'civId' | 'cityId' | 'missionType'>, turn: number): string {
+function getIncidentId(event: Pick<OperationLandedEvent, 'civId' | 'cityId' | 'missionType'>, turn: number): string {
   return `${turn}:${event.civId}:${event.cityId ?? 'empire'}:${event.missionType}`;
 }
 
@@ -316,20 +316,12 @@ export function traceOperationIncidents(
 }
 
 /** Go public is available through the end of the victim's next turn after the evidence arrived. */
-export function getGoPublicExpiryTurn(incident: OperationIncident): number | null {
+function getGoPublicExpiryTurn(incident: OperationIncident): number | null {
   return incident.tracedTurn === undefined ? null : incident.tracedTurn + 1;
 }
 
 export type GoPublicDenialReason = 'not-found' | 'not-owner' | 'not-confirmed' | 'already-used' | 'expired' | 'no-partners';
 
-export const GO_PUBLIC_DENIAL_MESSAGES: Record<GoPublicDenialReason, string> = {
-  'not-found': 'There is no such incident on your record.',
-  'not-owner': 'That incident was not committed against you.',
-  'not-confirmed': 'You do not have proof of who was behind it yet.',
-  'already-used': 'You have already gone public about this incident.',
-  'expired': 'The moment has passed; the story is old news.',
-  'no-partners': 'They have no treaty partners whose opinion this could change.',
-};
 
 /** The one eligibility source for Go public; the panel's offer and the executor both ask it. */
 export function getGoPublicDenial(state: GameState, victimId: string, incidentId: string): GoPublicDenialReason | null {

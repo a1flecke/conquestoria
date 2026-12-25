@@ -24,7 +24,7 @@ import type {
   PanelActionsCrossCalls,
 } from './panel-actions-shared';
 
-export type { PanelActionsAudio, PanelActionsRenderer } from './panel-actions-shared';
+;
 
 export interface PanelActionsController {
   openPacingDebugPanel(): void;

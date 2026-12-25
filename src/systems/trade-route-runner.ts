@@ -55,7 +55,7 @@ function isLegitimateDestination(state: GameState, route: TradeRoute, caravan: U
  * The nearest *reachable* home city of the trader's own civilization other than its lost origin —
  * the alternative a stranded trader may recover to. Deterministic: fewest rounds, then city id.
  */
-export function chooseAlternativeHome(state: GameState, route: TradeRoute, caravan: Unit): string | null {
+function chooseAlternativeHome(state: GameState, route: TradeRoute, caravan: Unit): string | null {
   const owned = state.civilizations[caravan.owner]?.cities ?? [];
   let best: { cityId: string; rounds: number } | null = null;
   for (const cityId of owned) {

@@ -505,7 +505,7 @@ export function planTransportShips(state: GameState, actorId: string, unitIds: I
 }
 
 /** How far a passenger looks for a shore to be collected from. */
-export const MAX_PICKUP_SHORE_STEPS = 20;
+const MAX_PICKUP_SHORE_STEPS = 20;
 
 /**
  * #1866: the shore where a land unit that needs a ship should wait for one. The nearest tile (in land steps, over

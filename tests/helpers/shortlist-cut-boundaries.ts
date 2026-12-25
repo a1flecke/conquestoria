@@ -25,7 +25,7 @@ import ts from 'typescript';
 export interface SourceFile { path: string; source: string }
 export interface ShortlistCutViolation { path: string; line: number; message: string }
 
-export const MARKER_WINDOW_LINES = 3;
+const MARKER_WINDOW_LINES = 3;
 const MARKER = /\/\/\s*shortlist-cut:\s*(\S.*)$/;
 
 /** The reviewed cuts whose later test is not a feasibility test, by file. */
