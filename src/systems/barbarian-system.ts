@@ -8,18 +8,15 @@ import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { OPPONENT_CHALLENGE_PROFILES, resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
 import { canAttackByProfileOnMap } from './attack-targeting';
-import {
-  hexKey,
+import { firstStepOnOpenRoute, hexKey,
   mapDistance,
-  mapNeighbors,
-} from '@/kernel/hex-utils';
+  mapNeighbors } from '@/kernel/hex-utils';
 import { selectDefenderForAttack } from './combat-defense-strength';
 import { getCityGarrisonUnit } from './city-siege-system';
 import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-system';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { isTradeUnitTypeInDomain } from './trade-role-targeting';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
-import { firstStepOnOpenRoute } from './world-actor-routing';
 import { barbarianPlanTurnedOn, canTurnIndependentThreatOn } from './threat-pressure-system';
 import { recordHuntCampKillerIfApplicable } from './hunt-crisis-linkage';
 import { resolveCivilizationEra } from './tech-definitions';

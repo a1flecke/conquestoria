@@ -4,13 +4,12 @@ import { perceiveLocally, type BeastLairView } from './actor-perception';
 import type { BeastHoardChoice, BeastId } from '@/core/types/world';
 import type { EventBus } from '@/kernel/event-bus';
 import { BEAST_DEFINITIONS, getBeastDefinitionByUnitType, type BeastDefinition } from '@/systems/beast-definitions';
-import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
+import { firstStepOnOpenRoute, hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { createRng } from '@/kernel/deterministic-rng';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { VETERANCY_TIERS } from '@/systems/veterancy-tiers';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { applyResearchGain } from './tech-completion-system';
-import { firstStepOnOpenRoute } from './world-actor-routing';
 export const BEAST_OWNER = 'beasts';
 
 export const LAIR_COUNTS = { small: 3, medium: 5, large: 7 } as const;

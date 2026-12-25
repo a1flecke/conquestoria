@@ -129,7 +129,7 @@ describe('corpus action-family coverage (#1985)', () => {
 
 describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
   beforeAll(() => preloadGeoMapData());
-  // The slower campaign took 129.3 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
+  // The slowest campaign took 158.1 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('preserves invariants, load stability, wrap, civ identity and viewer isolation through 160 AI rounds', () => {
     const rounds: number[] = [];
     const planOrders: string[] = [];
@@ -223,7 +223,7 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
     recordReportedOrders(scenario.seed, planOrders);
     expect(rounds).toEqual([1, 25, 80, 160]);
     sweptCampaigns.add(scenario.seed);
-  }, simTimeout(64_655));
+  }, simTimeout(90_000));
 });
 
 /**
