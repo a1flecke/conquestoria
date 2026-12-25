@@ -39,19 +39,30 @@ export function createCityCapturePanel(
   const buttonRow = document.createElement('div');
   buttonRow.style.cssText = 'display:flex;gap:10px;';
 
+  type CaptureDecisionState = 'active' | 'resolved';
+  let decisionState: CaptureDecisionState = 'active';
+
   const occupyButton = document.createElement('button');
   occupyButton.type = 'button';
   occupyButton.dataset.action = 'occupy';
   occupyButton.style.cssText = 'flex:1;min-height:44px;padding:12px 14px;border:none;border-radius:10px;background:#7d9d4e;color:#111;font-weight:700;cursor:pointer;';
   occupyButton.textContent = 'Occupy';
-  occupyButton.addEventListener('click', options.onOccupy);
+  occupyButton.addEventListener('click', () => {
+    if (decisionState !== 'active') return;
+    decisionState = 'resolved';
+    options.onOccupy();
+  });
 
   const razeButton = document.createElement('button');
   razeButton.type = 'button';
   razeButton.dataset.action = 'raze';
   razeButton.style.cssText = 'flex:1;min-height:44px;padding:12px 14px;border:none;border-radius:10px;background:#b24a36;color:#fff;font-weight:700;cursor:pointer;';
   razeButton.textContent = 'Raze';
-  razeButton.addEventListener('click', options.onRaze);
+  razeButton.addEventListener('click', () => {
+    if (decisionState !== 'active') return;
+    decisionState = 'resolved';
+    options.onRaze();
+  });
 
   buttonRow.appendChild(occupyButton);
   buttonRow.appendChild(razeButton);

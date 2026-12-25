@@ -35,6 +35,14 @@ export function createUnitDeleteConfirmationPanel(
   body.style.cssText = 'font-size:13px;line-height:1.4;margin:0 0 16px;opacity:0.85;';
   dialog.appendChild(body);
 
+  type ConfirmationState = 'active' | 'resolved';
+  let confirmationState: ConfirmationState = 'active';
+  const resolveOnce = (handler: () => void): () => void => () => {
+    if (confirmationState !== 'active') return;
+    confirmationState = 'resolved';
+    handler();
+  };
+
   const buttons = document.createElement('div');
   buttons.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;';
   let cancelButton: HTMLButtonElement | undefined;
@@ -42,14 +50,14 @@ export function createUnitDeleteConfirmationPanel(
     cancelButton = createButton(
       'Cancel',
       'min-height:44px;padding:9px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:white;cursor:pointer;',
-      config.onCancel,
+      resolveOnce(config.onCancel),
     );
     buttons.appendChild(cancelButton);
   }
   const confirmButton = createButton(
     config.confirmLabel ?? 'Delete Unit',
     `min-height:44px;padding:9px 14px;border-radius:8px;border:0;background:${isNeutral ? '#7c5cbf' : '#b91c1c'};color:white;cursor:pointer;font-weight:bold;`,
-    config.onConfirm,
+    resolveOnce(config.onConfirm),
   );
   buttons.appendChild(confirmButton);
   dialog.appendChild(buttons);

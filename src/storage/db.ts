@@ -152,9 +152,7 @@ function describeError(error: unknown): string {
  * the (already awaited) connection is obtained, so the transaction is still
  * active when the requests are placed.
  */
-export async function dbBatch(ops: readonly DbWriteOp[]): Promise<void> {
-  if (ops.length === 0) return;
-  const db = await openDB();
+function runWriteBatch(db: IDBDatabase, ops: readonly DbWriteOp[]): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     let settled = false;
     const fail = (cause: unknown): void => {
@@ -191,6 +189,20 @@ export async function dbBatch(ops: readonly DbWriteOp[]): Promise<void> {
       try { tx?.abort(); } catch { /* already finished */ }
     }
   });
+}
+
+export async function dbBatch(ops: readonly DbWriteOp[]): Promise<void> {
+  if (ops.length === 0) return;
+  const db = await openDB();
+  try {
+    return await runWriteBatch(db, ops);
+  } catch (error) {
+    const cause = error instanceof Error ? error.cause : undefined;
+    if (!isClosedConnectionError(error) && !isClosedConnectionError(cause)) throw error;
+    invalidateConnection(db);
+    const reopened = await openDB();
+    return runWriteBatch(reopened, ops);
+  }
 }
 
 export function dbPut<T>(key: string, value: T): Promise<void> {

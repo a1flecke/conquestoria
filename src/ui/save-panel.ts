@@ -204,11 +204,14 @@ export async function createSavePanel(
       status.textContent = message;
     }
   };
+  type StartActionState = 'idle' | 'starting';
+  let startActionState: StartActionState = 'idle';
   const runStartAction = async (
     invoker: HTMLButtonElement,
     action: () => Promise<void> | void,
   ): Promise<void> => {
-    if (invoker.disabled) return;
+    if (invoker.disabled || startActionState !== 'idle') return;
+    startActionState = 'starting';
     invoker.disabled = true;
     invoker.setAttribute('aria-busy', 'true');
     setStatus('');
@@ -220,6 +223,7 @@ export async function createSavePanel(
         setStatus('Could not load this campaign. Please try again.');
       }
     } finally {
+      startActionState = 'idle';
       if (invoker.isConnected) {
         invoker.disabled = false;
         invoker.removeAttribute('aria-busy');
@@ -229,6 +233,7 @@ export async function createSavePanel(
 
   // Bind events
   panel.querySelector('#btn-new-game')?.addEventListener('click', () => {
+    if (startActionState !== 'idle') return;
     panel.remove();
     callbacks.onNewGame();
   });
@@ -292,14 +297,30 @@ export async function createSavePanel(
   });
 
   // Export save
-  panel.querySelector('#btn-export-save')?.addEventListener('click', () => {
+  type ExportSaveState = 'idle' | 'exporting';
+  let exportSaveState: ExportSaveState = 'idle';
+  const exportBtn = panel.querySelector<HTMLButtonElement>('#btn-export-save');
+  exportBtn?.addEventListener('click', () => {
+    if (exportSaveState !== 'idle') return;
+    exportSaveState = 'exporting';
+    exportBtn.disabled = true;
     setStatus('');
-    void storage.exportMostRecentAutoSaveToFile().then(result => {
-      if (result.status === 'error') {
-        reportHandledFailure(new Error(result.message), 'save-panel:export-save', 'save-failure');
-        setStatus(result.message);
-      }
-    });
+    void storage.exportMostRecentAutoSaveToFile()
+      .then(result => {
+        if (!panel.isConnected) return;
+        if (result.status === 'error') {
+          reportHandledFailure(new Error(result.message), 'save-panel:export-save', 'save-failure');
+          setStatus(result.message);
+        }
+      })
+      .catch(error => {
+        reportHandledFailure(error, 'save-panel:export-save', 'save-failure');
+        if (panel.isConnected) setStatus('Could not export save.');
+      })
+      .finally(() => {
+        exportSaveState = 'idle';
+        if (exportBtn.isConnected) exportBtn.disabled = false;
+      });
   });
 
   // Import save

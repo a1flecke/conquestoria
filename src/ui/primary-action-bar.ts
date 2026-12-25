@@ -15,20 +15,28 @@ function createEndTurnButton(onEndTurn: PrimaryActionBarCallbacks['onEndTurn']):
   button.title = 'End Turn (E)';
   button.setAttribute('aria-label', 'End Turn');
   button.setAttribute('aria-describedby', status.id);
-  button.addEventListener('click', async () => {
+  type EndTurnButtonState = 'idle' | 'ending';
+  let buttonState: EndTurnButtonState = 'idle';
+  const handleClick = async (): Promise<void> => {
+    if (buttonState !== 'idle') return;
     button.focus({ preventScroll: true });
     const pending = onEndTurn();
     if (!pending) return;
+    buttonState = 'ending';
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
     label.textContent = 'Ending…';
     try {
       await pending;
     } finally {
+      buttonState = 'idle';
       button.disabled = false;
       button.removeAttribute('aria-busy');
       label.textContent = 'End Turn';
     }
+  };
+  button.addEventListener('click', () => {
+    void handleClick();
   });
   return button;
 }

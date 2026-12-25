@@ -77,11 +77,17 @@ export function showVictoryPanel(container: HTMLElement, options: VictoryPanelOp
   turnLine.style.cssText = 'font-size:14px;color:#aaa;margin:0 0 32px;';
   turnLine.textContent = `Turn ${options.turn}`;
 
+  type VictoryPanelState = 'active' | 'resolved';
+  let panelState: VictoryPanelState = 'active';
   const btn = createGameButton('New Game', 'primary');
   btn.id = 'victory-new-game-btn';
   btn.type = 'button';
   btn.style.padding = '14px 40px';
-  btn.addEventListener('click', options.onNewGame);
+  btn.addEventListener('click', () => {
+    if (panelState !== 'active') return;
+    panelState = 'resolved';
+    options.onNewGame();
+  });
 
   overlay.appendChild(trophy);
   overlay.appendChild(title);

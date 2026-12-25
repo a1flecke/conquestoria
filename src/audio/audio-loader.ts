@@ -79,17 +79,26 @@ export class AudioLoader {
    * to `discardLoopSource`.
    */
   async getLoop(entry: { file: string; loop: LoopPoints }): Promise<LoopSource> {
+    const generation = this.generation;
     if (this.streaming && supportsStreaming(this.ctx)) {
-      const generation = this.generation;
       try {
         const track = await this.openStreamTrack(entry.file, entry.loop);
-        if (track && generation === this.generation) {
+        if (generation !== this.generation) {
+          return this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+        }
+        if (track) {
           const prepared = await track.prepare(this.ctx);
+          if (generation !== this.generation) {
+            prepared?.discard();
+            return this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+          }
           if (!prepared) this.rememberStreamTrack(entry.file, null);
-          else if (generation === this.generation) return prepared;
-          else prepared.discard();
+          else return prepared;
         }
       } catch {
+        if (generation !== this.generation) {
+          return this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+        }
         /* fall through to the whole-file path, which has its own failure handling */
       }
     }

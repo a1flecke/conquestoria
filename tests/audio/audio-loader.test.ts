@@ -270,12 +270,14 @@ describe('AudioLoader.getLoop()', () => {
     discardLoopSource(source);
   });
 
-  it('does not hand out a stream for a request that was superseded by clear()', async () => {
+  it('does not hand out a stream or start a fallback full-file fetch for a request superseded by clear()', async () => {
     serve(realBytes);
-    const { loader } = streamingLoader();
+    const { loader, ctx } = streamingLoader();
     const pending = loader.getLoop(WAR);
     loader.clear();
     expect(await pending).not.toBeInstanceOf(PreparedStreamedLoop);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(ctx.decodes).toHaveLength(0);
   });
 
   it('never retains a parsed track larger than the byte budget', async () => {

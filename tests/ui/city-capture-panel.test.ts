@@ -105,6 +105,8 @@ describe('city-capture-panel', () => {
     });
 
     (panel as unknown as MockElement).querySelector('[data-action="occupy"]')?.click();
+    (panel as unknown as MockElement).querySelector('[data-action="occupy"]')?.click();
+    (panel as unknown as MockElement).querySelector('[data-action="raze"]')?.click();
 
     expect(onOccupy).toHaveBeenCalledTimes(1);
     expect(onRaze).not.toHaveBeenCalled();

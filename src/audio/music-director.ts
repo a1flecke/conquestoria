@@ -75,6 +75,8 @@ export class MusicDirector {
   private currentEra = 1;
   private generation = 0;
   private nextAdaptiveRequestId = 0;
+  private nextStingerId = 0;
+  private activeStingerId: number | null = null;
   private adaptive: AdaptiveTrackState = { kind: 'idle' };
 
   /**
@@ -270,6 +272,7 @@ export class MusicDirector {
 
   handlePlayerChanged(p: PlayerChangedPayload, fadeMs = CROSSFADE_MS): void {
     this.generation += 1;
+    this.activeStingerId = null;
     this.cancelInFlightAdaptiveLoad();
     this.currentCivId = p.civId;
     this.currentEra = p.era;
@@ -289,6 +292,7 @@ export class MusicDirector {
    */
   handleGameEnded(p: GameEndedPayload): Promise<void> {
     const generation = ++this.generation;
+    this.activeStingerId = null;
     this.cancelInFlightAdaptiveLoad();
     const stingerFile = p.outcome === 'victory' ? STINGER.victory.file : STINGER.defeat.file;
     this.mixer.setSnapshot('stinger-duck', STINGER_DUCK_FADE_MS);
@@ -311,20 +315,25 @@ export class MusicDirector {
   ): Promise<void> {
     if (!canPlay()) return;
     const generation = this.generation;
+    const stingerId = ++this.nextStingerId;
+    this.activeStingerId = stingerId;
     this.mixer.setSnapshot('stinger-duck', STINGER_DUCK_FADE_MS);
-    const buffer = await this.loader.get(path);
-    if (generation !== this.generation) return;
-    if (!canPlay()) {
-      this.applySnapshot(STINGER_RESTORE_MS);
-      return;
+    try {
+      const buffer = await this.loader.get(path);
+      if (generation !== this.generation || this.activeStingerId !== stingerId) return;
+      if (!canPlay()) return;
+      await this.mixer.playOneShot('stinger', buffer);
+    } finally {
+      if (generation === this.generation && this.activeStingerId === stingerId) {
+        this.activeStingerId = null;
+        this.applySnapshot(STINGER_RESTORE_MS);
+      }
     }
-    await this.mixer.playOneShot('stinger', buffer);
-    if (generation !== this.generation) return;
-    this.applySnapshot(STINGER_RESTORE_MS);
   }
 
   dispose(): void {
     this.generation += 1;
+    this.activeStingerId = null;
     this.adaptive = { kind: 'idle' };
   }
 }

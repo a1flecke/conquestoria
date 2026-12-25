@@ -34,6 +34,8 @@ export function createReligionBoonModal(
   intro.style.cssText = 'font-size:13px;opacity:0.8;margin:0 0 16px;';
   modal.appendChild(intro);
 
+  type BoonModalState = 'active' | 'resolved';
+  let modalState: BoonModalState = 'active';
   const boons: ReligionBoon[] = ['serenity', 'tithes', 'fervor'];
   for (const boon of boons) {
     const card = document.createElement('div');
@@ -52,7 +54,11 @@ export function createReligionBoonModal(
     const button = createGameButton(`Choose ${BOON_LABELS[boon]}`, 'primary');
     button.style.width = '100%';
     button.dataset.chooseBoon = boon;
-    button.addEventListener('click', () => config.onChooseBoon(boon));
+    button.addEventListener('click', () => {
+      if (modalState !== 'active') return;
+      modalState = 'resolved';
+      config.onChooseBoon(boon);
+    });
     card.appendChild(button);
 
     modal.appendChild(card);

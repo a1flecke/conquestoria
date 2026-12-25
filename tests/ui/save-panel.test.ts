@@ -1559,4 +1559,41 @@ describe('save-panel touch targets and live search (#1932)', () => {
     resolveRefresh([]);
     await vi.waitFor(() => expect(document.querySelectorAll('#save-panel [data-save-slot-card="true"]')).toHaveLength(0));
   });
+
+  it('ignores New Game while Continue is in flight and guards Export Save against concurrent clicks', async () => {
+    mocks.hasAutoSave.mockReset().mockResolvedValue(true);
+    mocks.listSaveEpics.mockReset().mockResolvedValue([]);
+    mocks.exportMostRecentAutoSave.mockReset();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    let resolveContinue!: () => void;
+    let resolveExport!: (result: { status: 'success' }) => void;
+    const onNewGame = vi.fn();
+    const onContinue = vi.fn(() => new Promise<void>(resolve => { resolveContinue = resolve; }));
+    mocks.exportMostRecentAutoSave.mockImplementationOnce(() => new Promise(resolve => { resolveExport = resolve; }));
+
+    await createSavePanel(container, storage, {
+      onNewGame,
+      onContinue,
+      onLoadEntry: () => {},
+    });
+
+    (document.querySelector('#btn-continue') as HTMLButtonElement).click();
+    (document.querySelector('#btn-new-game') as HTMLButtonElement).click();
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(onNewGame).not.toHaveBeenCalled();
+
+    resolveContinue();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const exportBtn = document.querySelector('#btn-export-save') as HTMLButtonElement;
+    exportBtn.click();
+    exportBtn.click();
+    expect(mocks.exportMostRecentAutoSave).toHaveBeenCalledTimes(1);
+    expect(exportBtn.disabled).toBe(true);
+
+    resolveExport({ status: 'success' });
+    await vi.waitFor(() => expect(exportBtn.disabled).toBe(false));
+  });
 });
