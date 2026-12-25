@@ -31,7 +31,7 @@ gains a field that can hold a `GameState`.
 `fillEmptyAIQueues` (`src/ai/ai-production.ts`) ranks every idle city against one state and then fills them in that
 order. Two results are reused, both exact because nothing in the pass writes to a state in place (each enqueue
 returns a new one): the research baseline, which depends only on the state, is computed once per state object for all
-cities (`ResearchBaselineMemo`), and a city filled while the state is still the ranked one takes its ranking choice
+cities (`ProductionPassMemo`), and a city filled while the state is still the ranked one takes its ranking choice
 instead of being scored again (the residual demands change only after an enqueue, which also replaces the state). A
 change that makes candidate scoring read something other than the state and the residual demands must drop the
 ranking reuse. Pinned by `tests/ai/ai-production.test.ts` (a frozen state, three idle cities, three baselines where
