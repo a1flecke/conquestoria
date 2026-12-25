@@ -945,17 +945,8 @@ export function unitNeedsShipping(
   );
 }
 
-/** `unitNeedsShipping` for a unit of the context's state, asked once per state: it reads no destination. */
-function needsShipping(context: AITacticalContext, unit: Unit): boolean {
-  let byUnit = context.shippingAnswers?.get(context.state);
-  if (!byUnit) context.shippingAnswers?.set(context.state, byUnit = new WeakMap());
-  let answer = byUnit?.get(unit);
-  if (answer === undefined) {
-    answer = unitNeedsShipping(context.state, context.actorId, context.plan, unit, context.shippingKnownMap);
-    byUnit?.set(unit, answer);
-  }
-  return answer;
-}
+const needsShipping = (context: AITacticalContext, unit: Unit): boolean => shippingAnswer(context, unit,
+  () => unitNeedsShipping(context.state, context.actorId, context.plan, unit, context.shippingKnownMap));
 
 /**
  * #1866: where a unit of a plan that needs a ship should head instead of the target, or `null` to head for the
@@ -1670,7 +1661,7 @@ export function reconcilePlannedAction(
   return chooseRankedAction(context, planned.unitId, candidates).action;
 }
 
-import { applyPredictedAction, observedDefender, type AITacticalAction, type AITacticalContext, type KnownMapSource } from './ai-tactics-prediction';
+import { applyPredictedAction, observedDefender, shippingAnswer, type AITacticalAction, type AITacticalContext, type KnownMapSource } from './ai-tactics-prediction';
 export { applyPredictedAction, type AITacticalAction, type AITacticalContext } from './ai-tactics-prediction';
 
 export function chooseTacticalSequence(
