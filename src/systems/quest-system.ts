@@ -98,6 +98,7 @@ function getQuestDescription(type: QuestType, target: QuestTarget): string {
 }
 
 export function checkQuestCompletion(quest: Quest, state: Pick<GameState, 'barbarianCamps'>): boolean {
+  if (quest.status !== 'active') return false;
   switch (quest.target.type) {
     case 'destroy_camp':
       return !(quest.target.campId in state.barbarianCamps);

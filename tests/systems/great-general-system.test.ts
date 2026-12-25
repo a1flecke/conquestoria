@@ -941,4 +941,13 @@ describe('#885 save/load — no shape change, content-patch semantics', () => {
     const roundTrip = JSON.parse(JSON.stringify(unit)) as Unit;
     expect(roundTrip.lastStandHold!.defenseBonusMultiplier).toBe(1.15);
   });
+
+  it('does not queue a general candidate choice for an eliminated civilization', () => {
+    const state = createNewGame({ civType: 'zulu', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 's-elim-gen' });
+    owned(state.civilizations, 'player').isEliminated = true;
+    owned(state.civilizations, 'player').generalProgress = { points: 500, generalsEarned: 0 };
+    const next = checkAndQueueGeneralCandidateChoice(state, 'player', 'battle', 42);
+    expect(next).toBe(state);
+    expect(next.pendingGeneralCandidateChoices ?? []).toEqual([]);
+  });
 });

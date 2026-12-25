@@ -385,4 +385,28 @@ describe('manhattan_project milestone permanence (#545)', () => {
     expect(getCircularManufacturingMaterial(staleSave, 'p1')).toBeUndefined();
     expect(normalizeNationalProjects(staleSave).nationalProjectChoices?.['p1:circular_manufacturing_network']).toBeUndefined();
   });
+
+  it('ignores stale foreign city IDs in getReservedNationalProjectKeys and rejects eliminated civs in chooseCircularManufacturingMaterial', async () => {
+    const { getReservedNationalProjectKeys, chooseCircularManufacturingMaterial } = await import('@/systems/national-project-system');
+    const state = makeState({
+      era: 12,
+      civilizations: {
+        p1: { id: 'p1', cities: ['c-foreign'], isEliminated: true } as any,
+      },
+      cities: {
+        'c-foreign': {
+          id: 'c-foreign', name: 'Foreign', owner: 'p2', position: { q: 0, r: 0 },
+          population: 5, food: 0, foodNeeded: 10, buildings: [],
+          productionQueue: ['manhattan_project'], productionProgress: 0,
+          ownedTiles: [], workedTiles: [], focus: 'balanced', maturity: 'town',
+        } as any,
+      },
+      builtNationalProjects: {
+        'p1:circular_manufacturing_network': { civId: 'p1', cityId: 'c-foreign', eraBuilt: 12 },
+      },
+    });
+
+    expect(getReservedNationalProjectKeys(state, 'p1').has('p1:manhattan_project')).toBe(false);
+    expect(() => chooseCircularManufacturingMaterial(state, 'p1', 'aluminum')).toThrow();
+  });
 });

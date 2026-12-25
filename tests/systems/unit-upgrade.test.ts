@@ -849,4 +849,13 @@ describe('an upgrade carries only the bonuses its new type would be trained with
     expect(result).toMatchObject({ upgraded: true });
     expect(result.state.units['upgrade-unit']).toMatchObject({ type: 'wwii_fighter', airBase: base });
   });
+
+  it('rejects unit upgrade when the owning civilization is eliminated', () => {
+    const { state } = upgradeWorld('upgrade-eliminated-civ', 'horseman');
+    owned(state.civilizations, 'player').isEliminated = true;
+
+    const evaluation = evaluateUnitUpgrade(state, 'upgrade-unit', 'tank');
+    expect(evaluation.canUpgrade).toBe(false);
+    expect(evaluation.missing).toEqual([{ kind: 'invalid-target' }]);
+  });
 });

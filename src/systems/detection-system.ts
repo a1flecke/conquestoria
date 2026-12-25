@@ -19,12 +19,14 @@ export function processDetection(state: GameState, bus: EventBus): GameState {
 
   for (const [spyUnitId, spyUnit] of Object.entries(state.units)) {
     if (!isSpyUnitType(spyUnit.type)) continue;
+    if (spyUnit.transportId) continue;
 
     // Only idle (on-map, traveling) spies can be detected
     const spyRecord = state.espionage?.[spyUnit.owner]?.spies[spyUnitId];
     if (!spyRecord || spyRecord.status !== 'idle') continue;
     const detectedByCivIds = new Set<string>();
     const registerOnce = (detectingCivId: string, wasDisguised: boolean): void => {
+      if (state.civilizations[detectingCivId]?.isEliminated) return;
       if (detectedByCivIds.has(detectingCivId)) return;
       detectedByCivIds.add(detectingCivId);
       nextState = registerDetection(nextState, detectingCivId, spyUnit, wasDisguised, bus);
@@ -34,6 +36,7 @@ export function processDetection(state: GameState, bus: EventBus): GameState {
     for (const detectUnit of Object.values(state.units)) {
       if (detectUnit.owner === spyUnit.owner) continue;
       if (detectUnit.transportId) continue;
+      if (state.civilizations[detectUnit.owner]?.isEliminated) continue;
       const def = UNIT_DEFINITIONS[detectUnit.type];
       if (!def?.spyDetectionChance) continue;
       const dist = mapDistance(state.map, detectUnit.position, spyUnit.position);
@@ -46,6 +49,7 @@ export function processDetection(state: GameState, bus: EventBus): GameState {
     // 2. Passive baseline detection — a spy next to an enemy city (spies never enter one)
     for (const city of Object.values(state.cities)) {
       if (city.owner === spyUnit.owner) continue;
+      if (state.civilizations[city.owner]?.isEliminated) continue;
       if (mapDistance(state.map, city.position, spyUnit.position) > 1) continue;
       const chance = getPassiveDetectionChance(city.population);
       if (rng() < chance) {

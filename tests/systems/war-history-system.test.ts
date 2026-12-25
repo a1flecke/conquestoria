@@ -556,5 +556,12 @@ describe('war history system (#991)', () => {
       expect(record.outcome).toBe('settled');
       expect(record.endTurn).toBeDefined();
     });
+
+    it('declareWarRecord is a no-op when aggressorId equals defenderId', () => {
+      const state = makeWarHistoryFixture();
+      const next = declareWarRecord(state, 'attacker', 'attacker', state.turn);
+      expect(next).toBe(state);
+      expect(Object.keys(next.wars ?? {})).toEqual([]);
+    });
   });
 });

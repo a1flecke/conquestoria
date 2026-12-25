@@ -153,8 +153,9 @@ export function processBeasts(
   const attackOrders: BeastAttackOrder[] = [];
 
   const occupied = new Map<string, string>();
-  // Air units hover above ground — they don't block spawn or beast movement
+  // Air units and embarked cargo are not ground map occupants — they don't block spawn or beast movement
   for (const u of occupyingUnits) {
+    if (u.transportId) continue;
     if (UNIT_DEFINITIONS[u.type]?.domain !== 'air') occupied.set(hexKey(u.position), u.id);
   }
 

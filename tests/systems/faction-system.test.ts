@@ -2346,4 +2346,23 @@ describe('Imperial Levy (#1338)', () => {
     expect(result.success).toBe(false);
     expect(result.state).toBe(eliminated);
   });
+
+  it('rejects eliminated civilizations in getSetCityLevyDenial, concedeToMovement, and appeaseFaction', async () => {
+    const { getSetCityLevyDenial } = await import('@/systems/city-levy-system');
+    const base = makeState({ conquestTurn: 1, unrestLevel: 2 });
+    const eliminated: GameState = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        player: { ...fixtureValue(base.civilizations.player), isEliminated: true, gold: 5000 },
+      },
+    };
+    expect(getSetCityLevyDenial(eliminated, { cityId: 'city-1', actorId: 'player', enabled: true })).toBe('not-owner');
+    const concedeResult = concedeToMovement(eliminated, 'city-1', 'player');
+    expect(concedeResult.success).toBe(false);
+    expect(concedeResult.state).toBe(eliminated);
+    const appeaseResult = appeaseFaction(eliminated, 'city-1', 'player');
+    expect(appeaseResult.success).toBe(false);
+    expect(appeaseResult.state).toBe(eliminated);
+  });
 });

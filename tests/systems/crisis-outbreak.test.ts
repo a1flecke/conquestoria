@@ -439,4 +439,24 @@ describe('#1940 — outbreak resolvability and bounded spread', () => {
     expect(crisis.famineSurplusStreakByCity).toEqual({ c2: 1 });
     expect(crisis.curedUntilTurn).toEqual({ c2: 52 });
   });
+
+  it('rejects quarantine, remedy, and empire containment for an eliminated civilization', async () => {
+    const { applyQuarantine, applyRemedy, applyEmpireContainment } = await import('@/systems/crisis-interventions');
+    const { state } = withCrisis({ cityIds: ['c1'] });
+    const eliminated: GameState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        p1: {
+          ...fixtureValue(state.civilizations.p1),
+          isEliminated: true,
+          gold: 5000,
+          techState: { ...fixtureValue(state.civilizations.p1).techState, completed: ['medicine'] },
+        },
+      },
+    };
+    expect(applyQuarantine(eliminated, 'crisis-1', 'c1').success).toBe(false);
+    expect(applyRemedy(eliminated, 'crisis-1', 'c1').success).toBe(false);
+    expect(applyEmpireContainment(eliminated, 'crisis-1', new EventBus()).success).toBe(false);
+  });
 });

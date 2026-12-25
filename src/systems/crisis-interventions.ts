@@ -12,6 +12,8 @@ export function applyQuarantine(
 ): { success: boolean; state: GameState; message: string } {
   const crisis = state.activeCrises?.[crisisId];
   if (!crisis) return { success: false, state, message: 'No such crisis.' };
+  const civ = state.civilizations[crisis.targetCivId];
+  if (!civ || civ.isEliminated) return { success: false, state, message: 'No such civilization.' };
   const city = state.cities[cityId];
   if (!city || !crisis.cityIds.includes(cityId) || city.owner !== crisis.targetCivId) {
     return { success: false, state, message: 'That city is not affected by this crisis.' };
@@ -49,8 +51,11 @@ export function applyRemedy(
     return { success: false, state, message: 'A remedy is already underway in this city.' };
   }
   const civ = state.civilizations[crisis.targetCivId];
+  if (!civ || civ.isEliminated) {
+    return { success: false, state, message: 'No such civilization.' };
+  }
   const cost = getCityAppeaseCost(city);
-  if (!civ || civ.gold < cost) {
+  if (civ.gold < cost) {
     return { success: false, state, message: `Not enough gold — funding a remedy costs ${cost}.` };
   }
   const updated: ActiveCrisis = {
@@ -84,7 +89,7 @@ export function applyEmpireContainment(
     return { success: false, state, message: 'Only disease outbreaks can be contained empire-wide.' };
   }
   const civ = state.civilizations[crisis.targetCivId];
-  if (!civ) return { success: false, state, message: 'No such civilization.' };
+  if (!civ || civ.isEliminated) return { success: false, state, message: 'No such civilization.' };
   if (!civ.techState.completed.includes('medicine')) {
     return { success: false, state, message: 'A nationwide remedy requires the Medicine technology.' };
   }

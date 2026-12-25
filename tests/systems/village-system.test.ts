@@ -319,6 +319,28 @@ describe('visitVillage', () => {
     expect(fixtureValue(state.civilizations.player).techState.researchQueue).toEqual([]);
     expect(fixtureValue(state.civilizations.player).techState.researchProgress).toBe(0);
   });
+
+  it('ignores stale foreign city IDs in civ.cities for food outcome and falls back to gold', () => {
+    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 'v-food', seed: 'v-food-stale' });
+    const foreignCityId = 'city-foreign-stale';
+    state.cities[foreignCityId] = {
+      id: foreignCityId, name: 'Foreign', owner: 'ai-1', position: { q: 1, r: 1 },
+      population: 1, food: 10, foodNeeded: 20, buildings: [], productionQueue: [],
+      productionProgress: 0, ownedTiles: [], workedTiles: [], focus: 'balanced',
+      unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0,
+    } as any;
+    owned(state.civilizations, 'player').cities = [foreignCityId];
+    const unit = Object.values(state.units).find(u => u.owner === 'player')!;
+    const villageId = 'v-stale-food';
+    state.tribalVillages[villageId] = { id: villageId, position: { ...unit.position } };
+    const goldBefore = fixtureValue(state.civilizations.player).gold;
+
+    const result = visitVillage(state, villageId, unit, () => 0.3);
+
+    expect(result.outcome).toBe('food');
+    expect(fixtureValue(state.cities[foreignCityId]).food).toBe(10);
+    expect(fixtureValue(state.civilizations.player).gold).toBeGreaterThan(goldBefore);
+  });
 });
 
 describe('rollVillageOutcome', () => {

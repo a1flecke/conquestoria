@@ -55,12 +55,12 @@ export function getStrategicArsenalCapacity(state: GameState, civId: string): nu
   if (!hasManhattanProject(state, civId)) return 0;
 
   const civ = state.civilizations[civId];
-  if (!civ) return 0;
+  if (!civ || civ.isEliminated) return 0;
 
   let capacity = MANHATTAN_PROJECT_BASE_CAPACITY;
   for (const cityId of civ.cities) {
     const city = state.cities[cityId];
-    if (!city) continue;
+    if (!city || city.owner !== civId) continue;
     for (const source of ARSENAL_CAPACITY_SOURCES) {
       if (city.buildings.includes(source.buildingId)) capacity += source.capacity;
     }
@@ -86,7 +86,7 @@ export function getStrategicArsenal(civ: Civilization): number {
  */
 export function addWarheadToArsenal(state: GameState, civId: string): GameState {
   const civ = state.civilizations[civId];
-  if (!civ) return state;
+  if (!civ || civ.isEliminated) return state;
   return {
     ...state,
     civilizations: {

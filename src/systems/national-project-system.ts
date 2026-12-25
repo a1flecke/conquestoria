@@ -22,7 +22,8 @@ export function getReservedNationalProjectKeys(
   const civ = state.civilizations[civId];
   for (const cityId of civ?.cities ?? []) {
     const city = state.cities[cityId];
-    for (const itemId of city?.productionQueue ?? []) {
+    if (!city || city.owner !== civId) continue;
+    for (const itemId of city.productionQueue) {
       const building = BUILDINGS[itemId];
       if (building?.nationalProject && building.uniquePerEmpire) {
         keys.add(`${civId}:${itemId}`);
@@ -105,6 +106,9 @@ export function chooseCircularManufacturingMaterial(
   civId: string,
   material: ResourceType,
 ): GameState {
+  if (state.civilizations[civId]?.isEliminated) {
+    throw new Error('Civilization cannot choose Circular Manufacturing Network material.');
+  }
   const key = circularManufacturingKey(civId);
   if (!state.builtNationalProjects?.[key]) {
     throw new Error('Circular Manufacturing Network is not built.');

@@ -131,4 +131,17 @@ describe('findFortificationCandidate', () => {
 
     expect(findFortificationCandidate(state, 'owner')).toMatchObject({ coord: { q: 0, r: 1 } });
   });
+
+  it('returns null when the owner civilization is eliminated', () => {
+    const state = placementState();
+    owned(state, 'map').tiles['1,1'] = draftOf(tile(1, 1, 'enemy'));
+    state.civilizations = {
+      owner: { isEliminated: true, techState: { completed: ['fortresses'] }, visibility: { tiles: { '1,1': 'visible' } } },
+    } as unknown as GameState['civilizations'];
+    state.units = {
+      enemy: { id: 'enemy', owner: 'barbarian', type: 'warrior', position: { q: 1, r: 1 } },
+    } as unknown as GameState['units'];
+
+    expect(findFortificationCandidate(state, 'owner')).toBeNull();
+  });
 });

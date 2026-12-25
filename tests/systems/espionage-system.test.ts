@@ -2919,4 +2919,61 @@ describe('Caught in the Act: reveal and Go public (#419 PR 2)', () => {
     const next = processEspionageTurn({ ...fixture.base, turn: 3 }, new EventBus());
     expect(fixtureValue(next.espionage![fixture.targetId]).attributedIncidents).toBeUndefined();
   });
+
+  it('preserves active interrogations on duplicate start, skips cooldown spies on sweep, clears debrief on expel, and clears position on unembed', async () => {
+    const { startInterrogation } = await import('@/systems/espionage-interrogation');
+    const { attemptSweep, expelSpy } = await import('@/systems/espionage-counterintel');
+    const { createSpyFromUnit, unembedSpy } = await import('@/systems/espionage-spy-lifecycle');
+
+    const fixture = makeFixture('espionage-round9-fixes');
+    const baseEsp = fixtureValue(fixture.base.espionage![fixture.targetId]);
+    const attackerEsp = fixtureValue(fixture.base.espionage![fixture.attackerId]);
+
+    const started = startInterrogation(baseEsp, 'spy-1', fixture.attackerId);
+    const progressed: typeof started = {
+      ...started,
+      activeInterrogations: {
+        'interro-spy-1': {
+          ...fixtureValue(started.activeInterrogations?.['interro-spy-1']),
+          turnsRemaining: 2,
+          extractedIntel: [{ type: 'tech_hint', data: { techId: 'writing' } }],
+        },
+      },
+    };
+    const duplicate = startInterrogation(progressed, 'spy-1', fixture.attackerId);
+    expect(duplicate).toBe(progressed);
+    expect(duplicate.activeInterrogations?.['interro-spy-1']?.turnsRemaining).toBe(2);
+
+    const cooldownSpy = {
+      ...createSpyFromUnit(attackerEsp, 'spy-cd', fixture.attackerId, 'spy_agent', 'seed-cd').spy,
+      status: 'cooldown' as const,
+      infiltrationCityId: 'city-1',
+      cooldownTurns: 5,
+      debriefUntilTurn: 12,
+    };
+    const embeddedSpy = {
+      ...createSpyFromUnit(baseEsp, 'spy-emb', fixture.targetId, 'spy_agent', 'seed-emb').spy,
+      status: 'embedded' as const,
+      experience: 100,
+      targetCityId: 'city-1',
+      position: { q: 1, r: 1 },
+    };
+    const sweepState: GameState = {
+      ...fixture.base,
+      espionage: {
+        ...fixture.base.espionage,
+        [fixture.attackerId]: { ...attackerEsp, spies: { 'spy-cd': cooldownSpy } },
+        [fixture.targetId]: { ...baseEsp, spies: { 'spy-emb': embeddedSpy } },
+      },
+    };
+    const sweep = attemptSweep(fixtureValue(sweepState.espionage![fixture.targetId]), 'spy-emb', 'seed-sweep', sweepState);
+    expect(sweep.detectedSpyIds).toEqual([]);
+
+    const expelled = expelSpy(fixtureValue(sweepState.espionage![fixture.attackerId]), 'spy-cd', 10);
+    expect(expelled.spies['spy-cd']?.debriefUntilTurn).toBeUndefined();
+
+    const unembedded = unembedSpy(fixtureValue(sweepState.espionage![fixture.targetId]), 'spy-emb');
+    expect(unembedded.spies['spy-emb']?.status).toBe('cooldown');
+    expect(unembedded.spies['spy-emb']?.position).toBeNull();
+  });
 });

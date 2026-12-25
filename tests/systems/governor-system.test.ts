@@ -157,5 +157,12 @@ describe('#928 governor system', () => {
       // owner's stale entry never resolves for the captor either.
       expect(getUnrestPressureBreakdown('city-1', captured)).not.toContainEqual({ label: 'Governor', amount: -GOVERNOR_UNREST_RELIEF });
     });
+
+    it('rejects eliminated civilizations for governor toggling, assignment, and removal', () => {
+      const state = makeGovernanceTestState({ cityCount: 1, civOverrides: { governorAssignments: { 'city-1': true }, isEliminated: true } });
+      expect(canToggleGovernor(state, 'player', 'city-1')).toBe(false);
+      expect(assignGovernor(state, 'player', 'city-1').success).toBe(false);
+      expect(removeGovernor(state, 'player', 'city-1').success).toBe(false);
+    });
   });
 });

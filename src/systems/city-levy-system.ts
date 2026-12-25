@@ -97,7 +97,8 @@ export function getSetCityLevyDenial(
   command: SetCityLevyCommand,
 ): SetCityLevyFailureReason | null {
   const city = state.cities[command.cityId];
-  if (!city || city.owner !== command.actorId) return 'not-owner';
+  const actor = state.civilizations[command.actorId];
+  if (!city || city.owner !== command.actorId || !actor || actor.isEliminated) return 'not-owner';
   if (command.enabled && !isCityHeldByRecentConquest(city, state)) return 'not-conquered';
   const isSet = city.levy === 'light';
   if (isSet === command.enabled) return command.enabled ? 'already-set' : 'not-set';

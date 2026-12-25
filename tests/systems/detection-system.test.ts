@@ -357,4 +357,21 @@ describe('unique detection unit detection rates', () => {
     expect(rate).toBeGreaterThan(0.15);
     expect(rate).toBeLessThan(0.48);
   });
+
+  it('skips embarked spies and eliminated detecting civilizations', () => {
+    for (let i = 0; i < 30; i++) {
+      const embarkedState = buildDetectionState(`seed-embarked-${i}`, { detectionUnit: 'shadow_warden' });
+      embarkedState.turn = i + 1;
+      const spyId = Object.values(embarkedState.units).find(u => u.owner === 'player')!.id;
+      owned(embarkedState.units, spyId).transportId = 'transport-1';
+      const nextEmbarked = processDetection(embarkedState, new EventBus());
+      expect(nextEmbarked.espionage?.['ai-egypt']?.recentDetections ?? []).toEqual([]);
+
+      const elimState = buildDetectionState(`seed-elim-detect-${i}`, { detectionUnit: 'shadow_warden' });
+      elimState.turn = i + 1;
+      owned(elimState.civilizations, 'ai-egypt').isEliminated = true;
+      const nextElim = processDetection(elimState, new EventBus());
+      expect(nextElim.espionage?.['ai-egypt']?.recentDetections ?? []).toEqual([]);
+    }
+  });
 });

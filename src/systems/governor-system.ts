@@ -35,7 +35,8 @@ export function getGovernorLockedUntilTurn(state: GameState, civId: string, city
 }
 
 export function canToggleGovernor(state: GameState, civId: string, cityId: string): boolean {
-  if (!state.civilizations[civId] || state.cities[cityId]?.owner !== civId) return false;
+  const civ = state.civilizations[civId];
+  if (!civ || civ.isEliminated || state.cities[cityId]?.owner !== civId) return false;
   return state.turn >= getGovernorLockedUntilTurn(state, civId, cityId);
 }
 
@@ -59,7 +60,7 @@ export function getGovernorAssignmentEligibility(
   freeCapacity?: number,
 ): GovernorAssignmentEligibility {
   const civ = state.civilizations[civId];
-  if (!civ) return { ok: false, message: 'Unknown civilization.' };
+  if (!civ || civ.isEliminated) return { ok: false, message: 'Unknown civilization.' };
   const city = state.cities[cityId];
   if (!city || city.owner !== civId) return { ok: false, message: 'You do not own this city.' };
   if (civ.governorAssignments?.[cityId] === true) return { ok: false, message: `${city.name} already has a governor.` };
@@ -97,7 +98,7 @@ export function assignGovernor(state: GameState, civId: string, cityId: string):
 
 export function removeGovernor(state: GameState, civId: string, cityId: string): GovernorAssignmentResult {
   const civ = state.civilizations[civId];
-  if (!civ) return { success: false, state, message: 'Unknown civilization.' };
+  if (!civ || civ.isEliminated) return { success: false, state, message: 'Unknown civilization.' };
   const city = state.cities[cityId];
   if (!city || city.owner !== civId) return { success: false, state, message: 'You do not own this city.' };
   if (civ.governorAssignments?.[cityId] !== true) {

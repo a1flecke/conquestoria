@@ -180,7 +180,7 @@ export function checkAndQueueGeneralCandidateChoice(
   seed: number,
 ): GameState {
   const civ = state.civilizations[civId];
-  if (!civ?.generalProgress || !hasCrossedGeneralThreshold(civ.generalProgress)) return state;
+  if (!civ || civ.isEliminated || !civ.generalProgress || !hasCrossedGeneralThreshold(civ.generalProgress)) return state;
   if ((state.pendingGeneralCandidateChoices ?? []).some(choice => choice.civId === civId)) return state;
 
   const candidates = generateGeneralCandidates(state, civId, seed);

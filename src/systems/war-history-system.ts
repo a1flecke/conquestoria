@@ -152,6 +152,7 @@ export function declareWarRecord(
   defenderId: string,
   turn: number,
 ): GameState {
+  if (aggressorId === defenderId) return state;
   if (findActiveWarBetween(state, aggressorId, defenderId)) return state;
 
   const defenderRecord = findActiveWarForCiv(state, defenderId);

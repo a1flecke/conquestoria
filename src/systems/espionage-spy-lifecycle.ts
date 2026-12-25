@@ -136,7 +136,7 @@ export function unembedSpy(
     ...withCi,
     spies: {
       ...withCi.spies,
-      [spyId]: { ...spy, status: 'cooldown', cooldownTurns: 5, targetCityId: null },
+      [spyId]: { ...spy, status: 'cooldown', cooldownTurns: 5, targetCityId: null, position: null },
     },
   };
 }
