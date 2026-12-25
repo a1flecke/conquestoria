@@ -17,6 +17,8 @@ export const HEAL_PASSIVE = 5;    // HP/turn when idle (didn't move or act)
 export const HEAL_RESTING = 15;   // HP/turn when player explicitly rests
 export const HEAL_IN_CITY = 20;   // HP/turn when in a friendly city
 export const HEAL_IN_TERRITORY = 10; // HP/turn when in friendly territory
+/** #2343: a unit that fought this turn or last turn heals at this share of the usual amount. */
+export const COMBAT_FATIGUE_HEAL_MULTIPLIER = 0.5;
 
 export function canHeal(unit: Pick<Unit, 'health'>): boolean {
   return unit.health < 100;
@@ -27,6 +29,7 @@ export function healUnit(
   inFriendlyCity: boolean,
   inFriendlyTerritory: boolean,
   bonus?: { flat: number; mult: number },
+  foughtRecently = false,
 ): Unit {
   if (unit.health >= 100) return unit;
 
@@ -48,6 +51,8 @@ export function healUnit(
     healAmount = Math.round((healAmount + bonus.flat) * bonus.mult);
   }
 
+  if (foughtRecently) healAmount = Math.round(healAmount * COMBAT_FATIGUE_HEAL_MULTIPLIER);
+
   return { ...unit, health: Math.min(100, unit.health + healAmount) };
 }
 
@@ -58,4 +63,24 @@ export function restUnit(unit: Unit): Unit {
     hasActed: true,   // resting uses the action for the turn
     movementPointsLeft: 0,
   };
+}
+
+/** The units with `ids`, stamped as having fought on `turn`. Missing ids are skipped. */
+export function markUnitsFought<T extends Readonly<Record<string, Unit>>>(units: T, ids: Iterable<string>, turn: number): T {
+  let next: Record<string, Unit> | undefined;
+  for (const id of ids) {
+    const unit = units[id];
+    if (!unit || unit.lastCombatTurn === turn) continue;
+    next ??= { ...units };
+    next[id] = { ...unit, lastCombatTurn: turn };
+  }
+  return (next ?? units) as T;
+}
+
+/**
+ * Fought this turn or last turn. A round heals everyone together before the turn number advances, so both sides of
+ * a fight are slowed alike wherever in the round it happened.
+ */
+export function hasFoughtRecently(unit: Pick<Unit, 'lastCombatTurn'>, turn: number): boolean {
+  return unit.lastCombatTurn !== undefined && turn - unit.lastCombatTurn <= 1;
 }

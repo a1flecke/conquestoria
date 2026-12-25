@@ -59,7 +59,7 @@ function runPerCiv(state: GameState, context: RoundPhaseContext): GameState {
     newState = recordVassalagePeaks(newState, turn);
 
     const completedTechs = (newState.civilizations[civId] ?? civ).techState.completed;
-    newState = healCivUnits(newState, turn, completedTechs);
+    newState = healCivUnits(newState, turn);
     newState = recoverUnitsAtTurnEnd(newState, turn, bus);
     newState = resetCivUnitMovement(newState, turn);
     newState = applyStandingOrders(newState, turn, completedTechs, bus);

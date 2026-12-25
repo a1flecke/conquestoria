@@ -1056,12 +1056,10 @@ describe('#870 — sovereignty, passage and logistical support stay three separa
     expect(readSrc('systems/air-operations-system.ts')).not.toMatch(SUPPORT_LEAKS);
     expect(readSrc('systems/supply-naval.ts')).not.toMatch(SUPPORT_LEAKS);
     // Healing derives "friendly" only from the civ's own tile owner.
-    const turnManager = readFileSync(resolve(__dirname, '../../src/engine/turn/round-phases/per-civ/unit-recovery.ts'), 'utf8');
-    const start = turnManager.indexOf('Heal units BEFORE resetting');
-    const end = turnManager.indexOf('getRestAvailability(unit.landSupply)', start);
+    const healingBonus = readSrc('systems/unit-modifier-system.ts');
+    const start = healingBonus.indexOf('export function healUnitForTurn');
     expect(start).toBeGreaterThan(-1);
-    expect(end).toBeGreaterThan(start);
-    const healBlock = turnManager.slice(start, end).replace(/\/\/.*$/gm, '');
+    const healBlock = healingBonus.slice(start).replace(/\/\/.*$/gm, '');
     expect(healBlock).toMatch(/inFriendlyTerritory = !inFriendlyCity && \(tile\?\.owner === civId\)/);
     expect(healBlock).not.toMatch(SUPPORT_LEAKS);
   });

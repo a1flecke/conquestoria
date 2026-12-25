@@ -5,7 +5,7 @@ import { forecastCombat } from '@/systems/battle-forecast';
 import { buildObservedCombatContext } from '@/systems/combat-context';
 import { estimateCombatEraForViewer } from '@/systems/era-resolution';
 import { mapNeighbors } from '@/kernel/hex-utils';
-import { HEAL_IN_CITY } from '@/systems/unit-healing';
+import { COMBAT_FATIGUE_HEAL_MULTIPLIER, HEAL_IN_CITY } from '@/systems/unit-healing';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
@@ -95,7 +95,8 @@ function infantryNeeded({ state, civId, city, garrison, trainableTypes, ownTypes
   const damage = Math.max(1, forecast.defenderDamage.expected);
   const attacksPerUnit = Math.max(1, Math.floor((100 - CAPTURE_FORCE_RETREAT_HEALTH) / Math.max(1, forecast.attackerDamage.expected)));
   for (let count = 1; count < CAPTURE_FORCE_MAX_FRONTLINE; count++) {
-    const healed = HEAL_IN_CITY * (count + attacksPerUnit - 2);
+    // #2343: a garrison under attack every round heals at the slowed rate.
+    const healed = Math.round(HEAL_IN_CITY * COMBAT_FATIGUE_HEAL_MULTIPLIER) * (count + attacksPerUnit - 2);
     if (count * attacksPerUnit * damage - healed >= defender.health) return count + 1;
   }
   return Infinity;

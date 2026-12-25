@@ -48,6 +48,7 @@ import {
 } from '@/systems/city-siege-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { isCityBreachedBy } from '@/systems/city-breach';
+import { markUnitsFought } from '@/systems/unit-healing';
 import { removeNationalProjectsHostedBy } from './national-project-system';
 import { handOverCity } from './city-handover';
 import { releaseRecordsOfRemovedCity } from './city-removal-records';
@@ -332,6 +333,8 @@ export function beginMajorCityAssault(
     if (!canSpendUnitAction(attacker, state.turn)) {
       return assaultFailure(state, 'illegal-movement');
     }
+    // #2343: the assault is a fight for the attacker, whether or not it gets in.
+    nextState = { ...nextState, units: markUnitsFought(nextState.units, [attackerId], state.turn) };
 
     // Intrinsic-strength combat exchange (#522) -- ONLY for a city that was already
     // undefended before this action (no precedingCombat). A city defeated via a real

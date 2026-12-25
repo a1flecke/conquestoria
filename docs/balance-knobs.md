@@ -136,6 +136,7 @@ Source: `src/systems/combat-damage.ts`, `city-siege-system.ts`. Rule: `.claude/r
 | `COMBAT_MAX_STRENGTH_RATIO` | 8 | A larger strength advantage adds no damage |
 | `COMBAT_MAX_HIT` | 100 | No exchange deals more than this to a unit |
 | `CITY_RETURN_DAMAGE_MAX` | 60 | Most one city return hit deals an assaulting unit |
+| `COMBAT_FATIGUE_HEAL_MULTIPLIER` | 0.5 | Share of the usual healing a unit gets when it fought this turn or last turn (#2343) |
 
 ## City siege and bombardment
 

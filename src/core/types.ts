@@ -23,7 +23,7 @@ import type {
   WarRecord,
 } from './types/diplomacy';
 import type { AdvisorType, CouncilGameState, CouncilTalkLevel } from './types/council';
-import type { CombatExchangeSummary, CombatModifierFact, CombatRewardNotification, CombatSpyIdentifications, CaptureKind } from './types/combat';
+import type { CombatExchangeSummary, CombatModifierFact, CombatRewardNotification, CombatSpyIdentifications, CaptureKind, UnitCombatRecord } from './types/combat';
 import type { OperationIncident } from './types/espionage-incident';
 import type { FalseReportRef } from './types/espionage-double-agent';
 export type { FalseReportKind, FalseReportRef } from './types/espionage-double-agent';
@@ -787,7 +787,7 @@ export interface WorkerTask {
   readonly coord: HexCoord;
 }
 
-export interface Unit {
+export interface Unit extends UnitCombatRecord {
   readonly id: string;
   readonly type: UnitType;
   readonly owner: string;             // civilization ID

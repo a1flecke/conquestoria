@@ -133,7 +133,7 @@ function consumeAttackAction(state: GameState, attackerId: string): GameState {
   if (!current) return state;
   return {
     ...state,
-    units: { ...state.units, [attackerId]: { ...current, hasActed: true, movementPointsLeft: 0 } },
+    units: { ...state.units, [attackerId]: { ...current, hasActed: true, movementPointsLeft: 0, lastCombatTurn: state.turn } },
   };
 }
 

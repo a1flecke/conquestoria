@@ -317,7 +317,7 @@ describe('newly wired civilization bonuses (#1692)', () => {
     const heal = (base: GameState) => {
       const working = withUnits(base);
       const civ = working.civilizations.player;
-      const healed = healCivUnits(working, { civId: 'player', civ } as Parameters<typeof healCivUnits>[1], fixtureValue(civ).techState.completed);
+      const healed = healCivUnits(working, { civId: 'player', civ } as Parameters<typeof healCivUnits>[1]);
       return { horse: healed.units[horse.id]!.health, foot: healed.units[foot.id]!.health };
     };
     const rohan = heal(state);
