@@ -7,9 +7,10 @@ const read = (path: string) => readFileSync(resolve(root, path), 'utf8');
 const imports = (source: string) => [...source.matchAll(/from ['"]([^'"]+)['"]/g)].map(match => match[1]);
 
 describe('domination architecture boundaries', () => {
-  it('keeps the rule kernel a type-only leaf', () => {
+  it('keeps the rule kernel a leaf over its types and the kernel', () => {
     expect([...new Set(imports(read('src/systems/domination-rules.ts')))]).toEqual([
       './domination-types',
+      '@/kernel/compare',
     ]);
   });
 
