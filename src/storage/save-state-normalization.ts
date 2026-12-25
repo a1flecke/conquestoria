@@ -479,8 +479,6 @@ export function normalizeLoadedState(state: GameState): NormalizedGameState {
   ) as NormalizedGameState;
 }
 
-export const normalizeLoadedStateForTest = normalizeLoadedState;
-
 function getCityNamingInfo(state: GameState, ownerId: string): { civType: string; civName: string; namingPool?: string[] } {
   const majorCiv = state.civilizations[ownerId];
   if (majorCiv) {

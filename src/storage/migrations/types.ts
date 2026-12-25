@@ -16,7 +16,7 @@ export type SaveMigration = (state: GameState) => GameState;
  */
 
 /** Marks an entry that is deliberately registered in two places. */
-export interface DualRegistration {
+interface DualRegistration {
   /** The schema step this same function also serves. */
   version: number;
   /** Why running it unconditionally as well is correct, not redundancy. */

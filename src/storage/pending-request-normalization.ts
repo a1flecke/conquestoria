@@ -22,7 +22,7 @@ import { CONSENT_TREATY_TYPES, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/sy
 import { TRIBUTE_DURATION_ROUNDS, TRIBUTE_MAX_GOLD_PER_ROUND } from '@/systems/diplomacy-tribute';
 
 /** What a kind-specific validator may read about the (already normalized) vassalage graph. */
-export interface PendingRequestContext {
+interface PendingRequestContext {
   /** vassal id -> overlord id for every verified, bilateral vassalage. */
   vassalagePairs: ReadonlyMap<string, string>;
   /** Normalized roles, by civ id. */

@@ -16,7 +16,7 @@ export {
   normalizeIdCounters,
   migrateLegacyCoastalData,
   normalizeLoadedState,
-  normalizeLoadedStateForTest,
+  normalizeLoadedState as normalizeLoadedStateForTest,
   migrateLegacyNamingState,
 } from './save-state-normalization';
 export { normalizePirateState } from './pirate-state-normalization';
