@@ -17,13 +17,7 @@ import {
   type WonderCardMode,
 } from '@/ui/wonder-panel-view';
 import type { WonderPanelCallbacks } from '@/app/panel-views-port';
-
-function appendText(parent: HTMLElement, tagName: keyof HTMLElementTagNameMap, text: string): HTMLElement {
-  const element = document.createElement(tagName);
-  element.textContent = text;
-  parent.appendChild(element);
-  return element;
-}
+import { appendText } from './dom-text';
 
 function appendProjectSection(
   shell: HTMLElement,

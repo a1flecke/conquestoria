@@ -20,6 +20,7 @@ import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { endMinorCivQuestForWar } from '@/systems/minor-civ-diplomacy';
 import { resolveNeutralPressureEra } from '@/systems/era-resolution';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';
+import { isRecord } from '@/kernel/guards';
 
 export const MINOR_CIV_REGIONAL_GRIEVANCE_RADIUS = 14;
 /**
@@ -413,10 +414,6 @@ export function processMinorCivCoalitionsTurn(state: GameState): GameState {
   }
 
   return nextState;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isFiniteNumber(value: unknown): value is number {

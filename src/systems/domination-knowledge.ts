@@ -10,12 +10,9 @@ import type {
   DominationPoliticalReport,
 } from './domination-types';
 import { getOwnersWithVisibleTerritory, shouldListMajorCivForViewer } from './viewer-intel';
+import { compareIds } from '@/kernel/compare';
 
 type ForeignEvidence = Omit<DominationKnownActorFact, 'civName'>;
-
-function compareIds(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
 
 function foreignName(state: GameState, civId: string, defeatNameById: ReadonlyMap<string, string>): string {
   return defeatNameById.get(civId) ?? state.civilizations[civId]?.name ?? 'Unknown empire';

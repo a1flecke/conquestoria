@@ -9,6 +9,7 @@ import {
 import { createGameButton } from '@/ui/ui-kit';
 import closeIconUrl from './icons/close.svg';
 import { createWonderCodexPage } from '@/ui/wonder-codex-page';
+import { appendText } from './dom-text';
 
 export interface WonderCodexPanelCallbacks {
   onViewOnMap: (coord: HexCoord, wonderId: string) => void;
@@ -24,14 +25,6 @@ export interface WonderCodexPanelCallbacks {
 
 function defaultMode(): WonderCodexResponsiveMode {
   return typeof window !== 'undefined' && window.innerWidth < 680 ? 'mobile' : 'desktop';
-}
-
-function appendText(parent: HTMLElement, tag: keyof HTMLElementTagNameMap, text: string, style?: string): HTMLElement {
-  const element = document.createElement(tag);
-  element.textContent = text;
-  if (style) element.style.cssText = style;
-  parent.appendChild(element);
-  return element;
 }
 
 function styleCatalogButton(button: HTMLButtonElement, selected: boolean): void {

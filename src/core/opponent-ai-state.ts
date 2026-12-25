@@ -11,6 +11,7 @@ import type { Draft } from '@/kernel/immutability';
 import { copyObjectiveTarget, isObjectiveTarget } from '@/systems/ai-objective-target';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
+import { isRecord, isFiniteCoord } from '@/kernel/guards';
 
 const PLAN_PHASES = new Set<AIStrategicPlan['phase']>([
   'scouting',
@@ -71,10 +72,6 @@ const NATIONAL_INTENT_REASONS = new Set<NationalIntentReason>([
   'intent-domination-pursuit',
 ]);
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
-
 function isSetMember<T>(options: ReadonlySet<T>, value: unknown): value is T {
   const candidates: ReadonlySet<unknown> = options;
   return candidates.has(value);
@@ -82,12 +79,6 @@ function isSetMember<T>(options: ReadonlySet<T>, value: unknown): value is T {
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
-}
-
-function isFiniteCoord(value: unknown): value is { q: number; r: number } {
-  if (!value || typeof value !== 'object') return false;
-  const coord = value as { q?: unknown; r?: unknown };
-  return Number.isFinite(coord.q) && Number.isFinite(coord.r);
 }
 
 function isIndependentThreatId(threatId: unknown): threatId is string {

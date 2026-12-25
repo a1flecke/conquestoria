@@ -1,5 +1,6 @@
 import type { CombatRole, GameState, LegendaryWonderMilitaryFact, LegendaryWonderTacticalEffectState } from '@/core/types';
 import { UNIT_ROLE_DEFINITIONS } from '@/systems/combat-role-definitions';
+import { isNonNegativeInteger } from '@/kernel/guards';
 
 /**
  * Schemas 21 and 22 — legendary-wonder military facts and owner-scoped tactical
@@ -13,14 +14,10 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;
 }
 
-function isTurn(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
-}
-
 function isMilitaryQuestFact(value: unknown): value is LegendaryWonderMilitaryFact {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const fact = value as Record<string, unknown>;
-  if (!isNonEmptyString(fact.id) || !isNonEmptyString(fact.civId) || !isTurn(fact.turn)) return false;
+  if (!isNonEmptyString(fact.id) || !isNonEmptyString(fact.civId) || !isNonNegativeInteger(fact.turn)) return false;
   switch (fact.kind) {
     case 'surviving-combat-win':
       return isNonEmptyString(fact.unitId) && typeof fact.role === 'string' && MILITARY_ROLES.has(fact.role as never);
@@ -91,7 +88,7 @@ export function normalizeLegendaryWonderTacticalEffects(state: GameState): GameS
     : {};
   const interceptionClaimTurnByCiv: Record<string, number> = {};
   for (const [civId, turn] of Object.entries(rawClaims)) {
-    if (validCivIds.has(civId) && isTurn(turn)) interceptionClaimTurnByCiv[civId] = turn;
+    if (validCivIds.has(civId) && isNonNegativeInteger(turn)) interceptionClaimTurnByCiv[civId] = turn;
   }
   const legendaryWonderTacticalEffects = { trainingGrantsByCiv, interceptionClaimTurnByCiv };
   const previous = state.legendaryWonderTacticalEffects;

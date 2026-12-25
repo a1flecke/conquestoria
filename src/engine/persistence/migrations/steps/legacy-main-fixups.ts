@@ -1,6 +1,7 @@
 import type { GameState, TradeRoute } from '@/core/types';
 import { createMarketplaceState } from '@/systems/marketplace-system';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { isRecord } from '@/kernel/guards';
 
 /**
  * Schema 12 (#787) — the eighteen versioned fixups that used to live in
@@ -26,10 +27,6 @@ interface LegacyTradeRoute {
   goldPerTrip?: number;
   turnsPerTrip?: number;
   goldPerTurn?: number;
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**
@@ -81,7 +78,7 @@ export function migrateLegacyMainFixups(state: GameState): GameState {
   const civIds = Object.keys(next.civilizations ?? {});
   next.civilizations = Object.fromEntries(
     Object.entries(next.civilizations ?? {}).map(([civId, civ]) => {
-      if (!isObject(civ)) return [civId, civ];
+      if (!isRecord(civ)) return [civId, civ];
       const migrated = { ...civ };
       migrated.civType ??= 'generic';
       migrated.knownCivilizations ??= [];
@@ -90,7 +87,7 @@ export function migrateLegacyMainFixups(state: GameState): GameState {
       // literal omitted treacheryScore/vassalage and only compiled behind an
       // `as any`. The canonical constructor yields a complete DiplomacyState.
       migrated.diplomacy ??= createDiplomacyState(civIds, civId, 0);
-      if (isObject(migrated.techState)) {
+      if (isRecord(migrated.techState)) {
         const trackPriorities = { ...(migrated.techState.trackPriorities ?? {}) } as Record<string, string>;
         for (const track of ALL_TECH_TRACKS) {
           trackPriorities[track] ??= 'medium';
@@ -105,7 +102,7 @@ export function migrateLegacyMainFixups(state: GameState): GameState {
   );
 
   // --- Settings: advisor roster (M3b added treasurer/scholar, M4a spymaster) ---
-  if (isObject(next.settings)) {
+  if (isRecord(next.settings)) {
     const advisorsEnabled = { ...(next.settings.advisorsEnabled ?? {}) } as Record<string, boolean>;
     for (const advisor of ALL_ADVISORS) {
       advisorsEnabled[advisor] ??= true;
@@ -169,12 +166,12 @@ export function migrateLegacyMainFixups(state: GameState): GameState {
   }
 
   // --- Marketplace, then the TradeRoute reshape that reads it ---
-  const marketplace = isObject(next.marketplace) ? next.marketplace : createMarketplaceState();
+  const marketplace = isRecord(next.marketplace) ? next.marketplace : createMarketplaceState();
   let legacyRouteN = 1;
   next.marketplace = {
     ...marketplace,
     tradeRoutes: (Array.isArray(marketplace.tradeRoutes) ? marketplace.tradeRoutes : []).map((route: TradeRoute & LegacyTradeRoute) => {
-      if (!isObject(route)) return route;
+      if (!isRecord(route)) return route;
       const legacy = route;
       if (legacy.id && legacy.goldPerTrip && legacy.turnsPerTrip) {
         legacyRouteN += 1;

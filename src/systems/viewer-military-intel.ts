@@ -15,6 +15,7 @@ import { isTrustedObservedLastSeenTile } from './last-seen-presentation';
 import { decayRememberedConfidence, type PerceivedCity, type PerceivedUnit } from './actor-perception';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getObservedUnitForViewer } from './viewer-intel';
+import { isRecord } from '@/kernel/guards';
 
 /** A last-seen snapshot that passed the trust check (observed, finite turn and coordinates). */
 export type TrustedLastSeenSnapshot = LastSeenTilePresentation & { observedTurn: number; source: 'observed' };
@@ -24,10 +25,6 @@ export const HEALTH_BAND_MIDPOINTS: Record<LastSeenHealthBand, number> = {
   damaged: 52,
   critical: 17,
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
 
 function isRememberedUnit(value: unknown): value is {
   id: string;

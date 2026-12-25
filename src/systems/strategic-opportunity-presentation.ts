@@ -14,6 +14,7 @@ import type { GameState } from '@/core/types';
 import type { AdvisorType, CouncilCardAction } from '@/core/types/council';
 import { getGovernanceOpportunity } from '@/systems/governance-opportunity-presentation';
 import { getWarObjectiveOpportunities } from '@/systems/war-objective-presentation';
+import { compareIds } from '@/kernel/compare';
 
 export type StrategicOpportunityKind = 'war-objective' | 'governance';
 
@@ -50,10 +51,6 @@ export const STRATEGIC_OPPORTUNITY_PRESENTATION: Record<StrategicOpportunityKind
     whyItMatters: 'Unspent governance capacity does nothing on its own. The Governance panel shows what each option costs and who it pleases.',
   },
 };
-
-function compareIds(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
 
 export function buildStrategicOpportunities(state: GameState, viewerCivId: string): StrategicOpportunity[] {
   const opportunities: StrategicOpportunity[] = [];

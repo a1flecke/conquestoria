@@ -4,14 +4,7 @@ import { createWonderVideoView } from '@/ui/wonder-video-view';
 import { createWonderVisualVignette } from '@/ui/wonder-vignette';
 import { markModal } from '@/ui/modal-contract';
 import type { LegendaryWonderCompletionCeremonyAction, LegendaryWonderCompletionCeremonyCallbacks, LegendaryWonderCompletionCeremonyOptions } from '@/app/panel-views-port';
-
-function appendText(parent: HTMLElement, tag: keyof HTMLElementTagNameMap, text: string, style: string): HTMLElement {
-  const element = document.createElement(tag);
-  element.textContent = text;
-  element.style.cssText = style;
-  parent.appendChild(element);
-  return element;
-}
+import { appendText } from './dom-text';
 
 export function createLegendaryWonderCompletionCeremony(
   container: HTMLElement,

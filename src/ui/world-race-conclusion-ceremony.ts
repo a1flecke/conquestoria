@@ -2,14 +2,7 @@ import type { WorldRaceConclusionMomentItem } from '@/systems/world-race-present
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
 import type { WorldRaceConclusionCeremonyCallbacks } from '@/app/panel-views-port';
-
-function appendText(parent: HTMLElement, tag: keyof HTMLElementTagNameMap, text: string, style: string): HTMLElement {
-  const element = document.createElement(tag);
-  element.textContent = text;
-  element.style.cssText = style;
-  parent.appendChild(element);
-  return element;
-}
+import { appendText } from './dom-text';
 
 /** #992: a static resolution card, same weight as event-chain-conclusion-ceremony.ts --
  * a world race has no bespoke visual identity to spectacle-ize either. winnerName is

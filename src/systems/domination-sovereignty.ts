@@ -3,6 +3,7 @@ import type { GameState } from '@/core/types';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { getCivilizationLiveness } from './civilization-liveness';
 import type { DominationActorFact } from './domination-types';
+import { compareIds } from '@/kernel/compare';
 
 interface SovereigntyContext {
   readonly ids: string[];
@@ -123,8 +124,4 @@ function isProvisionalSecession(
   return !originBreakaway
     || originBreakaway.status === 'established'
     || state.turn >= originBreakaway.establishesOnTurn;
-}
-
-function compareIds(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }

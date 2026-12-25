@@ -26,6 +26,11 @@ async function ruleIds(source, path = 'src/main.ts') {
 
 const cases = [
   {
+    rule: 'no-restricted-syntax',
+    bad: 'export function compareIds(a: string, b: string) { return a.localeCompare(b); }',
+    good: "export { compareIds } from '@/kernel/compare';",
+  },
+  {
     rule: '@typescript-eslint/switch-exhaustiveness-check',
     bad: `function resolve(mode: 'first' | 'second') {
       switch (mode) { case 'first': return 1; }

@@ -9,6 +9,7 @@ import { getLegacyPathDefinition, type LegacyActionRoute } from './legacy-victor
 import {
   evaluateLegacyPath, getEconomicStage3TreasuryThreshold, getLegacyVictoryTitle, type LegacyCriterionStatus,
 } from './legacy-victory-system';
+import { compareIds } from '@/kernel/compare';
 
 type GameState = Parameters<typeof evaluateLegacyPath>[0];
 type GameOverReason = GameState['gameOverReason'];
@@ -130,10 +131,6 @@ export interface LegacyVictoryHubModel {
   readonly sciencePath: SciencePathCardModel;
   /** Known living allies currently sharing an active Legacy Pact with the viewer. */
   readonly legacyPactPartners: readonly { civId: string; civName: string; bestStage: LegacyStage }[];
-}
-
-function compareIds(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 export function projectLegacyVictoryHubForViewer(

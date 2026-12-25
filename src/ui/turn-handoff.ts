@@ -6,19 +6,9 @@ import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { reportHandledFailure } from '@/app/diagnostics-journal';
 import { createGameButton, setButtonDisabled } from '@/ui/ui-kit';
 import type { TurnHandoffController, TurnHandoffOptions } from '@/app/panel-views-port';
+import { appendText } from './dom-text';
 
 let activeHandoffController: TurnHandoffController | null = null;
-
-function appendText(
-  parent: HTMLElement,
-  tagName: keyof HTMLElementTagNameMap,
-  text: string,
-): HTMLElement {
-  const element = document.createElement(tagName);
-  element.textContent = text;
-  parent.appendChild(element);
-  return element;
-}
 
 interface HandoffRecipient {
   readonly civId: string;

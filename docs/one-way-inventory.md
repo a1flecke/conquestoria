@@ -45,7 +45,9 @@ not counting sprites. The largest:
 Also: destroying a lost carrier's incoming claims is written out in both `unit-removal-system.ts` and
 `resource-shipment-system.ts`.
 
-**Keep it:** once a group is merged, add its name to a lint selector that refuses a second declaration.
+**Done (#2358):** the helpers above except `setText` and `lcg` now have one home
+(`kernel/guards`, `kernel/compare`, `ui/dom-text`, `ai/ai-personality`), and source lint refuses a second declaration
+of each name. Left: `setText`, and the other identical groups not in this table.
 
 ### 2. How a command reports failure
 

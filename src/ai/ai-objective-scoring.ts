@@ -13,6 +13,7 @@ import {
   type RegionCrossing,
 } from './ai-amphibious-routing';
 import { entryOf } from '@/systems/record-entry';
+import { clampFinite } from '@/kernel/compare';
 
 interface AIObjectiveCandidateDetails {
   theaterId: string;
@@ -78,11 +79,6 @@ const DISTANT_ELIGIBILITY_REASONS = new Set<AIPlanReason>([
   'no-local-alternative',
 ]);
 
-function finiteClamped(value: number, minimum: number, maximum: number): number {
-  if (!Number.isFinite(value)) return minimum;
-  return Math.max(minimum, Math.min(maximum, value));
-}
-
 export function targetStableKey(target: AITarget): string {
   switch (target.kind) {
     case 'city':
@@ -104,10 +100,10 @@ export function scoreObjectiveCandidate(candidate: AIObjectiveCandidate): number
   if (!Number.isFinite(candidate.travelTurns) || candidate.travelTurns < 0) {
     return -Number.MAX_VALUE;
   }
-  const travelTurns = finiteClamped(candidate.travelTurns, 0, Number.MAX_SAFE_INTEGER);
-  const strategicValue = finiteClamped(candidate.strategicValue, 0, 100);
-  const expectedLossRatio = finiteClamped(candidate.expectedLossRatio, 0, 2);
-  const supplyDistance = finiteClamped(candidate.supplyDistance, 0, Number.MAX_SAFE_INTEGER);
+  const travelTurns = clampFinite(candidate.travelTurns, 0, Number.MAX_SAFE_INTEGER);
+  const strategicValue = clampFinite(candidate.strategicValue, 0, 100);
+  const expectedLossRatio = clampFinite(candidate.expectedLossRatio, 0, 2);
+  const supplyDistance = clampFinite(candidate.supplyDistance, 0, Number.MAX_SAFE_INTEGER);
   // #1866: a war the personality wants pays for the trip linearly, up to its reach; beyond it the ordinary quadratic
   // penalty applies again. #1934: a war over a refused tribute demand reaches further, and so that every trip within
   // its reach scores above zero for a cheap target, it pays half the rate and its supply line is the trip itself, not

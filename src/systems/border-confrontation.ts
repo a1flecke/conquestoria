@@ -28,7 +28,7 @@ import { resolveCivDefinition } from './civ-registry';
 import { hasExploredCoord, hasMetCivilization } from './discovery-system';
 import { isVisible } from './fog-of-war';
 import { getRelationship, isAtWar } from './diplomacy-queries';
-import { isDiplomaticRequestLive } from './diplomacy-requests';
+import { isDiplomaticRequestLive, removeDiplomaticRequest } from './diplomacy-requests';
 import { modifyRelationship, withDiplomacy } from './diplomacy-state';
 import { applyTreachery, broadcastTreacheryPenalty } from './diplomacy-treachery';
 import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from './diplomatic-strength';
@@ -353,13 +353,6 @@ function appendRecord(state: GameState, record: BorderConfrontation): GameState 
   return { ...state, borderConfrontations: [...(state.borderConfrontations ?? []), record] };
 }
 
-function removeRequest(state: GameState, requestId: string): GameState {
-  return {
-    ...state,
-    pendingDiplomacyRequests: (state.pendingDiplomacyRequests ?? []).filter(request => request.id !== requestId),
-  };
-}
-
 export type BorderWithdrawalDemandResult =
   | { ok: true; state: GameState; request: PendingDiplomaticRequest }
   | { ok: false; state: GameState; reason: BorderConfrontationDenialReason };
@@ -434,7 +427,7 @@ export function acceptWithdrawalDemand(
     deadlineTurn: state.turn + BORDER_WITHDRAWAL_PROMISE_TURNS,
     status: 'promised',
   };
-  const next = appendRecord(removeRequest(state, requestId), record);
+  const next = appendRecord(removeDiplomaticRequest(state, requestId), record);
   bus?.emit('diplomacy:withdrawal-promised', {
     hostCivId: record.hostCivId,
     intruderCivId: record.intruderCivId,
@@ -468,7 +461,7 @@ export function refuseWithdrawalDemand(
     status: 'refused',
     resolvedTurn: state.turn,
   };
-  let next: GameState = appendRecord(removeRequest(state, requestId), record);
+  let next: GameState = appendRecord(removeDiplomaticRequest(state, requestId), record);
   next = withDiplomacy(next, request.fromCivId,
     modifyRelationship(requireIndex(next.civilizations, request.fromCivId).diplomacy, request.toCivId, -BORDER_WITHDRAWAL_REFUSAL_RELATIONSHIP_PENALTY));
   next = withDiplomacy(next, request.toCivId,

@@ -13,17 +13,12 @@ import {
 } from '@/systems/minor-civ-league-definitions';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { mapDistance } from '@/kernel/hex-utils';
+import { isPlainRecord } from '@/kernel/guards';
 
 const CHARTERS = new Set<MinorCivLeagueCharter>([
   'commerce', 'learning', 'security', 'cooperation',
 ]);
 const NAME_KEYS = new Set<string>(MINOR_CIV_LEAGUE_NAME_KEYS);
-
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
-}
 
 function isSafeIntegerInRange(value: unknown, minimum: number, maximum: number): value is number {
   return Number.isSafeInteger(value) && Number(value) >= minimum && Number(value) <= maximum;
@@ -33,7 +28,7 @@ function currentTurn(state: GameState): number {
   return isSafeIntegerInRange(state.turn, 0, Number.MAX_SAFE_INTEGER) ? state.turn : 0;
 }
 
-function isFiniteCoord(value: unknown): value is { q: number; r: number } {
+function isPlainCoord(value: unknown): value is { q: number; r: number } {
   return isPlainRecord(value) && Number.isFinite(value.q) && Number.isFinite(value.r);
 }
 
@@ -42,7 +37,7 @@ function isLivingIndependentMinor(state: GameState, minorCivId: string): boolean
   if (!minorCiv || minorCiv.id !== minorCivId || minorCiv.isDestroyed) return false;
   if (!MINOR_CIV_DEFINITIONS.some(definition => definition.id === minorCiv.definitionId)) return false;
   const city = state.cities?.[minorCiv.cityId];
-  return Boolean(city && city.owner === minorCivId && isFiniteCoord(city.position));
+  return Boolean(city && city.owner === minorCivId && isPlainCoord(city.position));
 }
 
 function livingIndependentMinorIds(state: GameState): string[] {

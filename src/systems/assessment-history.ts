@@ -19,14 +19,11 @@ import {
   diffAssessment,
   type AssessmentChange,
 } from '@/systems/strategic-assessment';
+import { isRecord } from '@/kernel/guards';
 
 const CONSTRAINT_KINDS: ReadonlySet<string> = new Set<string>(STRATEGIC_CONSTRAINT_KINDS);
 const VICTORY_STAGES: ReadonlySet<string> = new Set(['not-started', 'building', 'competitive', 'leading', 'at-risk']);
 const SEVERITY_BUCKETS: ReadonlySet<string> = new Set(['low', 'mid', 'high']);
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /**
  * The stored digest for `civId`, or undefined when there is none or it is not a well-formed digest

@@ -16,16 +16,7 @@ import type { Draft } from '@/kernel/immutability';
 import { getPirateStageDefinition, PIRATE_NOTORIETY, PIRATE_PRESSURE } from '@/systems/pirate-definitions';
 import { isPirateContractInForce, isPirateSuppressionInForce, isPirateTributeInForce } from '@/systems/pirate-lapse';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-export function isFiniteCoord(value: unknown): boolean {
-  if (!value || typeof value !== 'object') return false;
-  const coord = value as { q?: unknown; r?: unknown };
-  return Number.isFinite(coord.q) && Number.isFinite(coord.r);
-}
+import { isFiniteCoord, isRecord } from '@/kernel/guards';
 
 function isPirateRelocationDirection(value: unknown): value is PirateRelocationDirection {
   return typeof value === 'string'

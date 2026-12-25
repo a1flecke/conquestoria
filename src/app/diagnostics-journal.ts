@@ -18,6 +18,7 @@ import type {
   InvariantJournalRecord,
 } from '@/app/ports';
 import type { DiagnosticsReplayWindow } from '@/app/intent-journal';
+import { isNonNegativeInteger } from '@/kernel/guards';
 
 /** Narrow structural view of a serialized save snapshot; avoids importing the core/types barrel. */
 export interface DiagnosticsSaveSnapshot {
@@ -145,10 +146,6 @@ function extractErrorDetails(error: unknown): { errorName: string; message: stri
   };
 }
 
-function isNonNegativeInt(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
-}
-
 /**
  * Reconstructs one stored entry from its documented whitelist of fields, dropping malformed
  * records or any unexpected extra properties from older/hand-edited storage.
@@ -156,7 +153,7 @@ function isNonNegativeInt(value: unknown): value is number {
 export function normalizeDiagnosticsEntry(value: unknown): DiagnosticsJournalEntry | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const raw = value as Record<string, unknown>;
-  if (!isNonNegativeInt(raw.seq) || !isNonNegativeInt(raw.recordedAt)) return null;
+  if (!isNonNegativeInteger(raw.seq) || !isNonNegativeInteger(raw.recordedAt)) return null;
   if (typeof raw.kind !== 'string' || !VALID_KINDS.has(raw.kind)) return null;
   if (typeof raw.context !== 'string' || typeof raw.errorName !== 'string' || typeof raw.message !== 'string') {
     return null;
@@ -179,7 +176,7 @@ export function normalizeDiagnosticsEntry(value: unknown): DiagnosticsJournalEnt
     errorName: sanitizeDiagnosticsText(raw.errorName, MAX_ERROR_NAME_LENGTH) || 'Error',
     message: sanitizeDiagnosticsText(raw.message, MAX_MESSAGE_LENGTH) || 'Unknown error',
   };
-  if (isNonNegativeInt(raw.turn)) entry.turn = raw.turn;
+  if (isNonNegativeInteger(raw.turn)) entry.turn = raw.turn;
   if (typeof raw.buildId === 'string' && raw.buildId.trim()) {
     entry.buildId = sanitizeDiagnosticsText(raw.buildId, MAX_BUILD_ID_LENGTH);
   }
@@ -263,7 +260,7 @@ export function createDiagnosticsJournal(deps: DiagnosticsJournalDeps): Diagnost
       message: details.message,
       buildId,
     };
-    if (snapshot?.turn !== undefined && isNonNegativeInt(snapshot.turn)) {
+    if (snapshot?.turn !== undefined && isNonNegativeInteger(snapshot.turn)) {
       entry.turn = snapshot.turn;
     }
     if (typeof snapshot?.seed === 'string' && snapshot.seed.trim()) {
@@ -321,7 +318,7 @@ export function createDiagnosticsJournal(deps: DiagnosticsJournalDeps): Diagnost
       exportedAt: new Date(clock()).toISOString(),
       buildId,
       seed: seed ? sanitizeDiagnosticsText(seed, MAX_SEED_LENGTH) : null,
-      turn: turn !== null && isNonNegativeInt(turn) ? turn : null,
+      turn: turn !== null && isNonNegativeInteger(turn) ? turn : null,
       entries: [...entries],
       invariantJournal: options?.invariantJournal ? [...options.invariantJournal] : [],
       save,

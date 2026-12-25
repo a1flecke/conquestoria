@@ -169,16 +169,6 @@ function addAlwaysHostileOwners(
   }
 }
 
-function getPersonality(state: GameState, civType: string): PersonalityTraits {
-  const def = resolveCivDefinition(state, civType);
-  return def?.personality ?? {
-    traits: [],
-    warLikelihood: 0.5,
-    diplomacyFocus: 0.5,
-    expansionDrive: 0.5,
-  };
-}
-
 import { applyPirateAiResponse, personalitySafe } from './ai-pirate-response';
 import {
   chooseAiMission,
@@ -189,6 +179,7 @@ import {
   shouldAiRecruitSpy,
   shouldAiStationDefensiveSpy,
 } from './ai-spy-decisions';
+import { getPersonality } from './ai-personality';
 
 export {
   applyPirateAiResponse,

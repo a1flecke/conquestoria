@@ -23,7 +23,7 @@ import { commitTributeAgreement } from './diplomacy-treaties';
 import { modifyRelationship } from './diplomacy-state';
 import { estimatePerceivedCivStrength, buildViewerMilitaryIntel, type MilitaryStrengthEstimate, type ViewerMilitaryIntel } from './diplomatic-strength';
 import { resolveCivilizationEra } from './tech-definitions';
-import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from './diplomacy-requests';
+import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS, removeDiplomaticRequest } from './diplomacy-requests';
 import { entryOf, requireIndex } from '@/systems/record-entry';
 
 /** Iron Age: the first era that can field credible coercive force. */
@@ -314,10 +314,6 @@ export type TributeResponseResult =
   | { ok: true; state: GameState }
   | { ok: false; state: GameState; reason: 'request-not-found' | 'request-no-longer-valid' };
 
-function removeRequest(state: GameState, requestId: string): GameState {
-  return { ...state, pendingDiplomacyRequests: (state.pendingDiplomacyRequests ?? []).filter(request => request.id !== requestId) };
-}
-
 function findTributeRequest(state: GameState, actingCivId: string, requestId: string): PendingDiplomaticRequest | undefined {
   const request = (state.pendingDiplomacyRequests ?? []).find(candidate => candidate.id === requestId);
   return request && request.type === 'tribute' && request.toCivId === actingCivId && request.tribute ? request : undefined;
@@ -332,7 +328,7 @@ export function acceptTributeDemand(state: GameState, actingCivId: string, reque
   if (!eligibility.ok) return { ok: false, state, reason: 'request-no-longer-valid' };
 
   const { rounds, ...terms } = request.tribute;
-  const committed = commitTributeAgreement(removeRequest(state, requestId), terms, rounds);
+  const committed = commitTributeAgreement(removeDiplomaticRequest(state, requestId), terms, rounds);
   if (requireIndex(committed.civilizations, terms.demanderId).diplomacy.treaties === requireIndex(state.civilizations, terms.demanderId).diplomacy.treaties) {
     return { ok: false, state, reason: 'request-no-longer-valid' };
   }
@@ -348,7 +344,7 @@ export function refuseTributeDemand(state: GameState, actingCivId: string, reque
   const request = findTributeRequest(state, actingCivId, requestId);
   if (!request) return { ok: false, state, reason: 'request-not-found' };
   if (!isDiplomaticRequestLive(state, request)) return { ok: false, state, reason: 'request-no-longer-valid' };
-  let next = removeRequest(state, requestId);
+  let next = removeDiplomaticRequest(state, requestId);
   const demander = next.civilizations[request.fromCivId];
   const payer = next.civilizations[request.toCivId];
   if (demander && payer) {

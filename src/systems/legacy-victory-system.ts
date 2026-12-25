@@ -16,6 +16,7 @@ import { getLegendaryWonderDefinition } from './legendary-wonder-definitions';
 import { hasAllianceTreaty, hasTreatyBetween, isAtWar } from './diplomacy-queries';
 import { getLeagueForCiv } from './diplomacy-leagues';
 import { computeLegacyThresholds, getLegacyPathDefinition, type LegacyThresholds } from './legacy-victory-definitions';
+import { compareIds } from '@/kernel/compare';
 export {
   getLegacyTradeGoldMultiplier,
   getLegacyExtraTradeRouteCap,
@@ -53,10 +54,6 @@ export interface LegacyResolutionResult {
   readonly winnerId: string;
   readonly winners: readonly string[];
   readonly pathId: LegacyPathId;
-}
-
-function compareIds(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 function getLivingOtherMajors(state: GameState, civId: string): string[] {

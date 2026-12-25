@@ -48,6 +48,7 @@ import { unitParticipatesInLandSupply } from '@/systems/supply-participation';
 import { getAllWorldRaceKinds } from '@/systems/world-race-definitions';
 import { getWorldRacePresentationForViewer } from '@/systems/world-race-presentation';
 import { buildStrategicOpportunities, type StrategicOpportunity } from '@/systems/strategic-opportunity-presentation';
+import { compareIds } from '@/kernel/compare';
 
 // The unions live in `core/types` so the persisted digest can name them; re-exported for callers.
 export type { StrategicConstraintKind, VictoryStage };
@@ -430,10 +431,6 @@ const STAGE_PHRASE: Record<VictoryStage, string> = {
   leading: 'in the lead',
   'at-risk': 'at risk',
 };
-
-function compareIds(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
 
 /**
  * Pure and deterministic: what changed between the digest a viewer left behind and the assessment

@@ -6,7 +6,7 @@ import {
   type NormalizedGameState,
   type SaveSlotMeta,
 } from '../engine/persistence/save-state-normalization';
-import { isRecord } from '../engine/persistence/pirate-state-normalization';
+import { isRecord, isNonNegativeInteger } from '@/kernel/guards';
 import { collectGameStateViolations } from '@/systems/state-invariants';
 import type { DiagnosticsJournalEntry, LoadedSaveEntry, SaveEntrySource, SaveEpic } from '@/app/ports';
 
@@ -308,10 +308,6 @@ export async function recordAutosaveInvariantViolations(
 /** An invariant name as the registry spells them (kebab-case); anything else in a stored entry is dropped on read. */
 const INVARIANT_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const INVARIANT_NAME_MAX_LENGTH = 64;
-
-function isNonNegativeInteger(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
-}
 
 /**
  * Rebuild one stored entry from its known fields, or `null` when it is malformed. The journal is device storage that

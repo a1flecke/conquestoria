@@ -11,10 +11,7 @@ import { findPath } from '@/systems/unit-pathfinding';
 import { createOperationalRouting, knownBlockedHexKeys } from './ai-operational-routing';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
-
-function sameCoord(left: HexCoord, right: HexCoord): boolean {
-  return left.q === right.q && left.r === right.r;
-}
+import { sameCoord } from '@/kernel/compare';
 
 function planningMap(state: GameState, civId: string, settler: Unit): GameMap {
   const visibility = requireIndex(state.civilizations, civId).visibility;
