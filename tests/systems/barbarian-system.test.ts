@@ -1,4 +1,4 @@
-import { workingStateOf } from '@/core/working-state';
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { vi } from 'vitest';
@@ -15,7 +15,6 @@ import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { checkCampEvolution, conquestMinorCiv } from '@/systems/minor-civ-system';
-import { createNewGame } from '@/core/game-state';
 import { hasCityGarrison } from '@/systems/city-siege-system';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { minorCivsPhase } from '@/engine/turn/round-phases/minor-civs';
@@ -31,6 +30,7 @@ import { selectBarbarianReinforcement } from '@/systems/barbarian-force-composer
 import { getBarbarianArchetypeDefinition, resolveBarbarianArchetype, type BarbarianArchetype } from '@/systems/barbarian-archetype';
 import { assertNoIllegalBlockingOccupancy, assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
+import { createSmallGameBoard } from '../helpers/micro-board';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -97,7 +97,7 @@ describe('spawnBarbarianCamp', () => {
 
 describe('camp pressure cleanup', () => {
   it('removes a camp pressure record when the camp is destroyed', () => {
-    const state = createNewGame('rome', 'camp-pressure-cleanup', 'small');
+    const state = createSmallGameBoard({ seed: 'camp-pressure-cleanup', civs: { player: { civType: 'rome' } } });
     state.barbarianCamps = {
       'camp-a-alt-4': { id: 'camp-a-alt-4', position: { q: 3, r: 3 }, strength: 5, spawnCooldown: 3 },
     };
@@ -119,7 +119,7 @@ describe('destroyCamp', () => {
   });
 
   it('keeps the military facts and plan resolutions already recorded when a camp falls', () => {
-    const state = createNewGame('egypt', 'wonder-history-camp-keeps');
+    const state = createSmallGameBoard({ seed: 'wonder-history-camp-keeps', civs: { player: { civType: 'egypt' } } });
     const fact = { id: 'fact-1', kind: 'surviving-combat-win' as const, civId: 'player', unitId: 'unit-1', role: 'frontline' as const, turn: 3 };
     const resolution = { civId: 'player', planId: 'mesh', definitionId: 'research-mesh', cityId: 'city-1', stable: true, turn: 2 };
     state.legendaryWonderHistory = { destroyedStrongholds: [], discoveredSites: [], militaryFacts: [fact], networkPlanResolutions: [resolution] };
@@ -132,7 +132,7 @@ describe('destroyCamp', () => {
   });
 
   it('records the destroying civ and camp position when a barbarian camp falls', () => {
-    const state = createNewGame('egypt', 'wonder-history');
+    const state = createSmallGameBoard({ seed: 'wonder-history', civs: { player: { civType: 'egypt' } } });
     state.legendaryWonderHistory = { destroyedStrongholds: [], discoveredSites: [] };
     state.barbarianCamps = {
       'camp-1': {
@@ -156,7 +156,7 @@ describe('destroyCamp', () => {
   });
 
   it('records the killer civ on a Hunt crisis (MR3) when its bandit camp is destroyed', () => {
-    const state = createNewGame('egypt', 'hunt-camp-a-alt-4ttribution', 'small');
+    const state = createSmallGameBoard({ seed: 'hunt-camp-a-alt-4ttribution', civs: { player: { civType: 'egypt' } } });
     state.barbarianCamps['camp-1'] = {
       id: 'camp-1', position: { q: 4, r: 4 }, strength: 5, spawnCooldown: 0, banditLordName: 'Test Lord',
     };
@@ -174,7 +174,7 @@ describe('destroyCamp', () => {
   });
 
   it('completes the matching camp quest at the destruction source', () => {
-    const state = createNewGame('egypt', 'camp-quest-source', 'small');
+    const state = createSmallGameBoard({ seed: 'camp-quest-source', civs: { player: { civType: 'egypt' } } });
     const minorCivId = Object.keys(state.minorCivs)[0];
     state.barbarianCamps['camp-1'] = {
       id: 'camp-1', position: { q: 4, r: 4 }, strength: 5, spawnCooldown: 0,
@@ -264,7 +264,7 @@ describe('processBarbarians', () => {
 
 describe('processPurposefulBarbarians', () => {
   function purposefulState() {
-    const state = createNewGame(undefined, 'purposeful-barbarians', 'small');
+    const state = createSmallGameBoard({ seed: 'purposeful-barbarians' });
     for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'plains';
       tile.elevation = 'lowland';
@@ -1041,7 +1041,7 @@ describe('processPurposefulBarbarians', () => {
 
 describe('barbarian camp evolution', () => {
   it('leaves the garrison of a nearby surviving camp barbarian when another camp evolves (#1698)', () => {
-    const state = createNewGame(undefined, 'evolve-nearby-camp', 'small');
+    const state = createSmallGameBoard({ seed: 'evolve-nearby-camp' });
     const evolving = { id: 'camp-evolve', position: { q: 15, r: 15 }, strength: 8, spawnCooldown: 2 };
     const surviving = { id: 'camp-survive', position: { q: 18, r: 15 }, strength: 5, spawnCooldown: 2, resurgent: true };
     state.barbarianCamps = { [evolving.id]: evolving, [surviving.id]: surviving };
@@ -1072,7 +1072,7 @@ describe('barbarian camp evolution', () => {
   });
 
   it('an evolved camp leaves a valid world: its raiders leave the barbarian AI and its city claims its land', () => {
-    const state = createNewGame(undefined, 'evolve-probe', 'small');
+    const state = createSmallGameBoard({ seed: 'evolve-probe' });
     // Wrap-aware distances: the map wraps, and camp evolution measures across the seam.
     const far = Object.values(state.map.tiles).find(tile => (tile.terrain === 'grassland' || tile.terrain === 'plains') && tile.owner === null
       && Object.values(state.cities).every(city => mapDistance(state.map, city.position, tile.coord) >= 8)
@@ -1096,7 +1096,7 @@ describe('barbarian camp evolution', () => {
   });
 
   it('evolves camp at strength 8+', () => {
-    const state = createNewGame(undefined, 'evolve-test', 'medium');
+    const state = createSmallGameBoard({ seed: 'evolve-test' });
     // Clear existing camps so only our test camp is checked
     state.barbarianCamps = {};
     state.barbarianCamps['camp-evolve'] = {
@@ -1114,7 +1114,7 @@ describe('barbarian camp evolution', () => {
   });
 
   it('starts an evolved minor civilization at the local pressure tier rather than distant World Age', () => {
-    const state = createNewGame(undefined, 'evolve-local-era', 'medium');
+    const state = createSmallGameBoard({ seed: 'evolve-local-era' });
     state.era = 12;
     state.units = {};
     state.cities = {};
@@ -1134,7 +1134,7 @@ describe('barbarian camp evolution', () => {
   });
 
   it('stamps an evolved minor civilization with the evolution turn as foundedTurn (#497)', () => {
-    const state = createNewGame(undefined, 'evolve-founded-turn', 'medium');
+    const state = createSmallGameBoard({ seed: 'evolve-founded-turn' });
     state.units = {};
     state.cities = {};
     owned(state.civilizations, 'player').cities = [];
@@ -1148,7 +1148,7 @@ describe('barbarian camp evolution', () => {
   });
 
   it('does not evolve camp below strength 8', () => {
-    const state = createNewGame(undefined, 'no-evolve', 'medium');
+    const state = createSmallGameBoard({ seed: 'no-evolve' });
     // Clear all existing camps so only the weak one is checked
     state.barbarianCamps = {};
     state.barbarianCamps['camp-weak'] = {
@@ -1163,7 +1163,7 @@ describe('barbarian camp evolution', () => {
   });
 
   it('does not evolve if too close to existing city', () => {
-    const state = createNewGame(undefined, 'evolve-dist', 'small');
+    const state = createSmallGameBoard({ seed: 'evolve-dist' });
     // Clear all existing camps
     state.barbarianCamps = {};
     const settler = Object.values(state.units).find(u => u.type === 'settler')!;
@@ -1179,7 +1179,7 @@ describe('barbarian camp evolution', () => {
   });
 
   it('does not evolve a camp that is only far from a city by raw distance, adjacent across the wrap seam (issue #520)', () => {
-    const state = createNewGame(undefined, 'evolve-wrap', 'small');
+    const state = createSmallGameBoard({ seed: 'evolve-wrap' });
     owned(state, 'map').wrapsHorizontally = true;
     const width = state.map.width;
     state.units = {};
@@ -1198,7 +1198,7 @@ describe('barbarian camp evolution', () => {
   });
 
   it('respects max minor civ cap (all 12 defs used)', () => {
-    const state = createNewGame(undefined, 'evolve-cap', 'small');
+    const state = createSmallGameBoard({ seed: 'evolve-cap' });
     // Fill up all 12 definition slots
     for (const def of MINOR_CIV_DEFINITIONS) {
       const fakeId = `mc-${def.id}`;
@@ -1228,7 +1228,7 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
     return DEFINITION_INDEX.get(id) ?? -1;
   }
 
-  function findEligibleCampPosition(state: ReturnType<typeof createNewGame>): HexCoord {
+  function findEligibleCampPosition(state: WorkingState): HexCoord {
     const cityPositions = Object.values(state.cities).map(city => city.position);
     const settlerPositions = Object.values(state.units).filter(unit => unit.type === 'settler').map(unit => unit.position);
     const tile = Object.values(state.map.tiles).find(({ coord }) =>
@@ -1240,7 +1240,7 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
 
   /** A real city-state conquered through the canonical path, with only its definition still represented before it. */
   function conqueredStateWithEarlierDefinitionsReserved(seed: string) {
-    const state = createNewGame(undefined, seed, 'small');
+    const state = createSmallGameBoard({ seed: seed });
     const placed = Object.values(state.minorCivs)
       .map(minorCiv => ({ minorCiv, index: definitionIndex(minorCiv.definitionId) }))
       .filter(({ index }) => index >= 0 && index < MINOR_CIV_DEFINITIONS.length - 1)
@@ -1285,7 +1285,7 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
   }
 
   function emptyStateWithTemplate(seed: string) {
-    const state = createNewGame(undefined, seed, 'small');
+    const state = createSmallGameBoard({ seed: seed });
     const template = structuredClone(Object.values(state.minorCivs)[0]!);
     state.minorCivs = {};
     state.cities = {};
@@ -1536,7 +1536,7 @@ describe('barbarian raid pillage and withdrawal action contracts (#2251)', () =>
   it('skips pillageOrders on unpillageable resource tiles and avoids foreseeable executeUnitMove refusals during barbariansPhase', async () => {
     const { barbariansPhase } = await import('@/engine/turn/round-phases/barbarians');
     const movementModule = await import('@/systems/unit-movement-system');
-    const state = createNewGame(undefined, 'barb-pillage-zero-refusal', 'small');
+    const state = createSmallGameBoard({ seed: 'barb-pillage-zero-refusal' });
     for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'plains';
       tile.elevation = 'lowland';
@@ -1604,7 +1604,7 @@ describe('barbarian raid pillage and withdrawal action contracts (#2251)', () =>
 
 describe('#2253 decoupled Barbarian situation puzzles', () => {
   function puzzleBarbState() {
-    const state = createNewGame(undefined, 'barb-puzzle-2253', 'small');
+    const state = createSmallGameBoard({ seed: 'barb-puzzle-2253' });
     for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'plains';
       tile.elevation = 'lowland';

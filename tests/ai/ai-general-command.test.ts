@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import {
   chooseGeneralCommandAction,
@@ -16,6 +15,7 @@ import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
 import type { Unit } from '@/core/types';
 import type { GeneralAbilityMoment } from '@/core/types/general-presentation';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { createMicroBoard } from '../helpers/micro-board';
 
 function makeGeneral(overrides: Partial<Unit> = {}): Unit {
   return {
@@ -27,7 +27,7 @@ function makeGeneral(overrides: Partial<Unit> = {}): Unit {
 
 describe('#544 MR5 — ai-general-command scaffolding', () => {
   it('getEraGenerals returns only great_general units with a resolvable definition, owned by the given civ', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'scaffold-1' });
+    const state = createMicroBoard({ seed: 'scaffold-1', civs: { player: { civType: 'rome' } } });
     state.units['gen-1'] = makeGeneral();
     state.units['warrior-1'] = {
       id: 'warrior-1', type: 'warrior', owner: 'player', position: { q: 1, r: 0 },
@@ -40,12 +40,12 @@ describe('#544 MR5 — ai-general-command scaffolding', () => {
   });
 
   it('getEraGenerals returns an empty array for a civ that does not exist', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'scaffold-1b' });
+    const state = createMicroBoard({ seed: 'scaffold-1b', civs: { player: { civType: 'rome' } } });
     expect(getEraGenerals(state, 'nonexistent-civ')).toEqual([]);
   });
 
   it('#888 — getEraGenerals includes a General backed by a generated (registry) identity', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'scaffold-1c' });
+    const state = createMicroBoard({ seed: 'scaffold-1c', civs: { player: { civType: 'rome' } } });
     const genId = 'generated:rome:3:feedface';
     state.generatedGenerals = {
       [genId]: {
@@ -64,7 +64,7 @@ describe('#544 MR5 — ai-general-command scaffolding', () => {
   });
 
   it('isGeneralInDanger is false when no hostile unit is visible nearby', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'scaffold-2' });
+    const state = createMicroBoard({ seed: 'scaffold-2', civs: { player: { civType: 'rome' } } });
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const general = makeGeneral({ owner: aiId, position: { q: 5, r: 5 } });
     state.units['gen-1'] = general;
@@ -73,7 +73,7 @@ describe('#544 MR5 — ai-general-command scaffolding', () => {
   });
 
   it('isGeneralInDanger is true when a visible hostile unit is adjacent', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'scaffold-3' });
+    const state = createMicroBoard({ seed: 'scaffold-3', civs: { player: { civType: 'rome' } } });
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const general = makeGeneral({ owner: aiId, position: { q: 5, r: 5 } });
     state.units['gen-1'] = general;
@@ -94,7 +94,7 @@ describe('#544 MR5 — ai-general-command scaffolding', () => {
   });
 
   it('#544 MR5 review: isGeneralInDanger ignores an adjacent hostile non-combat unit (a worker cannot threaten the General)', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'scaffold-4' });
+    const state = createMicroBoard({ seed: 'scaffold-4', civs: { player: { civType: 'rome' } } });
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const general = makeGeneral({ owner: aiId, position: { q: 5, r: 5 } });
     state.units['gen-1'] = general;
@@ -117,14 +117,14 @@ describe('#544 MR5 — ai-general-command scaffolding', () => {
 
 describe('#544 MR5 — evaluateRallyOpportunity', () => {
   it('returns null when no unit is eligible for Rally (nothing to heal nearby)', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'rally-1' });
+    const state = createMicroBoard({ seed: 'rally-1', civs: { player: { civType: 'rome' } } });
     state.units['gen-1'] = makeGeneral();
     owned(state.civilizations, 'player').units = ['gen-1'];
     expect(evaluateRallyOpportunity(state, 'gen-1')).toBeNull();
   });
 
   it('returns a positive-score opportunity that, when executed, matches issueRally directly', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'rally-2' });
+    const state = createMicroBoard({ seed: 'rally-2', civs: { player: { civType: 'rome' } } });
     state.units['gen-1'] = makeGeneral();
     state.units['unit-1'] = {
       id: 'unit-1', type: 'warrior', owner: 'player', position: { q: 1, r: 0 },
@@ -143,7 +143,7 @@ describe('#544 MR5 — evaluateRallyOpportunity', () => {
   });
 
   it('returns null when the General is not eligible (already used all charges)', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'rally-3' });
+    const state = createMicroBoard({ seed: 'rally-3', civs: { player: { civType: 'rome' } } });
     state.units['gen-1'] = makeGeneral({ generalCommandChargesUsed: 3 });
     state.units['unit-1'] = {
       id: 'unit-1', type: 'warrior', owner: 'player', position: { q: 1, r: 0 },
@@ -157,14 +157,14 @@ describe('#544 MR5 — evaluateRallyOpportunity', () => {
 
 describe('#544 MR5 — evaluateSeizeOpportunity', () => {
   it('returns null when no unit has already acted nearby', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'seize-1' });
+    const state = createMicroBoard({ seed: 'seize-1', civs: { player: { civType: 'rome' } } });
     state.units['gen-1'] = makeGeneral();
     owned(state.civilizations, 'player').units = ['gen-1'];
     expect(evaluateSeizeOpportunity(state, 'gen-1')).toBeNull();
   });
 
   it('scores higher when a combat-capable acted unit is in range than when only a civilian is', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'seize-2' });
+    const state = createMicroBoard({ seed: 'seize-2', civs: { player: { civType: 'rome' } } });
     state.units['gen-1'] = makeGeneral();
     state.units['warrior-1'] = {
       id: 'warrior-1', type: 'warrior', owner: 'player', position: { q: 1, r: 0 },
@@ -184,7 +184,7 @@ describe('#544 MR5 — evaluateSeizeOpportunity', () => {
   });
 
   it('selects the combat-capable units even when civilians sort first in the eligible pool', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'seize-mixed' });
+    const state = createMicroBoard({ seed: 'seize-mixed', civs: { player: { civType: 'rome' } } });
     state.units['gen-1'] = makeGeneral();
     state.units['a-worker'] = {
       id: 'a-worker', type: 'worker', owner: 'player', position: { q: 1, r: 0 },
@@ -205,7 +205,7 @@ describe('#544 MR5 — evaluateSeizeOpportunity', () => {
   });
 
   it('scores only the units one charge can activate, not the whole in-range pool', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'seize-cap' });
+    const state = createMicroBoard({ seed: 'seize-cap', civs: { player: { civType: 'rome' } } });
     state.units['gen-1'] = makeGeneral(); // commandCapacity 3
     const positions = [{ q: 1, r: 0 }, { q: 0, r: 1 }, { q: -1, r: 0 }, { q: 0, r: -1 }, { q: 1, r: -1 }];
     const ids = ['gen-1'];
@@ -225,7 +225,7 @@ describe('#544 MR5 — evaluateSeizeOpportunity', () => {
   });
 
   it('execute matches issueSeizeTheMoment directly', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'seize-3' });
+    const state = createMicroBoard({ seed: 'seize-3', civs: { player: { civType: 'rome' } } });
     state.units['gen-1'] = makeGeneral();
     state.units['warrior-1'] = {
       id: 'warrior-1', type: 'warrior', owner: 'player', position: { q: 1, r: 0 },
@@ -250,14 +250,14 @@ describe('#544 MR5 — evaluateSeizeOpportunity', () => {
 
 describe('#544 MR5 — evaluateLastStandOpportunity', () => {
   it('returns null when no own combat unit is within command range', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'ls-1' });
+    const state = createMicroBoard({ seed: 'ls-1', civs: { player: { civType: 'rome' } } });
     state.units['gen-1'] = makeGeneral();
     owned(state.civilizations, 'player').units = ['gen-1'];
     expect(evaluateLastStandOpportunity(state, 'gen-1')).toBeNull();
   });
 
   it('returns a positive-score opportunity when an own unit is in range, even with zero visible threat', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'ls-2' });
+    const state = createMicroBoard({ seed: 'ls-2', civs: { player: { civType: 'rome' } } });
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     state.units['gen-1'] = makeGeneral({ owner: aiId, position: { q: 0, r: 0 } });
     state.units['defender-1'] = {
@@ -273,7 +273,7 @@ describe('#544 MR5 — evaluateLastStandOpportunity', () => {
   });
 
   it('scores a hex with more nearby visible hostile threat higher than one with none', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'ls-3' });
+    const state = createMicroBoard({ seed: 'ls-3', civs: { player: { civType: 'rome' } } });
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     state.units['gen-1'] = makeGeneral({ owner: aiId, position: { q: 0, r: 0 } });
     state.units['defender-1'] = {
@@ -301,7 +301,7 @@ describe('#544 MR5 — evaluateLastStandOpportunity', () => {
   });
 
   it('execute matches issueLastStand directly for the chosen hex', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'ls-4' });
+    const state = createMicroBoard({ seed: 'ls-4', civs: { player: { civType: 'rome' } } });
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     state.units['gen-1'] = makeGeneral({ owner: aiId, position: { q: 0, r: 0 } });
     state.units['defender-1'] = {
@@ -317,7 +317,7 @@ describe('#544 MR5 — evaluateLastStandOpportunity', () => {
 
 describe('#544 MR5 — shared spend layer', () => {
   it('chooses the highest-scoring eligible opportunity across all three abilities', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'spend-1' });
+    const state = createMicroBoard({ seed: 'spend-1', civs: { player: { civType: 'rome' } } });
     state.units['gen-1'] = makeGeneral();
     state.units['unit-1'] = {
       id: 'unit-1', type: 'warrior', owner: 'player', position: { q: 1, r: 0 },
@@ -334,14 +334,14 @@ describe('#544 MR5 — shared spend layer', () => {
   });
 
   it('returns null when nothing is eligible', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'spend-2' });
+    const state = createMicroBoard({ seed: 'spend-2', civs: { player: { civType: 'rome' } } });
     state.units['gen-1'] = makeGeneral();
     owned(state.civilizations, 'player').units = ['gen-1'];
     expect(chooseGeneralCommandAction(state, 'gen-1')).toBeNull();
   });
 
   it('#544 MR5 review: a marginal opportunity is skipped at low difficulty eagerness but taken at high (MINIMUM_OPPORTUNITY_VALUE floor scales with heroicCommandEagernessWeight)', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'spend-5' });
+    const state = createMicroBoard({ seed: 'spend-5', civs: { player: { civType: 'rome' } } });
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     state.units['gen-1'] = makeGeneral({ owner: aiId, position: { q: 0, r: 0 } });
     state.units['defender-1'] = {
@@ -374,7 +374,7 @@ describe('#544 MR5 — shared spend layer', () => {
   });
 
   it('processAIGeneralCommand("pre-tactical") issues Rally but not Seize (Seize needs hasActed units, which only exist post-tactical)', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'spend-3' });
+    const state = createMicroBoard({ seed: 'spend-3', civs: { player: { civType: 'rome' } } });
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     state.units['gen-1'] = makeGeneral({ owner: aiId });
     state.units['unit-1'] = {
@@ -389,7 +389,7 @@ describe('#544 MR5 — shared spend layer', () => {
   });
 
   it('processAIGeneralCommand("post-tactical") issues Seize but not Rally', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'spend-4' });
+    const state = createMicroBoard({ seed: 'spend-4', civs: { player: { civType: 'rome' } } });
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     state.units['gen-1'] = makeGeneral({ owner: aiId });
     state.units['unit-1'] = {
@@ -419,7 +419,7 @@ describe('#544 MR5 — shared spend layer', () => {
   });
 
   it('#1807 — a granted AI unit attacks in the same round through the canonical executor', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'spend-grant-1' });
+    const state = createMicroBoard({ seed: 'spend-grant-1', civs: { player: { civType: 'rome' } } });
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     state.units['gen-1'] = makeGeneral({ owner: aiId });
     state.units['unit-1'] = {
@@ -451,7 +451,7 @@ describe('#544 MR5 — shared spend layer', () => {
   });
 
   it('#1807 — the Seize valuation is null when no candidate can spend the grant', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'spend-grant-2' });
+    const state = createMicroBoard({ seed: 'spend-grant-2', civs: { player: { civType: 'rome' } } });
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     state.units['gen-1'] = makeGeneral({ owner: aiId });
     // Acted cargo with no target in reach: the grant would buy nothing.
@@ -471,7 +471,7 @@ describe('#544 MR5 — shared spend layer', () => {
   });
 
   it('#1807 — the Seize valuation counts only candidates that can spend the grant', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'spend-grant-3' });
+    const state = createMicroBoard({ seed: 'spend-grant-3', civs: { player: { civType: 'rome' } } });
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     state.units['gen-1'] = makeGeneral({ owner: aiId });
     state.units['unit-1'] = {
@@ -521,7 +521,7 @@ function collectObservedActivations(bus: EventBus): GeneralAbilityMoment[] {
 }
 
 function generalPresentationState(seed: string) {
-  const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed });
+  const state = createMicroBoard({ seed, civs: { player: { civType: 'rome' } } });
   const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
   state.units['gen-1'] = makeGeneral({ owner: aiId, position: { q: 0, r: 0 } });
   return { state, aiId };
@@ -682,7 +682,7 @@ describe('#1522 — observed AI General activations', () => {
 const def = (id: string) => GENERAL_DEFINITIONS.find(g => g.id === id)!;
 
 function gameAtWar(seed: string) {
-  const s = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed });
+  const s = createMicroBoard({ seed, civs: { player: { civType: 'rome' } } });
   ownedDiplomacy(owned(s.civilizations, 'player')).atWarWith = ['ai-1'];
   ownedDiplomacy(owned(s.civilizations, 'ai-1')).atWarWith = ['player'];
   return s;
@@ -804,7 +804,7 @@ describe('#885 chooseBestGeneralCandidate — bounded, non-omniscient, difficult
   });
 
   it('with no situational signal, still returns a candidate from the offered set', () => {
-    const s = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'cbc-quiet' });
+    const s = createMicroBoard({ seed: 'cbc-quiet', civs: { player: { civType: 'rome' } } });
     const cands = [def('gen_hannibal'), def('gen_shaka'), def('gen_genghis')];
     expect(cands.map(c => c.id)).toContain(chooseBestGeneralCandidate(s, 'player', cands).id);
   });
@@ -812,7 +812,7 @@ describe('#885 chooseBestGeneralCandidate — bounded, non-omniscient, difficult
 
 describe('concealment and embarked filtering for General threat scans (#1903)', () => {
   it('isGeneralInDanger ignores concealed hostile submarines and embarked cargo', () => {
-    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'gen-conceal-1' });
+    const state = createMicroBoard({ seed: 'gen-conceal-1', civs: { player: { civType: 'rome' } } });
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiId];
     ownedDiplomacy(owned(state.civilizations, aiId)).atWarWith = ['player'];

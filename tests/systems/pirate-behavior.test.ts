@@ -2,9 +2,8 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
-import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
+import type { PirateFactionState } from '@/core/pirate-state';
 import {
   applyBlockadeStreaks,
   applyPlannedRelocation,
@@ -26,6 +25,7 @@ import {
   getMajorCivBlockadeCityIds,
 } from '@/systems/blockade-system';
 import { simTimeout } from '../helpers/sim-timeout';
+import { createMicroBoard } from '../helpers/micro-board';
 import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
 
 function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terrain']]>, width = 20): Draft<GameMap> {
@@ -50,17 +50,10 @@ function oceanGrid(min = 0, max = 14): Draft<GameMap> {
 }
 
 function stateWithMap(map: GameMap): WorkingState {
-  const state = createNewGame(undefined, 'pirate-behavior', 'large');
+  const empty = { units: [], gold: 50 };
+  const state = createMicroBoard({ seed: 'pirate-behavior', civs: { player: empty, 'ai-1': empty } });
   state.map = map;
-  state.units = {};
-  state.cities = {};
-  state.pirates = createEmptyPirateState();
-  for (const civ of ownedAll(state.civilizations)) {
-    civ.units = [];
-    civ.cities = [];
-    civ.gold = 50;
-    civ.visibility = { tiles: {}, lastSeen: {} };
-  }
+  for (const civ of ownedAll(state.civilizations)) civ.visibility = { tiles: {}, lastSeen: {} };
   return state;
 }
 

@@ -22,6 +22,18 @@ import { getPolarRowBand } from '@/systems/geo-latitude';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
 import type { GameState, TerrainType } from '@/core/types';
 import { owned, ownedDiplomacy, ownedFirst, ownedOpponentAI } from '../helpers/owned-state';
+import { createMicroBoard } from '../helpers/micro-board';
+
+/** One city-state of each archetype, well away from both starts (#2300). */
+const CITY_STATES = [
+  { definitionId: 'sparta', at: { q: 14, r: 5 } },
+  { definitionId: 'carthage', at: { q: 5, r: 14 } },
+  { definitionId: 'alexandria', at: { q: 10, r: 10 } },
+];
+
+function cityStateBoard(seed: string): WorkingState {
+  return createMicroBoard({ seed, width: 20, height: 20, minorCivs: CITY_STATES });
+}
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -40,14 +52,7 @@ function setNearbyPressureEra(state: ReturnType<typeof createNewGame>, minorCivI
 // city-generated map unit, so it cannot stack on another owner's unit.
 describe('allied free-unit city placement', () => {
   function alliedState(seed: string, blockNeighbours: boolean) {
-    const base = createNewGame(undefined, seed, 'small');
-    const placed = placeMinorCivs(base, 'small');
-    const state = {
-      ...base,
-      minorCivs: placed.minorCivs,
-      cities: { ...base.cities, ...placed.cities },
-      units: { ...base.units, ...placed.units },
-    };
+    const state = cityStateBoard(seed);
     const def = MINOR_CIV_DEFINITIONS.find(candidate => candidate.allyBonus.type === 'free_unit');
     if (!def || def.allyBonus.type !== 'free_unit') throw new Error('no free-unit city-state definition');
     const allyBonus = def.allyBonus;
@@ -336,7 +341,7 @@ describe('minor civ placement', () => {
 
 describe('minor civ turn processing', () => {
   it('a tech finished by an allied city-state\'s science is announced and its consequences applied, as research is', () => {
-    const state = createNewGame(undefined, 'minor-ally-science-completes', 'small');
+    const state = cityStateBoard('minor-ally-science-completes');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
     mc.definitionId = 'alexandria'; // +3 science per turn to an ally
@@ -356,7 +361,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('runs hidden economy before minor-civ planning so completed units cannot act same turn', () => {
-    const state = createNewGame(undefined, 'minor-economy-turn-order', 'small');
+    const state = cityStateBoard('minor-economy-turn-order');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
     setTargetCivEra(state, 2);
@@ -375,7 +380,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('does not spawn both a production defender and an emergency levy in one minor-civ turn (#951)', () => {
-    const state = createNewGame(undefined, 'minor-economy-no-double-spawn', 'small');
+    const state = cityStateBoard('minor-economy-no-double-spawn');
     state.era = 2;
     const mcId = Object.keys(state.minorCivs)[0]!;
     setTargetCivEra(state, 2);
@@ -402,7 +407,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('production-backed defenders stay within local force projection', () => {
-    const state = createNewGame(undefined, 'minor-economy-local-defense', 'small');
+    const state = cityStateBoard('minor-economy-local-defense');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
     const city = owned(state.cities, fixtureValue(mc).cityId);
@@ -419,7 +424,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('purposefully intercepts always-hostile units inside its territory', () => {
-    const state = createNewGame(undefined, 'mc-purposeful-defense', 'small');
+    const state = cityStateBoard('mc-purposeful-defense');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
     const city = state.cities[fixtureValue(mc).cityId];
@@ -449,7 +454,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('does not attack a peaceful major or target anything outside radius six', () => {
-    const state = createNewGame(undefined, 'mc-purposeful-bounds', 'small');
+    const state = cityStateBoard('mc-purposeful-bounds');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
     const city = state.cities[fixtureValue(mc).cityId];
@@ -477,7 +482,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('returns a badly damaged unit toward its city without changing combat stats', () => {
-    const state = createNewGame(undefined, 'mc-purposeful-retreat', 'small');
+    const state = cityStateBoard('mc-purposeful-retreat');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
     const city = state.cities[fixtureValue(mc).cityId];
@@ -502,7 +507,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('never steps onto a tile a structure blocks, such as a camp or pirate stronghold (#1704)', () => {
-    const state = createNewGame(undefined, 'mc-purposeful-retreat', 'small');
+    const state = cityStateBoard('mc-purposeful-retreat');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
     const city = state.cities[fixtureValue(mc).cityId];
@@ -529,7 +534,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('abandons a persisted retaliation target after peace', () => {
-    const state = createNewGame(undefined, 'mc-purposeful-peace', 'small');
+    const state = cityStateBoard('mc-purposeful-peace');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
     const city = state.cities[fixtureValue(mc).cityId];
@@ -549,7 +554,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('does not free-replace a lost garrison once the hidden economy manages the city-state', () => {
-    const state = createNewGame(undefined, 'mc-garrison', 'small');
+    const state = cityStateBoard('mc-garrison');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     const mc = owned(state.minorCivs, mcId);
@@ -570,7 +575,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('skips garrison respawn when city hex is occupied by another unit', () => {
-    const state = createNewGame(undefined, 'mc-garrison-blocked', 'small');
+    const state = cityStateBoard('mc-garrison-blocked');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     const mc = owned(state.minorCivs, mcId);
@@ -595,7 +600,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('does not free-respawn a garrison on an economy-managed city-state even when city hex is free', () => {
-    const state = createNewGame(undefined, 'mc-garrison-free', 'small');
+    const state = cityStateBoard('mc-garrison-free');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     const mc = owned(state.minorCivs, mcId);
@@ -614,7 +619,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('applies ally bonus to allied major civ', () => {
-    const state = createNewGame(undefined, 'mc-ally', 'small');
+    const state = cityStateBoard('mc-ally');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     const mc = owned(state.minorCivs, mcId);
@@ -630,7 +635,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('does not apply an ally bonus from relationship score alone', () => {
-    const state = createNewGame(undefined, 'mc-score-not-alliance', 'small');
+    const state = cityStateBoard('mc-score-not-alliance');
     const mcId = Object.keys(state.minorCivs)[0];
     const mc = owned(state.minorCivs, fixtureValue(mcId));
     mc.definitionId = 'carthage';
@@ -643,7 +648,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('does not mutate the input state while processing quests and garrisons', () => {
-    const state = createNewGame(undefined, 'mc-turn-immutable', 'small');
+    const state = cityStateBoard('mc-turn-immutable');
     const mcId = Object.keys(state.minorCivs)[0];
     const city = state.cities[fixtureValue(state.minorCivs[fixtureValue(mcId)]).cityId];
     owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(fixtureValue(city).position)] = 'fog';
@@ -656,7 +661,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('skips destroyed minor civs', () => {
-    const state = createNewGame(undefined, 'mc-destroyed', 'small');
+    const state = cityStateBoard('mc-destroyed');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     owned(state.minorCivs, mcId).isDestroyed = true;
@@ -666,7 +671,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('does not issue a quest to a player who has not discovered the minor civ', () => {
-    const state = createNewGame(undefined, 'mc-undiscovered-quest', 'small');
+    const state = cityStateBoard('mc-undiscovered-quest');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
 
@@ -685,7 +690,7 @@ describe('minor civ turn processing', () => {
   });
 
   it('issues a quest after the player has discovered the city-state', () => {
-    const state = createNewGame(undefined, 'mc-discovered-quest', 'small');
+    const state = cityStateBoard('mc-discovered-quest');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     owned(state.minorCivs, mcId).definitionId = 'carthage';
@@ -727,7 +732,7 @@ describe('era advancement', () => {
   }
 
   it('advances World Age when a strict majority reaches the next personal era', () => {
-    const state = createNewGame(undefined, 'era-test', 'small');
+    const state = cityStateBoard('era-test');
     state.era = 1;
     advanceMajorityToEra(state, 2);
     const newEra = checkEraAdvancement(state);
@@ -735,7 +740,7 @@ describe('era advancement', () => {
   });
 
   it('does not advance World Age when only one civilization reaches an era', () => {
-    const state = createNewGame(undefined, 'era-single-tech', 'small');
+    const state = cityStateBoard('era-single-tech');
     state.era = 1;
     const era2Techs = getEraAdvancementTechs(2);
     owned(owned(state.civilizations, 'player'), 'techState').completed = era2Techs.slice(0, Math.ceil(era2Techs.length * 0.5)).map(tech => tech.id);
@@ -744,7 +749,7 @@ describe('era advancement', () => {
   });
 
   it('requires contiguous personal progress before a majority can advance World Age', () => {
-    const state = createNewGame(undefined, 'era-five-advance', 'small');
+    const state = cityStateBoard('era-five-advance');
     state.era = 1;
     advanceMajorityToEra(state, 5);
     const newEra = checkEraAdvancement(state);
@@ -754,7 +759,7 @@ describe('era advancement', () => {
 
 describe('minor civ era upgrades', () => {
   it('does not rewrite the garrison unit type when local pressure era advances', () => {
-    const state = createNewGame(undefined, 'mc-era-up', 'small');
+    const state = cityStateBoard('mc-era-up');
     state.era = 2;
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
@@ -769,7 +774,7 @@ describe('minor civ era upgrades', () => {
   });
 
   it('grants no free population when local pressure era advances', () => {
-    const state = createNewGame(undefined, 'mc-era-pop', 'small');
+    const state = cityStateBoard('mc-era-pop');
     state.era = 2;
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
@@ -783,7 +788,7 @@ describe('minor civ era upgrades', () => {
   });
 
   it('does not rewrite the garrison even after many eras of world progression', () => {
-    const state = createNewGame(undefined, 'mc-era-twelve', 'small');
+    const state = cityStateBoard('mc-era-twelve');
     state.era = 12;
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
@@ -797,7 +802,7 @@ describe('minor civ era upgrades', () => {
   });
 
   it('does not advance lastEraUpgrade beyond the nearby civilization pressure era', () => {
-    const state = createNewGame(undefined, 'mc-local-era-cap', 'small');
+    const state = cityStateBoard('mc-local-era-cap');
     state.era = 12;
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
@@ -810,7 +815,7 @@ describe('minor civ era upgrades', () => {
   });
 
   it('does not rewrite a production-backed unit the economy just trained', () => {
-    const state = createNewGame(undefined, 'mc-era-no-duplicate-upgrade', 'small');
+    const state = cityStateBoard('mc-era-no-duplicate-upgrade');
     state.era = 2;
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
@@ -827,7 +832,7 @@ describe('minor civ era upgrades', () => {
   });
 
   it('does not batch-rewrite multiple existing units at once', () => {
-    const state = createNewGame(undefined, 'mc-era-no-batch-rewrite', 'small');
+    const state = cityStateBoard('mc-era-no-batch-rewrite');
     state.era = 2;
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
@@ -853,7 +858,7 @@ describe('conquest mechanics', () => {
   // #965/#970 already showed is fragile for movement. This pins the executor itself refusing,
   // so a future caller cannot reintroduce the bypass by forgetting the check.
   it('refuses to conquer a minor civ the conqueror is not at war with', () => {
-    const state = createNewGame(undefined, 'mc-conquer-no-war', 'small');
+    const state = cityStateBoard('mc-conquer-no-war');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     expect(fixtureValue(state.civilizations.player).diplomacy.atWarWith).not.toContain(mcId);
@@ -866,7 +871,7 @@ describe('conquest mechanics', () => {
   });
 
   it.each(['conquest', 'absorption'])('retires only the departing city-state plan on %s', transition => {
-    const state = createNewGame(undefined, 'mc-conquer', 'small');
+    const state = cityStateBoard('mc-conquer');
     const ids = Object.keys(state.minorCivs);
     const id = fixtureValue(ids[0]);
     const plans = ownedOpponentAI(state).minorCivs;
@@ -883,7 +888,7 @@ describe('conquest mechanics', () => {
   });
 
   it('marks minor civ as destroyed on conquest', () => {
-    const state = createNewGame(undefined, 'mc-conquer', 'small');
+    const state = cityStateBoard('mc-conquer');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [mcId];
@@ -894,7 +899,7 @@ describe('conquest mechanics', () => {
   });
 
   it('transfers city to conqueror', () => {
-    const state = createNewGame(undefined, 'mc-transfer', 'small');
+    const state = cityStateBoard('mc-transfer');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     const mc = state.minorCivs[mcId];
@@ -906,7 +911,7 @@ describe('conquest mechanics', () => {
   });
 
   it('ends the destroyed city-state’s wars for every opponent', () => {
-    const state = createNewGame(undefined, 'mc-conquest-wars', 'small');
+    const state = cityStateBoard('mc-conquest-wars');
     const [mcId, otherMinorId] = Object.keys(state.minorCivs);
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [fixtureValue(mcId), fixtureValue(otherMinorId)];
     ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = [fixtureValue(mcId)];
@@ -924,7 +929,7 @@ describe('conquest mechanics', () => {
   });
 
   it('clears stale wars with city-states destroyed in older saves', () => {
-    const state = createNewGame(undefined, 'mc-destroyed-war', 'small');
+    const state = cityStateBoard('mc-destroyed-war');
     const mc = ownedFirst(state.minorCivs);
     mc.isDestroyed = true;
     ownedDiplomacy(mc).atWarWith = ['player'];
@@ -937,7 +942,7 @@ describe('conquest mechanics', () => {
   });
 
   it('records local regional grievance instead of penalizing every minor civ', () => {
-    const state = createNewGame(undefined, 'mc-regional-grievance', 'medium');
+    const state = cityStateBoard('mc-regional-grievance');
     state.era = 2;
     const mcIds = Object.keys(state.minorCivs);
     const conquered = state.minorCivs[fixtureValue(mcIds[0])];
@@ -960,7 +965,7 @@ describe('conquest mechanics', () => {
   });
 
   it('keeps Era 1 city-states wary without creating a formal coalition', () => {
-    const state = createNewGame(undefined, 'mc-era-one-grievance', 'medium');
+    const state = cityStateBoard('mc-era-one-grievance');
     state.era = 1;
     const mcIds = Object.keys(state.minorCivs);
     const conquered = state.minorCivs[fixtureValue(mcIds[0])];
@@ -975,7 +980,7 @@ describe('conquest mechanics', () => {
   });
 
   it('records regional grievance for AI conquest through the shared helper', () => {
-    const state = createNewGame(undefined, 'mc-ai-regional-grievance', 'medium');
+    const state = cityStateBoard('mc-ai-regional-grievance');
     state.era = 2;
     const aiId = Object.keys(state.civilizations).find(civId => civId.startsWith('ai-'))!;
     const mcIds = Object.keys(state.minorCivs);
@@ -993,7 +998,7 @@ describe('conquest mechanics', () => {
 
 describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
   it('marks the minor civ destroyed, transfers the city, and TRANSFERS (does not delete) garrison units', () => {
-    const state = createNewGame(undefined, 'mc-peaceful-absorb', 'small');
+    const state = cityStateBoard('mc-peaceful-absorb');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     const mc = state.minorCivs[mcId];
@@ -1016,7 +1021,7 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
   });
 
   it('gives a transferred mounted garrison unit the new owner\'s movement bonus', () => {
-    const state = createNewGame(undefined, 'mc-peaceful-absorb-bonus', 'small');
+    const state = cityStateBoard('mc-peaceful-absorb-bonus');
     const mcId = Object.keys(state.minorCivs)[0]!;
     owned(state.civilizations, 'player').civType = 'mongolia';
     const horseman = createUnit('horseman', mcId, fixtureValue(state.cities[fixtureValue(state.minorCivs[mcId]).cityId]).position, state.idCounters);
@@ -1029,7 +1034,7 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
   });
 
   it('reports an alliance-broken transition for any allied major civ', () => {
-    const state = createNewGame(undefined, 'mc-peaceful-absorb-alliance', 'small');
+    const state = cityStateBoard('mc-peaceful-absorb-alliance');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     owned(state.minorCivs, mcId).chainStatusByCiv = {
@@ -1042,7 +1047,7 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
   });
 
   it('does NOT apply a regional grievance to nearby minor civs (peaceful, not a conquest)', () => {
-    const state = createNewGame(undefined, 'mc-peaceful-absorb-no-grievance', 'medium');
+    const state = cityStateBoard('mc-peaceful-absorb-no-grievance');
     state.era = 2;
     const mcIds = Object.keys(state.minorCivs);
     const absorbed = state.minorCivs[fixtureValue(mcIds[0])];
@@ -1056,7 +1061,7 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
   });
 
   it('is a no-op for an already-destroyed minor civ', () => {
-    const state = createNewGame(undefined, 'mc-peaceful-absorb-destroyed', 'small');
+    const state = cityStateBoard('mc-peaceful-absorb-destroyed');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     owned(state.minorCivs, mcId).isDestroyed = true;
@@ -1070,7 +1075,7 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
 
 describe('emergency levy (#951)', () => {
   it('never spawns a defender from regional grievance processing alone, even under severe pressure', () => {
-    const state = createNewGame(undefined, 'mc-grievance-never-spawns', 'small');
+    const state = cityStateBoard('mc-grievance-never-spawns');
     state.era = 4;
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
@@ -1095,7 +1100,7 @@ describe('emergency levy (#951)', () => {
   });
 
   it('levies a weak defender through the live turn path under severe pressure', () => {
-    const state = createNewGame(undefined, 'mc-levy-live', 'small');
+    const state = cityStateBoard('mc-levy-live');
     state.era = 4;
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
@@ -1130,7 +1135,7 @@ describe('emergency levy (#951)', () => {
   });
 
   it('does not levy from city-states at or below the population floor', () => {
-    const state = createNewGame(undefined, 'mc-levy-pop-floor', 'small');
+    const state = cityStateBoard('mc-levy-pop-floor');
     state.era = 3;
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
@@ -1154,7 +1159,7 @@ describe('emergency levy (#951)', () => {
   });
 
   it('does not levy against a merely nearby peaceful unit (early-game safety)', () => {
-    const state = createNewGame(undefined, 'mc-levy-peaceful-nearby', 'small');
+    const state = cityStateBoard('mc-levy-peaceful-nearby');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
     const city = state.cities[fixtureValue(mc).cityId];
@@ -1171,7 +1176,7 @@ describe('emergency levy (#951)', () => {
   });
 
   it('does not levy a second time before the cooldown elapses', () => {
-    const state = createNewGame(undefined, 'mc-levy-cooldown', 'small');
+    const state = cityStateBoard('mc-levy-cooldown');
     state.era = 4;
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
@@ -1197,7 +1202,7 @@ describe('emergency levy (#951)', () => {
   });
 
   it('does not levy once the city-state already fields enough standing force', () => {
-    const state = createNewGame(undefined, 'mc-levy-sufficient-force', 'small');
+    const state = cityStateBoard('mc-levy-sufficient-force');
     state.era = 4;
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = owned(state.minorCivs, mcId);
@@ -1226,7 +1231,7 @@ describe('emergency levy (#951)', () => {
   });
 
   it('lets regional pressure heal over time after the decay block expires', () => {
-    const state = createNewGame(undefined, 'mc-pressure-decay', 'small');
+    const state = cityStateBoard('mc-pressure-decay');
     state.era = 2;
     state.turn = 20;
     const mcId = Object.keys(state.minorCivs)[0]!;
@@ -1249,7 +1254,7 @@ describe('emergency levy (#951)', () => {
   });
 
   it('does not decay pressure during the post-aggression lockout', () => {
-    const state = createNewGame(undefined, 'mc-pressure-lockout', 'small');
+    const state = cityStateBoard('mc-pressure-lockout');
     state.era = 2;
     state.turn = 20;
     const mcId = Object.keys(state.minorCivs)[0]!;
@@ -1272,7 +1277,7 @@ describe('emergency levy (#951)', () => {
   });
 
   it('starts coalition talks without declaring war immediately', () => {
-    const state = createNewGame(undefined, 'mc-coalition-talks', 'medium');
+    const state = cityStateBoard('mc-coalition-talks');
     state.era = 2;
     const [a, b] = Object.keys(state.minorCivs);
     setTargetCivEra(state, 2);
@@ -1302,7 +1307,7 @@ describe('emergency levy (#951)', () => {
   });
 
   it('declares coalition war after the talks countdown through both diplomacy records', () => {
-    const state = createNewGame(undefined, 'mc-coalition-war', 'medium');
+    const state = cityStateBoard('mc-coalition-war');
     state.era = 2;
     state.turn = 10;
     const [a, b] = Object.keys(state.minorCivs);
@@ -1340,7 +1345,7 @@ describe('emergency levy (#951)', () => {
   });
 
   it('requires regional maturity before coalition talks can start', () => {
-    const state = createNewGame(undefined, 'mc-coalition-immature', 'medium');
+    const state = cityStateBoard('mc-coalition-immature');
     state.era = 2;
     const [a, b] = Object.keys(state.minorCivs);
     for (const id of [a, b]) {
@@ -1368,7 +1373,7 @@ describe('emergency levy (#951)', () => {
 
 describe('guerrilla behavior', () => {
   it('spawns guerrilla units when at war (max 2)', () => {
-    let state = createNewGame(undefined, 'mc-guerrilla', 'small');
+    let state = cityStateBoard('mc-guerrilla');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     const mc = fixtureValue(state.minorCivs[mcId]);
@@ -1379,7 +1384,7 @@ describe('guerrilla behavior', () => {
   });
 
   it('does not spawn guerrilla when not at war', () => {
-    let state = createNewGame(undefined, 'mc-no-guerrilla', 'small');
+    let state = cityStateBoard('mc-no-guerrilla');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     const mc = fixtureValue(state.minorCivs[mcId]);
@@ -1392,12 +1397,12 @@ describe('guerrilla behavior', () => {
 
 describe('scuffles between minor civs', () => {
   it('does not crash on scuffle processing', () => {
-    const state = createNewGame(undefined, 'mc-scuffle', 'medium');
+    const state = cityStateBoard('mc-scuffle');
     expect(processScuffles(state, bus)).toBeDefined();
   });
 
   it('does not resolve scuffle combat when minor-civ melee units are not adjacent', () => {
-    const state = createNewGame(undefined, 'mc-scuffle-range', 'small');
+    const state = cityStateBoard('mc-scuffle-range');
     // #982: the trigger roll is now gameId-rooted, so a turn that clears the
     // 10% threshold for one fixture's gameId is not guaranteed to for
     // another's -- unlike the old turn-only formula, which was gameId-blind
@@ -1458,7 +1463,7 @@ describe('scuffles between minor civs', () => {
   });
 
   it('resolves scuffle combat between cities that are only far apart by raw distance, adjacent across the wrap seam (issue #520)', () => {
-    const state = createNewGame(undefined, 'mc-scuffle-wrap', 'small');
+    const state = cityStateBoard('mc-scuffle-wrap');
     owned(state, 'map').wrapsHorizontally = true;
     const width = state.map.width;
     // #982: minor-civ-scuffle-trigger's roll is now gameId-rooted (was
@@ -1518,7 +1523,7 @@ describe('scuffles between minor civs', () => {
 
 describe('diplomatic agency', () => {
   it('improves relationship when nearby barbarian camp destroyed', () => {
-    const state = createNewGame(undefined, 'mc-diplo-react', 'small');
+    const state = cityStateBoard('mc-diplo-react');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     const mc = fixtureValue(state.minorCivs[mcId]);
@@ -1530,7 +1535,7 @@ describe('diplomatic agency', () => {
   });
 
   it('militaristic minor civ respects strength on attacked_neighbor', () => {
-    const state = createNewGame(undefined, 'mc-diplo-mil', 'medium');
+    const state = cityStateBoard('mc-diplo-mil');
 
     const milEntry = Object.entries(state.minorCivs).find(([, mc]) => {
       const def = MINOR_CIV_DEFINITIONS.find(d => d.id === mc.definitionId);
@@ -1545,7 +1550,7 @@ describe('diplomatic agency', () => {
   });
 
   it('cultural minor civ condemns attacked_neighbor', () => {
-    const state = createNewGame(undefined, 'mc-diplo-cult', 'medium');
+    const state = cityStateBoard('mc-diplo-cult');
 
     const cultEntry = Object.entries(state.minorCivs).find(([, mc]) => {
       const def = MINOR_CIV_DEFINITIONS.find(d => d.id === mc.definitionId);
@@ -1566,7 +1571,7 @@ describe('a city-state that grows this round settles its borders this round', ()
   it('ends the minor-civ phase at the borders a reload computes', async () => {
     const { minorCivsPhase } = await import('@/engine/turn/round-phases/minor-civs');
     const { createRoundPhaseContext } = await import('@/engine/turn/round-phases');
-    const state = createNewGame(undefined, 'city-state-growth-borders', 'small');
+    const state = cityStateBoard('city-state-growth-borders');
     const minorCiv = Object.values(state.minorCivs).find(mc => state.cities[mc.cityId])!;
     const city = owned(state.cities, minorCiv.cityId);
     // One more citizen raises its border pressure (one per two citizens); a full granary makes it grow now.

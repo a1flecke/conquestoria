@@ -43,7 +43,7 @@ import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { processPreparedAITurn } from '@/ai/basic-ai';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
-import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
+import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { getWrappedHexNeighbors, hexDistance } from '@/kernel/deterministic-hex-plane';
 import { foundCity } from '@/systems/city-system';
 import { getTrainableUnitsForCity } from '@/systems/city-availability';
@@ -67,6 +67,7 @@ import {
   addSpacedCities, civWithFrontier, islandPort, overflowGame, spyProcurementGame, stageHunt, tradeNeedFixture,
   undefendedPiratePort,
 } from '../helpers/ai-order-boards';
+import { createMicroBoard, createSmallGameBoard } from '../helpers/micro-board';
 
 /** #1704 (B7): a civ answers a pirate fleet only when it owns a warship to send. */
 function giveWarship(state: WorkingState, civId: string, position: HexCoord): string {
@@ -81,7 +82,7 @@ function giveWarship(state: WorkingState, civId: string, position: HexCoord): st
 
 describe('remembered infrastructure in the AI path map', () => {
   it.each(['missing', 'legacy', 'unexplored'] as const)('does not route through %s observations', kind => {
-    let state = createNewGame(undefined, 'untrusted-road-path-map', 'small');
+    let state = createSmallGameBoard({ seed: 'untrusted-road-path-map' });
     const civ = owned(state.civilizations, 'ai-1');
     const key = hexKey(state.units[civ.units[0]!]!.position);
     owned(state, 'map').tiles[key]!.hasRoad = true;
@@ -94,7 +95,7 @@ describe('remembered infrastructure in the AI path map', () => {
   });
 
   it.each([true, false])('uses observed roads, not unseen live changes (observed road: %s)', observedRoad => {
-    let state = createNewGame(undefined, 'remembered-road-path-map', 'small');
+    let state = createSmallGameBoard({ seed: 'remembered-road-path-map' });
     const civ = owned(state.civilizations, 'ai-1');
     const tile = owned(state, 'map').tiles[hexKey(state.units[civ.units[0]!]!.position)]!;
     tile.hasRoad = observedRoad;
@@ -115,7 +116,7 @@ function setupVisibleDefendedCapture(
   seed: string,
   options: { archery?: boolean; garrison?: boolean } = {},
 ) {
-  const state = createNewGame(undefined, seed, 'small');
+  const state = createSmallGameBoard({ seed: seed });
   const civ = owned(state.civilizations, 'ai-1');
   const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
   const targetTile = Object.values(state.map.tiles)
@@ -251,7 +252,7 @@ describe('prepared major-civilization planning', () => {
     ['standard', 6],
     ['veteran', 8],
   ] as const)('uses the %s challenge profile force cap', (challenge, expectedCap) => {
-    const state = createNewGame(undefined, `prepared-${challenge}-cap`, 'small');
+    const state = createMicroBoard({ seed: `prepared-${challenge}-cap` });
     state.opponentChallenge = challenge;
     expect(getPreparedAssignmentProfile(state).maxPrimaryForce).toBe(expectedCap);
   });
@@ -262,7 +263,7 @@ describe('prepared major-civilization planning', () => {
     ['standard', 2],
     ['veteran', 2],
   ] as const)('caps visible armor response at %s profile capacity', (challenge, expected) => {
-    const state = createNewGame(undefined, `prepared-anti-armor-${challenge}`, 'small');
+    const state = createMicroBoard({ seed: `prepared-anti-armor-${challenge}` });
     const civ = owned(state.civilizations, 'ai-1');
     state.opponentChallenge = challenge;
     fixtureValue(civ).knownCivilizations = ['player'];
@@ -291,7 +292,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('asks for a home guard at peace, one unit at a time, up to one per city plus a roamer (#1704)', () => {
-    const state = createNewGame(undefined, 'prepared-home-guard', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-home-guard' });
     const civ = owned(state.civilizations, 'ai-1');
     const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
@@ -325,7 +326,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('does not create anti-armor demand from a peaceful civilization\'s visible Tank', () => {
-    const state = createNewGame(undefined, 'prepared-peaceful-armor', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-peaceful-armor' });
     const civ = owned(state.civilizations, 'ai-1');
     const tile = Object.values(state.map.tiles).find(tile => tile.terrain !== 'mountain')!;
     const tank = createUnit('tank', 'player', tile.coord, state.idCounters);
@@ -343,7 +344,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('creates Mobile AA demand only for observed hostile strike aircraft, not reconnaissance', () => {
-    const state = createNewGame(undefined, 'prepared-air-defense', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-air-defense' });
     const civ = owned(state.civilizations, 'ai-1');
     civ.knownCivilizations = ['player'];
     ownedDiplomacy(civ).atWarWith = ['player'];
@@ -367,7 +368,7 @@ describe('prepared major-civilization planning', () => {
   // #1866: an expedition stood on unresearched Battery Minerals for 60+ rounds of a late-era campaign, holding the
   // primary plan, because the AI chose the resource without the outpost rule's tech check.
   it('pursues a resource only once it could claim it', () => {
-    const state = createNewGame(undefined, 'prepared-outpost-tech', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-outpost-tech' });
     const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     const resourceTile = Object.values(owned(state, 'map').tiles)
@@ -389,7 +390,8 @@ describe('prepared major-civilization planning', () => {
 
   // #1934: horses under a camp a civ remembered drew an expedition, refused at the camp's tile every round.
   it('pursues no resource under a camp it remembers', () => {
-    const state = createNewGame(undefined, 'prepared-outpost-tech', 'small');
+    // Iron on hills beside the start, there when the board is built, so the civilization has seen it.
+    const state = createSmallGameBoard({ seed: 'prepared-outpost-tech', tiles: { '21,22': { terrain: 'hills', resource: 'iron' } } });
     const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     const resourceTile = Object.values(owned(state, 'map').tiles)
@@ -409,7 +411,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('preserves objective-readiness demand when no current unit can fill the role', () => {
-    const state = createNewGame(undefined, 'prepared-objective-demand', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-objective-demand' });
     const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     const resourceTile = fixtureValue(Object.values(owned(state, 'map').tiles)
@@ -438,7 +440,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('does not draft conquest against a peaceful neighbor', () => {
-    const state = createNewGame(undefined, 'prepared-peaceful-neighbor', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-peaceful-neighbor' });
     const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     const cityTile = Object.values(state.map.tiles)
@@ -467,11 +469,12 @@ describe('prepared major-civilization planning', () => {
       civType: string; relationship: number; minDistance?: number; nearest?: boolean;
       mapSize?: 'small' | 'large'; minPathSteps?: number; opponentCount?: number; maxTechEra?: number;
     }) {
-      const state = options.opponentCount
-        ? createNewGame({
-          civType: 'egypt', seed, mapSize: options.mapSize ?? 'small', opponentCount: options.opponentCount, gameTitle: seed,
-        })
-        : createNewGame(undefined, seed, options.mapSize ?? 'small');
+      const size = options.mapSize === 'large' ? 80 : 30;
+      const state = createSmallGameBoard({
+        seed, width: size, height: size,
+        civs: Object.fromEntries(Array.from({ length: (options.opponentCount ?? 1) + 1 }, (_, index) =>
+          [index === 0 ? 'player' : `ai-${index}`, {}])),
+      });
       state.turn = 20;
       const civ = owned(state.civilizations, 'ai-1');
       civ.civType = options.civType;
@@ -1067,7 +1070,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('does not target a peacefully owned resource for acquisition', () => {
-    const state = createNewGame(undefined, 'prepared-owned-resource', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-owned-resource' });
     const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     const resourceTile = fixtureValue(Object.values(owned(state, 'map').tiles)
@@ -1094,7 +1097,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('creates city defense against a visible always-hostile raider', () => {
-    const state = createNewGame(undefined, 'prepared-world-threat', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-world-threat' });
     const civ = owned(state.civilizations, 'ai-1');
     const settler = civ.units
       .map(id => state.units[id])
@@ -1121,7 +1124,7 @@ describe('prepared major-civilization planning', () => {
 
   it('does not defend against a camp guard on its camp, or a ship that cannot reach the city (#1693)', () => {
     const setup = () => {
-      const state = createNewGame(undefined, 'prepared-world-threat', 'small');
+      const state = createSmallGameBoard({ seed: 'prepared-world-threat' });
       const civ = owned(state.civilizations, 'ai-1');
       const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
       const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
@@ -1220,7 +1223,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('ignores malformed observed tile snapshots when building its known path map', () => {
-    const state = createNewGame(undefined, 'prepared-malformed-intel', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-malformed-intel' });
     const civ = owned(state.civilizations, 'ai-1');
     const key = Object.keys(state.map.tiles)[0];
     owned(civ, 'visibility').tiles[fixtureValue(key)] = 'fog';
@@ -1236,7 +1239,7 @@ describe('prepared major-civilization planning', () => {
 
   it('penalizes an offensive objective more when the perceived defender is stronger', () => {
     function captureScore(defenderType: 'warrior' | 'tank'): number {
-      const state = createNewGame(undefined, `prepared-strength-${defenderType}`, 'small');
+      const state = createMicroBoard({ seed: `prepared-strength-${defenderType}` });
       const civ = owned(state.civilizations, 'ai-1');
       const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
       const cityTile = Object.values(state.map.tiles)
@@ -1267,7 +1270,7 @@ describe('prepared major-civilization planning', () => {
 
   it('does not inflate unseen rival reserves from another civilization advancing the global era', () => {
     function captureScore(globalEra: number): number {
-      const state = createNewGame(undefined, 'prepared-actor-era', 'small');
+      const state = createSmallGameBoard({ seed: 'prepared-actor-era' });
       state.era = globalEra;
       const civ = owned(state.civilizations, 'ai-1');
       const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
@@ -1298,7 +1301,7 @@ describe('prepared major-civilization planning', () => {
   // profile (load ~84); budget from scripts/test-budget.mjs (#2085).
   it('scores from the nearest friendly city regardless of roster order', { timeout: simTimeout(8_146) }, () => {
     function captureScore(nearFirst: boolean): number {
-      const state = createNewGame(undefined, 'prepared-nearest-city', 'medium');
+      const state = createSmallGameBoard({ seed: 'prepared-nearest-city' });
       const civ = owned(state.civilizations, 'ai-1');
       const landTiles = Object.values(state.map.tiles)
         .filter(tile => findPath(tile.coord, tile.coord, state.map, 'land') !== null);
@@ -1341,7 +1344,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('does not assign a land unit with no known legal path to the plan', () => {
-    const state = createNewGame(undefined, 'prepared-unit-path', 'medium');
+    const state = createSmallGameBoard({ seed: 'prepared-unit-path' });
     const civ = owned(state.civilizations, 'ai-1');
     for (const tile of Object.values(owned(state, 'map').tiles)) tile.resource = null;
     for (const unitId of fixtureValue(state.civilizations.player).units) delete state.units[unitId];
@@ -1389,7 +1392,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('drafts a repel plan against a pirate fleet sieging the civ when aiPressure is "pirates" (#528 MR2)', () => {
-    const state = createNewGame(undefined, 'prepared-pirate-dispatch', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-pirate-dispatch' });
     state.settings = { ...state.settings, aiPressure: 'pirates' };
     const civ = owned(state.civilizations, 'ai-1');
     const [warshipPosition, strait, shipPosition] = [2, 3, 4].map(q => ({ q, r: 2 }));
@@ -1459,7 +1462,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('drafts a repel plan against the beast of its own beast hunt, beast contests off', () => {
-    const state = createNewGame(undefined, 'prepared-beast-hunt', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-beast-hunt' });
     state.settings = { ...state.settings, aiPressure: 'full', aiContestsBeasts: false };
     const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'warrior')!.position;
@@ -1482,7 +1485,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('drafts a repel plan against the camp of its own bandit hunt', () => {
-    const state = createNewGame(undefined, 'prepared-camp-hunt', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-camp-hunt' });
     state.settings = { ...state.settings, aiPressure: 'full' };
     const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'warrior')!.position;
@@ -1504,7 +1507,12 @@ describe('prepared major-civilization planning', () => {
   // #1934: a hunt camp no unit can reach left its `repel` unstaffed every round, and the empty repel asked production
   // for one more frontline unit each time. None of them could reach it either: one civ fielded 179 units at 5 cities.
   it('trains nothing for a hunt camp that its free units cannot reach (#1934)', () => {
-    const state = createNewGame(undefined, 'prepared-camp-hunt', 'small');
+    // One island, ringed by water, for the camp no unit can walk to.
+    const moat = mapNeighbors(createSmallGameBoard().map, { q: 15, r: 15 });
+    const state = createSmallGameBoard({
+      seed: 'prepared-camp-hunt',
+      tiles: Object.fromEntries(moat.map(coord => [hexKey(coord), { terrain: 'ocean' as const }])),
+    });
     state.settings = { ...state.settings, aiPressure: 'full' };
     const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'warrior')!.position;
@@ -1524,7 +1532,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('drafts no hunt plan when world crises are not aimed at AI civs', () => {
-    const state = createNewGame(undefined, 'prepared-beast-hunt-off', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-beast-hunt-off' });
     state.settings = { ...state.settings, aiPressure: 'off' };
     const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'warrior')!.position;
@@ -1539,7 +1547,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('pirate dispatch competes on score, not automatic priority: a strong nearby at-war capture beats it at explorer difficulty (#528 MR2)', () => {
-    const state = createNewGame(undefined, 'prepared-pirate-dispatch-compete-lose', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-pirate-dispatch-compete-lose' });
     state.opponentChallenge = 'explorer'; // crisisDispatchWeight 0.5 -> pirate score 50
     state.settings = { ...state.settings, aiPressure: 'pirates' };
     const civ = owned(state.civilizations, 'ai-1');
@@ -1596,7 +1604,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('pirate dispatch competes on score, not automatic priority: it beats a weak distant peaceful-neighbor resource opportunity at veteran difficulty (#528 MR2)', () => {
-    const state = createNewGame(undefined, 'prepared-pirate-dispatch-compete-win', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-pirate-dispatch-compete-win' });
     state.opponentChallenge = 'veteran'; // crisisDispatchWeight 1.5 -> pirate score 150
     state.settings = { ...state.settings, aiPressure: 'pirates' };
     const civ = owned(state.civilizations, 'ai-1');
@@ -1653,7 +1661,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it.each(['galley', 'trireme'] as const)('queues one reachable %s through the scheduler with a hull and a queue in another basin', type => {
-    const state = createNewGame(undefined, 'prepared-pirate-dispatch-port', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-pirate-dispatch-port' });
     state.settings = { ...state.settings, aiPressure: 'pirates' };
     const civ = owned(state.civilizations, 'ai-1');
     owned(civ, 'techState').completed = type === 'galley' ? ['galleys'] : ['galleys', 'triremes'];
@@ -1781,7 +1789,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('does not draft a repel plan against pirates when aiPressure is explicitly off', () => {
-    const state = createNewGame(undefined, 'prepared-pirate-dispatch-off', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-pirate-dispatch-off' });
     state.settings = { ...state.settings, aiPressure: 'off' };
     const civ = fixtureValue(state.civilizations['ai-1']);
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
@@ -1814,7 +1822,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it.each(['explorer', 'standard', 'veteran'] as const)('admits a legal, reachable reported independent city for aggressive Domination pursuit on %s', challenge => {
-    const state = createNewGame(undefined, 'prepared-domination-pursuit', 'small');
+    const state = createSmallGameBoard({ seed: 'prepared-domination-pursuit' });
     state.turn = 10;
     state.opponentChallenge = challenge;
     const civ = owned(state.civilizations, 'ai-1');
@@ -1966,7 +1974,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('does not size a remembered capture force from a defender first placed while hidden', () => {
-    let state = createNewGame(undefined, 'prepared-hidden-capture-defender', 'small');
+    let state = createSmallGameBoard({ seed: 'prepared-hidden-capture-defender' });
     const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     const targetTile = Object.values(state.map.tiles)
@@ -2003,9 +2011,7 @@ describe('prepared major-civilization planning', () => {
   });
 
   it('feeds one frontline demand from an earned Domination threat', () => {
-    const state = createNewGame({
-      civType: 'rome', mapSize: 'small', opponentCount: 4, gameTitle: 'Counterplay', seed: 'prepared-domination-counterplay',
-    });
+    const state = createMicroBoard({ seed: 'prepared-domination-counterplay', width: 20, height: 20, civs: { player: { civType: 'rome' }, 'ai-1': {}, 'ai-2': {}, 'ai-3': {}, 'ai-4': {} } });
     const civ = owned(state.civilizations, 'ai-1');
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     const ownCity = foundCity(civ.id, anchor, state.map, state.idCounters);
@@ -2086,7 +2092,7 @@ describe('incrementalDemandSeed', () => {
 
 describe('#1064 bounded force demands', () => {
   it('demands one worker when a civilization owns none', () => {
-    const state = createNewGame(undefined, 'demand-worker-none', 'small');
+    const state = createSmallGameBoard({ seed: 'demand-worker-none' });
     const civ = owned(state.civilizations, 'ai-1');
     addSpacedCities(state, fixtureValue(civ).id, 0);   // found exactly one city; a cityless civ has no worker cap
     for (const unitId of [...fixtureValue(civ).units]) {
@@ -2103,7 +2109,7 @@ describe('#1064 bounded force demands', () => {
   });
 
   it('stops demanding workers once the city-count cap is met', () => {
-    const state = createNewGame(undefined, 'demand-worker-capped', 'small');
+    const state = createSmallGameBoard({ seed: 'demand-worker-capped' });
     const civ = owned(state.civilizations, 'ai-1');
     addSpacedCities(state, fixtureValue(civ).id, 0);   // found exactly one city -> cap 1
     const home = state.cities[fixtureValue(civ).cities[0]!]!;
@@ -2126,7 +2132,7 @@ describe('#1064 bounded force demands', () => {
   });
 
   it('never demands more workers than WORKER_SOFT_CAP however many cities it holds', () => {
-    const state = createNewGame(undefined, 'demand-worker-softcap', 'small');
+    const state = createSmallGameBoard({ seed: 'demand-worker-softcap' });
     const civ = owned(state.civilizations, 'ai-1');
     addSpacedCities(state, fixtureValue(civ).id, WORKER_SOFT_CAP + 3);
 
@@ -2220,7 +2226,7 @@ describe('#1064 bounded force demands', () => {
     // fresh civ often produces no objective candidates at all, in which case
     // `choice.demands` is empty and a filter-then-assert test passes vacuously
     // while proving nothing.
-    const state = createNewGame(undefined, 'demand-readiness-frontline', 'small');
+    const state = createSmallGameBoard({ seed: 'demand-readiness-frontline' });
     const civ = owned(state.civilizations, 'ai-1');
     addSpacedCities(state, fixtureValue(civ).id, 0);           // ai-1 needs a city to place the warrior in
     addSpacedCities(state, 'player', 0);         // player needs a city to be a capture target
@@ -2272,6 +2278,7 @@ function standStartSettlers(state: WorkingState, civId: string, at: HexCoord | n
   civ.units = civ.units.filter(unitId => state.units[unitId]);
 }
 
+// Site choice depends on the terrain and water all around, so this block keeps generated worlds (#2300).
 describe('#1064 expand objective candidates', () => {
   it('never targets a site within MIN_CITY_CENTER_DISTANCE of the civilization\'s OWN city', () => {
     // Regression: perception.knownCities is built ONLY from OTHER civs' cities the
@@ -3385,7 +3392,7 @@ describe('#1064 difficulty invariance', () => {
   it.each(['explorer', 'standard', 'veteran'] as const)(
     'produces the same expand legality on %s',
     challenge => {
-      const state = createNewGame(undefined, 'expand-difficulty-invariant', 'small');
+      const state = createSmallGameBoard({ seed: 'expand-difficulty-invariant' });
       state.opponentChallenge = challenge;
       const civ = state.civilizations['ai-1'];
 
@@ -3480,7 +3487,7 @@ describe('what a civilization holds (#1934)', () => {
   it('counts a unit aboard its own ship, which carries it, and not one aboard a ship it does not own', () => {
     // A boarded settler counted as no settler: its expand plan lost the role it needed, dissolved, and the readiness
     // demand trained a second settler while the first sat on the transport.
-    const counters = createNewGame(undefined, 'cargo-roles').idCounters;
+    const counters = createMicroBoard().idCounters;
     const ship = createUnit('transport', 'ai-1', { q: 1, r: 0 }, counters);
     const settler = { ...createUnit('settler', 'ai-1', { q: 1, r: 0 }, counters), transportId: ship.id };
     expect(availableRoleCounts({ ownUnits: [ship, settler] }).settlement).toBe(1);
@@ -3490,7 +3497,7 @@ describe('what a civilization holds (#1934)', () => {
 
 describe('a settler does not wait for the primary plan (#1693)', () => {
   function stateWithSpareSettler(seed: string) {
-    const state = createNewGame(undefined, seed, 'small');
+    const state = createSmallGameBoard({ seed: seed });
     const civ = owned(state.civilizations, 'ai-1');
     addSpacedCities(state, fixtureValue(civ).id, 0);
     for (const unitId of [...fixtureValue(civ).units]) {
@@ -3592,7 +3599,7 @@ describe('clearing a barbarian camp near an own city', () => {
     seed: string,
     options: { campDistance: number; visibility: 'visible' | 'fog' | 'unexplored'; keepCombatUnits?: boolean },
   ) {
-    let state = createNewGame(undefined, seed, 'small');
+    let state = createSmallGameBoard({ seed: seed });
     const civ = owned(state.civilizations, 'ai-1');
     const warrior = civ.units.map(id => state.units[id]!).find(unit => unit.type === 'warrior')!;
     const anchor = warrior.position;
@@ -3708,7 +3715,7 @@ describe('clearing a barbarian camp near an own city', () => {
 describe('a plan starts from the city that can walk to its target (#1934)', () => {
   /** Two strips of land parted by a strait. The civ has a city on each; the one across the water is nearer the target. */
   function straitCiv() {
-    const state = createNewGame(undefined, 'plan-across-the-strait', 'small');
+    const state = createSmallGameBoard({ seed: 'plan-across-the-strait' });
     const template = draftOf(fixtureValue(Object.values(state.map.tiles)[0]));
     state.map = { width: 16, height: 5, wrapsHorizontally: false, rivers: [], tiles: {} };
     for (let q = 0; q < 16; q += 1) {
@@ -3942,12 +3949,13 @@ describe('land reconnaissance demand (#1866)', () => {
 
 describe('demand saturation invariants (#2251)', () => {
   it('counts live and embarked units toward recon, naval-recon, worker, and crisis-readiness caps without re-requesting saturated roles', () => {
-    const state = createNewGame({
-      civType: 'rome',
-      mapSize: 'small',
-      opponentCount: 1,
-      gameTitle: 'Demand saturation',
-      seed: 'wave1-demand-saturation',
+    // A coastline down the east, with open sea beyond it.
+    const sea = Object.fromEntries(Array.from({ length: 8 * 20 }, (_, index) => [
+      `${12 + Math.floor(index / 20)},${index % 20}`, { terrain: index < 20 ? 'coast' as const : 'ocean' as const },
+    ]));
+    const state = createMicroBoard({
+      seed: 'wave1-demand-saturation', width: 20, height: 20, tiles: sea,
+      civs: { player: { civType: 'rome', units: [] }, 'ai-1': { units: [] } },
     });
     const civ = owned(state.civilizations, 'ai-1');
     owned(civ, 'techState').completed = ['sailing', 'shipbuilding'];
