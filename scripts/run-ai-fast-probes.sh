@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# #2306 — the AI inner loop: the Layer 1 invariants (tests/ai/invariants) and the Layer 2 MicroBoard puzzles
-# (tests/ai/puzzles). Two Vitest processes of one worker each run side by side, because a single process spends most of
+# #2306 — the AI inner loop: the Layer 1 invariants (tests/engine/ai/invariants) and the Layer 2 MicroBoard puzzles
+# (tests/engine/ai/puzzles). Two Vitest processes of one worker each run side by side, because a single process spends most of
 # the time importing the game. Files share that import (--no-isolate) and transforms are cached between runs.
 set -euo pipefail
 
@@ -14,10 +14,10 @@ run() {
 logs="$(mktemp -d)"
 trap 'rm -rf "$logs"' EXIT
 
-run tests/ai/invariants >"$logs/invariants" 2>&1 &
+run tests/engine/ai/invariants >"$logs/invariants" 2>&1 &
 invariants_pid=$!
 status=0
-run tests/ai/puzzles >"$logs/puzzles" 2>&1 || status=1
+run tests/engine/ai/puzzles >"$logs/puzzles" 2>&1 || status=1
 wait "$invariants_pid" || status=1
 
 cat "$logs/invariants" "$logs/puzzles"
