@@ -97,7 +97,8 @@ It writes `.verification/arena/report.json` (deterministic). Explicit-run only, 
 `vite.config.ts` excludes `tests/simulation/arena/**` and `tests/scripts/arena-isolation.test.ts` keeps it out of every
 default path. The round shell (intel refresh, network intents, propagandists, General commands, plan revalidation) and
 the world run current code for both sides; a frozen tree whose plan or state shape current code cannot read fails
-loudly. Two controls guard the harness itself: routing every civ through the dispatcher with the current AI must
+loudly. The one exception is unit orders from before #2299: `speakingOlderDemands` (`arena-match.ts`) translates them, so
+the #2297 baseline stays playable. Two controls guard the harness itself: routing every civ through the dispatcher with the current AI must
 equal a plain campaign, and a frozen copy of the current tree must mirror itself exactly in every seat-swapped pair
 (run once with `prepare-arena-baseline.sh HEAD` on a clean tree).
 

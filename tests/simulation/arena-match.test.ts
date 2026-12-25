@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ExecutePreparedMajorCivPlan, PrepareMajorCivPlan, PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
+import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
+import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
+import type { AIForceDemand } from '@/ai/ai-unit-assignment';
+import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { SCORECARD_CATEGORY_IDS, type ScorecardCategoryId, type ScorecardCount } from './ai-quality-scorecard';
@@ -8,6 +12,7 @@ import {
   assignArenaSeats,
   decideArenaWinner,
   seatOf,
+  speakingOlderDemands,
   summarizeArena,
   type ArenaAI,
   type ArenaGameResult,
@@ -90,6 +95,51 @@ describe('arena round dispatch', () => {
     seats = { 'ai-1': 'baseline' };
     options.prepare!({} as GameState, 'ai-1');
     expect(log).toEqual(['baseline:prepare:ai-1']);
+  });
+});
+
+describe('a frozen AI from before #2299', () => {
+  /** What the older AI's turn is handed for one order, after the current scheduler has checked its sources. */
+  function ordersHandedBack(sourcePlanIds: string[]): unknown[] {
+    const state = createNewGame({ civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'older orders', seed: 'older-orders' });
+    const olderOrder = { role: 'frontline', desired: 2, assigned: 1, missing: 1, priority: 90, sourcePlanIds };
+    const handedBack: unknown[] = [];
+    processNonHumanMajorRound(state, new EventBus(), speakingOlderDemands({
+      prepare: (snapshot, civId) => ({
+        ...prepareMajorCivStrategicPlan(snapshot, civId),
+        // The older shape is exactly what today's type cannot describe.
+        forceDemands: [olderOrder as unknown as AIForceDemand],
+      }),
+      executePrepared: (working, prepared) => {
+        expect(prepared.assignments.forceDemands).toEqual(prepared.forceDemands);
+        handedBack.push(...prepared.forceDemands);
+        return { state: working } as ReturnType<ExecutePreparedMajorCivPlan>;
+      },
+    }));
+    return handedBack;
+  }
+
+  it('gets back every order whose source still stands, in its own words', () => {
+    const lasting = ['domination-threat:player', 'home-guard', 'observed-armor'];
+    expect(ordersHandedBack(lasting)).toEqual([expect.objectContaining({ role: 'frontline', sourcePlanIds: lasting })]);
+  });
+
+  it('loses only the sources that are gone: a plan that ended, a city it does not hold', () => {
+    expect(ordersHandedBack(['defense-overflow:no-such-city', 'ended-plan', 'home-guard']))
+      .toEqual([expect.objectContaining({ sourcePlanIds: ['home-guard'] })]);
+    expect(ordersHandedBack(['defense-overflow:no-such-city', 'ended-plan'])).toEqual([]);
+  });
+
+  it('is left alone once it writes orders in today\'s shape', () => {
+    const demand: AIForceDemand = {
+      role: 'frontline', desired: 1, assigned: 0, missing: 1, priority: 60,
+      shortfallBySource: [{ source: { kind: 'standing', id: 'home-guard' }, cause: 'role', missing: 1 }],
+    };
+    const ai = speakingOlderDemands({
+      prepare: (_snapshot, civId) => ({ civId, forceDemands: [demand] }) as unknown as PreparedMajorCivPlan,
+      executePrepared: state => ({ state }) as ReturnType<ExecutePreparedMajorCivPlan>,
+    });
+    expect(ai.prepare({} as GameState, 'ai-1').forceDemands[0]).toBe(demand);
   });
 });
 
