@@ -1,6 +1,6 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { City, CombatRole, GameState, Unit } from '@/core/types';
@@ -10,8 +10,8 @@ import {
   migrateSaveToCurrent,
   normalizeImprovementValues,
   UnsupportedSaveSchemaVersionError,
-} from '@/storage/save-migrations';
-import { CURRENT_SAVE_SCHEMA_VERSION as LEAF_SCHEMA_VERSION } from '@/storage/save-schema-version';
+} from '@/engine/persistence/save-migrations';
+import { CURRENT_SAVE_SCHEMA_VERSION as LEAF_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { canEstablishRoute } from '@/systems/trade-caravan-system';
 import { getRouteThroughputBonus } from '@/systems/trade-route-economy';
@@ -26,14 +26,14 @@ import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
 import { getEligibleStrategicLaunchPlatforms } from '@/systems/strategic-launch-system';
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { getEffectiveTechCost, getTechById } from '@/systems/tech-system';
-import { PRE_V24_TECH_COST_BY_ID } from '@/storage/research-cost-migration-v24';
-import { migrateMinorCivFoundedTurn } from '@/storage/migrations/steps/minor-civ-founded-turn';
+import { PRE_V24_TECH_COST_BY_ID } from '@/engine/persistence/research-cost-migration-v24';
+import { migrateMinorCivFoundedTurn } from '@/engine/persistence/migrations/steps/minor-civ-founded-turn';
 import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/systems/improvement-system';
-import { owned, ownedAutonomy, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';
+import { owned, ownedAutonomy, ownedDiplomacy, ownedFirst } from '../../helpers/owned-state';
 
 describe('save migration registry integrity (#1004)', () => {
   // CURRENT_SAVE_SCHEMA_VERSION was extracted to the dependency-free leaf
-  // module src/storage/save-schema-version.ts so createNewGame can stamp a
+  // module src/engine/persistence/save-schema-version.ts so createNewGame can stamp a
   // fresh game with it (#1004). That extraction removed the constant's
   // co-location with SAVE_MIGRATIONS, and added a SECOND consumer whose
   // correctness depends on the two staying in step: if a migration is added

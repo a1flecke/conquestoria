@@ -7,7 +7,7 @@ import { isAtWar } from '@/systems/diplomacy-queries';
 import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-system';
 import { acceptVassalage } from '@/systems/diplomacy-vassal-rules';
 import { applyDiplomacyStep } from '@/testing/scenario-steps/diplomacy-step';
-import { normalizeBilateralWar } from '@/storage/migrations/steps/bilateral-war';
+import { normalizeBilateralWar } from '@/engine/persistence/migrations/steps/bilateral-war';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { assertBilateralWar } from '../helpers/save-state-invariants';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

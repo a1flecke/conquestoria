@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { migrateSaveToCurrent } from '@/storage/save-migrations';
+import { migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
 import {
   collectGameStateViolations,
   formatGameStateViolations,

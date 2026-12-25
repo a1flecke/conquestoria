@@ -1,11 +1,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-schema-version';
-import { ORDERED_MIGRATIONS } from '@/storage/migrations/ordered';
-import { COMPATIBILITY_NORMALIZERS } from '@/storage/migrations/compatibility';
-import { CORRUPTION_REPAIRS } from '@/storage/migrations/repair';
-import { UNCONDITIONAL_PASSES } from '@/storage/migrations/pipeline';
+import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
+import { ORDERED_MIGRATIONS } from '@/engine/persistence/migrations/ordered';
+import { COMPATIBILITY_NORMALIZERS } from '@/engine/persistence/migrations/compatibility';
+import { CORRUPTION_REPAIRS } from '@/engine/persistence/migrations/repair';
+import { UNCONDITIONAL_PASSES } from '@/engine/persistence/migrations/pipeline';
 import { renderSaveCompatibilityDoc } from './fixtures/save-compat/render-migration-doc';
 
 /**

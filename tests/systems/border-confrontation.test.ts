@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
-import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/storage/save-migrations';
+import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
 import { BORDER_TENSION_RADIUS } from '@/systems/border-tension';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { isAtWar } from '@/systems/diplomacy-queries';

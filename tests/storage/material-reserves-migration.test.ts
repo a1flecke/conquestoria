@@ -14,9 +14,9 @@ import {
   validateReserveLedger,
 } from '@/systems/resource-reserve-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
-import { migrateMaterialReserves } from '@/storage/migrations/steps/material-reserves';
-import { migrateSaveToCurrent } from '@/storage/save-migrations';
-import { CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-schema-version';
+import { migrateMaterialReserves } from '@/engine/persistence/migrations/steps/material-reserves';
+import { migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
+import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
 import { owned, ownedAll } from '../helpers/owned-state';
 

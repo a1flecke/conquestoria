@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
-import { migrateRetiredMarketAccess } from '@/storage/migrations/steps/retired-market-access';
+import { migrateRetiredMarketAccess } from '@/engine/persistence/migrations/steps/retired-market-access';
 import type { City, Civilization, GameState, TradeRoute } from '@/core/types';
 import { completeRouteLeg } from '@/systems/trade-route-runner';
 import {

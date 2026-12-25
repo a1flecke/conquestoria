@@ -4,8 +4,6 @@ const ENGINE_PATHS = [
   '^src/engine/',
   '^src/core/(game-state|opponent-[^/]+)\\.ts$',
   '^src/ai/',
-  '^src/storage/(save-migrations|save-schema-version|research-cost-migration-v24|[^/]+-normalization)\\.ts$',
-  '^src/storage/migrations/',
   '^src/systems/map-generator\\.ts$',
   '^src/systems/[^/]+-map-generator\\.ts$',
   '^src/testing/(scenario-builder|scenario-types|scenarios)\\.ts$',

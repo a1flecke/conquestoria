@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CURRENT_SAVE_SCHEMA_VERSION, SAVE_MIGRATIONS } from '@/storage/save-migrations';
+import { CURRENT_SAVE_SCHEMA_VERSION, SAVE_MIGRATIONS } from '@/engine/persistence/save-migrations';
 import { SAVE_COMPAT_MATRIX, COVERED_WELL_FORMED_VERSIONS } from './fixtures/save-compat/manifest';
 
 /**

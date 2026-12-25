@@ -24,7 +24,7 @@ import {
   getTransportCargo,
 } from '@/systems/transport-system';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
-import { migrateSaveToCurrent } from '@/storage/save-migrations';
+import { migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
 import { assertGameStateInvariants } from './game-state-invariants';
 import { assertSimulationEquivalent } from './deterministic-state';
 

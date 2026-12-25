@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { migrateSaveToCurrent } from '@/storage/save-migrations';
+import { migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
 import type { GameState } from '@/core/types';
 import { SAVE_COMPAT_MATRIX } from './fixtures/save-compat/manifest';
 import {

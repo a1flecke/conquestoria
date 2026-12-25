@@ -1,7 +1,7 @@
 # Save compatibility
 
 <!-- GENERATED FILE — do not edit by hand.
-     Source: src/storage/migrations/{ordered,compatibility,repair}.ts
+     Source: src/engine/persistence/migrations/{ordered,compatibility,repair}.ts
      Regenerate: UPDATE_SAVE_COMPAT_DOC=1 yarn vitest run tests/storage/save-migration-registries.test.ts
      Enforced by: tests/storage/save-migration-registries.test.ts -->
 

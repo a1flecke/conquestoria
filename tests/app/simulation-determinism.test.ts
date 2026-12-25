@@ -9,7 +9,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
 import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/storage/save-manager';
-import { CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-migrations';
+import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import {
   assertSimulationEquivalent,

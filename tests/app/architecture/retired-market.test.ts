@@ -37,7 +37,7 @@ const RETIRED_SYMBOLS = [
 const LEGACY_FIELDS = ['prices', 'priceHistory', 'fashionable', 'fashionTurnsLeft', 'purchasedResources'];
 
 function isLegacyOwner(relativePath: string): boolean {
-  return relativePath === 'core/types.ts' || relativePath.startsWith('storage/migrations/');
+  return relativePath === 'core/types.ts' || relativePath.startsWith('engine/persistence/migrations/');
 }
 
 describe('#1516 MR19 — the retired market has no live consumer', () => {

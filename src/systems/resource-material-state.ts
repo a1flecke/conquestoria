@@ -7,7 +7,7 @@
 //  - the neutral per-city occurrence bookkeeping every city starts with;
 //  - a read boundary that treats an absent ledger as *empty*, never as an excuse to seed or grant.
 //
-// The historical transition is deliberately NOT here: `storage/migrations/steps/material-reserves.ts`
+// The historical transition is deliberately NOT here: `engine/persistence/migrations/steps/material-reserves.ts`
 // owns the one-time 35→36 seed + active-work grants. Game creation must not import the migration graph,
 // and migration must not re-run creation's seed on an already-current save.
 import type { WorkingState } from '@/core/working-state';

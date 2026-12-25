@@ -1,29 +1,29 @@
 import { workingStateOf } from '@/core/working-state';
-import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../../helpers/owned-state';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { GameState, PendingDiplomaticRequest, SettlementTerm } from '@/core/types';
 import { PENDING_DIPLOMATIC_REQUEST_TYPES } from '@/core/types';
-import { NORMALIZED_PENDING_REQUEST_TYPES, PENDING_REQUEST_VALIDATORS } from '@/storage/pending-request-normalization';
-import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/storage/save-migrations';
-import { normalizeVassalage } from '@/storage/vassalage-normalization';
+import { NORMALIZED_PENDING_REQUEST_TYPES, PENDING_REQUEST_VALIDATORS } from '@/engine/persistence/pending-request-normalization';
+import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
+import { normalizeVassalage } from '@/engine/persistence/vassalage-normalization';
 import { applyDiplomaticAction, acceptDiplomaticRequest } from '@/systems/diplomacy-system';
 import { enqueuePeaceRequest, enqueueTreatyProposal, CONSENT_TREATY_TYPES } from '@/systems/diplomacy-requests';
 import { enqueueSettlementOffer } from '@/systems/settlement-system';
 import { demandTribute } from '@/systems/diplomacy-tribute';
 import { demandWithdrawal } from '@/systems/border-confrontation';
 import { EventBus } from '@/kernel/event-bus';
-import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
-import { makeWarGoalFixture } from '../systems/helpers/war-goal-fixture';
-import { makeTributeState, DEMANDER as TRIBUTE_DEMANDER, TARGET as TRIBUTE_TARGET } from '../systems/helpers/tribute-fixture';
+import { makeVassalageFixture } from '../../systems/helpers/vassalage-fixture';
+import { makeWarGoalFixture } from '../../systems/helpers/war-goal-fixture';
+import { makeTributeState, DEMANDER as TRIBUTE_DEMANDER, TARGET as TRIBUTE_TARGET } from '../../systems/helpers/tribute-fixture';
 import {
   HOST as BORDER_HOST,
   INTRUDER as BORDER_INTRUDER,
   makeBorderConfrontationState,
-} from '../systems/helpers/border-confrontation-fixture';
+} from '../../systems/helpers/border-confrontation-fixture';
 
 /** Like `makeTributeState` but with the request queue cleared and `state.turn`
  *  pinned to a value that gives `demandTribute` room to enqueue without TTL
@@ -191,14 +191,14 @@ describe('load normalization is pure repair (#1354)', () => {
 
 describe('the request allowlist cannot reappear by hand (#1354)', () => {
   it('vassalage normalization delegates request validation instead of spelling the kinds out', () => {
-    const source = readSource('src/storage/vassalage-normalization.ts');
+    const source = readSource('src/engine/persistence/vassalage-normalization.ts');
     expect(source).toContain('normalizePendingDiplomaticRequests');
     expect(source).not.toMatch(/r\.type\s*!==/);
     for (const kind of PENDING_DIPLOMATIC_REQUEST_TYPES) expect(source, kind).not.toContain(`'${kind}'`);
   });
 
   it('the normalizer derives its kind handling from the table keyed by the canonical union', () => {
-    const source = readSource('src/storage/pending-request-normalization.ts');
+    const source = readSource('src/engine/persistence/pending-request-normalization.ts');
     expect(source).toContain('Record<PendingDiplomaticRequest[\'type\'], KindValidator>');
     for (const kind of PENDING_DIPLOMATIC_REQUEST_TYPES) expect(source, kind).not.toMatch(new RegExp(`\\.type\\s*!==\\s*'${kind}'`));
   });
@@ -294,7 +294,7 @@ describe('every canonical writer round-trips through save/load (#1370)', () => {
     //   enqueueSettlementOffer, demandTribute
     // -- the structural test below guards the imports and call sites by
     // grepping the source.
-    const source = readSource('tests/storage/pending-request-normalization.test.ts');
+    const source = readSource('tests/engine/persistence/pending-request-normalization.test.ts');
     expect(source).toMatch(/enqueuePeaceRequest\(/);
     expect(source).toMatch(/enqueueTreatyProposal\(/);
     expect(source).toMatch(/applyDiplomaticAction\([^)]*'petition_independence'/);
@@ -446,7 +446,7 @@ describe('the canonical enqueue table is itself exhaustive (#1370)', () => {
    */
   it('WRITER, IDENTITY, and the per-subfamily matrix cover exactly the canonical inventory', () => {
     const inventory = [...PENDING_DIPLOMATIC_REQUEST_TYPES].sort();
-    const source = readSource('tests/storage/pending-request-normalization.test.ts');
+    const source = readSource('tests/engine/persistence/pending-request-normalization.test.ts');
     for (const kind of inventory) {
       // The per-kind table must reference every variant somewhere -- either in
       // the WRITER case, the identity case, or the per-subfamily it.each.

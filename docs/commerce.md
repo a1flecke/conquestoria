@@ -167,8 +167,8 @@ No commerce pipeline may grow an ID-specific branch.
 
 ## Compatibility and verification
 
-- `CURRENT_SAVE_SCHEMA_VERSION` lives in `src/storage/save-schema-version.ts`; every bump needs an
-  ordered migration in `src/storage/migrations/ordered.ts` and a save-compat case.
+- `CURRENT_SAVE_SCHEMA_VERSION` lives in `src/engine/persistence/save-schema-version.ts`; every bump needs an
+  ordered migration in `src/engine/persistence/migrations/ordered.ts` and a save-compat case.
 - Schema 36 seeds material reserves for legacy-entitled active work. Schema 37 consumes the retired
   purchased-access list: live luxury entries become delivered coverage at their recorded expiry, a
   strategic entry is dropped without fabricating stock, and the list is cleared.

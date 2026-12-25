@@ -14,6 +14,7 @@ export default defineConfig(configEnv => {
       ...base.test,
       include: [
         'tests/storage/save-migration*.test.ts',
+        'tests/engine/persistence/save-migrations*.test.ts',
         'tests/systems/city-interaction.test.ts',
         'tests/systems/city-production-materials.test.ts',
         'tests/systems/city-system.test.ts',

@@ -13,6 +13,7 @@ paths:
   - "src/systems/fog-of-war.ts"
   - "src/systems/civilization-elimination-system.ts"
   - "src/storage/**"
+  - "src/engine/persistence/**"
   - "src/ai/ai-round-scheduler.ts"
   - "src/ai/ai-major-turn.ts"
   - "tests/perf/**"

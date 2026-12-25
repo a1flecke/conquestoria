@@ -69,7 +69,7 @@ export const sourceTransitions = {
     const { program, esTreeNodeToTSNodeMap } = sourceCode.parserServices;
     const checker = program.getTypeChecker();
     const allowSessionWrite = path === 'src/app/game-session.ts' || path === 'src/app/ports.ts';
-    const allowRemoval = path === 'src/systems/unit-removal-system.ts' || path.startsWith('src/storage/');
+    const allowRemoval = path === 'src/systems/unit-removal-system.ts' || path.startsWith('src/storage/') || path.startsWith('src/engine/persistence/');
     const inController = path.startsWith('src/app/controllers/');
     const pushes = { renderer: [], hud: [], replay: [] };
     const report = (node, messageId) => context.report({ node, messageId });

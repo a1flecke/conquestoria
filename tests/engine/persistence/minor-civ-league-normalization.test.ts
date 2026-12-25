@@ -1,9 +1,9 @@
-import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../../helpers/owned-state';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, MinorCivLeagueState } from '@/core/types';
-import { normalizeMinorCivLeagueState } from '@/storage/minor-civ-league-normalization';
+import { normalizeMinorCivLeagueState } from '@/engine/persistence/minor-civ-league-normalization';
 
 function makeFixture() {
   const state = createNewGame(undefined, 'minor-civ-league-normalization', 'medium');

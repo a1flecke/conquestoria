@@ -10,7 +10,7 @@
  * `tests/app/architecture-boundaries.test.ts`.
  */
 import type { CombatResult, GameState, HexCoord, SaveSlotMeta, Unit } from '@/core/types';
-import type { NormalizedGameState } from '@/storage/save-state-normalization';
+import type { NormalizedGameState } from '@/engine/persistence/save-state-normalization';
 import type { NotificationEntry } from '@/core/notification-log';
 import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';
 import type { EventBus } from '@/kernel/event-bus';

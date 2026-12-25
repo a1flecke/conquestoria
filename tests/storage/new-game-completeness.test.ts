@@ -6,7 +6,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { normalizeLoadedState } from '@/storage/save-manager';
-import { CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-migrations';
+import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
 import type { GameState, HotSeatConfig } from '@/core/types';
 import { buildScenario } from '@/testing/scenario-builder';
 import { SCENARIOS } from '@/testing/scenarios';

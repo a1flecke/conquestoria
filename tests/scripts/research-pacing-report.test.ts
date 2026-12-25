@@ -4,7 +4,7 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import {
   PRE_V24_TECH_COST_BY_ID,
   RESEARCH_COST_MIGRATION_TARGET_SCHEMA_VERSION,
-} from '@/storage/research-cost-migration-v24';
+} from '@/engine/persistence/research-cost-migration-v24';
 import { RECOMMENDED_TECH_COST_BY_ID } from '../fixtures/research-cost-retune-v24';
 import {
   buildResearchPacingReport,

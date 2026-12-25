@@ -39,7 +39,7 @@ code below is authoritative.
    `setStateWithoutRefresh`, direct state mutation in turn processing, …).
 
 Save normalization is a fourth, load-time catalog: each `UNCONDITIONAL_PASSES` entry
-(`src/storage/migrations/pipeline.ts`) states the shape it repairs, and `docs/save-compatibility.md` is generated from it.
+(`src/engine/persistence/migrations/pipeline.ts`) states the shape it repairs, and `docs/save-compatibility.md` is generated from it.
 
 ## Rules
 

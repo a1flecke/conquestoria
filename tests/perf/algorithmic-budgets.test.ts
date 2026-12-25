@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { UNCONDITIONAL_PASSES } from '@/storage/migrations/pipeline';
+import { UNCONDITIONAL_PASSES } from '@/engine/persistence/migrations/pipeline';
 import { firstSimulationDivergence } from '../helpers/deterministic-state';
 import { collectGameStateViolations } from '@/systems/state-invariants';
 import { buildCrowdedGame } from './fixtures/crowded-state';
@@ -488,7 +488,7 @@ describe('#1007 algorithmic budgets', () => {
 
   it('GUARD 6 — save normalization does not clone the whole state per entity', () => {
     // Sabotage: add `structuredClone(state)` to a per-city loop in a load-time
-    // normalizer (src/storage/migrations/*) → saveLoad clone count scales with
+    // normalizer (src/engine/persistence/migrations/*) → saveLoad clone count scales with
     // city count → both the flat-equality and the absolute budget fail.
     const e1 = S('saveLoad@e1');
     const e2 = S('saveLoad@e2');

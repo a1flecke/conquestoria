@@ -5,7 +5,7 @@ import type { VictoryProgressSection } from '@/app/panel-views-port';
 import type { GameSession, SaveRepository } from '@/app/ports';
 import type { EventBus } from '@/kernel/event-bus';
 import type { HexCoord } from '@/kernel/hex';
-import { normalizeLoadedState } from '@/storage/save-state-normalization';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
 import { hasDiscoveredCity } from '@/systems/discovery-system';
