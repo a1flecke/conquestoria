@@ -91,18 +91,3 @@ export function leaveEmbargo(embargoes: readonly Embargo[], embargoId: string, c
 export function cleanupEmbargoes(embargoes: readonly Embargo[]): Embargo[] {
   return embargoes.filter(e => e.participants.length > 0);
 }
-
-export function shouldApplyLeaveEmbargoTreachery(
-  embargo: Embargo,
-  leavingCivId: string,
-  warPairs: Array<{ civA: string; civB: string }>,
-): boolean {
-  if (!embargo.participants.includes(leavingCivId)) return false;
-  const remaining = embargo.participants.filter(p => p !== leavingCivId);
-  return remaining.some(p =>
-    warPairs.some(w =>
-      (w.civA === embargo.targetCivId && w.civB === p) ||
-      (w.civB === embargo.targetCivId && w.civA === p),
-    ),
-  );
-}
