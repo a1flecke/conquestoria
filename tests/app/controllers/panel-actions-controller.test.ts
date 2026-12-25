@@ -1070,29 +1070,41 @@ describe('PanelActionsController', () => {
       expect(view.close).toHaveBeenCalledTimes(1);
     });
 
-    it('unsubscribes and stops updating when a mounted city panel is removed externally', () => {
+    it('tracks replaced view.element across rerenders and unsubscribes when externally removed', () => {
       const { state } = makeFixture('city-panel-external-remove');
       state.cities['test-city'] = makeCity('test-city');
-      const element = document.createElement('div');
+      const initialElement = document.createElement('div');
       const view = {
-        element,
-        update: vi.fn(),
-        close: vi.fn(() => element.remove()),
+        element: initialElement,
+        update: vi.fn(() => {
+          // Real createCityPanelView tears down the old panel element and mounts a fresh one.
+          view.element.remove();
+          const replacement = document.createElement('div');
+          deps.uiLayer.appendChild(replacement);
+          view.element = replacement;
+        }),
+        close: vi.fn(() => view.element.remove()),
       };
       const { deps, controller } = build(state);
       vi.mocked(createCityPanelView).mockImplementation(() => {
-        deps.uiLayer.appendChild(element);
+        deps.uiLayer.appendChild(initialElement);
         return view;
       });
       try {
         controller.openCityPanelForCity(state.cities['test-city']);
         deps.session.commit({ ...deps.session.getState(), turn: deps.session.getState().turn + 1 });
         expect(view.update).toHaveBeenCalledTimes(1);
+        expect(view.element).not.toBe(initialElement);
 
-        // External teardown (e.g. Escape / closeGroup) removes the DOM node directly.
-        element.remove();
+        // Second commit must still treat the replacement element as mounted (not closed!).
         deps.session.commit({ ...deps.session.getState(), turn: deps.session.getState().turn + 1 });
-        expect(view.update).toHaveBeenCalledTimes(1);
+        expect(view.update).toHaveBeenCalledTimes(2);
+        expect(view.close).not.toHaveBeenCalled();
+
+        // External teardown (e.g. Escape / closeGroup) removes the current DOM node directly.
+        view.element.remove();
+        deps.session.commit({ ...deps.session.getState(), turn: deps.session.getState().turn + 1 });
+        expect(view.update).toHaveBeenCalledTimes(2);
       } finally {
         vi.mocked(createCityPanelView).mockReset();
       }

@@ -54,11 +54,18 @@ export function controlTradeRoute(
  */
 export function createPanelMountProbe(
   uiLayer: HTMLElement,
-  panel: HTMLElement | null | undefined,
+  panelOrGetter: HTMLElement | null | undefined | (() => HTMLElement | null | undefined),
 ): () => boolean {
-  if (!panel) return () => true;
-  if (panel.isConnected) return () => panel.isConnected;
-  if (uiLayer.contains(panel)) return () => uiLayer.contains(panel);
+  const resolve = typeof panelOrGetter === 'function' ? panelOrGetter : () => panelOrGetter;
+  const initial = resolve();
+  if (!initial) return () => true;
+  if (initial.isConnected) return () => Boolean(resolve()?.isConnected);
+  if (uiLayer.contains(initial)) {
+    return () => {
+      const current = resolve();
+      return Boolean(current && uiLayer.contains(current));
+    };
+  }
   return () => true;
 }
 
