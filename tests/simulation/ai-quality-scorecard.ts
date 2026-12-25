@@ -335,3 +335,203 @@ export function summarizeScorecards(entries: readonly ScorecardSummaryEntry[]): 
     byScenario: sorted.map(e => ({ scenario: e.scenario, challenge: e.challenge, mistakeIndex: e.scorecard.mistakeIndex })),
   };
 }
+
+// --- Scorecard v2 (#2306): what the AI does well, and how the other world actors behave ---
+
+/** v1's categories, with a war nobody fights no longer counting as pressure on a weak civilization. */
+export const SCORECARD_V2_CONFIG: ScorecardConfig = {
+  ...DEFAULT_SCORECARD_CONFIG,
+  requireActivePressureForWeakCiv: true,
+  paperWarStallRounds: 15,
+};
+
+export type ActorKind = 'barbarian' | 'beast' | 'pirate' | 'city-state' | 'rebel';
+
+/** One non-major unit through one round. Distances are to its camp, lair or city; null when it has none. */
+export interface ActorUnitRound {
+  id: string;
+  kind: ActorKind;
+  ownerId: string;
+  healthBefore: number;
+  healthAfter: number;
+  moved: boolean;
+  attacked: boolean;
+  homeDistanceBefore: number | null;
+  homeDistanceAfter: number | null;
+}
+
+/** One round's competence facts, as plain data (`competence-observer.ts` reads them off two states and the events). */
+export interface CompetenceRound {
+  civs: Array<{ civId: string; living: boolean; rivalsLiving: boolean; rivalInSight: boolean; cities: number; completedTechs: number }>;
+  /** Enemy cities a civilization has at least two soldiers close to. */
+  sieges: Array<{ civId: string; cityId: string }>;
+  captures: Array<{ civId: string; cityId: string }>;
+  attacks: Array<{ civId: string; defenderId: string; killed: boolean }>;
+  actorUnits: ActorUnitRound[];
+  cityStates: Array<{ id: string; garrisoned: boolean }>;
+  camps: Array<{ campId: string; archetype: string; objective: string }>;
+}
+
+export const COMPETENCE_CATEGORY_IDS = [
+  'siegeConversionRate', 'reconContactRate', 'focusFireKillEfficiency', 'victoryMomentum', 'actionFamilyCoverage',
+] as const;
+
+export const NPC_HEALTH_IDS = [
+  'beastRegenRetreatRate', 'pirateRaidAndRelocationRate', 'barbarianZeroStrayFreezeRate', 'archetypeDivergence',
+  'minorCivGarrisonIntegrity', 'rebelActiveEngagementRate',
+] as const;
+
+export type CompetenceCategoryId = typeof COMPETENCE_CATEGORY_IDS[number];
+export type NpcHealthId = typeof NPC_HEALTH_IDS[number];
+
+export interface RateScore {
+  hits: number;
+  opportunities: number;
+  /** 0 to 100, higher is better; null when nothing gave the chance, which is not the same as failing it. */
+  score: number | null;
+}
+
+/** Rounds in one momentum window. */
+const MOMENTUM_WINDOW = 10;
+/** A wounded beast is one below this health. */
+const BEAST_WOUNDED_HEALTH = 60;
+/** A barbarian this far from every camp, still for this many rounds without fighting, is frozen. */
+const STRAY_DISTANCE = 3;
+const FROZEN_ROUNDS = 5;
+/** A pirate faction should raid or move at least once in each window of this many rounds. */
+const PIRATE_WINDOW = 10;
+
+function rate(hits: number, opportunities: number): RateScore {
+  return { hits, opportunities, score: opportunities === 0 ? null : round3((100 * hits) / opportunities) };
+}
+
+/** Pooled counts from any number of games: add the hits and opportunities, then take the rate. */
+export function poolRates<K extends string>(ids: readonly K[], cards: ReadonlyArray<Record<K, RateScore>>): Record<K, RateScore> {
+  return Object.fromEntries(ids.map(id => [id, rate(
+    round3(cards.reduce((sum, card) => sum + card[id].hits, 0)),
+    cards.reduce((sum, card) => sum + card[id].opportunities, 0),
+  )])) as Record<K, RateScore>;
+}
+
+export function scoreCompetence(
+  rounds: readonly CompetenceRound[],
+  usedFamilies: readonly string[],
+  allFamilies: readonly string[],
+  civIds?: readonly string[],
+): Record<CompetenceCategoryId, RateScore> {
+  const scored = (civId: string): boolean => civIds === undefined || civIds.includes(civId);
+  const sieges = new Set<string>();
+  const taken = new Set<string>();
+  const attacked = new Set<string>();
+  const killed = new Set<string>();
+  let sightRounds = 0;
+  let sighted = 0;
+  for (const round of rounds) {
+    for (const { civId, cityId } of round.sieges) if (scored(civId)) sieges.add(`${civId} ${cityId}`);
+    for (const { civId, cityId } of round.captures) {
+      if (!scored(civId)) continue;
+      sieges.add(`${civId} ${cityId}`);
+      taken.add(`${civId} ${cityId}`);
+    }
+    for (const attack of round.attacks) {
+      if (!scored(attack.civId)) continue;
+      attacked.add(`${attack.civId} ${attack.defenderId}`);
+      if (attack.killed) killed.add(`${attack.civId} ${attack.defenderId}`);
+    }
+    for (const civ of round.civs) {
+      if (!scored(civ.civId) || !civ.living || !civ.rivalsLiving) continue;
+      sightRounds += 1;
+      if (civ.rivalInSight) sighted += 1;
+    }
+  }
+
+  let windows = 0;
+  let progressed = 0;
+  for (let start = 0; start + MOMENTUM_WINDOW < rounds.length; start += MOMENTUM_WINDOW) {
+    const end = start + MOMENTUM_WINDOW;
+    for (const before of rounds[start]!.civs) {
+      if (!scored(before.civId) || !before.living) continue;
+      const after = rounds[end]!.civs.find(civ => civ.civId === before.civId);
+      windows += 1;
+      const captured = rounds.slice(start + 1, end + 1).some(round => round.captures.some(c => c.civId === before.civId));
+      if (after && (captured || after.cities > before.cities || after.completedTechs > before.completedTechs)) progressed += 1;
+    }
+  }
+
+  return {
+    siegeConversionRate: rate(taken.size, sieges.size),
+    reconContactRate: rate(sighted, sightRounds),
+    focusFireKillEfficiency: rate(killed.size, attacked.size),
+    victoryMomentum: rate(progressed, windows),
+    actionFamilyCoverage: rate(allFamilies.filter(family => usedFamilies.includes(family)).length, allFamilies.length),
+  };
+}
+
+/** Mean total-variation distance between each pair of camp archetypes' objective mixes: 0 alike, 100 disjoint. */
+function archetypeDivergence(rounds: readonly CompetenceRound[]): RateScore {
+  const mixes = new Map<string, Map<string, number>>();
+  for (const round of rounds) {
+    for (const camp of round.camps) {
+      const mix = mixes.get(camp.archetype) ?? new Map<string, number>();
+      mix.set(camp.objective, (mix.get(camp.objective) ?? 0) + 1);
+      mixes.set(camp.archetype, mix);
+    }
+  }
+  const shares = [...mixes.values()].map(mix => {
+    const total = [...mix.values()].reduce((sum, count) => sum + count, 0);
+    return new Map([...mix].map(([objective, count]) => [objective, count / total]));
+  });
+  let distance = 0;
+  let pairs = 0;
+  shares.forEach((left, index) => {
+    for (const right of shares.slice(index + 1)) {
+      const objectives = new Set([...left.keys(), ...right.keys()]);
+      distance += [...objectives].reduce((sum, o) => sum + Math.abs((left.get(o) ?? 0) - (right.get(o) ?? 0)), 0) / 2;
+      pairs += 1;
+    }
+  });
+  return rate(round3(distance), pairs);
+}
+
+export function scoreNpcHealth(rounds: readonly CompetenceRound[]): Record<NpcHealthId, RateScore> {
+  const empty = () => ({ hits: 0, opportunities: 0 });
+  const tally = { beast: empty(), barbarian: empty(), cityState: empty(), rebel: empty() };
+  const note = (key: keyof typeof tally, hit: boolean): void => {
+    tally[key].opportunities += 1;
+    if (hit) tally[key].hits += 1;
+  };
+  const still = new Map<string, number>();
+  const pirateWindows = new Map<string, boolean>();
+
+  rounds.forEach((round, index) => {
+    for (const cityState of round.cityStates) note('cityState', cityState.garrisoned);
+    for (const unit of round.actorUnits) {
+      const active = unit.moved || unit.attacked;
+      if (unit.kind === 'beast' && unit.healthBefore < BEAST_WOUNDED_HEALTH) {
+        const homeward = unit.homeDistanceBefore !== null && unit.homeDistanceAfter !== null
+          && (unit.homeDistanceAfter < unit.homeDistanceBefore || unit.homeDistanceBefore === 0);
+        note('beast', unit.healthAfter > unit.healthBefore || homeward);
+      }
+      if (unit.kind === 'barbarian') {
+        const stray = !active && (unit.homeDistanceAfter ?? Number.POSITIVE_INFINITY) > STRAY_DISTANCE;
+        const streak = stray ? (still.get(unit.id) ?? 0) + 1 : 0;
+        still.set(unit.id, streak);
+        note('barbarian', streak < FROZEN_ROUNDS);
+      }
+      if (unit.kind === 'rebel') note('rebel', active);
+      if (unit.kind === 'pirate') {
+        const window = `${unit.ownerId} ${Math.floor(index / PIRATE_WINDOW)}`;
+        pirateWindows.set(window, (pirateWindows.get(window) ?? false) || active);
+      }
+    }
+  });
+
+  return {
+    beastRegenRetreatRate: rate(tally.beast.hits, tally.beast.opportunities),
+    pirateRaidAndRelocationRate: rate([...pirateWindows.values()].filter(Boolean).length, pirateWindows.size),
+    barbarianZeroStrayFreezeRate: rate(tally.barbarian.hits, tally.barbarian.opportunities),
+    archetypeDivergence: archetypeDivergence(rounds),
+    minorCivGarrisonIntegrity: rate(tally.cityState.hits, tally.cityState.opportunities),
+    rebelActiveEngagementRate: rate(tally.rebel.hits, tally.rebel.opportunities),
+  };
+}

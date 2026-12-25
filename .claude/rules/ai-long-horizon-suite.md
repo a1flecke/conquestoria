@@ -39,6 +39,9 @@ from the saved artifacts (below).
   frozen tree. It is explicit-run only like this suite: `vite.config.ts` excludes `tests/simulation/arena/**` and
   `tests/scripts/arena-isolation.test.ts` keeps it out of every default path. Its two harness controls (current-vs-plain
   campaign equality, frozen-HEAD self-mirror) must keep passing.
+- The **Micro-Arena** (`yarn test:ai-micro-arena`, #2306) plays sixty paired games on fifteen small symmetric boards
+  against the same frozen tree in about two minutes, and prints a win rate, Scorecard v2 and an Explorer gentleness
+  pair. Explicit-run only too.
 - **Judge an AI change on paired seeds** (`yarn test:ai-paired <baseline-ref>`), never on one game per campaign: another
   seed moves the index more than most changes do. Only a `REAL` row supports a claim that the AI got better or worse.
   Explicit-run only, by the arena's config and isolation guard.

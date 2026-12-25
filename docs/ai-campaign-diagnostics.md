@@ -102,3 +102,27 @@ the #2297 baseline stays playable. Two controls guard the harness itself: routin
 equal a plain campaign, and a frozen copy of the current tree must mirror itself exactly in every seat-swapped pair
 (run once with `prepare-arena-baseline.sh HEAD` on a clean tree).
 
+
+## The Micro-Arena (#2306)
+
+The same question as the arena, answered in about two minutes. Fifteen small boards, each a point reflection of itself,
+cover early skirmish, a single-lane siege, two shores across a sea, a combined-arms front and a developed peace, at
+three eras each (`tests/simulation/arena/micro-arena-boards.ts`). Each is played with two seeds and with the seats
+swapped: sixty games against the frozen tree.
+
+```sh
+./scripts/prepare-arena-baseline.sh <ref>   # d7ac446 is the #2297 baseline
+./scripts/run-with-mise.sh yarn test:ai-micro-arena
+```
+
+It prints and saves to `.verification/arena/micro-arena-report.json` (deterministic):
+
+- the win rate with its 95% Wilson interval, and per archetype a sign test with Holm-Bonferroni adjustment. A side wins
+  a game on material at the end (cities, people, soldiers, technology, gold); a margin under 1% is a draw;
+- Scorecard v2 (`ai-quality-scorecard.ts`): the v1 mistake index with unfought wars no longer counted as pressure,
+  five competence scores for the current AI, and six for the other world actors. A score is `n/a` when no game gave the
+  chance, which is the case for pirates and rebels on these boards;
+- the Explorer gentleness pair: what the AI does to a human seat that gives no orders, at Standard and at Explorer. The
+  run fails unless Explorer does no more harm and takes no more cities, and has no stuck plan.
+
+Sixty games cannot show a small difference: at an even score the interval is about plus or minus 12 points.
