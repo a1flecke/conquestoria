@@ -479,12 +479,12 @@ export function clearPlayOnVictory(state: GameState, round: number): { state: Ga
 }
 
 export interface AICampaignOptions extends AISimulationOptions {
-  /** Start every civ in a deterministic Era-9 posture (the `simulateLateEraAIRounds` path). */
+  /** Start every civ in a deterministic Era-9 posture (the Era 9 fixture). */
   lateEra?: boolean;
   /**
    * Run the Era-9 terminal force-composition assertions (`assertLateEraForce` +
-   * the modern-combat-share floor). Defaults to `lateEra` so `simulateLateEra
-   * AIRounds` keeps its exact behaviour. The long-horizon `lh-late-era-medium`
+   * the modern-combat-share floor). Defaults to `lateEra`, for the twenty-round
+   * Era 9 fixture. The long-horizon `lh-late-era-medium`
    * scenario sets this `false`: those assertions were calibrated for a 20-turn
    * probe, and over 250 turns an F1-stalled Era-9 AI can legitimately lose its
    * force — a hard throw there would masquerade as an unrelated regression. The
@@ -558,9 +558,7 @@ export interface AICampaignResult {
 }
 
 /**
- * #1005 — the long-horizon campaign entry point. `simulateAIRounds` /
- * `simulateLateEraAIRounds` are thin wrappers over this; their behaviour is
- * unchanged because every campaign-only option defaults off.
+ * #1005 — the campaign entry point. Every campaign-only option defaults off.
  */
 export function runAICampaign(options: AICampaignOptions): AICampaignResult {
   const lateEra = options.lateEra ?? false;
@@ -1022,8 +1020,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
   assertPlainSaveData(state, options.seed, false);
   metrics.elapsedMs = performance.now() - startedAt;
   Object.assign(metrics, modernForceMetrics(state));
-  // `lateEraForceAssertions` defaults on for the `simulateLateEraAIRounds` path
-  // (bit-identical to before); the long-horizon Era-9 scenario turns it off.
+  // `lateEraForceAssertions` defaults on with `lateEra`; the long-horizon Era-9 scenario turns it off.
   if (lateEra && (options.lateEraForceAssertions ?? true)) {
     assertLateEraForce(state, options.seed);
     for (const [civId, share] of Object.entries(metrics.modernUnitShareByCiv)) {
@@ -1050,14 +1047,4 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     saveReloadRounds,
     finalState: state,
   };
-}
-
-export function simulateAIRounds(options: AISimulationOptions): AISimulationMetrics {
-  return runAICampaign(options).metrics;
-}
-
-export function simulateLateEraAIRounds(
-  options: AISimulationOptions,
-): AISimulationMetrics {
-  return runAICampaign({ ...options, lateEra: true }).metrics;
 }
