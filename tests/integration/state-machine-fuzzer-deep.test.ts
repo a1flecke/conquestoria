@@ -15,7 +15,8 @@ import { governors, governorVariant } from '../helpers/corpus-governors';
 import { autoExplore, journeys } from '../helpers/corpus-automation';
 import { tradeAssignment, routeControls, tradeVariant, routeVariants } from '../helpers/corpus-trade';
 import { checkSeatPrivacy } from '../helpers/seat-privacy';
-import { CORPUS_DEEP, corpusCases, corpusPlan, corpusSnapshots } from '../helpers/state-corpus';
+import { corpusCases, corpusPlan, corpusSnapshots } from '../helpers/state-corpus';
+import { DEEP_SWEEPS } from '../helpers/deep-sweeps';
 import { overlordVariant, skirmishVariant, upgradeVariant } from '../helpers/corpus-skirmish';
 import { foreseeableAIRefusals } from '../helpers/corpus-ai-refusals';
 import { recordReportedOrders, unfillableOrders, unitsWithTwoMasters } from '../helpers/corpus-ai-orders';
@@ -238,7 +239,7 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
     recordReportedOrders(scenario.seed, planOrders);
     expect(rounds).toEqual(corpusPlan.rounds);
     sweptCampaigns.add(scenario.seed);
-  }, simTimeout(CORPUS_DEEP ? 90_000 : 30_000));
+  }, simTimeout(DEEP_SWEEPS ? 90_000 : 30_000));
 });
 
 /**

@@ -5,8 +5,11 @@ import { MINOR_CIV_LEAGUE_RULES } from '@/systems/minor-civ-league-definitions';
 import { assertNoRunaway, runMinorCivLongRun } from './helpers/minor-civ-scenario-fixtures';
 import { addAuditCompact, makeMinorCivLeagueAuditFixture } from './helpers/minor-civ-league-audit-fixture';
 import { simTimeout } from '../helpers/sim-timeout';
+import { DEEP_SWEEPS } from '../helpers/deep-sweeps';
 
+// #2305: one tier plays all 120 turns in CI as the integration campaign; DEEP_SWEEPS plays every case that long.
 const TURNS = 120;
+const SHORT_TURNS = DEEP_SWEEPS ? TURNS : 60;
 
 function makeScenario(challenge: 'explorer' | 'standard' | 'veteran', concern: boolean) {
   const fixture = makeMinorCivLeagueAuditFixture(`mc-496-longrun-${challenge}-${concern ? 'concern' : 'peaceful'}`, challenge);
@@ -22,9 +25,10 @@ describe('#496 final arc — compact long-run envelope', () => {
     ['explorer', false], ['explorer', true],
     ['standard', false], ['standard', true],
     ['veteran', false], ['veteran', true],
-  ] as const)('%s / %s: preserves compact and economy bounds for 120 canonical turns', (challenge, concern) => {
+  ] as const)('%s / %s: preserves compact and economy bounds over canonical turns', (challenge, concern) => {
     const scenario = makeScenario(challenge, concern);
-    const trace = runMinorCivLongRun(scenario.state, scenario.secondId, TURNS, new EventBus());
+    const turns = challenge === 'standard' && concern ? TURNS : SHORT_TURNS;
+    const trace = runMinorCivLongRun(scenario.state, scenario.secondId, turns, new EventBus());
 
     expect(() => assertNoRunaway(trace)).not.toThrow();
     const leagues = Object.values(trace.finalState.minorCivLeagues!.leagues);
@@ -40,8 +44,8 @@ describe('#496 final arc — compact long-run envelope', () => {
     const first = makeScenario('standard', false);
     const second = makeScenario('standard', false);
 
-    const traceA = runMinorCivLongRun(first.state, first.secondId, TURNS, new EventBus());
-    const traceB = runMinorCivLongRun(second.state, second.secondId, TURNS, new EventBus());
+    const traceA = runMinorCivLongRun(first.state, first.secondId, SHORT_TURNS, new EventBus());
+    const traceB = runMinorCivLongRun(second.state, second.secondId, SHORT_TURNS, new EventBus());
 
     expect(traceA.samples).toEqual(traceB.samples);
     expect(traceA.finalState.minorCivLeagues).toEqual(traceB.finalState.minorCivLeagues);

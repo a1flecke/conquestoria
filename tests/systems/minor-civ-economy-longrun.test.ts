@@ -6,6 +6,8 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { normalizeLoadedStateForTest } from '@/storage/save-manager';
 import { conquestMinorCiv } from '@/systems/minor-civ-system';
 import { simTimeout } from '../helpers/sim-timeout';
+import { DEEP_SWEEPS } from '../helpers/deep-sweeps';
+import { processMinorCivEconomyTurn } from '@/systems/minor-civ-economy-system';
 import {
   assertNoRunaway,
   fixtureAlliedWithMajor,
@@ -48,7 +50,10 @@ import {
 // in SLOW_TEST_FILES.
 // Worst solo case is the coalition fixture at ~4.5 s; simTimeout() applies the shared CI/loaded-host factor.
 const LONGRUN_TIMEOUT_MS = simTimeout(4500);
-const FIXTURE_SWEEP_TURNS = 90;
+// #2305: real rounds are short in CI and full length under DEEP_SWEEPS; the long bound proof is the direct-step case.
+const FIXTURE_SWEEP_TURNS = DEEP_SWEEPS ? 90 : 30;
+const DIRECT_STEP_TURNS = 200;
+const DETERMINISM_TURNS = DEEP_SWEEPS ? 60 : 30;
 const FLAGSHIP_TURNS = 120;
 
 const FIXTURES: Array<{ name: string; build: (seed: string) => MinorCivFixture }> = [
@@ -73,6 +78,16 @@ describe('#949 — long-run scenario fixtures stay bounded', () => {
       const bus = new EventBus();
 
       const trace = runMinorCivLongRun(state, minorCivId, FIXTURE_SWEEP_TURNS, bus);
+
+      expect(() => assertNoRunaway(trace)).not.toThrow();
+    }, LONGRUN_TIMEOUT_MS);
+
+    it(`${name}: the economy step alone stays within bounds over ${DIRECT_STEP_TURNS} turns`, () => {
+      const { state, minorCivId } = build(`mc-949-${name}`);
+
+      const trace = runMinorCivLongRun(state, minorCivId, DIRECT_STEP_TURNS, new EventBus(), undefined, (current, bus) => (
+        { ...processMinorCivEconomyTurn(current, minorCivId, bus).state, turn: current.turn + 1 }
+      ));
 
       expect(() => assertNoRunaway(trace)).not.toThrow();
     }, LONGRUN_TIMEOUT_MS);
@@ -193,8 +208,8 @@ describe('#949 — determinism', () => {
     const second = fixtureAtWarWithMajor(seed);
     const bus = new EventBus();
 
-    const traceA = runMinorCivLongRun(first.state, first.minorCivId, 60, bus);
-    const traceB = runMinorCivLongRun(second.state, second.minorCivId, 60, bus);
+    const traceA = runMinorCivLongRun(first.state, first.minorCivId, DETERMINISM_TURNS, bus);
+    const traceB = runMinorCivLongRun(second.state, second.minorCivId, DETERMINISM_TURNS, bus);
 
     expect(traceA.samples).toEqual(traceB.samples);
     expect(traceA.levyCount).toBe(traceB.levyCount);

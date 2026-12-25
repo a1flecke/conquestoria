@@ -9,6 +9,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { runFuzzSession } from './state-machine-fuzzer';
+import { DEEP_SWEEPS } from './deep-sweeps';
 
 export const corpusCases = [
   { seed: 'corpus-rome', hotSeat: false, mapScript: 'procedural', enabled: true },
@@ -19,12 +20,9 @@ export const corpusCases = [
 
 type Scenario = typeof corpusCases[number];
 
-/** #2305: `yarn test:corpus-deep` sweeps 160-round campaigns; the merge gate sweeps the same four worlds to round 40. */
-export const CORPUS_DEEP = process.env.CORPUS_DEEP === '1';
-
-/** The rounds swept, and at which of them the seeded airfield and airborne openings are tried. */
+/** The rounds swept (#2305: the same four worlds to round 40 in CI, to round 160 under `DEEP_SWEEPS`), and at which of them the seeded airfield and airborne openings are tried. */
 export const corpusPlan: Readonly<{ rounds: readonly number[]; airfield: readonly number[]; airborne: readonly number[] }> =
-  CORPUS_DEEP
+  DEEP_SWEEPS
     ? { rounds: [1, 25, 80, 160], airfield: [25, 80, 160], airborne: [80, 160] }
     : { rounds: [1, 40], airfield: [1, 40], airborne: [40] };
 

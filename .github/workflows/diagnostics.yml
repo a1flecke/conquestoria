@@ -67,8 +67,8 @@ jobs:
           CAMPAIGN_RATCHET_FROM_ARTIFACTS: '1'
         run: yarn vitest run --config vitest.long-horizon.config.ts --testTimeout=600000 simulation/long-horizon/campaign- simulation/long-horizon/known-campaign
 
-  # #2305: the merge gate sweeps the corpus to round 40; this sweeps the same four worlds to round 160.
-  corpus-deep:
+  # #2305: the merge gate runs these sweeps short; this runs them at full length.
+  deep-sweeps:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -80,8 +80,8 @@ jobs:
           node-version: '26.4.0'
       - run: corepack enable
       - run: yarn install --immutable
-      - name: 160-round corpus sweep
-        run: yarn test:corpus-deep
+      - name: Full-length sweeps
+        run: yarn test:deep-sweeps
 
   performance:
     runs-on: ubuntu-24.04

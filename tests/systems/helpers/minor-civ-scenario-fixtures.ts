@@ -290,6 +290,7 @@ export function runMinorCivLongRun(
   turns: number,
   bus: EventBus,
   onSample?: (state: GameState, turn: number) => GameState,
+  step: (state: GameState, bus: EventBus) => GameState = processTurn,
 ): MinorCivScenarioTrace {
   let nextState = state;
   const samples: MinorCivEnvelopeSample[] = [];
@@ -299,7 +300,7 @@ export function runMinorCivLongRun(
   let lastPosture: MinorCivPosture | undefined;
 
   for (let turn = 0; turn < turns; turn++) {
-    nextState = processTurn(nextState, bus);
+    nextState = step(nextState, bus);
     if (onSample) {
       nextState = onSample(nextState, nextState.turn);
     }
