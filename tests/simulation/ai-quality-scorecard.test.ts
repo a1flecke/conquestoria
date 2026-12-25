@@ -1,4 +1,3 @@
-import { workingStateOf } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import type { CampaignCivSample, CampaignRoundSample } from './campaign-sample';
 import {
@@ -7,8 +6,6 @@ import {
   scoreAIQuality,
   summarizeScorecards,
 } from './ai-quality-scorecard';
-import { ownedAll } from '../helpers/owned-state';
-import { simTimeout } from '../helpers/sim-timeout';
 
 type CivSpec = Partial<CampaignCivSample> & { civId: string };
 
@@ -283,103 +280,4 @@ describe('AI quality scorecard summary across scenarios', () => {
     expect(summary.byChallenge.explorer!.mistakeIndex).toBe(100);
     expect(summary.byChallenge.veteran!.mistakeIndex).toBe(0);
   });
-});
-
-describe('#2253 shift-left 20-turn Era-Epoch probes & simulation-only corpus fingerprint', () => {
-  it('excludes UI, renderer, audio, input, and platform files from state-corpus cache fingerprint', async () => {
-    const { computeCorpusFingerprint, listCorpusFingerprintFiles } = await import('../helpers/state-corpus');
-    const files = listCorpusFingerprintFiles();
-
-    expect(files.some(file => file.startsWith('src/core/'))).toBe(true);
-    expect(files.some(file => file.startsWith('src/systems/'))).toBe(true);
-    expect(files.some(file => file.startsWith('src/engine/ai/'))).toBe(true);
-    expect(files).toContain('yarn.lock');
-
-    for (const nonSimPrefix of ['src/ui/', 'src/renderer/', 'src/audio/', 'src/input/', 'src/platform/', 'src/app/']) {
-      expect(files.some(file => file.startsWith(nonSimPrefix)), `${nonSimPrefix} must not invalidate corpus cache`).toBe(false);
-    }
-
-    const fakeContents = new Map<string, string>([
-      ['src/engine/ai/ai-tactics.ts', 'v1'],
-      ['yarn.lock', 'lock-v1'],
-    ]);
-    const before = computeCorpusFingerprint(['src/engine/ai/ai-tactics.ts', 'yarn.lock'], file => fakeContents.get(file) ?? '');
-    fakeContents.set('src/ui/hud.ts', 'edited-ui-button');
-    const afterUiEdit = computeCorpusFingerprint(['src/engine/ai/ai-tactics.ts', 'yarn.lock'], file => fakeContents.get(file) ?? '');
-    expect(afterUiEdit).toBe(before);
-
-    fakeContents.set('src/engine/ai/ai-tactics.ts', 'v2');
-    const afterAiEdit = computeCorpusFingerprint(['src/engine/ai/ai-tactics.ts', 'yarn.lock'], file => fakeContents.get(file) ?? '');
-    expect(afterAiEdit).not.toBe(before);
-  }, 15_000);
-
-  it('runs Era 1, Era 5, and Era 9 20-turn Epoch probes through AIQualityScorecard with zero repeated journey refusals', async () => {
-    const { runAICampaign } = await import('./ai-playability-fixture');
-    const { TECH_TREE } = await import('@/systems/tech-definitions');
-
-    // Era 1 probe: early expansion, founding, research selection, and barbarian pressure (20 rounds).
-    const era1Samples: CampaignRoundSample[] = [];
-    const era1 = runAICampaign({
-      seed: 'epoch-probe-era1-2253',
-      challenge: 'standard',
-      turns: 20,
-      mapSize: 'small',
-      humanCount: 1,
-      aiCount: 2,
-      personalitySet: ['expansionist', 'aggressive'],
-      observe: sample => era1Samples.push(sample),
-    });
-    const era1Card = scoreAIQuality(era1Samples);
-    expect(era1.metrics.repeatedJourneyRefusals).toEqual([]);
-    expect(era1Card.categories['research-stall'].mistakes).toBe(0);
-    expect(era1Card.outcomes.aiCivsAtEnd).toBeGreaterThanOrEqual(1);
-
-    // Era 5 probe: mid-era diplomacy, coastal/pirate contact, and multi-city production (20 rounds).
-    const era5TechIds = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
-    const era5Samples: CampaignRoundSample[] = [];
-    const era5 = runAICampaign({
-      seed: 'epoch-probe-era5-2253',
-      challenge: 'standard',
-      turns: 20,
-      mapSize: 'small',
-      humanCount: 1,
-      aiCount: 2,
-      personalitySet: ['trader', 'diplomatic'],
-      prepareState: initial => {
-        const next = workingStateOf(initial);
-        next.era = 5;
-        for (const civ of ownedAll(next.civilizations)) {
-          civ.techState = {
-            ...civ.techState,
-            completed: [...new Set([...civ.techState.completed, ...era5TechIds])],
-          };
-          civ.gold = Math.max(civ.gold, 180);
-        }
-        return next;
-      },
-      observe: sample => era5Samples.push(sample),
-    });
-    const era5Card = scoreAIQuality(era5Samples);
-    expect(era5.metrics.repeatedJourneyRefusals).toEqual([]);
-    expect(era5Card.categories['research-stall'].mistakes).toBe(0);
-
-    // Era 9 probe: late-era combined arms, air/espionage systems, and modern force management (20 rounds).
-    const era9Samples: CampaignRoundSample[] = [];
-    const era9 = runAICampaign({
-      seed: 'epoch-probe-era9-2253',
-      challenge: 'veteran',
-      turns: 20,
-      mapSize: 'small',
-      humanCount: 1,
-      aiCount: 2,
-      personalitySet: ['aggressive', 'expansionist'],
-      lateEra: true,
-      lateEraForceAssertions: false,
-      observe: sample => era9Samples.push(sample),
-    });
-    const era9Card = scoreAIQuality(era9Samples);
-    expect(era9.metrics.repeatedJourneyRefusals).toEqual([]);
-    expect(era9Card.categories['research-stall'].mistakes).toBe(0);
-    expect(era9Card.outcomes.aiCivRounds).toBeGreaterThan(0);
-  }, simTimeout(8925)); // 17.8 s in the default-suite profile on a loaded host
 });

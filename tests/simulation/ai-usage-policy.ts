@@ -61,6 +61,8 @@ export function campaignUsage(matrix: Matrix) {
       mergeUsage(totals, usage);
     },
     failures(expected: number) {
+      // More seeds than expected means the count drifted and the floor would never be checked (#2305).
+      if (seeds.size > expected) return [`usage matrix recorded ${seeds.size} seeds, expected ${expected}`];
       // A filtered Vitest invocation need not cover the entire matrix.
       return seeds.size === expected ? campaignUsageFailures(matrix, totals) : [];
     },
