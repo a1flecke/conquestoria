@@ -245,11 +245,11 @@ function isEmergencyDemand(demand: AIForceDemand | undefined, cityId: string): b
 
 import {
   airDefenseThreatScore, carrierCompositionScore, createCityProductionSignals,
-  createReserveCheckContext, createUnrestReliefBaseline, defensiveEspionageScore,
+  carryReserveContext, defensiveEspionageScore, resetMemoIfStateChanged, reserveContextFor, unrestBaselineFor,
   economyValue, foundationalScienceBuildingScore, getVisibleAirDefenseThreatenedCityIds,
   projectedBuildingMaintenanceImpact, projectedUnitMaintenanceImpact, reserveAllows,
   strategicArsenalValueScore, submarineThreatScore, unrestReliefScore, worldRaceScore,
-  type ReserveCheckContext, type UnrestReliefBaseline,
+  type ProductionPassMemo, type UnrestReliefBaseline,
 } from './ai-production-scoring';
 
 export { economyValue };
@@ -308,7 +308,7 @@ function pickCandidate(
   cityId: string,
   demands: readonly AIForceDemand[],
   personality: PersonalityTraits,
-  baselineMemo?: ResearchBaselineMemo,
+  baselineMemo?: ProductionPassMemo,
 ): AIProductionCandidate | undefined {
   const candidates = generateWithResidual(state, civId, cityId, demands, personality, baselineMemo)
     .filter(isUsefulProductionCandidate);
@@ -317,54 +317,10 @@ function pickCandidate(
   return candidates.find(candidate => projectedRecipeFundable(state, civId, candidate.itemId));
 }
 
-/**
- * #1934: one civ's research baseline depends only on the state, so every city scored against the same state object
- * can share it. Scoped to one queue pass for one civ, whose states are never written in place (each enqueue returns
- * a new state), so identity is an exact key.
- */
-interface ResearchBaselineMemo {
-  state?: GameState;
-  baseline?: ResearchScoringBaseline;
-  reserveContext?: ReserveCheckContext;
-  unrestBaseline?: UnrestReliefBaseline;
-}
-
-function resetMemoIfStateChanged(state: GameState, memo: ResearchBaselineMemo): void {
-  if (memo.state !== state) {
-    memo.state = state;
-    memo.baseline = undefined;
-    memo.reserveContext = undefined;
-    memo.unrestBaseline = undefined;
-  }
-}
-
-/**
- * Queueing work or setting an idle mode changes no upkeep and no stored economy status, so within a queue pass the
- * reserve check made for `from` still answers for `to` (#2303). The other baselines are worked out again.
- */
-function carryReserveContext(from: GameState, to: GameState, memo: ResearchBaselineMemo): void {
-  if (memo.state !== from) return;
-  memo.state = to;
-  memo.baseline = undefined;
-  memo.unrestBaseline = undefined;
-}
-
-function researchBaselineFor(state: GameState, civId: string, memo?: ResearchBaselineMemo): ResearchScoringBaseline {
+function researchBaselineFor(state: GameState, civId: string, memo?: ProductionPassMemo): ResearchScoringBaseline {
   if (!memo) return computeResearchScoringBaseline(state, civId);
   resetMemoIfStateChanged(state, memo);
   return (memo.baseline ??= computeResearchScoringBaseline(state, civId));
-}
-
-function reserveContextFor(state: GameState, civId: string, memo?: ResearchBaselineMemo): ReserveCheckContext {
-  if (!memo) return createReserveCheckContext(state, civId);
-  resetMemoIfStateChanged(state, memo);
-  return (memo.reserveContext ??= createReserveCheckContext(state, civId));
-}
-
-function unrestBaselineFor(state: GameState, civId: string, memo?: ResearchBaselineMemo): UnrestReliefBaseline {
-  if (!memo) return createUnrestReliefBaseline(state, civId);
-  resetMemoIfStateChanged(state, memo);
-  return (memo.unrestBaseline ??= createUnrestReliefBaseline(state, civId, reserveContextFor(state, civId, memo).status));
 }
 
 function generateWithResidual(
@@ -373,7 +329,7 @@ function generateWithResidual(
   cityId: string,
   demands: readonly AIForceDemand[],
   personality: PersonalityTraits,
-  baselineMemo?: ResearchBaselineMemo,
+  baselineMemo?: ProductionPassMemo,
 ): AIProductionCandidate[] {
   const civ = state.civilizations[civId];
   const city = state.cities[cityId];
@@ -782,7 +738,7 @@ function fillEmptyAIQueues(
   // projection. Precomputing is provably order-identical: the comparator already read
   // `state` (not `nextState`), and `residual` is still pristine here because it is only
   // mutated inside the enqueue loop below.
-  const baselineMemo: ResearchBaselineMemo = {};
+  const baselineMemo: ProductionPassMemo = {};
   const bestByCityId = new Map(idle.map(city => [
     city.id,
     pickCandidate(state, civId, city.id, residual, personality, baselineMemo),

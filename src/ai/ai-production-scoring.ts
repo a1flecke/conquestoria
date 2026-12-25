@@ -1,3 +1,4 @@
+import type { ResearchScoringBaseline } from '@/systems/research-output-system';
 import { draftOf } from '@/kernel/immutability';
 import type { GameState, TrainableUnitEntry } from './ai-perception';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
@@ -505,3 +506,46 @@ export function foundationalScienceBuildingScore(
   return isPermanentScienceBuilding(buildingId) ? cityBonus : 0;
 }
 
+/**
+ * #1934: one civ's research baseline depends only on the state, so every city scored against the same state object
+ * can share it. Scoped to one queue pass for one civ, whose states are never written in place (each enqueue returns
+ * a new state), so identity is an exact key.
+ */
+export interface ProductionPassMemo {
+  state?: GameState;
+  baseline?: ResearchScoringBaseline;
+  reserveContext?: ReserveCheckContext;
+  unrestBaseline?: UnrestReliefBaseline;
+}
+
+export function resetMemoIfStateChanged(state: GameState, memo: ProductionPassMemo): void {
+  if (memo.state !== state) {
+    memo.state = state;
+    memo.baseline = undefined;
+    memo.reserveContext = undefined;
+    memo.unrestBaseline = undefined;
+  }
+}
+
+/**
+ * Queueing work or setting an idle mode changes no upkeep and no stored economy status, so within a queue pass the
+ * reserve check made for `from` still answers for `to` (#2303). The other baselines are worked out again.
+ */
+export function carryReserveContext(from: GameState, to: GameState, memo: ProductionPassMemo): void {
+  if (memo.state !== from) return;
+  memo.state = to;
+  memo.baseline = undefined;
+  memo.unrestBaseline = undefined;
+}
+
+export function reserveContextFor(state: GameState, civId: string, memo?: ProductionPassMemo): ReserveCheckContext {
+  if (!memo) return createReserveCheckContext(state, civId);
+  resetMemoIfStateChanged(state, memo);
+  return (memo.reserveContext ??= createReserveCheckContext(state, civId));
+}
+
+export function unrestBaselineFor(state: GameState, civId: string, memo?: ProductionPassMemo): UnrestReliefBaseline {
+  if (!memo) return createUnrestReliefBaseline(state, civId);
+  resetMemoIfStateChanged(state, memo);
+  return (memo.unrestBaseline ??= createUnrestReliefBaseline(state, civId, reserveContextFor(state, civId, memo).status));
+}
