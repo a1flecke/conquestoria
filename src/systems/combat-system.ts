@@ -23,6 +23,7 @@ import { COMBAT_EXCHANGE_RULES } from './unit-modifier-definitions';
 import { isMilitaryUnitType } from './unit-modifier-definitions';
 import { isHostileOwnerTo } from './owner-hostility';
 import { isVisible } from './fog-of-war';
+import { lehmerRng } from '@/kernel/deterministic-rng';
 
 /** Returns deterministic secondary damage facts without mutating combat state. */
 export function resolveBoundedSplash(
@@ -530,11 +531,7 @@ export function resolveCombat(
   state?: GameState,
 ): CombatResult {
   // Seeded RNG for deterministic combat
-  let rngState = seed;
-  const rng = () => {
-    rngState = (rngState * 48271) % 2147483647;
-    return rngState / 2147483647;
-  };
+  const rng = lehmerRng(seed);
   const strengths = resolveCombatStrengths(attacker, defender, map, context, state);
   const atkStrength = strengths.attackerStrength;
   const defStrength = strengths.defenderStrength;

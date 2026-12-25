@@ -65,7 +65,7 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
       return kind !== 'beast' && kind !== 'barbarian' && unit.owner !== PIRATE_OWNER;
     });
     // #982: one shared stream drives every lair/beast this turn (processBeasts'
-    // own internal lcg() advances sequentially per lair) -- was `turn*7919 + 13`,
+    // own Lehmer stream advances sequentially per lair) -- was `turn*7919 + 13`,
     // no gameId. The +13 offset existed only to decorrelate from other
     // turn*7919-seeded sites (city-bombardment-system.ts, crisis-system.ts),
     // which is now handled by the 'beast-tick' domain tag instead.

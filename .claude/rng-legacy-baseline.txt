@@ -14,8 +14,8 @@
 #              includes gameId, turn, and full entity identity — kept in the
 #              baseline only so the source rule doesn't fire on an
 #              already-reviewed line.
-#   [LOW]      correct today, but a hand-rolled duplicate of the LCG body
-#              `seededLcg` already provides — a cosmetic unification
+#   [LOW]      correct today, but a hand-rolled duplicate of a kernel
+#              generator body — a cosmetic unification
 #              opportunity, not a live bug.
 #
 # #1234 moved every string-hash loop (the [OK] full-string folds in barbarian-system, combat-reward-system,
@@ -30,22 +30,9 @@
 # `createSimulationRng` (src/kernel/simulation-rng.ts). This file only grows
 # when a *future* audit finds a call site missed here.
 
-# --- barbarian-camp-placement.ts (the lcg() that used to sit in barbarian-system.ts; moved verbatim by #1248 — it is NOT
-#     seededLcg's recurrence (Lehmer 48271 vs 1664525/1013904223), so "unifying" them would move every camp) ---
-src/systems/barbarian-camp-placement.ts:16 # [LOW] lcg() recurrence body — hand-rolled Lehmer LCG, kept byte-identical; shared with barbarian-system's turn
-
-# --- beast-system.ts ---
-src/systems/beast-system.ts:78 # [LOW] lcg() recurrence body — hand-rolled duplicate of seededLcg
-# note: the seed this feeds (round-phases/beasts.ts, beast-tick) is now #982-converted and gameId-rooted.
-
-# --- combat-system.ts (resolveCombat's own seed always comes from deterministicCombatSeed, already correct) ---
-src/systems/combat-system.ts:535 # [LOW] resolveCombat's LCG recurrence body — hand-rolled duplicate of seededLcg; caller-supplied seed is already gameId-rooted
-
-# --- city-siege-system.ts (createSeededRng is parameterized; every current caller already supplies a correct or #982-converted seed) ---
-src/systems/city-siege-system.ts:163 # [LOW] createSeededRng() recurrence body — hand-rolled duplicate of seededLcg
-
-# --- combat-reward-system.ts (seededRoll's seed always traces back to deterministicCombatSeed via applyCombatOutcomeToState) ---
-src/systems/combat-reward-system.ts:164 # [LOW] LCG recurrence body — hand-rolled duplicate of seededLcg
+# --- barbarian-camp-placement.ts (byte-identical to kernel `lehmerRng`; moving to it needs the camp-placement-is-a-leaf
+#     module rule to allow that import first, in its own PR) ---
+src/systems/barbarian-camp-placement.ts:16 # [LOW] lcg() recurrence body — duplicate of lehmerRng, shared with barbarian-system's turn
 
 # --- round-phases/per-civ/general-candidates.ts (deriveGeneralCandidateSeed, #932 — already gameId-rooted) ---
 src/engine/turn/round-phases/per-civ/general-candidates.ts:23 # [LOW] deriveGeneralCandidateSeed (#932) — already gameId-rooted; its fold is now deterministic-hash.ts's lehmerFoldByCodePoint (#1234), this line only chooses the turn-derived start

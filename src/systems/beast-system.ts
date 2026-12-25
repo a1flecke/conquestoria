@@ -11,6 +11,7 @@ import { VETERANCY_TIERS } from '@/systems/veterancy-tiers';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { applyResearchGain } from './tech-completion-system';
 import { isOnAnotherLandmass } from './landmass-tagger';
+import { lehmerRng } from '@/kernel/deterministic-rng';
 export const BEAST_OWNER = 'beasts';
 
 export const LAIR_COUNTS = { small: 3, medium: 5, large: 7 } as const;
@@ -70,14 +71,6 @@ function mixSeed(n: number): number {
   h = Math.imul(h, 0xc2b2ae35);
   h = (h ^ (h >>> 16)) >>> 0;
   return h || 1;
-}
-
-function lcg(seed: number): () => number {
-  let s = mixSeed(seed);
-  return () => {
-    s = (s * 48271) % 2147483647;
-    return s / 2147483647;
-  };
 }
 
 const AWAKEN_CHANCE_PER_TURN = 0.10;
@@ -152,7 +145,7 @@ export function processBeasts(
   const empty: BeastProcessResult = { updatedLairs: lairs, spawnOrders: [], moveOrders: [], attackOrders: [], awakenings: [], regenOrders: [] };
   if (mode === 'off') return empty;
 
-  const rng = lcg(seed);
+  const rng = lehmerRng(mixSeed(seed));
   const updatedLairs: BeastLair[] = [];
   const spawnOrders: BeastSpawnOrder[] = [];
   const awakenings: BeastAwakening[] = [];

@@ -16,6 +16,7 @@ import { resolveAirBaseLoss } from '@/systems/air-base-loss';
 import { releaseRecordsOfRemovedCity } from '@/systems/city-removal-records';
 import { findLegalSpawnTile, spawnNeighbours } from '@/systems/unit-spawn-placement';
 import { syncTransportCargoPositions } from '@/systems/transport-system';
+import { lehmerRng } from '@/kernel/deterministic-rng';
 // Retuned from the design doc's original 5/3 (#522 pre-merge review): a population-1
 // unwalled outpost at 5+1*3=8 put a warrior (strength 10, the cheapest and most common
 // early-capture unit) at only a ~55-57% win rate against the "trivially weak" reference
@@ -150,21 +151,6 @@ export function calculateCityAssaultStrengths(
   return { attackerStrength, intrinsicStrength, winProbability };
 }
 
-function createSeededRng(seed: number): () => number {
-  // Same LCG resolveCombat uses (combat-system.ts), but as a proper CHAINED stream --
-  // each call advances rngState and returns the new value, exactly like resolveCombat's
-  // own rng() closure. A single-shot `seededRatio(seed)` / `seededRatio(seed + 1)` pair
-  // (an earlier draft of this function) is NOT equivalent: evaluating the LCG once at
-  // seed and once at seed+1 differs by the constant `48271` (mod 2147483647) every
-  // time, so the two "independent" draws are actually correlated by a fixed offset.
-  // Chaining through one closure avoids that entirely.
-  let rngState = seed;
-  return () => {
-    rngState = (rngState * 48271) % 2147483647;
-    return rngState / 2147483647;
-  };
-}
-
 // Win/lose only -- deliberately does not compute damage. Damage is
 // getCityCounterFireDamage's responsibility (unconditional on win/lose, applied by the
 // caller) so the same formula serves the player, barbarian, and pirate paths uniformly.
@@ -176,7 +162,7 @@ export function resolveCityAssault(
   const totalStrength = attackerStrength + intrinsicStrength;
   if (totalStrength === 0) return { attackerWins: true };
   const atkRatio = attackerStrength / totalStrength;
-  const rng = createSeededRng(seed);
+  const rng = lehmerRng(seed);
   const randomFactor = 0.8 + rng() * 0.4;
   const adjustedRatio = Math.min(0.95, Math.max(0.05, atkRatio * randomFactor));
   return { attackerWins: rng() < adjustedRatio };
@@ -204,7 +190,7 @@ export function getCityCounterFireDamage(
   const totalStrength = attackerStrength + intrinsicStrength;
   if (totalStrength === 0) return 0;
   const atkRatio = attackerStrength / totalStrength;
-  const rng = createSeededRng(seed);
+  const rng = lehmerRng(seed);
   const randomFactor = 0.8 + rng() * 0.4;
   const adjustedRatio = Math.min(0.95, Math.max(0.05, atkRatio * randomFactor));
   const baseDamage = 30 + rng() * 20; // same range as resolveCombat's baseDamage (era 3+ band)
