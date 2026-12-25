@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
-import { applyHoldSiegeOrder } from '@/core/turn-manager';
+import { applyHoldSiegeOrder } from '@/engine/turn/turn-manager';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

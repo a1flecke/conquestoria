@@ -8,7 +8,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
 import { processVassalageTurn } from '@/systems/diplomacy-vassalage';
 import { makePeace } from '@/systems/diplomacy-war';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { makeVassalageFixture } from './helpers/vassalage-fixture';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

@@ -1564,8 +1564,8 @@ describe('diplomatic agency', () => {
 // its wider land only at the next round's pass, so a save made in between reloaded with different borders.
 describe('a city-state that grows this round settles its borders this round', () => {
   it('ends the minor-civ phase at the borders a reload computes', async () => {
-    const { minorCivsPhase } = await import('@/core/round-phases/minor-civs');
-    const { createRoundPhaseContext } = await import('@/core/round-phases');
+    const { minorCivsPhase } = await import('@/engine/turn/round-phases/minor-civs');
+    const { createRoundPhaseContext } = await import('@/engine/turn/round-phases');
     const state = createNewGame(undefined, 'city-state-growth-borders', 'small');
     const minorCiv = Object.values(state.minorCivs).find(mc => state.cities[mc.cityId])!;
     const city = owned(state.cities, minorCiv.cityId);

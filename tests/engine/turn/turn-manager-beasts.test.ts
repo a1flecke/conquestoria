@@ -1,17 +1,17 @@
 import type { GameState } from '@/core/types';
 import { draftOf } from '@/kernel/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { BEAST_OWNER, getClaimedTrophyGoldPerTurn } from '@/systems/beast-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { foundCity } from '@/systems/city-system';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
-import { simTimeout } from '../helpers/sim-timeout';
-import { assertBeastLairIntegrity } from '../helpers/save-state-invariants';
-import { owned } from '../helpers/owned-state';
+import { simTimeout } from '../../helpers/sim-timeout';
+import { assertBeastLairIntegrity } from '../../helpers/save-state-invariants';
+import { owned } from '../../helpers/owned-state';
 
 function completedTechsForEra(era: number): string[] {
   return Array.from({ length: Math.max(0, era - 1) }, (_, index) => index + 2)

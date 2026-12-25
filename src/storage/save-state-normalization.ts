@@ -29,7 +29,7 @@ import { ID_COUNTER_SPECS, scanIdCounters, type IdCounterKey } from '@/kernel/id
 import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/storage/save-migrations';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { reconstructLastSeenFromMap } from '@/systems/last-seen-presentation';
-import { clearStaleSoloPendingEvents } from '@/core/hotseat-events';
+import { clearStaleSoloPendingEvents } from '@/engine/turn/hotseat-events';
 import type { PirateState } from '@/core/pirate-state';
 import type { CombatNotificationFact, NotificationEntry, NotificationLog } from '@/core/notification-log';
 import { tagLandmassRegions } from '@/systems/landmass-tagger';

@@ -1,8 +1,8 @@
 import { workingStateOf } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
-import { runCompletedRound } from '@/core/completed-round-orchestrator';
+import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { getEraAdvancementTechs, resolveCivilizationEra } from '@/systems/tech-definitions';
@@ -82,7 +82,7 @@ function simulatePressureExposure(seed: string): { humanExposure: number; aiExpo
 // both verified against actual code rather than assumed from the plan text:
 //
 // 1. createNewGame does not auto-found any civ's capital (confirmed against
-//    tests/core/turn-manager-crisis.test.ts, which founds one manually) — with
+//    tests/engine/turn/turn-manager-crisis.test.ts, which founds one manually) — with
 //    no cities, civ.cities.length === 0 short-circuits maybeStartCrisis for
 //    every civ and the human count was always 0. This uses the same
 //    founded-city, full-round (improvements + AI majors + world) simulation

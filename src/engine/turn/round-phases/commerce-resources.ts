@@ -1,4 +1,4 @@
-// src/core/round-phases/commerce-resources.ts
+// src/engine/turn/round-phases/commerce-resources.ts
 // #1506 MR09 task 5: domestic extraction and material preparation, once per completed round, before
 // any city produces.
 //

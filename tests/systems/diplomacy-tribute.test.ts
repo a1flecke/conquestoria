@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { assertTreatyReciprocity } from '../helpers/save-state-invariants';
 import {
   TRIBUTE_COOLDOWN_ROUNDS,

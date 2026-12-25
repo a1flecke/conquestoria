@@ -134,8 +134,7 @@ export const MODULE_RULES = [
     id: 'faction-turn-has-one-importer',
     kind: 'only-imported-by',
     target: `${S}/faction-system`,
-    importers: ['src/core/round-phases/instability'],
-    pendingImporters: ['src/engine/turn/round-phases/instability'],
+    importers: ['src/engine/turn/round-phases/instability'],
     why: 'faction-system is the orchestration (processFactionTurn) and was split from the model so callers import the focused module; a new src importer is the old kitchen-sink barrel growing back.',
   },
   {
@@ -384,16 +383,14 @@ export const MODULE_RULES = [
     id: 'minor-civ-graduation-has-one-live-caller',
     kind: 'only-imported-by',
     target: [`${S}/minor-civ-graduation`, `${S}/minor-civ-graduation-rules`],
-    importers: [`${S}/minor-civ-graduation-conversion`, 'src/core/round-phases/minor-civ-graduation'],
-    pendingImporters: ['src/engine/turn/round-phases/minor-civ-graduation'],
+    importers: [`${S}/minor-civ-graduation-conversion`, 'src/engine/turn/round-phases/minor-civ-graduation'],
     why: 'City-state graduation (#497) is decided in one place: the minor-civ-graduation round phase (PR 3). The planner and its numbers are read by the conversion and that phase only, so no second caller can graduate a city-state on another cadence or outside the flag.',
   },
   {
     id: 'minor-civ-graduation-conversion-has-one-live-caller',
     kind: 'only-imported-by',
     target: [`${S}/minor-civ-graduation-conversion`],
-    importers: ['src/core/round-phases/minor-civ-graduation'],
-    pendingImporters: ['src/engine/turn/round-phases/minor-civ-graduation'],
+    importers: ['src/engine/turn/round-phases/minor-civ-graduation'],
     why: 'The atomic city-state conversion (#497) is called by the minor-civ-graduation round phase only, which owns the flag, the cadence and the one-per-round limit. Any other caller would convert a city-state outside them.',
   },
   {

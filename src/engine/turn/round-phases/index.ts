@@ -28,7 +28,7 @@ export type { RoundPhase, RoundPhaseId } from './types';
 
 /**
  * One completed round of world processing: these phases, in this order. The order is the only definition of it and is
- * load-bearing, pinned by `tests/core/round-phase-order.test.ts` (#1239): which system seams are entered in which
+ * load-bearing, pinned by `tests/engine/turn/round-phase-order.test.ts` (#1239): which system seams are entered in which
  * order, how civilizations are visited, what is emitted, and a digest of the resulting state. Reordering a phase is a
  * behaviour change, not a cleanup; if one is intended, change that test's literals in the same PR and say why.
  *

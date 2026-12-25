@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { foundCity } from '@/systems/city-system';
 import { chooseEventChainOption } from '@/systems/event-chain-choices';

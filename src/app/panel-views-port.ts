@@ -9,7 +9,7 @@ import type {
   AirBaseRef, BuildableImprovementType, City, CityFocus, DisguiseType, GameOverReason, GameState, GeneralDefinition, HexCoord,
   ReligionBoon, ResourceType, TradeRouteModeId, UnitType, WorkerActionType,
 } from '@/core/types';
-import type { TurnSummary } from '@/core/hotseat-events';
+import type { TurnSummary } from '@/engine/turn/hotseat-events';
 import type { LandUnitWaterRecovery } from '@/systems/unit-water-recovery';
 import type { PropagandistAction } from '@/systems/propagandist-system';
 import type { UiInteractionState } from '@/app/ui-interaction-state';

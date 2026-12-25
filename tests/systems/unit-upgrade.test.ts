@@ -8,7 +8,7 @@ import {
   evaluateUnitUpgrade,
 } from '@/systems/unit-upgrade-system';
 import { EventBus } from '@/kernel/event-bus';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState, ResourceType, Spy, Unit } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
 import {

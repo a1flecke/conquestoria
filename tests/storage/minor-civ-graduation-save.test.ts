@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { runCompletedRound } from '@/core/completed-round-orchestrator';
-import { processTurn } from '@/core/turn-manager';
+import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
+import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState } from '@/core/types';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { saveAndReload } from '../helpers/save-and-reload';
@@ -9,8 +9,8 @@ import { getGraduateCivId } from '@/systems/minor-civ-graduation-conversion';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
 import { assertSimulationEquivalent, firstSimulationDivergence } from '../helpers/deterministic-state';
-import { minorCivGraduationPhase } from '@/core/round-phases/minor-civ-graduation';
-import type { RoundPhaseContext } from '@/core/round-phases/types';
+import { minorCivGraduationPhase } from '@/engine/turn/round-phases/minor-civ-graduation';
+import type { RoundPhaseContext } from '@/engine/turn/round-phases/types';
 import {
   evaluateMinorCivGraduationEligibility,
   getGraduationProbability,

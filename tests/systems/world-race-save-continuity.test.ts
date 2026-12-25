@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { foundCity } from '@/systems/city-system';
 import { getWorldRacePresentationForViewer } from '@/systems/world-race-presentation';

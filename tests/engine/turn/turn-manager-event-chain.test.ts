@@ -1,14 +1,14 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import { EventBus } from '@/kernel/event-bus';
 import { chooseEventChainOption } from '@/systems/event-chain-choices';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
-import { assertSimulationEquivalent } from '../helpers/deterministic-state';
+import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
 import type { GameState, HexCoord } from '@/core/types';
-import { owned } from '../helpers/owned-state';
+import { owned } from '../../helpers/owned-state';
 
 function findLandCoord(state: GameState): HexCoord {
   const tile = Object.values(state.map.tiles).find(t => t.terrain !== 'ocean' && t.terrain !== 'coast');

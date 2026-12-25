@@ -3,7 +3,7 @@ import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { executeParadrop, executeAirAssault, getAirAssaultLaunchState } from '@/systems/airborne-system';
 import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';

@@ -13,7 +13,7 @@ import {
 } from '@/kernel/deterministic-hash';
 import { createRng } from '@/kernel/deterministic-rng';
 import { deterministicCombatSeed } from '@/systems/combat-system';
-import { deriveGeneralCandidateSeed } from '@/core/turn-manager';
+import { deriveGeneralCandidateSeed } from '@/engine/turn/turn-manager';
 import { hashCode } from '@/renderer/sprite-overlay';
 
 /**
@@ -211,7 +211,7 @@ const SOURCES = walk(resolve(ROOT, 'src')).map(file => ({
  */
 const SITES: Array<[path: string, uses: string[]]> = [
   ['src/core/game-state.ts', ['rolling31Signed']],
-  ['src/core/round-phases/per-civ/general-candidates.ts', ['lehmerFoldByCodePoint']],
+  ['src/engine/turn/round-phases/per-civ/general-candidates.ts', ['lehmerFoldByCodePoint']],
   ['src/renderer/sprite-overlay.ts', ['djb2XorUnsigned']],
   ['src/systems/ai-roster-selection.ts', ['fnv1a32']],
   // stableAirLossRoll moved verbatim with resolveAirBaseLoss into the air-base-loss leaf.

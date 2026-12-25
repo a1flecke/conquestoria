@@ -13,7 +13,7 @@ import {
 } from '@/app/diagnostics-journal';
 import { createIntentJournal } from '@/app/intent-journal';
 import { applyRecordedIntent, replayIntentWindow } from '@/app/diagnostics-replay';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { getAvailableTechs } from '@/systems/tech-system';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';

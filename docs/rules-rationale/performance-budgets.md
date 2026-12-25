@@ -6,8 +6,8 @@ item. A snapshot: code and tests are authoritative.
 ## Whole-state `structuredClone` discipline (#1830)
 
 `runCompletedRound` hands the caller's state to the first phase and keeps it as `beforeRound`; neither it nor anything
-under it copies the whole state (#1976). Pinned by `tests/core/completed-round-orchestrator.test.ts`,
-`tests/app/controllers/turn-round-replay.test.ts`, `tests/core/round-phases-structure.test.ts`, `tests/systems/fog-of-war.test.ts` and
+under it copies the whole state (#1976). Pinned by `tests/engine/turn/completed-round-orchestrator.test.ts`,
+`tests/app/controllers/turn-round-replay.test.ts`, `tests/engine/turn/round-phases-structure.test.ts`, `tests/systems/fog-of-war.test.ts` and
 `tests/perf/algorithmic-budgets.test.ts`.
 
 **No step writes its input (#1976).** Before `GameState` was readonly, each step cloned its input so that its own
@@ -23,7 +23,7 @@ payload (`GameEventBuffer.emit`) and delivered after the round's state is adopte
 a whole-state clone per event and the listener read a stale copy anyway. The minor-civ events carried one and cost
 13.3 s of clones across six long campaigns (5.6 s in veteran-large to round 120). A listener reads `getState()`, the
 state the session holds when the event is delivered, and delivery (`deliver`, #551) queues the hot-seat entry; a
-listener never queues one itself. `tests/core/game-event-buffer.test.ts` fails to compile if any `GameEvents` payload
+listener never queues one itself. `tests/engine/turn/game-event-buffer.test.ts` fails to compile if any `GameEvents` payload
 gains a field that can hold a `GameState`.
 
 ## The idle-queue pass scores each state once (#1934)

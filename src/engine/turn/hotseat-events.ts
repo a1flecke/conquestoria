@@ -1,5 +1,5 @@
-import type { WorkingState } from './working-state';
-import type { GameState, GameEvent } from './types';
+import type { WorkingState } from '../../core/working-state';
+import type { GameState, GameEvent } from '../../core/types';
 import type { CouncilInterrupt } from '@/core/types/council';
 import { getOwnedCityCount } from '@/systems/city-ownership';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';

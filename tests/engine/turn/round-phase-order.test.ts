@@ -1,5 +1,5 @@
-import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../../helpers/owned-state';
+import { fixtureValue } from '../../helpers/fixture-value';
 /**
  * #1239 — pin `processTurn`'s phase order and output BEFORE it is decomposed (#1240).
  *
@@ -19,7 +19,7 @@ import { fixtureValue } from '../helpers/fixture-value';
  *
  * Regenerate the digests ONLY for an intentional behaviour change to the turn pipeline, never to make a refactor pass:
  *
- *   UPDATE_1239_REFERENCE=1 ./scripts/run-with-mise.sh yarn vitest run tests/core/round-phase-order.test.ts
+ *   UPDATE_1239_REFERENCE=1 ./scripts/run-with-mise.sh yarn vitest run tests/engine/turn/round-phase-order.test.ts
  *
  * The ORDER literals below are never regenerated: they are the contract. If one has to change, say why in the PR.
  */
@@ -28,13 +28,13 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState } from '@/core/types';
 import { startInterrogation } from '@/systems/espionage-system';
-import { digestMigratedState, describeDigestDrift, type MigrationDigest } from '../storage/fixtures/save-compat/migration-digest';
-import { buildCrowdedGame } from '../perf/fixtures/crowded-state';
-import { driftCivDiplomacy, recordVassalagePeaks } from '@/core/round-phases/per-civ/diplomacy-drift';
-import type { CivTurn } from '@/core/round-phases/per-civ/types';
+import { digestMigratedState, describeDigestDrift, type MigrationDigest } from '../../storage/fixtures/save-compat/migration-digest';
+import { buildCrowdedGame } from '../../perf/fixtures/crowded-state';
+import { driftCivDiplomacy, recordVassalagePeaks } from '@/engine/turn/round-phases/per-civ/diplomacy-drift';
+import type { CivTurn } from '@/engine/turn/round-phases/per-civ/types';
 import { createNewGame } from '@/core/game-state';
 import { deepFreeze } from '@/systems/published-state-freeze';
 import { resolveCivDefinition } from '@/systems/civ-registry';

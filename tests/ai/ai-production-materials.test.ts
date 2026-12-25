@@ -3,7 +3,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';

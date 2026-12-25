@@ -145,7 +145,7 @@ const migratedCases = [
   [ownership, 'city roster', 'src/ai/basic-ai.ts', 'const count = civ.cities["length"];', 'const count = getOwnedCityCount(state, id);'],
   [ownership, 'unit roster', 'src/ai/basic-ai.ts', 'const count = state.civilizations[id].units.length;', 'const count = snapshot.units.length;'],
   [ownership, 'local lists remain legal', 'src/main.ts', null, 'const first = cities[0]; const count = units.length + cities.length;'],
-  [ownership, 'round-phase ordering', 'src/core/round-phases/per-civ/general-candidates.ts', null, 'const count = civ.cities.length + civ.units.length;'],
+  [ownership, 'round-phase ordering', 'src/engine/turn/round-phases/per-civ/general-candidates.ts', null, 'const count = civ.cities.length + civ.units.length;'],
   [ownership, 'literal player ownership', 'src/main.ts', 'const owns = "player" === unit.owner;', 'const owns = unit.owner === state.currentPlayer;'],
   [ownership, 'research mutation', 'src/main.ts', 'civ.techState["researchProgress"] += points;', 'const intel = { researchProgress: civ.techState.researchProgress };'],
   [ownership, 'research rebuild', 'src/main.ts', 'const next = { ...tech, researchProgress: tech.researchProgress - cost };', 'const next = applyResearchBonus(state, civId, points);'],

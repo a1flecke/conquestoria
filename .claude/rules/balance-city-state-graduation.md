@@ -1,7 +1,7 @@
 ---
 paths:
   - "src/systems/minor-civ-graduation*"
-  - "src/core/round-phases/minor-civ-graduation.ts"
+  - "src/engine/turn/round-phases/minor-civ-graduation.ts"
   - "src/systems/diplomacy-war.ts"
   - "src/ui/campaign-setup.ts"
   - "src/ui/hotseat-setup.ts"

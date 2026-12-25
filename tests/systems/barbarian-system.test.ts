@@ -18,8 +18,8 @@ import { checkCampEvolution, conquestMinorCiv } from '@/systems/minor-civ-system
 import { createNewGame } from '@/core/game-state';
 import { hasCityGarrison } from '@/systems/city-siege-system';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
-import { minorCivsPhase } from '@/core/round-phases/minor-civs';
-import { createRoundPhaseContext } from '@/core/round-phases';
+import { minorCivsPhase } from '@/engine/turn/round-phases/minor-civs';
+import { createRoundPhaseContext } from '@/engine/turn/round-phases';
 import { EventBus } from '@/kernel/event-bus';
 import { normalizeLoadedStateForTest } from '@/storage/save-manager';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
@@ -1534,7 +1534,7 @@ describe('processBarbarians — city targeting', () => {
 
 describe('barbarian raid pillage and withdrawal action contracts (#2251)', () => {
   it('skips pillageOrders on unpillageable resource tiles and avoids foreseeable executeUnitMove refusals during barbariansPhase', async () => {
-    const { barbariansPhase } = await import('@/core/round-phases/barbarians');
+    const { barbariansPhase } = await import('@/engine/turn/round-phases/barbarians');
     const movementModule = await import('@/systems/unit-movement-system');
     const state = createNewGame(undefined, 'barb-pillage-zero-refusal', 'small');
     for (const tile of Object.values(owned(state, 'map').tiles)) {

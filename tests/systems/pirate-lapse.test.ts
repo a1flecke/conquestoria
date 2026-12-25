@@ -3,8 +3,8 @@ import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import type { GameState } from '@/core/types';
-import { finalizationPhase } from '@/core/round-phases/finalization';
-import { createRoundPhaseContext } from '@/core/round-phases';
+import { finalizationPhase } from '@/engine/turn/round-phases/finalization';
+import { createRoundPhaseContext } from '@/engine/turn/round-phases';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { createUnit } from '@/systems/unit-lifecycle';
 

@@ -1,6 +1,6 @@
 import type { EventBus } from '@/kernel/event-bus';
-import { resolveHotSeatPostSimulation } from '@/core/hotseat-outcome';
-import { processTurn } from '@/core/turn-manager';
+import { resolveHotSeatPostSimulation } from '@/engine/turn/hotseat-outcome';
+import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState } from '@/core/types';
 import { evaluateAuthoredClaimants, type AuthoredPassage, type AuthoredUndertaking } from './engineering-passage-evaluation';
 

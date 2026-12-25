@@ -13,7 +13,7 @@ import {
 import { getCitiesConnectedToCapital } from '@/systems/road-network';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { hexKey, parseHexKey } from '@/kernel/hex-utils';
-import { runCompletedRound } from '@/core/completed-round-orchestrator';
+import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
 

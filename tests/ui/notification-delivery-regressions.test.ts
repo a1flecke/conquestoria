@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { makeState, make } from './helpers/notification-state';
-import { clearStaleSoloPendingEvents } from '@/core/hotseat-events';
+import { clearStaleSoloPendingEvents } from '@/engine/turn/hotseat-events';
 
 describe('#551 regressions', () => {
   it('a consequence for the previous player never toasts on the next player\'s screen', () => {

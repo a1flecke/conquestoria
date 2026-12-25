@@ -7,7 +7,7 @@
  */
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { findPath } from '@/systems/unit-pathfinding';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';

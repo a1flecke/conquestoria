@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
-import { generateSummary } from '@/core/hotseat-events';
+import { generateSummary } from '@/engine/turn/hotseat-events';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { reportHandledFailure } from '@/app/diagnostics-journal';

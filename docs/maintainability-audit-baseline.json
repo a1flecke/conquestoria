@@ -61,7 +61,11 @@
   },
   {
    "pair": "app -> core",
-   "count": 12
+   "count": 3
+  },
+  {
+   "pair": "app -> engine",
+   "count": 9
   },
   {
    "pair": "app -> kernel",
@@ -88,12 +92,8 @@
    "count": 9
   },
   {
-   "pair": "core -> ai",
-   "count": 3
-  },
-  {
    "pair": "core -> kernel",
-   "count": 20
+   "count": 3
   },
   {
    "pair": "core -> storage",
@@ -101,7 +101,23 @@
   },
   {
    "pair": "core -> systems",
-   "count": 218
+   "count": 35
+  },
+  {
+   "pair": "engine -> ai",
+   "count": 3
+  },
+  {
+   "pair": "engine -> core",
+   "count": 4
+  },
+  {
+   "pair": "engine -> kernel",
+   "count": 17
+  },
+  {
+   "pair": "engine -> systems",
+   "count": 183
   },
   {
    "pair": "input -> app",
@@ -181,7 +197,11 @@
   },
   {
    "pair": "storage -> core",
-   "count": 8
+   "count": 7
+  },
+  {
+   "pair": "storage -> engine",
+   "count": 1
   },
   {
    "pair": "storage -> kernel",
@@ -221,7 +241,11 @@
   },
   {
    "pair": "ui -> core",
-   "count": 6
+   "count": 4
+  },
+  {
+   "pair": "ui -> engine",
+   "count": 2
   },
   {
    "pair": "ui -> kernel",

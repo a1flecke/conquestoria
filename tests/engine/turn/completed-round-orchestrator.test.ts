@@ -3,12 +3,12 @@ import type { GameState } from '@/core/types';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/kernel/event-bus';
-import { runCompletedRound } from '@/core/completed-round-orchestrator';
+import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { GameStateInvariantError } from '@/systems/state-invariants';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
-import { withoutOwnedAssets } from '../systems/helpers/civilization-liveness-fixture';
-import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
-import { isWholeState } from '../helpers/whole-state';
+import { withoutOwnedAssets } from '../../systems/helpers/civilization-liveness-fixture';
+import { makeVassalageFixture } from '../../systems/helpers/vassalage-fixture';
+import { isWholeState } from '../../helpers/whole-state';
 
 describe('runCompletedRound', () => {
   it('threads immutable completed-round phases in canonical order', () => {

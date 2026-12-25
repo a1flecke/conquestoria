@@ -17,7 +17,7 @@ import { resolveBarbarianArchetype, type BarbarianArchetype } from '@/systems/ba
 import { presentStrategicWarning } from '@/ui/notification-routes/strategic-warning-presentation';
 import { createNotificationDelivery } from '@/ui/notification-delivery';
 import { routeStrategicWarning } from '@/ui/notification-routes/world-routes';
-import { generateSummary } from '@/core/hotseat-events';
+import { generateSummary } from '@/engine/turn/hotseat-events';
 import { createLastSeenTilePresentation } from '@/systems/last-seen-presentation';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { hexKey } from '@/kernel/hex-utils';

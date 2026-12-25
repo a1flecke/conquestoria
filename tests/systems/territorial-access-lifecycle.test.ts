@@ -17,7 +17,7 @@ import { releaseVassal, resolveIndependence } from '@/systems/diplomacy-vassalag
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPath } from '@/systems/unit-pathfinding';
-import { applyStandingOrders } from '@/core/round-phases/per-civ/standing-orders';
+import { applyStandingOrders } from '@/engine/turn/round-phases/per-civ/standing-orders';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { resolveUnitMoveIntent, executeUnitMove } from '@/systems/unit-movement-system';
 import { emitAccessLossNotices, findUnitsStrandedByAccessLoss } from '@/systems/territorial-access';

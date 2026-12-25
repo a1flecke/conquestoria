@@ -10,7 +10,7 @@ import {
   cleanupDeadSpyUnit,
   } from '@/systems/espionage-system';
 import { createProductionCostContext, processCity, getTrainableUnitsForCiv } from '@/systems/city-system';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { owned } from '../helpers/owned-state';
 
 function makeBaseState(): WorkingState {

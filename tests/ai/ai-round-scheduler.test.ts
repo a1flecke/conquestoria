@@ -26,7 +26,7 @@ import { foundCity } from '@/systems/city-system';
 import type { AIStrategicPlan, Unit } from '@/core/types';
 import type { GeneralAbilityMoment } from '@/core/types/general-presentation';
 import { makeLivenessGame } from '../systems/helpers/civilization-liveness-fixture';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { createEspionageCivState } from '@/systems/espionage-state';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';

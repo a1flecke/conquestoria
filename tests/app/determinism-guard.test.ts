@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
-import { runCompletedRound } from '@/core/completed-round-orchestrator';
+import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
 import type { GameState, SoloSetupConfig } from '@/core/types';
 import { simTimeout } from '../helpers/sim-timeout';

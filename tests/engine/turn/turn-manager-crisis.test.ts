@@ -1,8 +1,8 @@
 import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import { EventBus } from '@/kernel/event-bus';
@@ -14,8 +14,8 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { hexKey } from '@/kernel/hex-utils';
 import { startStampedeWarning } from '@/systems/stampede-system';
 import type { ActiveCrisis, GameEvents, GameState, HexCoord } from '@/core/types';
-import { simTimeout } from '../helpers/sim-timeout';
-import { owned } from '../helpers/owned-state';
+import { simTimeout } from '../../helpers/sim-timeout';
+import { owned } from '../../helpers/owned-state';
 
 function findLandCoord(state: GameState): HexCoord {
   const tile = Object.values(state.map.tiles).find(t => t.terrain !== 'ocean' && t.terrain !== 'coast');

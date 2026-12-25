@@ -1,4 +1,4 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
   withCollectedEvent,
@@ -7,11 +7,11 @@ import {
   clearEventsForPlayer,
   generateSummary,
   acknowledgeTurnHandoffSummary,
-} from '@/core/hotseat-events';
+} from '@/engine/turn/hotseat-events';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import type { GameEvent } from '@/core/types';
-import { ownedOpponentAI } from '../helpers/owned-state';
+import { ownedOpponentAI } from '../../helpers/owned-state';
 
 describe('hotseat-events', () => {
   it('withCollectedEvent queues an event for a player without writing the input (#1996)', () => {

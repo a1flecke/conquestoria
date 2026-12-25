@@ -3,6 +3,7 @@ paths:
   - "src/kernel/**"
   - "src/systems/**"
   - "src/core/**"
+  - "src/engine/**"
   - "src/ai/**"
   - "src/storage/**"
 ---
@@ -21,7 +22,7 @@ split out of this file load for the files they govern; they are listed under thi
   substring or character code. Add `ordinal` when one domain draws more than once for the same actor/target/event in a
   turn, or the draws alias.
 - Never hand-roll an LCG, seed from `turn` plus `charCodeAt(N)` of an id, or write a turn-keyed
-  `createRng(\`...${state.turn}...\`)` seed without `gameId`. Enforced under `src/systems`, `src/ai`, `src/core` by
+  `createRng(\`...${state.turn}...\`)` seed without `gameId`. Enforced under `src/{systems,ai,core,engine}` by
   the `conquestoria/simulation-seeds` lint rule in CI and the edit hook. Older occurrences are listed
   by `path:line` in `.claude/rng-legacy-baseline.txt` (read its header). Exempt: `map-generator.ts` and
   `river-system.ts` (seeded from the campaign seed before `gameId` exists) and the canonical `deterministic-rng.ts`,

@@ -130,7 +130,7 @@ it('#1247 — viewer-scoped tile visibility is queried through fog-of-war helper
   // wide, silent edit (#1013 measured the direct reads; #1247 removed them).
   const CANONICAL_WRITERS = new Set([
     'systems/espionage-turn.ts',
-    'core/round-phases/espionage.ts',
+    'engine/turn/round-phases/espionage.ts',
   ]);
   const pattern = /\.visibility[!?]?\.tiles[!?]?\s*\[/;
   function walk(dir: string): string[] {
@@ -1056,7 +1056,7 @@ describe('#870 — sovereignty, passage and logistical support stay three separa
     expect(readSrc('systems/air-operations-system.ts')).not.toMatch(SUPPORT_LEAKS);
     expect(readSrc('systems/supply-naval.ts')).not.toMatch(SUPPORT_LEAKS);
     // Healing derives "friendly" only from the civ's own tile owner.
-    const turnManager = readFileSync(resolve(__dirname, '../../src/core/round-phases/per-civ/unit-recovery.ts'), 'utf8');
+    const turnManager = readFileSync(resolve(__dirname, '../../src/engine/turn/round-phases/per-civ/unit-recovery.ts'), 'utf8');
     const start = turnManager.indexOf('Heal units BEFORE resetting');
     const end = turnManager.indexOf('getRestAvailability(unit.landSupply)', start);
     expect(start).toBeGreaterThan(-1);
@@ -1275,8 +1275,8 @@ describe('#1200 — the consequences of a kill belong to the shared combat outco
     'src/ai/ai-tactics-prediction.ts',
     'src/ai/ai-unit-attack-execution.ts',
     'src/app/controllers/player-combat-actions.ts',
-    'src/core/round-phases/barbarians.ts',
-    'src/core/round-phases/beasts.ts',
+    'src/engine/turn/round-phases/barbarians.ts',
+    'src/engine/turn/round-phases/beasts.ts',
     'src/systems/air-operations-system.ts',
     'src/systems/airborne-system.ts',
     'src/systems/minor-civ-system.ts',
@@ -1328,7 +1328,7 @@ describe('#1202 — a finished trainable unit enters GameState through one compl
 
   it('the turn path and the gold rush-buy both complete units through completeUnitProduction, and nothing else does', () => {
     expect(filesMentioning('completeUnitProduction')).toEqual([
-      'src/core/round-phases/per-civ/city-production.ts',
+      'src/engine/turn/round-phases/per-civ/city-production.ts',
       'src/systems/rush-buy-system.ts',
       'src/systems/unit-production-completion.ts',
     ]);
@@ -1371,8 +1371,8 @@ describe('unit placement — every createUnit call site is reviewed against the 
     'src/app/controllers/espionage-panel-actions-controller.ts': 'exfiltrate / recall return through findSpyReturnTile',
     'src/app/controllers/player-espionage-capture.ts': 'an expelled spy returns home through findSpyReturnTile',
     'src/core/game-state.ts': 'starting units on the generated start positions',
-    'src/core/round-phases/barbarians.ts': 'raiders on tiles barbarian-system chose with the barbarian blocker set',
-    'src/core/round-phases/beasts.ts': 'beasts on lair tiles chosen with the beast blocker set',
+    'src/engine/turn/round-phases/barbarians.ts': 'raiders on tiles barbarian-system chose with the barbarian blocker set',
+    'src/engine/turn/round-phases/beasts.ts': 'beasts on lair tiles chosen with the beast blocker set',
     'src/systems/crisis-progression.ts': 'hunt beasts on unowned passable empty tiles away from cities',
     'src/systems/espionage-turn.ts': 'arms-smuggled rebels through ARMS_SMUGGLING_SPAWN and isLegalSpawnTile',
     'src/systems/faction-system.ts': 'revolt rebels through filterLegalSpawnTiles',
@@ -1985,7 +1985,7 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
 
   it('the pinned exemptions are exactly the world actors and air missions that exist', () => {
     expect(Object.keys(EXPECTED_EXEMPTIONS).sort()).toEqual([
-      'src/core/round-phases/beasts.ts',
+      'src/engine/turn/round-phases/beasts.ts',
       'src/systems/air-operations-system.ts',
       'src/systems/airborne-system.ts',
       'src/systems/minor-civ-system.ts',

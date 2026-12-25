@@ -2,7 +2,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from './fixture-value';
 import type { DiplomaticAction, GameState, HexCoord } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { runCampaignRound } from '@/app/controllers/turn-round-replay';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { executeUnitMove } from '@/systems/unit-movement-system';

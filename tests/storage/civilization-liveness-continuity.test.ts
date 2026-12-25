@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
@@ -25,7 +25,7 @@ import { getWarsForViewer, findActiveWarBetween } from '@/systems/war-history-sy
 import { executeUnitMove, resolveUnitMoveIntent } from '@/systems/unit-movement-system';
 import { emitAccessLossNotices } from '@/systems/territorial-access';
 import { getCapitalCityId } from '@/systems/capital-system';
-import { getActiveHumanPlayers } from '@/core/turn-cycling';
+import { getActiveHumanPlayers } from '@/engine/turn/turn-cycling';
 import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
 import { hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexNeighbors } from '@/kernel/deterministic-hex-plane';

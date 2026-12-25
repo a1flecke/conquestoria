@@ -9,7 +9,7 @@ import {
   generateAIProductionCandidates,
 } from '@/ai/ai-production';
 import { EventBus } from '@/kernel/event-bus';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { BUILDINGS } from '@/systems/city-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';

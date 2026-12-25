@@ -13,7 +13,7 @@ import {
   processEspionageTurn,
 } from '@/systems/espionage-system';
 import { getEspionagePanelData } from '@/ui/espionage-panel';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 

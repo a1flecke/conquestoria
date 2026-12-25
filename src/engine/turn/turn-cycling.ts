@@ -1,4 +1,4 @@
-import type { GameState, HotSeatConfig, HotSeatPlayer } from './types';
+import type { GameState, HotSeatConfig, HotSeatPlayer } from '../../core/types';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 
 export function getHumanPlayers(config: HotSeatConfig): HotSeatPlayer[] {

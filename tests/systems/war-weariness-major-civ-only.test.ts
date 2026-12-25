@@ -2,7 +2,7 @@ import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { generateSummary } from '@/core/hotseat-events';
+import { generateSummary } from '@/engine/turn/hotseat-events';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { processMinorCivCoalitionsTurn } from '@/systems/minor-civ-coalition-system';
 import { declareMajorWar } from '@/systems/diplomacy-system';

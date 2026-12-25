@@ -4,7 +4,7 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/core/game-state';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import type { City, Civilization, GameEvents, GameState, TradeRoute } from '@/core/types';
 import { buildSelectedUnitHighlights } from '@/app/map-intents/selected-unit-highlights';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';

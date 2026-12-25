@@ -325,7 +325,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `urban-planning` | 7 | construction | KEEP | 2 | effect-valued | +2 production in cities with 3 or more buildings | - |
 | `iron-bridges` | 7 | construction | KEEP | 2 | effect-valued | +1 gold per river city | - |
 | `popular-press` | 7 | communication | KEEP | 3 | unlock-valued | - | - |
-| `electric-telegraph` | 7 | communication | KEEP | 3 | era-only | - | core/round-phases/per-civ/vision-and-contacts, systems/tech-yield-system |
+| `electric-telegraph` | 7 | communication | KEEP | 3 | era-only | - | engine/turn/round-phases/per-civ/vision-and-contacts, systems/tech-yield-system |
 | `covert-operations` | 7 | espionage | KEEP | 3 | unlock-valued | - | systems/crisis-interaction-definitions, systems/espionage-catalog, systems/espionage-modifier-definitions |
 | `secret-police` | 7 | espionage | KEEP | 3 | era-only | - | systems/espionage-modifier-definitions |
 | `secularism` | 7 | spirituality | KEEP | 2 | effect-valued | +2 science in cities without a temple | - |
@@ -479,7 +479,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `internet` | 12 | communication | KEEP | 3 | unlock-valued | - | systems/approved-legendary-wonder-roster, systems/legendary-wonder-landmark-catalog |
 | `social-media` | 12 | communication | KEEP | 3 | unlock-valued | - | systems/legendary-wonder-intel-presentation |
 | `cyber-intelligence` | 12 | espionage | KEEP | 3 | unlock-valued | - | app/view-models/espionage-panel-model, systems/espionage-catalog |
-| `mass-surveillance` | 12 | espionage | KEEP | 3 | era-only | - | core/round-phases/per-civ/vision-and-contacts |
+| `mass-surveillance` | 12 | espionage | KEEP | 3 | era-only | - | engine/turn/round-phases/per-civ/vision-and-contacts |
 | `transhumanism` | 12 | philosophy | KEEP | 3 | effect-valued | combatStrength x1.05 (all units; always; fullHP) | - |
 | `secular-rationalism` | 12 | philosophy | KEEP | 2 | effect-valued | +1 science per culture building empire-wide | - |
 | `digital-art` | 12 | arts | KEEP | 3 | effect-valued | +1 gold per legendary wonder you control | - |

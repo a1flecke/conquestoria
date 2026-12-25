@@ -1,5 +1,5 @@
-import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../../helpers/owned-state';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
   getHumanPlayers,
@@ -9,7 +9,7 @@ import {
   getActiveHumanPlayers,
   getNextActiveHumanPlayerId,
   isActiveHumanRoundComplete,
-} from '@/core/turn-cycling';
+} from '@/engine/turn/turn-cycling';
 import type { HotSeatConfig } from '@/core/types';
 import { createHotSeatGame } from '@/core/game-state';
 

@@ -1,12 +1,12 @@
 import type { EventBus } from '@/kernel/event-bus';
-import type { GameState } from '../types';
+import type { GameState } from '../../../core/types';
 import type { CivilizationEra } from '@/systems/era-types';
 import type { PirateEconomyModifiers } from '@/systems/economy-system';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 
 /**
  * The phases of one completed round of world processing (#1240), in the order `ROUND_PHASES` runs them. The ids are
- * the ones #1239 pinned (`tests/core/round-phase-order.test.ts`), which is the contract a refactor must preserve.
+ * the ones #1239 pinned (`tests/engine/turn/round-phase-order.test.ts`), which is the contract a refactor must preserve.
  */
 export type RoundPhaseId =
   | 'prelude'

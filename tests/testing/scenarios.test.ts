@@ -11,7 +11,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { runCampaignRound } from '@/app/controllers/turn-round-replay';
 import type { GameState } from '@/core/types';
 import type { SaveEntrySource } from '@/app/ports';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import * as saveManager from '@/storage/save-manager';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { collectGameStateViolations, formatGameStateViolations } from '@/systems/state-invariants';

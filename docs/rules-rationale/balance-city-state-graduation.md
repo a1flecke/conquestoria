@@ -59,7 +59,7 @@ Values: `docs/balance-knobs.md` → "City-state graduation", generated from `MIN
   If a later decision lets a city-state at war graduate, the carry-over (bilateral, no treachery, vassals dragged, only toward majors that
   had discovered it) is added then, in `diplomacy-war.ts`.
 
-- **Round phase and flag (PR 3):** `minor-civ-graduation` (`src/core/round-phases/minor-civ-graduation.ts`) runs right after `minor-civs`: when
+- **Round phase and flag (PR 3):** `minor-civ-graduation` (`src/engine/turn/round-phases/minor-civ-graduation.ts`) runs right after `minor-civs`: when
   `isCityStateGraduationEnabled(state)` it asks `planMinorCivGraduations`, converts the one selected city-state with `graduateMinorCiv`, announces
   `minor-civ:graduated` (and each ended alliance) from the returned transition, and returns the new state. `GameSettings.cityStateGraduation`
   is absent on every existing save and on new games, and resolves to `'off'` (decision D7: the default at ship is still open, no UI toggles it yet).

@@ -21,7 +21,7 @@ import { describe, expect, it } from 'vitest';
  * wrapping and map bounds are enforced in one place. A listed entry whose count changes fails too,
  * so the list cannot go stale.
  */
-const ROOTS = ['src/kernel', 'src/systems', 'src/ai', 'src/core', 'src/ui', 'src/app', 'src/input', 'src/renderer', 'src/storage'];
+const ROOTS = ['src/kernel', 'src/systems', 'src/ai', 'src/core', 'src/engine', 'src/ui', 'src/app', 'src/input', 'src/renderer', 'src/storage'];
 const CANONICAL = new Set(['src/kernel/hex-utils.ts', 'src/kernel/deterministic-hex-plane.ts']);
 
 const DISTANCE_ALLOWED: Record<string, { count: number; why: string }> = {};

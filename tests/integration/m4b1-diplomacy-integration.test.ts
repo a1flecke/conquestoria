@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 // tests/integration/m4b1-diplomacy-integration.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { processTurn } from '@/core/turn-manager';
+import { processTurn } from '@/engine/turn/turn-manager';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { proposeEmbargo } from '@/systems/diplomacy-embargoes';
 import { triggerLeagueDefense } from '@/systems/diplomacy-leagues';
