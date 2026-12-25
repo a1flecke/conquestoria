@@ -180,14 +180,14 @@
     {
       "id": "ai-and-actor-behavior",
       "match": [
-        "src/ai/**",
+        "src/engine/ai/**",
         "src/systems/barbarian-*.ts",
         "src/systems/beast-*.ts",
         "src/systems/pirate-*.ts",
         "src/systems/minor-civ-*.ts",
         "src/systems/stampede-*.ts",
-        "tests/ai/invariants/**",
-        "tests/ai/puzzles/**",
+        "tests/engine/ai/invariants/**",
+        "tests/engine/ai/puzzles/**",
         "scripts/run-ai-fast-probes.sh"
       ],
       "require": ["ai-fast"],
