@@ -1,3 +1,4 @@
+import { calculateCityAssaultStrengths, getCityOwnerBonus } from '@/systems/city-siege-system';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -1177,6 +1178,22 @@ describe('AI tactical action ranking', () => {
     expect(weakScore).toBeDefined();
     expect(strongScore).toBeDefined();
     expect(strongScore!).toBeLessThan(weakScore!);
+  });
+
+  it('counts the cost of a failed assault on an unwalled city when ranking a capture (#2341)', () => {
+    const state = makeState('veteran');
+    const captor = addUnit(state, 'captor', 'warrior', AI, { q: 0, r: 0 });
+    const city = addCity(state, 'target', HUMAN, { q: 1, r: 0 });
+    city.population = 12;
+    city.buildings = [];
+    const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, ['captor']);
+    const { winProbability } = calculateCityAssaultStrengths(captor, city, [], state.map, { defenderBonus: getCityOwnerBonus(state, city) });
+
+    const score = rankUnitTacticalActions(context(state, plan), 'captor')
+      .find(candidate => candidate.action.kind === 'capture-city')?.score;
+
+    expect(score).toBeGreaterThan(0);
+    expect(score).toBeLessThan(Math.round(winProbability * 600));
   });
 
   it('still offers a low-odds capture as a candidate, never refuses outright (#522)', () => {

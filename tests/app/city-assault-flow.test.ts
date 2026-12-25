@@ -10,8 +10,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import {
   beginPlayerCityAssaultChoice,
   finalizePlayerCityAssaultChoice,
-  shouldPromptForPlayerCityCapture,
-} from '@/app/city-assault-flow';
+  shouldPromptForPlayerCityCapture, describeFailedCityAssault } from '@/app/city-assault-flow';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
@@ -188,5 +187,18 @@ describe('city-assault-flow', () => {
         improvement: 'farm',
       }),
     ]));
+  });
+});
+
+describe('describeFailedCityAssault (#2341)', () => {
+  it('says how much health a repelled unit lost', () => {
+    expect(describeFailedCityAssault({ reason: 'repelled-by-city-defense', attackerHpLost: 27 }))
+      .toBe("Your attack was repelled by the city's defenses! Your unit lost 27 HP.");
+  });
+
+  it('claims no loss when nothing was lost', () => {
+    expect(describeFailedCityAssault({ reason: 'repelled-by-city-defense', attackerHpLost: 0 }))
+      .toBe("Your attack was repelled by the city's defenses!");
+    expect(describeFailedCityAssault({ reason: 'not-adjacent' })).toBe('The attack could not proceed.');
   });
 });

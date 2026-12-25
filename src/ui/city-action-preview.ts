@@ -87,6 +87,16 @@ export function renderCityActionPreview(
     previewDiv.appendChild(line);
   }
 
+  const risk = capture?.kind === 'capture' ? capture.failureHpLoss : undefined;
+  if (risk && risk.max > 0) {
+    const riskLine = document.createElement('div');
+    riskLine.id = 'city-assault-risk';
+    riskLine.style.cssText = 'font-size:12px;color:#f4c842;margin-bottom:8px;';
+    const amount = risk.min === risk.max ? `${risk.max}` : `${risk.min}–${risk.max}`;
+    riskLine.textContent = `If it fails: lose about ${amount} HP`;
+    previewDiv.appendChild(riskLine);
+  }
+
   const btnRow = document.createElement('div');
   btnRow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
 

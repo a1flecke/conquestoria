@@ -106,6 +106,12 @@ describe('#966 city action preview', () => {
     expect(container.querySelector('#btn-bombard-city')?.textContent).toBe('Attack the city — −12 HP (−7 to you)');
   });
 
+  it('states the health a failed assault would cost (#2341)', () => {
+    const { container } = render(captureInteraction({ failureHpLoss: { min: 20, max: 35 } }));
+
+    expect(container.querySelector('#city-assault-risk')?.textContent).toBe('If it fails: lose about 20–35 HP');
+  });
+
   it('shows the city HP so a damage figure means something', () => {
     const container = document.createElement('div');
     renderCityActionPreview(container, {

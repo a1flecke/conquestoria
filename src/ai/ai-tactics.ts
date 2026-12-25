@@ -9,7 +9,7 @@ import { canAttackByProfileOnMap, getRangedAttackersThreateningUnit, getAttackTa
 import { forecastCombat } from '@/systems/battle-forecast';
 import { buildObservedCombatContext, getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
-import { calculateCityAssaultStrengths, getCityOwnerBonus } from '@/systems/city-siege-system';
+import { calculateCityAssaultStrengths, getCityOwnerBonus, getFailedAssaultHpLossRange } from '@/systems/city-siege-system';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { isCityCoastal } from '@/systems/city-lifecycle';
 import { getMajorCivBlockadeCityIds, MAJOR_CIV_BLOCKADE_RADIUS } from '@/systems/blockade-system';
@@ -834,12 +834,20 @@ function rankCapture(
   // city still appears as a low-scoring candidate) so a cornered AI with no better
   // option still attempts it.
   const ownerCiv = context.state.civilizations[city.owner];
-  const winProbability = ownerCiv
+  const strengths = ownerCiv
     ? calculateCityAssaultStrengths(unit, city, ownerCiv.techState.completed ?? [], context.state.map, {
         defenderBonus: getCityOwnerBonus(context.state, city),
-      }).winProbability
-    : 1;
-  return [ranked({ kind: 'capture-city', unitId: unit.id, cityId: city.id }, Math.round(winProbability * 600))];
+      })
+    : undefined;
+  const winProbability = strengths?.winProbability ?? 1;
+  // #2341: a failed assault on an open city costs health. Losing a whole unit's health weighs as much as the
+  // best capture is worth.
+  const risk = ownerCiv && strengths
+    ? getFailedAssaultHpLossRange(city, ownerCiv, unit, strengths.attackerStrength)
+    : undefined;
+  const expectedLoss = risk ? (1 - winProbability) * (risk.min + risk.max) / 2 : 0;
+  const score = Math.max(0, Math.round(winProbability * 600 - expectedLoss * 6));
+  return [ranked({ kind: 'capture-city', unitId: unit.id, cityId: city.id }, score)];
 }
 
 // #845: the AI previously had no way to destroy an undefended barbarian camp at all -- only

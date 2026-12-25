@@ -32,6 +32,10 @@ action anywhere but here.
 | Bombard | `attackProfile.kind` of `ranged`/`bombard`, `targets ∋ 'city'`, distance `1…profile.range` | −HP, floors at 1, never captures or razes |
 | Capture | `domain === 'land'`, `strength > 0`, `targets ∋ 'city'`, distance **1**, city ungarrisoned, major-civ owner | decisive assault |
 
+**A failed assault always costs health (#2341).** Intact walls fire before the attempt and can kill. With no walls
+(or walls breached for this civ) only a *failed* assault costs health, from the same roll, and never the last HP.
+`getFailedAssaultHpLossRange` feeds the preview and the AI's capture score.
+
 **Capture is adjacent-only for every unit.** `beginMajorCityAssault` rejects distance ≠ 1;
 gating a preview on `profile.range` instead produces an offer the executor refuses.
 

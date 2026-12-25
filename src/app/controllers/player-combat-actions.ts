@@ -19,7 +19,7 @@ import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { conquestMinorCiv, applyDiplomaticReaction } from '@/systems/minor-civ-system';
 import { buildUnitOccupancy, hasHostileUnitAtCoord } from '@/systems/unit-occupancy';
-import { beginPlayerCityAssaultChoice, shouldPromptForPlayerCityCapture } from '@/app/city-assault-flow';
+import { beginPlayerCityAssaultChoice, describeFailedCityAssault, shouldPromptForPlayerCityCapture } from '@/app/city-assault-flow';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { buildCombatPresentation, buildCombatSpyIdentifications } from '@/systems/viewer-event-presentation';
 import { executeUnitMove } from '@/systems/unit-movement-system';
@@ -167,9 +167,7 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
 
     if (!begun.ok) {
       deps.showNotification(
-        begun.reason === 'repelled-by-city-defense'
-          ? "Your attack was repelled by the city's defenses!"
-          : 'The attack could not proceed.',
+        describeFailedCityAssault(begun),
         'warning',
       );
       return 'resolved';

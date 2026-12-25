@@ -14,7 +14,14 @@ export type PendingCityCaptureChoice = PendingMajorCityCapture;
 
 export type PlayerCityAssaultChoiceResult =
   | { ok: true; state: GameState; pending: PendingCityCaptureChoice }
-  | { ok: false; state: GameState; reason: MajorCityAssaultFailureReason };
+  | { ok: false; state: GameState; reason: MajorCityAssaultFailureReason; attackerHpLost?: number };
+
+/** The one player-facing line for a failed city assault. */
+export function describeFailedCityAssault(failure: { reason: MajorCityAssaultFailureReason; attackerHpLost?: number }): string {
+  if (failure.reason !== 'repelled-by-city-defense') return 'The attack could not proceed.';
+  const lost = failure.attackerHpLost ? ` Your unit lost ${failure.attackerHpLost} HP.` : '';
+  return `Your attack was repelled by the city's defenses!${lost}`;
+}
 
 export function shouldPromptForPlayerCityCapture(
   city: { population: number },

@@ -1,3 +1,6 @@
+import { resolveCityInteraction } from '@/systems/city-interaction';
+import { calculateCityAssaultStrengths, getCityCounterFireDamage, getCityOwnerBonus } from '@/systems/city-siege-system';
+import { createSimulationRng } from '@/kernel/simulation-rng';
 import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -919,14 +922,95 @@ describe('city-capture-system', () => {
       expect(fixtureValue(result.state.civilizations['ai-1']).generalProgress).toBeUndefined();
     });
 
-    it('takes no counter-fire against an unwalled city even on repel (population alone can still repel)', () => {
-      const state = makeUndefendedWalledCityState({ population: 30, buildings: [] }); // no walls, still very high intrinsic strength
-      const before = state.units.attacker!.health;
+    describe('#2341 a failed assault on an unwalled city costs health', () => {
+      const assault = (state: GameState) =>
+        beginMajorCityAssault(state, 'attacker', 'athens', { actor: 'player', civId: 'player' });
 
-      const result = beginMajorCityAssault(state, 'attacker', 'athens', { actor: 'player', civId: 'player' });
+      it('costs HP on repel, and reports how much', () => {
+        const state = makeUndefendedWalledCityState({ population: 30, buildings: [] });
 
-      // Regardless of win/lose, no walls means zero counter-fire.
-      expect(result.state.units.attacker!.health).toBe(before);
+        const result = assault(state);
+
+        expect(result).toMatchObject({ ok: false, reason: 'repelled-by-city-defense' });
+        if (result.ok) return;
+        const lost = state.units.attacker!.health - result.state.units.attacker!.health;
+        expect(lost).toBeGreaterThan(0);
+        expect(result.attackerHpLost).toBe(lost);
+      });
+
+      it('never kills the attacker, even one at 1 HP', () => {
+        const state = makeUndefendedWalledCityState({ population: 30, buildings: [] });
+        state.units.attacker = { ...state.units.attacker!, health: 1 };
+
+        const result = assault(state);
+
+        expect(result.ok).toBe(false);
+        expect(result.state.units.attacker!.health).toBe(1);
+      });
+
+      it('costs nothing when the assault succeeds', () => {
+        const state = makeUndefendedWalledCityState({ population: 1, buildings: [], attackerType: 'tank' });
+        const before = state.units.attacker!.health;
+
+        const result = assault(state);
+
+        expect(result.ok).toBe(true);
+        expect(result.state.units.attacker!.health).toBe(before);
+      });
+
+      it('charges a walled city return fire exactly once', () => {
+        const state = makeUndefendedWalledCityState({ population: 30, buildings: ['walls'] });
+        const attacker = state.units.attacker!;
+        const city = fixtureValue(state.cities.athens);
+        const seed = Math.floor(createSimulationRng(state, { domain: 'city-assault-counter-fire', actorId: 'attacker', targetId: 'athens' })() * 2147483647);
+        const strengths = calculateCityAssaultStrengths(attacker, city, [], state.map, { defenderBonus: getCityOwnerBonus(state, city) });
+        const returnFire = getCityCounterFireDamage(city, fixtureValue(state.civilizations['ai-1']), 'land', strengths.attackerStrength, false, seed);
+
+        const result = assault(state);
+
+        expect(result.ok).toBe(false);
+        expect(attacker.health - result.state.units.attacker!.health).toBe(returnFire);
+      });
+
+      it('treats walls breached for this civ like an unwalled city', () => {
+        const state = makeUndefendedWalledCityState({ population: 30, buildings: ['walls', 'star_fort'] });
+        state.cities.athens = { ...fixtureValue(state.cities.athens), breach: { byCivId: 'player', generalDefinitionId: 'siegemaster', expiresTurn: state.turn + 1 } };
+
+        const result = assault(state);
+
+        expect(result.ok).toBe(false);
+        expect(result.state.units.attacker!.health).toBeLessThan(state.units.attacker!.health);
+      });
+
+      it('lands inside the previewed range across 200 seeds, for the AI as for the player', () => {
+        let failures = 0;
+        for (let turn = 1; turn <= 200; turn++) {
+          const state = makeUndefendedWalledCityState({ population: 30, buildings: [] });
+          state.turn = turn;
+          const city = fixtureValue(state.cities.athens);
+          const preview = resolveCityInteraction(state, state.units.attacker!, city).available
+            .find(action => action.kind === 'capture');
+          expect(preview?.kind).toBe('capture');
+          if (preview?.kind !== 'capture') return;
+          const range = fixtureValue(preview.failureHpLoss);
+
+          const result = beginMajorCityAssault(state, 'attacker', 'athens', { actor: 'ai', civId: 'player' });
+          if (result.ok) continue;
+          failures++;
+          const lost = state.units.attacker!.health - result.state.units.attacker!.health;
+          expect(lost).toBeGreaterThanOrEqual(range.min);
+          expect(lost).toBeLessThanOrEqual(range.max);
+        }
+        expect(failures).toBeGreaterThan(100);
+      });
+
+      it('previews no extra risk against intact walls', () => {
+        const state = makeUndefendedWalledCityState({ population: 4, buildings: ['walls'] });
+        const preview = resolveCityInteraction(state, state.units.attacker!, fixtureValue(state.cities.athens)).available
+          .find(action => action.kind === 'capture');
+
+        expect(preview?.kind === 'capture' && preview.failureHpLoss).toBeUndefined();
+      });
     });
 
     it('never double-punishes the post-garrison-defeat advance (the double-punishment fix)', () => {
