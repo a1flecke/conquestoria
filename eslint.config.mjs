@@ -20,8 +20,8 @@ const htmlInterpolation = {
 
 // #2358: these each have one home. A second declaration is how ten copies of `compareIds` happened.
 const sharedHelper = {
-  selector: 'FunctionDeclaration[id.name=/^(appendText|clampFinite|compareIds|getPersonality|isFiniteCoord|isNonNegativeInteger|isNonNegativeInt|isObject|isPlainRecord|isRecord|sameCoord)$/]',
-  message: 'Import the shared helper (@/kernel/guards, @/kernel/compare, src/ui/dom-text.ts, src/engine/ai/ai-personality.ts).',
+  selector: 'FunctionDeclaration[id.name=/^(appendText|canonicalMapCoord|capitalise|clampFinite|compareIds|copyCoord|countLabel|getPersonality|isFiniteCoord|isFiniteNumber|isNonNegativeInteger|isNonNegativeInt|isObject|isPlainRecord|isRecord|sameCoord)$/]',
+  message: 'This helper already has one home: import it (src/kernel/*, or search for its declaration).',
 };
 
 export default defineConfig([
@@ -67,7 +67,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/kernel/guards.ts', 'src/kernel/compare.ts', 'src/ui/dom-text.ts', 'src/engine/ai/ai-personality.ts'],
+    files: ['src/kernel/guards.ts', 'src/kernel/compare.ts', 'src/kernel/text.ts', 'src/kernel/hex-utils.ts', 'src/ui/dom-text.ts', 'src/engine/ai/ai-personality.ts'],
     rules: { 'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation] },
   },
   {

@@ -242,7 +242,7 @@ function getDefaultQuestStepDescription(step: NonNullable<ReturnType<typeof getL
   }
 }
 
-function getEffectiveLegendaryWonderInvestment(
+export function getEffectiveLegendaryWonderInvestment(
   state: GameState,
   project: LegendaryWonderProject,
 ): number {

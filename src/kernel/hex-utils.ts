@@ -122,3 +122,13 @@ export function firstStepOnOpenRoute(
   }
   return null;
 }
+
+/** A detached copy holding only the axial coordinate. */
+export function copyCoord(coord: HexCoord): HexCoord {
+  return { q: coord.q, r: coord.r };
+}
+
+/** The coordinate as this map stores it: wrapped horizontally when the map wraps, copied otherwise. */
+export function canonicalMapCoord(map: Pick<MapBounds, 'width' | 'wrapsHorizontally'>, coord: HexCoord): HexCoord {
+  return map.wrapsHorizontally ? wrapHexCoord(coord, map.width) : { ...coord };
+}

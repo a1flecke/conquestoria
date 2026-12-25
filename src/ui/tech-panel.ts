@@ -18,6 +18,7 @@ import { evaluateProductionPrerequisites } from '@/systems/production-prerequisi
 import { getUnitRolePresentation } from '@/ui/unit-role-presentation';
 import { createSlotIndex } from './dom-slot-index';
 import type { TechPanelCallbacks } from '@/app/panel-views-port';
+import { capitalise } from '@/kernel/text';
 
 function getUnlockLines(tech: Tech, completedTechs?: readonly string[]): string[] {
   const lines = [...tech.unlocks];
@@ -74,10 +75,6 @@ const TRACK_ICONS: Record<TechTrack, string> = {
   spirituality: '🙏',
 };
 
-function titleCase(value: string): string {
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
-
 export const ERA_NAMES: Record<number, string> = {
   1: 'Ancient', 2: 'Classical', 3: 'Medieval', 4: 'Renaissance',
   5: 'Early Modern', 6: 'Industrial', 7: 'Modern',
@@ -131,8 +128,8 @@ function buildCurrentResearchSummary(currentTech: Tech | undefined, progress: nu
 
   const summary = document.createElement('div');
   summary.textContent = turnsRemaining === null
-    ? `${titleCase(currentTech.track)} · ${getFirstUnlockHint(currentTech)}`
-    : `${titleCase(currentTech.track)} · Turns remaining: ${turnsRemaining}`;
+    ? `${capitalise(currentTech.track)} · ${getFirstUnlockHint(currentTech)}`
+    : `${capitalise(currentTech.track)} · Turns remaining: ${turnsRemaining}`;
   summary.style.cssText = 'font-size:12px;opacity:0.7;';
   wrapper.appendChild(summary);
 
@@ -305,7 +302,7 @@ function renderInspector(
   inspector.appendChild(title);
 
   const meta = document.createElement('div');
-  meta.textContent = `${titleCase(selectedNode.track)} · ${getEraLabel(selectedNode.era)} · ${getNodeStatusLabel(selectedNode)}`;
+  meta.textContent = `${capitalise(selectedNode.track)} · ${getEraLabel(selectedNode.era)} · ${getNodeStatusLabel(selectedNode)}`;
   meta.style.cssText = 'font-size:12px;opacity:0.72;margin-bottom:8px;';
   inspector.appendChild(meta);
 
@@ -889,7 +886,7 @@ export function createTechPanel(
     for (const tr of visibleTracks) {
       const minY = trackMinY.get(tr) ?? (trackRow.get(tr) ?? 0) * (CARD_H + GAP_V);
       const icon = document.createElement('div');
-      icon.title = titleCase(tr);
+      icon.title = capitalise(tr);
       icon.textContent = TRACK_ICONS[tr];
       icon.style.cssText = `position:absolute;left:0;top:${minY + CARD_H / 2 - 12}px;width:48px;height:24px;display:flex;align-items:center;justify-content:center;font-size:18px;`;
       trackSidebar.appendChild(icon);

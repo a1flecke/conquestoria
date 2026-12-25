@@ -130,7 +130,7 @@ export function setCommerceResourcePolicy(
 }
 
 /** True while `civId` still holds at least one city; a civ with none has been eliminated. */
-function holdsTerritory(state: GameState, civId: string): boolean {
+export function holdsTerritory(state: GameState, civId: string): boolean {
   return Object.values(state.cities).some(city => city.owner === civId);
 }
 

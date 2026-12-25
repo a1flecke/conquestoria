@@ -5,6 +5,7 @@
 import type { GameEvents, GameState } from '@/core/types';
 import type { TreatyDeclineReason, TreatyType } from '@/core/types/diplomacy';
 import type { NotificationSink } from './notification-sink';
+import { countLabel } from '@/kernel/text';
 
 // Writes to both parties' logs from their own perspective.
 // Shared between the war-declared notification and the diplomacy panel's
@@ -246,13 +247,12 @@ export function routeVassalAutoPeace(state: GameState, event: GameEvents['diplom
 
 // #1334: standalone tribute. Recipient-scoped; the copy states the exact terms and never a strength figure, and a
 // refusal always says it does not start a war.
-const rounds = (n: number): string => `${n} round${n === 1 ? '' : 's'}`;
 
 export function routeTributeDemanded(state: GameState, event: GameEvents['diplomacy:tribute-demanded'], sink: NotificationSink): void {
   const demander = state.civilizations[event.demanderId]?.name ?? 'A rival';
   sink(
     event.targetId,
-    `${demander} demands ${event.goldPerRound} gold per round for ${rounds(event.rounds)}. Refusing worsens relations but does not start a war. Answer in the Diplomacy panel.`,
+    `${demander} demands ${event.goldPerRound} gold per round for ${countLabel(event.rounds, 'round')}. Refusing worsens relations but does not start a war. Answer in the Diplomacy panel.`,
     'warning',
   );
 }
@@ -260,8 +260,8 @@ export function routeTributeDemanded(state: GameState, event: GameEvents['diplom
 export function routeTributeAccepted(state: GameState, event: GameEvents['diplomacy:tribute-accepted'], sink: NotificationSink): void {
   const demander = state.civilizations[event.demanderId]?.name ?? 'A rival';
   const payer = state.civilizations[event.payerId]?.name ?? 'A rival';
-  sink(event.demanderId, `${payer} agreed to pay you ${event.goldPerRound} gold per round for ${rounds(event.rounds)}.`, 'success');
-  sink(event.payerId, `You agreed to pay ${demander} ${event.goldPerRound} gold per round for ${rounds(event.rounds)}.`, 'info');
+  sink(event.demanderId, `${payer} agreed to pay you ${event.goldPerRound} gold per round for ${countLabel(event.rounds, 'round')}.`, 'success');
+  sink(event.payerId, `You agreed to pay ${demander} ${event.goldPerRound} gold per round for ${countLabel(event.rounds, 'round')}.`, 'info');
 }
 
 export function routeTributeRefused(state: GameState, event: GameEvents['diplomacy:tribute-refused'], sink: NotificationSink): void {

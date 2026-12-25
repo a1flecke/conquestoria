@@ -11,6 +11,8 @@ import { createGameButton } from './ui-kit';
 import { createSlotIndex } from './dom-slot-index';
 import { buildPlayerRouteListSection } from './trade-route-presentation';
 import type { MarketplaceCallbacks } from '@/app/panel-views-port';
+import { countLabel } from '@/kernel/text';
+import { setSlotText } from '@/ui/dom-slot-index';
 
 export function createMarketplacePanel(
   container: HTMLElement,
@@ -111,42 +113,34 @@ export function createMarketplacePanel(
 
   // Inject all dynamic text via textContent (XSS-safe), found through one index rather than a DOM walk per row
   const slot = createSlotIndex(panel);
-  const setText = (sel: string, text: string) => {
-    const el = slot('data-text', sel);
-    if (el) el.textContent = text;
-  };
 
   // #1504 MR07: the three named sections. Routes is the live route roster; Supplies explains what
   // cannot be bought yet rather than offering unfinished controls; Policies names the controls that
   // arrive with supply (MR12/MR16) without advertising an action that does not exist.
-  setText('routes-heading', 'Routes');
-  setText('supplies-heading', 'Supplies');
-  setText('policies-heading', 'Seller policies');
+  setSlotText(slot, 'routes-heading', 'Routes');
+  setSlotText(slot, 'supplies-heading', 'Supplies');
+  setSlotText(slot, 'policies-heading', 'Seller policies');
 
   // Both this loop and the row builder above iterate knownDefs — must stay in sync
   knownDefs.forEach((def, idx) => {
     const reserve = reserveRows.get(resourceGoodId(def.id));
-    setText(`res-name-${idx}`, `${def.icon} ${def.name}`);
-    setText(`res-type-${idx}`, def.type.charAt(0).toUpperCase() + def.type.slice(1));
+    setSlotText(slot, `res-name-${idx}`, `${def.icon} ${def.name}`);
+    setSlotText(slot, `res-type-${idx}`, def.type.charAt(0).toUpperCase() + def.type.slice(1));
     if (reserve) {
-      const units = (count: number) => `${count} unit${count === 1 ? '' : 's'}`;
-      setText(`res-stored-${idx}`, `${reserve.stored}/${reserve.capacity} ${reserve.unitLabel} stored`);
-      setText(
-        `res-committed-${idx}`,
+      setSlotText(slot, `res-stored-${idx}`, `${reserve.stored}/${reserve.capacity} ${reserve.unitLabel} stored`);
+      setSlotText(slot, `res-committed-${idx}`,
         `${reserve.committed} committed · ${reserve.free} free · ${reserve.incoming} incoming`,
       );
-      setText(
-        `res-rate-${idx}`,
+      setSlotText(slot, `res-rate-${idx}`,
         reserve.sources > 0
           ? `+${reserve.extractionPerRound} ${reserve.unitLabel}/round from ${reserve.sources} source${reserve.sources === 1 ? '' : 's'}`
           : 'No local extraction',
       );
       const capParts: string[] = [];
-      if (reserve.capped) capParts.push(`Storage capped — ${units(reserve.cappedQuantity)} cannot fit this round`);
-      if (reserve.overflow > 0) capParts.push(`${units(reserve.overflow)} above capacity`);
-      setText(`res-cap-${idx}`, capParts.join(' · '));
-      setText(
-        `res-fuel-${idx}`,
+      if (reserve.capped) capParts.push(`Storage capped — ${countLabel(reserve.cappedQuantity, 'unit')} cannot fit this round`);
+      if (reserve.overflow > 0) capParts.push(`${countLabel(reserve.overflow, 'unit')} above capacity`);
+      setSlotText(slot, `res-cap-${idx}`, capParts.join(' · '));
+      setSlotText(slot, `res-fuel-${idx}`,
         reserve.fuelStatus === undefined || reserve.fuelStatus === 'no-demand'
           ? ''
           : reserve.fuelStatus === 'funded'
@@ -155,15 +149,14 @@ export function createMarketplacePanel(
               ? `Fuel demand ${reserve.fuelDemandPerRound}/round · Awaiting confirmed cargo`
               : `Fuel demand ${reserve.fuelDemandPerRound}/round · projected shortage`,
       );
-      setText(
-        `res-assistance-${idx}`,
+      setSlotText(slot, `res-assistance-${idx}`,
         reserve.migrationAssistance > 0
           ? `${reserve.migrationAssistance} migration assistance (restricted)`
           : '',
       );
     } else {
       const isOwned = ownedResources.has(def.id as ResourceType);
-      setText(`res-owned-${idx}`, isOwned ? '✓ Owned' : '✗ Not in inventory');
+      setSlotText(slot, `res-owned-${idx}`, isOwned ? '✓ Owned' : '✗ Not in inventory');
     }
 
     // Effect badge — set via textContent, never innerHTML
@@ -183,7 +176,7 @@ export function createMarketplacePanel(
     if (def.type === 'luxury') {
       effectText = `★ ${getResourceAccessLabel(def)} (access)${effectText ? ` · ${effectText}` : ''}`;
     }
-    setText(`res-effect-${idx}`, effectText);
+    setSlotText(slot, `res-effect-${idx}`, effectText);
     if (def.type === 'luxury') {
       const goodId = resourceGoodId(def.id);
       const coverage = getLuxuryCoverage(state, state.currentPlayer, goodId);
@@ -198,12 +191,12 @@ export function createMarketplacePanel(
       } else if (!hasLocalAccess) {
         details.push('no active import route');
       }
-      setText(`lux-coverage-${idx}`, details.join(' · '));
+      setSlotText(slot, `lux-coverage-${idx}`, details.join(' · '));
     }
   });
 
   // Populate Your Resources section
-  setText('your-resources-heading', 'Your Resources');
+  setSlotText(slot, 'your-resources-heading', 'Your Resources');
   if (luxuryOwned.length === 0 && strategicOwned.length === 0) {
     const emptyEl = panel.querySelector('[data-text="your-resources-body"]');
     if (emptyEl) emptyEl.textContent = 'None';
@@ -223,7 +216,7 @@ export function createMarketplacePanel(
 
   // Discoverable-count footer
   if (unknownCount > 0) {
-    setText('discoverable-footer', `🔬 ${unknownCount} more resources will become visible as you research new technologies`);
+    setSlotText(slot, 'discoverable-footer', `🔬 ${unknownCount} more resources will become visible as you research new technologies`);
   }
 
   // Build route list via DOM (XSS-safe, uses new TradeRoute shape)

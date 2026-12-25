@@ -1,7 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
-import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { isDiplomaticRequestLive } from './diplomacy-requests';
 import { canPetitionIndependence } from './diplomacy-vassal-rules';
 import { evaluateDominationFacts, type DominationProgress } from './domination-rules';
@@ -9,6 +8,7 @@ import { buildDominationActorFacts } from './domination-sovereignty';
 import { getAllWorldRaceKinds, getWorldRaceDefinition } from './world-race-definitions';
 import { checkLegacyVictory, updateLegacyMilestones } from './legacy-victory-system';
 import { compareIds } from '@/kernel/compare';
+import { hasCompetitiveFoundingRecords } from '@/systems/legacy-victory-rewards';
 
 export function getDominationProgress(state: GameState, civId: string): DominationProgress {
   return evaluateDominationFacts(
@@ -53,11 +53,6 @@ export function finalizeDominationVictory(state: GameState, bus: EventBus): Game
   return finished;
 }
 
-function hasCompetitiveFoundingRecords(state: GameState): boolean {
-  return Object.entries(state.civilizations)
-    .filter(([civId, civ]) => isMajorCivOwner(civId) && !civ.breakaway)
-    .length >= 2;
-}
 
 /**
  * #986: converts a world race's own resolved winner into a full victory when that

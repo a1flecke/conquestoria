@@ -8,7 +8,7 @@ import type {
 } from '@/core/types';
 import { getGeographicStartAnchor } from '@/systems/geographic-start-anchors';
 import { getStartPositionDistance } from '@/systems/start-spacing';
-import type { GeographicMapScript } from '@/systems/geo-map-data';
+import { isGeographicMapScript } from '@/systems/geo-map-data';
 
 export interface AIRosterSelectionInput {
   definitions: readonly CivDefinition[];
@@ -32,10 +32,6 @@ function stableHash(value: string): number {
   return fnv1a32(value);
 }
 
-function isGeographic(script: MapScript): script is GeographicMapScript {
-  return script === 'earth' || script === 'old-world' || script === 'new-world';
-}
-
 function virtualFallback(
   civilizationTypeId: string,
   input: AIRosterSelectionInput,
@@ -52,7 +48,7 @@ function locationFor(
   civilizationTypeId: string,
   input: AIRosterSelectionInput,
 ): { coord: HexCoord; fallback: boolean } {
-  const anchor = isGeographic(input.mapScript)
+  const anchor = isGeographicMapScript(input.mapScript)
     ? getGeographicStartAnchor(input.mapScript, input.mapSize, civilizationTypeId)
     : null;
   return anchor
@@ -67,7 +63,7 @@ function distance(
 ): number {
   return getStartPositionDistance({
     width: MAP_WIDTHS[input.mapSize],
-    wrapsHorizontally: input.mapScript === 'earth' || !isGeographic(input.mapScript),
+    wrapsHorizontally: input.mapScript === 'earth' || !isGeographicMapScript(input.mapScript),
   }, a, b);
 }
 

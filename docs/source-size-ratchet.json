@@ -4,6 +4,6 @@
     "src/core/types.ts": 2590,
     "src/renderer/sprites/buildings.tsx": 4239,
     "src/renderer/sprites/units.tsx": 3419,
-    "src/ui/city-panel.ts": 2152
+    "src/ui/city-panel.ts": 2143
   }
 }

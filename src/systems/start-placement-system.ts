@@ -29,6 +29,7 @@ import { selectStartSites, type ScoredSite } from '@/systems/start-site-selectio
 import { MIN_CITY_CENTER_DISTANCE } from '@/systems/city-territory-system';
 import { LEGACY_START_STYLE_RULES, type StartStyleRules } from '@/systems/start-style';
 import { assignStartsByPreference } from '@/systems/start-preferences';
+import { isGeographicMapScript } from '@/systems/geo-map-data';
 
 export interface StartAssignment {
   civilizationTypeId: string;
@@ -64,10 +65,6 @@ export interface StartPlacementInput {
   style?: StartStyleRules;
   /** One entry per civilization in `civilizationTypeIds` order. */
   startPreferences?: ReadonlyArray<readonly StartPreference[] | undefined>;
-}
-
-function isGeographicMapScript(script: MapScript): script is GeographicMapScript {
-  return script === 'earth' || script === 'old-world' || script === 'new-world';
 }
 
 function stableHash(value: string): number {

@@ -23,6 +23,7 @@ import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
 import { selectAIRoster } from '@/systems/ai-roster-selection';
 import { START_STYLE_DESCRIPTIONS, START_STYLE_LABELS, START_STYLE_ORDER } from '@/ui/start-style-copy';
 import type { HotSeatSetupCallbacks, HotSeatSetupOptions } from '@/app/campaign-entry-panel-views';
+import { replaceSetupOverlay } from '@/ui/setup-overlays';
 
 export type { HotSeatSetupCallbacks, HotSeatSetupOptions } from '@/app/campaign-entry-panel-views';
 
@@ -71,14 +72,6 @@ export function showHotSeatSetup(
   const chosenCivs: string[] = [];
   let customCivilizations: CustomCivDefinition[] = [...(options?.initialCustomCivilizations ?? [])];
   let civDefinitions = getPlayableCivDefinitions({ customCivilizations });
-
-  // The civilization picker and the custom-civilization editor are mounted in the same layer as this wizard (not
-  // inside it) so the shared focus contract manages them as the top screen (see campaign-setup.ts).
-  const replaceSetupOverlay = (render: () => void): void => {
-    container.querySelector('#custom-civ-panel')?.remove();
-    container.querySelector('#civ-select')?.remove();
-    render();
-  };
 
   // Every stage re-renders this one panel, so the node that held focus is destroyed each time. A stage declares what
   // is true of it (its title, the control that goes back, where focus should start) and the shared contract does the
@@ -535,7 +528,7 @@ export function showHotSeatSetup(
     panel.innerHTML = '';
 
     const openCustomCivEditor = (): void => {
-      replaceSetupOverlay(() => {
+      replaceSetupOverlay(container, () => {
         createCustomCivPanel(container, {
           onSave: async (definition) => {
             const loaded = (await callbacks.settings.loadSettings()) ?? createDefaultSettings(selectedMapSize ?? 'small');
@@ -562,7 +555,7 @@ export function showHotSeatSetup(
       });
     };
 
-    replaceSetupOverlay(() => {
+    replaceSetupOverlay(container, () => {
       createCivSelectPanel(container, {
         onSelect: (civId: string) => {
           requireIndex(players, playerIdx).civType = civId;

@@ -12,7 +12,7 @@ import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { calculateCityAssaultStrengths, canCounterFireDestroy, getCityOwnerBonus, getFailedAssaultHpLossRange } from '@/systems/city-siege-system';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { isCityCoastal } from '@/systems/city-lifecycle';
-import { getMajorCivBlockadeCityIds, MAJOR_CIV_BLOCKADE_RADIUS } from '@/systems/blockade-system';
+import { getMajorCivBlockadeCityIds, MAJOR_CIV_BLOCKADE_RADIUS, isCombatWarship } from '@/systems/blockade-system';
 import { canFoundCityAt } from '@/systems/city-territory-system';
 import { isFoundingSiteExposed } from './ai-founding-safety';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -1214,12 +1214,6 @@ function scorePostMovePositioning(
 
 const SUBMARINE_TACTICAL_TYPES = new Set(['submarine', 'missile_submarine']);
 
-function isBlockadeWarship(unit: Unit): boolean {
-  if (unit.transportId) return false;
-  const definition = UNIT_DEFINITIONS[unit.type];
-  return definition?.domain === 'naval' && definition.strength > 0;
-}
-
 /**
  * #1333: a bounded bonus for a warship holding station in a hostile coastal
  * city's blockade ring. Only cities the actor is at war with and can currently
@@ -1228,7 +1222,7 @@ function isBlockadeWarship(unit: Unit): boolean {
 const BLOCKADE_STATION_BONUS = 120;
 
 function blockadeStationBonus(context: AITacticalContext, unit: Unit, destination: HexCoord): number {
-  if (!isBlockadeWarship(unit)) return 0;
+  if (!isCombatWarship(unit)) return 0;
   const state = context.state;
   const visibility = state.civilizations[context.actorId]?.visibility;
   for (const city of Object.values(state.cities)) {
@@ -1306,7 +1300,7 @@ function routedTacticalDestinations(
  * destination only uses the city's known position, never the enemy fleet.
  */
 function rankBlockadeReliefMoves(context: AITacticalContext, unit: Unit): RankedAITacticalAction[] {
-  if (!isBlockadeWarship(unit) || unit.hasActed || unit.movementPointsLeft <= 0) return [];
+  if (!isCombatWarship(unit) || unit.hasActed || unit.movementPointsLeft <= 0) return [];
   const state = context.state;
   const blockaded = new Set(getMajorCivBlockadeCityIds(state));
   if (blockaded.size === 0) return [];

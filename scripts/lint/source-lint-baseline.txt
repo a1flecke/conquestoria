@@ -17,7 +17,7 @@ src/engine/ai/ai-research.ts	AjZaa3rCeS9mXkPkLZz1u8
 src/engine/ai/ai-spy-decisions.ts	w_4Ztt06a2UN-G7bYqg2Ut
 src/engine/ai/ai-standing-journeys.ts	nbak7GRuZUkc_g3kDCufFM
 src/engine/ai/ai-strategic-doctrine.ts	1rWPXxr3ShgSQxjlaNoqVn D_5Wl-uf0VF_6HObvVjhI0 W98osnGTWJVW9gAzSh7mU7
-src/engine/ai/ai-tactics.ts	B4l_Q8RaiHKX2AqeroGIBF HZyHDDcBn5DH9fUvbF6us8 g65RkOrJYvM4DTs7VXB_UC jP4FUA6jovY88_ZTvXLpnU
+src/engine/ai/ai-tactics.ts	B4l_Q8RaiHKX2AqeroGIBF HZyHDDcBn5DH9fUvbF6us8 jP4FUA6jovY88_ZTvXLpnU
 src/engine/ai/ai-tech-evaluation.ts	GiyB_6a1nMfJDb69MwH661
 src/engine/ai/ai-trade-strategy.ts	PanXLCREL_GCAWHPTuKmT5 jtcdGZWZTVcV9OPrO-fafE o8MAvaUiq3rA7bt4tfFpOp
 src/engine/ai/ai-unit-assignment.ts	R5fs2qnLTMu6d69dSLytSI
@@ -173,7 +173,7 @@ src/systems/improvement-system.ts	bjNCV5XbPO19hk2E350LuN
 src/systems/last-seen-presentation.ts	13zS6Etj7wirt5woHCieQ9 NkknEMqh2CcNR_iGXavhp3
 src/systems/legacy-victory-presentation.ts	8BDSeVD1SSksu-bfUkFQVp KgL0cRhnAkCEaadIIiyaLA
 src/systems/legacy-victory-rewards.ts	gMLbvq1AKyagBJr-g5lrVN
-src/systems/legacy-victory-system.ts	5A3nK4ve8nmCyDRnGKs8u1 6Gm2ipUSl_gjOPyYe98HfC TiehSy6snHAdT3BfndR4dk gMLbvq1AKyagBJr-g5lrVN mJpNdiG8lw-OWmfjGVIAe6 vIYGGfXbNkdZuiqazUp0_n
+src/systems/legacy-victory-system.ts	5A3nK4ve8nmCyDRnGKs8u1 6Gm2ipUSl_gjOPyYe98HfC TiehSy6snHAdT3BfndR4dk mJpNdiG8lw-OWmfjGVIAe6 vIYGGfXbNkdZuiqazUp0_n
 src/systems/legendary-wonder-history.ts	LZ3DvL9vknwqsi9mhRrRAk g5HHshE1MWFe40XZr2IE51
 src/systems/legendary-wonder-intel.ts	4BlrQlOjCbLH85zZ8V5bIA ucmwiSprNgkzrChvM6Pa9C
 src/systems/legendary-wonder-landmark-presentation.ts	3qLhnJnEGk4t6wXMSIDkdc*2
@@ -244,7 +244,7 @@ src/systems/veterancy-tiers.ts	1Dmud0OH4rqc0kX3YmKCiB
 src/systems/viewer-intel.ts	0-_OSt6CRLoyL9OszJb8nX IC0lqC2Qt2kqvmb61tw9KI USYKteegwuh5KimmTxtq5m W7b3t61FizsGXjwGMmReku e26rnjya3Vboq57L0MTIpt jBil0M1Z7oKIgci14ZKngf uDxjiDAi1n5-End4T1x2nR vF5GubySeedNR5y-eYvUkk
 src/systems/viewer-military-intel.ts	Dn8waqidibZQ7vkG_lf7NW EtRZWFVVgi_ouJi5AiDwrf Yn5FdfoqHouHBXlmHB-W1I
 src/systems/wonder-atlas-presentation.ts	oToYtycfqsg27uIf3dCaqf
-src/systems/wonder-codex/presentation.ts	8Lh1B1QP6fY_-zdVEB7Luv menfyoGJGGZdtDIBOrleHr vZooBdkP5oL_abomDrjxwZ
+src/systems/wonder-codex/presentation.ts	8Lh1B1QP6fY_-zdVEB7Luv
 src/systems/wonder-codex/video-presentation.ts	menfyoGJGGZdtDIBOrleHr vZooBdkP5oL_abomDrjxwZ
 src/systems/wonder-system.ts	Ra7oV7V9iY494xmSm51WUL
 src/systems/world-pressure-presentation.ts	3gI-9oU7mWV__pyXkiyVXY R7qODTG9T_3BOvrREk4qbG jjKvhXocUB0YZMsduLDq2h

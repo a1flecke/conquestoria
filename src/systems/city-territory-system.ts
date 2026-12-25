@@ -813,3 +813,9 @@ export function normalizeCityWorkClaims(state: GameState): CityWorkClaimNormaliz
 
   return { state: { ...state, cities }, changedCityIds: Array.from(changedCityIds) };
 }
+
+/** Whether any city, of any owner, is centred on this tile. */
+export function isCityCenterTile(state: GameState, coord: HexCoord): boolean {
+  const key = hexKey(coord);
+  return Object.values(state.cities).some(city => hexKey(city.position) === key);
+}

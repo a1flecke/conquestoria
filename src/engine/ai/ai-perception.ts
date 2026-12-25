@@ -17,7 +17,7 @@ export type { AirBaseRef, EspionageCivState, GameState, HexCoord, PersonalityTra
 import type { MajorCivPerception, MajorCivView, PerceivedCity, PerceivedUnit } from '@/systems/actor-perception';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey } from '@/kernel/hex-utils';
+import { hexKey, copyCoord } from '@/kernel/hex-utils';
 import { mapResourceTileKeys, withMapTileKeyCache } from '@/systems/map-tile-keys';
 export { withMapTileKeyCache };
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
@@ -37,10 +37,6 @@ const KNOWN_RESOURCE_TYPES = new Set<string>(
 
 function isKnownResourceType(resource: string | null): resource is ResourceType {
   return resource !== null && KNOWN_RESOURCE_TYPES.has(resource);
-}
-
-function copyCoord(coord: HexCoord): HexCoord {
-  return { q: coord.q, r: coord.r };
 }
 
 function requiredEraForUnit(type: UnitType): number {

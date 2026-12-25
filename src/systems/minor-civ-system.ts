@@ -334,10 +334,6 @@ export interface PurposefulMinorCivPlanResult {
 const MINOR_OPERATIONAL_RADIUS = 6;
 const MINOR_RESOURCE_RADIUS = 4;
 
-function minorDistance(state: GameState, a: HexCoord, b: HexCoord): number {
-  return mapDistance(state.map, a, b);
-}
-
 function makeMinorPlan(
   state: GameState,
   mc: MinorCivState,
@@ -390,10 +386,10 @@ function chooseMinorStep(
   };
   // #2302: a route round what is in the way first; the straight-line step only when the search finds none.
   return firstStepOnOpenRoute(state.map, unit.position, target, isOpen) ?? mapNeighbors(state.map, unit.position)
-    .filter(coord => isOpen(coord) && minorDistance(state, coord, target) < minorDistance(state, unit.position, target))
+    .filter(coord => isOpen(coord) && mapDistance(state.map, coord, target) < mapDistance(state.map, unit.position, target))
     // straight-line: the fallback when no route to the target is found
     .sort((a, b) =>
-      minorDistance(state, a, target) - minorDistance(state, b, target)
+      mapDistance(state.map, a, target) - mapDistance(state.map, b, target)
       || a.q - b.q
       || a.r - b.r)[0] ?? null;
 }
@@ -405,10 +401,10 @@ function isAlliedDefenseTarget(state: GameState, mc: MinorCivState, unit: Unit):
     if (!ally?.diplomacy.atWarWith.includes(unit.owner)) return false;
     return ally.cities.some(cityId => {
       const city = state.cities[cityId];
-      return city && minorDistance(state, city.position, unit.position) <= 2;
+      return city && mapDistance(state.map, city.position, unit.position) <= 2;
     }) || ally.units.some(unitId => {
       const allyUnit = state.units[unitId];
-      return allyUnit && minorDistance(state, allyUnit.position, unit.position) <= 1;
+      return allyUnit && mapDistance(state.map, allyUnit.position, unit.position) <= 1;
     });
   });
 }
@@ -421,7 +417,7 @@ function nearestHostiles(state: GameState, view: MinorCivView, from: HexCoord): 
     // straight-line: a threat ranking inside the operational radius; a city-state marches only on its own landmass
     .sort((a, b) =>
       elsewhere(a) - elsewhere(b)
-      || minorDistance(state, from, a.position) - minorDistance(state, from, b.position)
+      || mapDistance(state.map, from, a.position) - mapDistance(state.map, from, b.position)
       || a.id.localeCompare(b.id));
 }
 
@@ -445,18 +441,18 @@ export function planPurposefulMinorCivTurn(
   });
   const legalHostiles = nearestHostiles(state, view, city.position);
   const immediateCityThreat = legalHostiles.find(unit =>
-    minorDistance(state, city.position, unit.position) <= 2);
+    mapDistance(state.map, city.position, unit.position) <= 2);
 
   const resourceCoords = city.ownedTiles
     .filter(coord => {
       const tile = state.map.tiles[hexKey(coord)];
-      return minorDistance(state, city.position, coord) <= MINOR_RESOURCE_RADIUS
+      return mapDistance(state.map, city.position, coord) <= MINOR_RESOURCE_RADIUS
         && !!tile?.resource
         && tile.improvement !== 'none'
         && tile.improvementTurnsLeft === 0;
     });
   const resourceThreat = legalHostiles.find(unit =>
-    resourceCoords.some(coord => minorDistance(state, coord, unit.position) <= 1));
+    resourceCoords.some(coord => mapDistance(state.map, coord, unit.position) <= 1));
   const alwaysHostile = definition.archetype === 'militaristic'
     ? legalHostiles.find(unit => isAlwaysHostilePair(mc.id, unit.owner))
     : undefined;
@@ -508,7 +504,7 @@ export function planPurposefulMinorCivTurn(
     && existingPosition
     && existingTargetRemainsHostile
     && state.turn <= existing.expiresAfterTurn
-    && minorDistance(state, city.position, existingPosition) <= MINOR_OPERATIONAL_RADIUS
+    && mapDistance(state.map, city.position, existingPosition) <= MINOR_OPERATIONAL_RADIUS
     && (!chosen || existingMatchesChosen)
   ) {
     plan = { ...existing, assignedUnitIds: plan.assignedUnitIds };
@@ -526,7 +522,7 @@ export function planPurposefulMinorCivTurn(
   const targetPosition = minorPlanPosition(state, plan) ?? city.position;
   const targetUnit = plan.target.kind === 'unit' ? state.units[plan.target.id] : undefined;
   const targetStrength = targetUnit ? UNIT_DEFINITIONS[targetUnit.type].strength : 0;
-  const leavingHome = minorDistance(state, city.position, targetPosition) > 3;
+  const leavingHome = mapDistance(state.map, city.position, targetPosition) > 3;
   const requiredRatio = leavingHome ? archetypeThreshold * challengeThreshold : 0.75;
   const authorized = targetStrength === 0 || ownStrength >= targetStrength * Math.max(0.75, requiredRatio);
   const moveOrders: PurposefulMinorCivPlanResult['moveOrders'] = [];
@@ -548,7 +544,7 @@ export function planPurposefulMinorCivTurn(
     }
     if (
       hexKey(unit.position) === hexKey(destination)
-      || (!chosen && minorDistance(state, unit.position, city.position) <= 3)
+      || (!chosen && mapDistance(state.map, unit.position, city.position) <= 3)
     ) continue;
     const step = chooseMinorStep(state, unit, destination);
     if (step) moveOrders.push({ unitId: unit.id, to: step });

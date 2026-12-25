@@ -8,7 +8,7 @@ import { requireIndex } from '@/systems/record-entry';
  * It never reads a target's real roster: an unseen unit, a cargo unit, a concealed unit and a unit last seen beyond
  * the confidence-decay window are all invisible here by construction.
  */
-import type { City, GameState, HexCoord, LastSeenHealthBand, LastSeenTilePresentation, Unit, UnitType } from '@/core/types';
+import type { City, GameState, LastSeenHealthBand, LastSeenTilePresentation, Unit, UnitType } from '@/core/types';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { getVisibility } from './fog-of-war';
 import { isTrustedObservedLastSeenTile } from './last-seen-presentation';
@@ -16,6 +16,8 @@ import { decayRememberedConfidence, type PerceivedCity, type PerceivedUnit } fro
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getObservedUnitForViewer } from './viewer-intel';
 import { isRecord } from '@/kernel/guards';
+import { copyCoord } from '@/kernel/hex-utils';
+import { healthBand } from '@/systems/last-seen-presentation';
 
 /** A last-seen snapshot that passed the trust check (observed, finite turn and coordinates). */
 export type TrustedLastSeenSnapshot = LastSeenTilePresentation & { observedTurn: number; source: 'observed' };
@@ -42,16 +44,6 @@ function isRememberedUnit(value: unknown): value is {
       || value.healthBand === 'damaged'
       || value.healthBand === 'critical'
     );
-}
-
-function copyCoord(coord: HexCoord): HexCoord {
-  return { q: coord.q, r: coord.r };
-}
-
-function toHealthBand(health: number): LastSeenHealthBand {
-  if (health >= 70) return 'healthy';
-  if (health >= 30) return 'damaged';
-  return 'critical';
 }
 
 /** Civilizations the actor has met: known civs, wars and treaty partners that still exist. */
@@ -111,7 +103,7 @@ export function collectPerceivedUnits(
       position: copyCoord(unit.position),
       lastSeenTurn: state.turn,
       confidence: 'visible',
-      healthBand: toHealthBand(unit.health),
+      healthBand: healthBand(unit.health),
     });
   }
 
@@ -186,7 +178,7 @@ export function collectPerceivedCities(
       confidence: 'visible',
       observedTurn: state.turn,
       defense: city.buildings.includes('walls') || city.buildings.includes('star_fort') ? 'fortified' : 'open',
-      hpBand: toHealthBand(city.hp ?? 100),
+      hpBand: healthBand(city.hp ?? 100),
     };
     const index = knownCities.findIndex(candidate => candidate.id === city.id);
     if (index >= 0) knownCities[index] = known;

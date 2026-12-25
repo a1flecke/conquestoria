@@ -16,6 +16,7 @@ import { getShoreSupplyCapability } from '@/systems/supply-participation';
 import { LAND_SUPPLY_RADII } from '@/systems/supply-sources';
 import { getFortificationPlacement, getFortificationTier } from '@/systems/fortification-system';
 import { mapHexesInRange } from '@/kernel/hex-utils';
+import { isCityCenterTile } from '@/systems/city-territory-system';
 
 export interface SelectedUnitHighlightResult {
   movementRange: HexCoord[];
@@ -46,11 +47,6 @@ export function getNearestMoveDestination(
 
 const WORKER_ACTIONS: WorkerActionType[] = ['farm', 'mine', 'lumber_camp', 'watermill', 'drain_swamp', 'restore_land'];
 
-function isCityTile(state: GameState, coord: HexCoord): boolean {
-  const key = hexKey(coord);
-  return Object.values(state.cities).some(city => hexKey(city.position) === key);
-}
-
 function isPlausibleWorkerActionTile(
   state: GameState,
   coord: HexCoord,
@@ -59,7 +55,7 @@ function isPlausibleWorkerActionTile(
   const tile = state.map.tiles[hexKey(coord)];
   if (!tile) return false;
   const knownResource = getKnownTileResourceForWorkerAction(tile, completedTechs);
-  return getAvailableWorkerActions(tile, completedTechs, undefined, { isCityTile: isCityTile(state, coord), knownResource, currentTurn: state.turn })
+  return getAvailableWorkerActions(tile, completedTechs, undefined, { isCityTile: isCityCenterTile(state, coord), knownResource, currentTurn: state.turn })
     .some(action => WORKER_ACTIONS.includes(action));
 }
 
@@ -86,7 +82,7 @@ function buildWorkerGuidanceHighlights(
     if (visibility && getVisibility(visibility, coord) === 'unexplored') continue;
 
     const knownResource = getKnownTileResourceForWorkerAction(tile, completedTechs);
-    const options = { isCityTile: isCityTile(state, coord), knownResource, currentTurn: state.turn };
+    const options = { isCityTile: isCityCenterTile(state, coord), knownResource, currentTurn: state.turn };
     const availableActions = getAvailableWorkerActions(tile, completedTechs, unit.owner, options);
     if (availableActions.length > 0) {
       highlights.push({ coord, type: 'worker-buildable' });

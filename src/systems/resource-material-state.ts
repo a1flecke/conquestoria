@@ -138,3 +138,10 @@ export function accrueNativeStockForCompletedRound(
     },
   };
 }
+
+export function withCivMaterialLedger(state: GameState, civId: string, ledger: ReserveLedger): GameState {
+  return {
+    ...state,
+    materialReservesByCiv: { ...(state.materialReservesByCiv ?? {}), [civId]: ledger },
+  };
+}

@@ -10,7 +10,6 @@
 import type { GameState } from '@/core/types';
 import type { BorderConfrontation, PendingDiplomaticRequest } from '@/core/types/diplomacy';
 import type { DiplomacyPanelCallbacks } from '@/ui/diplomacy-panel';
-import { createGameButton } from '@/ui/ui-kit';
 import { DIPLOMATIC_ACTION_DENIAL_MESSAGES } from '@/systems/diplomacy-actions';
 import { resolveDiplomaticAction } from '@/systems/diplomacy-system';
 import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
@@ -22,6 +21,7 @@ import {
   getLastBorderConfrontation,
 } from '@/systems/border-confrontation';
 import { BORDER_TENSION_RADIUS } from '@/systems/border-tension';
+import { createDiplomacyActionControls } from '@/ui/diplomacy-action-controls';
 
 /** Denials that describe a civilization the viewer cannot act on at all: nothing useful to say, so say nothing. */
 const SILENT_DENIALS = new Set(['unknown-civilization', 'self', 'not-alive', 'no-contact']);
@@ -47,42 +47,7 @@ export function createBorderConfrontationControls(
   const other = state.civilizations[otherId];
   if (!viewer || !other || viewerId === otherId) return box;
 
-  const text = (message: string) => {
-    const line = document.createElement('p');
-    line.style.cssText = 'flex-basis:100%;margin:0;line-height:1.5;';
-    line.textContent = message;
-    box.append(line);
-  };
-  type ControlActionState =
-    | { readonly kind: 'idle' }
-    | { readonly kind: 'armed'; readonly control: HTMLButtonElement; readonly label: string }
-    | { readonly kind: 'used' };
-  let actionState: ControlActionState = { kind: 'idle' };
-  const disarm = (): void => {
-    if (actionState.kind !== 'armed') return;
-    actionState.control.textContent = actionState.label;
-    actionState.control.setAttribute('aria-label', `${actionState.label}: ${other.name}`);
-    actionState = { kind: 'idle' };
-  };
-  const button = (label: string, callback: () => void, confirmLabel?: string) => {
-    const control = createGameButton(label, 'secondary');
-    control.setAttribute('aria-label', `${label}: ${other.name}`);
-    control.addEventListener('click', () => {
-      if (actionState.kind === 'used' || !box.parentElement) return;
-      if (confirmLabel && !(actionState.kind === 'armed' && actionState.control === control)) {
-        disarm();
-        actionState = { kind: 'armed', control, label };
-        control.textContent = confirmLabel;
-        control.setAttribute('aria-label', `${confirmLabel}: ${other.name}`);
-        return;
-      }
-      disarm();
-      actionState = { kind: 'used' };
-      box.querySelectorAll('button').forEach(b => { b.disabled = true; });
-      callback();
-    });
-    box.append(control);
-  };
+  const { text, button } = createDiplomacyActionControls(box, other.name);
 
   const pending = (state.pendingDiplomacyRequests ?? []).filter((request: PendingDiplomaticRequest) =>
     request.type === 'withdrawal' && isDiplomaticRequestLive(state, request)
@@ -93,8 +58,8 @@ export function createBorderConfrontationControls(
   if (incoming) {
     const expires = PENDING_DIPLOMATIC_REQUEST_TTL_TURNS - (state.turn - incoming.turnIssued);
     text(`${other.name} demands that your armed forces pull back from its cities. Their troops are within ${BORDER_TENSION_RADIUS} hexes of a city they can see. Promise to withdraw: keeping it improves relations, breaking it damages relations and your reputation. Refuse: an immediate larger relationship penalty, with no broken-promise reputation cost. No war is declared either way. Expires in ${expires} turns.`);
-    button('Promise to withdraw', () => callbacks.onAcceptWithdrawalDemand?.(incoming.id), 'Confirm promise');
-    button('Refuse', () => callbacks.onRefuseWithdrawalDemand?.(incoming.id), 'Confirm refusal');
+    button('Promise to withdraw', () => callbacks.onAcceptWithdrawalDemand?.(incoming.id), { confirmLabel: 'Confirm promise' });
+    button('Refuse', () => callbacks.onRefuseWithdrawalDemand?.(incoming.id), { confirmLabel: 'Confirm refusal' });
     return box;
   }
 
@@ -133,7 +98,7 @@ export function createBorderConfrontationControls(
   const eligibility = getBorderConfrontationEligibility(state, viewerId, otherId);
   if (eligibility.ok && resolveDiplomaticAction(state, viewerId, otherId, 'demand_withdrawal').ok) {
     text(`Their armed units are near your cities. Demand that they pull back. They may promise a timed withdrawal or refuse; refusing worsens relations but does not start a war.`);
-    button('Demand withdrawal', () => callbacks.onDemandWithdrawal?.(otherId), 'Confirm demand');
+    button('Demand withdrawal', () => callbacks.onDemandWithdrawal?.(otherId), { confirmLabel: 'Confirm demand' });
     return box;
   }
 

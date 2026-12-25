@@ -23,3 +23,9 @@ export function createSlotIndex(root: ParentNode): (attribute: string, value: st
     return slots.get(value) ?? null;
   };
 }
+
+/** Writes `text` into the element registered under `data-text="key"`, if the panel rendered one. */
+export function setSlotText(slot: ReturnType<typeof createSlotIndex>, key: string, text: string): void {
+  const element = slot('data-text', key);
+  if (element) element.textContent = text;
+}

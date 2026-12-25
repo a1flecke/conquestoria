@@ -69,19 +69,13 @@ import { isAIHostileOwner } from './ai-hostility';
 import { processAIUpgrades } from './ai-upgrades';
 import { createOperationalRouting, getOperationalRoute, type AIOperationalRouting } from './ai-operational-routing';
 import { getEncirclingRoute } from './ai-encirclement';
+import { targetAnchor } from '@/engine/ai/ai-target-anchor';
 
 export interface ProcessMajorCivStrategicTurnResult {
   state: GameState;
   actions: AITacticalAction[];
   traces: AIDecisionTrace[];
   primaryPlanMadeProgress: boolean;
-}
-
-function targetPosition(plan: AIStrategicPlan) {
-  if ('lastKnownPosition' in plan.target) return plan.target.lastKnownPosition;
-  return plan.target.kind === 'resource'
-    ? plan.target.position
-    : plan.target.anchor;
 }
 
 function actionMatches(
@@ -577,7 +571,7 @@ function hasVisibleLocalCounterattack(
   plan: AIStrategicPlan,
 ): boolean {
   const visibility = state.civilizations[plan.actorId]?.visibility;
-  const target = targetPosition(plan);
+  const target = targetAnchor(plan.target);
   return Object.values(state.units).some(unit =>
     !unit.transportId
     && isAIHostileOwner(state, plan.actorId, unit.owner)
@@ -644,7 +638,7 @@ function shouldWithdraw(
     / units.length;
   if (averageHealth < profile.retreatHealthPercent) return true;
 
-  const target = targetPosition(plan);
+  const target = targetAnchor(plan.target);
   const ownStrength = units.reduce((sum, unit) =>
     sum + UNIT_DEFINITIONS[unit.type].strength * (unit.health / 100), 0);
   // A force with zero total combat strength (e.g. a lone settler on an expand
@@ -754,7 +748,7 @@ function actionAdvancesPlan(
   action: AITacticalAction,
   routing: AIOperationalRouting,
 ): boolean {
-  const target = targetPosition(plan);
+  const target = targetAnchor(plan.target);
   const relevantPosition = (position: { q: number; r: number }) => mapDistance(before.map, position, target) <= 4;
   switch (action.kind) {
     case 'move':
@@ -857,7 +851,7 @@ function executionPlan(
     const refuge = nearestOnLandmass(
       state.map,
       Object.values(state.cities).filter(city => city.owner === plan.actorId).map(city => city.position),
-      targetPosition(plan),
+      targetAnchor(plan.target),
       onLand && landmassOf(state.map, onLand.position),
     );
     if (refuge) {

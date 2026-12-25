@@ -38,7 +38,7 @@ export interface IndependentThreatSpawnPolicy {
   canStart(state: GameState, candidate: IndependentThreatSpawnCandidate): boolean;
 }
 
-function emptyPressureLedger(): Draft<CivPressureLedger> {
+export function emptyPressureLedger(): Draft<CivPressureLedger> {
   return {
     activeIndependentThreatIds: [],
     recoveryUntilTurn: 0,
@@ -46,10 +46,6 @@ function emptyPressureLedger(): Draft<CivPressureLedger> {
     lastWarningTurnByKey: {},
     lastStrategicAudioTurn: null,
   };
-}
-
-function threatDistance(state: GameState, a: HexCoord, b: HexCoord): number {
-  return mapDistance(state.map, a, b);
 }
 
 function humanAssetPositions(state: GameState, humanId: string): HexCoord[] {
@@ -79,7 +75,7 @@ export function deriveHumansMateriallyAffectedByPosition(
     .filter(civ => isPiratePressureEligible(state, civ.id))
     .filter(civ =>
       humanAssetPositions(state, civ.id)
-        .some(asset => threatDistance(state, position, asset) <= radius))
+        .some(asset => mapDistance(state.map, position, asset) <= radius))
     .map(civ => civ.id)
     .sort();
 }
@@ -152,7 +148,7 @@ function beastMateriallyAffectsHuman(
     }),
   ];
   return humanAssetPositions(state, humanId)
-    .some(asset => origins.some(origin => threatDistance(state, origin, asset) <= radius));
+    .some(asset => origins.some(origin => mapDistance(state.map, origin, asset) <= radius));
 }
 
 function isIndependentThreatLive(state: GameState, threatId: string): boolean {

@@ -101,7 +101,7 @@ import {
   getEligibleLegendaryWonders,
   initializeLegendaryWonderProjectsForAllCities,
   loseLegendaryWonderRace,
-  startLegendaryWonderBuild,
+  startLegendaryWonderBuild, getEffectiveLegendaryWonderInvestment,
 } from '@/systems/legendary-wonder-system';
 import { getAvailableBuildings } from '@/systems/city-system';
 import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
@@ -200,14 +200,6 @@ interface AbandonLegendaryWonderRaceResult {
   }>;
 }
 
-function getAiLegendaryWonderInvestment(state: GameState, project: NonNullable<GameState['legendaryWonderProjects']>[string]): number {
-  const city = state.cities[project.cityId];
-  if (project.phase === 'building' && city?.productionQueue[0] === `legendary:${project.wonderId}`) {
-    return city.productionProgress;
-  }
-  return project.investedProduction;
-}
-
 function abandonLostLegendaryWonderRace(state: GameState, civId: string): AbandonLegendaryWonderRaceResult {
   if (!state.legendaryWonderProjects) {
     return { state, lostEvents: [] };
@@ -238,10 +230,10 @@ function abandonLostLegendaryWonderRace(state: GameState, civId: string): Abando
     const rivalLeader = rivalProjects
       .map(([, rivalProject]) => ({
         project: rivalProject,
-        investedProduction: getAiLegendaryWonderInvestment(nextState, rivalProject),
+        investedProduction: getEffectiveLegendaryWonderInvestment(nextState, rivalProject),
       }))
       .sort((left, right) => right.investedProduction - left.investedProduction)[0];
-    const projectInvestment = getAiLegendaryWonderInvestment(nextState, project);
+    const projectInvestment = getEffectiveLegendaryWonderInvestment(nextState, project);
     if (!rivalLeader || rivalLeader.investedProduction < projectInvestment + 100) {
       continue;
     }

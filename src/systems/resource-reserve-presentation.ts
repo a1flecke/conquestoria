@@ -42,6 +42,7 @@ import {
   resourceGoodId,
   type GoodQuantityProfile,
 } from './trade-good-definitions';
+import { ownCommitmentByGood } from '@/systems/city-production-materials';
 
 export interface MaterialGoodPresentation {
   goodId: TradeGoodId;
@@ -208,20 +209,6 @@ export interface CityMaterialQueueRow {
   estimatedTurns: number | null;
   /** Production-only effort after materials are funded; never presented as a delivery promise. */
   productionOnlyTurns: number | null;
-}
-
-function ownCommitmentByGood(
-  ledger: ReturnType<typeof getCivMaterialLedger>,
-  commitment: ReturnType<typeof getCityMaterialProjection>['commitment'],
-): Record<string, number> {
-  const own: Record<string, number> = {};
-  if (!commitment) return own;
-  for (const reservationId of commitment.reservationIds) {
-    const reservation = ledger.reservations.find(candidate => candidate.id === reservationId);
-    if (!reservation) continue;
-    own[reservation.goodId] = (own[reservation.goodId] ?? 0) + reservation.amount;
-  }
-  return own;
 }
 
 function toGoodRow(ledger: ReturnType<typeof getCivMaterialLedger>, funding: MaterialFundingRow): CityMaterialGoodRow {

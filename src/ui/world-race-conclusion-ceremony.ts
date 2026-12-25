@@ -3,6 +3,7 @@ import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
 import type { WorldRaceConclusionCeremonyCallbacks } from '@/app/panel-views-port';
 import { appendText } from './dom-text';
+import { once } from '@/kernel/once';
 
 /** #992: a static resolution card, same weight as event-chain-conclusion-ceremony.ts --
  * a world race has no bespoke visual identity to spectacle-ize either. winnerName is
@@ -13,7 +14,6 @@ export function createWorldRaceConclusionCeremony(
   callbacks: WorldRaceConclusionCeremonyCallbacks,
 ): HTMLElement {
   container.querySelector('#world-race-conclusion-ceremony')?.remove();
-  let resolved = false;
 
   const overlay = document.createElement('section');
   overlay.id = 'world-race-conclusion-ceremony';
@@ -45,12 +45,10 @@ export function createWorldRaceConclusionCeremony(
     'text-align:center',
   ].join(';');
 
-  function resolve(): void {
-    if (resolved) return;
-    resolved = true;
+  const resolve = once(() => {
     overlay.remove();
     callbacks.onResolve();
-  }
+  });
 
   const continueButton = createGameButton('Continue', 'primary');
   continueButton.dataset.worldRaceConclusionAction = 'continue';

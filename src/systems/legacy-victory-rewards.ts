@@ -2,6 +2,7 @@
 // Kept separate from legacy-victory-system.ts so trade, city, diplomacy, and combat modules
 // can read earned milestone bonuses without creating circular imports.
 import type { LegacyPathId, LegacyStage, LegacyVictoryState } from '@/core/types/legacy-victory';
+import { isMajorCivOwner } from '@/kernel/owner-kind';
 
 type LegacyStateSlice = { readonly legacyVictory?: LegacyVictoryState };
 type TradeRouteSlice = {
@@ -12,7 +13,16 @@ type TradeRouteSlice = {
   readonly endpointLost?: boolean;
 };
 
-function getRecordedStage(
+/** A victory needs a rival: at least two major civilizations that are not breakaways. */
+export function hasCompetitiveFoundingRecords(
+  state: { readonly civilizations: Readonly<Record<string, { readonly breakaway?: unknown }>> },
+): boolean {
+  return Object.entries(state.civilizations)
+    .filter(([civId, civ]) => isMajorCivOwner(civId) && !civ.breakaway)
+    .length >= 2;
+}
+
+export function getRecordedStage(
   state: LegacyStateSlice,
   civId: string,
   pathId: LegacyPathId,

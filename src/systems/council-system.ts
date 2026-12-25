@@ -28,6 +28,7 @@ import {
 import { getEventChainDramaCards } from '@/systems/event-chain-presentation';
 import { getAllWorldRaceKinds } from '@/systems/world-race-definitions';
 import { getWorldRacePresentationForViewer } from '@/systems/world-race-presentation';
+import { countLabel } from '@/kernel/text';
 
 
 function getFoodRecommendation(city: GameState['cities'][string]): string {
@@ -254,7 +255,6 @@ function getTributeCards(state: GameState, civId: string): CouncilCard[] {
   if (!viewer) return [];
   const cards: CouncilCard[] = [];
   const nameOf = (id: string) => state.civilizations[id]?.name ?? 'A rival';
-  const rounds = (n: number) => `${n} round${n === 1 ? '' : 's'}`;
   for (const request of state.pendingDiplomacyRequests ?? []) {
     if (request.type !== 'tribute' || request.toCivId !== civId || !request.tribute || !isDiplomaticRequestLive(state, request)) continue;
     const left = PENDING_DIPLOMATIC_REQUEST_TTL_TURNS - (state.turn - request.turnIssued);
@@ -263,7 +263,7 @@ function getTributeCards(state: GameState, civId: string): CouncilCard[] {
       advisor: 'chancellor',
       bucket: 'do-now',
       title: `${nameOf(request.fromCivId)} demands tribute`,
-      summary: `Accepting costs ${request.tribute.goldPerRound} gold per round for ${rounds(request.tribute.rounds)}. Refusing worsens relations but does not start a war automatically. It expires in ${left} turns.`,
+      summary: `Accepting costs ${request.tribute.goldPerRound} gold per round for ${countLabel(request.tribute.rounds, 'round')}. Refusing worsens relations but does not start a war automatically. It expires in ${left} turns.`,
       why: 'A demand is an offer to avoid a fight. The Diplomacy panel shows both answers.',
       priority: 65,
       actionLabel: ACTION_LABEL['open-diplomacy'],
@@ -279,7 +279,7 @@ function getTributeCards(state: GameState, civId: string): CouncilCard[] {
       advisor: 'treasurer',
       bucket: 'soon',
       title: paying ? `Paying tribute to ${nameOf(other)}` : `Receiving tribute from ${nameOf(other)}`,
-      summary: `${paying ? 'You pay' : 'You receive'} ${treaty.tribute.goldPerRound} gold per round. ${rounds(treaty.turnsRemaining)} remaining.`,
+      summary: `${paying ? 'You pay' : 'You receive'} ${treaty.tribute.goldPerRound} gold per round. ${countLabel(treaty.turnsRemaining, 'round')} remaining.`,
       why: paying
         ? 'The payment comes out of your treasury each round and ends on its own, or sooner if war or vassalage begins.'
         : 'The payment ends on its own, or sooner if war or vassalage begins.',
