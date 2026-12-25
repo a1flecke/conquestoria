@@ -181,4 +181,16 @@ describe('#870 relationship -> logistics (supply system integration)', () => {
     // Same outcome without the save/reload boundary.
     expect(resolveLandSupplyForCiv(afterOneTurn, 'rome').units.u1!.landSupply).toEqual(next.units.u1!.landSupply);
   });
+
+  it('returns state unchanged when the target civilization is eliminated', () => {
+    const state = abroad(() => {});
+    const eliminated: GameState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        rome: { ...state.civilizations.rome!, isEliminated: true },
+      },
+    };
+    expect(resolveLandSupplyForCiv(eliminated, 'rome')).toBe(eliminated);
+  });
 });

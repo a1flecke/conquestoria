@@ -139,7 +139,8 @@ export function recordWarGoalCityCapture(
   previousOwnerCivId: string,
 ): GameState {
   const civ = state.civilizations[capturingCivId];
-  const goal = civ?.diplomacy.warGoals?.[previousOwnerCivId];
+  if (!civ || civ.isEliminated) return state;
+  const goal = civ.diplomacy.warGoals?.[previousOwnerCivId];
   if (!goal) return state;
   return {
     ...state,
@@ -172,7 +173,8 @@ export function applyWarGoalOverreachIfNeeded(
   bus?: EventBus,
 ): GameState {
   const civ = state.civilizations[civId];
-  const goal = civ?.diplomacy.warGoals?.[opponentCivId];
+  if (!civ || civ.isEliminated) return state;
+  const goal = civ.diplomacy.warGoals?.[opponentCivId];
   if (!goal || goal.overreachPenaltyApplied) return state;
   if (getWarGoalStatus(state, civId, opponentCivId) !== 'exceeded') return state;
 

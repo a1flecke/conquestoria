@@ -7,6 +7,7 @@ import {
   ensureFuelStartupAllowance,
   getCityFuelDemands,
   getCityFuelStatus,
+  getCivFuelDemandByGood,
   getFuelRunway,
   setFuelConservationPolicy,
 } from '@/systems/resource-fuel-system';
@@ -203,5 +204,17 @@ describe('#1512 MR15 — industrial fuel allocation', () => {
   it('declares demand only for the selected fuel-backed buildings', () => {
     const state = world([['factory', 'assembly_line', 'oil_refinery']]);
     expect(getCityFuelDemands(state.cities.c0!).map(entry => entry.goodId)).toEqual([COAL, OIL]);
+  });
+
+  it('ignores stale foreign city IDs in fuel demand/allocation and rejects eliminated civ policy changes', () => {
+    const state = world([['factory']], { [COAL]: { native: 2, imported: 0 } });
+    state.cities.c0 = { ...state.cities.c0!, owner: 'rival', fuelFallbackBuildingIds: ['factory'] };
+    expect(getCivFuelDemandByGood(state, 'player')).toEqual({});
+    const allocated = allocateFuelForRound(state);
+    expect(allocated.materialReservesByCiv!.player!.balances[COAL]!.native).toBe(2);
+    expect(allocated.cities.c0!.fuelFallbackBuildingIds).toEqual(['factory']);
+
+    state.civilizations.player = { ...state.civilizations.player!, isEliminated: true };
+    expect(setFuelConservationPolicy(state, 'player', 'conserve')).toBe(state);
   });
 });

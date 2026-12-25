@@ -26,7 +26,9 @@ export const GOVERNOR_REASSIGNMENT_LOCK_TURNS = 5;
 export function isCityGoverned(state: GameState, cityId: string): boolean {
   const city = state.cities[cityId];
   if (!city) return false;
-  return state.civilizations[city.owner]?.governorAssignments?.[cityId] === true;
+  const owner = state.civilizations[city.owner];
+  if (!owner || owner.isEliminated) return false;
+  return owner.governorAssignments?.[cityId] === true;
 }
 
 export function getGovernorLockedUntilTurn(state: GameState, civId: string, cityId: string): number {

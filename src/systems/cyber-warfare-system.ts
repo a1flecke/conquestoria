@@ -41,19 +41,20 @@ export function processCyberDrain(
   const civ = state.civilizations[civId];
   const events: CyberDrainEvent[] = [];
   const creditsByOwner: Record<string, number> = {};
-  if (!civ) return { remainingGold: incomeSoFar, creditsByOwner, events };
+  if (!civ || civ.isEliminated) return { remainingGold: incomeSoFar, creditsByOwner, events };
   if (isAutonomyActivated(state, civId)) return { remainingGold: incomeSoFar, creditsByOwner, events };
   let remainingGold = incomeSoFar;
 
   for (const cityId of [...civ.cities].sort()) {
     const city = state.cities[cityId];
-    if (!city) continue;
+    if (!city || city.owner !== civId) continue;
 
     const enemyCyberUnits = Object.values(state.units)
       .filter(u =>
         u.type === 'cyber_unit'
         && !u.transportId
         && u.owner !== civId
+        && !state.civilizations[u.owner]?.isEliminated
         && !isAutonomyActivated(state, u.owner)
         && isAtWar(civ.diplomacy, u.owner)
         && mapDistance(state.map, u.position, city.position) === 1)

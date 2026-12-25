@@ -249,6 +249,25 @@ describe('getStrategicLaunchLegality', () => {
     });
     expect(getStrategicLaunchLegality(selfTarget, 'p1', 'c1')).toEqual({ ok: false, reason: 'not-at-war' });
   });
+
+  it('rejects eliminated launching or target civilizations', () => {
+    const eliminatedActor = makeLegalityState({
+      civilizations: {
+        p1: makeCiv({ cities: ['c1'], visibility: visibleAt(TARGET_POS), strategicArsenal: 1, diplomacy: AT_WAR_WITH_P2, isEliminated: true }),
+        p2: makeCiv({ id: 'p2', cities: [] }),
+      },
+    });
+    expect(getEligibleStrategicLaunchPlatforms(eliminatedActor, 'p1')).toEqual([]);
+    expect(getStrategicLaunchLegality(eliminatedActor, 'p1', 'target')).toEqual({ ok: false, reason: 'no-arsenal' });
+
+    const eliminatedTarget = makeLegalityState({
+      civilizations: {
+        p1: makeCiv({ cities: ['c1'], visibility: visibleAt(TARGET_POS), strategicArsenal: 1, diplomacy: AT_WAR_WITH_P2 }),
+        p2: makeCiv({ id: 'p2', cities: [], isEliminated: true }),
+      },
+    });
+    expect(getStrategicLaunchLegality(eliminatedTarget, 'p1', 'target')).toEqual({ ok: false, reason: 'unknown-target-city' });
+  });
 });
 
 describe('isStrategicStrikeRetaliation (#545 MR4 §11)', () => {

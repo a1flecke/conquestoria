@@ -107,4 +107,19 @@ describe('event-chain-choices (#990)', () => {
 
     expect(events).toEqual([{ chainId: 'chain-1', stageId: 'onset', optionId: 'do-nothing', actorCivId: civId, wasDefaulted: false }]);
   });
+
+  it('rejects eliminated civilizations trying to choose an event chain option', () => {
+    const { state: base, civId } = makeCrisisFixture({ turn: 50 });
+    const pending = withPendingChain(base, civId);
+    const eliminated = {
+      ...pending,
+      civilizations: {
+        ...pending.civilizations,
+        [civId]: { ...pending.civilizations[civId]!, isEliminated: true },
+      },
+    };
+    const result = chooseEventChainOption(eliminated, 'chain-1', 'do-nothing', civId, new EventBus());
+    expect(result.success).toBe(false);
+    expect(result.state).toBe(eliminated);
+  });
 });

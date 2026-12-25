@@ -307,4 +307,27 @@ describe('rivalry-system (#989)', () => {
     expect(getRivalryProfile(state, 'attacker', 'defender').status).toBe('rival');
     expect(getRivalries(state, 'attacker').map(r => r.opponentCivId)).toEqual(['defender']);
   });
+
+  it('deriveRivalryFacts returns no facts for self-rivalry even if self-targeted records exist', () => {
+    let state = makeWarHistoryFixture();
+    const attacker = fixtureValue(state.civilizations['attacker']);
+    state = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        attacker: {
+          ...attacker,
+          diplomacy: {
+            ...attacker.diplomacy,
+            strategicStrikesReceivedFrom: ['attacker'],
+            events: [
+              ...attacker.diplomacy.events,
+              { type: 'spy_caught', turn: state.turn, otherCiv: 'attacker', weight: 1 },
+            ],
+          },
+        },
+      },
+    };
+    expect(deriveRivalryFacts(state, 'attacker', 'attacker')).toEqual([]);
+  });
 });

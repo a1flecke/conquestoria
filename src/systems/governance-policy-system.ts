@@ -25,7 +25,8 @@ export function getGovernancePolicyLockedUntilTurn(
 }
 
 export function canToggleGovernancePolicy(state: GameState, civId: string, policyId: GovernancePolicyId): boolean {
-  if (!state.civilizations[civId]) return false;
+  const civ = state.civilizations[civId];
+  if (!civ || civ.isEliminated) return false;
   return state.turn >= getGovernancePolicyLockedUntilTurn(state, civId, policyId);
 }
 

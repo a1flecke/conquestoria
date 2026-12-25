@@ -19,6 +19,7 @@ export type StrategicLaunchPlatform =
  */
 export function getEligibleStrategicLaunchPlatforms(state: GameState, civId: string): StrategicLaunchPlatform[] {
   if (!isSuperweaponsEnabled(state)) return [];
+  if (state.civilizations[civId]?.isEliminated) return [];
 
   const platforms: StrategicLaunchPlatform[] = [];
 
@@ -69,10 +70,10 @@ export function getStrategicLaunchLegality(
 ): StrategicLaunchLegalityResult {
   const targetCity = state.cities[targetCityId];
   const targetCiv = targetCity ? state.civilizations[targetCity.owner] : undefined;
-  if (!targetCity || !targetCiv) return { ok: false, reason: 'unknown-target-city' };
+  if (!targetCity || !targetCiv || targetCiv.isEliminated) return { ok: false, reason: 'unknown-target-city' };
 
   const actorCiv = state.civilizations[actorCivId];
-  if (!actorCiv || getStrategicArsenal(actorCiv) < 1) return { ok: false, reason: 'no-arsenal' };
+  if (!actorCiv || actorCiv.isEliminated || getStrategicArsenal(actorCiv) < 1) return { ok: false, reason: 'no-arsenal' };
 
   if (!hasDiscoveredCity(state, actorCivId, targetCityId)) return { ok: false, reason: 'target-not-discovered' };
 

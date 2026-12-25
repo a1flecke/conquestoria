@@ -57,7 +57,7 @@ export function getCivFuelDemandByGood(
   const demand: Record<TradeGoodId, number> = {};
   for (const cityId of civ.cities ?? []) {
     const city = state.cities[cityId];
-    if (!city) continue;
+    if (!city || city.owner !== civId) continue;
     for (const entry of getCityFuelDemands(city)) {
       demand[entry.goodId] = (demand[entry.goodId] ?? 0) + entry.units;
     }
@@ -77,6 +77,7 @@ export function setFuelConservationPolicy(
   civId: string,
   policy: FuelConservationPolicy,
 ): GameState {
+  if (state.civilizations[civId]?.isEliminated) return state;
   return {
     ...state,
     fuelConservationByCiv: { ...(state.fuelConservationByCiv ?? {}), [civId]: policy },
@@ -123,7 +124,7 @@ export function allocateFuelForRound(state: GameState): GameState {
       .sort()
       .flatMap(cityId => {
         const city = next.cities[cityId];
-        return city ? getCityFuelDemands(city) : [];
+        return city && city.owner === civId ? getCityFuelDemands(city) : [];
       });
     const policy = getFuelConservationPolicy(next, civId);
     demands.sort((left, right) => {
@@ -161,6 +162,7 @@ export function allocateFuelForRound(state: GameState): GameState {
       };
     }
     for (const [cityId, fallback] of fallbackByCity) {
+      if (next.cities[cityId]?.owner !== civId) continue;
       next = withCityFallback(next, cityId, fallback);
     }
   }

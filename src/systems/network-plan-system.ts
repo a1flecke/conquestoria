@@ -238,7 +238,7 @@ export function validateNetworkPlanAssignment(
   }
   if (definition.targetKind === 'at-war-enemy-city') {
     const targetCiv = state.civilizations[city.owner];
-    if (!targetCiv || city.owner === request.ownerCivId) return { ok: false, reason: 'target-not-enemy' };
+    if (!targetCiv || targetCiv.isEliminated || city.owner === request.ownerCivId) return { ok: false, reason: 'target-not-enemy' };
     if (!isAtWar(owner.diplomacy, city.owner) || !isAtWar(targetCiv.diplomacy, request.ownerCivId)) {
       return { ok: false, reason: 'target-not-at-war' };
     }

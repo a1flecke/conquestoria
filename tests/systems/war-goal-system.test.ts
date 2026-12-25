@@ -290,6 +290,22 @@ describe('war goal system (#988)', () => {
       const result = applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn, bus);
       expect(result).toBe(next);
     });
+
+    it('is a no-op when the civilization is eliminated', () => {
+      const bus = new EventBus();
+      const state = makeWarGoalFixture(bus);
+      const targetCityId = fixtureValue(state.civilizations['defender']).cities[0];
+      let next = declareWarGoal(state, 'attacker', 'defender', 'conquer_city', targetCityId, state.turn);
+      next = recordWarGoalCityCapture(next, 'attacker', 'defender');
+      next = recordWarGoalCityCapture(next, 'attacker', 'defender');
+      next = {
+        ...next,
+        cities: { ...next.cities, [fixtureValue(targetCityId)]: { ...fixtureValue(next.cities[fixtureValue(targetCityId)]), owner: 'attacker' } },
+        civilizations: { ...next.civilizations, attacker: { ...fixtureValue(next.civilizations['attacker']), isEliminated: true } },
+      };
+      expect(recordWarGoalCityCapture(next, 'attacker', 'defender')).toBe(next);
+      expect(applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn, bus)).toBe(next);
+    });
   });
 
   describe('end-to-end wiring: resolveMajorCityCapture drives war-goal bookkeeping (#988)', () => {

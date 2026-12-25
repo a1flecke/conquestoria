@@ -127,6 +127,7 @@ describe('#987 governance policy system', () => {
   it('rejects eliminated civilizations when toggling governance policies', () => {
     const state = makeGovernanceTestState();
     owned(state.civilizations, 'player').isEliminated = true;
+    expect(canToggleGovernancePolicy(state, 'player', 'conscription-levy')).toBe(false);
     const result = setGovernancePolicy(state, 'player', 'conscription-levy', true);
     expect(result.success).toBe(false);
     expect(result.state).toBe(state);

@@ -28,7 +28,7 @@ export function healUnit(
   inFriendlyTerritory: boolean,
   bonus?: { flat: number; mult: number },
 ): Unit {
-  if (unit.health >= 100) return unit;
+  if (unit.health <= 0 || unit.health >= 100) return unit;
 
   let healAmount: number;
   if (inFriendlyCity) {

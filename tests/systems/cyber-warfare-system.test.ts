@@ -215,4 +215,32 @@ describe('processCyberDrain', () => {
 
     expect(second).toEqual(first);
   });
+
+  it('skips eliminated target civs, stale foreign city IDs, and eliminated enemy cyber unit owners', () => {
+    const base = makeState({
+      cities: [makeCity({ id: 'city-p1', owner: 'p1', position: { q: 1, r: 0 } })],
+      units: [makeCyberUnit({ id: 'cu1', owner: 'p2', position: { q: 2, r: 0 } })],
+    });
+    const eliminatedTarget = {
+      ...base,
+      civilizations: { ...base.civilizations, p1: { ...fixtureValue(base.civilizations['p1']), isEliminated: true } },
+    };
+    expect(processCyberDrain(eliminatedTarget, 'p1', 10)).toEqual({ remainingGold: 10, creditsByOwner: {}, events: [] });
+
+    const eliminatedAttacker = {
+      ...base,
+      civilizations: { ...base.civilizations, p2: { ...fixtureValue(base.civilizations['p2']), isEliminated: true } },
+    };
+    expect(processCyberDrain(eliminatedAttacker, 'p1', 10)).toEqual({ remainingGold: 10, creditsByOwner: {}, events: [] });
+
+    const foreignBase = makeState({
+      cities: [makeCity({ id: 'city-p1', owner: 'p2', position: { q: 1, r: 0 } })],
+      units: [makeCyberUnit({ id: 'cu1', owner: 'p2', position: { q: 2, r: 0 } })],
+    });
+    const foreignCity = {
+      ...foreignBase,
+      civilizations: { ...foreignBase.civilizations, p1: { ...fixtureValue(foreignBase.civilizations['p1']), cities: ['city-p1'] } },
+    };
+    expect(processCyberDrain(foreignCity, 'p1', 10)).toEqual({ remainingGold: 10, creditsByOwner: {}, events: [] });
+  });
 });

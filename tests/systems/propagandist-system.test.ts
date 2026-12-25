@@ -178,6 +178,18 @@ describe('Propagandist action economy', () => {
     expect(usePropagandistAction(state, 'propagandist', 'rally', 'own')).toMatchObject({ ok: false, reason: 'invalid-unit', state });
     expect(usePropagandistAction(state, 'propagandist', 'undermine', 'enemy')).toMatchObject({ ok: false, reason: 'invalid-unit', state });
   });
+
+  it('refuses Rally and Undermine when actor or target civilization is eliminated', () => {
+    const eliminatedActor = stateWithCities();
+    owned(eliminatedActor.civilizations, 'player').isEliminated = true;
+    expect(usePropagandistAction(eliminatedActor, 'propagandist', 'rally', 'own'))
+      .toMatchObject({ ok: false, reason: 'wrong-owner', state: eliminatedActor });
+
+    const eliminatedTarget = stateWithCities();
+    owned(eliminatedTarget.civilizations, 'ai-1').isEliminated = true;
+    expect(usePropagandistAction(eliminatedTarget, 'propagandist', 'undermine', 'enemy'))
+      .toMatchObject({ ok: false, reason: 'not-at-war', state: eliminatedTarget });
+  });
 });
 
 describe("a Seize the Moment grant does not refresh the once-per-turn civic action (#544 contract §19 item 67)", () => {

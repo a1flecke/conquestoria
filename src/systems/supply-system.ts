@@ -16,6 +16,7 @@ import { getFreeStandingOwnedUnits } from '@/systems/unit-ownership';
  * writing a unit back into the caller's original state object.
  */
 export function resolveLandSupplyForCiv(state: GameState, civId: string): GameState {
+  if (state.civilizations[civId]?.isEliminated) return state;
   const shoreAssignments = getNavalShoreSupplyAssignments(state, civId);
   // Computed once per civ per round (not once per unit) — contract §35's
   // "avoid unbounded AI tile scans." An earlier draft called

@@ -18,6 +18,7 @@ import {
 } from '@/systems/commerce-permissions';
 import { commitTreatyAgreement, breakTreaty } from '@/systems/diplomacy-treaties';
 import { enqueueTreatyProposal, getPendingTreatyProposalsFor } from '@/systems/diplomacy-requests';
+import { scrubUnpermittedRoutes } from '@/systems/trade-route-lifecycle';
 import { migrateCommercePermissions } from '@/engine/persistence/migrations/steps/commerce-permissions';
 import { EventBus } from '@/kernel/event-bus';
 
@@ -346,5 +347,19 @@ describe('migrateCommercePermissions (#1499 MR02, schema 33)', () => {
     const again = migrateCommercePermissions({ ...migrated, turn: 11 });
 
     expect(again.commercePermissions?.routeAllowances).toEqual(migrated.commercePermissions?.routeAllowances);
+  });
+
+  it('scrubUnpermittedRoutes removes a foreign route to an eliminated civ even when a legacy route allowance exists', () => {
+    const migrated = migrateCommercePermissions(preMigrationState());
+    const eliminatedPartner: GameState = {
+      ...migrated,
+      units: {},
+      civilizations: {
+        ...migrated.civilizations,
+        beta: { ...migrated.civilizations.beta!, isEliminated: true },
+      },
+    };
+    const scrubbed = scrubUnpermittedRoutes(eliminatedPartner, undefined);
+    expect(scrubbed.marketplace?.tradeRoutes.map(route => route.id)).toEqual(['route-2']);
   });
 });
