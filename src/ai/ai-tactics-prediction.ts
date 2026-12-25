@@ -320,3 +320,14 @@ export function applyPredictedAction(
   }
 }
 
+/** `ask`, once per state and unit when the context keeps answers: the shipping question reads no destination. */
+export function shippingAnswer(context: AITacticalContext, unit: Unit, ask: () => boolean): boolean {
+  let byUnit = context.shippingAnswers?.get(context.state);
+  if (!byUnit) context.shippingAnswers?.set(context.state, byUnit = new WeakMap());
+  let answer = byUnit?.get(unit);
+  if (answer === undefined) {
+    answer = ask();
+    byUnit?.set(unit, answer);
+  }
+  return answer;
+}
