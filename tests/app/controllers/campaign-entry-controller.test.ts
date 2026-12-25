@@ -3,7 +3,7 @@ import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeAll, beforeEach } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState, HotSeatPlayer, SoloSetupConfig, HotSeatConfig } from '@/core/types';
 import { createGameSession } from '@/app/game-session';

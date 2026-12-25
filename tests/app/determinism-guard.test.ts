@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';

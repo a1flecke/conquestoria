@@ -19,7 +19,7 @@ import { fixtureValue } from '../helpers/fixture-value';
  */
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { computeCyberDrainRoll } from '@/systems/cyber-warfare-system';
 import { resolveMissionResult } from '@/systems/espionage-missions';

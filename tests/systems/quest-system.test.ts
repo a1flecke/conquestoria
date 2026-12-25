@@ -1,7 +1,7 @@
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import {
   generateQuest,
   checkQuestCompletion,

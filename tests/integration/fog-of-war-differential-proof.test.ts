@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
 import type { Draft } from '@/kernel/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
-import { createNewGame, createHotSeatGame } from '@/core/game-state';
+import { createNewGame, createHotSeatGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { getVisibility } from '@/systems/fog-of-war';

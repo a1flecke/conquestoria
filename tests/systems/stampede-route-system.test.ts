@@ -3,7 +3,7 @@ import { draftOf } from '@/kernel/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import { foundCity } from '@/systems/city-system';
 import { registerCrisisForce } from '@/systems/crisis-force-system';

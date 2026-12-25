@@ -1,7 +1,7 @@
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, Spy } from '@/core/types';
 import { releaseRecordsOfRemovedCity } from '@/systems/city-removal-records';
 import { foundCity } from '@/systems/city-system';

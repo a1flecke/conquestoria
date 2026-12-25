@@ -29,7 +29,7 @@ vi.mock('@/renderer/pirate-headquarters-presentation', async (importOriginal) =>
 import { RenderLoop } from '@/renderer/render-loop';
 import { DEATH_STATE_MS } from '@/renderer/pirate-sprite-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { CombatResult, GameState, Unit } from '@/core/types';
 
 function createMountedCanvas(): { canvas: HTMLCanvasElement; mount: HTMLDivElement } {

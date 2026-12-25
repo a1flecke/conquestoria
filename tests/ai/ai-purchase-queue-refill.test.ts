@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { refillAIQueuesEmptiedByPurchase } from '@/ai/ai-production';
 import { applyAIGoldSpending } from '@/ai/ai-treasury';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';

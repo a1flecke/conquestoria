@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { executeParadrop, getParadropTargets, executeAirAssault, getAirAssaultTargets } from '@/systems/airborne-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
-import { MAP_DIMENSIONS } from '@/core/game-state';
+import { MAP_DIMENSIONS } from '@/engine/setup/game-state';
 import { hexesInRange } from '@/kernel/deterministic-hex-plane';
 import type { GameState, Unit } from '@/core/types';
 

@@ -244,7 +244,7 @@ describe('naval operations in canonical combat (#883)', () => {
 
 describe('naval operations and saves (#883)', () => {
   it('a pre-#883 save loads with every navy ready and processes a round unchanged', async () => {
-    const { createNewGame } = await import('@/core/game-state');
+    const { createNewGame } = await import('@/engine/setup/game-state');
     const { normalizeLoadedStateForTest } = await import('@/storage/save-manager');
     const game = createNewGame(undefined, 'naval-ops-old-save', 'small');
     const loaded = normalizeLoadedStateForTest(JSON.parse(JSON.stringify(game)));
@@ -252,7 +252,7 @@ describe('naval operations and saves (#883)', () => {
   });
 
   it('a mid-endurance ship round-trips through save/load with its history intact', async () => {
-    const { createNewGame } = await import('@/core/game-state');
+    const { createNewGame } = await import('@/engine/setup/game-state');
     const { normalizeLoadedStateForTest } = await import('@/storage/save-manager');
     const game = createNewGame(undefined, 'naval-ops-mid', 'small');
     const owner = game.currentPlayer;

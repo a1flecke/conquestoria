@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import {
   getHeroicCommandEligibility, issueRally, issueSeizeTheMoment, issueLastStand,
 } from '@/systems/great-general-abilities';

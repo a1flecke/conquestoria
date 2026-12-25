@@ -22,7 +22,7 @@ document and a rule or the code disagree, the rule and the code win. Headings ma
   string is walked, so a seed from one is not a seed from another. Changing a variant in place moves every stream
   keyed on it.
 - **`createPlaythroughId` is not simulation RNG.** Treating the per-playthrough save-slot id as simulation state was
-  itself a fixed bug; the doc comment in `src/core/game-state.ts` tells the story.
+  itself a fixed bug; the doc comment in `src/engine/setup/game-state.ts` tells the story.
 
 ## Deterministic Simulation Contract (#1004)
 

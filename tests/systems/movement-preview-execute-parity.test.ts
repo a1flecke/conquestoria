@@ -12,7 +12,7 @@ import type { Draft } from '@/kernel/immutability';
 import { describe, it, expect } from 'vitest';
 import type { GameMap, GameState, HexCoord } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createEmptyPirateState } from '@/core/pirate-state';

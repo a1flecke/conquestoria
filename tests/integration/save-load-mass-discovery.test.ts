@@ -1,7 +1,7 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';

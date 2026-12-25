@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 
 // #2056 B4: the warm-up the game-session controller is handed. It must start every loader the controller used to call
 // itself, ask for the sprites the campaign's state needs, and never let a loader failure escape.

@@ -1,7 +1,7 @@
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { QUEST_TYPES } from '@/core/types';
 import { emptyIdCounters } from '@/kernel/id-counters';
 import { createUnit } from '@/systems/unit-lifecycle';

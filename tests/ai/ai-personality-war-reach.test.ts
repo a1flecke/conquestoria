@@ -8,7 +8,7 @@ import {
   REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS,
 } from '@/ai/ai-amphibious-routing';
 import { choosePrimaryObjective, scoreObjectiveCandidate, type AIObjectiveCandidate } from '@/ai/ai-objective-scoring';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { AIPlanReason, AIStrategicPlan, GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';

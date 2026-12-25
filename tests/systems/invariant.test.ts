@@ -10,7 +10,7 @@ import {
   setInvariantThrowOverride,
   setInvariantViolationSink,
 } from '@/systems/invariant';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { executeValidatedUnitMove } from '@/systems/unit-movement-system';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';

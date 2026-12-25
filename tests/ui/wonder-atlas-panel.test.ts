@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { createWonderAtlasPanel } from '@/ui/wonder-atlas-panel';
 

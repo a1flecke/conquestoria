@@ -11,7 +11,7 @@ vi.mock('@/systems/planning-system', async importOriginal => {
 });
 
 import { applyAIProductionWithReport } from '@/ai/ai-production';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import type { PersonalityTraits } from '@/core/types';
 

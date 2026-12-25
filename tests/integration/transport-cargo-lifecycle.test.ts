@@ -3,7 +3,7 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, HexCoord, Unit } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';

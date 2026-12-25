@@ -8,7 +8,7 @@ import {
 } from '@/systems/great-general-presentation';
 import { CULTURE_FAMILIES, generateFallbackGeneralCandidates } from '@/systems/great-general-fallback-content';
 import { CREST_FIELDS, GENERAL_GLYPHS } from '@/ui/general-portrait-glyphs';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GeneralDefinition, Unit } from '@/core/types';
 
 const HEX = /^#[0-9a-fA-F]{6}$/;

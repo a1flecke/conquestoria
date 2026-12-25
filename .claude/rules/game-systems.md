@@ -33,7 +33,7 @@ split out of this file load for the files they govern; they are listed under thi
   Never add another hash loop, map one variant onto another, or change one in place. Enforced by
   `tests/kernel/deterministic-hash.test.ts` (goldens, delegating sites, loop guard; frozen
   `src/engine/persistence/migrations/steps/**` excluded).
-- `createPlaythroughId` (`src/core/game-state.ts`, `Date.now()`-salted save-slot identity) and audio/UI randomness are
+- `createPlaythroughId` (`src/engine/setup/game-state.ts`, `Date.now()`-salted save-slot identity) and audio/UI randomness are
   not simulation state; never conflate either with simulation RNG.
 - The same explicit seed reaches the same `gameId` and identical outcomes; different seeds diverge.
 

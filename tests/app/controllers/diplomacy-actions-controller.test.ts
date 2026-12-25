@@ -4,7 +4,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { panelViews } from '@/ui/panel-views';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/app/game-session';
 import { grantTestResourceAccess } from '../../helpers/resource-access-fixtures';

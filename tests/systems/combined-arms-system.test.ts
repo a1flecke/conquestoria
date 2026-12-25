@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { resolveCombinedArms } from '@/systems/combined-arms-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { createUnit } from '@/systems/unit-lifecycle';

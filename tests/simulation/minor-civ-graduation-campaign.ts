@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState, OpponentChallenge } from '@/core/types';

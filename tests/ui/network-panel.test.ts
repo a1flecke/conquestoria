@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { City } from '@/core/types';
 import { createNetworkPanel } from '@/ui/network-panel';
 import { getNetworkPanelModel } from '@/app/view-models/network-panel-model';

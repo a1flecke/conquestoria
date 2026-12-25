@@ -235,7 +235,7 @@ Commerce rules and extension recipes live in `docs/commerce.md`. The instant mar
 If you touch files in these areas, read the matching rule file before editing:
 
 - `src/systems/**`, `src/core/**`, `src/engine/**`, `src/ai/**` -> `.claude/rules/game-systems.md`
-- `src/storage/**`, `src/engine/persistence/**`, `src/core/game-state.ts`, or a persisted `GameState` field -> `.claude/rules/save-compatibility.md`
+- `src/storage/**`, `src/engine/persistence/**`, `src/engine/setup/game-state.ts`, or a persisted `GameState` field -> `.claude/rules/save-compatibility.md`
 - Start placement, start style, homeland choice, geographic map data -> `.claude/rules/start-placement.md`
 - `diplomacy-*`, `faction-*`, `trade-*` module ownership and layering -> `.claude/rules/system-module-maps.md`
 - War and peace transitions, vassalage, `atWarWith` -> `.claude/rules/diplomacy-war.md`

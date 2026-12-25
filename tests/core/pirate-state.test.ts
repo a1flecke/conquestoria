@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { createEmptyPirateState, PIRATE_STATE_VERSION } from '@/core/pirate-state';
 import { normalizeLoadedStateForTest } from '@/storage/save-manager';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';

@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
 import type { GameMap, GameState, HexTile, MapScript } from '@/core/types';
-import { createHotSeatGame, createNewGame, MAP_DIMENSIONS } from '@/core/game-state';
+import { createHotSeatGame, createNewGame, MAP_DIMENSIONS } from '@/engine/setup/game-state';
 import { cityDistance, isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/systems/city-territory-system';
 import { findStartPositions, StartPlacementError } from '@/engine/worldgen/map-generator';
 import { MIN_MAJOR_CIV_START_DISTANCE, getStartPositionDistance } from '@/systems/start-spacing';

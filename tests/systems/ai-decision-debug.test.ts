@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import type { AIStrategicPlan } from '@/core/types';
 import { describeWarningTrace } from '@/systems/ai-decision-debug';

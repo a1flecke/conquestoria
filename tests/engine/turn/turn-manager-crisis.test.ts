@@ -3,7 +3,7 @@ import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { EventBus } from '@/kernel/event-bus';
 import { normalizeLoadedStateForTest } from '@/storage/save-manager';
@@ -43,7 +43,7 @@ describe('turn-manager crisis wiring', () => {
   it('emits one target-scoped Rogue Host warning from the scheduler transition', () => {
     // Root cause of this test's long-standing full-suite flake (MR4, MR5,
     // and once more before this fix): state.gameId embeds a real Date.now()
-    // component (createGameId in src/core/game-state.ts -- added for
+    // component (createGameId in src/engine/setup/game-state.ts -- added for
     // autosave-slot uniqueness) and is *also* reused as the base RNG seed
     // for combat/AI/pirate/crisis systems throughout the codebase (a
     // separate, wide-reaching determinism issue tracked outside this test,

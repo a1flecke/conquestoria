@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { captureAIUsage, usageFailures } from '../simulation/ai-action-usage';
 import * as majorTurn from '@/ai/ai-major-turn';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import {
   getLivingNonHumanMajorIds,
   processNonHumanMajorRound,

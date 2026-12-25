@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import {

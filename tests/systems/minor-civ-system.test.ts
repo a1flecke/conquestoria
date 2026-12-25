@@ -4,7 +4,7 @@ import { mapDistance } from '@/kernel/hex-utils';
 import { draftOf } from '@/kernel/immutability';
 import { describe, it, expect } from 'vitest';
 import { placeMinorCivs, processMinorCivTurn, planPurposefulMinorCivTurn, checkEraAdvancement, processMinorCivEraUpgrade, conquestMinorCiv, peacefullyAbsorbMinorCiv, processGuerrilla, processScuffles, applyDiplomaticReaction } from '@/systems/minor-civ-system';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { foundCity } from '@/systems/city-system';

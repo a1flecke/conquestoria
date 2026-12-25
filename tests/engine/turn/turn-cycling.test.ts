@@ -11,7 +11,7 @@ import {
   isActiveHumanRoundComplete,
 } from '@/engine/turn/turn-cycling';
 import type { HotSeatConfig } from '@/core/types';
-import { createHotSeatGame } from '@/core/game-state';
+import { createHotSeatGame } from '@/engine/setup/game-state';
 
 const config: HotSeatConfig = {
   playerCount: 3,

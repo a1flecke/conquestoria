@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { buildPerfFixtures, measurePerfArea, PERF_AREAS } from '../perf-areas';
 import { largeMapGenerationInput } from '../fixtures/crowded-state';
 

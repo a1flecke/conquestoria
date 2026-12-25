@@ -6,7 +6,7 @@ import { fixtureValue } from '../helpers/fixture-value';
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GameState, HexCoord } from '@/core/types';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexesInRange } from '@/kernel/deterministic-hex-plane';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';

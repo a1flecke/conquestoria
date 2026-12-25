@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { Spy } from '@/core/types';
 import { handOverCity } from '@/systems/city-handover';
 import { foundCity } from '@/systems/city-system';

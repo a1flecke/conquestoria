@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createUserSettingsStore } from '@/app/user-settings-store';
-import { createDefaultSettings } from '@/core/game-state';
+import { createDefaultSettings } from '@/engine/setup/game-state';
 import type { CustomCivDefinition, GameState } from '@/core/types';
 
 type Settings = GameState['settings'];

@@ -8,7 +8,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors, wrappedHexDistance } from '@/kernel/deterministic-hex-plane';
 import { calculateCityYields } from '@/systems/resource-system';
 import { foundCity } from '@/systems/city-system';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GameMap, HexTile } from '@/core/types';
 import { owned, ownedFirst } from '../helpers/owned-state';
 

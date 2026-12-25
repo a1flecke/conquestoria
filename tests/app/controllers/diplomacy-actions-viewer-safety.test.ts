@@ -3,7 +3,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import type { PendingDiplomaticRequest } from '@/core/types/diplomacy';
 import { describe, it, vi, afterEach } from 'vitest';
 import { panelViews } from '@/ui/panel-views';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/app/game-session';
 import { enqueuePeaceRequest, enqueueTreatyProposal } from '@/systems/diplomacy-requests';

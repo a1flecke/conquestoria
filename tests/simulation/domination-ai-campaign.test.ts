@@ -5,7 +5,7 @@ import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import type { AIDecisionTrace } from '@/ai/ai-decision-trace';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { EventBus } from '@/kernel/event-bus';
-import { createHotSeatGame } from '@/core/game-state';
+import { createHotSeatGame } from '@/engine/setup/game-state';
 import type { GameState, HexCoord, HotSeatConfig } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';

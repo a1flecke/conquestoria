@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { getEraAdvancementTechs, resolveCivilizationEra } from '@/systems/tech-definitions';
 import { resolveCombatEra, resolveNeutralPressureEra } from '@/systems/era-resolution';
 import { owned } from '../helpers/owned-state';

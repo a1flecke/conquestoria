@@ -5,7 +5,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { createNewGame, createHotSeatGame } from '@/core/game-state';
+import { createNewGame, createHotSeatGame } from '@/engine/setup/game-state';
 import { proposeEmbargo } from '@/systems/diplomacy-embargoes';
 import { triggerLeagueDefense } from '@/systems/diplomacy-leagues';
 import { acceptVassalage } from '@/systems/diplomacy-vassal-rules';

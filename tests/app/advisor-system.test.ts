@@ -7,7 +7,7 @@ import { applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { describe, it, expect, afterEach } from 'vitest';
 import { AdvisorSystem, getAdvisorMessageIds, SESSION_SHOWN_TIPS, fireResourceDiscoveredTip, fireFirstBombardmentTip } from '@/app/advisor-system';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import type { GameState, Unit } from '@/core/types';

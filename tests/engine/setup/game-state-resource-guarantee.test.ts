@@ -1,4 +1,4 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const guaranteeStartResourcesMock = vi.hoisted(() => vi.fn());
@@ -16,7 +16,7 @@ vi.mock('@/engine/worldgen/map-generator', async importOriginal => {
   };
 });
 
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 
 describe('game-state resource guarantees', () => {
   beforeEach(() => {

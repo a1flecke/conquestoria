@@ -3,7 +3,7 @@ import { draftOf } from '@/kernel/immutability';
 import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '../../../src/core/game-state';
+import { createNewGame } from '../../../src/engine/setup/game-state';
 import type { VisibilityMap } from '../../../src/core/types';
 import { resolveNaturalWonderAudioFocus } from '../../../src/app/map-intents/natural-wonder-audio-focus';
 import { hexKey } from '../../../src/kernel/hex-utils';

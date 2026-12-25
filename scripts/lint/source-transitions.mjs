@@ -6,7 +6,7 @@ const war = { message: 'war', owners: ['src/systems/diplomacy-war.ts', 'src/syst
 const restrictedCalls = new Map([
   ['moveUnit', mover], ['moveUnitWithZoneOfControl', mover],
   ['declareWar', war], ['makePeace', war],
-  ['signTreaty', { message: 'treaty', owners: ['src/systems/diplomacy-treaties.ts', 'src/testing/scenario-steps/diplomacy-step.ts'] }],
+  ['signTreaty', { message: 'treaty', owners: ['src/systems/diplomacy-treaties.ts', 'src/engine/setup/scenario-steps/diplomacy-step.ts'] }],
   ['resolveStrategicStrike', { message: 'strike', owners: ['src/systems/strategic-strike-system.ts', 'src/systems/strategic-launch-execution-system.ts'] }],
   ['recordBeastSlain', { message: 'slay', owners: ['src/systems/beast-system.ts', 'src/systems/combat-reward-system.ts'] }],
 ]);

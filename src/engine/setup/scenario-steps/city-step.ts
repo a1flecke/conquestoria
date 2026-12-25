@@ -6,7 +6,7 @@ import { collectUsedCityNames } from '@/systems/city-name-system';
 import { recalculateTerritory } from '@/systems/city-territory-system';
 import { initializeLegendaryWonderProjectsForCity } from '@/systems/legendary-wonder-system';
 import { hexKey } from '@/kernel/hex-utils';
-import { ScenarioError, type CityStep } from '@/testing/scenario-types';
+import { ScenarioError, type CityStep } from '@/engine/setup/scenario-types';
 
 export function applyCityStep(state: GameState, step: CityStep): GameState {
   const civ = state.civilizations[step.civId];

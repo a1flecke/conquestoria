@@ -3,7 +3,7 @@ import {
   createEmptyAutonomyCivState,
   type NetworkPlan,
 } from '@/core/autonomy-state';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 
 describe('autonomy network state', () => {
   it('creates an independent empty serializable state for a civilization', () => {

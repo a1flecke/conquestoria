@@ -1,4 +1,4 @@
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import type { GameState, OpponentChallenge } from '@/core/types';
 import { owned } from '../../helpers/owned-state';

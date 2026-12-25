@@ -11,7 +11,7 @@ import { proposeVassalage } from '@/systems/diplomacy-vassalage';
 import { declareWar, makePeace, recordMilitaryAttack } from '@/systems/diplomacy-war';
 import { civilizationEraFromNumber } from '@/systems/era-types';
 import { EventBus } from '@/kernel/event-bus';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { simTimeout } from '../helpers/sim-timeout';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';

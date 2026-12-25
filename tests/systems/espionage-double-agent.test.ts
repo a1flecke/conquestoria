@@ -2,7 +2,7 @@ import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GameEvents, GameState, Spy, SpyMissionType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import {

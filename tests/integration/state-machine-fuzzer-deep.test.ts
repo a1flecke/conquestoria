@@ -3,7 +3,7 @@ import { airfieldAssault, checkCivilianRaid, graduatedCampaign } from '../helper
 import { fixtureValue } from '../helpers/fixture-value';
 import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
-import { createNewGame, createHotSeatGame } from '@/core/game-state';
+import { createNewGame, createHotSeatGame } from '@/engine/setup/game-state';
 import { runFuzzSession } from '../helpers/state-machine-fuzzer';
 import { assertGameStateInvariants } from '../helpers/game-state-invariants';
 import { checkCorpusProperties } from '../helpers/corpus-properties';

@@ -23,7 +23,7 @@ import { chooseBestGeneralCandidate } from '@/ai/ai-general-command';
 import { getHeroicCommandEligibility } from '@/systems/great-general-abilities';
 import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
 import { summarizeGeneralCareer } from '@/systems/great-general-career';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';

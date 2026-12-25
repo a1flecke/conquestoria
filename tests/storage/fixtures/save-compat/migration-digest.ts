@@ -40,7 +40,7 @@ export type MigrationDigest = Record<string, string>;
 /**
  * Fields that cannot be pinned because they are deliberately not reproducible.
  *
- * `playthroughId` only — `createPlaythroughId` (src/core/game-state.ts) salts it
+ * `playthroughId` only — `createPlaythroughId` (src/engine/setup/game-state.ts) salts it
  * with `Date.now()` on purpose, so two builds of the same fixture differ. This
  * is the same field the project's canonical state comparator excludes
  * (`SIMULATION_EQUIVALENCE_EXCLUSIONS` in tests/helpers/deterministic-state.ts);

@@ -13,7 +13,7 @@ vi.mock('@/renderer/city-renderer', async (importOriginal) => ({
 }));
 
 import { RenderLoop } from '@/renderer/render-loop';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 
 function createCanvas(): HTMLCanvasElement {
   const ctx = new Proxy({}, { get: (_target, key) => (key === 'canvas' ? undefined : vi.fn()) });

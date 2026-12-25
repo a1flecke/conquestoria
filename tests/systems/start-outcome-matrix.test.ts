@@ -14,7 +14,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { GameSettings, GameState, HexCoord, MapScript, StartPlacementMode, StartStyle } from '@/core/types';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { isGeographicMapScript } from '@/systems/geo-map-data';
 import { getPolarRowBand } from '@/systems/geo-latitude';
 import { createStartQualityIndex } from '@/systems/start-quality';

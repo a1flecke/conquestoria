@@ -13,7 +13,7 @@ import {
   startRogueElephantHostWarning,
 } from '@/systems/rogue-elephant-host-system';
 import { getRogueElephantCommandFact } from '@/systems/world-actor-queries';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { foundCity } from '@/systems/city-system';

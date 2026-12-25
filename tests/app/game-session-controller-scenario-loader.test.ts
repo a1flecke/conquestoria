@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { SCENARIOS } from '@/testing/scenarios';
-import { buildScenario } from '@/testing/scenario-builder';
+import { SCENARIOS } from '@/engine/setup/scenarios';
+import { buildScenario } from '@/engine/setup/scenario-builder';
 
 // This test does not spin up the full GameSessionController (that needs a
 // DOM, canvas, audio system, etc. -- out of scope here). It instead proves

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createHotSeatGame } from '@/core/game-state';
+import { createHotSeatGame } from '@/engine/setup/game-state';
 import { buildDesktopOutlinerModel, createDesktopOutliner } from '@/ui/desktop-outliner';
 
 function buildFixtureState() {

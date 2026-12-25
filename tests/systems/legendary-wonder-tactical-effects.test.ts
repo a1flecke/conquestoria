@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { LegendaryWonderDefinition } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { mapNeighbors } from '@/kernel/hex-utils';

@@ -1,6 +1,6 @@
 import { ownedFirst } from '../../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
 
 function saveAtSchema(version: number) {

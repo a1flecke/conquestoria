@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { isCityStateGraduationEnabled } from '@/systems/city-state-graduation-flag';
 
 /** #497: the setup screens send `settingsOverrides.cityStateGraduation`; creation must carry it into the game. */

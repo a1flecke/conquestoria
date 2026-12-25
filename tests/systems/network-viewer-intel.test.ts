@@ -1,7 +1,7 @@
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { City, Unit } from '@/core/types';
 import { assignNetworkPlan } from '@/systems/network-plan-system';
 import { getNetworkWarningForViewer } from '@/systems/network-viewer-intel';

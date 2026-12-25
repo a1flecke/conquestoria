@@ -4,7 +4,7 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from './fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';

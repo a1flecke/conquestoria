@@ -19,7 +19,7 @@ import { usePropagandistAction } from '@/systems/propagandist-system';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { canLoadUnitOntoTransport, canUnloadUnitFromTransport } from '@/systems/transport-system';
 import { getRestActionAvailability } from '@/systems/supply-combat';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState, GeneralCareerEvent, HexCoord, Unit } from '@/core/types';

@@ -3,7 +3,7 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getBestiaryEntriesForPlayer, recordBeastSightings } from '@/systems/beast-presentation';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { Unit } from '@/core/types';
 
 function stateWithLair(): WorkingState {

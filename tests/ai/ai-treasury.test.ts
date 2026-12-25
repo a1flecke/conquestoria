@@ -9,7 +9,7 @@ import { completesFromOwnProduction, rushBuyActiveProduction } from '@/systems/r
 import { getCityMaterialProjection } from '@/systems/city-production-materials';
 import { buildProductionCostContext } from '@/systems/production-cost-context';
 import type { GameState, OpponentChallenge } from '@/core/types';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';

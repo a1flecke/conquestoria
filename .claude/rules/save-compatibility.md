@@ -2,7 +2,7 @@
 paths:
   - "src/storage/**"
   - "src/engine/persistence/**"
-  - "src/core/game-state.ts"
+  - "src/engine/setup/game-state.ts"
   - "src/systems/city-territory-system.ts"
   - "src/systems/pirate-presentation.ts"
   - "tests/storage/**"

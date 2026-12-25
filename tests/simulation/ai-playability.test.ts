@@ -11,7 +11,7 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { hexRing } from '@/kernel/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-lifecycle';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { declareMajorWar } from '@/systems/diplomacy-war';
 import { createSpyFromUnit } from '@/systems/espionage-system';
 import {

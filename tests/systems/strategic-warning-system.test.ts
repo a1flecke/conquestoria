@@ -2,7 +2,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { withReportTurn } from '../helpers/domination-intel';
 import { createEmptyMajorCivPlanPortfolio, createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import type { AIStrategicPlan, GameState, HexCoord } from '@/core/types';

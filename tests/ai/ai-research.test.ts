@@ -10,7 +10,7 @@ import {
   planAIResearch,
   type AIResearchPlanningContext,
 } from '@/ai/ai-research';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type {
   GameState,
   PersonalityTraits,

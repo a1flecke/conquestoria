@@ -1,6 +1,6 @@
 import { workingStateOf } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
-import { createHotSeatGame } from '@/core/game-state';
+import { createHotSeatGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 

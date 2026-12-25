@@ -6,7 +6,7 @@ import { nextPlanPhase, processMajorCivStrategicTurn } from '@/ai/ai-major-turn'
 import { buildMajorCivPerception } from '@/ai/ai-perception';
 import type { PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
 import type {
   AIStrategicPlan,

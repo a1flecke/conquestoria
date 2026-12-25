@@ -5,7 +5,7 @@ import { isSubmarineConcealedFrom } from '@/systems/concealment';
 import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { assertAirBaseIntegrity, assertCargoReciprocity } from '../helpers/save-state-invariants';

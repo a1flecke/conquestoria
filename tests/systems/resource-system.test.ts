@@ -3,7 +3,7 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { calculateCityYields, TERRAIN_YIELDS } from '@/systems/resource-system';
 import type { GameMap, HexCoord, TerrainType } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { foundCity, BUILDINGS } from '@/systems/city-system';
 import { recalculateTerritory } from '@/systems/city-territory-system';

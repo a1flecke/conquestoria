@@ -181,7 +181,7 @@ const migratedCases = [
   [transitions, 'single-side war transition', 'src/ai/basic-ai.ts', 'declareWar\n(diplomacy, target, turn);', 'declareMajorWar(state, owner, target);'],
   [transitions, 'minor diplomacy transition', 'src/systems/minor-civ-actions.ts', null, 'makePeace(diplomacy, target, turn);'],
   [transitions, 'single-side treaty transition', 'src/ai/basic-ai.ts', 'signTreaty(diplomacy, a, b, type, turn, cap);', 'commitTreatyAgreement(state, a, b, type);'],
-  [transitions, 'scenario treaty transition', 'src/testing/scenario-steps/diplomacy-step.ts', null, 'signTreaty(diplomacy, a, b, type, turn, cap);'],
+  [transitions, 'scenario treaty transition', 'src/engine/setup/scenario-steps/diplomacy-step.ts', null, 'signTreaty(diplomacy, a, b, type, turn, cap);'],
   [transitions, 'strategic strike primitive', 'src/main.ts', 'resolveStrategicStrike(state, civ, city);', 'executeStrategicLaunch(state, civ, city);'],
   [transitions, 'beast slay primitive', 'src/main.ts', 'recordBeastSlain(state, beast, hero);', 'applyCombatOutcomeToState(state, outcome);'],
   [transitions, 'direct unit delete', 'src/main.ts', 'delete next["units"][id];', 'removeUnits(state, [id]);'],

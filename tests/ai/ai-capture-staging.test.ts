@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { owned, ownedAll } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { captureRallyPoint, captureStagingPoint, stagedUnitIds, CAPTURE_STAGING_RADIUS } from '@/ai/ai-capture-staging';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { AIStrategicPlan, HexCoord } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';

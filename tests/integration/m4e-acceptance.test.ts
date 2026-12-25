@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { CustomCivDefinition, GameState } from '@/core/types';
 import { migrateLegacyNamingState } from '@/storage/save-manager';
 import { createModuleBackedSaveRepository } from '../helpers/module-backed-save-repository';

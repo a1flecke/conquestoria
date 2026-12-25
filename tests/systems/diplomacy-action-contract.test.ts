@@ -12,7 +12,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { DiplomaticAction, GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import {
   applyDiplomaticAction,
   getAvailableDiplomaticActions,

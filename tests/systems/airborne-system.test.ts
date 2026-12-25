@@ -4,7 +4,7 @@ import { draftOf } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import { getParadropLaunchState, getParadropTargets, canParadrop, executeParadrop, getAirAssaultLaunchState, getAirAssaultTargets, canAirAssault, executeAirAssault, PARADROP_FAILURE_MESSAGES, AIR_ASSAULT_FAILURE_MESSAGES } from '@/systems/airborne-system';
 import { BLOCKING_MAP_ENTITY_MESSAGES } from '@/systems/unit-movement-legality';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { foundCity } from '@/systems/city-system';

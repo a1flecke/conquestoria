@@ -17,12 +17,12 @@ async function enterRequestedScenario(
 ): Promise<GameSessionDevEntry | undefined> {
   const scenarioName = new URLSearchParams(search).get('scenario');
   if (!scenarioName) return undefined;
-  const { SCENARIOS } = await import('@/testing/scenarios');
+  const { SCENARIOS } = await import('@/engine/setup/scenarios');
   if (!Object.hasOwn(SCENARIOS, scenarioName)) {
     throw new Error(`Unknown scenario "${scenarioName}". Known scenarios: ${Object.keys(SCENARIOS).join(', ')}`);
   }
   const definition = requireIndex(SCENARIOS, scenarioName);
-  const { buildScenario } = await import('@/testing/scenario-builder');
+  const { buildScenario } = await import('@/engine/setup/scenario-builder');
   // #1456: a scenario on a geographic map needs that map's data loaded before the sync builder runs.
   const scenarioScript = definition.base.config.mapScript;
   if (isGeographicMapScript(scenarioScript)) await loadGeoMapData(scenarioScript);

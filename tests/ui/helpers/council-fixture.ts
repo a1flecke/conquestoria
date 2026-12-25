@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import type { City, } from '@/core/types';
 

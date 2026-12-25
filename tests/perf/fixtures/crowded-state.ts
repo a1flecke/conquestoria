@@ -14,13 +14,13 @@
  */
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import type { GameMap, GameState, HexCoord, HotSeatConfig, UnitType } from '@/core/types';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { findPath } from '@/systems/unit-pathfinding';
 import { TECH_TREE } from '@/systems/tech-definitions';
-import { buildScenario } from '@/testing/scenario-builder';
-import type { ScenarioDefinition, ScenarioStep } from '@/testing/scenario-types';
+import { buildScenario } from '@/engine/setup/scenario-builder';
+import type { ScenarioDefinition, ScenarioStep } from '@/engine/setup/scenario-types';
 
 const CIV_TYPES = ['rome', 'greece', 'china', 'egypt', 'persia', 'babylon', 'mongolia', 'japan'] as const;
 const PERF_SEED = 'perf-crowded-1007';

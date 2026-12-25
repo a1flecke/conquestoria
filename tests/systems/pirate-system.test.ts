@@ -12,7 +12,7 @@ vi.mock('@/storage/db', () => ({
 }));
 
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { isPassableForParams, movementStepCostParamsForType } from '@/systems/unit-movement-cost';

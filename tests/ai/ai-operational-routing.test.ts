@@ -9,7 +9,7 @@ import {
   withKnownMapSession,
 } from '@/ai/ai-operational-routing';
 import { buildKnownPathMap } from '@/ai/ai-path-knowledge';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
 
 const AI = 'ai-1';

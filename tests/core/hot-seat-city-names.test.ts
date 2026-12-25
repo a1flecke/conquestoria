@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createHotSeatGame } from '@/core/game-state';
+import { createHotSeatGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { collectUsedCityNames } from '@/systems/city-name-system';
 import { getCivDefinition } from '@/systems/civ-definitions';

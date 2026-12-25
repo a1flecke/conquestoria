@@ -17,7 +17,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { TRAINABLE_UNITS, foundCity } from '@/systems/city-system';
 import { PIRATE_HULL_TYPES } from '@/systems/pirate-definitions';
 import { createEmptyPirateState } from '@/core/pirate-state';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
 import { explainerState } from './helpers/movement-explainer-fixture';
 import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';

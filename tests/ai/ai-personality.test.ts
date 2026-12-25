@@ -7,7 +7,7 @@ import {
   shouldDeclareWar,
 } from '@/ai/ai-personality';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { personalitySafe } from '@/ai/ai-pirate-response';

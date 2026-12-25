@@ -5,7 +5,7 @@
  * the point of a test is a generated world.
  */
 import { autonomyForCivilizations } from '@/core/autonomy-state';
-import { createDefaultSettings } from '@/core/game-state';
+import { createDefaultSettings } from '@/engine/setup/game-state';
 import { createNotificationLog } from '@/core/notification-log';
 import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import { createEmptyPirateState } from '@/core/pirate-state';

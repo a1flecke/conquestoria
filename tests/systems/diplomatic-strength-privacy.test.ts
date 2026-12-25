@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, LastSeenTilePresentation, UnitType } from '@/core/types';
 import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
 import { hexKey } from '@/kernel/hex-utils';

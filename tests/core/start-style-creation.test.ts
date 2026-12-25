@@ -5,7 +5,7 @@ import { fixtureValue } from '../helpers/fixture-value';
  */
 import { describe, expect, it } from 'vitest';
 import type { GameState, HexCoord, StartStyle } from '@/core/types';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { createStartQualityIndex } from '@/systems/start-quality';
 import { describeStartPreferenceFacts } from '@/systems/start-preferences';
 import { simTimeout } from '../helpers/sim-timeout';

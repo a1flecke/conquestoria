@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
 import { AdvisorSystem } from '@/app/advisor-system';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
 import { owned } from '../helpers/owned-state';
 

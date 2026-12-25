@@ -4,7 +4,7 @@ import type { AiGameState } from '@/core/types/ai';
 import type { CouncilGameState } from '@/core/types/council';
 import type { NotificationLogState } from '@/core/notification-log';
 import { withNotification } from '@/core/notification-log';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 
 /**

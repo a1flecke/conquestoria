@@ -1,4 +1,4 @@
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameSession, GameStateReader } from '@/app/ports';

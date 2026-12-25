@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import { applyAIProduction, applyAIProductionWithReport, generateAIProductionCandidates } from '@/ai/ai-production';

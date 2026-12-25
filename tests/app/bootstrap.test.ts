@@ -8,7 +8,7 @@ import type { AudioSystem } from '@/audio/audio-system';
 import type { Notifier } from '@/app/ports';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import { createGameSession } from '@/app/game-session';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { createSelectionStore } from '@/app/selection-store';
 import { createUserSettingsStore } from '@/app/user-settings-store';
 import { createFakeSaveRepository } from '../helpers/fake-save-repository';

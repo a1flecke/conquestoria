@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { createDefaultSettings } from '@/core/game-state';
+import { createDefaultSettings } from '@/engine/setup/game-state';
 
 type Settings = GameState['settings'];
 

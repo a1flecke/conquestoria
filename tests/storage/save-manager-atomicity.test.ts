@@ -21,7 +21,7 @@ describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)',
       removeItem: (k: string) => { delete store[k]; },
     });
     sm = await import('@/storage/save-manager');
-    const { createNewGame } = await import('@/core/game-state');
+    const { createNewGame } = await import('@/engine/setup/game-state');
     const base = createNewGame(undefined, 'atomicity-seed', 'small');
     makeState = (turn, playthroughId = 'pt-1') => ({ ...structuredClone(base), turn, playthroughId });
     vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -174,7 +174,7 @@ describe('#1988 real-IndexedDB counterparts for mocked save-manager behaviours',
     });
     sm = await import('@/storage/save-manager');
     transfer = await import('@/storage/save-file-transfer');
-    const { createNewGame } = await import('@/core/game-state');
+    const { createNewGame } = await import('@/engine/setup/game-state');
     const base = createNewGame(undefined, 'idb-counterparts-seed', 'small');
     makeState = (turn, playthroughId = 'pt-counterpart', gameTitle = 'Counterpart Campaign') => ({
       ...structuredClone(base),

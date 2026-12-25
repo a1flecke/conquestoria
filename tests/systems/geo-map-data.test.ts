@@ -7,7 +7,7 @@ import {
   loadGeoMapData,
   GEOGRAPHIC_MAP_SCRIPTS,
 } from '@/systems/geo-map-data';
-import { createNewGame, createHotSeatGame } from '@/core/game-state';
+import { createNewGame, createHotSeatGame } from '@/engine/setup/game-state';
 import { useDiskGeoMapDataFetcher } from '../helpers/geo-map-data';
 
 beforeAll(() => useDiskGeoMapDataFetcher());

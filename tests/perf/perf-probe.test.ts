@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BinaryHeap } from '@/kernel/binary-heap';
 import { findPath } from '@/systems/unit-pathfinding';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import * as economySystem from '@/systems/economy-system';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { callSiteFromStack, withPerfProbe } from './perf-probe';

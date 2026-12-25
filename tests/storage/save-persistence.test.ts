@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { owned, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';
 const dbState = new Map<string, unknown>();

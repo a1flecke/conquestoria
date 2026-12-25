@@ -973,7 +973,7 @@ describe('#1011 — diplomacy decomposition boundaries', () => {
     expect(war.get('addWarPair') ?? [], 'addWarPair is diplomacy-internal').toEqual([]);
     const treaties = externalNamedImports('diplomacy-treaties');
     for (const importer of treaties.get('signTreaty') ?? []) {
-      expect(importer).toBe('testing/scenario-steps/diplomacy-step.ts');
+      expect(importer).toBe('engine/setup/scenario-steps/diplomacy-step.ts');
     }
   });
 
@@ -1370,7 +1370,7 @@ describe('unit placement — every createUnit call site is reviewed against the 
     'src/ai/basic-ai.ts': 'an expelled spy returns home through findSpyReturnTile',
     'src/app/controllers/espionage-panel-actions-controller.ts': 'exfiltrate / recall return through findSpyReturnTile',
     'src/app/controllers/player-espionage-capture.ts': 'an expelled spy returns home through findSpyReturnTile',
-    'src/core/game-state.ts': 'starting units on the generated start positions',
+    'src/engine/setup/game-state.ts': 'starting units on the generated start positions',
     'src/engine/turn/round-phases/barbarians.ts': 'raiders on tiles barbarian-system chose with the barbarian blocker set',
     'src/engine/turn/round-phases/beasts.ts': 'beasts on lair tiles chosen with the beast blocker set',
     'src/systems/crisis-progression.ts': 'hunt beasts on unowned passable empty tiles away from cities',
@@ -1390,7 +1390,7 @@ describe('unit placement — every createUnit call site is reviewed against the 
     'src/systems/unit-production-completion.ts': 'trained units through findCityUnitSpawnTile (city centre, then a legal neighbour)',
     'src/systems/unit-system.ts': 'the deprecated shrink-only facade re-exports it; nothing imports the facade (#1010)',
     'src/systems/village-system.ts': 'a village gift on the tile its own visitor stands on; village raiders through the barbarian blocker set',
-    'src/testing/scenario-steps/unit-step.ts': 'dev-only scenario seeding, validated by the scenario loader',
+    'src/engine/setup/scenario-steps/unit-step.ts': 'dev-only scenario seeding, validated by the scenario loader',
   };
 
   it('lists exactly the modules that call createUnit or createUnitForCiv', () => {
@@ -1740,7 +1740,7 @@ describe('#1220 — a production queue grows through exactly one validated enque
       'src/app/controllers/city-panel-actions-controller.ts',
       'src/app/controllers/turn-required-choices.ts',
       'src/app/diagnostics-replay.ts',
-      'src/testing/scenario-steps/freight-replay.ts',
+      'src/engine/setup/scenario-steps/freight-replay.ts',
     ]);
     for (const caller of callers) {
       expect(strip(caller.source), caller.path).toMatch(/enqueueCityProduction\([^)]*\)[\s\S]{0,400}\.ok\b|\.ok\b[\s\S]{0,400}enqueueCityProduction\(/);

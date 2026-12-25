@@ -3,7 +3,7 @@ import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, MinorCivPolicy, MinorCivPosture } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { hexKey } from '@/kernel/hex-utils';

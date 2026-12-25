@@ -3,7 +3,7 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { foundCity } from '@/systems/city-system';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';

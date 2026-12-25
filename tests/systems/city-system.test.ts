@@ -31,7 +31,7 @@ import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 import { TECH_TREE } from '@/systems/tech-definitions';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { civilizationEraFromNumber } from '@/systems/era-types';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

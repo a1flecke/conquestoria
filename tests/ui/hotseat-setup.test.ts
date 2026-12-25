@@ -9,7 +9,7 @@ vi.mock('@/systems/geo-start-capacity-data', async importActual => ({
 afterEach(() => restoreGeoStartCapacity());
 import { showHotSeatSetup } from '@/ui/hotseat-setup';
 import type { CustomCivDefinition } from '@/core/types';
-import { createDefaultSettings } from '@/core/game-state';
+import { createDefaultSettings } from '@/engine/setup/game-state';
 
 const customCiv: CustomCivDefinition = {
   id: 'custom-sunfolk',

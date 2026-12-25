@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { City, Unit } from '@/core/types';
 import {
   assignNetworkPlan,

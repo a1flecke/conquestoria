@@ -3,7 +3,7 @@ import { cityStub } from '../helpers/city-stub';
 import type { Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import type { City, } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { LegendaryWonderMapEntry } from '@/systems/legendary-wonder-map-presentation';

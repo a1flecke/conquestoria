@@ -2,7 +2,7 @@ import { owned } from '../helpers/owned-state';
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createHotSeatGame } from '@/core/game-state';
+import { createHotSeatGame } from '@/engine/setup/game-state';
 import { showTurnHandoff } from '@/ui/turn-handoff';
 import { acknowledgeTurnHandoffSummary, generateSummary } from '@/engine/turn/hotseat-events';
 import { EventBus } from '@/kernel/event-bus';

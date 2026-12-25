@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createHotSeatGame } from '@/core/game-state';
+import { createHotSeatGame } from '@/engine/setup/game-state';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import {
   PRE_V24_TECH_COST_BY_ID,

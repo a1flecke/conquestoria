@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Page } from '@playwright/test';
-import { createNewGame } from '../../../src/core/game-state';
+import { createNewGame } from '../../../src/engine/setup/game-state';
 import { allSfxEntries } from '../../../src/audio/sfx-catalog';
 import { TERRAIN_TILES } from '../../../src/renderer/terrain/terrain-tiles';
 import { NATURAL_WONDER_TILES } from '../../../src/renderer/terrain/wonder-tiles';
