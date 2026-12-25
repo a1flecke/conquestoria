@@ -669,7 +669,7 @@ describe('prepared major-civilization planning', () => {
         expect(fixtureValue(after.civilizations[civ.id]).diplomacy.atWarWith).toContain('player');
         expect(isOvermatchedWar(after, civ.id, 'player')).toBe(true);
       });
-    });
+    }, simTimeout(2_500)); // 1.7 s in a loaded full-suite profile, over the default budget (#2085).
 
     it('does not plan war on a rival that pays its tribute, or is still deciding whether to (#1934)', () => {
       const { state, civ } = warIntentState('war-intent-tribute', { civType: 'mongolia', relationship: -50, minDistance: 4, nearest: true });
