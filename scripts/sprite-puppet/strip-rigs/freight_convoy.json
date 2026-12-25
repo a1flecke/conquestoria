@@ -1,0 +1,194 @@
+{
+  "id": "freight_convoy",
+  "family": "vehicle",
+  "prompt": {
+    "name": "Freight Convoy",
+    "look": "A modern heavy cargo truck (semi-trailer lorry) seen from the side, facing right: a tall blunt tractor cab with big windows and an exhaust stack at the right, pulling one long boxy corrugated shipping container on a flatbed trailer, dusty sand-tan paint with dark grey chassis, large thick black rubber-tyred wheels, all on one straight ground line. A broad crimson band runs along the side of the container. Unarmed: no weapons. About TWICE as wide as it is tall, one connected solid shape.",
+    "team_area": "the broad band along the side of the container",
+    "identity": "the same cab, windows, container, trailer, wheels, paint and crimson band",
+    "damage_gear": "dented panels, a cracked window and scratches",
+    "damage_gear_critical": "a split open container with crates showing, a flat tyre and a crumpled cab",
+    "theme": "modern freight truck",
+    "running_gear": "Large thick round black rubber wheels with clear hubs, drawn as full circles standing on one straight ground line.",
+    "running_gear_check": "wheel drawn as a full circle with a thick tyre and a hub"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 62
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "despillMagenta": true
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "despillMagenta": true
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "vehicle",
+        "action": "move",
+        "tread": {},
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ],
+        "wheels": [
+          [
+            0.102,
+            0.864,
+            0.049
+          ],
+          [
+            0.208,
+            0.864,
+            0.049
+          ],
+          [
+            0.532,
+            0.864,
+            0.049
+          ],
+          [
+            0.636,
+            0.864,
+            0.049
+          ],
+          [
+            0.872,
+            0.864,
+            0.049
+          ]
+        ]
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "vehicle",
+        "action": "fire",
+        "source": "a",
+        "attack_fx": "none",
+        "wheels": [
+          [
+            0.102,
+            0.864,
+            0.049
+          ],
+          [
+            0.208,
+            0.864,
+            0.049
+          ],
+          [
+            0.532,
+            0.864,
+            0.049
+          ],
+          [
+            0.636,
+            0.864,
+            0.049
+          ],
+          [
+            0.872,
+            0.864,
+            0.049
+          ]
+        ]
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "vehicle",
+        "action": "hit",
+        "source": "a",
+        "wheels": [
+          [
+            0.102,
+            0.864,
+            0.049
+          ],
+          [
+            0.208,
+            0.864,
+            0.049
+          ],
+          [
+            0.532,
+            0.864,
+            0.049
+          ],
+          [
+            0.636,
+            0.864,
+            0.049
+          ],
+          [
+            0.872,
+            0.864,
+            0.049
+          ]
+        ]
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "wreck",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "despillMagenta": true
+    }
+  ]
+}

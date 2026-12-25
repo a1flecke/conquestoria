@@ -667,9 +667,6 @@ function findDisallowedLegacyOnlyUnits(
  */
 const LEGACY_SVG_ONLY_ALLOWLIST: readonly (keyof typeof UNIT_DEFINITIONS)[] = [
   'attack_helicopter',
-  'freight_convoy',
-  'global_air_cargo',
-  'jet_freighter',
 ];
 
 describe('unit sprite pipeline classification (#1979)', () => {
