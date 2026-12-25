@@ -2381,7 +2381,7 @@ export interface GameEvents extends DiplomacyEvents, CivilizationEvents, WorldEv
    * after a successful executeStrategicLaunch commit, so the defending civ
    * gets a delivered notification -- same pattern as city:naval-bombarded
    * above (the resolver itself is pure and emits nothing). */
-  'city:strategic-strike': { cityId: string; recipientCivId: string; actorCivId: string; goldLost: number; garrisonHpLost?: number };
+  'city:strategic-strike': { cityId: string; recipientCivId: string; actorCivId: string; goldLost: number; garrisonHpLost?: number; garrisonObservedByActor?: boolean };
   'tutorial:step': { step: TutorialStep; message: string; advisor: 'builder' | 'explorer' | 'scholar' };
   'trade:route-created': { route: TradeRoute };
   'trade:route-ended': { routeId: string; fromCityId: string; toCityId: string; reason: 'unit-died' | 'unit-disbanded' | 'war-declared' | 'hostile-relations' | 'embargo' | 'trips-exhausted' | 'unit-captured' | 'espionage' | 'permission-expired' | 'cancelled' | 'endpoint-lost' };

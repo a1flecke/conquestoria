@@ -1506,7 +1506,7 @@ function processAITurnInternal(
             cityId: targetCityId,
             recipientCivId: targetCivId,
             actorCivId: civId,
-            goldLost: result.goldLost, garrisonHpLost: result.garrison?.hpLost,
+            goldLost: result.goldLost, garrisonHpLost: result.garrison?.hpLost, garrisonObservedByActor: result.garrison?.observedByActor,
           });
         }
       }

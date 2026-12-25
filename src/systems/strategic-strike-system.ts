@@ -70,7 +70,7 @@ export type StrategicStrikeResult =
      * header comment on resolveStrategicStrike for why this is not cityResult.goldLost. */
     goldLost: number;
     /** #2340: what the strike did to the defending unit in the city, if there was one. */
-    garrison: { unitId: string; hpLost: number } | null;
+    garrison: { unitId: string; hpLost: number; observedByActor: boolean } | null;
     /** Every tile key this strike marked devastatedUntilTurn (#545 spec §8). Empty
      * when the defending civ owned no tile within blast radius (shouldn't happen in
      * practice -- the target city's own tile is always owned by its civ -- but never
@@ -125,10 +125,12 @@ export function resolveStrategicStrike(
 
   let nextState = applyCitySiegeOutcome(state, targetCityId, cityResult);
 
-  let garrison: { unitId: string; hpLost: number } | null = null;
+  let garrison: { unitId: string; hpLost: number; observedByActor: boolean } | null = null;
   if (garrisonUnit) {
     const health = getGarrisonHealthAfterStrike(garrisonUnit.health);
-    garrison = { unitId: garrisonUnit.id, hpLost: garrisonUnit.health - health };
+    const actorVisibility = state.civilizations[actorCivId]?.visibility;
+    const observedByActor = actorVisibility !== undefined && getVisibility(actorVisibility, targetCity.position) === 'visible';
+    garrison = { unitId: garrisonUnit.id, hpLost: garrisonUnit.health - health, observedByActor };
     nextState = { ...nextState, units: { ...nextState.units, [garrisonUnit.id]: { ...garrisonUnit, health } } };
   }
 
