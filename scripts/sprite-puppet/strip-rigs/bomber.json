@@ -1,0 +1,118 @@
+{
+  "id": "bomber",
+  "family": "aircraft",
+  "prompt": {
+    "name": "Bomber",
+    "look": "A big, heavy 1950s jet strategic bomber seen from the side and very slightly from above, so the near swept wing reads as a broad solid shape. About TWICE as wide as it is tall: a long FAT silver-aluminium fuselage, a glazed cockpit at the rounded nose on the right, one broad swept wing carrying two big chunky twin-jet engine pods slung close under it, a tall swept tail fin and tailplane on the left. A broad crimson band around the rear fuselage and a crimson tail fin. No propellers, no wheels, no external weapons, no thin edges.",
+    "team_area": "the band around the rear fuselage and the tail fin",
+    "identity": "exactly the same aircraft shape, canopy or cockpit, colours, proportions and crimson team markings",
+    "damage_gear": "scorch marks, dents and a few small holes",
+    "damage_gear_critical": "a torn wing edge, holes in the fuselage and a little grey smoke, with every part still attached",
+    "theme": "Cold War jet bomber: clean hand-painted 2D strategy art matching the existing strip units, side view in level flight, nose pointing right. IMPORTANT: the aircraft is ONE connected solid shape, no thin wires or antennas; in damaged and falling drawings fire and smoke are each ONE solid opaque mass touching the aircraft, no separate puffs, sparks or pieces; no flag, no purple.",
+    "gear": "Level flight, wings level, nothing hanging below except normal landing gear if applicable."
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 72
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "despillMagenta": true
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "despillMagenta": true
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "flight",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ],
+        "prop": false
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "flight",
+        "action": "fire",
+        "source": "a",
+        "prop": false,
+        "attack_fx": "bomb",
+        "muzzle": [
+          0.3,
+          0.72
+        ]
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "flight",
+        "action": "hit",
+        "source": "a",
+        "prop": false
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "down",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "despillMagenta": true
+    }
+  ]
+}

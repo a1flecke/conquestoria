@@ -886,7 +886,7 @@ class FlightRig(VehicleRig):
     about the middle of the aircraft, nose up while it climbs. `prop`: [x, y, half_height] as fractions of the figure's box
     (default: read from the drawn blade, see `flight_prop`), or false for none (a jet); `prop_width` (0.02 of the width) is the disc's half-width. The blur is a soft grey
     disc whose strength alternates every frame so it shimmers; it is never red, so the tint key cannot pick it up. Fire
-    flashes at `muzzle` (see `flight_muzzle`) with a small kick (`attack_fx: "bomb"` drops a bomb from there instead); hit jolts the aircraft and dips the nose.
+    flashes at `muzzle` (see `flight_muzzle`) with a small kick (`attack_fx: "bomb"` drops a bomb from there instead, `"missile"` launches one forward); hit jolts the aircraft and dips the nose.
     """
 
     def __init__(self, rgba: np.ndarray, rig: dict):
@@ -941,9 +941,34 @@ class FlightRig(VehicleRig):
         if action == 'fire' and self.fx == 'bomb':
             if 0.2 <= t <= 0.9:
                 parts.append(self._place(self._bomb_layer(), dx, dy + (t - 0.2) * 0.32 * (self.y1 - self.y0 + 1), 0.0))
+        elif action == 'fire' and self.fx == 'missile':
+            if 0.2 <= t <= 0.9:
+                parts.append(self._place(self._air_missile((t - 0.2) / 0.7), dx, dy, 0.0))
         elif flash > 0 and self.fx != 'none':  # an unarmed aircraft only kicks
             parts.append(self._flash(flash, 0.0, dx, dy))
         return self.cv.compose(parts)
+
+    def _air_missile(self, prog: float):
+        """`attack_fx: "missile"`: a missile drops clear of `muzzle` and streaks forward on a long flame. It starts aft and ends
+        at the nose, so the row's box does not grow sideways and shrink the aircraft. White, yellow and orange, never red."""
+        img = Image.new('RGBA', self.size, (0, 0, 0, 0))
+        mx, my = self.muzzle
+        bw, bh = self.x1 - self.x0 + 1, self.y1 - self.y0 + 1
+        length, h = 0.2 * bw, 0.055 * bw
+        x = mx + (self.x1 - 0.5 * length - mx) * prog ** 1.3
+        y = my + 0.08 * bh * min(1.0, prog * 3.0)
+        d = ImageDraw.Draw(img)
+        tail = x - 0.5 * length
+        flame = 0.3 * bw * min(1.0, 0.3 + prog * 2.0)
+        d.polygon([(tail, y - h), (tail, y + h), (tail - flame, y)], fill=(255, 150, 40, 240))
+        d.polygon([(tail, y - 0.55 * h), (tail, y + 0.55 * h), (tail - 0.6 * flame, y)], fill=(255, 244, 190, 255))
+        line = max(1, round(0.18 * h))
+        d.polygon([(tail, y - 1.6 * h), (tail + 0.3 * length, y), (tail, y + 1.6 * h)], fill=(150, 156, 168, 255),
+                  outline=(20, 22, 26, 255))
+        nose, shoulder = x + 0.5 * length, x + 0.2 * length
+        d.polygon([(tail, y - 0.6 * h), (shoulder, y - 0.6 * h), (nose, y), (shoulder, y + 0.6 * h), (tail, y + 0.6 * h)],
+                  fill=(244, 246, 250, 255), outline=(20, 22, 26, 255), width=line)
+        return puppet.Layer(img, pivot=self.centre)
 
     def _bomb_layer(self):
         """A falling bomb, nose right, released at `muzzle`. Solid olive-drab with a dark outline, unlike the grey airframe above it."""

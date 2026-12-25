@@ -1,0 +1,118 @@
+{
+  "id": "naval_strike_aircraft",
+  "family": "aircraft",
+  "prompt": {
+    "name": "Naval Strike Aircraft",
+    "look": "A carrier-based strike jet with a completely different silhouette from a sleek fighter, seen from the side and very slightly from above: a HIGH shoulder wing mounted ON TOP of the fuselage, a huge bulbous rounded white nose radome on the right like a tadpole head, a wide side-by-side cockpit sitting just behind it, a fuselage that is very deep at the front and tapers to a thin tail boom on the left, a very tall squared-off tail fin with the tailplane mounted HIGH on the fin, TWO large fat white anti-ship missiles with fins hanging clearly below the wing. Paint: WHITE belly and nose, pale sea-grey upper fuselage with a dark navy-blue top. A broad crimson band around the rear fuselage and a crimson tail fin. About TWICE as wide as it is tall. No propellers, no wheels, no tail hook, no thin edges.",
+    "team_area": "the band around the rear fuselage and the tail fin",
+    "identity": "exactly the same aircraft shape, canopy or cockpit, colours, proportions and crimson team markings",
+    "damage_gear": "scorch marks, dents and a few small holes",
+    "damage_gear_critical": "a torn wing edge, holes in the fuselage and a little grey smoke, with every part still attached",
+    "theme": "carrier strike jet: clean hand-painted 2D strategy art matching the existing strip units, side view in level flight, nose pointing right. IMPORTANT: the aircraft is ONE connected solid shape, no thin wires or antennas; in damaged and falling drawings fire and smoke are each ONE solid opaque mass touching the aircraft, no separate puffs, sparks or pieces; no flag, no purple.",
+    "gear": "Level flight, wings level, nothing hanging below except normal landing gear if applicable."
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 72
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "despillMagenta": true
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "despillMagenta": true
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "flight",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ],
+        "prop": false
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "flight",
+        "action": "fire",
+        "source": "a",
+        "prop": false,
+        "muzzle": [
+          0.4,
+          0.85
+        ],
+        "attack_fx": "missile"
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "flight",
+        "action": "hit",
+        "source": "a",
+        "prop": false
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "down",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "despillMagenta": true
+    }
+  ]
+}
