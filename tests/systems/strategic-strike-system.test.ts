@@ -134,7 +134,7 @@ describe('resolveStrategicStrike (#545 MR3 §7)', () => {
       const result = resolveStrategicStrike(state, 'attacker', 'target');
       if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
       expect(fixtureValue(result.state.units.garrison).health).toBe(after);
-      expect(result.garrison).toEqual({ unitId: 'garrison', hpLost: health - after });
+      expect(result.garrison).toEqual({ unitId: 'garrison', hpLost: health - after, observedByActor: true });
       expect(fixtureValue(result.state.civilizations.attacker).generalProgress).toBeUndefined();
       expect(fixtureValue(state.units.garrison).health).toBe(health);
     }

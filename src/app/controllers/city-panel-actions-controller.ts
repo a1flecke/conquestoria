@@ -313,7 +313,7 @@ export function createCityPanelActionsController(
             if (result.ok && targetCivId) {
               deps.session.commit(result.state);
               deps.showNotification('Strategic strike launched.', 'warning');
-              deps.bus.emit('city:strategic-strike', { cityId: targetCityId, recipientCivId: targetCivId, actorCivId: launchingCity.owner, goldLost: result.goldLost, garrisonHpLost: result.garrison?.hpLost });
+              deps.bus.emit('city:strategic-strike', { cityId: targetCityId, recipientCivId: targetCivId, actorCivId: launchingCity.owner, goldLost: result.goldLost, garrisonHpLost: result.garrison?.hpLost, garrisonObservedByActor: result.garrison?.observedByActor });
             }
           },
           onClose: () => {},
