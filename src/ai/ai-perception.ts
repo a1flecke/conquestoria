@@ -116,14 +116,13 @@ export function buildMajorCivPerception(
   const knownCityStateIds = new Set(cityStateCities.map(city => city.owner));
   const knownCities = observedCities.filter(city => classifyOwner(city.owner) !== 'minor');
   const relevantOwner = createRelevantOwnerPredicate(state, actorId, contactedSet);
+  // The state's own records, not copies: they are read-only by type and a round replaces them, never writes them.
   const ownCities = actor.cities
     .map(id => state.cities[id])
-    .filter((city): city is City => city?.owner === actorId)
-    .map(city => structuredClone(city));
+    .filter((city): city is City => city?.owner === actorId);
   const ownUnits = actor.units
     .map(id => state.units[id])
-    .filter((unit): unit is Unit => unit?.owner === actorId)
-    .map(unit => structuredClone(unit));
+    .filter((unit): unit is Unit => unit?.owner === actorId);
 
   // #1334: units and cities come from the shared viewer-scoped collection.
   // An observed city-state can contribute visible and remembered defenders to its capture forecast.

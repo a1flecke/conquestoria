@@ -311,7 +311,7 @@ describe('major-civilization perception', () => {
     ]);
   });
 
-  it('keeps own cities and units exact while returning defensive copies', () => {
+  it('#2303 reports own cities and units as the records the state holds, without copying them', () => {
     const state = makePerceptionState();
     const templateCity = Object.values(state.cities)[0];
     const ownCity = draftOf(fixtureValue(templateCity));
@@ -324,9 +324,8 @@ describe('major-civilization perception', () => {
     const ownUnit = facts.ownUnits[0];
 
     expect(ownUnit).toBeDefined();
-    expect(ownUnit).not.toBe(state.units[fixtureValue(ownUnit).id]);
-    expect(facts.ownCities[0]).toEqual(ownCity);
-    expect(facts.ownCities[0]).not.toBe(ownCity);
+    expect(ownUnit).toBe(state.units[fixtureValue(ownUnit).id]);
+    expect(facts.ownCities[0]).toBe(state.cities[ownCity.id]);
   });
 
   it('rejects stale cross-owner IDs from the actor roster', () => {

@@ -1,4 +1,4 @@
-import type { CivBonusEffect, GameState } from '@/core/types';
+import type { CivBonusEffect, GameMap, GameState, ResourceYield } from '@/core/types';
 import { resolveCivDefinition } from './civ-registry';
 import { assignCityFocus, normalizeWorkedTilesForCity } from './city-work-system';
 import { isCityProductionLocked, getUnrestYieldMultiplier } from './faction-unrest-model';
@@ -11,7 +11,7 @@ import {
 import { getOwnedCities } from './city-ownership';
 import { getOccupiedCityYieldMultiplier } from './city-occupation-system';
 import { getCrisisYieldMultiplier } from './crisis-system';
-import { calculateCityYields } from './resource-system';
+import { addCityStructureYields, calculateCityLandYields, calculateCityYields } from './resource-system';
 import { BUILDINGS } from './city-system';
 import { resolveCivilizationEra } from './tech-definitions';
 import {
@@ -78,6 +78,18 @@ function civResearchProjectionInputs(state: GameState, civId: string): CivResear
   };
 }
 
+/** One city's land yields for the tiles it worked, to reuse while neither changes (#2303). */
+interface CityLand {
+  readonly map: GameMap;
+  readonly workedTiles: readonly { readonly q: number; readonly r: number }[];
+  readonly yields: ResourceYield;
+}
+
+function sameWorkedTiles(left: CityLand['workedTiles'], right: CityLand['workedTiles']): boolean {
+  return left.length === right.length
+    && left.every((tile, index) => tile.q === right[index]!.q && tile.r === right[index]!.r);
+}
+
 /**
  * One city's contribution to `getProjectedCityScience`'s result. Pulled out so #1069's
  * incremental "after" path (`getMarginalCivResearchGain`) can project a SINGLE city without
@@ -99,7 +111,13 @@ function projectOneCityScience(
   lowestScienceCityId: string | undefined,
   networkGovernanceBonus: number,
   precomputedWorkedTiles?: readonly { readonly q: number; readonly r: number }[],
-): { state: GameState; science: number; workedTiles: readonly { readonly q: number; readonly r: number }[] } {
+  knownLand?: CityLand,
+): {
+  state: GameState;
+  science: number;
+  workedTiles: readonly { readonly q: number; readonly r: number }[];
+  land?: CityLand;
+} {
   const civ = state.civilizations[civId];
   const cityBeforeFocus = state.cities[cityId];
   if (!civ || !cityBeforeFocus) return { state, science: 0, workedTiles: [] };
@@ -122,13 +140,24 @@ function projectOneCityScience(
     .filter(route => route.fromCityId === cityId || route.toCityId === cityId).length;
   const hostsCompletedLegendaryWonder = Object.values(projectedState.completedLegendaryWonders ?? {})
     .some(wonder => wonder.cityId === cityId);
-  const baseYields = calculateCityYields(
+  // Only a forecast for this same city on this same turn passes `knownLand`; the tiles and map are checked here.
+  const land: CityLand = knownLand && knownLand.map === projectedState.map
+    && sameWorkedTiles(knownLand.workedTiles, city.workedTiles)
+    ? knownLand
+    : {
+      map: projectedState.map,
+      workedTiles: city.workedTiles,
+      yields: calculateCityLandYields(
+        city, projectedState.map, inputs.civDefinitionBonusEffect, civ.techState.completed, projectedState.turn,
+      ),
+    };
+  const baseYields = addCityStructureYields(
+    land.yields,
     city,
     projectedState.map,
     inputs.civDefinitionBonusEffect,
     civ.techState.completed,
     { activeRouteCount, hostsCompletedLegendaryWonder },
-    projectedState.turn,
   );
   const networkCityBonus = getNetworkCityYieldBonus(projectedState, cityId, baseYields);
   const wonderCityBonuses = getLegendaryWonderCityYieldBonus(projectedState, civId, cityId);
@@ -157,15 +186,19 @@ function projectOneCityScience(
   const idleScienceBonus = city.productionQueue.length === 0 && city.idleProduction === 'science'
     ? (isCityProductionLocked(city) ? 0 : production)
     : 0;
-  return { state: projectedState, science: science + idleScienceBonus, workedTiles: city.workedTiles };
+  return { state: projectedState, science: science + idleScienceBonus, workedTiles: city.workedTiles, land };
 }
 
 function getProjectedCityScienceWithWorkedTiles(
   state: GameState,
   civId: string,
-): { cityScience: Record<string, number>; workedTilesByCity: Record<string, readonly { readonly q: number; readonly r: number }[]> } {
+): {
+  cityScience: Record<string, number>;
+  workedTilesByCity: Record<string, readonly { readonly q: number; readonly r: number }[]>;
+  landByCity: Record<string, CityLand>;
+} {
   const civ = state.civilizations[civId];
-  if (!civ) return { cityScience: {}, workedTilesByCity: {} };
+  if (!civ) return { cityScience: {}, workedTilesByCity: {}, landByCity: {} };
   const inputs = civResearchProjectionInputs(state, civId);
   const networkGovernanceBonus = getLowestCityScienceBonus(civ.techState.completed);
   let lowestScienceCityId: string | undefined;
@@ -193,14 +226,16 @@ function getProjectedCityScienceWithWorkedTiles(
   let projectedState = state;
   const cityScience: Record<string, number> = {};
   const workedTilesByCity: Record<string, readonly { readonly q: number; readonly r: number }[]> = {};
+  const landByCity: Record<string, CityLand> = {};
   for (const cityId of civ.cities) {
     const result = projectOneCityScience(projectedState, civId, cityId, inputs, lowestScienceCityId, networkGovernanceBonus);
     projectedState = result.state;
     cityScience[cityId] = result.science;
     workedTilesByCity[cityId] = result.workedTiles;
+    if (result.land) landByCity[cityId] = result.land;
   }
 
-  return { cityScience, workedTilesByCity };
+  return { cityScience, workedTilesByCity, landByCity };
 }
 
 function getProjectedCityScience(state: GameState, civId: string): Record<string, number> {
@@ -210,6 +245,7 @@ function getProjectedCityScience(state: GameState, civId: string): Record<string
 export interface ResearchScoringBaseline {
   readonly cityScience: Readonly<Record<string, number>>;
   readonly workedTilesByCity: Readonly<Record<string, readonly { readonly q: number; readonly r: number }[]>>;
+  readonly landByCity: Readonly<Record<string, CityLand>>;
   readonly networkGovernanceBonusActive: boolean;
   readonly hasActiveCitySourcedNetworkPlan: boolean;
   readonly inputs: CivResearchProjectionInputs;
@@ -242,10 +278,11 @@ function hasActiveCitySourcedNetworkPlan(state: GameState, civId: string): boole
  */
 export function computeResearchScoringBaseline(state: GameState, civId: string): ResearchScoringBaseline {
   const civ = state.civilizations[civId];
-  const { cityScience, workedTilesByCity } = getProjectedCityScienceWithWorkedTiles(state, civId);
+  const { cityScience, workedTilesByCity, landByCity } = getProjectedCityScienceWithWorkedTiles(state, civId);
   return {
     cityScience,
     workedTilesByCity,
+    landByCity,
     networkGovernanceBonusActive: civ ? getLowestCityScienceBonus(civ.techState.completed) > 0 : false,
     hasActiveCitySourcedNetworkPlan: hasActiveCitySourcedNetworkPlan(state, civId),
     inputs: civResearchProjectionInputs(state, civId),
@@ -394,6 +431,7 @@ export function getMarginalCivResearchGain(
         undefined,
         0,
         affectsCityFood ? undefined : baseline.workedTilesByCity[cityId],
+        baseline.landByCity[cityId],
       );
       const afterCityScience = {
         ...baseline.cityScience,

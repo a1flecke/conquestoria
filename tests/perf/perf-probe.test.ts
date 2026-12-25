@@ -89,6 +89,7 @@ describe('withPerfProbe', () => {
       visibilityPasses: 0,
       cityYieldCalls: 0,
       cityYieldCallsBySite: {},
+      cityLandYieldCalls: 0,
       civEconomyCalls: 0,
       civEconomyCallsBySite: {},
       projectedGrossGoldCalls: 0,

@@ -86,6 +86,7 @@ function computeBaseline(runs: Record<PerfArea, AreaSample[]>, priorAuditedCommi
         heapPops: cap(a['aiRound@e2'].heapPops!),
         blockingEntityAtCalls: cap(a['aiRound@e2'].blockingEntityAtCalls!),
         cityYieldCalls: cap(a['aiRound@e2'].cityYieldCalls!),
+        cityLandYieldCalls: cap(a['aiRound@e2'].cityLandYieldCalls!),
         civEconomyCalls: cap(a['aiRound@e2'].civEconomyCalls!),
         projectedGrossGoldCalls: cap(a['aiRound@e2'].projectedGrossGoldCalls!),
         economyStatusCalls: cap(a['aiRound@e2'].economyStatusCalls!),
@@ -368,6 +369,7 @@ describe('#1007 algorithmic budgets', () => {
     const e1 = S('aiRound@e1');
     const e2 = S('aiRound@e2');
     expect(e2.cityYieldCalls!, 'AI round city-yield budget').toBeLessThanOrEqual(base.budgets.aiRound!.cityYieldCalls!);
+    expect(e2.cityLandYieldCalls!, 'AI round city land-yield budget').toBeLessThanOrEqual(base.budgets.aiRound!.cityLandYieldCalls!);
     if (e1.cityYieldCalls! > 0) {
       expect(e2.cityYieldCalls! / e1.cityYieldCalls!, 'AI round city-yield work must not get MORE super-linear')
         .toBeLessThanOrEqual(base.ratios.aiRoundCityYieldCalls!);

@@ -67,7 +67,7 @@ describe('#1069 -- research scoring baseline equivalence', () => {
     // When no city converts idle production to science, a civ-wide production national project
     // cannot change any city's projected science — skip the O(cities) rescan cleanly.
     const noIdleBaseline = computeResearchScoringBaseline(state, CIV);
-    const noIdleSpy = vi.spyOn(resourceSystem, 'calculateCityYields');
+    const noIdleSpy = vi.spyOn(resourceSystem, 'addCityStructureYields');
     const noIdleFast = getMarginalCivResearchGain(state, CIV, cityId, NATIONAL_PROJECT_BUILDING, noIdleBaseline);
     const noIdleCalls = noIdleSpy.mock.calls.length;
     noIdleSpy.mockRestore();
@@ -79,7 +79,7 @@ describe('#1069 -- research scoring baseline equivalence', () => {
     owned(state.cities, civ.cities[1]!).idleProduction = 'science';
     const baseline = computeResearchScoringBaseline(state, CIV);
 
-    const yieldSpy = vi.spyOn(resourceSystem, 'calculateCityYields');
+    const yieldSpy = vi.spyOn(resourceSystem, 'addCityStructureYields');
     const fast = getMarginalCivResearchGain(state, CIV, cityId, NATIONAL_PROJECT_BUILDING, baseline);
     const fastCalls = yieldSpy.mock.calls.length;
     yieldSpy.mockRestore();
@@ -94,21 +94,36 @@ describe('#1069 -- research scoring baseline equivalence', () => {
     const baseline = computeResearchScoringBaseline(state, CIV);
     const cityId = civ.cities[0]!;
 
-    const yieldSpy = vi.spyOn(resourceSystem, 'calculateCityYields');
+    const yieldSpy = vi.spyOn(resourceSystem, 'addCityStructureYields');
     getMarginalCivResearchGain(state, CIV, cityId, ORDINARY_BUILDING, baseline);
     const fastCalls = yieldSpy.mock.calls.length;
     yieldSpy.mockRestore();
 
-    // exactly one calculateCityYields call -- the modified city's "after" projection. "before"
+    // exactly one city projection (one `addCityStructureYields` call) -- the modified city's "after" projection. "before"
     // costs zero calls (served entirely by the cached baseline.cityScience).
     expect(fastCalls).toBe(1);
+  });
+
+  it('#2303 reuses the land yields of the baseline for a building that moves no worked tile', () => {
+    const { state, civ } = multiCityState();
+    const baseline = computeResearchScoringBaseline(state, CIV);
+    const cityId = civ.cities[0]!;
+
+    const landSpy = vi.spyOn(resourceSystem, 'calculateCityLandYields');
+    const fast = getMarginalCivResearchGain(state, CIV, cityId, ORDINARY_BUILDING, baseline);
+    const landCalls = landSpy.mock.calls.length;
+    landSpy.mockRestore();
+
+    expect(landCalls).toBe(0);
+    expect(fast).toBe(getMarginalCivResearchGain(state, CIV, cityId, ORDINARY_BUILDING));
+    expect(fast, 'fixture sanity: the building must change science').toBeGreaterThan(0);
   });
 
   it('the no-baseline call costs 2x the rescan (before AND after both full O(cities) scans)', () => {
     const { state, civ } = multiCityState();
     const cityId = civ.cities[0]!;
 
-    const yieldSpy = vi.spyOn(resourceSystem, 'calculateCityYields');
+    const yieldSpy = vi.spyOn(resourceSystem, 'addCityStructureYields');
     getMarginalCivResearchGain(state, CIV, cityId, ORDINARY_BUILDING);
     const calls = yieldSpy.mock.calls.length;
     yieldSpy.mockRestore();
@@ -178,7 +193,7 @@ describe('#1069 -- research scoring baseline equivalence', () => {
     // would make the divergence this test guards against invisible regardless of whether the fix
     // is present. Force a large, uniform base science for every city (same value fed to both the
     // "before" full scan and the "after" 1-city patch) so a 5% swing is unmistakably >= 1.
-    const yieldSpy = vi.spyOn(resourceSystem, 'calculateCityYields').mockReturnValue({
+    const yieldSpy = vi.spyOn(resourceSystem, 'addCityStructureYields').mockReturnValue({
       food: 0, production: 0, gold: 0, science: 100,
     });
     const baseline = computeResearchScoringBaseline(state, CIV);
@@ -191,13 +206,13 @@ describe('#1069 -- research scoring baseline equivalence', () => {
     expect(fast, 'fast path must match the full recompute, not silently miss the linked city').toBe(full);
   });
 
-  it('short-circuits inert non-science buildings with 0 calculateCityYields calls while preserving tech-modified buildings', () => {
+  it('short-circuits inert non-science buildings with no city projection while preserving tech-modified buildings', () => {
     const { state, civ } = multiCityState();
     owned(civ, 'techState').completed.push('classical-music-form');
     const baseline = computeResearchScoringBaseline(state, CIV);
     const cityId = civ.cities[0]!;
 
-    const yieldSpy = vi.spyOn(resourceSystem, 'calculateCityYields');
+    const yieldSpy = vi.spyOn(resourceSystem, 'addCityStructureYields');
     const wallsFast = getMarginalCivResearchGain(state, CIV, cityId, 'walls', baseline);
     const wallsCalls = yieldSpy.mock.calls.length;
     yieldSpy.mockRestore();

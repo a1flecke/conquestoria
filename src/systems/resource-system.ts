@@ -62,12 +62,15 @@ export function getCityWorkedResourceEffects(
   return effects;
 }
 
-export function calculateCityYields(
+/**
+ * The part of a city's yields its land gives: the center, the worked tiles, their resources and the civilization's
+ * terrain bonuses. No building changes it, so a forecast that only adds a building can reuse it (#2303).
+ */
+export function calculateCityLandYields(
   city: City,
   map: GameMap,
   bonusEffect?: CivBonusEffect,
   completedTechs: readonly string[] = [],
-  techYieldContext: CityTechYieldContext = {},
   currentTurn?: number,
 ): ResourceYield {
   const yields: ResourceYield = { food: 0, production: 0, gold: 0, science: 0 };
@@ -136,6 +139,20 @@ export function calculateCityYields(
     yields.food += bonusEffect.foodBonus;
   }
 
+  return yields;
+}
+
+/** A city's whole yields: what its land gives (`calculateCityLandYields`), then what stands in it and what is known. */
+export function addCityStructureYields(
+  land: Readonly<ResourceYield>,
+  city: City,
+  map: GameMap,
+  bonusEffect?: CivBonusEffect,
+  completedTechs: readonly string[] = [],
+  techYieldContext: CityTechYieldContext = {},
+): ResourceYield {
+  const yields: ResourceYield = { ...land };
+
   // Building yields. A fuel-backed building uses its declared fallback when this round's allocation
   // could not fund it; the building itself remains intact.
   const fuelFallback = new Set(city.fuelFallbackBuildingIds ?? []);
@@ -170,4 +187,16 @@ export function calculateCityYields(
   }
 
   return yields;
+}
+
+export function calculateCityYields(
+  city: City,
+  map: GameMap,
+  bonusEffect?: CivBonusEffect,
+  completedTechs: readonly string[] = [],
+  techYieldContext: CityTechYieldContext = {},
+  currentTurn?: number,
+): ResourceYield {
+  const land = calculateCityLandYields(city, map, bonusEffect, completedTechs, currentTurn);
+  return addCityStructureYields(land, city, map, bonusEffect, completedTechs, techYieldContext);
 }
