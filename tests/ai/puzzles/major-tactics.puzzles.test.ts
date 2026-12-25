@@ -4,13 +4,16 @@
  */
 import type { UnitType } from '@/core/types';
 import {
-  at, describePuzzles, distanceTo, gone, hurt, moved, piece, scene, unitOf, unitsOwnedBy, untouched, type Puzzle,
+  at, describePuzzles, distanceTo, gone, hurt, moved, piece, scene, unitOf, unitsOwnedBy, untouched, type Puzzle, type PuzzleRun,
 } from './puzzle-harness';
 
 const WAR = { atWarWith: ['ai-1'] };
 const HOME = { cities: [at(3, 5)] };
 const FAR_HOME = { cities: [at(8, 8)] };
 const THEIR_HOME = { cities: [at(1, 1)] };
+
+const usedCommand = (run: PuzzleRun, kind: string): boolean => run.events.some(event =>
+  event.type === 'general:ai-command-used' && (event.data as { moment: { kind: string } }).moment.kind === kind);
 
 const MELEE: readonly UnitType[] = ['warrior', 'spearman', 'swordsman', 'pikeman', 'axeman', 'musketeer', 'rifleman'];
 
@@ -176,6 +179,43 @@ const puzzles: Puzzle[] = [
       return state;
     },
     solved: run => run.events.some(event => event.type === 'general:ai-command-used'),
+  },
+  {
+    name: 'a general rallies a line that has run out of supply',
+    turn: 'major',
+    board: () => {
+      const state = scene({
+        player: THEIR_HOME, ai: HOME,
+        pieces: [
+          piece('mine', 'spearman', 'ai-1', at(5, 5), 30), piece('mine2', 'spearman', 'ai-1', at(5, 6), 30),
+          piece('general', 'great_general', 'ai-1', at(5, 5)),
+        ],
+      });
+      for (const id of ['mine', 'mine2']) {
+        state.units[id] = {
+          ...state.units[id]!, landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
+        };
+      }
+      state.units['general'] = { ...state.units['general']!, generalDefinitionId: 'gen_hannibal' };
+      return state;
+    },
+    solved: run => usedCommand(run, 'rally'),
+  },
+  {
+    name: 'a general gives a unit that has attacked a second action',
+    turn: 'major',
+    board: () => {
+      const state = scene({
+        player: { ...THEIR_HOME, ...WAR }, ai: HOME,
+        pieces: [
+          piece('mine', 'swordsman', 'ai-1', at(5, 5)), piece('general', 'great_general', 'ai-1', at(5, 5)),
+          piece('foe', 'rifleman', 'player', at(6, 5), 60),
+        ],
+      });
+      state.units['general'] = { ...state.units['general']!, generalDefinitionId: 'gen_hannibal' };
+      return state;
+    },
+    solved: run => usedCommand(run, 'seize'),
   },
   {
     name: 'a general braces an outnumbered line for a last stand',
