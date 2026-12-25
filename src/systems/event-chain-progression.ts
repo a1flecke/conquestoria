@@ -75,7 +75,7 @@ function resolveFinancialPanicConsequence(
   if (minUnrestLevel > 0) {
     const cityId = chain.cityIds[0];
     const city = cityId ? nextState.cities[cityId] : undefined;
-    if (city && city.unrestLevel < minUnrestLevel) {
+    if (city && city.owner === chain.targetCivId && city.unrestLevel < minUnrestLevel) {
       // Reset unrestTurns alongside the level bump, matching every unrest-level
       // transition elsewhere in faction-system.ts — a level change always starts
       // a fresh turns-at-level count.

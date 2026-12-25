@@ -409,5 +409,25 @@ describe('enclave assault and canonical destruction', () => {
     expect(result.destroyed).toBe(false);
     expect(result.state.pirates!.factions[current.id]?.tributeByCiv.player).toBeUndefined();
   });
+
+  it('rejects eliminated civilizations in tribute quotes, tribute demands, and contract quotes', () => {
+    const state = stateFixture();
+    const current = addFaction(state, faction('raiding'));
+    current.demandByCiv.player = { demandedRound: state.turn - 1, lastReminderRound: state.turn - 1, quotedCost: 30 };
+    owned(state.civilizations, 'player').isEliminated = true;
+
+    expect(getPirateTributeQuote(state, current.id, 'player').available).toBe(false);
+    expect(refreshPirateTributeDemand(state, current.id, 'player').created).toBe(false);
+
+    const flotilla = addFaction(state, {
+      ...faction('raiding', {
+        kind: 'deep-sea-flotilla',
+        flagshipUnitId: 'flag-1',
+        relocation: { planned: null, lastRelocatedRound: null },
+      }, 5),
+      id: 'pirate-2',
+    });
+    expect(getPirateContractQuote(state, flotilla.id, 'player', 'ai-1').available).toBe(false);
+  });
 });
 

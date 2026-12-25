@@ -216,6 +216,14 @@ export function getRivalries(state: GameState, civId: string): RivalryProfile[] 
     // a rival, even though it is also a "participant" in this record.
     for (const p of record.participants) if (p.civId !== civId && p.side !== mySide) opponentIds.add(p.civId);
   }
+  for (const event of civ.diplomacy.events) {
+    if ((event.type === 'treaty_broken' || event.type === 'spy_caught') && event.otherCiv && event.otherCiv !== civId) {
+      opponentIds.add(event.otherCiv);
+    }
+  }
+  for (const strikerId of civ.diplomacy.strategicStrikesReceivedFrom ?? []) {
+    if (strikerId !== civId) opponentIds.add(strikerId);
+  }
   return [...opponentIds]
     .map(opponentId => getRivalryProfile(state, civId, opponentId))
     .filter(profile => profile.status !== 'none')

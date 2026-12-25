@@ -19,7 +19,7 @@ export function canDeclareWarGoal(
 ): WarGoalEligibility {
   const civ = state.civilizations[civId];
   const opponent = state.civilizations[opponentCivId];
-  if (!civ || !opponent || civId === opponentCivId) {
+  if (!civ || !opponent || civId === opponentCivId || civ.isEliminated || opponent.isEliminated) {
     return { ok: false, reason: 'Both civilizations must exist.' };
   }
   if (!isAtWar(civ.diplomacy, opponentCivId) || !isAtWar(opponent.diplomacy, civId)) {

@@ -331,4 +331,24 @@ describe('#1503 MR06 — a trader lost in combat stops payment exactly once, who
     // The slot is released exactly once: a second removal closes no further route.
     expect(removeUnits(applied.state, ['trader-1'], { reason: 'destroyed' }).endedRoutes).toEqual([]);
   });
+
+  it('getRouteDiplomacy reports atWar when only the foreign major civ records the war', async () => {
+    const { getRouteDiplomacy } = await import('@/systems/trade-route-lifecycle');
+    const base = makeRouteState();
+    const state: GameState = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        beta: {
+          ...fixtureValue(base.civilizations.alpha),
+          id: 'beta',
+          diplomacy: {
+            ...fixtureValue(base.civilizations.alpha).diplomacy,
+            atWarWith: ['alpha'],
+          },
+        },
+      },
+    };
+    expect(getRouteDiplomacy(state, 'alpha', 'beta').atWar).toBe(true);
+  });
 });

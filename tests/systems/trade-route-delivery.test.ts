@@ -92,4 +92,18 @@ describe('#1504 MR07 — recipient-specific delivery', () => {
     // An empty delivery list allocates nothing at all.
     expect(applyTradeRouteDeliveries(state, [])).toBe(state);
   });
+
+  it('ignores non-finite delivery amounts without corrupting city or research state', () => {
+    const state = makeState();
+    const next = applyTradeRouteDeliveries(state, [
+      { routeId: 'nan-food', recipient: 'destination-city-food', cityId: 'dest-city', amount: Number.NaN },
+      { routeId: 'inf-prod', recipient: 'destination-city-production', cityId: 'dest-city', amount: Number.POSITIVE_INFINITY },
+      { routeId: 'nan-res', recipient: 'owner-research', civId: 'alpha', amount: Number.NaN },
+    ]);
+
+    expect(next).toBe(state);
+    expect(fixtureValue(next.cities['dest-city']).food).toBe(20);
+    expect(fixtureValue(next.cities['dest-city']).productionProgress).toBe(5);
+    expect(fixtureValue(next.civilizations.alpha).techState.researchProgress).toBe(40);
+  });
 });

@@ -392,5 +392,22 @@ describe('#1511 MR14 — luxury service delivery', () => {
     const items = routeOf(loaded).manifest?.items ?? [];
     expect(items.map(item => [item.goodId, item.quantity])).toEqual([[IRON, 6]]);
   });
+
+  it('drops expired suppliers when a different supplier grants fresh luxury coverage', () => {
+    const base = world();
+    const first = grantLuxuryCoverage(base, BUYER, SELLER, SPICES, 4, 8);
+    expect(getLuxuryCoverage(first, BUYER, SPICES)?.expiresOnTurn).toBe(14);
+
+    // After turn 14 the first contract has expired; a new supplier renewing must not keep SELLER bound.
+    const renewed = grantLuxuryCoverage(
+      { ...first, turn: 20 } as GameState,
+      BUYER,
+      'other-supplier',
+      SPICES,
+      4,
+      8,
+    );
+    expect(getLuxuryCoverage(renewed, BUYER, SPICES)?.supplierCivIds).toEqual(['other-supplier']);
+  });
 });
 
