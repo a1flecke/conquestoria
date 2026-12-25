@@ -27,6 +27,7 @@ export function signTreaty(
   turn: number,
   arsenalCap?: number,
 ): DiplomacyState {
+  if (selfId === otherCivId) return state;
   const treaty: Treaty = {
     type,
     civA: selfId,
@@ -85,6 +86,7 @@ export function tickTreaties(state: DiplomacyState): DiplomacyState {
  */
 export function hasArmsControlTreaty(state: GameState, civId: string): boolean {
   if (!isSuperweaponsEnabled(state)) return false;
+  if (state.civilizations[civId]?.isEliminated) return false;
   return state.builtNationalProjects?.[`${civId}:arms_control_treaty`] !== undefined;
 }
 

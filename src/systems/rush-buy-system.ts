@@ -72,7 +72,7 @@ export function rushBuyActiveProduction(
 
   const city = state.cities[cityId];
   const civ = state.civilizations[civId];
-  if (!city || !civ || city.owner !== civId) {
+  if (!city || !civ || civ.isEliminated || city.owner !== civId) {
     return { success: false, state, reason: 'not-owner', message: 'Only the owner can buy production.' };
   }
 

@@ -101,6 +101,7 @@ export function getPillagePreview(state: GameState, unitId: string): Denial | (T
 }) {
   const unit = state.units[unitId];
   if (!unit) return { ok: false, reason: 'missing-unit' };
+  if (state.civilizations[unit.owner]?.isEliminated) return { ok: false, reason: 'missing-unit' };
   if (unit.transportId || unit.airBase) return { ok: false, reason: 'off-map' };
   if (UNIT_DEFINITIONS[unit.type].strength <= 0) return { ok: false, reason: 'no-strength' };
   if (unit.hasActed) return { ok: false, reason: 'already-acted' };
@@ -144,7 +145,9 @@ export function applyPillageToState(state: GameState, unitId: string, bus?: Even
     ...tile,
     improvement: hasFinishedImprovement ? 'none' : tile.improvement,
     improvementTurnsLeft: hasFinishedImprovement ? 0 : tile.improvementTurnsLeft,
+    improvementOwner: hasFinishedImprovement ? undefined : tile.improvementOwner,
     hasRoad: false,
+    roadOwner: hasRoad ? undefined : tile.roadOwner,
   };
 
   const civ = state.civilizations[unit.owner];

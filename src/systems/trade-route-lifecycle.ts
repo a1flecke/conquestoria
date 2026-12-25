@@ -163,10 +163,12 @@ export function scrubUnpermittedRoutes(state: GameState, bus: EventBus | undefin
     const fromCity = newState.cities[route.fromCityId];
     if (!fromCity) continue;
     const ownerCivId = fromCity.owner;
-    if (!newState.civilizations[ownerCivId]) continue;
+    const ownerCiv = newState.civilizations[ownerCivId];
+    if (!ownerCiv) continue;
 
     if (getCommercialPassagePermission(newState, ownerCivId, route.foreignCivId).allowed) continue;
-    if (hasRouteOnlyAllowance(newState, route.id, ownerCivId)) continue;
+    const eitherEliminated = Boolean(ownerCiv.isEliminated || newState.civilizations[route.foreignCivId]?.isEliminated);
+    if (!eitherEliminated && hasRouteOnlyAllowance(newState, route.id, ownerCivId)) continue;
 
     newState = removeRouteById(newState, route.id, bus, 'permission-expired');
   }

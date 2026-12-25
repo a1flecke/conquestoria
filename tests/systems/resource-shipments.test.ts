@@ -31,7 +31,7 @@ import { resetUnitTurn } from '@/systems/unit-lifecycle';
 import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { advanceRouteRunners, executeUnitMove } from '@/systems/unit-movement-system';
-import { deliverRouteManifest } from '@/systems/resource-shipment-system';
+import { deliverRouteManifest, loadRouteManifest } from '@/systems/resource-shipment-system';
 import { setRouteProcurement } from '@/systems/resource-procurement';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { removeRouteById } from '@/systems/trade-route-lifecycle';
@@ -1363,5 +1363,23 @@ describe('#1509 MR12 — route manifests', () => {
       [IRON, 4],
       [COAL, 2],
     ]);
+  });
+
+  it('refuses to load or deliver manifests for eliminated buyer or seller civilizations', () => {
+    const eliminatedSeller = world();
+    eliminatedSeller.civilizations[SELLER] = { ...eliminatedSeller.civilizations[SELLER]!, isEliminated: true };
+    expect(loadRouteManifest(eliminatedSeller, 'route-1')).toBe(eliminatedSeller);
+
+    const loaded = completeRouteLeg(world(), 'route-1', 'caravan-1');
+    const eliminatedBuyer: GameState = {
+      ...loaded,
+      civilizations: {
+        ...loaded.civilizations,
+        [BUYER]: { ...loaded.civilizations[BUYER]!, isEliminated: true },
+      },
+    };
+    const delivered = deliverRouteManifest(eliminatedBuyer, 'route-1');
+    expect(delivered.delivered).toEqual([]);
+    expect(delivered.state).toBe(eliminatedBuyer);
   });
 });

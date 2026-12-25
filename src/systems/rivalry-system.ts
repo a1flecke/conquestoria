@@ -104,6 +104,7 @@ function warsBetween(state: GameState, civId: string, opponentCivId: string): Wa
  * not control -- use `getRivalryForViewer` for a third-party viewer.
  */
 export function deriveRivalryFacts(state: GameState, civId: string, opponentCivId: string): RivalryFact[] {
+  if (civId === opponentCivId) return [];
   const facts: RivalryFact[] = [];
   const records = warsBetween(state, civId, opponentCivId)
     .sort((a, b) => a.startTurn - b.startTurn || a.id.localeCompare(b.id));

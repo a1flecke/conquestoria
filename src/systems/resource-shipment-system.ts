@@ -75,6 +75,7 @@ export function loadRouteManifest(
   const destination = state.cities[route.toCityId];
   const origin = state.cities[route.fromCityId];
   if (!destination || !origin || destination.owner === origin.owner) return state;
+  if (state.civilizations[origin.owner]?.isEliminated || state.civilizations[destination.owner]?.isEliminated) return state;
 
   const caravan = Object.values(state.units).find(unit => unit.committedToRouteId === routeId);
   if (!caravan) return state;
@@ -166,6 +167,7 @@ export function deliverRouteManifest(
   const route = routeById(state, routeId);
   if (!route?.manifest) return { state, delivered: [] };
   const manifest = route.manifest;
+  if (state.civilizations[manifest.ownerCivId]?.isEliminated) return { state, delivered: [] };
   let ledger = getCivMaterialLedger(state, manifest.ownerCivId);
   let nextState = state;
   const delivered: ResourceManifestItem[] = [];

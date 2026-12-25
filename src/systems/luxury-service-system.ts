@@ -67,6 +67,7 @@ export function grantLuxuryCoverage(
   coverageTurns: number,
   capTurns: number,
 ): GameState {
+  if (state.civilizations[civId]?.isEliminated || state.civilizations[sellerCivId]?.isEliminated) return state;
   const current = getLuxuryCoverage(state, civId, goodId);
   const cap = state.turn + Math.max(0, capTurns);
   const expiresOnTurn = Math.min(
@@ -100,6 +101,7 @@ export function getSupplierServiceContracts(
 ): string[] {
   const buyers: string[] = [];
   for (const [buyerCivId, service] of Object.entries(state.luxuryServiceByCiv ?? {})) {
+    if (state.civilizations[buyerCivId]?.isEliminated) continue;
     const coverage = service.coverageByGood[goodId];
     if (!coverage || coverage.expiresOnTurn <= state.turn) continue;
     if (coverage.supplierCivIds.includes(sellerCivId)) buyers.push(buyerCivId);
@@ -118,6 +120,7 @@ export function getLuxuryServiceCapacity(
   goodId: TradeGoodId,
   policy?: CommerceResourcePolicy,
 ): number {
+  if (state.civilizations[sellerCivId]?.isEliminated) return 0;
   const good = findTradeGood(goodId);
   const nativeSource = good?.nativeSource;
   if (nativeSource?.kind !== 'resource') return 0;

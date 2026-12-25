@@ -197,6 +197,31 @@ describe('pillage-system', () => {
       expect(result.improvementPillaged).toBeNull();
       expect(fixtureValue(result.state.map.tiles['1,0']).hasRoad).toBe(false);
     });
+
+    it('clears improvementOwner and roadOwner when pillaged and rejects eliminated major civ owners', () => {
+      const base = makePillageState({ improvement: 'farm', owner: 'ai-1', hasRoad: true });
+      const state = {
+        ...base,
+        map: {
+          ...base.map,
+          tiles: {
+            ...base.map.tiles,
+            '1,0': {
+              ...fixtureValue(base.map.tiles['1,0']),
+              improvementOwner: 'ai-1',
+              roadOwner: 'ai-1',
+            },
+          },
+        },
+      };
+      const pillaged = applyPillageToState(state, 'raider');
+      expect(pillaged.ok).toBe(true);
+      expect(fixtureValue(pillaged.state.map.tiles['1,0']).improvementOwner).toBeUndefined();
+      expect(fixtureValue(pillaged.state.map.tiles['1,0']).roadOwner).toBeUndefined();
+
+      owned(base.civilizations, 'player').isEliminated = true;
+      expect(applyPillageToState(base, 'raider')).toMatchObject({ ok: false, reason: 'missing-unit', state: base });
+    });
   });
 
   // #657: the shared mutation is the one place that knows a pillage actually

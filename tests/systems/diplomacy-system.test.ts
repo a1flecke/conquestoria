@@ -1083,4 +1083,26 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
     expect(enqueuePeaceRequest(state, 'player', 'player', bus)).toBe(state);
     expect(events).toEqual([]);
   });
+
+  it('rejects eliminated civs in treaty/peace request queueing, self-treaty signing, and arms control queries', () => {
+    const base = makeWarState();
+    const eliminated = {
+      ...base,
+      superweaponsEnabled: true,
+      builtNationalProjects: { 'player:arms_control_treaty': { civId: 'player', cityId: 'c1', eraBuilt: 9 } },
+      civilizations: {
+        ...base.civilizations,
+        player: { ...fixtureValue(base.civilizations['player']), isEliminated: true },
+      },
+    };
+    const bus = new EventBus();
+    expect(enqueueTreatyProposal(eliminated, 'player', 'ai-1', 'open_borders', 10, bus)).toBe(eliminated);
+    expect(enqueueTreatyProposal(eliminated, 'ai-1', 'player', 'open_borders', 10, bus)).toBe(eliminated);
+    expect(enqueuePeaceRequest(eliminated, 'player', 'ai-1', bus)).toBe(eliminated);
+    expect(enqueuePeaceRequest(eliminated, 'ai-1', 'player', bus)).toBe(eliminated);
+    expect(hasArmsControlTreaty(eliminated, 'player')).toBe(false);
+
+    const dip = createDiplomacyState(['player', 'ai-1'], 'player');
+    expect(signTreaty(dip, 'player', 'player', 'open_borders', 10, 1)).toBe(dip);
+  });
 });

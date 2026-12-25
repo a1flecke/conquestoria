@@ -1363,4 +1363,9 @@ describe('findPathToCity (#553 MR1/4 — Trade Routes Overhaul)', () => {
     const direct = findPath({ q: 0, r: 0 }, { q: 4, r: 4 }, map, 'air');
     expect(via).toEqual(direct);
   });
+
+  it('healUnit does not resurrect dead units at 0 HP', () => {
+    const dead = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), health: 0 };
+    expect(healUnit(dead, true, true)).toBe(dead);
+  });
 });

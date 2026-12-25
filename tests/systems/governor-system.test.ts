@@ -158,8 +158,9 @@ describe('#928 governor system', () => {
       expect(getUnrestPressureBreakdown('city-1', captured)).not.toContainEqual({ label: 'Governor', amount: -GOVERNOR_UNREST_RELIEF });
     });
 
-    it('rejects eliminated civilizations for governor toggling, assignment, and removal', () => {
+    it('rejects eliminated civilizations for governor toggling, assignment, removal, and queries', () => {
       const state = makeGovernanceTestState({ cityCount: 1, civOverrides: { governorAssignments: { 'city-1': true }, isEliminated: true } });
+      expect(isCityGoverned(state, 'city-1')).toBe(false);
       expect(canToggleGovernor(state, 'player', 'city-1')).toBe(false);
       expect(assignGovernor(state, 'player', 'city-1').success).toBe(false);
       expect(removeGovernor(state, 'player', 'city-1').success).toBe(false);

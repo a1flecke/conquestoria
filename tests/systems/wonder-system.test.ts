@@ -243,6 +243,24 @@ describe('Wonder Effects', () => {
     expect(state.units[unit.id]!.health).toBe(100);
   });
 
+  it('healing skips embarked cargo and based aircraft on a wonder tile', () => {
+    const state = makeGameState();
+    const forestTile = Object.values(owned(state, 'map').tiles).find(t => t.terrain === 'forest')!;
+    forestTile.wonder = 'ancient_forest';
+
+    const unit = ownedFirst(state.units, u => u.owner === 'player');
+    unit.position = forestTile.coord;
+    unit.health = 50;
+    unit.transportId = 'ship-1';
+    processWonderEffects(state, () => 0.5);
+    expect(state.units[unit.id]!.health).toBe(50);
+
+    delete owned(state.units, unit.id).transportId;
+    owned(state.units, unit.id).airBase = { kind: 'city', cityId: 'c1' };
+    processWonderEffects(state, () => 0.5);
+    expect(state.units[unit.id]!.health).toBe(50);
+  });
+
   it('eruption effect can destroy adjacent improvements', () => {
     const state = makeGameState();
     const volcanicTile = Object.values(owned(state, 'map').tiles).find(t => t.terrain === 'volcanic');

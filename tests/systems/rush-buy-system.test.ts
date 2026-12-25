@@ -240,6 +240,14 @@ describe('rush-buy refuses an item its owner could not queue itself', () => {
     owned(civ, 'techState').completed = [...civ.techState.completed, 'archery'];
     expect(getRushBuyQuote(state, 'player', cityId).available).toBe(true);
   });
+
+  it('refuses rush-buy when the owning civilization is eliminated', () => {
+    const { state, cityId } = fixture('rush-eliminated', { queue: ['warrior'], progress: 10, gold: 500 });
+    owned(state.civilizations, 'player').isEliminated = true;
+    const result = rushBuyActiveProduction(state, 'player', cityId, new EventBus());
+    expect(result.success).toBe(false);
+    expect(result.state).toBe(state);
+  });
 });
 
 describe('rush-buy buys only what the turn would let complete (#1934)', () => {

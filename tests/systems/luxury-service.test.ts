@@ -409,5 +409,31 @@ describe('#1511 MR14 — luxury service delivery', () => {
     );
     expect(getLuxuryCoverage(renewed, BUYER, SPICES)?.supplierCivIds).toEqual(['other-supplier']);
   });
+
+  it('rejects eliminated buyers and sellers in luxury service coverage, contracts, and capacity', () => {
+    const base = world({ sources: 2, serviceAllotments: 1 });
+    const withCoverage = grantLuxuryCoverage(base, BUYER, SELLER, SPICES, 4, 8);
+    expect(getSupplierServiceContracts(withCoverage, SELLER, SPICES)).toEqual([BUYER]);
+
+    const eliminatedBuyer: GameState = {
+      ...withCoverage,
+      civilizations: {
+        ...withCoverage.civilizations,
+        [BUYER]: { ...withCoverage.civilizations[BUYER]!, isEliminated: true },
+      },
+    };
+    expect(getSupplierServiceContracts(eliminatedBuyer, SELLER, SPICES)).toEqual([]);
+    expect(grantLuxuryCoverage(eliminatedBuyer, BUYER, SELLER, SPICES, 4, 8)).toBe(eliminatedBuyer);
+
+    const eliminatedSeller: GameState = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        [SELLER]: { ...base.civilizations[SELLER]!, isEliminated: true },
+      },
+    };
+    expect(grantLuxuryCoverage(eliminatedSeller, BUYER, SELLER, SPICES, 4, 8)).toBe(eliminatedSeller);
+    expect(getLuxuryServiceCapacity(eliminatedSeller, SELLER, SPICES, eliminatedSeller.commercePermissions!.resourcePolicies![0])).toBe(0);
+  });
 });
 

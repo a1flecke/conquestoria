@@ -452,7 +452,7 @@ describe('network plan lifecycle', () => {
     expect(cancelInvalidNetworkPlans(state).cancelled).toEqual([]);
   });
 
-  it('rejects network plan assignment for an eliminated civilization', () => {
+  it('rejects network plan assignment for an eliminated civilization or eliminated enemy target', () => {
     const state = makeState();
     owned(state.civilizations, 'player').isEliminated = true;
     expect(validateNetworkPlanAssignment(state, {
@@ -461,5 +461,14 @@ describe('network plan lifecycle', () => {
       definitionId: 'harden',
       target: { kind: 'city', cityId: 'city-player' },
     })).toEqual({ ok: false, reason: 'missing-owner' });
+
+    const eliminatedTarget = makeState();
+    owned(eliminatedTarget.civilizations, 'ai-1').isEliminated = true;
+    expect(validateNetworkPlanAssignment(eliminatedTarget, {
+      ownerCivId: 'player',
+      sourceUnitId: 'unit-cyber',
+      definitionId: 'exploit',
+      target: { kind: 'city', cityId: 'city-ai' },
+    })).toEqual({ ok: false, reason: 'target-not-enemy' });
   });
 });

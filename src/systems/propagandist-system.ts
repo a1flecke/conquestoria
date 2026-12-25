@@ -48,6 +48,7 @@ export function usePropagandistAction(
   if (mapDistance(state.map, unit.position, city.position) > ACTION_RANGE) return { ok: false, state, reason: 'out-of-range' };
 
   const owner = state.civilizations[unit.owner];
+  if (owner?.isEliminated) return { ok: false, state, reason: 'wrong-owner' };
   const targetOwner = state.civilizations[city.owner];
   if (action === 'rally') {
     if (city.owner !== unit.owner) return { ok: false, state, reason: 'wrong-owner' };
@@ -69,7 +70,7 @@ export function usePropagandistAction(
     };
   }
   if (city.owner === unit.owner) return { ok: false, state, reason: 'wrong-owner' };
-  if (!owner || !targetOwner || !isAtWar(owner.diplomacy, city.owner) || !isAtWar(targetOwner.diplomacy, unit.owner)) {
+  if (!owner || !targetOwner || targetOwner.isEliminated || !isAtWar(owner.diplomacy, city.owner) || !isAtWar(targetOwner.diplomacy, unit.owner)) {
     return { ok: false, state, reason: 'not-at-war' };
   }
   const targetHasContemplativeTechnology = targetOwner.techState.completed.includes('contemplative-technology');
