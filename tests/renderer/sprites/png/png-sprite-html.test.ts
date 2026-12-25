@@ -140,7 +140,7 @@ describe('getUnitSpriteV2 dispatch (both renderers coexist)', () => {
   });
 
   it('leaves every other unit on its SVG sprite', () => {
-    for (const type of ['jet_freighter']) {
+    for (const type of ['attack_helicopter']) {
       const out = getUnitSpriteV2(type, 'imperials')!;
       expect(out, type).toContain('<svg');
       expect(out, type).not.toContain('cq-png');

@@ -847,6 +847,30 @@ describe('strip-units-showcase scenario (#1627)', () => {
     expect(state.units['showcase-air-freighter-hurt']).toMatchObject({ type: 'air_freighter', owner: 'player', health: 30 });
   });
 
+  it('places a player jet freighter at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));
+    expect(state.units['showcase-jet-freighter']).toMatchObject({ type: 'jet_freighter', owner: 'player', health: 100 });
+    expect(state.units['showcase-jet-freighter-hurt']).toMatchObject({ type: 'jet_freighter', owner: 'player', health: 30 });
+  });
+
+  it('places a player global air cargo at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));
+    expect(state.units['showcase-global-air-cargo']).toMatchObject({ type: 'global_air_cargo', owner: 'player', health: 100 });
+    expect(state.units['showcase-global-air-cargo-hurt']).toMatchObject({ type: 'global_air_cargo', owner: 'player', health: 30 });
+  });
+
+  it('places a player combat drone at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));
+    expect(state.units['showcase-combat-drone']).toMatchObject({ type: 'combat_drone', owner: 'player', health: 100 });
+    expect(state.units['showcase-combat-drone-hurt']).toMatchObject({ type: 'combat_drone', owner: 'player', health: 30 });
+  });
+
+  it('places a player freight convoy at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));
+    expect(state.units['showcase-freight-convoy']).toMatchObject({ type: 'freight_convoy', owner: 'player', health: 100 });
+    expect(state.units['showcase-freight-convoy-hurt']).toMatchObject({ type: 'freight_convoy', owner: 'player', health: 30 });
+  });
+
   it('places a player observation balloon so the strip e2e can find its root', () => {
     const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));
     expect(state.units['showcase-observation-balloon']).toMatchObject({ type: 'observation_balloon', owner: 'player', health: 100 });

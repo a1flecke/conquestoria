@@ -29,18 +29,18 @@ describe('getUnitSpriteV2', () => {
   });
 
   it('falls back to a live-rendered sprite for a known unit type with an unrecognized faction (e.g. a minor civ)', () => {
-    // Before #755's fix this silently returned null (static Canvas fallback forever) — 'jet_freighter'
+    // Before #755's fix this silently returned null (static Canvas fallback forever) — 'attack_helicopter'
     // is an SVG-drawn type, but 'unknownfaction' isn't one of the 6 baked archetype-family keys,
     // which is exactly what happens for any minor-civ-owned unit today (getFaction() returns the
     // raw owner id for any owner not in state.civilizations).
-    const result = getUnitSpriteV2('jet_freighter', 'unknownfaction', '#7a5a16');
+    const result = getUnitSpriteV2('attack_helicopter', 'unknownfaction', '#7a5a16');
     expect(result).not.toBeNull();
     expect(result).toContain('cq-sprite-wrap');
     expect(result).toContain('cq-v2');
   });
 
-  it('returns a cq-sprite-wrap string for jet_freighter/imperials', () => {
-    const r = getUnitSpriteV2('jet_freighter', 'imperials');
+  it('returns a cq-sprite-wrap string for attack_helicopter/imperials', () => {
+    const r = getUnitSpriteV2('attack_helicopter', 'imperials');
     expect(r).not.toBeNull();
     expect(r!).toContain('cq-sprite-wrap');
     expect(r!).toContain('cq-v2');
@@ -189,48 +189,13 @@ describe('#708 mounted and beast native sprites', () => {
   });
 });
 
-describe('#759 batch 1 — v2-native migration', () => {
-  const MIGRATED = ['combat_drone'];
-  const EXPECTED_KIND: Record<string, string> = {
-    combat_drone: 'civilian',
-  };
-
-  it.each(MIGRATED)('%s is now v2-native, not live-fallback', (type) => {
-    expect(isV2NativeUnit(type)).toBe(true);
-  });
-
-  it.each(MIGRATED)('%s renders with its documented data-kind for every faction', (type) => {
-    for (const faction of ['imperials', 'vikings', 'pharaohs', 'hellenes', 'khanate', 'shogunate']) {
-      const result = getUnitSpriteV2(type, faction)!;
-      expect(result, `${type}/${faction}`).not.toBeNull();
-      expect(result, `${type}/${faction}`).toContain(`data-kind="${EXPECTED_KIND[type]}"`);
-    }
-  });
-
-  // combat_drone uses .cq-weapon (a mounted emitter that pivots) with an embedded .cq-hit-spark.
-  // autonomous_frigate deliberately skip .cq-weapon for their mounted
-  // turret/rifle — a full swing looked physically wrong for a rigidly-mounted weapon — and use
-  // .cq-muzzle-flash + body recoil (cq2-attack-body) instead. Each is a real, distinct
-  // attack-feedback mechanism; there's no single class shared by all three combat units.
-  const ATTACK_FEEDBACK_CLASS: Record<string, string> = {
-    combat_drone: 'cq-hit-spark',
-  };
-
-  it.each(MIGRATED)('%s (combat unit) has an attack-feedback hook', (type) => {
-    const result = getUnitSpriteV2(type, 'imperials')!;
-    expect(result, type).toContain(ATTACK_FEEDBACK_CLASS[type]);
-  });
-});
-
 describe('getUnitSpriteV2 — live fallback for uncovered unit types', () => {
   // Representative sample of units with no UNIT_SPRITES entry (confirmed via diff against
   // UNIT_SPRITE_CATALOG) — not exhaustive here; the full-catalog loop above covers all of them
-  // for the "never null" guarantee. combat_drone was migrated to v2-native in #759 batch 1
-  // (2026-07-31) and moved out of this sample accordingly — see the new describe block below
-  // for its dedicated native-path coverage.
+  // for the "never null" guarantee.
   // #621: tank, rifleman and submarine moved to painted PNG units (isPngUnit), which getUnitSpriteV2 resolves before this path.
   // #759 batch 2: cannon and grenadier became painted strips (#1627, cannon-grenadier-native.test.ts); these two remain fallback-tier.
-  const FALLBACK_TIER_SAMPLE = ['jet_freighter', 'attack_helicopter'];
+  const FALLBACK_TIER_SAMPLE = ['attack_helicopter'];
 
   it.each(FALLBACK_TIER_SAMPLE)('%s renders via the live fallback, not v2-native', (type) => {
     expect(isV2NativeUnit(type)).toBe(false);
@@ -304,7 +269,6 @@ describe('full building coverage — every type returns a cq-sprite-wrap for imp
 // test fails when an entry is stale, so the list can only shrink. PNG units
 // (tinted spritesheets) and live-fallback units are separate follow-ups.
 const COMBAT_UNITS_AWAITING_WOUND_ART: readonly string[] = [
-  'combat_drone',
 ];
 
 function svgCombatUnitTypes(): string[] {
