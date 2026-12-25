@@ -43,7 +43,7 @@ Scope: Eras 1–11 are audited for change; Era 12 is reference (listed, left uns
 
 ## AI valuation path
 
-`evaluateAITechCapabilities` (src/ai/ai-tech-evaluation.ts) values unlocked units, unlocked buildings, revealed resources, era and `tech.pacing`, plus (since #1304) a bounded value for the tech's own yield, cost-discount and combat-modifier rows (`getTechEconomicEffectValue`, capped at 3; `getTechCombatEffectValue`, capped at 0.5). Effects owned by bespoke code (espionage, crisis, unrest) are valued only through the unlocks that carry them.
+`evaluateAITechCapabilities` (src/engine/ai/ai-tech-evaluation.ts) values unlocked units, unlocked buildings, revealed resources, era and `tech.pacing`, plus (since #1304) a bounded value for the tech's own yield, cost-discount and combat-modifier rows (`getTechEconomicEffectValue`, capped at 3; `getTechCombatEffectValue`, capped at 0.5). Effects owned by bespoke code (espionage, crisis, unrest) are valued only through the unlocks that carry them.
 
 | Path | Meaning | Techs |
 |---|---|---:|
@@ -139,7 +139,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `engineering` | 3 | science | KEEP | 3 | unlock-valued | - | systems/city-maturity-system |
 | `philosophy` | 3 | science | KEEP | 3 | unlock-valued | - | systems/unrest-guidance, ui/notification-routes/empire-routes |
 | `astronomy` | 4 | science | KEEP | 3 | unlock-valued | - | - |
-| `medicine` | 4 | science | KEEP | 3 | era-only | - | ai/ai-crisis-response, systems/city-maturity-system, systems/crisis-interaction-definitions, systems/crisis-interventions, ui/city-panel |
+| `medicine` | 4 | science | KEEP | 3 | era-only | - | engine/ai/ai-crisis-response, systems/city-maturity-system, systems/crisis-interaction-definitions, systems/crisis-interventions, ui/city-panel |
 | `tribal-council` | 1 | civics | KEEP | 0 | era-only | - | - |
 | `code-of-laws` | 1 | civics | KEEP | 3 | unlock-valued | - | systems/unrest-guidance |
 | `early-empire` | 2 | civics | KEEP | 3 | era-only | - | systems/city-maturity-system |
@@ -153,7 +153,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `cartography` | 1 | exploration | KEEP | 0 | era-only | - | - |
 | `sailing` | 2 | exploration | KEEP | 0 | era-only | - | - |
 | `celestial-navigation` | 2 | exploration | KEEP | 0 | era-only | - | - |
-| `road-building` | 3 | exploration | KEEP | 3 | unlock-valued | - | ai/ai-worker-development, systems/road-network, systems/road-system, systems/unrest-guidance |
+| `road-building` | 3 | exploration | KEEP | 3 | unlock-valued | - | engine/ai/ai-worker-development, systems/road-network, systems/road-system, systems/unrest-guidance |
 | `bridge-building` | 3 | exploration | KEEP | 3 | era-only | - | systems/unit-movement-cost |
 | `harbor-tech` | 3 | exploration | KEEP | 3 | unlock-valued | - | - |
 | `exploration-tech` | 4 | exploration | KEEP | 3 | effect-valued | vision +1 (all units; always; none) | - |
@@ -171,7 +171,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `sanitation` | 2 | medicine | KEEP | 2 | effect-valued | +1 food per 5 population in each city | systems/city-maturity-system |
 | `midwifery` | 2 | medicine | KEEP | 2 | effect-valued | +1 food in cities with a granary | - |
 | `surgery` | 3 | medicine | KEEP | 2 | effect-valued | +1 food and +1 production in cities with a barracks | systems/city-maturity-system |
-| `quarantine` | 3 | medicine | KEEP | 2 | effect-valued | +1 food in coastal cities | ai/ai-crisis-response, systems/crisis-flavor-definitions |
+| `quarantine` | 3 | medicine | KEEP | 2 | effect-valued | +1 food in coastal cities | engine/ai/ai-crisis-response, systems/crisis-flavor-definitions |
 | `apothecary` | 4 | medicine | KEEP | 2 | effect-valued | +1 food and +1 gold in cities with an herbalist | - |
 | `anatomy` | 4 | medicine | KEEP | 2 | effect-valued | +1 food per 4 population in each city | - |
 | `oral-tradition` | 1 | philosophy | KEEP | 0 | era-only | - | - |
@@ -226,8 +226,8 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `lookouts` | 1 | espionage | KEEP | 3 | unlock-valued | - | - |
 | `espionage-informants` | 2 | espionage | KEEP | 3 | unlock-valued | - | systems/espionage-catalog |
 | `disguise` | 2 | espionage | KEEP | 0 | era-only | - | - |
-| `spy-networks` | 3 | espionage | KEEP | 3 | unlock-valued | - | ai/ai-spy-decisions, systems/espionage-catalog |
-| `sabotage` | 3 | espionage | KEEP | 3 | era-only | - | ai/ai-spy-decisions, systems/espionage-catalog |
+| `spy-networks` | 3 | espionage | KEEP | 3 | unlock-valued | - | engine/ai/ai-spy-decisions, systems/espionage-catalog |
+| `sabotage` | 3 | espionage | KEEP | 3 | era-only | - | engine/ai/ai-spy-decisions, systems/espionage-catalog |
 | `cryptography` | 4 | espionage | KEEP | 3 | unlock-valued | - | systems/espionage-catalog |
 | `counter-intelligence` | 4 | espionage | KEEP | 3 | era-only | - | app/view-models/espionage-panel-model, systems/espionage-catalog, systems/espionage-turn |
 | `animism` | 1 | spirituality | KEEP | 3 | unlock-valued | - | - |

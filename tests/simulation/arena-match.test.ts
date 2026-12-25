@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { ExecutePreparedMajorCivPlan, PrepareMajorCivPlan, PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
-import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
-import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
-import type { AIForceDemand } from '@/ai/ai-unit-assignment';
+import type { ExecutePreparedMajorCivPlan, PrepareMajorCivPlan, PreparedMajorCivPlan } from '@/engine/ai/ai-prepared-turn';
+import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
+import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
+import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';

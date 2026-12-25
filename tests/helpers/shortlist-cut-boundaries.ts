@@ -13,7 +13,7 @@
  *   - through a variable it initialises: one of those methods called on it, a spread of it into an array that is
  *     then searched, or a `for … of` loop over it that can `continue` or `break`.
  * Fix one by testing feasibility before the cut (filter, then slice), by ranking what can be done first (#1866's
- * landfalls, #1922's home-landmass sites), or with `takeFeasible` (`src/ai/ai-feasible-shortlist.ts`), which spends
+ * landfalls, #1922's home-landmass sites), or with `takeFeasible` (`src/engine/ai/ai-feasible-shortlist.ts`), which spends
  * its budget on checks rather than on candidates. A cut whose later test is not a feasibility test (membership in
  * the first two, a per-turn trial budget over candidates already ranked feasible first) is marked
  * `// shortlist-cut: <reason>` within {@link MARKER_WINDOW_LINES} lines above it and counted in
@@ -30,12 +30,12 @@ const MARKER = /\/\/\s*shortlist-cut:\s*(\S.*)$/;
 
 /** The reviewed cuts whose later test is not a feasibility test, by file. */
 export const EXPECTED_SHORTLIST_CUT_MARKERS: Readonly<Record<string, number>> = {
-  'src/ai/ai-decision-trace.ts': 1,
-  'src/ai/ai-expansion-sites.ts': 1,
-  'src/ai/ai-objective-scoring.ts': 1,
-  'src/ai/ai-plan-portfolio.ts': 1,
-  'src/ai/ai-reconnaissance.ts': 1,
-  'src/ai/ai-worker-development.ts': 1,
+  'src/engine/ai/ai-decision-trace.ts': 1,
+  'src/engine/ai/ai-expansion-sites.ts': 1,
+  'src/engine/ai/ai-objective-scoring.ts': 1,
+  'src/engine/ai/ai-plan-portfolio.ts': 1,
+  'src/engine/ai/ai-reconnaissance.ts': 1,
+  'src/engine/ai/ai-worker-development.ts': 1,
   'src/engine/persistence/save-state-normalization.ts': 1,
   'src/systems/great-general-abilities.ts': 1,
   'src/systems/minor-civ-system.ts': 1,
@@ -181,15 +181,15 @@ export function findShortlistCutViolations(files: readonly SourceFile[]): {
  * within {@link MARKER_WINDOW_LINES} lines above the sort and is counted in {@link EXPECTED_STRAIGHT_LINE_MARKERS}.
  */
 export const EXPECTED_STRAIGHT_LINE_MARKERS: Readonly<Record<string, number>> = {
-  'src/ai/ai-amphibious-routing.ts': 1,
-  'src/ai/ai-camp-clearing.ts': 1,
-  'src/ai/ai-capture-staging.ts': 1,
-  'src/ai/ai-nearest-on-landmass.ts': 1,
-  'src/ai/ai-pirate-response.ts': 1,
-  'src/ai/ai-reconnaissance.ts': 1,
-  'src/ai/ai-tactics.ts': 2,
-  'src/ai/ai-war-goals.ts': 1,
-  'src/ai/ai-spy-travel.ts': 1,
+  'src/engine/ai/ai-amphibious-routing.ts': 1,
+  'src/engine/ai/ai-camp-clearing.ts': 1,
+  'src/engine/ai/ai-capture-staging.ts': 1,
+  'src/engine/ai/ai-nearest-on-landmass.ts': 1,
+  'src/engine/ai/ai-pirate-response.ts': 1,
+  'src/engine/ai/ai-reconnaissance.ts': 1,
+  'src/engine/ai/ai-tactics.ts': 2,
+  'src/engine/ai/ai-war-goals.ts': 1,
+  'src/engine/ai/ai-spy-travel.ts': 1,
 };
 
 const STRAIGHT_LINE_MARKER = /\/\/\s*straight-line:\s*(\S.*)$/;

@@ -11,7 +11,7 @@ paths:
   - "src/systems/crisis-interaction-definitions.ts"
   - "src/systems/unrest-guidance.ts"
   - "src/core/types.ts"
-  - "src/ai/ai-resource-marketplace.ts"
+  - "src/engine/ai/ai-resource-marketplace.ts"
   - "tests/systems/national-project*"
   - "tests/systems/wonder-definitions.test.ts"
   - "tests/systems/legendary-wonder-definitions.test.ts"

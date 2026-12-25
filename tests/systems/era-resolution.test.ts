@@ -30,10 +30,10 @@ it('routes every AI and minor-civ combat resolution through the shared personal-
   const projectRoot = resolve(__dirname, '..', '..');
   const callers = [
     // #1879: coastal pirate-response combat moved from basic-ai into ai-pirate-response.
-    'src/ai/ai-pirate-response.ts',
+    'src/engine/ai/ai-pirate-response.ts',
     // #1807: the AI combat execution moved from ai-major-turn's local executeAttack
     // into the shared ai-unit-attack-execution module (verbatim extraction).
-    'src/ai/ai-unit-attack-execution.ts',
+    'src/engine/ai/ai-unit-attack-execution.ts',
     'src/systems/minor-civ-system.ts',
   ];
 

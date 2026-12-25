@@ -3,7 +3,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
-import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
+import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
 import type { GameState, SoloSetupConfig } from '@/core/types';

@@ -1,27 +1,27 @@
 # Existing source lint findings. See scripts/lint/README.md.
-src/ai/ai-amphibious-routing.ts	33fYCqME2v5f2UTgxnDiV1 X-jOlxrfS1ZmwD2eLDxM1S
-src/ai/ai-camp-clearing.ts	H0xI0pbIoHNnMPFw8pfWPr
-src/ai/ai-crisis-response.ts	5HwoAQ1PLfAg7-f_bugIxo 8-jV1bZ1l7FDuHux5iJuhk*2 TRh8dRiVcvdAAIbSt4-1E5 nEVQNeSQNgRixkP277bgn8
-src/ai/ai-demand-seeds.ts	M_5iNcf925EWMC-utiq1Vo
-src/ai/ai-diplomacy.ts	0hnDGwZUyz7yBu83qq1629 1KjekJk16lSGxkqmB1ltcv CpqKN6SAkfLBOYiqe8ElFG DwnsGIyBjRiDvA19CFl9yc*2 bJ3tyXCYNIBNkLX7rdC7o5 lloDzS1_pXqsypC8Oee5CB vxWR4stBO35EX5C6OFSAVc
-src/ai/ai-general-command.ts	F_ACZmPdUCh2IZHsn14GYD aCkmasHb5XTcAiL7y1uSev jPRjsCPfeX4uyIfUs2NwlC
-src/ai/ai-home-guard.ts	M_5iNcf925EWMC-utiq1Vo
-src/ai/ai-hostility.ts	X_n7_E6odoOZc0FjVPkM5r
-src/ai/ai-major-turn.ts	SmQq3zEcAcFc3pm6zA2OFO TqUAaeiR5c2etJib1dL796
-src/ai/ai-operational-routing.ts	92R6JVeFIeYrUWo64Url96 ZFKoahhM-2INf14ndL9QBM
-src/ai/ai-personality.ts	3xjY5ndiatimRegx4i-zuJ
-src/ai/ai-pirate-response.ts	2oC7qaeRsKIb-tsFHn8eeh CV2c9gKW1lgwaccPxBeEm7 MHXJsybgTXWkfSWYMknSKD OLe9l8d95p2j_y_TKDbQSZ bl9R-999ILdaHl-jLqi7aC
-src/ai/ai-prepared-turn.ts	WRETx2PPgBkCtT2zWdwUWQ bXgpi18w7gvHoy64ScVIOT qJDaMMNkqEtdPS-1fKzr1S vnPZkZ5deMBx3d13JCU_E6
-src/ai/ai-production-scoring.ts	i2jka8UJJ6F63cQYKyG7mU
-src/ai/ai-research.ts	AjZaa3rCeS9mXkPkLZz1u8
-src/ai/ai-spy-decisions.ts	w_4Ztt06a2UN-G7bYqg2Ut
-src/ai/ai-standing-journeys.ts	nbak7GRuZUkc_g3kDCufFM
-src/ai/ai-strategic-doctrine.ts	1rWPXxr3ShgSQxjlaNoqVn D_5Wl-uf0VF_6HObvVjhI0 W98osnGTWJVW9gAzSh7mU7
-src/ai/ai-tactics.ts	B4l_Q8RaiHKX2AqeroGIBF HZyHDDcBn5DH9fUvbF6us8 g65RkOrJYvM4DTs7VXB_UC jP4FUA6jovY88_ZTvXLpnU
-src/ai/ai-tech-evaluation.ts	GiyB_6a1nMfJDb69MwH661
-src/ai/ai-trade-strategy.ts	PanXLCREL_GCAWHPTuKmT5 jtcdGZWZTVcV9OPrO-fafE o8MAvaUiq3rA7bt4tfFpOp
-src/ai/ai-unit-assignment.ts	R5fs2qnLTMu6d69dSLytSI
-src/ai/basic-ai.ts	-ecHNJXVsLhwWViLIBZm6b 096lhGfoUBQbetjQJa7SsM 261Fskur6Uw4wYYkKjH-Ju 4fuD23KMgXsb75CMKgjAac Cdo1DfCB1_6jL25T6vhx5y EwA2hrnU3gkHbwOJOrsTdk FY2iH8VVzn1EWElao2SLxo H-bpGec7FAIYowiJ5r2ceE Ovlu8XhGFLvUevyfQ6BLwv PteG8TvjLysXSnP2PsFrsu QVDWa7JnkhdKNnOveVoYXD RXTiwAbQKgaV2o4-zfQBE9 Vu7wknGbK2h0twawa6EH-t XMe3c-Uk3oxcr4rC7-8-Sf*2 Z_NQhQCqrhi6bkRxNhU9Jm e8BButTn9CqriEQyPDRMYc eNkfyhqfq1c6HtxcdnrCk6 hPfPu-Yy_AKYLmlWgoMs9u tEB8CvURXOSn7TmygxBkGf
+src/engine/ai/ai-amphibious-routing.ts	33fYCqME2v5f2UTgxnDiV1 X-jOlxrfS1ZmwD2eLDxM1S
+src/engine/ai/ai-camp-clearing.ts	H0xI0pbIoHNnMPFw8pfWPr
+src/engine/ai/ai-crisis-response.ts	5HwoAQ1PLfAg7-f_bugIxo 8-jV1bZ1l7FDuHux5iJuhk*2 TRh8dRiVcvdAAIbSt4-1E5 nEVQNeSQNgRixkP277bgn8
+src/engine/ai/ai-demand-seeds.ts	M_5iNcf925EWMC-utiq1Vo
+src/engine/ai/ai-diplomacy.ts	0hnDGwZUyz7yBu83qq1629 1KjekJk16lSGxkqmB1ltcv CpqKN6SAkfLBOYiqe8ElFG DwnsGIyBjRiDvA19CFl9yc*2 bJ3tyXCYNIBNkLX7rdC7o5 lloDzS1_pXqsypC8Oee5CB vxWR4stBO35EX5C6OFSAVc
+src/engine/ai/ai-general-command.ts	F_ACZmPdUCh2IZHsn14GYD aCkmasHb5XTcAiL7y1uSev jPRjsCPfeX4uyIfUs2NwlC
+src/engine/ai/ai-home-guard.ts	M_5iNcf925EWMC-utiq1Vo
+src/engine/ai/ai-hostility.ts	X_n7_E6odoOZc0FjVPkM5r
+src/engine/ai/ai-major-turn.ts	SmQq3zEcAcFc3pm6zA2OFO TqUAaeiR5c2etJib1dL796
+src/engine/ai/ai-operational-routing.ts	92R6JVeFIeYrUWo64Url96 ZFKoahhM-2INf14ndL9QBM
+src/engine/ai/ai-personality.ts	3xjY5ndiatimRegx4i-zuJ
+src/engine/ai/ai-pirate-response.ts	2oC7qaeRsKIb-tsFHn8eeh CV2c9gKW1lgwaccPxBeEm7 MHXJsybgTXWkfSWYMknSKD OLe9l8d95p2j_y_TKDbQSZ bl9R-999ILdaHl-jLqi7aC
+src/engine/ai/ai-prepared-turn.ts	WRETx2PPgBkCtT2zWdwUWQ bXgpi18w7gvHoy64ScVIOT qJDaMMNkqEtdPS-1fKzr1S vnPZkZ5deMBx3d13JCU_E6
+src/engine/ai/ai-production-scoring.ts	i2jka8UJJ6F63cQYKyG7mU
+src/engine/ai/ai-research.ts	AjZaa3rCeS9mXkPkLZz1u8
+src/engine/ai/ai-spy-decisions.ts	w_4Ztt06a2UN-G7bYqg2Ut
+src/engine/ai/ai-standing-journeys.ts	nbak7GRuZUkc_g3kDCufFM
+src/engine/ai/ai-strategic-doctrine.ts	1rWPXxr3ShgSQxjlaNoqVn D_5Wl-uf0VF_6HObvVjhI0 W98osnGTWJVW9gAzSh7mU7
+src/engine/ai/ai-tactics.ts	B4l_Q8RaiHKX2AqeroGIBF HZyHDDcBn5DH9fUvbF6us8 g65RkOrJYvM4DTs7VXB_UC jP4FUA6jovY88_ZTvXLpnU
+src/engine/ai/ai-tech-evaluation.ts	GiyB_6a1nMfJDb69MwH661
+src/engine/ai/ai-trade-strategy.ts	PanXLCREL_GCAWHPTuKmT5 jtcdGZWZTVcV9OPrO-fafE o8MAvaUiq3rA7bt4tfFpOp
+src/engine/ai/ai-unit-assignment.ts	R5fs2qnLTMu6d69dSLytSI
+src/engine/ai/basic-ai.ts	-ecHNJXVsLhwWViLIBZm6b 096lhGfoUBQbetjQJa7SsM 261Fskur6Uw4wYYkKjH-Ju 4fuD23KMgXsb75CMKgjAac Cdo1DfCB1_6jL25T6vhx5y EwA2hrnU3gkHbwOJOrsTdk FY2iH8VVzn1EWElao2SLxo H-bpGec7FAIYowiJ5r2ceE Ovlu8XhGFLvUevyfQ6BLwv PteG8TvjLysXSnP2PsFrsu QVDWa7JnkhdKNnOveVoYXD RXTiwAbQKgaV2o4-zfQBE9 Vu7wknGbK2h0twawa6EH-t XMe3c-Uk3oxcr4rC7-8-Sf*2 Z_NQhQCqrhi6bkRxNhU9Jm e8BButTn9CqriEQyPDRMYc eNkfyhqfq1c6HtxcdnrCk6 hPfPu-Yy_AKYLmlWgoMs9u tEB8CvURXOSn7TmygxBkGf
 src/app/advisor-system.ts	0OP7zhGGR2TEyuxr7pjK48*2 9ZCnhQG_Citvn_YdkI3wCk CANJ3H9_dlLPKBJAUi0v_b*2 QLxgYu6oF_gBpgzmindQny*4 TDDxeS5KqlbYNsToB7RMO8 nJYJVN33ctsQIP6OO3KyqL
 src/app/controllers/campaign-entry-controller.ts	4Kjywwh0j3ZZULlF21ynSu*2 7H_KmWNWUKqhjXIao6zwXj Al-UuLtZNipqT7Jzk-xlbb FzwAB3juDtQYxEhh_gr-By ZXI5XKEmwV4WGPfJhwhEjh aZ4PMRDRUwZNmfRcYZ6RtL bLTVdCa1XAmz0DnSKEnhvC
 src/app/controllers/espionage-panel-actions-controller.ts	3m9hwl6TcxPY1e1cKjz9wZ
@@ -50,7 +50,7 @@ src/audio/audio-system.ts	BB3oh9Iz5S6VZJFi5Cr074 CIO3bsRraGqiia-hHS7g5x XoscdFL9
 src/audio/natural-wonder-audio-catalog.ts	T8N5TLIGtv6CXVgRptkwXZ
 src/audio/sfx-catalog.ts	87di0uvUCeHUFfP_oj5Ct9 sM-BHWl16tpRR_WnCrYKXH
 src/engine/setup/game-state.ts	G_reBOn9kmDbx8eCDuEQOe Iy5hpu5MvAeH2Rs6b9hwPZ KIyilMRWEPe1MMK5n5yrEE*2 PdKvtRVnkWvaxi0F88urPf WH6RMiMOyoZr4tfI7qk3rT fnzcum_sJVlRi3NQ6BNNQl vS4xMazUFWKQXpFLXkNC5G
-src/core/opponent-ai-state.ts	-DjkXrJ9dWFKRQJZFOnRTo 6XdSyK5WKtAMOzWTAi4J9S 8FPz_EOe-ETIhPArtndkH4 A6Xfw9IVmIJQef_bVRYR2E Y4tFAvBUh9Hm7YS57gb5fd mAAkWj9OvMBw-IO9gQP8gX
+src/engine/ai/opponent-ai-state.ts	-DjkXrJ9dWFKRQJZFOnRTo 6XdSyK5WKtAMOzWTAi4J9S 8FPz_EOe-ETIhPArtndkH4 A6Xfw9IVmIJQef_bVRYR2E Y4tFAvBUh9Hm7YS57gb5fd mAAkWj9OvMBw-IO9gQP8gX
 src/engine/turn/hotseat-events.ts	bryoIK4GfxfwIVFX68Ur9s pbXRCMeXDNcWhqurd6cNrf
 src/engine/turn/round-phases/beasts.ts	qAu31wKLX4QmZyvVToaPuT
 src/engine/turn/round-phases/diplomacy-trade.ts	9qvoJQ4YuPcfuLCrbIj5NO AuJ6rXpLe7X40sh9qLa3dh Nz77HIIXu3b1bOFdJ64CgF

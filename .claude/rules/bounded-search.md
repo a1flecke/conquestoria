@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/ai/**"
+  - "src/engine/ai/**"
   - "src/kernel/**"
   - "src/systems/**"
   - "src/core/**"
@@ -29,16 +29,16 @@ reachable targets behind eight nearer ones across water in the objective shortli
   objective shortlist in `resolveObjectiveTravelCandidates`), landings joined to the target over known land first
   (#1866), the ship's own sea first.
 - **Or spend the budget on checks, not candidates:** `takeFeasible(ranked, { want, maxChecks, isFeasible })`
-  (`src/ai/ai-feasible-shortlist.ts`) returns the first `want` feasible items in rank order.
+  (`src/engine/ai/ai-feasible-shortlist.ts`) returns the first `want` feasible items in rank order.
 - **Pick-the-best-then-check is the same bug with n = 1.** When the best item can fail its test, try the next
   (`chooseWarScoutTarget` tries each known city of the rival, nearest first).
-- **Nearest means nearest it can get to (#1934).** For ships use `nearestSeaTarget` (`src/ai/ai-known-sea.ts`), for the
-  start or end of a march `nearestOnLandmass` (`src/ai/ai-nearest-on-landmass.ts`), otherwise `takeFeasible` over routes.
+- **Nearest means nearest it can get to (#1934).** For ships use `nearestSeaTarget` (`src/engine/ai/ai-known-sea.ts`), for the
+  start or end of a march `nearestOnLandmass` (`src/engine/ai/ai-nearest-on-landmass.ts`), otherwise `takeFeasible` over routes.
   Straight line alone froze spies, relief fleets, escorts, retreats and whole war plans beside a strait.
 
 ## Enforcement
 
-`tests/ai/shortlist-cut-boundary.test.ts` parses `src/ai`, `src/systems`, `src/core` and `src/engine` and fails on a front cut
+`tests/engine/ai/shortlist-cut-boundary.test.ts` parses `src/engine/ai`, `src/systems`, `src/core` and `src/engine` and fails on a front cut
 (`.slice(0, n)`) that is searched afterwards, in the same chain or through the variable it initialises
 (`tests/helpers/shortlist-cut-boundaries.ts`). A cut whose later test is not about feasibility (membership in the
 first two, a per-turn trial budget over candidates already ranked feasible first) carries
@@ -46,12 +46,12 @@ first two, a per-turn trial budget over candidates already ranked feasible first
 new one is a deliberate, reviewed edit. A cut in one function filtered in another is out of the guard's reach: rank
 by feasibility inside the function that cuts.
 
-The same test file fails on a list sorted by straight-line distance in `src/ai` whose first item is taken. Where straight
+The same test file fails on a list sorted by straight-line distance in `src/engine/ai` whose first item is taken. Where straight
 line is the right measure, mark it `// straight-line: <reason>` and count it in `EXPECTED_STRAIGHT_LINE_MARKERS`.
 
-`conquestoria/ai-shift-left` (`scripts/lint/ai-shift-left.mjs`, #2302) covers the other shapes in `src/ai` and the
+`conquestoria/ai-shift-left` (`scripts/lint/ai-shift-left.mjs`, #2302) covers the other shapes in `src/engine/ai` and the
 non-major actor systems (barbarians, pirates, beasts, city-states, rebels, stampedes): a distance sort or `reduce`,
 `Math.min` over distances and a best-so-far loop each need the same `// straight-line: <reason>`. It also refuses, in a
-function that takes a perception view, a scan of `state.units`/`cities`/`barbarianCamps`/`map.tiles`; and in `src/ai`, a
+function that takes a perception view, a scan of `state.units`/`cities`/`barbarianCamps`/`map.tiles`; and in `src/engine/ai`, a
 `structuredClone` of the whole state (the round scheduler marks its one with `// scheduler-snapshot: <reason>`) or a
 `getCivAvailableResources`/`calculateMaintenance` call per candidate. Fixtures: `tests/hooks/source-lint-rules.mjs`.

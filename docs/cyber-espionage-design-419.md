@@ -30,7 +30,7 @@ carries this file. Everything below was read from source on that commit; test fi
 | Other hostile missions | same | `steal_tech`, `sabotage_production` (lose 15-25 progress), `incite_unrest`, `fund_rebels`, `election_interference`, `assassinate_advisor`, `forge_documents`, `arms_smuggling`, `sabotage_relief`, `flip_loyalty`, `intercept_courier`, `bribe_official`, `expose_scandal`; intel: `signals_intercept`, `satellite_surveillance`, `gather_intel` and others. |
 | Defence modifiers | `espionage-modifier-definitions.ts` | Data table: Cyber Defense Center -15% mission success (a further -10% against satellite/signals), Counterintelligence -30%, Secret Police -30% plus detection, and others. |
 | Counter-intelligence | `espionage-counterintel.ts`, `espionage-interrogation.ts` | Embedded counter-spies sweep, capture, expel, turn captured spies. |
-| AI | `src/ai/basic-ai.ts` (`chooseAiMission`, the infiltrated-spy block), `ai-network-intents.ts`, `ai-network-planning.ts` | Fixed mission orders by personality/intent; exploit/harden scored by visible cities. |
+| AI | `src/engine/ai/basic-ai.ts` (`chooseAiMission`, the infiltrated-spy block), `ai-network-intents.ts`, `ai-network-planning.ts` | Fixed mission orders by personality/intent; exploit/harden scored by visible cities. |
 | Notifications | `espionage-notification-audience.ts`, `register-espionage-presentation.ts` | Typed audience contract (#1201) for six events only. |
 
 Timing (verified against `ROUND_PHASES`): espionage resolves in its own phase late in the round, after `post-civ-housekeeping`.

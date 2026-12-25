@@ -4,7 +4,6 @@ paths:
   - "src/systems/**"
   - "src/core/**"
   - "src/engine/**"
-  - "src/ai/**"
   - "src/storage/**"
 ---
 

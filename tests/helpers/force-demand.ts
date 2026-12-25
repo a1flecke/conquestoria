@@ -1,5 +1,5 @@
 import type { DemandShortfall, DemandSource, StandingDemandId } from '@/core/types/ai';
-import { STANDING_DEMANDS } from '@/ai/ai-demand-sources';
+import { STANDING_DEMANDS } from '@/engine/ai/ai-demand-sources';
 
 const isStandingId = (key: string): key is StandingDemandId => Object.hasOwn(STANDING_DEMANDS, key);
 

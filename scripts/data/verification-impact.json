@@ -24,7 +24,7 @@
         "./scripts/run-with-mise.sh yarn test:ai-playability",
         "./scripts/run-with-mise.sh yarn test:ai-playability:status"
       ],
-      "why": ".claude/rules/ai-simulation.md governs src/ai/**; the focused AI behavior regression is tests/simulation/ai-playability.test.ts. #1132: the canonical command is durable; read its result back through :status."
+      "why": ".claude/rules/ai-simulation.md governs src/engine/ai/**; the focused AI behavior regression is tests/simulation/ai-playability.test.ts. #1132: the canonical command is durable; read its result back through :status."
     },
     {
       "id": "perf-report",
@@ -167,10 +167,10 @@
     },
     {
       "id": "ai-behavior",
-      "match": ["src/ai/**"],
+      "match": ["src/engine/ai/**"],
       "require": ["ai-playability"],
       "suggest": ["ai-long-campaign"],
-      "why": ".claude/rules/ai-simulation.md (frontmatter paths: src/ai/**)."
+      "why": ".claude/rules/ai-simulation.md (frontmatter paths: src/engine/ai/**)."
     },
     {
       "id": "ai-long-horizon",
@@ -194,8 +194,8 @@
         "src/systems/civilization-elimination-system.ts",
         "src/storage/**",
         "src/engine/persistence/**",
-        "src/ai/ai-round-scheduler.ts",
-        "src/ai/ai-major-turn.ts",
+        "src/engine/ai/ai-round-scheduler.ts",
+        "src/engine/ai/ai-major-turn.ts",
         "tests/perf/**",
         "scripts/run-tests-by-local-tier.sh"
       ],

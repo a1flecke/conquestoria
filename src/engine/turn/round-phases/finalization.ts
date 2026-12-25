@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import { finalizeDominationVictory, finalizeLegacyVictory, finalizeScienceVictory } from '@/systems/victory-system';
 import { applyPendingOpponentChallenge } from '@/systems/opponent-challenge';
-import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
+import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import { emitCivilizationLivenessTransitions, reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { finalizeSoloDefeat } from '@/engine/turn/hotseat-outcome';
 import { pruneExpiredDiplomaticRequests } from '@/systems/diplomacy-requests';

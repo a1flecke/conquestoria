@@ -1,8 +1,8 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
-import type { AIDecisionTrace } from '@/ai/ai-decision-trace';
+import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
+import type { AIDecisionTrace } from '@/engine/ai/ai-decision-trace';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { EventBus } from '@/kernel/event-bus';
 import { createHotSeatGame } from '@/engine/setup/game-state';

@@ -13,7 +13,7 @@ import {
 } from '@/systems/city-system';
 import { ECONOMY_RULES, getRushBuyQuote } from '@/systems/economy-system';
 import { canUpgradeUnit, evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
-import { processAIResourceMarketplace } from '@/ai/ai-resource-marketplace';
+import { processAIResourceMarketplace } from '@/engine/ai/ai-resource-marketplace';
 import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/tech-definitions';
 import { buildProductionCostContext } from '@/systems/production-cost-context';
 import { hexKey } from '@/kernel/hex-utils';

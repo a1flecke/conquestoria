@@ -3,7 +3,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState } from '@/core/types';
-import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
+import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import * as diplomacyState from '@/systems/diplomacy-state';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { GRADUATION_MAX_PER_GAME } from '@/systems/minor-civ-graduation-rules';

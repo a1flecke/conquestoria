@@ -77,7 +77,7 @@ export function renderTechAuditReport(rows: readonly TechAuditRow[]): string {
   out.push('');
 
   out.push('## AI valuation path', '');
-  out.push('`evaluateAITechCapabilities` (src/ai/ai-tech-evaluation.ts) values unlocked units, unlocked buildings, revealed resources, era and `tech.pacing`, plus (since #1304) a bounded value for the tech\'s own yield, cost-discount and combat-modifier rows (`getTechEconomicEffectValue`, capped at 3; `getTechCombatEffectValue`, capped at 0.5). Effects owned by bespoke code (espionage, crisis, unrest) are valued only through the unlocks that carry them.', '');
+  out.push('`evaluateAITechCapabilities` (src/engine/ai/ai-tech-evaluation.ts) values unlocked units, unlocked buildings, revealed resources, era and `tech.pacing`, plus (since #1304) a bounded value for the tech\'s own yield, cost-discount and combat-modifier rows (`getTechEconomicEffectValue`, capped at 3; `getTechCombatEffectValue`, capped at 0.5). Effects owned by bespoke code (espionage, crisis, unrest) are valued only through the unlocks that carry them.', '');
   out.push('| Path | Meaning | Techs |', '|---|---|---:|');
   const meaning: Record<string, string> = {
     'unlock+effect-valued': 'unlocks valued; own table effect valued by the bounded term',

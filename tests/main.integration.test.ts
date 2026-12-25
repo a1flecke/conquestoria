@@ -106,7 +106,7 @@ describe('completed-round AI wiring', () => {
 describe('strategic AI city capture wiring', () => {
   it('routes strategic AI capture transitions through the shared emitter', () => {
     const strategicAi = readFileSync(
-      resolve(PROJECT_ROOT, 'src/ai/ai-unit-attack-execution.ts'),
+      resolve(PROJECT_ROOT, 'src/engine/ai/ai-unit-attack-execution.ts'),
       'utf8',
     );
 

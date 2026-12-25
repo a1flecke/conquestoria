@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { chooseGeneralCommandAction, processAIGeneralCommand } from '@/ai/ai-general-command';
+import { chooseGeneralCommandAction, processAIGeneralCommand } from '@/engine/ai/ai-general-command';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 import type { Unit } from '@/core/types';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
@@ -95,7 +95,7 @@ describe('#544 MR5 — contract item 83: difficulty alters judgment only', () =>
       .split('\n')
       .filter(line => !line.trim().startsWith('//') && !line.trim().startsWith('*'))
       .join('\n');
-    const source = stripComments(fs.readFileSync('src/ai/ai-general-command.ts', 'utf8'));
+    const source = stripComments(fs.readFileSync('src/engine/ai/ai-general-command.ts', 'utf8'));
     // Direct field access (e.g. `state.opponentChallenge` or `civ.challenge`)
     // would bypass resolveOpponentChallenge's fallback-to-'standard' logic --
     // this codebase's one sanctioned way to read difficulty is always

@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
-import * as aiProduction from '@/ai/ai-production';
-import { orderCauseKeys, type AIEnqueuedProductionAttribution } from '@/ai/ai-decision-trace';
-import * as tacticsPrediction from '@/ai/ai-tactics-prediction';
+import * as aiProduction from '@/engine/ai/ai-production';
+import { orderCauseKeys, type AIEnqueuedProductionAttribution } from '@/engine/ai/ai-decision-trace';
+import * as tacticsPrediction from '@/engine/ai/ai-tactics-prediction';
 import * as mobility from '@/systems/unit-movement-system';
 import * as pillage from '@/systems/pillage-system';
 import * as planning from '@/systems/planning-system';

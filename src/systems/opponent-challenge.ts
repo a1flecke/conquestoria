@@ -51,7 +51,7 @@ export interface OpponentChallengeProfile {
   // #545 MR5: how strongly known strategic (nuclear) capability on a potential
   // war target raises the war-declaration threshold in shouldDeclareWar.
   // Deterrence, not immunity -- see the "never grants immunity" invariant
-  // test in tests/ai/ai-personality.test.ts. Veteran gets the LARGEST value
+  // test in tests/engine/ai/ai-personality.test.ts. Veteran gets the LARGEST value
   // here (opposite polarity from an eagerness knob like submarineEscortWeight)
   // because veteran is the "smartest" difficulty and should respect a
   // demonstrated deterrent the most -- same explorer < standard < veteran

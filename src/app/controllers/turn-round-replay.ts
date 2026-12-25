@@ -5,7 +5,7 @@ import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentati
 import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
 import { runCompletedRound, type CompletedRoundResult } from '@/engine/turn/completed-round-orchestrator';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
-import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
+import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
 import { applySupplyWarningTransitions } from '@/systems/supply-warning-system';

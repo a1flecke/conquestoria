@@ -1,6 +1,6 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
-import { processNonHumanMajorRound, type ProcessNonHumanRoundOptions } from '@/ai/ai-round-scheduler';
-import type { AIDecisionTrace } from '@/ai/ai-decision-trace';
+import { processNonHumanMajorRound, type ProcessNonHumanRoundOptions } from '@/engine/ai/ai-round-scheduler';
+import type { AIDecisionTrace } from '@/engine/ai/ai-decision-trace';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { EventBus } from '@/kernel/event-bus';

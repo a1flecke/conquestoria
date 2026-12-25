@@ -8,10 +8,10 @@ paths:
   - "src/systems/era-resolution.ts"
   - "src/systems/legendary-wonder-system.ts"
   - "src/systems/diplomacy-actions.ts"
-  - "src/ai/ai-treasury.ts"
+  - "src/engine/ai/ai-treasury.ts"
   - "tests/systems/production-cost-context.test.ts"
   - "tests/systems/city-system.test.ts"
-  - "tests/ai/ai-treasury.test.ts"
+  - "tests/engine/ai/ai-treasury.test.ts"
   - "tests/systems/diplomacy-era-parity.test.ts"
   - "src/systems/minor-civ-economy-system.ts"
 ---

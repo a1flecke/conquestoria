@@ -131,8 +131,8 @@
    "reason": "Design of the AI amphibious routing module (ai-amphibious-routing.ts, ai-prepared-turn.ts).",
    "issueStates": {},
    "liveReferences": [
-    "src/ai/ai-amphibious-routing.ts",
-    "src/ai/ai-prepared-turn.ts"
+    "src/engine/ai/ai-amphibious-routing.ts",
+    "src/engine/ai/ai-prepared-turn.ts"
    ]
   },
   "docs/superpowers/specs/2026-09-14-issue-1107-coastal-city-recovery-design.md": {
@@ -149,8 +149,8 @@
    "reason": "Section-anchored cache-validity proofs (5, 5b, 3) cited by ai-production, ai-upgrades and research-output-system.",
    "issueStates": {},
    "liveReferences": [
-    "src/ai/ai-production.ts",
-    "src/ai/ai-upgrades.ts",
+    "src/engine/ai/ai-production.ts",
+    "src/engine/ai/ai-upgrades.ts",
     "src/systems/research-output-system.ts",
     "tests/systems/research-output-system-baseline.test.ts"
    ]
@@ -161,7 +161,7 @@
    "issueStates": {},
    "liveReferences": [
     "src/systems/auto-explore-system.ts",
-    "tests/ai/basic-ai.test.ts",
+    "tests/engine/ai/basic-ai.test.ts",
     "tests/engine/turn/turn-manager.test.ts",
     "tests/systems/auto-explore-system.test.ts"
    ]
@@ -171,7 +171,7 @@
    "reason": "Design of the AI military-operations competence arc cited by ai-plan-portfolio.ts.",
    "issueStates": {},
    "liveReferences": [
-    "src/ai/ai-plan-portfolio.ts"
+    "src/engine/ai/ai-plan-portfolio.ts"
    ]
   },
   "docs/superpowers/specs/2026-09-20-issue-1126-remeasure-design.md": {
@@ -195,7 +195,7 @@
  "deleted": {
   "docs/superpowers/specs/2026-12-22-issue-1934-ai-mistake-shift-left-design.md": {
    "category": "superseded",
-   "reason": "Superseded by the #2297 epic. The fill-the-order check (tests/ai/ai-order-fulfilment.test.ts) shipped; per-source cause records continue in #2299 and the distance guards in #2302. Git history is the archive.",
+   "reason": "Superseded by the #2297 epic. The fill-the-order check (tests/engine/ai/ai-order-fulfilment.test.ts) shipped; per-source cause records continue in #2299 and the distance guards in #2302. Git history is the archive.",
    "issues": [
     1934,
     2297
@@ -203,7 +203,7 @@
   },
   "docs/superpowers/plans/2026-12-22-issue-1934-fill-the-order-check.md": {
    "category": "delivered-stale",
-   "reason": "Delivered by the #1934 fill-the-order PR: tests/ai and tests/simulation hold the order-stop checks, .claude/rules/bounded-search.md the reachability rule. git history is the archive.",
+   "reason": "Delivered by the #1934 fill-the-order PR: tests/engine/ai and tests/simulation hold the order-stop checks, .claude/rules/bounded-search.md the reachability rule. git history is the archive.",
    "issues": [1934]
   },
   "docs/superpowers/plans/2026-12-10-issue-1980-typescript-eslint.md": {
@@ -213,14 +213,14 @@
   },
   "docs/superpowers/plans/2026-12-09-issue-1693-grand-contests.md": {
    "category": "delivered-stale",
-   "reason": "Delivered by the #1693 Grand Contests PR. The durable contract lives in src/systems/grand-contest-*.ts (the definitions and system modules carry why scoring is by share, why standings publish at round end and why prizes fade at the next edition), src/ai/ai-grand-contests.ts, their tests and the grand-contest-integrity invariant in .claude/rules/invariants.md; git history is the design archive.",
+   "reason": "Delivered by the #1693 Grand Contests PR. The durable contract lives in src/systems/grand-contest-*.ts (the definitions and system modules carry why scoring is by share, why standings publish at round end and why prizes fade at the next edition), src/engine/ai/ai-grand-contests.ts, their tests and the grand-contest-integrity invariant in .claude/rules/invariants.md; git history is the design archive.",
    "issues": [
     1693
    ]
   },
   "docs/superpowers/specs/2026-12-09-issue-1693-grand-contests-design.md": {
    "category": "delivered-stale",
-   "reason": "Delivered by the #1693 Grand Contests PR. The durable contract lives in src/systems/grand-contest-*.ts (the definitions and system modules carry why scoring is by share, why standings publish at round end and why prizes fade at the next edition), src/ai/ai-grand-contests.ts, their tests and the grand-contest-integrity invariant in .claude/rules/invariants.md; git history is the design archive.",
+   "reason": "Delivered by the #1693 Grand Contests PR. The durable contract lives in src/systems/grand-contest-*.ts (the definitions and system modules carry why scoring is by share, why standings publish at round end and why prizes fade at the next edition), src/engine/ai/ai-grand-contests.ts, their tests and the grand-contest-integrity invariant in .claude/rules/invariants.md; git history is the design archive.",
    "issues": [
     1693
    ]

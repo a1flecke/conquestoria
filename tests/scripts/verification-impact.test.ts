@@ -42,14 +42,14 @@ const mirrorFor = (source: string) => `tests/${source.slice('src/'.length).repla
 
 describe('#1232 verification impact map', () => {
   it('maps a single AI source file to the current-policy evidence', () => {
-    const payload = impact('--changed', 'M:src/ai/basic-ai.ts');
+    const payload = impact('--changed', 'M:src/engine/ai/basic-ai.ts');
     expect(ids(payload)).toEqual(['architecture', 'src-rules', 'related-tests', 'ai-playability', 'build']);
-    expect(payload.mirroredTests).toEqual([{ source: 'src/ai/basic-ai.ts', test: 'tests/ai/basic-ai.test.ts' }]);
-    expect(payload.changed).toEqual([{ path: 'src/ai/basic-ai.ts', status: 'M' }]);
+    expect(payload.mirroredTests).toEqual([{ source: 'src/engine/ai/basic-ai.ts', test: 'tests/engine/ai/basic-ai.test.ts' }]);
+    expect(payload.changed).toEqual([{ path: 'src/engine/ai/basic-ai.ts', status: 'M' }]);
   });
 
   it('unions multiple files without duplicating evidence', () => {
-    const payload = impact('--changed', 'M:src/ai/basic-ai.ts', '--changed', 'M:src/storage/save-manager.ts');
+    const payload = impact('--changed', 'M:src/engine/ai/basic-ai.ts', '--changed', 'M:src/storage/save-manager.ts');
     const list = ids(payload);
     expect(list).toContain('src-rules');
     expect(list).toContain('ai-playability');
@@ -59,16 +59,16 @@ describe('#1232 verification impact map', () => {
   });
 
   it('is deterministic and ordered with baseline last', () => {
-    const first = run('--json', '--changed', 'M:src/ai/basic-ai.ts').stdout;
-    const second = run('--json', '--changed', 'M:src/ai/basic-ai.ts').stdout;
+    const first = run('--json', '--changed', 'M:src/engine/ai/basic-ai.ts').stdout;
+    const second = run('--json', '--changed', 'M:src/engine/ai/basic-ai.ts').stdout;
     expect(first).toBe(second);
-    const list = ids(impact('--changed', 'M:src/ai/basic-ai.ts'));
+    const list = ids(impact('--changed', 'M:src/engine/ai/basic-ai.ts'));
     expect(list.at(-1)).toBe('build');
     expect(ids(impact('--changed', 'M:scripts/verify-before-push.sh'))).toContain('durable-full');
   });
 
   it('lists only mirrored tests that actually exist', () => {
-    const sources = ['src/ai/basic-ai.ts', 'src/systems/diplomacy-requests.ts'];
+    const sources = ['src/engine/ai/basic-ai.ts', 'src/systems/diplomacy-requests.ts'];
     const args = sources.flatMap(source => ['--changed', `M:${source}`]);
     const payload = impact(...args);
     const expected = sources.filter(source => existsSync(join(ROOT, mirrorFor(source)))).map(mirrorFor).sort();
@@ -88,7 +88,7 @@ describe('#1232 verification impact map', () => {
   });
 
   it('emits a stable JSON schema', () => {
-    const payload = impact('--changed', 'M:src/ai/basic-ai.ts');
+    const payload = impact('--changed', 'M:src/engine/ai/basic-ai.ts');
     expect(Object.keys(payload).sort()).toEqual(['base', 'changed', 'diagnostics', 'evidence', 'mirroredTests']);
     for (const entry of payload.evidence) {
       expect(Object.keys(entry).sort()).toEqual(['commands', 'id', 'why']);
@@ -103,9 +103,9 @@ describe('#1232 verification impact map', () => {
     };
     const fixtures: Record<string, string> = {
       'verification-infrastructure': 'M:scripts/verification-supervisor.py',
-      'src-files': 'M:src/ai/basic-ai.ts',
+      'src-files': 'M:src/engine/ai/basic-ai.ts',
       'architecture-layers': 'M:architecture/layers.mjs',
-      'ai-behavior': 'M:src/ai/basic-ai.ts',
+      'ai-behavior': 'M:src/engine/ai/basic-ai.ts',
       'ai-long-horizon': 'M:tests/simulation/long-horizon/campaign-matrix.ts',
       'performance-paths': 'M:src/engine/turn/turn-manager.ts',
       'wonder-content': 'M:src/systems/wonder-definitions.ts',
@@ -140,11 +140,11 @@ describe('#1232 verification impact map', () => {
       return path;
     };
 
-    const badScript = run('--config', write('bad-package.json', './scripts/run-with-mise.sh yarn not-a-real-script'), '--changed', 'M:src/ai/basic-ai.ts');
+    const badScript = run('--config', write('bad-package.json', './scripts/run-with-mise.sh yarn not-a-real-script'), '--changed', 'M:src/engine/ai/basic-ai.ts');
     expect(badScript.status).toBe(2);
     expect(badScript.stderr).toContain('missing package script');
 
-    const badFile = run('--config', write('bad-file.json', 'scripts/does-not-exist.sh'), '--changed', 'M:src/ai/basic-ai.ts');
+    const badFile = run('--config', write('bad-file.json', 'scripts/does-not-exist.sh'), '--changed', 'M:src/engine/ai/basic-ai.ts');
     expect(badFile.status).toBe(2);
     expect(badFile.stderr).toContain('missing repo script');
   });
@@ -152,7 +152,7 @@ describe('#1232 verification impact map', () => {
   // --- #1362: verify:impact is the single executable verification contract -------------------------------------
 
   it('keeps ai-long a narrow requirement: broad AI, economy and orchestration edits do not require it', () => {
-    for (const changed of ['M:src/ai/ai-diplomacy.ts', 'M:src/ai/basic-ai.ts', 'M:src/systems/economy-system.ts', 'M:src/engine/turn/turn-manager.ts', 'M:src/systems/faction-pressure.ts']) {
+    for (const changed of ['M:src/engine/ai/ai-diplomacy.ts', 'M:src/engine/ai/basic-ai.ts', 'M:src/systems/economy-system.ts', 'M:src/engine/turn/turn-manager.ts', 'M:src/systems/faction-pressure.ts']) {
       expect(ids(impact('--changed', changed)), changed).not.toContain('ai-long');
     }
     expect(ids(impact('--changed', 'M:tests/simulation/long-horizon/campaign-scenarios.ts'))).toContain('ai-long');
@@ -160,12 +160,12 @@ describe('#1232 verification impact map', () => {
   });
 
   it('lists the long-horizon suite only as an optional diagnostic, for AI source changes, never as required evidence', () => {
-    const ai = impact('--changed', 'M:src/ai/ai-diplomacy.ts');
+    const ai = impact('--changed', 'M:src/engine/ai/ai-diplomacy.ts');
     expect(ai.diagnostics.map(entry => entry.id)).toEqual(['ai-long-campaign']);
     expect(ids(ai)).not.toContain('ai-long-campaign');
     expect(fixtureValue(ai.diagnostics[0]).when).toMatch(/NOT required/);
     expect(impact('--changed', 'M:src/systems/economy-system.ts').diagnostics).toEqual([]);
-    const text = run('--changed', 'M:src/ai/ai-diplomacy.ts').stdout;
+    const text = run('--changed', 'M:src/engine/ai/ai-diplomacy.ts').stdout;
     expect(text).toContain('Optional diagnostics');
     expect(text.indexOf('Required evidence')).toBeLessThan(text.indexOf('Optional diagnostics'));
   });
@@ -177,7 +177,7 @@ describe('#1232 verification impact map', () => {
   });
 
   it('reuses one proof when two rules require it, and pairs every durable runner with its :status readback', () => {
-    const payload = impact('--changed', 'M:src/ai/ai-round-scheduler.ts', '--changed', 'M:src/storage/save-manager.ts');
+    const payload = impact('--changed', 'M:src/engine/ai/ai-round-scheduler.ts', '--changed', 'M:src/storage/save-manager.ts');
     expect(ids(payload).filter(id => id === 'perf-report')).toHaveLength(1);
     const tools = impact('--changed', 'M:scripts/edit-check.mjs', '--changed', 'M:package.json');
     expect(ids(tools).filter(id => id === 'durable-full')).toHaveLength(1);
@@ -209,7 +209,7 @@ describe('#1232 verification impact map', () => {
       mutate(config);
       const path = join(directory, 'map.json');
       writeFileSync(path, JSON.stringify(config));
-      return run('--config', path, '--changed', 'M:src/ai/basic-ai.ts');
+      return run('--config', path, '--changed', 'M:src/engine/ai/basic-ai.ts');
     };
 
     it('accepts the base fixture (so each rejection below is caused by its own mutation)', () => {

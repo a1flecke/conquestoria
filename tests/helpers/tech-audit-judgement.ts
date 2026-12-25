@@ -146,7 +146,7 @@ export type AiValuationPath =
   | 'era-only';
 
 /**
- * `evaluateAITechCapabilities` (src/ai/ai-tech-evaluation.ts) scores units unlocked, the unlocked buildings' own
+ * `evaluateAITechCapabilities` (src/engine/ai/ai-tech-evaluation.ts) scores units unlocked, the unlocked buildings' own
  * yields, resources revealed, era, `tech.pacing`, and — since #1304 — a small bounded value for the tech's own
  * yield / discount / combat rows (`getTechEconomicEffectValue`, `getTechCombatEffectValue`). Bespoke code-owned
  * effects (espionage, crisis, unrest) are still invisible to it unless an unlock carries them.

@@ -340,7 +340,7 @@ export const MODULE_RULES = [
   {
     id: 'ai-posture-table-is-a-types-leaf',
     kind: 'allowed-imports',
-    from: 'src/ai/ai-national-intent-posture',
+    from: 'src/engine/ai/ai-national-intent-posture',
     allowed: ['src/core/types/ai'],
     why: 'The per-intent bias table is pure data read by research, production, diplomacy, war goals, expansion and the turn; it may know only the NationalIntent type, never the resolver that picks an intent.',
   },
@@ -354,8 +354,8 @@ export const MODULE_RULES = [
   {
     id: 'ai-strategy-does-not-import-the-intent-resolver',
     kind: 'forbidden-import',
-    from: 'src/ai/ai-strategy',
-    to: 'src/ai/ai-national-intent',
+    from: 'src/engine/ai/ai-strategy',
+    to: 'src/engine/ai/ai-national-intent',
     why: 'ai-strategy needs only the posture table; importing the resolver closed an ai-strategy -> ai-national-intent -> ai-expansion-sites -> ai-strategy import cycle (#1248).',
   },
   {

@@ -557,7 +557,7 @@ export function processTerritoryFrontiers(state: GameState): GameState {
 /**
  * May a city centre stand on this terrain? The single definition of that rule.
  * Imported by the AI's fog-bounded expansion-site belief layer
- * (`src/ai/ai-expansion-sites.ts`) so belief and legality cannot drift apart.
+ * (`src/engine/ai/ai-expansion-sites.ts`) so belief and legality cannot drift apart.
  */
 export function isCityCenterTerrain(terrain: TerrainType): boolean {
   return terrain !== 'ocean' && terrain !== 'coast' && terrain !== 'mountain';

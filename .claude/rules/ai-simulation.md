@@ -1,6 +1,5 @@
 ---
 paths:
-  - "src/ai/**"
   - "src/kernel/**"
   - "src/core/**"
   - "src/engine/**"
@@ -18,7 +17,7 @@ Stored losses are separate from the current turn's output accounting. Use identi
 on both revisions and compare workers, defenses, expansion, research, treasury and idle streaks.
 Break down losses by item and campaign phase to catch shifts from one kind of loss to another.
 
-AI tactical evaluators (`src/ai/ai-tactics.ts`) must never scan raw `state.units` or `state.cities` for enemy threats or targets without checking the actor's fog-of-war visibility and concealment (`getObservedUnitForViewer` / `getObservedAirStrikeUnit` / `getVisibility === 'visible'`, #1830). Pinned by `tests/ai/ai-tactics.test.ts`.
+AI tactical evaluators (`src/engine/ai/ai-tactics.ts`) must never scan raw `state.units` or `state.cities` for enemy threats or targets without checking the actor's fog-of-war visibility and concealment (`getObservedUnitForViewer` / `getObservedAirStrikeUnit` / `getVisibility === 'visible'`, #1830). Pinned by `tests/engine/ai/ai-tactics.test.ts`.
 
 ## The long-horizon campaign suite (`yarn test:ai-long`, #1005)
 
@@ -31,7 +30,7 @@ CI. Never loosen that guard. Running, reading and extending the suite: `.claude/
 ### When to run it
 
 **`yarn verify:impact` decides what is required, not this section.** It requires the suite only when you change the
-suite or its wrapper (`tests/simulation/long-horizon/**`, `scripts/run-ai-long-horizon.sh`). For `src/ai/**` it lists
+suite or its wrapper (`tests/simulation/long-horizon/**`, `scripts/run-ai-long-horizon.sh`). For `src/engine/ai/**` it lists
 the suite as an **optional diagnostic**, never a merge gate: reach for it after a change that materially affects AI
 planning, production, diplomacy or movement, pathfinding, combat decisions, the economy, victory pursuit or turn
 orchestration. Skip it for docs, assets, CSS, copy and unrelated test refactors.
@@ -40,7 +39,7 @@ orchestration. Skip it for docs, assets, CSS, copy and unrelated test refactors.
 
 Expansion is a real strategic-plan objective.
 
-- `objectiveCandidates()` (`src/ai/ai-prepared-turn.ts`) emits an `expand` candidate with
+- `objectiveCandidates()` (`src/engine/ai/ai-prepared-turn.ts`) emits an `expand` candidate with
   `requiredRoles: { settlement: 1 }` and a `region` target. With no settler the candidate
   is ineligible but still reports `settlement` via `missingRoles`, which becomes an
   `objective-readiness` demand and makes the settler buildable. With a settler it becomes
@@ -50,7 +49,7 @@ Expansion is a real strategic-plan objective.
   this bound is structural, not a tuning choice. The shortlist inside
   `getKnownExpansionSites` exists only so an unreachable best site falls back to a
   reachable one.
-- **Belief vs legality.** `src/ai/ai-expansion-sites.ts` answers "as far as this civ
+- **Belief vs legality.** `src/engine/ai/ai-expansion-sites.ts` answers "as far as this civ
   knows, could a city stand here?" and must never import `GameState` — it receives an
   already-fog-bounded map, so information safety is structural rather than a convention.
   Legality is validated at execution time by `canFoundCityAt` and `foundCityInState`. The

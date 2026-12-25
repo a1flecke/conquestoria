@@ -1,6 +1,6 @@
-import { EXPANSION_SEARCH_RADIUS } from '@/ai/ai-expansion-sites';
-import { refreshMajorCivIntel } from '@/ai/ai-perception';
-import type { AIForceDemand } from '@/ai/ai-unit-assignment';
+import { EXPANSION_SEARCH_RADIUS } from '@/engine/ai/ai-expansion-sites';
+import { refreshMajorCivIntel } from '@/engine/ai/ai-perception';
+import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
 import type { HexCoord, UnitType } from '@/core/types';
 import type { DemandSource, StandingDemandId } from '@/core/types/ai';
 import { workingStateOf, type WorkingState } from '@/core/working-state';

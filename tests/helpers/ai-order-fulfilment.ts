@@ -1,6 +1,6 @@
-import { demandSourceKeys } from '@/ai/ai-demand-sources';
-import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
-import type { AIForceDemand } from '@/ai/ai-unit-assignment';
+import { demandSourceKeys } from '@/engine/ai/ai-demand-sources';
+import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
+import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { draftOf } from '@/kernel/immutability';
 import type { WorkingState } from '@/core/working-state';

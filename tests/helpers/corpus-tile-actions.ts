@@ -2,7 +2,7 @@ import { workingStateOf } from '@/core/working-state';
 import { owned, ownedAll } from './owned-state';
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
-import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
+import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/systems/improvement-system';
 import { applyPillageToState, getPillagePreview } from '@/systems/pillage-system';

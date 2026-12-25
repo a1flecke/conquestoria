@@ -446,7 +446,7 @@ describe('#1002 — player-facing modules stay behind the viewer projection', ()
       .toEqual([expect.objectContaining({ rule: 'ai-internals', line: 3 })]);
 
     // A renderer importing an AI module to decorate enemy armies.
-    const overlay = "import { planTheaterOffensive } from '@/ai/ai-theater-planner';\n";
+    const overlay = "import { planTheaterOffensive } from '@/engine/ai/ai-theater-planner';\n";
     expect(findViewerBoundaryViolations('src/renderer/war-overlay.ts', overlay))
       .toEqual([expect.objectContaining({ rule: 'ai-modules' })]);
 
@@ -1067,7 +1067,7 @@ describe('#870 — sovereignty, passage and logistical support stay three separa
   });
 
   it('the AI\'s border signal is built from its own visibility only', () => {
-    const borders = readSrc('ai/ai-known-borders.ts');
+    const borders = readSrc('engine/ai/ai-known-borders.ts');
     expect(borders).toMatch(/getVisibility\(visibility, neighbor\) !== 'visible'/);
     expect(borders).not.toMatch(/\.civilizations\[(?!civId)/);
   });
@@ -1271,10 +1271,10 @@ describe('#1200 — the consequences of a kill belong to the shared combat outco
   const EXECUTORS = [
     // #1807: ai-major-turn's local executeAttack moved verbatim into the shared
     // ai-unit-attack-execution module, so the fight applier follows it there.
-    'src/ai/ai-pirate-response.ts',
-    'src/ai/ai-tactics-prediction.ts',
-    'src/ai/ai-unit-attack-execution.ts',
     'src/app/controllers/player-combat-actions.ts',
+    'src/engine/ai/ai-pirate-response.ts',
+    'src/engine/ai/ai-tactics-prediction.ts',
+    'src/engine/ai/ai-unit-attack-execution.ts',
     'src/engine/turn/round-phases/barbarians.ts',
     'src/engine/turn/round-phases/beasts.ts',
     'src/systems/air-operations-system.ts',
@@ -1302,9 +1302,9 @@ describe('#1200 — the consequences of a kill belong to the shared combat outco
 
   it('a camp under a defeated unit is destroyed only by the shared outcome; the remaining callers occupy an EMPTY camp', () => {
     expect(filesMentioning('applyCampDestructionAtTarget')).toEqual([
-      'src/ai/ai-major-turn.ts',          // occupy-an-undefended-camp, not a fight result
-      'src/ai/ai-tactics-prediction.ts',  // same, as a tactical action
       'src/app/controllers/player-combat-actions.ts', // same, the player's move onto a camp
+      'src/engine/ai/ai-major-turn.ts',          // occupy-an-undefended-camp, not a fight result
+      'src/engine/ai/ai-tactics-prediction.ts',  // same, as a tactical action
       'src/systems/barbarian-system.ts',
       'src/systems/combat-reward-system.ts',
     ]);
@@ -1365,9 +1365,9 @@ describe('unit placement — every createUnit call site is reviewed against the 
    * behind the arms-smuggling, revolt, quest-reward, returning-spy and stampede fixes.
    */
   const REVIEWED_CREATE_UNIT_CALLERS: Record<string, string> = {
-    'src/ai/ai-capture-force.ts': 'a forecast attacker and the seen garrison, priced and never placed (#1934)',
-    'src/ai/ai-production-scoring.ts': 'a forecast unit in a projected copy of the state, never committed',
-    'src/ai/basic-ai.ts': 'an expelled spy returns home through findSpyReturnTile',
+    'src/engine/ai/ai-capture-force.ts': 'a forecast attacker and the seen garrison, priced and never placed (#1934)',
+    'src/engine/ai/ai-production-scoring.ts': 'a forecast unit in a projected copy of the state, never committed',
+    'src/engine/ai/basic-ai.ts': 'an expelled spy returns home through findSpyReturnTile',
     'src/app/controllers/espionage-panel-actions-controller.ts': 'exfiltrate / recall return through findSpyReturnTile',
     'src/app/controllers/player-espionage-capture.ts': 'an expelled spy returns home through findSpyReturnTile',
     'src/engine/setup/game-state.ts': 'starting units on the generated start positions',
@@ -1736,10 +1736,10 @@ describe('#1220 — a production queue grows through exactly one validated enque
     const callers = files.filter(file => /\benqueueCityProduction\(/.test(strip(file.source))
       && file.path !== 'src/systems/planning-system.ts');
     expect(callers.map(file => file.path).sort()).toEqual([
-      'src/ai/ai-production.ts',
       'src/app/controllers/city-panel-actions-controller.ts',
       'src/app/controllers/turn-required-choices.ts',
       'src/app/diagnostics-replay.ts',
+      'src/engine/ai/ai-production.ts',
       'src/engine/setup/scenario-steps/freight-replay.ts',
     ]);
     for (const caller of callers) {
@@ -1791,7 +1791,7 @@ describe('#1221 — a diplomatic action runs only after the one eligibility the 
 
   it('the AI decision loop revalidates each batched decision before it writes war, peace or a treaty', () => {
     expect(callsResolverBefore(
-      read('src/ai/basic-ai.ts'),
+      read('src/engine/ai/basic-ai.ts'),
       /for \(const decision of decisions\)/,
       /\b(declareMajorWar|proposeTreatyAgreement)\(/,
     )).toBe(true);
@@ -1866,7 +1866,7 @@ describe('#1222 — starting a spy mission is a typed command that revalidates, 
 
   it('the only callers are the player handler and the AI, and each inspects the typed result', () => {
     const callers = callersOf(/\bstartMissionForCiv\(/).filter(path => path !== 'src/systems/espionage-remote-targets.ts');
-    expect(callers).toEqual(['src/ai/basic-ai.ts', 'src/app/controllers/espionage-panel-actions-controller.ts']);
+    expect(callers).toEqual(['src/app/controllers/espionage-panel-actions-controller.ts', 'src/engine/ai/basic-ai.ts']);
     for (const path of callers) {
       const source = stripComments(read(path));
       const calls = source.match(/\bstartMissionForCiv\(/g)?.length ?? 0;
@@ -1940,7 +1940,7 @@ describe('#1223 — an air mission failure is a closed typed reason with one cop
   });
 
   it('the AI never branches on an air failure reason: it only skips a refused action', () => {
-    for (const path of ['src/ai/ai-major-turn.ts', 'src/ai/ai-tactics.ts']) {
+    for (const path of ['src/engine/ai/ai-major-turn.ts', 'src/engine/ai/ai-tactics.ts']) {
       expect(stripComments(read(path)), path).not.toMatch(/\.reason\s*[!=]==?\s*'/);
     }
   });
@@ -1994,7 +1994,7 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
   });
 
   it('AI tactical planning never peeks at combat dice via deterministicCombatSeed or resolveCombat (#1956)', () => {
-    for (const path of ['src/ai/ai-tactics.ts', 'src/ai/ai-tactics-prediction.ts']) {
+    for (const path of ['src/engine/ai/ai-tactics.ts', 'src/engine/ai/ai-tactics-prediction.ts']) {
       const code = stripComments(readFileSync(resolve(root, path), 'utf8'));
       expect(code, path).not.toMatch(/\bdeterministicCombatSeed\b/);
       expect(code, path).not.toMatch(/\bresolveCombat\b/);
@@ -2007,7 +2007,7 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
       .filter(violation => violation.line !== 0);
 
     it('rejects a new executor that resolves a fight with no legality', () => {
-      const violations = run('src/ai/new-executor.ts', fighter('  const result = resolveCombat(a, d, map, seed);'));
+      const violations = run('src/engine/ai/new-executor.ts', fighter('  const result = resolveCombat(a, d, map, seed);'));
       expect(violations).toHaveLength(1);
       expect(violations[0]!.message).toMatch(/no canonical attack legality/);
     });
@@ -2015,19 +2015,19 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
     it('accepts the same executor once it runs the canonical check first', () => {
       for (const token of ['resolveUnitVsUnitAttack', 'canUnitAttackTarget', 'getEmbarkedAssaultTarget']) {
         const source = fighter(`  if (!${token}(state, a, d).ok) return state;\n  const result = resolveCombat(a, d, map, seed);`);
-        expect(run('src/ai/new-executor.ts', source)).toEqual([]);
+        expect(run('src/engine/ai/new-executor.ts', source)).toEqual([]);
       }
     });
 
     it('does not accept a legality token that only appears in a comment', () => {
       const source = fighter('  // canUnitAttackTarget(...) was checked by the caller, trust me\n  const result = resolveCombat(a, d, map, seed);');
-      expect(run('src/ai/new-executor.ts', source)).toHaveLength(1);
+      expect(run('src/engine/ai/new-executor.ts', source)).toHaveLength(1);
     });
 
     it('does not accept legality that belongs to a different function', () => {
       const source = 'function other(state) { return canUnitAttackTarget(state, a, c); }\n\n'
         + 'function sneaky(state) {\n  return resolveCombat(a, d, map, seed);\n}\n';
-      expect(run('src/ai/new-executor.ts', source)).toHaveLength(1);
+      expect(run('src/engine/ai/new-executor.ts', source)).toHaveLength(1);
     });
 
     it('rejects an exemption with an unknown category, a throwaway reason, or no call beneath it', () => {
@@ -2055,15 +2055,15 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
 
     it('is not vacuous: rejects 6-arg or explicit-undefined calls and accepts 7-arg calls', () => {
       expect(findResolveCombatStateArgViolations([{
-        path: 'src/ai/bad.ts',
+        path: 'src/engine/ai/bad.ts',
         source: 'const r = resolveCombat(a, d, state.map, seed, ctx, era);',
       }])).toHaveLength(1);
       expect(findResolveCombatStateArgViolations([{
-        path: 'src/ai/bad-undef.ts',
+        path: 'src/engine/ai/bad-undef.ts',
         source: 'const r = resolveCombat(a, d, state.map, seed, ctx, era, undefined);',
       }])).toHaveLength(1);
       expect(findResolveCombatStateArgViolations([{
-        path: 'src/ai/good.ts',
+        path: 'src/engine/ai/good.ts',
         source: 'const r = resolveCombat(a, d, state.map, seed, ctx, era, state);',
       }])).toEqual([]);
     });

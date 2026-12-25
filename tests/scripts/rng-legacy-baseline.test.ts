@@ -11,7 +11,7 @@ it('records unique, reviewed simulation seed exceptions in the governed director
   const sites = new Set<string>();
   for (const line of entries) {
     const [site, reason] = line.split('#', 2).map(part => part.trim());
-    expect(site).toMatch(/^src\/(?:systems|ai|core|engine)\/.+\.tsx?:[1-9]\d*$/);
+    expect(site).toMatch(/^src\/(?:systems|core|engine)\/.+\.tsx?:[1-9]\d*$/);
     expect(reason).toMatch(/^\[(?:OK|LOW)\]\s+\S/);
     expect(sites.has(fixtureValue(site)), site).toBe(false);
     sites.add(fixtureValue(site));

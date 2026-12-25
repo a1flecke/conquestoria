@@ -7,7 +7,7 @@ paths:
   - "src/systems/transport-system.ts"
   - "src/systems/airborne-system.ts"
   - "src/systems/diplomacy-*.ts"
-  - "src/ai/**"
+  - "src/engine/ai/**"
 ---
 
 # Territorial Access (#871)

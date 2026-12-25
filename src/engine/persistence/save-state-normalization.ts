@@ -34,7 +34,7 @@ import type { PirateState } from '@/core/pirate-state';
 import type { CombatNotificationFact, NotificationEntry, NotificationLog } from '@/core/notification-log';
 import { tagLandmassRegions } from '@/systems/landmass-tagger';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
-import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
+import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';

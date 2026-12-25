@@ -4,7 +4,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createNewGame, createHotSeatGame } from '@/engine/setup/game-state';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
-import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
+import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
 import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
@@ -79,7 +79,7 @@ const ROUNDS_AFTER_SAVE = 6;
 // Bumped 45_000 -> 180_000 for #1094: the '#1064 expansion determinism' tests
 // timed out in CI's real parallel-shard contention (test-suite-shard-c) even
 // though a solo local run of the same test takes ~9s -- #1094's AI
-// gold-spending pass (src/ai/ai-treasury.ts) adds real per-round cost, and a
+// gold-spending pass (src/engine/ai/ai-treasury.ts) adds real per-round cost, and a
 // solo timing understates a CI shard's actual worst case, per this file's own
 // existing contention-testing guidance. Do not lower this back down to what a
 // quiet solo run suggests.

@@ -6,8 +6,8 @@ import { declareMajorWar, proposeTreatyAgreement } from '@/systems/diplomacy-sys
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { isWarStalemated, WAR_STALEMATE_ROUNDS } from '@/systems/war-history-system';
 import { evaluatePeaceConsent } from '@/systems/treaty-consent';
-import { evaluateDiplomacy } from '@/ai/ai-diplomacy';
-import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
+import { evaluateDiplomacy } from '@/engine/ai/ai-diplomacy';
+import { NATIONAL_INTENT_POSTURE } from '@/engine/ai/ai-national-intent-posture';
 import { makeWarHistoryFixture } from './helpers/war-history-fixture';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
-import { chooseTributeDemandTarget } from '@/ai/ai-tribute';
+import { chooseTributeDemandTarget } from '@/engine/ai/ai-tribute';
 import { evaluateTributeConsent } from '@/systems/treaty-consent';
 import { buildCouncilAgenda } from '@/systems/council-system';
 import { applyDiplomaticAction, acceptDiplomaticRequest, resolveDiplomaticAction, DIPLOMATIC_ACTION_DENIAL_MESSAGES } from '@/systems/diplomacy-system';

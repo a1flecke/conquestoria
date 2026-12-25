@@ -11,7 +11,7 @@ const researchOwners = /^src\/(?:systems\/tech-system\.ts$|engine\/persistence\/
 const diplomacyActions = 'src/systems/diplomacy-actions.ts';
 const diplomacyPaths = new Set([
   diplomacyActions, 'src/systems/diplomacy-vassal-rules.ts', 'src/systems/diplomacy-system.ts',
-  'src/ai/ai-diplomacy.ts', 'src/ai/basic-ai.ts', 'src/ui/diplomacy-panel.ts',
+  'src/engine/ai/ai-diplomacy.ts', 'src/engine/ai/basic-ai.ts', 'src/ui/diplomacy-panel.ts',
 ]);
 
 export const sourceOwnership = {
@@ -51,7 +51,7 @@ export const sourceOwnership = {
       if (!node.source || typeof node.source.value !== 'string') return;
       const module = node.source.value.split('/').at(-1).replace(/\.[cm]?tsx?$/, '');
       if (path.startsWith('src/systems/city-') && module.startsWith('espionage-')) report(node, 'catalog');
-      if ((path.startsWith('src/ui/') || path.startsWith('src/ai/'))
+      if ((path.startsWith('src/ui/') || path.startsWith('src/engine/ai/'))
         && (module === 'domination-sovereignty' || module === 'victory-system')) report(node, 'observer');
     }
 
@@ -64,7 +64,7 @@ export const sourceOwnership = {
         const collection = node.object.type === 'MemberExpression' ? nameOf(node.object) : undefined;
         const key = nameOf(node);
         if (collection === 'cities' && (key === 0 || key === '0')
-          && !path.startsWith('src/ai/') && path !== 'src/systems/faction-system.ts') report(node, 'firstCity');
+          && !path.startsWith('src/engine/ai/') && path !== 'src/systems/faction-system.ts') report(node, 'firstCity');
         if (!rosterOwner && key === 'length') {
           if (collection === 'cities' && !cityOrderOwners.has(path)) report(node, 'cityCount');
           if (collection === 'units' && path !== 'src/systems/unit-ownership.ts'

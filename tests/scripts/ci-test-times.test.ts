@@ -39,13 +39,13 @@ describe('CI test-time summary', () => {
 
   it('sums each file\'s median over runs and splits out the files that drive an AI round', () => {
     const summary = summarizeCITestTimes([
-      run('1', { a: 1 }, { 'tests/ai.test.ts': 10_000, 'tests/ui.test.ts': 1_000 }),
-      run('2', { a: 1 }, { 'tests/ai.test.ts': 30_000, 'tests/ui.test.ts': 3_000 }),
-      run('3', { a: 1 }, { 'tests/ai.test.ts': 20_000, 'tests/ui.test.ts': 2_000 }),
-    ], file => file === 'tests/ai.test.ts');
+      run('1', { a: 1 }, { 'tests/engine/ai.test.ts': 10_000, 'tests/ui.test.ts': 1_000 }),
+      run('2', { a: 1 }, { 'tests/engine/ai.test.ts': 30_000, 'tests/ui.test.ts': 3_000 }),
+      run('3', { a: 1 }, { 'tests/engine/ai.test.ts': 20_000, 'tests/ui.test.ts': 2_000 }),
+    ], file => file === 'tests/engine/ai.test.ts');
     expect(summary.allTests).toEqual({ files: 2, seconds: 22 });
     expect(summary.aiTests).toEqual({ files: 1, seconds: 20, share: 0.909 });
-    expect(summary.heaviest[0]).toEqual({ file: 'tests/ai.test.ts', seconds: 20, ai: true });
+    expect(summary.heaviest[0]).toEqual({ file: 'tests/engine/ai.test.ts', seconds: 20, ai: true });
   });
 
   it('reads a downloaded run, keyed by repository-relative test path', () => {

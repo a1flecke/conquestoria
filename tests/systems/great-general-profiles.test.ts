@@ -301,8 +301,8 @@ describe('#886 — profile content stays out of AI and persistence paths', () =>
     return out;
   }
 
-  it('no file under src/ai references the profiles module (#888 Phase 22: AI must not read profile content)', () => {
-    for (const file of tsFilesUnder('src/ai')) {
+  it('no file under src/engine/ai references the profiles module (#888 Phase 22: AI must not read profile content)', () => {
+    for (const file of tsFilesUnder('src/engine/ai')) {
       expect(readFileSync(file, 'utf8'), file).not.toContain(IMPORT_SPECIFIER);
     }
   });

@@ -57,7 +57,7 @@ import { initializeEspionage } from '@/systems/espionage-system';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { initializeMaterialState } from '@/systems/resource-material-state';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
-import { normalizeOpponentAIState } from '../../core/opponent-ai-state';
+import { normalizeOpponentAIState } from '../ai/opponent-ai-state';
 import { placeCivilizationStarts } from '@/systems/start-placement-system';
 import { selectAIRoster } from '@/systems/ai-roster-selection';
 import { placeLateResources } from '@/systems/late-resource-placement';

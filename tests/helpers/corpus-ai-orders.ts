@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { demandSourceKeys, hasStandingSource } from '@/ai/ai-demand-sources';
-import { prepareMajorCivStrategicPlan } from '@/ai/ai-prepared-turn';
-import type { AIForceDemand } from '@/ai/ai-unit-assignment';
+import { demandSourceKeys, hasStandingSource } from '@/engine/ai/ai-demand-sources';
+import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
+import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
 import type { GameState, UnitType } from '@/core/types';
 import type { WorkingState } from '@/core/working-state';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

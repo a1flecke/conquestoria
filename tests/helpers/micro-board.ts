@@ -7,7 +7,7 @@
 import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { createDefaultSettings } from '@/engine/setup/game-state';
 import { createNotificationLog } from '@/core/notification-log';
-import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
+import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import type {
   BarbarianCamp, Civilization, GameState, HexCoord, HexTile, MinorCivState, TerrainType, Unit, UnitType,
