@@ -514,7 +514,7 @@ export function createCityPanelActionsController(
     }) as CityPanelView | undefined;
     const activeSession: ActiveCityPanelSession = {
       view,
-      isMounted: createPanelMountProbe(deps.uiLayer, view?.element),
+      isMounted: createPanelMountProbe(deps.uiLayer, () => view?.element),
       unsubscribe: deps.session.subscribe(next => {
         if (cityPanelSession !== activeSession) return;
         const current = next.cities[city.id];
