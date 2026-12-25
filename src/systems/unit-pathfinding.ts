@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, Unit, UnitType } from '@/core/types';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
-import { getRoundTerrainComponentsBucket, mapTileKeys } from './map-tile-keys';
+import { getRoundTerrainComponentsBucket, getRoundTerrainShapes, mapTileKeys } from './map-tile-keys';
 import {
   movementStepCostParamsForType,
   getMovementStepCostFor,
@@ -57,6 +57,33 @@ function terrainComponentKey(params: MovementStepCostParams): string | null {
   return `land:${overrides}`;
 }
 
+/** Maps of one kind kept for reuse in a round: the real one and the known map of each civilization. */
+const TERRAIN_SHAPE_LIMIT = 8;
+
+/** Everything the connected components of a map are built from, with the components built from it. */
+interface TerrainShape {
+  readonly width: number;
+  readonly height: number;
+  readonly wrapsHorizontally: boolean;
+  readonly keys: readonly string[];
+  /** Per key: whether a unit of this kind can stand there. */
+  readonly passable: Uint8Array;
+  /** Per key: the tile's own coordinate, which its neighbors come from. */
+  readonly q: Int32Array;
+  readonly r: Int32Array;
+  readonly components: Map<string, number>;
+}
+
+function sameShape(left: Omit<TerrainShape, 'components'>, right: Omit<TerrainShape, 'components'>): boolean {
+  if (left.width !== right.width || left.height !== right.height
+    || left.wrapsHorizontally !== right.wrapsHorizontally || left.keys.length !== right.keys.length) return false;
+  for (let i = 0; i < left.keys.length; i++) {
+    if (left.passable[i] !== right.passable[i] || left.q[i] !== right.q[i] || left.r[i] !== right.r[i]
+      || left.keys[i] !== right.keys[i]) return false;
+  }
+  return true;
+}
+
 function getTerrainComponents(
   map: GameMap,
   costParams: MovementStepCostParams,
@@ -69,17 +96,33 @@ function getTerrainComponents(
   if (cached) return cached;
 
   const keys = mapTileKeys(map.tiles);
-  const keyToIndex = new Map<string, number>();
-  const passableKeys: string[] = [];
-  for (const tileKey of keys) {
-    const tile = map.tiles[tileKey];
+  const passable = new Uint8Array(keys.length);
+  const q = new Int32Array(keys.length);
+  const r = new Int32Array(keys.length);
+  for (let i = 0; i < keys.length; i++) {
+    const tile = map.tiles[requireIndex(keys, i)];
     if (!tile) continue;
-    const passable = costParams.domain === 'naval'
+    q[i] = tile.coord.q;
+    r[i] = tile.coord.r;
+    passable[i] = (costParams.domain === 'naval'
       ? (tile.terrain === 'coast'
         || (tile.terrain === 'ocean' && Boolean(costParams.canEnterOcean))
         || Boolean(tile.freightPassage))
-      : isPassableForParams(costParams, tile.terrain);
-    if (!passable) continue;
+      : isPassableForParams(costParams, tile.terrain)) ? 1 : 0;
+  }
+  const shape = { width: map.width, height: map.height, wrapsHorizontally: map.wrapsHorizontally, keys, passable, q, r };
+  const shapes = getRoundTerrainShapes<TerrainShape>(key);
+  const known = shapes?.find(candidate => sameShape(candidate, shape));
+  if (known) {
+    bucket.set(key, known.components);
+    return known.components;
+  }
+
+  const keyToIndex = new Map<string, number>();
+  const passableKeys: string[] = [];
+  for (let i = 0; i < keys.length; i++) {
+    if (passable[i] !== 1) continue;
+    const tileKey = requireIndex(keys, i);
     keyToIndex.set(tileKey, passableKeys.length);
     passableKeys.push(tileKey);
   }
@@ -122,6 +165,10 @@ function getTerrainComponents(
     components.set(requireIndex(passableKeys, i), find(i) + 1);
   }
   bucket.set(key, components);
+  if (shapes) {
+    shapes.unshift({ ...shape, components });
+    shapes.length = Math.min(shapes.length, TERRAIN_SHAPE_LIMIT);
+  }
   return components;
 }
 

@@ -17,7 +17,9 @@ import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPath, findPathToCity, getPathMovementCost } from '@/systems/unit-pathfinding';
 import { seededLcg } from '@/kernel/deterministic-rng';
 import type { GameMap, HexCoord, HexTile, UnitType } from '@/core/types';
+import * as hexUtils from '@/kernel/hex-utils';
 import { hexKey } from '@/kernel/hex-utils';
+import { withMapTileKeyCache } from '@/systems/map-tile-keys';
 import { hexNeighbors, getWrappedHexNeighbors, hexDistance, wrappedHexDistance } from '@/kernel/deterministic-hex-plane';
 import { simTimeout } from '../helpers/sim-timeout';
 
@@ -668,6 +670,37 @@ describe('#1042 MR5 — findPath matches the pre-MR5 linear-scan oracle exactly'
         expect(findPath(from, to, map, 'naval', opts))
           .toEqual(referenceFindPath(from, to, map, 'naval', opts));
       }
+    }
+  });
+});
+
+describe('#2304 — a round reuses the reachability groups of a copied map', () => {
+  // Two grass rows split by a column of ocean at q=3.
+  const split = () => buildMap(Object.fromEntries(
+    Array.from({ length: 7 }, (_, q) => [0, 1].map(r => [`${q},${r}`, { terrain: q === 3 ? 'ocean' : 'grassland' } as TileSpec])).flat(),
+  ));
+  const route = (map: GameMap) => findPath({ q: 0, r: 0 }, { q: 6, r: 0 }, map, 'land', { unitType: 'warrior', completedTechs: [] });
+
+  it('answers a copy with the same terrain without grouping it again, and a changed copy afresh', () => {
+    const map = split();
+    const copy: GameMap = { ...map, tiles: { ...map.tiles } };
+    const bridged: GameMap = {
+      ...map,
+      tiles: { ...map.tiles, '3,0': { ...map.tiles['3,0']!, terrain: 'grassland' } },
+    };
+    const neighbors = vi.spyOn(hexUtils, 'mapNeighbors');
+    try {
+      withMapTileKeyCache(() => {
+        expect(route(map)).toBeNull();
+        expect(neighbors, 'the first map is grouped').toHaveBeenCalled();
+        neighbors.mockClear();
+        expect(route(copy)).toBeNull();
+        expect(neighbors, 'the copy is not grouped again').not.toHaveBeenCalled();
+        expect(route(bridged), 'a new land bridge must be seen').toHaveLength(7);
+        expect(route(map)).toBeNull();
+      });
+    } finally {
+      neighbors.mockRestore();
     }
   });
 });

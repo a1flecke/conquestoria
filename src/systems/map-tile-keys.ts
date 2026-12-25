@@ -23,6 +23,7 @@ interface RoundTileCache {
   readonly civResources: WeakMap<object, Map<string, readonly string[]>>;
   readonly roadConnectivity: WeakMap<object, Map<string, readonly string[]>>;
   readonly terrainComponents: WeakMap<object, Map<string, Map<string, number>>>;
+  readonly terrainShapes: Map<string, unknown[]>;
 }
 
 let activeRoundCache: RoundTileCache | null = null;
@@ -37,6 +38,7 @@ function createRoundTileCache(): RoundTileCache {
     civResources: new WeakMap(),
     roadConnectivity: new WeakMap(),
     terrainComponents: new WeakMap(),
+    terrainShapes: new Map(),
   };
 }
 
@@ -223,4 +225,19 @@ export function getRoundTerrainComponentsBucket(tiles: object): Map<string, Map<
     activeRoundCache.terrainComponents.set(tiles, byKey);
   }
   return byKey;
+}
+
+/**
+ * #2304: what was built from a map's passable tiles, shared by every record of the round with the same ones. A round
+ * makes a new tile record for each improvement, road and known map, and hardly any of them changes where a unit can
+ * go. The caller compares the tiles themselves before it reuses an entry. Returns null outside `withMapTileKeyCache`.
+ */
+export function getRoundTerrainShapes<Shape>(componentKey: string): Shape[] | null {
+  if (!activeRoundCache) return null;
+  let shapes = activeRoundCache.terrainShapes.get(componentKey);
+  if (!shapes) {
+    shapes = [];
+    activeRoundCache.terrainShapes.set(componentKey, shapes);
+  }
+  return shapes as Shape[];
 }
