@@ -24,6 +24,7 @@ import { isMilitaryUnitType } from './unit-modifier-definitions';
 import { isHostileOwnerTo } from './owner-hostility';
 import { isVisible } from './fog-of-war';
 import { lehmerRng } from '@/kernel/deterministic-rng';
+import { computeRatioDamage, limitHit } from './combat-damage';
 
 /** Returns deterministic secondary damage facts without mutating combat state. */
 export function resolveBoundedSplash(
@@ -480,9 +481,9 @@ export interface ExchangeDamageInput {
   context?: CombatContext;
   era?: number;
   exchange: CombatExchangeModifiers;
-  /** Uniform [0,1): drives the +/-20% strength-ratio variance. */
+  /** Uniform [0,1): drives the 0.8-1.25 swing. */
   ratioRoll: number;
-  /** Uniform [0,1): drives the 30-50 base damage. */
+  /** Uniform [0,1): drives the 20-30 base damage. */
   baseRoll: number;
 }
 
@@ -493,17 +494,11 @@ export interface ExchangeDamageInput {
  */
 export function computeExchangeDamage(input: ExchangeDamageInput): { attackerDamage: number; defenderDamage: number } {
   const { atkStrength, defStrength, attacker, defender, map, context, era, exchange } = input;
-  const totalStrength = atkStrength + defStrength;
-  const atkRatio = atkStrength / totalStrength;
-
-  // Add randomness (±20%)
-  const randomFactor = 0.8 + input.ratioRoll * 0.4;
-  const adjustedRatio = Math.min(0.95, Math.max(0.05, atkRatio * randomFactor));
-
-  // Era-scaled base damage: early eras deal more for faster combat
-  // Era 0-1 (Stone/Tribal): 45-70, Era 2 (Bronze): 36-60, Era 3+ (Iron+): 30-50
+  // Early eras deal more for faster combat: Stone/Tribal 1.5, Bronze 1.2, Iron onward 1.
   const eraScale = era !== undefined && era <= 1 ? 1.5 : era === 2 ? 1.2 : 1.0;
-  const baseDamage = (30 + input.baseRoll * 20) * eraScale;
+  const { dealt, taken } = computeRatioDamage({
+    atkStrength, defStrength, ratioRoll: input.ratioRoll, baseRoll: input.baseRoll, eraScale,
+  });
 
   // Ottoman siege bonus
   let siegeMultiplier = 1;
@@ -511,12 +506,10 @@ export function computeExchangeDamage(input: ExchangeDamageInput): { attackerDam
     siegeMultiplier = context.attackerBonus.damageMultiplier;
   }
 
-  const defenderDamage = Math.round(
-    baseDamage * adjustedRatio * siegeMultiplier * exchange.defenderIncomingDamageMultiplier,
-  );
+  const defenderDamage = limitHit(dealt * siegeMultiplier * exchange.defenderIncomingDamageMultiplier);
   const distance = mapDistance(map, attacker.position, defender.position);
   const attackerDamage = canCounterAttackAtDistance(defender, distance)
-    ? Math.round(baseDamage * (1 - adjustedRatio) * exchange.defenderCounterDamageMultiplier)
+    ? limitHit(taken * exchange.defenderCounterDamageMultiplier)
     : 0;
   return { attackerDamage, defenderDamage };
 }

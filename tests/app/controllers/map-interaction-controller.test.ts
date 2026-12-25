@@ -584,7 +584,8 @@ describe('MapInteractionController', () => {
       });
 
       it('Confirm after the forecast changed shows the new forecast instead of striking on stale numbers', () => {
-        const { controller, session } = airStrikeFixture();
+        // A sturdy target: one the bomber would destroy either way shows the same numbers when wounded (#2342).
+        const { controller, session } = airStrikeFixture({ setup: state => { owned(state.units, 'e1').type = 'tank'; } });
         controller.handleHexTap({ q: 2, r: 0 });
         const live = session.getState();
         session.commit({ ...live, units: { ...live.units, e1: { ...live.units.e1!, health: 20 } } });

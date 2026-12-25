@@ -1,3 +1,4 @@
+import { healUnit } from '@/systems/unit-healing';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
@@ -498,7 +499,11 @@ describe('processMajorCivStrategicTurn', () => {
       assertCargoReciprocity(state);
       assertAirBaseIntegrity(state);
       if (plan.phase === 'complete' || plan.phase === 'abandoned') break;
-      state = workingStateOf(nextOperationalTurn(state));
+      // Real rounds heal a resting unit; without it a captor hurt by return fire never gets strong enough again.
+      state = workingStateOf(nextOperationalTurn({
+        ...state,
+        units: Object.fromEntries(Object.entries(state.units).map(([id, unit]) => [id, unit.isResting ? healUnit(unit, false, false) : unit])),
+      }));
     }
     writeOperationalEvidence(`walled-siege-${population}`, trajectory);
     expect(trajectory.flatMap(row => row.actions)).toContain('attack');

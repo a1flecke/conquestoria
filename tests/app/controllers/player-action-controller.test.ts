@@ -713,6 +713,8 @@ describe('PlayerActionController', () => {
       state.gameId = 'ground-spy-report';
       const defender = owned(state.units, 'defender-1');
       defender.type = 'spy_scout';
+      // A wounded attacker, so the fragile scout survives to be identified (#2342).
+      owned(state.units, 'attacker-1').health = 30;
       const record = createSpyFromUnit(createEspionageCivState(), defender.id, defender.owner, defender.type, state.gameId);
       state.espionage = { [defender.owner]: setDisguise(record.state, defender.id, 'archer') };
       const { deps, controller } = build(state);

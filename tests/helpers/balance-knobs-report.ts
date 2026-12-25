@@ -37,7 +37,14 @@ import {
   CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN,
   CITY_BOMBARDMENT_REGEN_SUPPRESSION_TURNS,
   CITY_HP_DEFENSE_FLOOR,
+  CITY_RETURN_DAMAGE_MAX,
 } from '@/systems/city-siege-system';
+import {
+  COMBAT_BASE_DAMAGE_MIN,
+  COMBAT_BASE_DAMAGE_SPREAD,
+  COMBAT_MAX_HIT,
+  COMBAT_MAX_STRENGTH_RATIO,
+} from '@/systems/combat-damage';
 import { CITY_BOMBARDMENT_COEFFICIENT } from '@/systems/city-bombardment-system';
 import { STRATEGIC_STRIKE_GARRISON_MITIGATION, STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE } from '@/systems/strategic-strike-system';
 import { CITY_BREACH_ASSAULT_MULTIPLIER } from '@/systems/city-breach';
@@ -230,6 +237,22 @@ function airReadiness(): string {
   );
 }
 
+function combatDamage(): string {
+  const rows: Row[] = [
+    [code('COMBAT_BASE_DAMAGE_MIN'), COMBAT_BASE_DAMAGE_MIN, 'Lowest hit between equals, before the era scale'],
+    [code('COMBAT_BASE_DAMAGE_SPREAD'), COMBAT_BASE_DAMAGE_SPREAD, 'Random extra on top of the lowest hit'],
+    [code('COMBAT_MAX_STRENGTH_RATIO'), COMBAT_MAX_STRENGTH_RATIO, 'A larger strength advantage adds no damage'],
+    [code('COMBAT_MAX_HIT'), COMBAT_MAX_HIT, 'No exchange deals more than this to a unit'],
+    [code('CITY_RETURN_DAMAGE_MAX'), CITY_RETURN_DAMAGE_MAX, 'Most one city return hit deals an assaulting unit'],
+  ];
+  return section(
+    'Combat damage',
+    '`src/systems/combat-damage.ts`, `city-siege-system.ts`',
+    'balance-city-assault.md',
+    table(['Constant', 'Value', 'Meaning'], rows, [false, true, false]),
+  );
+}
+
 function cityAssault(): string {
   const rows: Row[] = [
     [code('CITY_HP_DEFENSE_FLOOR'), CITY_HP_DEFENSE_FLOOR, `Assault defense scales as ${CITY_HP_DEFENSE_FLOOR} + ${Math.round((1 - CITY_HP_DEFENSE_FLOOR) * 10) / 10} × hp/100: exactly 1 at full HP, never free`],
@@ -278,6 +301,7 @@ export function renderBalanceKnobsDoc(): string {
     governance(),
     navalEndurance(),
     airReadiness(),
+    combatDamage(),
     cityAssault(),
     productionOverflow(),
   ].join('\n');

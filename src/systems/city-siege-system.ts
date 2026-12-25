@@ -17,6 +17,7 @@ import { releaseRecordsOfRemovedCity } from '@/systems/city-removal-records';
 import { findLegalSpawnTile, spawnNeighbours } from '@/systems/unit-spawn-placement';
 import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { lehmerRng } from '@/kernel/deterministic-rng';
+import { computeRatioDamage, limitHit } from './combat-damage';
 // Retuned from the design doc's original 5/3 (#522 pre-merge review): a population-1
 // unwalled outpost at 5+1*3=8 put a warrior (strength 10, the cheapest and most common
 // early-capture unit) at only a ~55-57% win rate against the "trivially weak" reference
@@ -170,11 +171,10 @@ export function resolveCityAssault(
 
 // Counter-fire damage to a hostile unit attacking a walled, ungarrisoned city (#522) --
 // applies uniformly to player, barbarian, and pirate attackers (three call sites: this
-// helper, city-capture-system.ts, turn-manager.ts, pirate-system.ts). Deliberately
-// scales INVERSELY with attacker strength, mirroring resolveCombat's own
-// baseDamage * (1 - adjustedRatio) counter-damage formula -- a much stronger attacker
-// already takes proportionally less retaliation there; a flat fraction of intrinsic
-// strength would have ignored that convention (caught in design review).
+// helper, city-capture-system.ts, turn-manager.ts, pirate-system.ts). Scales INVERSELY
+// with attacker strength through the same formula as a unit's counter-attack
+// (combat-damage.ts) -- a flat fraction of intrinsic strength would have ignored that
+// convention (caught in design review).
 export function getCityCounterFireDamage(
   city: City,
   ownerCiv: CitySiegeOwner,
@@ -189,11 +189,15 @@ export function getCityCounterFireDamage(
   return rollCityReturnDamage(city, ownerCiv, attackerDomain, attackerStrength, seed);
 }
 
-const CITY_RETURN_DAMAGE_BASE_MIN = 30;
-const CITY_RETURN_DAMAGE_BASE_SPREAD = 20;
+/** A city's hit on one assaulting unit never exceeds this, so walls cannot kill a full-health unit outright. */
+export const CITY_RETURN_DAMAGE_MAX = 60;
 
-function clampAssaultRatio(ratio: number): number {
-  return Math.min(0.95, Math.max(0.05, ratio));
+/** What the attacker takes from the shared exchange formula (#2342), on the unscaled (Iron onward) base. */
+function cityReturnHit(attackerStrength: number, intrinsicStrength: number, ratioRoll: number, baseRoll: number): number {
+  const { taken } = computeRatioDamage({
+    atkStrength: attackerStrength, defStrength: intrinsicStrength, ratioRoll, baseRoll, eraScale: 1,
+  });
+  return limitHit(taken, CITY_RETURN_DAMAGE_MAX);
 }
 
 /**
@@ -208,15 +212,10 @@ export function rollCityReturnDamage(
   seed: number,
 ): number {
   const intrinsicStrength = getCityIntrinsicStrength(city, ownerCiv.techState.completed ?? [], attackerDomain);
-  const totalStrength = attackerStrength + intrinsicStrength;
-  if (totalStrength === 0) return 0;
-  const atkRatio = attackerStrength / totalStrength;
+  if (attackerStrength + intrinsicStrength === 0) return 0;
   const rng = lehmerRng(seed);
-  const randomFactor = 0.8 + rng() * 0.4;
-  const adjustedRatio = clampAssaultRatio(atkRatio * randomFactor);
-  // Same range as resolveCombat's baseDamage (era 3+ band).
-  const baseDamage = CITY_RETURN_DAMAGE_BASE_MIN + rng() * CITY_RETURN_DAMAGE_BASE_SPREAD;
-  return Math.round(baseDamage * (1 - adjustedRatio));
+  const ratioRoll = rng();
+  return cityReturnHit(attackerStrength, intrinsicStrength, ratioRoll, rng());
 }
 
 /** The lowest and highest `rollCityReturnDamage` can return, for previews and AI estimates. */
@@ -227,13 +226,20 @@ export function getCityReturnDamageRange(
   attackerStrength: number,
 ): { min: number; max: number } {
   const intrinsicStrength = getCityIntrinsicStrength(city, ownerCiv.techState.completed, attackerDomain);
-  const totalStrength = attackerStrength + intrinsicStrength;
-  if (totalStrength === 0) return { min: 0, max: 0 };
-  const atkRatio = attackerStrength / totalStrength;
+  if (attackerStrength + intrinsicStrength === 0) return { min: 0, max: 0 };
   return {
-    min: Math.round(CITY_RETURN_DAMAGE_BASE_MIN * (1 - clampAssaultRatio(atkRatio * 1.2))),
-    max: Math.round((CITY_RETURN_DAMAGE_BASE_MIN + CITY_RETURN_DAMAGE_BASE_SPREAD) * (1 - clampAssaultRatio(atkRatio * 0.8))),
+    min: cityReturnHit(attackerStrength, intrinsicStrength, 1, 0),
+    max: cityReturnHit(attackerStrength, intrinsicStrength, 0, 1),
   };
+}
+
+/**
+ * True when a walled city's return fire alone could destroy this unit before its assault is rolled (#2342: one hit
+ * can now take up to `CITY_RETURN_DAMAGE_MAX`). For an ungarrisoned city.
+ */
+export function canCounterFireDestroy(city: City, ownerCiv: CitySiegeOwner, attacker: Unit, attackerStrength: number): boolean {
+  if (!(city.buildings ?? []).includes('walls') || isCityBreachedBy(city, attacker.owner)) return false;
+  return getCityReturnDamageRange(city, ownerCiv, 'land', attackerStrength).max >= attacker.health;
 }
 
 /**
