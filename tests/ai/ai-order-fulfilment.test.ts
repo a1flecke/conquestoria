@@ -1,7 +1,6 @@
 import { shortOf } from '../helpers/force-demand';
 import { describe, expect, it } from 'vitest';
 import { canMeetProductionDemand } from '@/ai/ai-production';
-import { createNewGame } from '@/core/game-state';
 import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
@@ -10,13 +9,14 @@ import type { WorkingState } from '@/core/working-state';
 import { ORDER_BOARDS } from '../helpers/ai-order-boards';
 import { fillStandingOrder, unfillableOrders } from '../helpers/corpus-ai-orders';
 import { fillUntilSatisfied, giveUnit, unmetOrders } from '../helpers/ai-order-fulfilment';
+import { createMicroBoard } from '../helpers/micro-board';
 
 describe('filling a unit order and planning again (#1934)', () => {
   const order = (missing: number) => ({
     role: 'worker' as const, desired: 1, assigned: 0, missing, priority: 40, shortfallBySource: shortOf(['stub']),
   });
   const units = (state: GameState) => state.civilizations['ai-1']!.units.length;
-  const game = () => createNewGame(undefined, 'order-helper', 'small');
+  const game = () => createMicroBoard({ seed: 'order-helper' });
   const giveWorker = (state: WorkingState) => {
     giveUnit(state, 'ai-1', 'worker', state.units[state.civilizations['ai-1']!.units[0]!]!.position);
   };
@@ -83,6 +83,6 @@ describe('the sweep for orders that never stop (#1934)', () => {
   });
 
   it('skips a civ with no city', () => {
-    expect(unfillableOrders(createNewGame(undefined, 'order-sweep', 'small'), 'start')).toEqual({ failures: [], reported: [] });
+    expect(unfillableOrders(createMicroBoard({ seed: 'order-sweep' }), 'start')).toEqual({ failures: [], reported: [] });
   });
 });

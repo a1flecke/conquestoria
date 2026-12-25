@@ -1,7 +1,6 @@
 import { EXPANSION_SEARCH_RADIUS } from '@/ai/ai-expansion-sites';
 import { refreshMajorCivIntel } from '@/ai/ai-perception';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
-import { createNewGame } from '@/core/game-state';
 import type { HexCoord, UnitType } from '@/core/types';
 import type { DemandSource, StandingDemandId } from '@/core/types/ai';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
@@ -15,6 +14,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { findPath } from '@/systems/unit-pathfinding';
 import { canUnitFulfillAIStrategicRole } from '@/systems/unit-strategic-roles';
 import { giveUnit } from './ai-order-fulfilment';
+import { createSmallGameBoard } from './micro-board';
 import { fixtureValue } from './fixture-value';
 import { owned, ownedDiplomacy } from './owned-state';
 
@@ -42,10 +42,7 @@ export function addSpacedCities(state: WorkingState, civId: string, count: numbe
 }
 
 export function spyProcurementGame() {
-  const state = createNewGame({
-    civType: 'rome', mapSize: 'small', opponentCount: 1,
-    gameTitle: 'Spy procurement', seed: 'prepared-spy-procurement',
-  });
+  const state = createSmallGameBoard({ seed: 'prepared-spy-procurement', civs: { player: { civType: 'rome' }, 'ai-1': {} } });
   const civ = owned(state.civilizations, 'ai-1');
   civ.civType = 'egypt';
   owned(civ, 'techState').completed = ['espionage-scouting', 'espionage-informants'];
@@ -82,7 +79,7 @@ export function stageHunt(state: WorkingState, flavorId: string, huntEntityId: s
 // port, and a warrior outbid the galley that could actually answer it. The fixture is the one above, without the
 // land garrison.
 export function undefendedPiratePort(options: { landRaider?: boolean } = {}) {
-  const state = createNewGame(undefined, 'prepared-pirate-dispatch-port', 'small');
+  const state = createSmallGameBoard({ seed: 'prepared-pirate-dispatch-port' });
   state.settings = { ...state.settings, aiPressure: 'pirates' };
   const civ = owned(state.civilizations, 'ai-1');
   owned(civ, 'techState').completed = ['galleys'];
@@ -131,7 +128,7 @@ export function tradeNeedFixture(
   seed: string,
   options: { head?: string | null; partners?: readonly string[] } = {},
 ): WorkingState {
-  const state = createNewGame(undefined, seed, 'small');
+  const state = createSmallGameBoard({ seed: seed });
   const civ = owned(state.civilizations, 'ai-1');
   addSpacedCities(state, fixtureValue(civ).id, 0);       // exactly one AI city
   addSpacedCities(state, 'player', 0);     // a partner that holds territory
@@ -163,7 +160,7 @@ export function tradeNeedFixture(
  * its own island then never met anyone (lh-standard-medium).
  */
 export function islandPort(seed = 'sea-recon') {
-  const state = createNewGame(undefined, seed, 'small');
+  const state = createSmallGameBoard({ seed: seed });
   state.turn = 40;
   const civ = owned(state.civilizations, 'ai-1');
   civ.civType = 'greece';
@@ -199,7 +196,7 @@ export function islandPort(seed = 'sea-recon') {
 
 /** ai-1 with one city at its start and only the tiles within two of it explored, so its own landmass has a frontier. */
 export function civWithFrontier(seed = 'land-recon-demand') {
-  const state = createNewGame(undefined, seed, 'small');
+  const state = createSmallGameBoard({ seed: seed });
   state.turn = 10;
   const civ = owned(state.civilizations, 'ai-1');
   const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
@@ -219,7 +216,7 @@ export function civWithFrontier(seed = 'land-recon-demand') {
 
 /** Five cities, each beside a raider: more threatened cities than the civ may hold defense plans for. */
 export function overflowGame(spareWarriors = 0) {
-  const state = createNewGame(undefined, 'prepared-overflow-reserve', 'small');
+  const state = createSmallGameBoard({ seed: 'prepared-overflow-reserve' });
   const civ = owned(state.civilizations, 'ai-1');
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   const land = Object.values(state.map.tiles)
@@ -299,7 +296,7 @@ function homeCity(state: WorkingState): void {
 }
 
 function unclaimedIron(): WorkingState {
-  const state = createNewGame(undefined, 'prepared-objective-demand', 'small');
+  const state = createSmallGameBoard({ seed: 'prepared-objective-demand' });
   const civ = orderingCiv(state);
   const anchor = homePosition(state);
   const tile = Object.values(owned(state, 'map').tiles)
@@ -313,7 +310,7 @@ function unclaimedIron(): WorkingState {
 }
 
 function unguardedCity(): WorkingState {
-  const state = createNewGame(undefined, 'prepared-home-guard', 'small');
+  const state = createSmallGameBoard({ seed: 'prepared-home-guard' });
   homeCity(state);
   removeUnits(state, isSoldier);
   return state;
@@ -321,7 +318,12 @@ function unguardedCity(): WorkingState {
 
 /** #2221: a hunt camp no unit can reach, and nobody to send: one soldier answers the order, and no more may follow. */
 function unreachableHunt(): WorkingState {
-  const state = createNewGame(undefined, 'prepared-camp-hunt', 'small');
+  // One island, ringed by water, for the camp no unit can walk to.
+  const moat = mapHexesInRange(createSmallGameBoard().map, { q: 15, r: 15 }, 1).filter(coord => hexKey(coord) !== '15,15');
+  const state = createSmallGameBoard({
+    seed: 'prepared-camp-hunt',
+    tiles: Object.fromEntries(moat.map(coord => [hexKey(coord), { terrain: 'ocean' as const }])),
+  });
   state.settings = { ...state.settings, aiPressure: 'full' };
   const civ = orderingCiv(state);
   const anchor = civ.units.map(id => state.units[id]!).find(unit => unit.type === 'warrior')!.position;
@@ -338,7 +340,7 @@ function unreachableHunt(): WorkingState {
 }
 
 function noWorker(): WorkingState {
-  const state = createNewGame(undefined, 'demand-worker-none', 'small');
+  const state = createSmallGameBoard({ seed: 'demand-worker-none' });
   addSpacedCities(state, 'ai-1', 0);
   removeUnits(state, type => type === 'worker');
   return state;
@@ -346,7 +348,7 @@ function noWorker(): WorkingState {
 
 /** `count` enemy units of `type` in sight, or, when `remembered`, seen once and now under fog. */
 function hostileSighting(type: UnitType, count: number, remembered: boolean): WorkingState {
-  let state = createNewGame(undefined, `order-sighting-${type}`, 'small');
+  let state = createSmallGameBoard({ seed: `order-sighting-${type}` });
   state.opponentChallenge = 'standard';
   const civ = orderingCiv(state);
   civ.knownCivilizations = ['player'];
@@ -363,8 +365,9 @@ function hostileSighting(type: UnitType, count: number, remembered: boolean): Wo
 }
 
 function dominationThreat(): WorkingState {
-  const state = createNewGame({
-    civType: 'rome', mapSize: 'small', opponentCount: 4, gameTitle: 'Counterplay', seed: 'prepared-domination-counterplay',
+  const state = createSmallGameBoard({
+    seed: 'prepared-domination-counterplay',
+    civs: { player: { civType: 'rome' }, 'ai-1': {}, 'ai-2': {}, 'ai-3': {}, 'ai-4': {} },
   });
   homeCity(state);
   removeUnits(state, isSoldier);

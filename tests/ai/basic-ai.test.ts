@@ -23,7 +23,6 @@ import {
   prepareMajorCivStrategicPlan,
   type PreparedMajorCivPlan,
 } from '@/ai/ai-prepared-turn';
-import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
 import type { City, GameEvents, GameState, HexCoord } from '@/core/types';
@@ -60,6 +59,7 @@ import { actWhenCornered } from '@/ai/ai-cornered-unit';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { withReportTurn } from '../helpers/domination-intel';
 import { owned, ownedAll, ownedDiplomacy, ownedFirst, ownedOpponentAI } from '../helpers/owned-state';
+import { createMicroBoard, createSmallGameBoard } from '../helpers/micro-board';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -75,7 +75,7 @@ describe('#1784 city-state conquest through the AI turn', () => {
   }
 
   function setup(unreachable = false) {
-    let state = createNewGame(undefined, 'city-state-conquest-1784', 'small');
+    let state = createSmallGameBoard({ seed: 'city-state-conquest-1784' });
     const minor = Object.values(state.minorCivs).find(entry => !entry.isDestroyed)!;
     const target = state.cities[minor.cityId];
     state = workingStateOf(removeUnits(state, [...fixtureValue(state.civilizations[aiId]).units, ...minor.units], { reason: 'eliminated' }).state);
@@ -218,7 +218,7 @@ describe('#1784 city-state conquest through the AI turn', () => {
 
 describe('purposeful AI war gating', () => {
   it('allows war only for the known primary target after mobilization', () => {
-    const state = createNewGame(undefined, 'purposeful-war-gate', 'small');
+    const state = createSmallGameBoard({ seed: 'purposeful-war-gate' });
     const aiId = 'ai-1';
     const playerSettler = fixtureValue(state.civilizations.player).units
       .map(id => state.units[id])
@@ -328,7 +328,7 @@ describe('purposeful AI war gating', () => {
 
 describe('purposeful AI administrative intel', () => {
   it('uses prepared force demand instead of enabled-path one-off production', () => {
-    const state = createNewGame(undefined, 'purposeful-production-demand', 'small');
+    const state = createSmallGameBoard({ seed: 'purposeful-production-demand' });
     const civ = owned(state.civilizations, 'ai-1');
     const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
@@ -370,7 +370,7 @@ describe('purposeful AI administrative intel', () => {
   // turn-manager.ts's per-civ turn-start loop kept re-issuing its exploration
   // move indefinitely, consuming its movement before tactical dispatch ever ran.
   it('clears auto-explore automation for a unit a plan claims this round', () => {
-    const state = createNewGame(undefined, 'purposeful-reclaim-explorer', 'small');
+    const state = createSmallGameBoard({ seed: 'purposeful-reclaim-explorer' });
     const aiId = 'ai-1';
     const civ = owned(state.civilizations, aiId);
     // Found this civ's first city so getCivilizationLiveness's reason is no longer
@@ -394,7 +394,7 @@ describe('purposeful AI administrative intel', () => {
   });
 
   it('promotes the valid research queue on the enabled path', () => {
-    const state = createNewGame(undefined, 'purposeful-research-queue', 'small');
+    const state = createSmallGameBoard({ seed: 'purposeful-research-queue' });
     const civ = owned(state.civilizations, 'ai-1');
     owned(civ, 'techState').currentResearch = null;
     owned(civ, 'techState').researchProgress = 7;
@@ -411,7 +411,7 @@ describe('purposeful AI administrative intel', () => {
   });
 
   it('does not select a live foreign city absent from prepared perception', () => {
-    const state = createNewGame(undefined, 'purposeful-hidden-spy-city', 'small');
+    const state = createSmallGameBoard({ seed: 'purposeful-hidden-spy-city' });
     const aiId = 'ai-1';
     const playerSettler = fixtureValue(state.civilizations.player).units
       .map(id => state.units[id])
@@ -432,7 +432,7 @@ describe('purposeful AI administrative intel', () => {
   });
 
   it('plans production from remembered resource ownership instead of hidden live changes', () => {
-    const state = createNewGame(undefined, 'purposeful-remembered-resource', 'small');
+    const state = createSmallGameBoard({ seed: 'purposeful-remembered-resource' });
     const aiId = 'ai-1';
     state.turn = 10;
     const settler = fixtureValue(state.civilizations[aiId]).units
@@ -503,7 +503,7 @@ describe('purposeful AI administrative intel', () => {
   });
 
   it('does not move an exhausted spy toward a known foreign city', () => {
-    const state = createNewGame(undefined, 'purposeful-exhausted-spy', 'small');
+    const state = createSmallGameBoard({ seed: 'purposeful-exhausted-spy' });
     const aiId = 'ai-1';
     const spyStart = { q: 0, r: 0 };
     const targetTile = Object.values(state.map.tiles).find(tile =>
@@ -540,7 +540,7 @@ describe('purposeful AI administrative intel', () => {
 
   /** Two strips of land parted by a strait, a rival city on each; the spy stands on the southern strip. */
   function straitGame(start: HexCoord) {
-    const state = createNewGame(undefined, 'spy-across-the-strait', 'small');
+    const state = createSmallGameBoard({ seed: 'spy-across-the-strait' });
     const aiId = 'ai-1';
     const template = draftOf(fixtureValue(Object.values(state.map.tiles)[0]));
     state.map = { width: 12, height: 5, wrapsHorizontally: false, rivers: [], tiles: {} };
@@ -715,7 +715,7 @@ function makeAiRebelState(): WorkingState {
 
 describe('AI attack targeting', () => {
   it('does not let AI melee units attack non-adjacent targets', () => {
-    const state = createNewGame(undefined, 'ai-melee-range', 'small');
+    const state = createSmallGameBoard({ seed: 'ai-melee-range' });
     const attacker = createUnit('warrior', 'ai-1', { q: 0, r: 0 }, mkC());
     attacker.id = 'ai-warrior';
     const defender = createUnit('warrior', 'player', { q: 2, r: 0 }, mkC());
@@ -737,7 +737,7 @@ describe('AI attack targeting', () => {
   });
 
   it('does not launch an unplanned ranged attack from contact alone', () => {
-    const state = createNewGame(undefined, 'ai-archer-range', 'small');
+    const state = createSmallGameBoard({ seed: 'ai-archer-range' });
     const attacker = createUnit('archer', 'ai-1', { q: 0, r: 0 }, mkC());
     attacker.id = 'ai-archer';
     const defender = createUnit('warrior', 'player', { q: 2, r: 0 }, mkC());
@@ -758,7 +758,7 @@ describe('AI attack targeting', () => {
   });
 
   it('pillages an enemy improved tile it is already at war with, using its action (#541)', () => {
-    const state = createNewGame(undefined, 'ai-pillage-at-war', 'small');
+    const state = createSmallGameBoard({ seed: 'ai-pillage-at-war' });
     const raider = createUnit('warrior', 'ai-1', { q: 3, r: 3 }, mkC());
     raider.id = 'raider';
     state.units = { [raider.id]: raider };
@@ -777,7 +777,7 @@ describe('AI attack targeting', () => {
   });
 
   it('does not pillage a tile owned by a civ it is not at war with (#541)', () => {
-    const state = createNewGame(undefined, 'ai-no-pillage-at-peace', 'small');
+    const state = createSmallGameBoard({ seed: 'ai-no-pillage-at-peace' });
     const raider = createUnit('warrior', 'ai-1', { q: 3, r: 3 }, mkC());
     raider.id = 'raider';
     state.units = { [raider.id]: raider };
@@ -797,7 +797,7 @@ describe('AI attack targeting', () => {
     // war with), same as the player's own Pillage action -- the AI loop's original
     // `!tile.owner` guard rejected null-owner tiles outright, an inconsistency between what
     // the player could pillage and what the AI would even attempt.
-    const state = createNewGame(undefined, 'ai-pillage-unclaimed', 'small');
+    const state = createSmallGameBoard({ seed: 'ai-pillage-unclaimed' });
     const raider = createUnit('warrior', 'ai-1', { q: 3, r: 3 }, mkC());
     raider.id = 'raider';
     state.units = { [raider.id]: raider };
@@ -814,7 +814,7 @@ describe('AI attack targeting', () => {
   });
 
   it('does not make AI units opportunistically attack minor-civ units', () => {
-    const state = createNewGame(undefined, 'ai-minor-neutral-range', 'small');
+    const state = createSmallGameBoard({ seed: 'ai-minor-neutral-range' });
     const attacker = createUnit('warrior', 'ai-1', { q: 0, r: 0 }, mkC());
     attacker.id = 'ai-warrior';
     const defender = createUnit('warrior', 'mc-sparta', { q: 1, r: 0 }, mkC());
@@ -1134,7 +1134,7 @@ function makeAiBreakawayState(): GameState {
 }
 
 function makeAdjacentExposedCityState({ population }: { population: number }): GameState {
-  const state = createNewGame(undefined, 'ai-city-capture', 'small');
+  const state = createSmallGameBoard({ seed: 'ai-city-capture' });
   state.currentPlayer = 'ai-1';
   ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
   ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
@@ -1201,7 +1201,7 @@ function makeAdjacentExposedCityState({ population }: { population: number }): G
 }
 
 function makeAiPeaceRequestState(): WorkingState {
-  const state = createNewGame(undefined, 'ai-peace-request', 'small');
+  const state = createSmallGameBoard({ seed: 'ai-peace-request' });
   state.currentPlayer = 'ai-1';
   ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
   ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
@@ -1882,20 +1882,20 @@ describe('processAITurn', () => {
   });
 
   it('does not throw on a fresh game', () => {
-    const state = createNewGame(undefined, 'ai-test');
+    const state = createSmallGameBoard({ seed: 'ai-test' });
     const bus = new EventBus();
     expect(() => runAiTurn(state, 'ai-1', bus)).not.toThrow();
   });
 
   it('returns a modified game state', () => {
-    const state = createNewGame(undefined, 'ai-test');
+    const state = createSmallGameBoard({ seed: 'ai-test' });
     const bus = new EventBus();
     const newState = runAiTurn(state, 'ai-1', bus);
     expect(newState).toBeDefined();
   });
 
   it('does not declare war on the opening turn in a fresh-contact state', () => {
-    const state = createNewGame(undefined, 'ai-war-gate');
+    const state = createSmallGameBoard({ seed: 'ai-war-gate' });
     state.turn = 1;
     owned(state.civilizations, 'ai-1').civType = 'rome';
     ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = -60;
@@ -1913,7 +1913,7 @@ describe('processAITurn', () => {
   });
 
   it('counts visible rival combined arms instead of only rival warriors', () => {
-    const state = createNewGame(undefined, 'ai-symmetric-visible-strength');
+    const state = createSmallGameBoard({ seed: 'ai-symmetric-visible-strength' });
     state.turn = 20;
     owned(state.civilizations, 'ai-1').civType = 'rome';
     owned(state.civilizations, 'ai-1').knownCivilizations = ['player'];
@@ -1951,7 +1951,7 @@ describe('processAITurn', () => {
   });
 
   it('AI settler founds a city when possible', () => {
-    const state = createNewGame(undefined, 'ai-test');
+    const state = createSmallGameBoard({ seed: 'ai-test' });
     const bus = new EventBus();
     const founded: GameEvents['city:founded'][] = [];
     bus.on('city:founded', event => founded.push(event));
@@ -1973,7 +1973,7 @@ describe('processAITurn', () => {
   });
 
   it('does not found an AI city inside the shared city spacing boundary', () => {
-    const state = createNewGame(undefined, 'ai-city-spacing');
+    const state = createSmallGameBoard({ seed: 'ai-city-spacing' });
     const bus = new EventBus();
     const playerCity = foundCity('player', { q: 10, r: 10 }, state.map, mkC());
     state.cities[playerCity.id] = playerCity;
@@ -2736,7 +2736,7 @@ describe('AI transport load/unload', () => {
   // #1866: a plan never claims a depleted ship (it cannot fight until it recovers), and only plan-owned ships ran
   // the tactical withdrawal, so an idle depleted submarine sat one hex outside port range for 140 rounds.
   it('sails a depleted ship no plan owns back toward its port', () => {
-    const state = createNewGame(undefined, 'idle-depleted-ship', 'small');
+    const state = createSmallGameBoard({ seed: 'idle-depleted-ship' });
     const civ = owned(state.civilizations, 'ai-1');
     const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
@@ -3106,7 +3106,7 @@ describe('#436 — AI appease uses the shared helper', () => {
   // assuming civ.cities[0] is already populated right after game creation.
   function makeSettledAiState(seed: string): { state: WorkingState; aiCityId: string } {
     const bus = new EventBus();
-    let state = createNewGame(undefined, seed, 'small');
+    let state = createSmallGameBoard({ seed: seed });
     state = runAiTurn(state, 'ai-1', bus);
     state.turn += 1;
     const aiCityId = fixtureValue(state.civilizations['ai-1']).cities[0];
@@ -3156,7 +3156,7 @@ describe('#436 — AI appease uses the shared helper', () => {
 
 describe('#591 MR4 — AI boon choice', () => {
   function withPendingReligion(seed: string): { state: WorkingState; aiCityId: string; religionId: string } {
-    let state = createNewGame(undefined, seed, 'small');
+    let state = createSmallGameBoard({ seed: seed });
     state = runAiTurn(state, 'ai-1', new EventBus());
     state.turn += 1;
     const aiCityId = fixtureValue(state.civilizations['ai-1']).cities[0];
@@ -3196,7 +3196,7 @@ describe('#591 MR4 — AI boon choice', () => {
 
 describe('#592 MR5 — AI missionary dispatch', () => {
   function withMissionaryAndUnconvertedCity(seed: string): { state: WorkingState; unconvertedCityId: string; missionaryId: string } {
-    let state = createNewGame(undefined, seed, 'small');
+    let state = createSmallGameBoard({ seed: seed });
     state = runAiTurn(state, 'ai-1', new EventBus());
     state.turn += 1;
     const holyCityId = fixtureValue(state.civilizations['ai-1']).cities[0];
@@ -3350,7 +3350,7 @@ describe('#592 MR5 — AI missionary dispatch', () => {
 
 describe('AI strategic launch doctrine (#545 MR5)', () => {
   it('a veteran AI under existential threat launches a real strike via processAITurn', () => {
-    const state = createNewGame(undefined, 'mr5-veteran-first-use', 'small');
+    const state = createSmallGameBoard({ seed: 'mr5-veteran-first-use' });
     state.opponentChallenge = 'veteran';
     const aiId = 'ai-1';
     const enemyId = 'ai-2';
@@ -3402,7 +3402,7 @@ describe('AI arms-control-pact proposing (#545 MR6)', () => {
   }
 
   it('an AI with the national project, known capability, and a friendly known-capable neighbor signs a pact via processAITurn', () => {
-    const state = createNewGame(undefined, 'mr6-arms-control-propose', 'small');
+    const state = createSmallGameBoard({ seed: 'mr6-arms-control-propose' });
     const aiId = 'ai-1';
     const neighborId = 'ai-2';
     state.builtNationalProjects = { [`${aiId}:arms_control_treaty`]: { civId: aiId, cityId: 'c1', eraBuilt: 11 } };
@@ -3444,7 +3444,7 @@ describe('AI arms-control-pact proposing (#545 MR6)', () => {
   });
 
   it('does not re-sign a duplicate pact on a second consecutive turn once already signed (#545 MR6 review finding)', () => {
-    const state = createNewGame(undefined, 'mr6-arms-control-no-duplicate', 'small');
+    const state = createSmallGameBoard({ seed: 'mr6-arms-control-no-duplicate' });
     const aiId = 'ai-1';
     const neighborId = 'ai-2';
     state.builtNationalProjects = { [`${aiId}:arms_control_treaty`]: { civId: aiId, cityId: 'c1', eraBuilt: 11 } };
@@ -3478,7 +3478,7 @@ describe('AI arms-control-pact proposing (#545 MR6)', () => {
 
 describe('#927 Rung 6 — AI Federal Autonomy', () => {
   function buildWideAiState(cityCount: number, seed: string): WorkingState {
-    const state = createNewGame(undefined, seed, 'small');
+    const state = createSmallGameBoard({ seed: seed });
     const civ = owned(state.civilizations, 'ai-1');
     const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     civ.cities = [];
@@ -3550,7 +3550,7 @@ describe('#927 Rung 6 — AI Federal Autonomy', () => {
 
 describe('#987 AI governance policies', () => {
   function buildAiStateWithCities(cityCount: number, seed: string): GameState {
-    const state = createNewGame(undefined, seed, 'small');
+    const state = createSmallGameBoard({ seed: seed });
     const civ = owned(state.civilizations, 'ai-1');
     const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     civ.cities = [];
@@ -3603,7 +3603,7 @@ describe('#987 AI governance policies', () => {
 
 describe('#928 AI governor assignment', () => {
   function buildAiStateWithCities(cityCount: number, seed: string): GameState {
-    const state = createNewGame(undefined, seed, 'small');
+    const state = createSmallGameBoard({ seed: seed });
     const civ = owned(state.civilizations, 'ai-1');
     const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     civ.cities = [];
@@ -3658,7 +3658,7 @@ describe('#928 AI governor assignment', () => {
 // down while a city in serious unrest went without, for the rest of the game.
 describe('AI governor moves', () => {
   function governedEmpire(seed: string): GameState {
-    const state = createNewGame(undefined, seed, 'small');
+    const state = createSmallGameBoard({ seed: seed });
     const civ = owned(state.civilizations, 'ai-1');
     const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     civ.cities = [];
@@ -3715,7 +3715,7 @@ describe('AI governor moves', () => {
 // A fortified defender fights at +25%. The AI never fortified, not even the home guard it stations in its cities.
 describe('fortifyIdleAIGarrisons', () => {
   function garrisoned(seed: string) {
-    const state = createNewGame(undefined, seed, 'small');
+    const state = createSmallGameBoard({ seed: seed });
     const civ = owned(state.civilizations, 'ai-1');
     const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     const city = foundCity('ai-1', settler.position, state.map, state.idCounters);
@@ -3794,7 +3794,7 @@ describe('#910 AI vassalage offer wiring', () => {
 
 describe('#1064 idle-unit auto-explore', () => {
   it('sends a genuinely idle combat unit to explore', () => {
-    const state = createNewGame(undefined, 'explore-idle-warrior', 'small');
+    const state = createSmallGameBoard({ seed: 'explore-idle-warrior' });
     const civ = fixtureValue(state.civilizations['ai-1']);
     const warriorId = civ.units.find(id => state.units[id]?.type === 'warrior')!;
     const before = { ...state.units[warriorId] };
@@ -3818,7 +3818,7 @@ describe('#1064 idle-unit auto-explore', () => {
 describe('a unit with no plan, no safe tile to explore and an enemy beside it (#1934)', () => {
   // corpus-rome: a cannon at full health stood beside one barbarian warrior for 28 rounds.
   function cornered(foe: Parameters<typeof createUnit>[0], foeCount: number) {
-    const state = createNewGame(undefined, 'cornered-cannon', 'small');
+    const state = createSmallGameBoard({ seed: 'cornered-cannon' });
     const civ = owned(state.civilizations, 'ai-1');
     const seen = owned(owned(civ, 'visibility'), 'tiles');
     const home = fixtureValue(state.units[civ.units.find(id => state.units[id]?.type === 'settler')!]).position;
@@ -3869,7 +3869,7 @@ describe('AI Imperial Levy policy (#1338)', () => {
     seed: string,
     overrides: Partial<City> = {},
   ): { state: WorkingState; aiId: string; cityId: string } {
-    const state = createNewGame(undefined, seed, 'small');
+    const state = createSmallGameBoard({ seed: seed });
     const aiId = 'ai-1';
     const settler = fixtureValue(state.civilizations[aiId]).units.map(id => state.units[id]).find(unit => unit?.type === 'settler');
     if (!settler) throw new Error('missing ai settler');
@@ -3908,7 +3908,7 @@ describe('AI Imperial Levy policy (#1338)', () => {
   });
 
   it('does not let pre-tactical pillaging steal a plan-assigned captor unit\'s turn (#1901)', () => {
-    const state = createNewGame(undefined, 'ai-pillage-after-tactics', 'small');
+    const state = createSmallGameBoard({ seed: 'ai-pillage-after-tactics' });
     const aiId = 'ai-1';
     for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'grassland';
@@ -3970,7 +3970,7 @@ describe('AI Imperial Levy policy (#1338)', () => {
   });
 
   it('does not prematurely found a city with a walking settler en route on a journey (#1901)', () => {
-    const state = createNewGame(undefined, 'ai-settler-journey-no-early-found', 'small');
+    const state = createSmallGameBoard({ seed: 'ai-settler-journey-no-early-found' });
     const aiId = 'ai-1';
     for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'grassland';
@@ -3996,7 +3996,7 @@ describe('AI Imperial Levy policy (#1338)', () => {
     // A journey spends the turn's whole movement, so a side settler reaches its site with none left and cannot found
     // until the next turn. It used to count as idle and be sent to whatever site was now best, round after round.
     function spentSettlerAt(position: { q: number; r: number }) {
-      const state = createNewGame(undefined, 'ai-spent-settler-waits', 'small');
+      const state = createSmallGameBoard({ seed: 'ai-spent-settler-waits' });
       const aiId = 'ai-1';
       for (const tile of Object.values(owned(state, 'map').tiles)) {
         tile.terrain = 'grassland';
@@ -4036,7 +4036,7 @@ describe('AI Imperial Levy policy (#1338)', () => {
   });
 
   it('does not dump cargo from a plan-assigned transport during the administrative transport loop (#1901)', () => {
-    const state = createNewGame(undefined, 'ai-planned-transport-no-early-dump', 'small');
+    const state = createSmallGameBoard({ seed: 'ai-planned-transport-no-early-dump' });
     const aiId = 'ai-1';
     for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'ocean';
@@ -4098,7 +4098,7 @@ describe('AI Imperial Levy policy (#1338)', () => {
 
 describe('AI fog-of-war discovery and diplomatic contact gates (#1903)', () => {
   it('does not dispatch a missionary toward an undiscovered minor civ city', () => {
-    let state = createNewGame(undefined, '1903-missionary-undiscovered-minor', 'small');
+    let state = createSmallGameBoard({ seed: '1903-missionary-undiscovered-minor' });
     const aiId = 'ai-1';
     state = runAiTurn(state, aiId, new EventBus());
     const holyCityId = state.civilizations[aiId]!.cities[0]!;
@@ -4132,13 +4132,7 @@ describe('AI fog-of-war discovery and diplomatic contact gates (#1903)', () => {
   });
 
   it('does not join an embargo or defensive league with unmet civilizations', () => {
-    const state = createNewGame({
-      civType: 'rome',
-      mapSize: 'small',
-      opponentCount: 2,
-      gameTitle: 'Unmet Diplomacy',
-      seed: '1903-unmet-embargo-league',
-    });
+    const state = createMicroBoard({ seed: '1903-unmet-embargo-league', width: 20, height: 20, civs: { player: { civType: 'rome' }, 'ai-1': {}, 'ai-2': {} } });
     const aiIds = Object.keys(state.civilizations).filter(id => id !== 'player');
     const aiId = aiIds[0]!;
     const otherId = aiIds[1]!;
@@ -4170,7 +4164,7 @@ describe('the land pathfinder scout (#1866)', () => {
    * `exploredRows` is explored; the rest is unexplored, so the nearest unexplored land is `exploredRows - 2` rows away.
    */
   function scoutAlone(exploredRows: number) {
-    const state = createNewGame(undefined, 'land-pathfinder-scout', 'small');
+    const state = createSmallGameBoard({ seed: 'land-pathfinder-scout' });
     for (const tile of Object.values(state.map.tiles)) Object.assign(tile, { terrain: 'grassland', resource: null, improvement: 'none', owner: null });
     state.units = {};
     state.cities = {};

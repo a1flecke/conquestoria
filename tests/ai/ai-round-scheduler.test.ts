@@ -32,6 +32,7 @@ import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { simTimeout } from '../helpers/sim-timeout';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { createMicroBoard } from '../helpers/micro-board';
 
 function prepared(
   state: GameState,
@@ -75,13 +76,7 @@ describe('AI round scheduler', () => {
   });
 
   it('#1522 emits an observed AI General activation through the round bus', () => {
-    const state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'small',
-      opponentCount: 1,
-      gameTitle: 'Scheduler general presentation',
-      seed: 'scheduler-general-presentation',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-general-presentation', width: 20, height: 20, civs: { player: { civType: 'egypt' }, 'ai-1': {} } });
     const aiId = 'ai-1';
     state.units['gen-1'] = {
       id: 'gen-1', type: 'great_general', owner: aiId, position: { q: 2, r: 2 },
@@ -109,13 +104,7 @@ describe('AI round scheduler', () => {
   });
 
   it('spends a Seize the Moment grant on the extra attack after the tactical pass', () => {
-    const state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'small',
-      opponentCount: 1,
-      gameTitle: 'Scheduler seize execution',
-      seed: 'scheduler-seize-execution',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-seize-execution', width: 20, height: 20, civs: { player: { civType: 'egypt' }, 'ai-1': {} } });
     const aiId = 'ai-1';
     state.turn = 5;
     state.units['gen-1'] = {
@@ -172,13 +161,7 @@ describe('AI round scheduler', () => {
   });
 
   it('processes every living non-human civilization once in rotating order', () => {
-    const state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'medium',
-      opponentCount: 3,
-      gameTitle: 'Scheduler',
-      seed: 'scheduler-order',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-order', width: 20, height: 20, civs: { player: { civType: 'egypt' }, 'ai-1': {}, 'ai-2': {}, 'ai-3': {} } });
     state.turn = 1;
     const seen: string[] = [];
 
@@ -239,13 +222,7 @@ describe('AI round scheduler', () => {
   }, simTimeout(1_285));
 
   it('excludes humans, eliminated AI, and inert empty records but includes cityless settlers', () => {
-    const state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'medium',
-      opponentCount: 3,
-      gameTitle: 'Eligibility',
-      seed: 'scheduler-eligibility',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-eligibility', width: 20, height: 20, civs: { player: { civType: 'egypt' }, 'ai-1': {}, 'ai-2': {}, 'ai-3': {} } });
     owned(state.civilizations, 'ai-1').isEliminated = true;
     owned(state.civilizations, 'ai-2').cities = [];
     expect(fixtureValue(state.civilizations['ai-2']).units.some(id => state.units[id]?.owner === 'ai-2')).toBe(true);
@@ -259,7 +236,7 @@ describe('AI round scheduler', () => {
   });
 
   it('freezes the actor list so AI records added during execution wait until next round', () => {
-    const state = createNewGame(undefined, 'scheduler-frozen', 'small');
+    const state = createMicroBoard({ seed: 'scheduler-frozen' });
     const executePrepared = vi.fn((current, value: PreparedMajorCivPlan) => {
       if (value.civId === 'ai-1') {
         current.civilizations['ai-new'] = {
@@ -287,13 +264,7 @@ describe('AI round scheduler', () => {
   });
 
   it('plans every actor from the same immutable pre-AI snapshot', () => {
-    const state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'medium',
-      opponentCount: 2,
-      gameTitle: 'Shared snapshot',
-      seed: 'scheduler-snapshot',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-snapshot', width: 20, height: 20, civs: { player: { civType: 'egypt' }, 'ai-1': {}, 'ai-2': {} } });
     const snapshots: GameState[] = [];
 
     const result = processNonHumanMajorRound(state, new EventBus(), {
@@ -312,13 +283,7 @@ describe('AI round scheduler', () => {
   });
 
   it('passes each actor its own prepared perception, assignments, and demand', () => {
-    const state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'medium',
-      opponentCount: 2,
-      gameTitle: 'Prepared identity',
-      seed: 'scheduler-prepared-identity',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-prepared-identity', width: 20, height: 20, civs: { player: { civType: 'egypt' }, 'ai-1': {}, 'ai-2': {} } });
     const seen: PreparedMajorCivPlan[] = [];
 
     processNonHumanMajorRound(state, new EventBus(), {
@@ -369,7 +334,7 @@ describe('AI round scheduler', () => {
   });
 
   it('executes the prepared strategic path by default when planning is enabled', () => {
-    const state = createNewGame(undefined, 'scheduler-live-strategy', 'small');
+    const state = createMicroBoard({ seed: 'scheduler-live-strategy' });
     const settlerId = fixtureValue(state.civilizations['ai-1']).units
       .find(unitId => state.units[unitId]?.type === 'settler');
     if (!settlerId) throw new Error('missing AI settler');
@@ -414,13 +379,7 @@ describe('AI round scheduler', () => {
   });
 
   it('drops a stale primary action while preserving valid defense work', () => {
-    const state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'medium',
-      opponentCount: 2,
-      gameTitle: 'Stale target',
-      seed: 'scheduler-stale-target',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-stale-target', width: 20, height: 20, civs: { player: { civType: 'egypt' }, 'ai-1': {}, 'ai-2': {} } });
     state.turn = 0;
     const playerSettler = fixtureValue(state.civilizations.player).units
       .map(id => state.units[id])
@@ -505,13 +464,7 @@ describe('AI round scheduler', () => {
     // be wiped again right before execution, every single round -- confirmed via a real
     // campaign trace during implementation (the first fix alone caused the domination
     // campaign integration test to never win within its round cap).
-    const state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'medium',
-      opponentCount: 2,
-      gameTitle: 'Consolidating capture',
-      seed: 'scheduler-consolidating-capture',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-consolidating-capture', width: 20, height: 20, civs: { player: { civType: 'egypt' }, 'ai-1': {}, 'ai-2': {} } });
     state.turn = 0;
     const aiTwoSettler = fixtureValue(state.civilizations['ai-2']).units
       .map(id => state.units[id])
@@ -560,13 +513,7 @@ describe('AI round scheduler', () => {
     // Regression guard for the pre-existing, still-correct behavior: a plan that is
     // NOT consolidating (e.g. still 'advancing', a stale fixture shape) against a city
     // it already owns is not a real in-progress consolidation and must still be wiped.
-    const state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'medium',
-      opponentCount: 2,
-      gameTitle: 'Owned but not consolidating',
-      seed: 'scheduler-owned-not-consolidating',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-owned-not-consolidating', width: 20, height: 20, civs: { player: { civType: 'egypt' }, 'ai-1': {}, 'ai-2': {} } });
     state.turn = 0;
     const aiTwoSettler = fixtureValue(state.civilizations['ai-2']).units
       .map(id => state.units[id])
@@ -610,13 +557,7 @@ describe('AI round scheduler', () => {
   });
 
   it('removes stale defense plans before prepared execution', () => {
-    const state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'medium',
-      opponentCount: 2,
-      gameTitle: 'Stale defense',
-      seed: 'scheduler-stale-defense',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-stale-defense', width: 20, height: 20, civs: { player: { civType: 'egypt' }, 'ai-1': {}, 'ai-2': {} } });
     state.turn = 0;
     const aiTwoSettler = fixtureValue(state.civilizations['ai-2']).units
       .map(id => state.units[id])
@@ -717,13 +658,7 @@ describe('AI round scheduler', () => {
     // none of them name a real AIStrategicPlan, so none of them should ever be checked
     // against validPlanIds. Before the fix, every one of these was silently dropped
     // here because only 'objective-readiness' and 'defense-overflow:' were allowlisted.
-    const state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'medium',
-      opponentCount: 2,
-      gameTitle: 'Plan-agnostic demands',
-      seed: 'scheduler-plan-agnostic-demands',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-plan-agnostic-demands', width: 20, height: 20, civs: { player: { civType: 'egypt' }, 'ai-1': {}, 'ai-2': {} } });
     let executedAiOne: PreparedMajorCivPlan | null = null;
 
     processNonHumanMajorRound(state, new EventBus(), {
@@ -813,13 +748,7 @@ describe('AI round scheduler', () => {
   });
 
   it('switches a defended city to production focus, and back once the threat clears (#1116 follow-up)', () => {
-    const state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'medium',
-      opponentCount: 2,
-      gameTitle: 'City focus follow-up',
-      seed: 'scheduler-city-focus',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-city-focus', width: 20, height: 20, civs: { player: { civType: 'egypt' }, 'ai-1': {}, 'ai-2': {} } });
     state.turn = 0;
     const aiTwoSettler = fixtureValue(state.civilizations['ai-2']).units
       .map(id => state.units[id])
@@ -881,13 +810,7 @@ describe('AI round scheduler', () => {
   });
 
   it('skips a resource objective claimed peacefully after preparation', () => {
-    const state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'small',
-      opponentCount: 2,
-      gameTitle: 'Stale resource',
-      seed: 'scheduler-stale-resource',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-stale-resource', width: 20, height: 20, civs: { player: { civType: 'egypt' }, 'ai-1': {}, 'ai-2': {} } });
     state.turn = 0;
     const targetTile = fixtureValue(Object.values(owned(state, 'map').tiles)[0]);
     targetTile.resource = 'iron';
@@ -946,13 +869,7 @@ describe('AI round scheduler', () => {
   });
 
   it('isolates a failed actor preparation and reports it without blocking peers', () => {
-    const state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'small',
-      opponentCount: 2,
-      gameTitle: 'Planner isolation',
-      seed: 'scheduler-wrong-actor',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-wrong-actor', width: 20, height: 20, civs: { player: { civType: 'egypt' }, 'ai-1': {}, 'ai-2': {} } });
     const executed: string[] = [];
 
     const result = processNonHumanMajorRound(state, new EventBus(), {
@@ -977,13 +894,7 @@ describe('AI round scheduler', () => {
   });
 
   it('never plans or executes additional hot-seat humans', () => {
-    const state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'medium',
-      opponentCount: 2,
-      gameTitle: 'Hot seat scheduler',
-      seed: 'scheduler-hot-seat',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-hot-seat', width: 20, height: 20, civs: { player: { civType: 'egypt' }, 'ai-1': {}, 'ai-2': {} } });
     owned(state.civilizations, 'ai-2').isHuman = true;
     const preparedIds: string[] = [];
     const executedIds: string[] = [];
@@ -1006,13 +917,7 @@ describe('AI round scheduler', () => {
 
 describe('#544 MR5 — General command runs during the AI round', () => {
   it('an AI General with a low-health, out-of-supply ally nearby has Rallied it by the end of the round', () => {
-    const state = createNewGame({
-      civType: 'egypt',
-      mapSize: 'medium',
-      opponentCount: 1,
-      gameTitle: 'General command',
-      seed: 'scheduler-general-1',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-general-1', width: 20, height: 20, civs: { player: { civType: 'egypt' }, 'ai-1': {} } });
     state.units['gen-1'] = {
       id: 'gen-1', type: 'great_general', owner: 'ai-1', position: { q: 0, r: 0 },
       movementPointsLeft: 3, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
@@ -1035,13 +940,7 @@ describe('#544 MR5 — General command runs during the AI round', () => {
   });
 
   it('post-tactical Seize respects mobilizing allowOffensiveActions=false instead of bypassing processSeizedUnitActions (#1903)', () => {
-    const state = createNewGame({
-      civType: 'rome',
-      mapSize: 'small',
-      opponentCount: 1,
-      gameTitle: 'Scheduler seize mobilization gate',
-      seed: 'scheduler-seize-mobilizing',
-    });
+    const state = createMicroBoard({ seed: 'scheduler-seize-mobilizing', width: 20, height: 20, civs: { player: { civType: 'rome' }, 'ai-1': {} } });
     const aiId = 'ai-1';
     state.turn = 5;
     state.units['gen-1'] = {

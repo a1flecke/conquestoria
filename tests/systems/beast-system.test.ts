@@ -7,7 +7,7 @@ import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
-import { createNewGame } from '@/core/game-state';
+import { createMicroBoard } from '../helpers/micro-board';
 import { startResearch } from '@/systems/tech-system';
 import type { BeastLair, Unit } from '@/core/types';
 
@@ -223,7 +223,7 @@ describe('processBeasts blocking-entity awareness (#994)', () => {
 
 describe('recordBeastSlain', () => {
   function stateWithSlainBoar() {
-    const state = createNewGame('rome', 'beast-test-seed', 'small', 'Beast Test');
+    const state = createMicroBoard({ seed: 'beast-test-seed', width: 20, height: 20, civs: { player: { civType: 'rome' } } });
     const beast: Unit = makeUnit({ id: 'beast-1', type: 'beast_boar', owner: 'beasts', position: { q: 10, r: 10 } });
     const victor: Unit = makeUnit({ id: 'hero-1', owner: state.currentPlayer, health: 40, position: { q: 11, r: 10 } });
     state.units[beast.id] = beast;
@@ -309,7 +309,7 @@ describe('isBeastConcealedFrom', () => {
 
 describe('hoard choices', () => {
   function stateWithSlainBasilisk() {
-    const state = createNewGame('rome', 'beast-test-seed', 'small', 'Hoard Test');
+    const state = createMicroBoard({ seed: 'beast-test-seed', width: 20, height: 20, civs: { player: { civType: 'rome' } } });
     state.era = 2;
     state.beasts = {
       mode: 'wild',
@@ -546,7 +546,7 @@ describe('flying and regen', () => {
 
 describe('apex reward (tier 4)', () => {
   function makeApexState() {
-    const state = createNewGame('rome', 'apex-test-seed', 'small', 'Apex Test');
+    const state = createMicroBoard({ seed: 'apex-test-seed', width: 20, height: 20, civs: { player: { civType: 'rome' } } });
     const dragon = makeUnit({ id: 'drg-apex', type: 'beast_dragon', owner: 'beasts', position: { q: 5, r: 5 } });
     const victor = makeUnit({ id: 'hero-1', owner: state.currentPlayer, position: { q: 4, r: 5 }, experience: 0 });
     const lair: BeastLair = makeLair({
@@ -617,7 +617,7 @@ describe('apex reward (tier 4)', () => {
   });
 
   it('tier-2 beasts still get choice panel, not apex path', () => {
-    const state = createNewGame('rome', 'tier2-test-seed', 'small', 'T2 Test');
+    const state = createMicroBoard({ seed: 'tier2-test-seed', width: 20, height: 20, civs: { player: { civType: 'rome' } } });
     const basilisk = makeUnit({ id: 'bas-1', type: 'beast_basilisk', owner: 'beasts', position: { q: 5, r: 5 } });
     const victor = makeUnit({ id: 'hero-2', owner: state.currentPlayer, position: { q: 4, r: 5 } });
     const lair: BeastLair = makeLair({ id: 'lair-emerald_basilisk', beastId: 'emerald_basilisk', position: { q: 5, r: 5 }, status: 'awake', unitIds: ['bas-1'] });
@@ -656,7 +656,7 @@ describe('dragon ranged attacks', () => {
 
 describe('isCivUnitInBeastTerritory', () => {
   it('true only when a civ unit stands within an AWAKE lair leash radius', () => {
-    const state = createNewGame('rome', 'beast-test-seed', 'small', 'Territory Test');
+    const state = createMicroBoard({ seed: 'beast-test-seed', width: 20, height: 20, civs: { player: { civType: 'rome' } } });
     state.beasts = {
       mode: 'wild',
       lairs: { 'lair-giant_boar': makeLair({ status: 'awake', unitIds: ['beast-1'] }) },
