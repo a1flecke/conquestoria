@@ -1398,6 +1398,11 @@ function processAITurnInternal(
         case 'reabsorb_breakaway':
           newState = applyDiplomaticAction(newState, civId, decision.targetCiv, 'reabsorb_breakaway', bus).state;
           break;
+        // This loop carries out none of these.
+        case 'defend_vassal': case 'demand_withdrawal': case 'invite_to_league': case 'join_embargo':
+        case 'leave_league': case 'legacy_pact': case 'offer_vassalage': case 'petition_independence':
+        case 'petition_league': case 'propose_embargo': case 'propose_league': case 'release_vassal':
+          break;
       }
     }
 

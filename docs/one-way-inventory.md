@@ -123,8 +123,3 @@ Clamping is written inline about 50 times and as a local `clamp` function 5 time
 3. `Result` shape (2), then pure commands (3), one context at a time, alongside the #2056 domain moves.
 4. State updaters (4) and civilization reads (5) as each context moves.
 5. UI factory (7).
-
-## Found while sweeping, not fixed
-
-- `leaveEmbargo` is called only by tests, although a `leave_embargo` action and a treachery cost for it exist. Check
-  whether a player can reach it before relying on either.

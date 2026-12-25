@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { canProposeEmbargo, proposeEmbargo, joinEmbargo, leaveEmbargo, enforceEmbargoes, cleanupEmbargoes } from '@/systems/diplomacy-embargoes';
+import { canProposeEmbargo, proposeEmbargo, joinEmbargo, enforceEmbargoes, cleanupEmbargoes } from '@/systems/diplomacy-embargoes';
 import { civilizationEraFromNumber } from '@/systems/era-types';
 import type { Embargo } from '@/core/types';
 
@@ -74,16 +74,6 @@ describe('embargoes', () => {
       ];
       const result = joinEmbargo(embargoes, 'emb-1', 'target');
       expect(fixtureValue(result[0]).participants).toEqual(['civ-a']);
-    });
-  });
-
-  describe('leaveEmbargo', () => {
-    it('removes participant from embargo', () => {
-      const embargoes: Embargo[] = [
-        { id: 'emb-1', targetCivId: 'target', participants: ['civ-a', 'civ-b'], proposedTurn: 5 },
-      ];
-      const result = leaveEmbargo(embargoes, 'emb-1', 'civ-a');
-      expect(fixtureValue(result[0]).participants).not.toContain('civ-a');
     });
   });
 

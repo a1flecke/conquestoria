@@ -11,7 +11,6 @@ const TREACHERY_AMOUNTS: Record<string, number> = {
   alliance: 30,
   vassalage: 40,
   vassalage_independence: 20,
-  leave_embargo: 5,
   leave_league: 10,
   // #1766: an accepted border-withdrawal promise the intruder did not honour.
   border_withdrawal_promise: 15,

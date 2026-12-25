@@ -30,7 +30,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 const ALL_ACTIONS: readonly DiplomaticAction[] = [
   'declare_war', 'request_peace', 'non_aggression_pact', 'trade_agreement', 'open_borders', 'alliance',
   'offer_vassalage', 'petition_independence', 'release_vassal', 'defend_vassal', 'propose_embargo', 'join_embargo',
-  'leave_embargo', 'propose_league', 'invite_to_league', 'petition_league', 'leave_league', 'reabsorb_breakaway',
+  'propose_league', 'invite_to_league', 'petition_league', 'leave_league', 'reabsorb_breakaway',
   'arms_control_pact',
 ];
 
@@ -193,7 +193,7 @@ describe('#1221 diplomatic executor revalidates the offer surface', () => {
       const EVERY_ACTION = {
         declare_war: true, request_peace: true, non_aggression_pact: true, trade_agreement: true, open_borders: true,
         alliance: true, legacy_pact: true, offer_vassalage: true, petition_independence: true, release_vassal: true, defend_vassal: true,
-        propose_embargo: true, join_embargo: true, leave_embargo: true, propose_league: true, invite_to_league: true,
+        propose_embargo: true, join_embargo: true, propose_league: true, invite_to_league: true,
         petition_league: true, leave_league: true, reabsorb_breakaway: true, arms_control_pact: true,
         demand_tribute: true, demand_withdrawal: true,
       } as const satisfies Record<DiplomaticAction, true>;
