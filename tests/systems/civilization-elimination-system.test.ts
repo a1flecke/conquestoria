@@ -5,6 +5,8 @@ import {
   eliminateCivilization,
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
+import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';
+import type { GameState } from '@/core/types';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
 import { owned, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';
 
@@ -158,6 +160,22 @@ describe('civilization elimination', () => {
     if (!result.eliminated) return;
     expect(result.state.resurgentCampCooldownByCivLandmass).toEqual({ 'player-1:continent-0': 7 });
     expect(result.state.pirateFleetCooldownByCivLandmass).toEqual({ 'player-1:island-1': 7 });
+  });
+
+  // #2305: an emptied record was left in place under the spread it was rebuilt over.
+  it.each([
+    { label: 'only the dead civ has one', survivors: [] as string[] },
+    { label: 'a survivor has one too', survivors: ['player-1'] },
+  ])('drops the dead civ procurement policy when $label', ({ survivors }) => {
+    const policy = { maxUnitPrice: 5, treasuryFloor: 10 };
+    const state = ['player-2', ...survivors].reduce(
+      (next, civId) => setMarketProcurementPolicy(next, civId, policy),
+      stateWithDefeatedActor() as GameState,
+    );
+
+    const result = eliminateCivilization(state, 'player-2', 'player-1').state;
+
+    expect(Object.keys(result.commerceMarket?.procurementByCiv ?? {})).toEqual(survivors);
   });
 
   it('is idempotent after the first transition', () => {

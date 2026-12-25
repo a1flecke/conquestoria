@@ -15,7 +15,8 @@ import { governors, governorVariant } from '../helpers/corpus-governors';
 import { autoExplore, journeys } from '../helpers/corpus-automation';
 import { tradeAssignment, routeControls, tradeVariant, routeVariants } from '../helpers/corpus-trade';
 import { checkSeatPrivacy } from '../helpers/seat-privacy';
-import { corpusCases, corpusSnapshots } from '../helpers/state-corpus';
+import { CORPUS_DEEP, corpusCases, corpusPlan, corpusSnapshots } from '../helpers/state-corpus';
+import { overlordVariant, skirmishVariant, upgradeVariant } from '../helpers/corpus-skirmish';
 import { foreseeableAIRefusals } from '../helpers/corpus-ai-refusals';
 import { recordReportedOrders, unfillableOrders, unitsWithTwoMasters } from '../helpers/corpus-ai-orders';
 import { saveAndReload } from '../helpers/save-and-reload';
@@ -26,7 +27,6 @@ import { outpost, pillage, tileActionVariant } from '../helpers/corpus-tile-acti
 import { espionageVariant, missions, goPublic } from '../helpers/corpus-espionage';
 import {
   atWarVariant,
-  cityAssault,
   movement,
   CORPUS_ACTION_FAMILIES,
   CORPUS_FAMILY_COVERAGE,
@@ -34,6 +34,9 @@ import {
   corpusVacuityProblems,
   readInventoryFamilies,
   runCorpusActionFamilies,
+  cityAssault,
+  unitAttack,
+  unitUpgrade,
   type CorpusFamilyTally,
 } from '../helpers/corpus-action-families';
 
@@ -129,8 +132,9 @@ describe('corpus action-family coverage (#1985)', () => {
 
 describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
   beforeAll(() => preloadGeoMapData());
-  // The slowest campaign took 158.1 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
-  it('preserves invariants, load stability, wrap, civ identity and viewer isolation through 160 AI rounds', () => {
+  const lastRound = corpusPlan.rounds.at(-1)!;
+  // The slowest 160-round campaign took 158.1 s in a loaded full-suite profile; the 40-round one 17 s solo (#2305).
+  it(`preserves invariants, load stability, wrap, civ identity and viewer isolation through ${lastRound} AI rounds`, () => {
     const rounds: number[] = [];
     const planOrders: string[] = [];
     for (const { round, state } of corpusSnapshots(scenario)) {
@@ -145,14 +149,14 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       assertSimulationEquivalent(state, loaded, context);
       checkCorpusProperties(state, 1986 + round);
       checkSeatPrivacy(state, context);
-      if (round === 25 || round === 80 || round === 160) {
+      if (corpusPlan.airfield.includes(round)) {
         const siege = airfieldAssault(state);
         if (siege) {
           assertGameStateInvariants(siege, context + ' (airfield)');
           expect(runCorpusActionFamilies(siege, context + ' (airfield)', familyTally, [cityAssault, movement])).toEqual([]);
         }
       }
-      if (round === 160) {
+      if (round === lastRound) {
         checkCivilianRaid(state, context);
         if (scenario.enabled) {
           const graduated = graduatedCampaign(state);
@@ -167,7 +171,7 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
         assertGameStateInvariants(aircraft, context + ' (aircraft)');
         expect(runCorpusActionFamilies(aircraft, context + ' (aircraft)', familyTally, [airStrike, airSupport])).toEqual([]);
       }
-      if (round === 80 || round === 160) {
+      if (corpusPlan.airborne.includes(round)) {
         for (const [building, family] of [['airfield', paradrop], ['helicopter_base', airAssault]] as const) {
           const airborne = airborneVariant(state, building);
           const label = context + ' (' + building + ')';
@@ -182,6 +186,14 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
           expect(runCorpusActionFamilies(variant, context + ' (commands)', familyTally, [commands])).toEqual([]);
         }
       }
+      const skirmish = skirmishVariant(atWarVariant(state));
+      assertGameStateInvariants(skirmish, context + ' (skirmish)');
+      const veterans = upgradeVariant(state);
+      assertGameStateInvariants(veterans, context + ' (upgrades)');
+      expect([
+        ...runCorpusActionFamilies(skirmish, context + ' (skirmish)', familyTally, [unitAttack, cityAssault]),
+        ...runCorpusActionFamilies(veterans, context + ' (upgrades)', familyTally, [unitUpgrade]),
+      ]).toEqual([]);
       const appointed = governorVariant(state);
       const merchants = tradeVariant(state);
       assertGameStateInvariants(appointed, context + ' (governors)');
@@ -202,6 +214,8 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       const intelligence = espionageVariant(state);
       assertGameStateInvariants(intelligence, context + ' (espionage)');
       assertGameStateInvariants(advanced, context + ' (tribute era)');
+      const overlord = overlordVariant(advanced);
+      assertGameStateInvariants(overlord, context + ' (overlord)');
       // Every offered action of every registered family is accepted by its executor, every withheld one refused,
       // against the unchanged frozen snapshot, at peace and with every major pair at war.
       expect([
@@ -209,6 +223,7 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
         ...runCorpusActionFamilies(tiles, context + ' (tile actions)', familyTally, [pillage, outpost]),
         ...runCorpusActionFamilies(atWarVariant(state), context + ' (all at war)', familyTally),
         ...runCorpusActionFamilies(advanced, context + ' (tribute era)', familyTally, [tributeDemand]),
+        ...runCorpusActionFamilies(overlord, context + ' (overlord)', familyTally, [tributeDemand]),
         ...runCorpusActionFamilies(intelligence, context + ' (espionage)', familyTally, [missions, goPublic]),
         ...runCorpusActionFamilies(woundedVariant(state), context + ' (wounded)', familyTally, [restOrder]),
       ]).toEqual([]);
@@ -221,9 +236,9 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       planOrders.push(...orders.reported);
     }
     recordReportedOrders(scenario.seed, planOrders);
-    expect(rounds).toEqual([1, 25, 80, 160]);
+    expect(rounds).toEqual(corpusPlan.rounds);
     sweptCampaigns.add(scenario.seed);
-  }, simTimeout(90_000));
+  }, simTimeout(CORPUS_DEEP ? 90_000 : 30_000));
 });
 
 /**

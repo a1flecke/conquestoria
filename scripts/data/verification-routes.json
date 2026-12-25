@@ -12,6 +12,11 @@
       "reason": "The full default suite with timing reporters, run to refresh the shard map and test ledger; it waits for a scheduler slot through run-with-capacity-slot.sh."
     },
     {
+      "route": "package.json#test:corpus-deep",
+      "admission": "lease",
+      "reason": "Sweeps four 160-round campaigns (#2305); explicit-run and the manual diagnostics workflow only, through run-with-capacity-slot.sh."
+    },
+    {
       "route": "package.json#test:arena",
       "admission": "scheduler",
       "reason": "Plays the current AI against a frozen tree for many rounds; it waits for a scheduler slot through run-with-capacity-slot.sh."
