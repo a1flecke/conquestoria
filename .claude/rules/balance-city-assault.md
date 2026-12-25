@@ -46,6 +46,8 @@ Values: `docs/balance-knobs.md` → "City siege and bombardment", generated from
 - The bombardment HP cap is per city, per turn, across **all** attackers and domains: friendly stacking is uncapped,
   so without it a stack of cheap units floors any city in one turn. Air strikes on a city are bombardment too
   (#2336): they never destroy, record against the same cap, and `getAirStrikeDenial` refuses one once it is spent.
+- Siege role (#2339): `CITY_SIEGE_ROLE_MULTIPLIER` (`unit-definitions.ts`) scales city damage from bombardment and air strikes, so siege guns
+  out-damage line units against walls. It grants no ability; unit descriptions and both city previews name it.
 - A garrison scales bombardment rather than nullifying it. A garrison is a map unit of the owner on the city tile
   (`getCityGarrisonUnit`): aircraft based at its airfield and cargo aboard a ship never count, here, for barbarian and
   pirate sieges, or for capture.

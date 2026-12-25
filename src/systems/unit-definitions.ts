@@ -758,3 +758,48 @@ export const UNIT_DEFINITIONS: Record<UnitType, UnitDefinition> = Object.fromEnt
   ]),
 ) as Record<UnitType, UnitDefinition>;
 
+/**
+ * #2339: how hard each unit hits a city, on top of its strength. Unlisted units get 1. This only scales damage:
+ * whether a unit may attack a city at all is decided by its attack profile and air operation.
+ */
+export const CITY_SIEGE_ROLE_MULTIPLIER: Readonly<Partial<Record<UnitType, number>>> = {
+  artillery: 2.25,
+  rocket_artillery: 2.25,
+  catapult: 2,
+  trebuchet: 2,
+  cannon: 2,
+  battleship: 2,
+  pre_dreadnought: 1.75,
+  missile_cruiser: 1.75,
+  ballista: 1.5,
+  grenadier: 1.5,
+  frigate: 1.5,
+  ironclad: 1.5,
+  archer: 0.75,
+  crossbowman: 0.75,
+  rifleman: 0.75,
+  machine_gunner: 0.75,
+  infantry: 0.75,
+  mechanized_infantry: 0.75,
+  exosuit_infantry: 0.75,
+  tank: 0.75,
+  main_battle_tank: 0.75,
+  biplane: 0.5,
+  wwii_fighter: 0.5,
+  jet_fighter: 0.5,
+  naval_strike_aircraft: 0.5,
+  attack_helicopter: 0.5,
+  combat_drone: 0.5,
+};
+
+export function getCitySiegeRoleMultiplier(type: UnitType): number {
+  return CITY_SIEGE_ROLE_MULTIPLIER[type] ?? 1;
+}
+
+/** Player-facing sentence for a unit that hits cities harder or softer than usual. */
+export function describeCitySiegeRole(type: UnitType): string | undefined {
+  const multiplier = getCitySiegeRoleMultiplier(type);
+  if (multiplier > 1) return `Siege unit: ×${multiplier} damage to cities.`;
+  if (multiplier < 1) return `Weak against cities: ×${multiplier} damage to them.`;
+  return undefined;
+}

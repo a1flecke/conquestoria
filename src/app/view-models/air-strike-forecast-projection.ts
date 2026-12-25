@@ -1,5 +1,5 @@
 import type { City, GameState, HexCoord, Unit } from '@/core/types';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS, describeCitySiegeRole } from '@/systems/unit-definitions';
 import { buildObservedCombatContext } from '@/systems/combat-context';
 import { estimateCombatEraForViewer } from '@/systems/era-resolution';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -108,6 +108,7 @@ function cityView(
   ownerName: string,
   garrisonBlocks: boolean,
 ): BattleForecastView {
+  const siegeRole = describeCitySiegeRole(striker.type);
   const youName = UNIT_DEFINITIONS[striker.type]?.name ?? striker.type;
   const branch: AirStrikeBranch = forecast.withoutInterception;
   const loss = branch.targetDamage.expected;
@@ -133,7 +134,7 @@ function cityView(
   return {
     band, icon: BAND_PRESENTATION[band].icon, headline, you, them, why,
     workingForYou: [], workingAgainstYou: [], notActive: [],
-    tips: [], ownerName,
+    tips: siegeRole ? [siegeRole] : [], ownerName,
     ariaLabel: `Air strike preview. ${headline} ${them.summary}`,
   };
 }

@@ -3,7 +3,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import type { AirBaseRef, AirMission, City, CombatResult, GameEvents, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { mapHexesInRange, hexKey } from '@/kernel/hex-utils';
 import { projectUnitForPlayer } from './espionage-stealth';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS, getCitySiegeRoleMultiplier } from './unit-definitions';
 import { deterministicCombatSeed, resolveCombat } from './combat-system';
 import { buildCombatContextForDefender, buildObservedCombatContext } from './combat-context';
 import { getVisibility } from './fog-of-war';
@@ -163,9 +163,10 @@ export function selectInterceptor(state: GameState, incoming: Unit, target: { q:
       && (unit.interceptedTurn === undefined || unit.interceptedTurn !== state.turn)));
 }
 
-/** Raw damage an air strike deals a city: strength x health x readiness (the one formula; see `resolveAirStrike`). */
+/** Raw damage an air strike deals a city: strength x health x readiness x siege role (the one formula). */
 function getAirStrikeCityRawDamage(striker: Unit): number {
-  return Math.max(1, Math.round(UNIT_DEFINITIONS[striker.type].strength * striker.health / 100 * getAirReadinessCombatPenalty(striker).multiplier));
+  return Math.max(1, Math.round(UNIT_DEFINITIONS[striker.type].strength * striker.health / 100
+    * getAirReadinessCombatPenalty(striker).multiplier * getCitySiegeRoleMultiplier(striker.type)));
 }
 
 function getInterceptionStrength(unit: Unit): number {

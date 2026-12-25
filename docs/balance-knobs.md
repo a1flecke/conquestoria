@@ -137,6 +137,7 @@ Source: `src/systems/city-siege-system.ts`, `city-bombardment-system.ts`, `city-
 | `CITY_BOMBARDMENT_GARRISON_MITIGATION` | 0.5 | A garrison scales bombardment by this instead of blocking it |
 | `CITY_BOMBARDMENT_REGEN_SUPPRESSION_TURNS` | 1 | Turns a bombarded city does not repair |
 | `CITY_BREACH_ASSAULT_MULTIPLIER` | 1.2 | The breaching civ's land assault strength against a breached city (#939) |
+| `CITY_SIEGE_ROLE_MULTIPLIER` | artillery ×2.25, rocket_artillery ×2.25, catapult ×2, trebuchet ×2, cannon ×2, battleship ×2, pre_dreadnought ×1.75, missile_cruiser ×1.75, ballista ×1.5, grenadier ×1.5, frigate ×1.5, ironclad ×1.5, archer ×0.75, crossbowman ×0.75, rifleman ×0.75, machine_gunner ×0.75, infantry ×0.75, mechanized_infantry ×0.75, exosuit_infantry ×0.75, tank ×0.75, main_battle_tank ×0.75, biplane ×0.5, wwii_fighter ×0.5, jet_fighter ×0.5, naval_strike_aircraft ×0.5, attack_helicopter ×0.5, combat_drone ×0.5 | Scales a unit's city damage from bombardment and air strikes; unlisted units ×1 (#2339) |
 
 ## Production overflow
 

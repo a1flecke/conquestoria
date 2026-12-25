@@ -1,6 +1,7 @@
 // Renders docs/balance-knobs.md from the live balance constants (#2005). The rules in `.claude/rules/balance-*.md` say
 // what a knob is for and what may never change; the values themselves are read from source here, so a rule can never
 // quote a stale number. Pinned by tests/systems/balance-knobs-doc.test.ts.
+import { CITY_SIEGE_ROLE_MULTIPLIER } from '@/systems/unit-definitions';
 import { MINOR_CIV_ECONOMY_TUNING, MINOR_CIV_POPULATION_CEILING_BY_ERA_BAND } from '@/systems/minor-civ-economy-system';
 import { MINOR_CIV_COALITION_TUNING, MINOR_CIV_REGIONAL_GRIEVANCE_RADIUS } from '@/systems/minor-civ-coalition-system';
 import { MINOR_CIV_LEAGUE_RULES } from '@/systems/minor-civ-league-definitions';
@@ -236,6 +237,7 @@ function cityAssault(): string {
     [code('CITY_BOMBARDMENT_GARRISON_MITIGATION'), CITY_BOMBARDMENT_GARRISON_MITIGATION, 'A garrison scales bombardment by this instead of blocking it'],
     [code('CITY_BOMBARDMENT_REGEN_SUPPRESSION_TURNS'), CITY_BOMBARDMENT_REGEN_SUPPRESSION_TURNS, 'Turns a bombarded city does not repair'],
     [code('CITY_BREACH_ASSAULT_MULTIPLIER'), CITY_BREACH_ASSAULT_MULTIPLIER, 'The breaching civ\'s land assault strength against a breached city (#939)'],
+    [code('CITY_SIEGE_ROLE_MULTIPLIER'), Object.entries(CITY_SIEGE_ROLE_MULTIPLIER).map(([type, value]) => `${type} ×${value}`).join(', '), 'Scales a unit\'s city damage from bombardment and air strikes; unlisted units ×1 (#2339)'],
   ];
   return section(
     'City siege and bombardment',

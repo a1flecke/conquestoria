@@ -9,7 +9,7 @@ import { CITY_BOMBARDMENT_CAP_SPENT_MESSAGE } from '@/systems/city-siege-system'
 import { calculateCityAssaultStrengths, getCityIntrinsicStrength, getCityOwnerBonus, getFailedAssaultHpLossRange } from '@/systems/city-siege-system';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS, describeCitySiegeRole } from '@/systems/unit-definitions';
 
 /**
  * #966: the single source of truth for "what can this unit do to this city".
@@ -29,7 +29,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
  */
 export type CityAction =
   | { kind: 'attack-defender'; defenderId: string; label: string }
-  | { kind: 'bombard'; hpLoss: number; counterFire: number; label: string }
+  | { kind: 'bombard'; hpLoss: number; counterFire: number; siegeRole?: string; label: string }
   | {
       kind: 'capture';
       /** #2341: what a failed assault would cost the attacker; absent when intact walls fire first instead. */
@@ -100,6 +100,7 @@ export function resolveCityInteraction(
         kind: 'bombard',
         hpLoss: preview.hpLoss,
         counterFire: preview.counterFire,
+        siegeRole: describeCitySiegeRole(unit.type),
         label: `Attack the city — −${preview.hpLoss} HP`,
       });
     } else {

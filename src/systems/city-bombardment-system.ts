@@ -20,7 +20,7 @@ import { getOwnedCityCount } from '@/systems/city-ownership';
 import { mapDistance } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS, getCitySiegeRoleMultiplier } from '@/systems/unit-definitions';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { isCityBreachedBy } from '@/systems/city-breach';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
@@ -146,7 +146,8 @@ function consumeAttackAction(state: GameState, attackerId: string): GameState {
 export function getCityBombardmentRawDamage(attacker: Unit): number {
   return Math.max(
     1,
-    Math.round(UNIT_DEFINITIONS[attacker.type].strength * (attacker.health / 100) * CITY_BOMBARDMENT_COEFFICIENT),
+    Math.round(UNIT_DEFINITIONS[attacker.type].strength * (attacker.health / 100) * CITY_BOMBARDMENT_COEFFICIENT
+      * getCitySiegeRoleMultiplier(attacker.type)),
   );
 }
 
