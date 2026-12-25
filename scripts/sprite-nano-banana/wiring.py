@@ -197,8 +197,8 @@ def _find_two_free_hexes(showcase_block: str, family: str) -> tuple[tuple[int, i
 
 
 def wire_showcase_scenario(unit_id: str, family: str, repo_root: Path = REPO) -> bool:
-    """Idempotently add healthy + 30-HP `unit_id` to `strip-units-showcase` in `src/testing/scenarios.ts`."""
-    path = repo_root / 'src' / 'testing' / 'scenarios.ts'
+    """Idempotently add healthy + 30-HP `unit_id` to `strip-units-showcase` in `src/engine/setup/scenarios.ts`."""
+    path = repo_root / 'src' / 'engine' / 'setup' / 'scenarios.ts'
     text = path.read_text(encoding='utf-8')
     slug = unit_id.replace('_', '-')
     if f"id: 'showcase-{slug}'" in text:
@@ -228,8 +228,8 @@ def wire_showcase_scenario(unit_id: str, family: str, repo_root: Path = REPO) ->
 
 
 def wire_scenarios_test(unit_id: str, repo_root: Path = REPO) -> bool:
-    """Idempotently add the `strip-units-showcase` unit assertion in `tests/testing/scenarios.test.ts`."""
-    path = repo_root / 'tests' / 'testing' / 'scenarios.test.ts'
+    """Idempotently add the `strip-units-showcase` unit assertion in `tests/engine/setup/scenarios.test.ts`."""
+    path = repo_root / 'tests' / 'engine' / 'setup' / 'scenarios.test.ts'
     text = path.read_text(encoding='utf-8')
     slug = unit_id.replace('_', '-')
     if f"showcase-{slug}" in text:
@@ -315,9 +315,9 @@ def wire_all_game_files(unit_id: str, family: str, repo_root: Path = REPO) -> di
     if wire_png_sprite_catalog(unit_id, repo_root):
         touched.append('src/renderer/sprites/png/png-sprite-catalog.ts')
     if wire_showcase_scenario(unit_id, family, repo_root):
-        touched.append('src/testing/scenarios.ts')
+        touched.append('src/engine/setup/scenarios.ts')
     if wire_scenarios_test(unit_id, repo_root):
-        touched.append('tests/testing/scenarios.test.ts')
+        touched.append('tests/engine/setup/scenarios.test.ts')
     if wire_strip_e2e_spec(unit_id, repo_root):
         touched.append('tests/e2e/issue-1627-strip-units.spec.ts')
     ledger_changed, nb_count = update_asset_rights_ledger(repo_root)

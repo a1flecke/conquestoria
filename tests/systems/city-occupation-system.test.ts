@@ -1,7 +1,7 @@
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { City, GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { getOccupiedCityMood, getOccupiedCityYieldMultiplier, tickOccupiedCities } from '@/systems/city-occupation-system';

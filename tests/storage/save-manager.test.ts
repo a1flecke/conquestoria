@@ -22,7 +22,7 @@ vi.mock('@/storage/db', () => ({
   }),
 }));
 
-import { createDefaultSettings, createNewGame } from '@/core/game-state';
+import { createDefaultSettings, createNewGame } from '@/engine/setup/game-state';
 import {
   autoSave,
   clearInvariantJournal,

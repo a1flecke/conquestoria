@@ -1,6 +1,6 @@
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
 import {

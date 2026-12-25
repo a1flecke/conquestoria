@@ -6,7 +6,7 @@
  * proof this pins.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity, BUILDINGS } from '@/systems/city-system';
 import * as resourceSystem from '@/systems/resource-system';
 import { getNetworkCityYieldBonus } from '@/systems/network-infrastructure-plans';

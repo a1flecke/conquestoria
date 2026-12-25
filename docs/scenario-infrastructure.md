@@ -6,16 +6,16 @@ without playing dozens of turns. See the design rationale in
 
 ## How it works
 
-A `ScenarioDefinition` (`src/testing/scenario-types.ts`) names a `base` config
+A `ScenarioDefinition` (`src/engine/setup/scenario-types.ts`) names a `base` config
 (everything `createNewGame`/`createHotSeatGame` needs: civ, map size, seed) plus a list
 of typed `steps` (`terrain`, `unit`, `city`, `camp`, `tech`, `diplomacy`, `gold`).
-`buildScenario()` (`src/testing/scenario-builder.ts`) folds a definition into a real
+`buildScenario()` (`src/engine/setup/scenario-builder.ts`) folds a definition into a real
 `GameState` by calling the same canonical system helpers gameplay itself uses
 (`createUnit`, `foundCity`, `declareWar`, ...) -- never a hand-built partial state.
 
 ## Creating a scenario
 
-Add an entry to `SCENARIOS` in `src/testing/scenarios.ts`:
+Add an entry to `SCENARIOS` in `src/engine/setup/scenarios.ts`:
 
 ```ts
 'my-new-scenario': {
@@ -50,8 +50,8 @@ silently doing nothing.
 ## Using one in a test
 
 ```ts
-import { SCENARIOS } from '@/testing/scenarios';
-import { buildScenario } from '@/testing/scenario-builder';
+import { SCENARIOS } from '@/engine/setup/scenarios';
+import { buildScenario } from '@/engine/setup/scenario-builder';
 
 const state = buildScenario(SCENARIOS['undefended-enemy-city']);
 // state is a real GameState -- pass it directly to whatever system you're testing.
@@ -96,7 +96,7 @@ IDs for regular units and cities come from the built state's own `idCounters`.
 
 ## Example
 
-The two scenarios shipped in `src/testing/scenarios.ts` reproduce the exact starting
+The two scenarios shipped in `src/engine/setup/scenarios.ts` reproduce the exact starting
 conditions two real, previously-hard-to-reproduce bugs needed:
 
 - `undefended-enemy-city` (#843): a player scout 2 hexes from an undefended, at-war AI
@@ -104,7 +104,7 @@ conditions two real, previously-hard-to-reproduce bugs needed:
 - `undefended-barbarian-camp` (#845): a player unit directly adjacent to an undefended
   barbarian camp, for the one-step assault path.
 
-Both are asserted against in `tests/testing/scenarios.test.ts`, and both can be opened
+Both are asserted against in `tests/engine/setup/scenarios.test.ts`, and both can be opened
 directly with `?scenario=undefended-enemy-city` / `?scenario=undefended-barbarian-camp`
 under `yarn dev` -- no manual play required to reach either state.
 

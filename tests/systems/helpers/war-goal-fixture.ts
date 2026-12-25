@@ -1,6 +1,6 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
-import { createHotSeatGame } from '@/core/game-state';
+import { createHotSeatGame } from '@/engine/setup/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-system';
 import { TECH_TREE } from '@/systems/tech-definitions';

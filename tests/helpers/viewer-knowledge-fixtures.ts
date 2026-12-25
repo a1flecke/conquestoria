@@ -1,5 +1,5 @@
 import type { WorkingState } from '@/core/working-state';
-import { createHotSeatGame } from '@/core/game-state';
+import { createHotSeatGame } from '@/engine/setup/game-state';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import type { GameState, HexCoord, NationalIntent, TreatyType, VisibilityState } from '@/core/types';
 import { withCivilizationContact } from '@/systems/discovery-system';

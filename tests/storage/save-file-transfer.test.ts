@@ -95,7 +95,7 @@ describe('save-file-transfer', () => {
 
   // 1.9 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('parses a real generated game save', async () => {
-    const { createNewGame } = await import('@/core/game-state');
+    const { createNewGame } = await import('@/engine/setup/game-state');
     const state = createNewGame(undefined, 'real-save-shape', 'small');
 
     const parsed = parseSaveFile(serializeSaveFile(state));

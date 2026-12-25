@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { createCompletedRoundHandoffTransaction } from '@/engine/turn/completed-round-handoff';
 
 describe('completed-round handoff transaction', () => {

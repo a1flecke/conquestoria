@@ -2,7 +2,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit, UnitType } from '@/core/types';

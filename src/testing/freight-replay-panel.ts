@@ -10,11 +10,11 @@ import { BUILDINGS } from '@/systems/city-building-catalog';
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
 import { hasDiscoveredCity } from '@/systems/discovery-system';
 import { applyCapitalOffer, getCapitalComparison, type CapitalOffer } from './freight-replay-capital';
-import type { FreightStudySite } from './scenario-steps/freight-study-sites';
-import { FREIGHT_REPLAY } from './scenario-steps/freight-replay';
-import type { ScenarioState } from './scenario-types';
+import type { FreightStudySite } from '../engine/setup/scenario-steps/freight-study-sites';
+import { FREIGHT_REPLAY } from '../engine/setup/scenario-steps/freight-replay';
+import type { ScenarioState } from '../engine/setup/scenario-types';
 
-export { getCoastStudySite } from './scenario-steps/freight-study-sites';
+export { getCoastStudySite } from '../engine/setup/scenario-steps/freight-study-sites';
 
 function matchesLegacyFreightReplay(candidate: ScenarioState, baseline: ScenarioState): boolean {
   return candidate.gameId === baseline.gameId

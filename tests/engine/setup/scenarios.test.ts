@@ -1,9 +1,9 @@
 import { workingStateOf } from '@/core/working-state';
-import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../../helpers/owned-state';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
-import { SCENARIOS } from '@/testing/scenarios';
-import { buildScenario } from '@/testing/scenario-builder';
+import { SCENARIOS } from '@/engine/setup/scenarios';
+import { buildScenario } from '@/engine/setup/scenario-builder';
 import { hexKey } from '@/kernel/hex-utils';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';

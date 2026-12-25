@@ -5,7 +5,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { getEncirclingRoute } from '@/ai/ai-encirclement';
 import { createOperationalRouting } from '@/ai/ai-operational-routing';
 import { rankUnitTacticalActions } from '@/ai/ai-tactics';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { AIStrategicPlan, GameState, HexCoord } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';

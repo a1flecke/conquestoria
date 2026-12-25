@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { checkDominationVictory } from '@/systems/victory-system';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { collectUsedCityNames } from '@/systems/city-name-system';
 import { foundCityInState } from '@/systems/city-founding-system';

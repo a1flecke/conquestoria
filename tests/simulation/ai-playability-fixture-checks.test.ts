@@ -1,7 +1,7 @@
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameState, UnitType } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { assertMissionAircraftBased, assertPlainSaveData, clearPlayOnVictory, isWriteToFrozenState, withLivingHotSeat, withLivingObserverSeat } from './ai-playability-fixture';
 

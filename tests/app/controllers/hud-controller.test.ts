@@ -3,7 +3,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { editSessionState } from '../../helpers/edit-session-state';
 import { describe, expect, it, vi } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { City, GameState } from '@/core/types';
 import { createGameSession } from '@/app/game-session';
 import { createPanelHost } from '@/app/panel-host';

@@ -7,13 +7,13 @@ import type {
   StartStyle,
 } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
-import { GameCreationError, MAP_DIMENSIONS } from '@/core/game-state';
+import { GameCreationError, MAP_DIMENSIONS } from '@/engine/setup/game-state';
 import { createSetupStartFlight } from '@/ui/setup-start-flight';
 import { createCivSelectPanel } from '@/ui/civ-select';
 import { createCustomCivPanel } from '@/ui/custom-civ-panel';
 import { getPlayableCivDefinitions } from '@/systems/civ-registry';
 import { buildCustomCivId, customCivDefinitionsEqual, mergeCustomCivDefinitions } from '@/systems/custom-civ-system';
-import { createDefaultSettings } from '@/core/game-state';
+import { createDefaultSettings } from '@/engine/setup/game-state';
 import { createSetupSection, createSetupShell } from '@/ui/setup-shell';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton, setButtonDisabled } from '@/ui/ui-kit';

@@ -7,8 +7,8 @@ import { getTechById } from '../../src/systems/tech-system';
 import { mapDistance } from '../../src/kernel/hex-utils';
 import { getMovementStepCost } from '../../src/systems/unit-movement-cost';
 import { getMovementRangeDetails } from '../../src/systems/unit-movement-queries';
-import { buildScenario } from '../../src/testing/scenario-builder';
-import { SCENARIOS } from '../../src/testing/scenarios';
+import { buildScenario } from '../../src/engine/setup/scenario-builder';
+import { SCENARIOS } from '../../src/engine/setup/scenarios';
 
 test.use({ hasTouch: true });
 

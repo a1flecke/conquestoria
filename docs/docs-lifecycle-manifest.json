@@ -107,7 +107,7 @@
    "issueStates": {},
    "liveReferences": [
     "docs/scenario-infrastructure.md",
-    "src/testing/scenario-builder.ts"
+    "src/engine/setup/scenario-builder.ts"
    ]
   },
   "docs/superpowers/specs/2026-08-18-issue-542-submarine-stealth-asw-design.md": {

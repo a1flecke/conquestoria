@@ -1,7 +1,7 @@
 import type { Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity, processCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';

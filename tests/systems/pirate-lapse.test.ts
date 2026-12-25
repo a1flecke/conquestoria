@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import type { GameState } from '@/core/types';

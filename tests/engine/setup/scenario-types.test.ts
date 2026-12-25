@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ScenarioError } from '@/testing/scenario-types';
+import { ScenarioError } from '@/engine/setup/scenario-types';
 
 describe('ScenarioError', () => {
   it('is a real Error with a readable name', () => {

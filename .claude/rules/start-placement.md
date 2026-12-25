@@ -7,7 +7,7 @@ paths:
   - "src/systems/geo-*.ts"
   - "src/systems/geo-data/**"
   - "src/systems/*-start-anchors.ts"
-  - "src/core/game-state.ts"
+  - "src/engine/setup/game-state.ts"
   - "src/core/types/start-style.ts"
   - "src/core/types/homeland.ts"
   - "src/ui/homeland-panel.ts"

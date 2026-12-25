@@ -3,7 +3,7 @@ import { draftOf } from '@/kernel/immutability';
 import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { VisibilityMap } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { resolveWonderAtlasIntent } from '@/app/map-intents/wonder-atlas-intent';

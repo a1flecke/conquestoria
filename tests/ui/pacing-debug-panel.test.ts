@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { createPacingDebugPanel } from '@/ui/pacing-debug-panel';
 
 describe('pacing-debug-panel', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import { resolvePirateHeadquartersSelection } from '@/app/map-intents/pirate-headquarters-selection';
 import { owned, ownedPirates } from '../../helpers/owned-state';

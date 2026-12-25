@@ -1,7 +1,7 @@
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { generateSummary } from '@/engine/turn/hotseat-events';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { processMinorCivCoalitionsTurn } from '@/systems/minor-civ-coalition-system';
@@ -12,7 +12,7 @@ import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { getUnrestRecommendations } from '@/systems/unrest-guidance';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { normalizeLoadedState } from '@/storage/save-manager';
-import { createHotSeatGame } from '@/core/game-state';
+import { createHotSeatGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

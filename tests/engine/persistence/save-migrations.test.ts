@@ -2,7 +2,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { City, CombatRole, GameState, Unit } from '@/core/types';
 import {
   CURRENT_SAVE_SCHEMA_VERSION,

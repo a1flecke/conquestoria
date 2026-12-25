@@ -14,7 +14,7 @@ vi.mock('@/storage/db', () => ({
   }),
 }));
 
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState } from '@/core/types';

@@ -7,7 +7,7 @@ import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import type { GameState, HexCoord } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
 

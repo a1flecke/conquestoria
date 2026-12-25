@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { ROUND_PHASES, createRoundPhaseContext, type RoundPhaseId } from '@/engine/turn/round-phases';
 
 const PHASES_DIR = resolve(__dirname, '../../../src/engine/turn/round-phases');

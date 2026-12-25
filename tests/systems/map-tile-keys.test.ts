@@ -15,7 +15,7 @@ import { getCivAvailableResources } from '@/systems/resource-acquisition-system'
 import { hexKey, parseHexKey } from '@/kernel/hex-utils';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 
 function tileRecord(): Record<string, { coord: { q: number; r: number } }> {
   const tiles: Record<string, { coord: { q: number; r: number } }> = {};

@@ -5,7 +5,7 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { buildKnownPathMap, findLandFrontier, findSeaFrontier, lastStepInSight, visibleForeignUnitKeys } from '@/ai/ai-path-knowledge';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GameMap, GameState, HexCoord } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, parseHexKey } from '@/kernel/hex-utils';

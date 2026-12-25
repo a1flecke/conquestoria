@@ -7,20 +7,20 @@ import { withMajorCiv } from '@/systems/civilization-liveness';
  * docs/superpowers/specs/2026-08-16-issue-846-scenario-infrastructure-design.md.
  */
 import type { GameState, Unit } from '@/core/types';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { updateVisibility } from '@/systems/fog-of-war';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
-import { ScenarioError, type ScenarioDefinition, type ScenarioStep } from '@/testing/scenario-types';
-import { applyUnitStep } from '@/testing/scenario-steps/unit-step';
-import { applyCityStep } from '@/testing/scenario-steps/city-step';
-import { applyCampStep } from '@/testing/scenario-steps/camp-step';
-import { applyTechStep } from '@/testing/scenario-steps/tech-step';
-import { applyDiplomacyStep } from '@/testing/scenario-steps/diplomacy-step';
-import { applyGoldStep } from '@/testing/scenario-steps/gold-step';
-import { configureFreightReplay } from '@/testing/scenario-steps/freight-replay';
-import { configureFreightCoast } from '@/testing/scenario-steps/freight-coast';
+import { ScenarioError, type ScenarioDefinition, type ScenarioStep } from '@/engine/setup/scenario-types';
+import { applyUnitStep } from '@/engine/setup/scenario-steps/unit-step';
+import { applyCityStep } from '@/engine/setup/scenario-steps/city-step';
+import { applyCampStep } from '@/engine/setup/scenario-steps/camp-step';
+import { applyTechStep } from '@/engine/setup/scenario-steps/tech-step';
+import { applyDiplomacyStep } from '@/engine/setup/scenario-steps/diplomacy-step';
+import { applyGoldStep } from '@/engine/setup/scenario-steps/gold-step';
+import { configureFreightReplay } from '@/engine/setup/scenario-steps/freight-replay';
+import { configureFreightCoast } from '@/engine/setup/scenario-steps/freight-coast';
 
 function applyTerrainStep(state: GameState, step: Extract<ScenarioStep, { kind: 'terrain' }>): GameState {
   const key = hexKey(step.position);

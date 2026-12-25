@@ -1,7 +1,7 @@
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { City, HexCoord, Unit } from '@/core/types';
 import { usePropagandistAction } from '@/systems/propagandist-system';
 import { issueSeizeTheMoment } from '@/systems/great-general-abilities';

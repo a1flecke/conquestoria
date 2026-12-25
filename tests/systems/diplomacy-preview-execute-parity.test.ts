@@ -11,7 +11,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { getAvailableActions, applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { resolveCivilizationEra, TECH_TREE } from '@/systems/tech-definitions';

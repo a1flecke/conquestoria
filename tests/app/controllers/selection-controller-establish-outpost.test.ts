@@ -9,7 +9,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // that in the same file as tests asserting real DOM rendering would break
 // those tests.
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { GameState, Unit } from '@/core/types';

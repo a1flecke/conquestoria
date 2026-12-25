@@ -211,7 +211,7 @@ const SOURCES = walk(resolve(ROOT, 'src')).map(file => ({
  * deliberate decision; the scanner below is what catches the one nobody listed.
  */
 const SITES: Array<[path: string, uses: string[]]> = [
-  ['src/core/game-state.ts', ['rolling31Signed']],
+  ['src/engine/setup/game-state.ts', ['rolling31Signed']],
   ['src/engine/turn/round-phases/per-civ/general-candidates.ts', ['lehmerFoldByCodePoint']],
   ['src/renderer/sprite-overlay.ts', ['djb2XorUnsigned']],
   ['src/systems/ai-roster-selection.ts', ['fnv1a32']],

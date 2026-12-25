@@ -9,11 +9,11 @@ import type {
   StartStyle,
 } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
-import { GameCreationError, MAP_DIMENSIONS } from '@/core/game-state';
+import { GameCreationError, MAP_DIMENSIONS } from '@/engine/setup/game-state';
 import { createSetupStartFlight } from '@/ui/setup-start-flight';
 import { createCivSelectPanel } from './civ-select';
 import { createCustomCivPanel } from './custom-civ-panel';
-import { createDefaultSettings } from '@/core/game-state';
+import { createDefaultSettings } from '@/engine/setup/game-state';
 import { getPlayableCivDefinitions } from '@/systems/civ-registry';
 import { buildCustomCivId, customCivDefinitionsEqual, mergeCustomCivDefinitions } from '@/systems/custom-civ-system';
 import { markModal } from '@/ui/modal-contract';

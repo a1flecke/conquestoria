@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { City, Unit } from '@/core/types';
 import { getNetworkPanelModel } from '@/app/view-models/network-panel-model';
 import { owned } from '../../helpers/owned-state';

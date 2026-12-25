@@ -15,7 +15,7 @@ import { getRendezvousGoal, rankUnitTacticalActions, type AITacticalAction } fro
 import { createOperationalRouting, getPickupShore } from '@/ai/ai-operational-routing';
 import { hasReadyAmphibiousCapture } from '@/ai/ai-amphibious-routing';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import type { AIStrategicPlan, GameState, HexCoord, Unit, UnitType } from '@/core/types';

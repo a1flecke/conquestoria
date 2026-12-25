@@ -2,7 +2,7 @@ import { workingStateOf } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { CityFocus, GameState, HexCoord } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import {
   normalizeCityWorkAfterTerritoryChange,

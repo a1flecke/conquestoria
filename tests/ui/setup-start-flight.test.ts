@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createFakeSaveRepository } from '../helpers/fake-save-repository';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { GameCreationError } from '@/core/game-state';
+import { GameCreationError } from '@/engine/setup/game-state';
 import {
   MAP_LOADING_MESSAGE,
   MAP_LOAD_FAILED_MESSAGE,

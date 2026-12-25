@@ -3,7 +3,7 @@ import { deepFreeze } from '@/systems/published-state-freeze';
 import { owned, ownedFirst } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { hexKey } from '@/kernel/hex-utils';

@@ -5,7 +5,7 @@ import { executeParadrop, executeAirAssault, getAirAssaultLaunchState } from '@/
 import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 

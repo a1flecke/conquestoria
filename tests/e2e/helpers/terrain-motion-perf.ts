@@ -1,7 +1,7 @@
 import { owned } from '../../helpers/owned-state';
 import { expect, type CDPSession, type Page } from '@playwright/test';
 import { join } from 'node:path';
-import { createNewGame } from '../../../src/core/game-state';
+import { createNewGame } from '../../../src/engine/setup/game-state';
 import { rendererRssMb } from './campaign-start-perf';
 import { continueCrowdedCampaign, installIdleCampaignFixture, readSpriteLoads } from './renderer-idle-perf';
 

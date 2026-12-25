@@ -3,7 +3,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, Unit } from '@/core/types';
 import { createGameSession } from '@/app/game-session';
 import { createPlayerUnitActions } from '@/app/controllers/player-unit-actions';

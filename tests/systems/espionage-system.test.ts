@@ -34,7 +34,7 @@ import type { EspionageModifierQuery, TurnCapturedSpyCommand } from '@/systems/e
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { startMissionState } from '../helpers/espionage-mission';
 import { expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import type { OperationLandedEvent } from '@/core/types/espionage-incident';

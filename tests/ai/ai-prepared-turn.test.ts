@@ -42,7 +42,7 @@ import { applyAIProduction, generateAIProductionCandidates } from '@/ai/ai-produ
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { processPreparedAITurn } from '@/ai/basic-ai';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { getWrappedHexNeighbors, hexDistance } from '@/kernel/deterministic-hex-plane';
 import { foundCity } from '@/systems/city-system';

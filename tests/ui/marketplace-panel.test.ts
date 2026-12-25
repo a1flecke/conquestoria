@@ -5,7 +5,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createMarketplacePanel } from '@/ui/marketplace-panel';
 import { buildPlayerRouteListSection } from '@/ui/trade-route-presentation';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import type { ReserveLedger } from '@/core/types/commerce';

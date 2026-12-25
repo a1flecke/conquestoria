@@ -59,7 +59,7 @@ not a loop. Beasts use the mounted rig without a rider (boar, wolf) or the aircr
    quarter speed, all four damage tiers walking, six faction colours, and the size check at 36 to 150 px.
 6. **Iterate** with the failure playbook below. Record what happened in `design/png-sprites/previews/<id>/provenance.json`.
 7. **Wire** (the Cavalry, #1643, failed CI here): add a unit of the new type to the `strip-units-showcase` scenario
-   (`src/testing/scenarios.ts`, on a free hex, plus a line in `tests/testing/scenarios.test.ts`), put the id in both lists in
+   (`src/engine/setup/scenarios.ts`, on a free hex, plus a line in `tests/engine/setup/scenarios.test.ts`), put the id in both lists in
    `tests/e2e/issue-1627-strip-units.spec.ts`, and swap it out of any test that used it as the puppet fixture. Playwright is
    not installed on the dev host: check `.cq-png[data-unit-type="<id>"]` in the built-in browser on
    `?scenario=strip-units-showcase` before pushing.

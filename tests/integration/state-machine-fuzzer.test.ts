@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { describe, it, expect } from 'vitest';
-import { createNewGame, createHotSeatGame } from '@/core/game-state';
+import { createNewGame, createHotSeatGame } from '@/engine/setup/game-state';
 import {
   runFuzzSession,
   shrinkActionSequence,

@@ -8,7 +8,7 @@
  * when there is one, otherwise a plain "could not load the map" line; the controls come back and focus returns
  * to Start so pressing it again retries. The game is never started on a different map.
  */
-import { GameCreationError } from '@/core/game-state';
+import { GameCreationError } from '@/engine/setup/game-state';
 import { createGuardedAsyncAction } from '@/ui/guarded-async-action';
 
 export const MAP_LOADING_MESSAGE = 'Loading map…';

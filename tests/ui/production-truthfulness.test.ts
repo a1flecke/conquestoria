@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { createCityPanel } from '../helpers/city-panel';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { City, GameEvents, GameState } from '@/core/types';

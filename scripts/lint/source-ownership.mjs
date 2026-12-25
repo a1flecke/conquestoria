@@ -6,7 +6,7 @@ const cityOrderOwners = new Set([
   'src/systems/city-ownership.ts',
 ]);
 const rosterOwners = new Set(['src/engine/turn/turn-manager.ts', 'src/systems/civilization-elimination-system.ts']);
-const sharedRosterPaths = /^src\/(?:engine\/turn\/round-phases|engine\/persistence|storage|testing)\//;
+const sharedRosterPaths = /^src\/(?:engine\/turn\/round-phases|engine\/persistence|storage|testing)\/|^src\/engine\/setup\/scenario(?:-steps\/|[^/]*\.ts$)/;
 const researchOwners = /^src\/(?:systems\/tech-system\.ts$|engine\/persistence\/(?:save-migrations\.ts$|research-cost-migration-v[^/]*\.ts$|migrations\/steps\/))/;
 const diplomacyActions = 'src/systems/diplomacy-actions.ts';
 const diplomacyPaths = new Set([

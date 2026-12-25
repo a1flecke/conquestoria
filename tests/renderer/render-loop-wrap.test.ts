@@ -49,7 +49,7 @@ import {
 } from '@/renderer/render-loop';
 import type { PirateHeadquartersMapEntity } from '@/renderer/pirate-headquarters-presentation';
 import type { GameState, Unit } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 
 interface LineRecordingCtx {
   moveTo: ReturnType<typeof vi.fn>;

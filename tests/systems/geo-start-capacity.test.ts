@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { MAP_DIMENSIONS } from '@/core/game-state';
+import { MAP_DIMENSIONS } from '@/engine/setup/game-state';
 import { loadGeoMap } from '@/systems/geo-map-loader';
 import { computeGeographicStartCapacity } from '@/systems/start-placement-system';
 import { GEO_START_CAPACITY } from '@/systems/geo-start-capacity-data';

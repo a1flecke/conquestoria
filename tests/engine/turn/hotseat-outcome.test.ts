@@ -1,7 +1,7 @@
 import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createHotSeatGame } from '@/core/game-state';
+import { createHotSeatGame } from '@/engine/setup/game-state';
 import { resolveHotSeatPostSimulation } from '@/engine/turn/hotseat-outcome';
 
 function state() {

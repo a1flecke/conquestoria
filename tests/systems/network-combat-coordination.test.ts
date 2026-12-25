@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { getNetworkCombatCoordination } from '@/systems/network-combat-coordination';
 import { owned, ownedAutonomy } from '../helpers/owned-state';
 

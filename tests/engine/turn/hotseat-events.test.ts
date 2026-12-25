@@ -8,7 +8,7 @@ import {
   generateSummary,
   acknowledgeTurnHandoffSummary,
 } from '@/engine/turn/hotseat-events';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import type { GameEvent } from '@/core/types';
 import { ownedOpponentAI } from '../../helpers/owned-state';

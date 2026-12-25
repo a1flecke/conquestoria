@@ -18,7 +18,7 @@ import {
 import { getExperienceToNextTier, getVeterancyCombatModifier, getVeterancyTier } from '@/systems/veterancy-tiers';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import type { BeastLair, City, CombatResult, GameState, GeneralCareerEvent, GeneralHistoryEntry, UnitType } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { BEAST_OWNER } from '@/systems/beast-system';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';

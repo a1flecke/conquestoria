@@ -14,7 +14,7 @@ import type {
   StartPreference,
   StartStyle,
   CustomCivDefinition,
-} from './types';
+} from '../../core/types';
 import type { IdCounters } from '@/kernel/ids';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
@@ -57,7 +57,7 @@ import { initializeEspionage } from '@/systems/espionage-system';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { initializeMaterialState } from '@/systems/resource-material-state';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
-import { normalizeOpponentAIState } from './opponent-ai-state';
+import { normalizeOpponentAIState } from '../../core/opponent-ai-state';
 import { placeCivilizationStarts } from '@/systems/start-placement-system';
 import { selectAIRoster } from '@/systems/ai-roster-selection';
 import { placeLateResources } from '@/systems/late-resource-placement';

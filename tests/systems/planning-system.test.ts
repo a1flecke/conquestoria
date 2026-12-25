@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { makeLegendaryWonderFixture } from './helpers/legendary-wonder-fixture';

@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { showHotSeatSetup } from '@/ui/hotseat-setup';
-import { createDefaultSettings } from '@/core/game-state';
+import { createDefaultSettings } from '@/engine/setup/game-state';
 
 let storedSettings = createDefaultSettings('small');
 

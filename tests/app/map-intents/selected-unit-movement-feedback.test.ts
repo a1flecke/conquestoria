@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
 import { describe, expect, it, vi } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, HexCoord } from '@/core/types';
 import { handleSelectedUnitMovementBlocker } from '@/app/map-intents/selected-unit-movement-feedback';
 import { createUnit } from '@/systems/unit-lifecycle';

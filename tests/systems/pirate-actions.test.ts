@@ -2,7 +2,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, HexCoord, Unit, UnitType } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { createEmptyPirateState, type PirateBehavior, type PirateFactionState } from '@/core/pirate-state';
 import {

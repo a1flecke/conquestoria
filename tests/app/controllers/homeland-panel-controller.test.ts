@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { panelViews } from '@/ui/panel-views';
 import type { GameState } from '@/core/types';
 import { createGameSession } from '@/app/game-session';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { createHomelandPanelController } from '@/app/controllers/homeland-panel-controller';
 import { getActiveHomelandChoice } from '@/systems/start-placement-system';
 import { simTimeout } from '../../helpers/sim-timeout';

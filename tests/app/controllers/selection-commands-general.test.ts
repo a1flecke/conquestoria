@@ -2,7 +2,7 @@
 import type { WorkingState } from '@/core/working-state';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, Unit } from '@/core/types';
 import { createGameSession } from '@/app/game-session';
 import { foundCity } from '@/systems/city-system';

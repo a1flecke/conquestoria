@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getVisibility } from '@/systems/fog-of-war';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 
 describe('fog-of-war info leak', () => {
   it('unexplored tiles exist on a new game map', () => {

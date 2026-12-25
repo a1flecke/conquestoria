@@ -290,7 +290,7 @@ export const CORPUS_FAMILY_COVERAGE: Readonly<Record<string, { registered: true 
   'Production completion': { registered: true },
   'Rush-buy': { registered: true },
   'Grand Contest donation': { registered: true },
-  'Authored freight investment': { deferred: 'DEV-only Freight Replay site. tests/testing/scenarios.test.ts executes both capital offers and rejects stale terms.' },
+  'Authored freight investment': { deferred: 'DEV-only Freight Replay site. tests/engine/setup/scenarios.test.ts executes both capital offers and rejects stale terms.' },
   'Unit upgrade': { registered: true },
   'Rest order': { registered: true },
   'Diplomatic actions / requests': { registered: true },

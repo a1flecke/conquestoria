@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, HexCoord } from '@/core/types';
 import { getCapitalCityId } from '@/systems/capital-system';
 import {
@@ -19,7 +19,7 @@ import {
 } from '@/systems/minor-civ-system';
 import { applyCitySiegeOutcome } from '@/systems/city-siege-system';
 import { canFoundCityAt } from '@/systems/city-territory-system';
-import { applyCityStep } from '@/testing/scenario-steps/city-step';
+import { applyCityStep } from '@/engine/setup/scenario-steps/city-step';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import {
   createBreakawayFromCity,

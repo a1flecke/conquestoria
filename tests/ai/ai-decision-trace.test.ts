@@ -2,7 +2,7 @@ import { shortOf } from '../helpers/force-demand';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createAIDecisionTrace, createAIProductionAttributionTrace } from '@/ai/ai-decision-trace';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { BEAST_OWNER } from '@/systems/beast-system';
 import { hexKey } from '@/kernel/hex-utils';

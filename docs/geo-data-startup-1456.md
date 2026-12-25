@@ -1,6 +1,6 @@
 # Geographic map data: startup cost and deferral (#1456)
 
-The Earth, Old World and New World tile/river tables were three static imports in `src/core/game-state.ts` and
+The Earth, Old World and New World tile/river tables were three static imports in `src/engine/setup/game-state.ts` and
 `src/engine/worldgen/map-generator.ts`. The issue said their production cost had not been measured. This is that
 measurement, the decision it supports, and what changed. The loader's contract is in
 `.claude/rules/start-placement.md` ("Geographic map data is loaded on demand").

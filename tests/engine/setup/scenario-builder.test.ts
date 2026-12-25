@@ -1,21 +1,21 @@
-import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../../helpers/owned-state';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { buildScenario } from '@/testing/scenario-builder';
-import { ScenarioError, type ScenarioDefinition, type ScenarioStep } from '@/testing/scenario-types';
+import { buildScenario } from '@/engine/setup/scenario-builder';
+import { ScenarioError, type ScenarioDefinition, type ScenarioStep } from '@/engine/setup/scenario-types';
 import { hexKey } from '@/kernel/hex-utils';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { getFreightCourseForViewer } from '@/app/view-models/tile-presentation';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { applyCapitalOffer, getCapitalComparison } from '@/testing/freight-replay-capital';
-import { SCENARIOS } from '@/testing/scenarios';
+import { SCENARIOS } from '@/engine/setup/scenarios';
 import { getEntitledTradeDestinations } from '@/systems/commerce-projection';
 import { establishTradeRoute } from '@/systems/trade-route-contract';
-import { getCoastStudySite, type FreightCoast } from '@/testing/scenario-steps/freight-study-sites';
+import { getCoastStudySite, type FreightCoast } from '@/engine/setup/scenario-steps/freight-study-sites';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { normalizeLoadedState } from '@/storage/save-manager';
-import { simTimeout } from '../helpers/sim-timeout';
+import { simTimeout } from '../../helpers/sim-timeout';
 
 // playthroughId is deliberately unique per build (see GameState field docs in
 // core/types.ts -- it disambiguates separate playthroughs sharing the same

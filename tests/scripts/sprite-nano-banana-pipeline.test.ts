@@ -42,8 +42,8 @@ function makeSandbox(): Sandbox {
     'scripts/portrait-pixelate/portrait_pixelate.py',
     'src/renderer/sprites/png/png-sprite-catalog.ts',
     'src/renderer/sprites/sprite-catalog.ts',
-    'src/testing/scenarios.ts',
-    'tests/testing/scenarios.test.ts',
+    'src/engine/setup/scenarios.ts',
+    'tests/engine/setup/scenarios.test.ts',
     'tests/e2e/issue-1627-strip-units.spec.ts',
     'docs/asset-rights-ledger.md',
   ];
@@ -374,8 +374,8 @@ print('SUMMARY_JSON:' + json.dumps({
     expect(summary.calls).toBe(7); // 5 sheets + 1 master retry + 1 attack retry
     expect(summary.firstTouched).toEqual([
       'src/renderer/sprites/png/png-sprite-catalog.ts',
-      'src/testing/scenarios.ts',
-      'tests/testing/scenarios.test.ts',
+      'src/engine/setup/scenarios.ts',
+      'tests/engine/setup/scenarios.test.ts',
       'tests/e2e/issue-1627-strip-units.spec.ts',
       'docs/asset-rights-ledger.md',
     ]);
@@ -405,11 +405,11 @@ print('SUMMARY_JSON:' + json.dumps({
     expect(catalog).toContain("import { sprite as testbiped } from './generated/testbiped.manifest';");
     expect(catalog).toMatch(/STRIP_UNITS.*testbiped/);
 
-    const scenarios = readFileSync(join(root, 'src/testing/scenarios.ts'), 'utf8');
+    const scenarios = readFileSync(join(root, 'src/engine/setup/scenarios.ts'), 'utf8');
     expect(scenarios).toContain("id: 'showcase-testbiped'");
     expect(scenarios).toContain("id: 'showcase-testbiped-hurt', health: 30");
 
-    const scenTest = readFileSync(join(root, 'tests/testing/scenarios.test.ts'), 'utf8');
+    const scenTest = readFileSync(join(root, 'tests/engine/setup/scenarios.test.ts'), 'utf8');
     expect(scenTest).toContain("state.units['showcase-testbiped']");
 
     const e2e = readFileSync(join(root, 'tests/e2e/issue-1627-strip-units.spec.ts'), 'utf8');

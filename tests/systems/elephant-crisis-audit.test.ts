@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getStampedeProfile, resolveStampedeOutcome } from '@/systems/stampede-system';
 import { getRogueElephantHostProfile, getRogueElephantStrength, getRogueHandlerStrength, resolveRogueElephantHostOutcome } from '@/systems/rogue-elephant-host-system';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 
 const AUDIT_SEEDS = ['elephant-audit-1', 'elephant-audit-2', 'elephant-audit-3'] as const;
 

@@ -7,7 +7,7 @@ import { renderSelectedUnitInfo, type SelectedUnitInfoCallbacks } from '@/ui/sel
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { resolveTradeOrigin } from '@/systems/trade-route-contract';
 import { foundCity } from '@/systems/city-system';

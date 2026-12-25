@@ -46,7 +46,7 @@ export const FLAT_YIELD_KINDS: ReadonlySet<YieldKind['kind']> = new Set(['cityFl
  * collides with an unrelated word ('fire', 'wheel', 'music').
  */
 const OWNER_EXCLUDED_PREFIXES = [
-  'src/storage/', 'src/engine/persistence/', 'src/testing/', 'src/audio/', 'src/renderer/', 'src/input/', 'src/presentation/',
+  'src/storage/', 'src/engine/persistence/', 'src/testing/', 'src/engine/setup/scenario', 'src/audio/', 'src/renderer/', 'src/input/', 'src/presentation/',
 ];
 const OWNER_EXCLUDED_FRAGMENTS = [
   'tech-definitions', 'tech-yield-definitions', 'tech-progression', 'city-building-catalog', 'city-unit-catalog',

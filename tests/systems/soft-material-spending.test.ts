@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';
 import { foundCity } from '@/systems/city-system';
 import { selectSoftMaterialTerms } from '@/systems/soft-material-terms';

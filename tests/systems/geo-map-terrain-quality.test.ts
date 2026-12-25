@@ -6,7 +6,7 @@ import { fixtureValue } from '../helpers/fixture-value';
  * the regenerated data so neither can come back.
  */
 import { describe, expect, it } from 'vitest';
-import { MAP_DIMENSIONS } from '@/core/game-state';
+import { MAP_DIMENSIONS } from '@/engine/setup/game-state';
 import { loadGeoMap } from '@/systems/geo-map-loader';
 import { GEO_LATITUDE_BOUNDS, getPolarRowBand } from '@/systems/geo-latitude';
 import { hexKey } from '@/kernel/hex-utils';

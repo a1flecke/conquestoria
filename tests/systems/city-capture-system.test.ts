@@ -6,7 +6,7 @@ import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { CombatResult, GameEvents, GameState, GeneralCareerEvent } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { foundCity } from '@/systems/city-system';

@@ -15,7 +15,7 @@ import {
   unitNeedsShipping,
   type AITacticalContext,
 } from '@/ai/ai-tactics';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { applyPirateAiResponse } from '@/ai/ai-pirate-response';
 import { createEmptyPirateState } from '@/core/pirate-state';

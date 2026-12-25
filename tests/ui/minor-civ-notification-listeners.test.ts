@@ -3,7 +3,7 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import type { GameState, Quest } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';

@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { CombatResult, GameState, HexCoord, Unit } from '@/core/types';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { createUnit } from '@/systems/unit-lifecycle';

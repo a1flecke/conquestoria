@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { City, CivBonusEffect, CombatResult, GameMap, GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { createRoundPhaseContext } from '@/engine/turn/round-phases/types';
 import { eraProgressionPhase } from '@/engine/turn/round-phases/era-progression';
 import { healCivUnits } from '@/engine/turn/round-phases/per-civ/unit-recovery';

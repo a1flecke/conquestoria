@@ -2,7 +2,7 @@ import { workingStateOf } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import {

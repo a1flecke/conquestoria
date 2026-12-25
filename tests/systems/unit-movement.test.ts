@@ -8,7 +8,7 @@ import { getMovementRange } from '@/systems/unit-movement-queries';
 import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
 // Static imports prevent module compilation from eating into the 5000ms test timeout.
 import { EventBus } from '@/kernel/event-bus';
-import { createHotSeatGame } from '@/core/game-state';
+import { createHotSeatGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameMap } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';

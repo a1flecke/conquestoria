@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { CAPTURE_FORCE_MAX_FRONTLINE, captureForce, type CaptureForceInput } from '@/ai/ai-capture-force';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 import type { HexCoord } from '@/core/types';
 import { foundCity } from '@/systems/city-system';

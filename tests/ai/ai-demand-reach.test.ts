@@ -4,7 +4,7 @@ import { demandSource, shortOf } from '../helpers/force-demand';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { hasServiceableShortage, restrictLandDemandsToReach } from '@/ai/ai-demand-reach';
 import { mergePreparedForceDemands } from '@/ai/ai-demand-seeds';

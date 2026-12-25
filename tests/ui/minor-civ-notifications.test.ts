@@ -1,7 +1,7 @@
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import type { GameState, Quest } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { getMinorCivNotification } from '@/ui/minor-civ-notifications';

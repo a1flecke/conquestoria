@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as movement from '@/systems/unit-movement-system';
 import { applyPirateAiResponse } from '@/ai/basic-ai';
 import { EventBus } from '@/kernel/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { Draft } from '@/kernel/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import type { HexCoord, UnitType } from '@/core/types';

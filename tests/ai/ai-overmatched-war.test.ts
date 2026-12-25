@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isOvermatchedWar, rememberOvermatchedWar } from '@/ai/ai-overmatched-war';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { AIStrategicPlan, GameState } from '@/core/types';
 import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-war';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';

@@ -10,7 +10,7 @@ import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { establishTradeRoute } from '@/systems/trade-route-contract';
 import { executeUnitMove } from '@/systems/unit-movement-system';
-import { ScenarioError, type ScenarioState } from '@/testing/scenario-types';
+import { ScenarioError, type ScenarioState } from '@/engine/setup/scenario-types';
 import { applyCityStep } from './city-step';
 import { applyUnitStep } from './unit-step';
 

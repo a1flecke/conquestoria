@@ -21,7 +21,7 @@
  *
  *  • `playthroughId`
  *      Deliberately `Date.now()`-salted per-playthrough instance identity
- *      (`createPlaythroughId`, src/core/game-state.ts). It exists precisely
+ *      (`createPlaythroughId`, src/engine/setup/game-state.ts). It exists precisely
  *      so two games sharing a seed — and therefore a `gameId` — can still be
  *      told apart for save-slot grouping / autosave keys / notification
  *      caches. It is non-reproducible *by design*; comparing it would make

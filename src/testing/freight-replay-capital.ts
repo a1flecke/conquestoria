@@ -11,9 +11,9 @@ import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { getTradeRouteEligibility, type TradeRouteDenialReason } from '@/systems/trade-route-contract';
 import { getNavalRouteTripRounds } from '@/systems/trade-route-travel';
-import type { FreightStudySite } from './scenario-steps/freight-study-sites';
-import { FREIGHT_REPLAY } from './scenario-steps/freight-replay';
-import type { ScenarioState } from './scenario-types';
+import type { FreightStudySite } from '../engine/setup/scenario-steps/freight-study-sites';
+import { FREIGHT_REPLAY } from '../engine/setup/scenario-steps/freight-replay';
+import type { ScenarioState } from '../engine/setup/scenario-types';
 
 export type CapitalChoice = 'passage' | 'Harbor';
 

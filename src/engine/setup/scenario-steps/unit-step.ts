@@ -3,7 +3,7 @@ import type { GameState, Unit } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { hexKey } from '@/kernel/hex-utils';
-import { ScenarioError, type UnitStep } from '@/testing/scenario-types';
+import { ScenarioError, type UnitStep } from '@/engine/setup/scenario-types';
 
 export function applyUnitStep(state: GameState, step: UnitStep): GameState {
   const civ = state.civilizations[step.civId];

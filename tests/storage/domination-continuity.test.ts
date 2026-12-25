@@ -9,7 +9,7 @@ import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/storage/save-manager';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
 import { deriveStrategicWarningTransitions } from '@/systems/strategic-warning-system';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';

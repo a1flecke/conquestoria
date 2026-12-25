@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { acceptVassalage } from '@/systems/diplomacy-vassal-rules';
 import { EventBus } from '@/kernel/event-bus';
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';
 import {

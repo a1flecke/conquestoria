@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { owned } from '../helpers/owned-state';
 import { describe, it, expect, vi } from 'vitest';
-import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
 import {
   projectLegacyVictoryHubForViewer,

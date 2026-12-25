@@ -3,7 +3,7 @@
  * `?scenario=` browser loader (game-session-controller.ts) build from this
  * exact registry via buildScenario -- no duplicate construction path.
  */
-import type { ScenarioDefinition } from '@/testing/scenario-types';
+import type { ScenarioDefinition } from '@/engine/setup/scenario-types';
 import type { FreightCoast } from './scenario-steps/freight-study-sites';
 
 function freightCoast(coast: FreightCoast): ScenarioDefinition {

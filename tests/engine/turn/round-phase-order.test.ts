@@ -35,7 +35,7 @@ import { digestMigratedState, describeDigestDrift, type MigrationDigest } from '
 import { buildCrowdedGame } from '../../perf/fixtures/crowded-state';
 import { driftCivDiplomacy, recordVassalagePeaks } from '@/engine/turn/round-phases/per-civ/diplomacy-drift';
 import type { CivTurn } from '@/engine/turn/round-phases/per-civ/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { deepFreeze } from '@/systems/published-state-freeze';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 

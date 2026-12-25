@@ -17,7 +17,7 @@ import { getAvailableTechs } from '@/systems/tech-system';
 import { setIdleProduction } from '@/systems/planning-system';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import type { GameState, PersonalityTraits } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';

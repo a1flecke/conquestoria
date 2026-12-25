@@ -55,6 +55,6 @@ Generate and ship Conquestoria painted unit strip sprites with **minimal token c
 ```bash
 ./scripts/sprite-nano-banana.sh approve <id> --json
 ```
-This automatically runs `strips.py export`, finalizes `design/png-sprites/previews/<id>/provenance.json`, and idempotently wires `png-sprite-catalog.ts`, `src/testing/scenarios.ts`, `tests/testing/scenarios.test.ts`, `tests/e2e/issue-1627-strip-units.spec.ts`, and `docs/asset-rights-ledger.md`.
+This automatically runs `strips.py export`, finalizes `design/png-sprites/previews/<id>/provenance.json`, and idempotently wires `png-sprite-catalog.ts`, `src/engine/setup/scenarios.ts`, `tests/engine/setup/scenarios.test.ts`, `tests/e2e/issue-1627-strip-units.spec.ts`, and `docs/asset-rights-ledger.md`.
 
 Then run `./scripts/dev.sh verify-impact` and complete the required repo verification checks before reporting done.

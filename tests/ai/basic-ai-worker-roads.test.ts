@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { simTimeout } from '../helpers/sim-timeout';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { City, GameState, HexCoord, HexTile } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey } from '@/kernel/hex-utils';
 import { EventBus } from '@/kernel/event-bus';

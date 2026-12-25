@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { getTechById } from '@/systems/tech-system';
-import { ScenarioError, type TechStep } from '@/testing/scenario-types';
+import { ScenarioError, type TechStep } from '@/engine/setup/scenario-types';
 
 export function applyTechStep(state: GameState, step: TechStep): GameState {
   const civ = state.civilizations[step.civId];

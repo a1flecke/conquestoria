@@ -15,7 +15,7 @@ import type {
   PersonalityTraits,
   ResourceType,
 } from '@/core/types';
-import { createNewGame } from '@/core/game-state';
+import { createNewGame } from '@/engine/setup/game-state';
 import { getFuelConservationPolicy } from '@/systems/resource-fuel-system';
 import { grantTestResourceAccess, revokeTestResourceAccess } from '../helpers/resource-access-fixtures';
 import { TECH_TREE, resolveCivilizationEra } from '@/systems/tech-definitions';
