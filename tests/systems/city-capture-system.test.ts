@@ -984,9 +984,10 @@ describe('city-capture-system', () => {
 
       it('lands inside the previewed range across 200 seeds, for the AI as for the player', () => {
         let failures = 0;
+        // One world, many turns: the seed depends on the turn, and neither call mutates its input.
+        const base = makeUndefendedWalledCityState({ population: 30, buildings: [] });
         for (let turn = 1; turn <= 200; turn++) {
-          const state = makeUndefendedWalledCityState({ population: 30, buildings: [] });
-          state.turn = turn;
+          const state = { ...base, turn };
           const city = fixtureValue(state.cities.athens);
           const preview = resolveCityInteraction(state, state.units.attacker!, city).available
             .find(action => action.kind === 'capture');
