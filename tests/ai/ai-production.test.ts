@@ -30,7 +30,7 @@ import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import * as researchOutput from '@/systems/research-output-system';
 import * as economy from '@/systems/economy-system';
 import { calculateMaintenance } from '@/systems/economy-system';
-import { projectedBuildingMaintenanceImpact, withBuilding } from '@/ai/ai-production-scoring';
+import { projectedBuildingMaintenanceImpact } from '@/ai/ai-production-scoring';
 import { createMicroBoard } from '../helpers/micro-board';
 import { workingStateOf } from '@/core/working-state';
 import { computeUnrestPressure } from '@/systems/faction-pressure';
@@ -2032,6 +2032,10 @@ describe('#2303 — the building upkeep forecast prices only the city that chang
     cityIds.forEach((cityId, index) => {
       owned(state.cities, cityId).buildings.push(...catalog.filter((_, at) => at % (index + 3) === 0));
     });
+    const withOneMore = (cityId: string, buildingId: string): GameState => {
+      const city = state.cities[cityId]!;
+      return { ...state, cities: { ...state.cities, [cityId]: { ...city, buildings: [...city.buildings, buildingId] } } };
+    };
     const total = (from: GameState) => {
       const upkeep = calculateMaintenance(from, 'ai-1');
       return upkeep.buildingUpkeep + upkeep.unitUpkeep;
@@ -2042,7 +2046,7 @@ describe('#2303 — the building upkeep forecast prices only the city that chang
       let raised = 0;
       for (const cityId of cityIds) {
         for (const buildingId of catalog) {
-          const expected = Math.max(0, total(withBuilding(state, cityId, buildingId)) - total(state));
+          const expected = Math.max(0, total(withOneMore(cityId, buildingId)) - total(state));
           cityPricing.mockClear();
           empirePricing.mockClear();
           expect(projectedBuildingMaintenanceImpact(state, 'ai-1', cityId, buildingId), `${cityId} ${buildingId}`)
