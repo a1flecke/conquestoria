@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
+import * as mapGenerator from '@/systems/map-generator';
 import { assertGameStateInvariants } from './game-state-invariants';
 import { createMicroBoard } from './micro-board';
 
@@ -104,15 +105,16 @@ describe('createMicroBoard', () => {
       .toThrow(/twin/);
   });
 
-  // The best of several batches, so that a busy runner cannot fail this: it measures the builder, not the host.
-  it('builds and checks a board in under half a millisecond', () => {
-    const batchMedian = (): number => Array.from({ length: 41 }, () => {
-      const started = performance.now();
-      createMicroBoard();
-      return performance.now() - started;
-    }).sort((left, right) => left - right)[20]!;
-    for (let index = 0; index < 300; index++) createMicroBoard();
+  // Speed is what the builder is for, but a wall-clock limit never gates here (performance-budgets.md): one failed
+  // a shared runner at 0.53 ms. What makes it fast is pinned instead.
+  it('builds a board without generating a map', () => {
+    const generate = vi.spyOn(mapGenerator, 'generateMap');
 
-    expect(Math.min(...Array.from({ length: 8 }, batchMedian))).toBeLessThan(0.5);
+    createMicroBoard({ width: 30, height: 30 });
+    expect(generate).not.toHaveBeenCalled();
+
+    createNewGame('rome', 'micro-board-control', 'small');
+    expect(generate).toHaveBeenCalled();
+    generate.mockRestore();
   });
 });
