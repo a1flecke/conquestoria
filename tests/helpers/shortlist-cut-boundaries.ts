@@ -36,6 +36,7 @@ export const EXPECTED_SHORTLIST_CUT_MARKERS: Readonly<Record<string, number>> = 
   'src/ai/ai-plan-portfolio.ts': 1,
   'src/ai/ai-reconnaissance.ts': 1,
   'src/ai/ai-worker-development.ts': 1,
+  'src/engine/persistence/save-state-normalization.ts': 1,
   'src/systems/great-general-abilities.ts': 1,
   'src/systems/minor-civ-system.ts': 1,
   'src/systems/network-infrastructure-plans.ts': 1,
