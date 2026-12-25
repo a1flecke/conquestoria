@@ -7,6 +7,7 @@ import {
   resolveBoundedSplash,
   resolveCombat,
 } from '@/systems/combat-system';
+import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { getTerrainDefenseBonus, selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { createNewGame } from '@/core/game-state';
 import type { GameMap, GameState } from '@/core/types';
@@ -43,6 +44,66 @@ describe('bounded Rocket Artillery splash (#686)', () => {
       { unitId: 'alpha', damage: 10 },
       { unitId: 'bravo', damage: 10 },
     ]);
+  });
+});
+
+describe('#2338 splash hits units sharing the target tile', () => {
+  const target = { q: 1, r: 0 };
+
+  function world(extra: Array<[id: string, type: Parameters<typeof createUnit>[0], owner: string, q: number, r: number]>) {
+    const state = createNewGame(undefined, 'rocket-splash-stack', 'small');
+    const attacker = { ...createUnit('rocket_artillery', 'player', { q: 0, r: 0 }, mkC()), id: 'attacker' };
+    const defender = { ...createUnit('warrior', 'ai-1', target, mkC()), id: 'defender' };
+    state.units = { attacker, defender };
+    for (const [id, type, owner, q, r] of extra) state.units[id] = { ...createUnit(type, owner, { q, r }, mkC()), id };
+    state.cities = {};
+    for (const owner of ['player', 'ai-1']) {
+      owned(state.civilizations, owner).units = Object.values(state.units).filter(u => u.owner === owner).map(u => u.id);
+    }
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+    for (const unit of Object.values(state.units)) owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(unit.position)] = 'visible';
+    return { state, attacker, defender };
+  }
+
+  const splashed = ({ state, attacker, defender }: ReturnType<typeof world>) =>
+    resolveBoundedSplash(state as GameState, attacker, defender, 40).map(hit => hit.unitId);
+
+  it('hits both others in a stack of three for a quarter of the damage', () => {
+    const scene = world([['b', 'warrior', 'ai-1', 1, 0], ['c', 'warrior', 'ai-1', 1, 0]]);
+    expect(resolveBoundedSplash(scene.state as GameState, scene.attacker, scene.defender, 40)).toEqual([
+      { unitId: 'b', damage: 10 }, { unitId: 'c', damage: 10 },
+    ]);
+  });
+
+  it('takes same-tile units before neighbors, then by ID', () => {
+    expect(splashed(world([
+      ['a-near', 'warrior', 'ai-1', 1, -1], ['b-near', 'warrior', 'ai-1', 0, 1], ['z-stacked', 'warrior', 'ai-1', 1, 0],
+    ]))).toEqual(['z-stacked', 'a-near']);
+  });
+
+  it('skips friendly, civilian, transported and air-based units on the tile', () => {
+    const scene = world([
+      ['ally', 'warrior', 'player', 1, 0], ['civilian', 'worker', 'ai-1', 1, 0],
+      ['cargo', 'warrior', 'ai-1', 1, 0], ['based', 'biplane', 'ai-1', 1, 0],
+    ]);
+    scene.state.units.cargo = { ...scene.state.units.cargo!, transportId: 'hull' };
+    scene.state.units.based = { ...scene.state.units.based!, airBase: { kind: 'city', cityId: 'somewhere' } };
+    expect(splashed(scene)).toEqual([]);
+  });
+
+  it('removes a unit the splash kills, once', () => {
+    // The far-off settlers keep both civilizations alive through the kill.
+    const { state, attacker, defender } = world([
+      ['b', 'warrior', 'ai-1', 1, 0], ['home-a', 'settler', 'player', 6, 0], ['home-b', 'settler', 'ai-1', 7, 0],
+    ]);
+    state.units.b = { ...state.units.b!, health: 1 };
+    const applied = applyCombatOutcomeToState(state as GameState, {
+      ...resolveCombat(attacker, defender, state.map, 7, undefined, 1, state as GameState),
+      defenderSurvived: true, defenderDamage: 40, attackerSurvived: true, attackerDamage: 0,
+      splashHits: resolveBoundedSplash(state as GameState, attacker, defender, 40),
+    }, 7);
+    expect(applied.state.units.b).toBeUndefined();
+    expect(applied.state.civilizations['ai-1']!.units).toEqual(['defender', 'home-b']);
   });
 });
 

@@ -342,7 +342,7 @@ const UNIT_DEFINITION_BASES: Record<UnitType, UnitDefinitionBase> = {
     canBuildImprovements: false, productionCost: 260,
     domain: 'land',
     attackProfile: { kind: 'bombard', range: 3, targets: ['unit', 'city'] },
-    splash: { damageFraction: 0.25, maxTargets: 2, label: 'Damages up to two nearby visible enemy soldiers' },
+    splash: { damageFraction: 0.25, maxTargets: 2, label: 'Damages up to two visible enemy soldiers on the same or neighboring tiles' },
     fortificationPenetration: 0.5,
   },
   grenadier: {

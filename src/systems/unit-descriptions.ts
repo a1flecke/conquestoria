@@ -63,7 +63,7 @@ export const UNIT_DESCRIPTIONS: Record<UnitType, string> = {
   marine:      'Coastal assault infantry. Ignores the landing penalty when attacking directly from a transport.',
   rifleman:        'Rifled-musket infantry. Accurate ranged unit, now the era\'s real line-infantry breakpoint — beats the musketeer it replaces. Excels at holding defensive positions.',
   artillery: 'Long-range siege gun. Bombard range 2 vs units and cities. Upgrades into Rocket Artillery.',
-  rocket_artillery: 'Long-range rocket siege unit. Bombards one target and damages up to two nearby visible enemy soldiers.',
+  rocket_artillery: 'Long-range rocket siege unit. Bombards one target and damages up to two other visible enemy soldiers on the same or neighboring tiles.',
   frigate:         'Fast broadside warship. Ranged attack (range 2) vs units and cities. Requires Frigate Construction and a coastal city. Replaces the trireme; upgrades into the ironclad.',
   ironclad:        'Armored steam warship. Strongest naval unit of the industrial era. High strength, replaces frigate in fleet roles.',
   machine_gunner:  'Light machine gunner carrying an automatic gun. Suppressive fire from entrenched positions. High ranged strength; beats the rifleman it replaces. Upgrades into modern infantry.',

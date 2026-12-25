@@ -40,14 +40,18 @@ export function resolveBoundedSplash(
   return Object.values(state.units)
     .filter(candidate => candidate.id !== defender.id
       && !candidate.transportId
+      // A based aircraft is in its hangar, not standing on the tile.
+      && !candidate.airBase
       && isMilitaryUnitType(candidate.type)
       && isHostileOwnerTo(state, attacker.owner, candidate.owner)
-      && mapDistance(state.map, defender.position, candidate.position) === 1
+      // #2338: units stacked on the target's own tile are in the blast too.
+      && mapDistance(state.map, defender.position, candidate.position) <= 1
       && isVisible(visibility, candidate.position)
       // Splash obeys the one concealment answer every targeting consumer uses: it never strikes (and so reveals) a
       // unit the attacker could not target directly, such as an undetected submarine.
       && !isUnitConcealedFrom(state as GameState, candidate, attacker.owner))
-    .sort((left, right) => left.id.localeCompare(right.id))
+    .sort((left, right) => mapDistance(state.map, defender.position, left.position)
+      - mapDistance(state.map, defender.position, right.position) || left.id.localeCompare(right.id))
     .slice(0, splash.maxTargets)
     .map(candidate => ({ unitId: candidate.id, damage }));
 }
