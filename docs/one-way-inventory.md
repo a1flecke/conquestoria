@@ -5,7 +5,7 @@ converge on, and what would keep it that way. Counts are text or AST matches: th
 call-site totals. Source wins over this file.
 
 Preference order when choosing: single responsibility, SOLID, injected dependencies, immutable values, plain functions.
-The target layering is #2056; nothing here replaces it.
+The target layering is #2056; nothing here replaces it. Progress is tracked in #2358.
 
 ## Frozen debt lists
 
