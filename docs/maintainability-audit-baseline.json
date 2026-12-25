@@ -93,7 +93,7 @@
   },
   {
    "pair": "core -> engine",
-   "count": 1
+   "count": 4
   },
   {
    "pair": "core -> kernel",
@@ -101,7 +101,7 @@
   },
   {
    "pair": "core -> systems",
-   "count": 35
+   "count": 32
   },
   {
    "pair": "engine -> ai",
@@ -113,11 +113,11 @@
   },
   {
    "pair": "engine -> kernel",
-   "count": 30
+   "count": 36
   },
   {
    "pair": "engine -> systems",
-   "count": 258
+   "count": 273
   },
   {
    "pair": "input -> app",
@@ -213,7 +213,7 @@
   },
   {
    "pair": "systems -> kernel",
-   "count": 255
+   "count": 249
   },
   {
    "pair": "testing -> core",
