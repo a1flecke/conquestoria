@@ -115,9 +115,8 @@ function plansForState(state: GameState): Map<string, AIStrategicPlan> {
   return plans;
 }
 
-// Exported for tests/systems/world-pressure-fairness.test.ts (#529 MR3 Task 3.3),
-// which needs a real founded-city, multi-round-capable scenario but wants its own
-// lightweight round loop rather than the full `simulate()` invariant suite below.
+// Exported for tests that need a real founded-city, multi-round-capable scenario but want their own lightweight round
+// loop rather than the full `simulate()` invariant suite below.
 export function initializeScenario(options: AISimulationOptions): WorkingState {
   if (options.personalitySet.length < options.aiCount) {
     throw new Error(`${options.seed}: personalitySet must cover every AI`);

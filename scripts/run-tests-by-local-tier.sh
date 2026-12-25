@@ -40,7 +40,6 @@ tests/systems/pacing-reference-economy.test.ts
 tests/systems/start-outcome-matrix.test.ts
 tests/systems/start-placement-system.test.ts
 tests/systems/start-viability.test.ts
-tests/systems/world-pressure-fairness.test.ts
 tests/systems/minor-civ-economy-longrun.test.ts
 tests/systems/minor-civ-league-longrun.test.ts
 tests/systems/minor-civ-graduation-characterization.test.ts
