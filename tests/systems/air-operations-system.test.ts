@@ -22,7 +22,12 @@ import {
   resolveReconMission,
   selectInterceptor,
   startIntercept,
+  AIR_MISSION_FAILURE_MESSAGES,
+  getAirStrikeDenial,
+  predictAirStrikeCityDamage,
 } from '@/systems/air-operations-system';
+import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
+import { isBombardmentSuppressingRegen } from '@/systems/city-siege-system';
 import { syncCarrierBasedAircraft } from '@/systems/air-base-state';
 import { calculateCombatStrengths } from '@/systems/combat-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
@@ -670,5 +675,95 @@ describe('air bases', () => {
     expect(executed.cityResult?.cityId).toBe('mc-city');
     expect(executed.cityResult?.result.hpLost).toBe(predicted.cityResult?.result.hpLost);
     expect(executed.state.cities['mc-city']!.hp).toBe(100 - executed.cityResult!.result.hpLost);
+  });
+});
+
+describe('#2336 air strikes share the bombardment rules', () => {
+  const bomber = (id: string): Unit => ({
+    id, type: 'bomber', owner: 'player', position: { q: 2, r: 2 }, health: 100, movementPointsLeft: 6,
+    hasMoved: false, hasActed: false, isResting: false, experience: 0,
+    airBase: { kind: 'city', cityId: 'home' },
+  }) as Unit;
+
+  function strikeState(cityHp: number, units: Unit[] = [bomber('b1'), bomber('b2'), bomber('b3')]): GameState {
+    return {
+      gameId: 'air-cap', turn: 30,
+      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
+      units: Object.fromEntries(units.map(unit => [unit.id, unit])),
+      cities: {
+        home: { id: 'home', owner: 'player', position: { q: 2, r: 2 }, buildings: ['airfield'] },
+        target: { id: 'target', name: 'Target', owner: 'enemy', position: { q: 5, r: 2 }, population: 3, hp: cityHp, buildings: [] },
+      },
+      civilizations: {
+        player: { units: units.filter(u => u.owner === 'player').map(u => u.id), cities: ['home'], gold: 0, civType: 'generic', techState: { completed: [] }, visibility: { tiles: { '5,2': 'visible' } }, diplomacy: { atWarWith: ['enemy'], events: [] } },
+        enemy: { units: [], cities: ['target'], gold: 100, civType: 'generic', techState: { completed: [] }, visibility: { tiles: {} }, diplomacy: { atWarWith: ['player'], events: [] } },
+      },
+    } as unknown as GameState;
+  }
+
+  const at = { q: 5, r: 2 };
+  const strike = (state: GameState, id: string) => {
+    const result = resolveAirStrike(state, id, at);
+    if (!result.ok) throw new Error(result.reason);
+    return result.state;
+  };
+
+  it("leaves an owner's last city standing after repeated strikes on every turn", () => {
+    let state = strikeState(100);
+    for (let turn = 30; turn < 50; turn++) {
+      state = { ...state, turn, units: { b1: bomber('b1') } } as GameState;
+      state = strike(state, 'b1');
+      expect(state.cities.target!.hp).toBeGreaterThanOrEqual(1);
+    }
+    expect(state.cities.target!.hp).toBe(1);
+  });
+
+  it('shares the per-turn cap between aircraft, records it, and pauses repair', () => {
+    const weak = (id: string) => ({ ...bomber(id), health: 25 });
+    let state = strikeState(100, [weak('b1'), weak('b2')]);
+    state = strike(state, 'b1');
+    expect(state.cities.target!.hp).toBeGreaterThan(80);
+    state = strike(state, 'b2');
+    expect(state.cities.target!.hp).toBe(80);
+    expect(state.cities.target!.bombardment).toEqual({ turn: 30, hpLostThisTurn: 20 });
+    expect(isBombardmentSuppressingRegen(state.cities.target!, 31)).toBe(true);
+  });
+
+  it.each([['air first'], ['artillery first']])('caps aircraft plus artillery together (%s)', order => {
+    const artillery = { ...bomber('gun'), type: 'artillery', position: { q: 4, r: 2 }, airBase: undefined } as Unit;
+    let state = strikeState(100, [bomber('b1'), bomber('b2'), artillery]);
+    const shell = (current: GameState) => {
+      const result = resolveUnitCityBombardment(current, { attackerUnitId: 'gun', cityId: 'target', source: 'player' });
+      return result.ok ? result.state : current;
+    };
+    if (order === 'artillery first') state = shell(state);
+    for (const id of ['b1', 'b2']) {
+      const result = resolveAirStrike(state, id, at);
+      if (result.ok) state = result.state;
+    }
+    if (order === 'air first') state = shell(state);
+    expect(state.cities.target!.hp).toBe(80);
+  });
+
+  it.each([100, 20, 1])('predicts exactly what happens to a city at %i HP', hp => {
+    const state = strikeState(hp);
+    const predicted = predictAirStrikeCityDamage(state, state.units.b1!, state.cities.target!);
+    const executed = resolveAirStrike(state, 'b1', at);
+    if (!executed.ok) throw new Error(executed.reason);
+    expect(executed.cityResult!.result).toEqual(predicted);
+    expect(executed.state.cities.target!.hp).toBe(hp - predicted.hpLost);
+  });
+
+  it('refuses a strike once the cap is used, without spending the aircraft', () => {
+    const state = strike(strikeState(100), 'b1');
+    expect(state.cities.target!.hp).toBe(80);
+    expect(getAirStrikeDenial(state, 'b3', at)).toBe('city-bombardment-exhausted');
+    expect(AIR_MISSION_FAILURE_MESSAGES['city-bombardment-exhausted'])
+      .toBe('This city has taken all the bombardment it can this turn.');
+    expect(getLegalAirMissionTargets(state, 'b3', 'strike')).toEqual([]);
+    const refused = resolveAirStrike(state, 'b3', at);
+    expect(refused).toMatchObject({ ok: false, reason: 'city-bombardment-exhausted' });
+    expect(refused.state.units.b3!.hasActed).toBe(false);
+    expect(predictAirStrikeCityDamage(state, state.units.b3!, state.cities.target!).hpLost).toBe(0);
   });
 });

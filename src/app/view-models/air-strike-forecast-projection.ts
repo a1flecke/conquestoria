@@ -116,7 +116,7 @@ function cityView(
   const after = Math.max(0, (city.hp ?? 100) - loss);
   const headline = wasted
     ? `${BAND_PRESENTATION[band].label} — this strike is not expected to damage ${city.name}${garrisonBlocks ? ': its garrison blocks air strikes' : ''}.`
-    : `${BAND_PRESENTATION[band].label} — your ${youName} should wear down ${city.name}. An air strike never captures a city.`;
+    : `${BAND_PRESENTATION[band].label} — your ${youName} should wear down ${city.name}. An air strike never captures or destroys a city.`;
   const you = {
     name: youName, hp: striker.health, damage: branch.strikerDamage, fate: '',
     summary: `Your ${youName}: not expected to be hurt by the city itself.`,
@@ -130,13 +130,10 @@ function cityView(
   const why = garrisonBlocks
     ? 'Why: a garrison absorbs the strike.'
     : 'Why: strike damage is the aircraft\'s strength and health, reduced by the city\'s defences.';
-  const warn = !wasted && loss >= (city.hp ?? 100) - 1
-    ? ['This strike could reduce the city to 1 HP or worse — it may be sacked or destroyed.']
-    : [];
   return {
     band, icon: BAND_PRESENTATION[band].icon, headline, you, them, why,
     workingForYou: [], workingAgainstYou: [], notActive: [],
-    tips: warn, ownerName,
+    tips: [], ownerName,
     ariaLabel: `Air strike preview. ${headline} ${them.summary}`,
   };
 }

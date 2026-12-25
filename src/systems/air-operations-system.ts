@@ -1,5 +1,4 @@
 import { requireIndex } from '@/systems/record-entry';
-import { getOwnedCityCount } from '@/systems/city-ownership';
 import type { EventBus } from '@/kernel/event-bus';
 import type { AirBaseRef, AirMission, City, CombatResult, GameEvents, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { mapHexesInRange, hexKey } from '@/kernel/hex-utils';
@@ -11,10 +10,9 @@ import { getVisibility } from './fog-of-war';
 import { isHostileOwnerTo } from './owner-hostility';
 import { applyCombatOutcomeToState } from './combat-reward-system';
 import { appendLegendaryWonderMilitaryFacts } from './legendary-wonder-history';
-import { applyCitySiegeOutcome, getCityGarrisonUnit, MINOR_CIV_SIEGE_OWNER, resolveCitySiegeDamage, resolveCitySiegeOwner, type CitySiegeResult } from './city-siege-system';
+import { applyCitySiegeOutcome, getCityGarrisonUnit, MINOR_CIV_SIEGE_OWNER, getRemainingBombardmentCap, recordBombardment, resolveCitySiegeDamage, resolveCitySiegeOwner, type CitySiegeResult } from './city-siege-system';
 import { resolveChallengeForCiv } from '@/systems/opponent-challenge';
 import { estimateCombatEraForViewer, resolveCombatEra } from './era-resolution';
-import { resolveCivilizationEra } from './tech-definitions';
 import { recordCampPressureFromAirStrike } from './barbarian-pressure';
 import { isWithinTacticalSamCoverage } from './air-defense-system';
 import { claimTacticalFirstOwnerTurnInterception } from './legendary-wonder-tactical-effects';
@@ -192,7 +190,7 @@ export function getLegalAirMissionTargets(state: GameState, unitId: string, miss
         positions.set(hexKey(candidate.position), { ...candidate.position });
       }
     }
-    return [...positions.values()];
+    return [...positions.values()].filter(position => getAirStrikeDenial(state, unitId, position) === null);
   }
   return mapHexesInRange(state.map, unit.position, definition.operationalRange);
 }
@@ -299,6 +297,7 @@ export function getAirStrikeDenial(state: GameState, unitId: string, target: Hex
   if (airDistance(state, striker.position, target) > definition.operationalRange) return 'out-of-range';
   const { city, unit } = resolveAirStrikeTarget(state, striker, target);
   if (!unit && !city) return 'invalid-strike-target';
+  if (city && getRemainingBombardmentCap(city, state.turn) <= 0) return 'city-bombardment-exhausted';
   return null;
 }
 
@@ -347,17 +346,20 @@ export function resolveAirStrike(
     const currentCity = nextState.cities[targetCity.id];
     if (!currentCity) return { ok: false, state, reason: 'missing-target' };
     const ownerCiv = resolveCitySiegeOwner(nextState, currentCity.owner) ?? MINOR_CIV_SIEGE_OWNER;
-    const cityResult = predicting ? predictAirStrikeCityDamage(nextState, currentStriker, currentCity) : resolveCitySiegeDamage({
-      city: currentCity,
-      ownerCiv,
-      rawDamage: getAirStrikeCityRawDamage(currentStriker),
-      attackerDomain: 'air',
-      hasGarrison: getCityGarrisonUnit(nextState.units, currentCity) !== undefined,
-      isOwnersLastCity: getOwnedCityCount(nextState, currentCity.owner) <= 1,
-      era: resolveCivilizationEra(ownerCiv.techState.completed),
-      challenge: resolveChallengeForCiv(nextState, currentCity.owner),
-    });
+    const cityResult = predicting
+      ? predictAirStrikeCityDamage(nextState, currentStriker, currentCity)
+      : resolveAirStrikeCitySiege(nextState, currentStriker, currentCity, ownerCiv, getCityGarrisonUnit(nextState.units, currentCity) !== undefined);
     nextState = applyCitySiegeOutcome(nextState, currentCity.id, cityResult);
+    if (cityResult.hpLost > 0) {
+      // #2336: aircraft, ships and guns share one per-turn cap, and any hit pauses city repair.
+      nextState = {
+        ...nextState,
+        cities: {
+          ...nextState.cities,
+          [currentCity.id]: { ...requireIndex(nextState.cities, currentCity.id), bombardment: recordBombardment(currentCity, state.turn, cityResult.hpLost) },
+        },
+      };
+    }
     if (nextState.units[unitId]) nextState = { ...nextState, units: { ...nextState.units, [unitId]: withAirStrain({ ...nextState.units[unitId], movementPointsLeft: 0, hasMoved: true, hasActed: true }, 'strike') } };
     return { ok: true, state: recordCampPressureFromAirStrike(nextState, striker, target), interception, cityResult: { cityId: currentCity.id, result: cityResult } };
   }
@@ -386,16 +388,27 @@ export function hasObservedAirStrikeGarrison(state: GameState, striker: Unit, ci
   return getCityGarrisonUnit(state.units, city, unit => !!getObservedAirStrikeUnit(state, striker, unit)) !== undefined;
 }
 
-/** Estimate the siege without the owner's private research, empire size or unobserved garrison. */
+/**
+ * The one city-damage rule for an air strike: the executor and the prediction differ only in what they know about
+ * the owner and the garrison. An air strike is bombardment, so it never destroys (#2336); `era` only drives the
+ * destruction that `preventDestruction` rules out.
+ */
+function resolveAirStrikeCitySiege(
+  state: GameState, striker: Unit, city: City,
+  ownerCiv: Parameters<typeof resolveCitySiegeDamage>[0]['ownerCiv'], hasGarrison: boolean,
+): CitySiegeResult {
+  return resolveCitySiegeDamage({
+    city, ownerCiv, hasGarrison,
+    rawDamage: getAirStrikeCityRawDamage(striker), attackerDomain: 'air',
+    preventDestruction: true, maxHpLoss: getRemainingBombardmentCap(city, state.turn),
+    era: 1, challenge: resolveChallengeForCiv(state, city.owner),
+  });
+}
+
+/** Estimate the siege without the owner's private research or unobserved garrison. */
 export function predictAirStrikeCityDamage(
   state: GameState, striker: Unit, city: City, hasGarrison = hasObservedAirStrikeGarrison(state, striker, city),
 ): CitySiegeResult {
   const owner = resolveCitySiegeOwner(state, city.owner) ?? MINOR_CIV_SIEGE_OWNER;
-  return resolveCitySiegeDamage({
-    city, ownerCiv: { ...owner, techState: { completed: [] } },
-    rawDamage: getAirStrikeCityRawDamage(striker), attackerDomain: 'air',
-    hasGarrison,
-    preventDestruction: true, era: 1, challenge: resolveChallengeForCiv(state, city.owner),
-  });
+  return resolveAirStrikeCitySiege(state, striker, city, { ...owner, techState: { completed: [] } }, hasGarrison);
 }
-

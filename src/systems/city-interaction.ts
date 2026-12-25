@@ -4,6 +4,7 @@ import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { isBasedAirUnit } from '@/systems/air-base-state';
 import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
+import { CITY_BOMBARDMENT_CAP_SPENT_MESSAGE } from '@/systems/city-siege-system';
 import { calculateCityAssaultStrengths, getCityIntrinsicStrength, getCityOwnerBonus } from '@/systems/city-siege-system';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
@@ -143,7 +144,7 @@ export function resolveCityInteraction(
  * broken -- the original #966 complaint.
  */
 function bombardZeroDamageReason(preview: ReturnType<typeof previewUnitCityBombardment>): string {
-  if (preview.capRemaining <= 0) return 'This city has taken all the bombardment it can this turn.';
+  if (preview.capRemaining <= 0) return CITY_BOMBARDMENT_CAP_SPENT_MESSAGE;
   if (preview.hasGarrison && preview.hpLossBeforeCap <= 0) return 'The garrison absorbs your bombardment.';
   return "This city's fortifications absorb your bombardment.";
 }

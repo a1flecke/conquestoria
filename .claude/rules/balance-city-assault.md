@@ -40,7 +40,8 @@ Values: `docs/balance-knobs.md` → "City siege and bombardment", generated from
 - The HP defense scale is exactly 1 at full HP, so no pre-#974 tuned number moves; a wrecked city is easier to storm
   but never free.
 - The bombardment HP cap is per city, per turn, across **all** attackers and domains: friendly stacking is uncapped,
-  so without it a stack of cheap units floors any city in one turn.
+  so without it a stack of cheap units floors any city in one turn. Air strikes on a city are bombardment too
+  (#2336): they never destroy, record against the same cap, and `getAirStrikeDenial` refuses one once it is spent.
 - A garrison scales bombardment rather than nullifying it. A garrison is a map unit of the owner on the city tile
   (`getCityGarrisonUnit`): aircraft based at its airfield and cargo aboard a ship never count, here, for barbarian and
   pirate sieges, or for capture.
