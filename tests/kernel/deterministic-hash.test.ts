@@ -15,6 +15,7 @@ import { createRng } from '@/kernel/deterministic-rng';
 import { deterministicCombatSeed } from '@/systems/combat-system';
 import { deriveGeneralCandidateSeed } from '@/engine/turn/turn-manager';
 import { hashCode } from '@/renderer/sprite-overlay';
+import { lehmerRng } from '@/kernel/deterministic-rng';
 
 /**
  * #1234 — one import-free leaf for every deterministic string hash, without moving a single bit of output.
@@ -330,5 +331,12 @@ describe('no hand-rolled string hash outside the canonical leaf (#1234)', () => 
       expect(findHandRolledStringHashes([{ path: LEAF, source: code }])).toEqual([]);
       expect(findHandRolledStringHashes([{ path: `${FROZEN_PREFIX}old.ts`, source: code }])).toEqual([]);
     });
+  });
+});
+
+describe('lehmerRng', () => {
+  it('chains the 48271 Lehmer recurrence from the raw seed', () => {
+    const rng = lehmerRng(1);
+    expect([rng(), rng()].map(value => Math.round(value * 2147483647))).toEqual([48271, 182605794]);
   });
 });
