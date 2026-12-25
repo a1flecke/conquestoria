@@ -5,6 +5,10 @@ import { getPngUnitManifest } from '@/renderer/sprites/png/png-sprite-catalog';
 import { allSpriteDemand } from '../../helpers/sprite-demand';
 import { simTimeout } from '../../helpers/sim-timeout';
 
+// Every unit has painted art now; hide one so the SVG fallback path stays tested (see the helper).
+vi.mock('@/renderer/sprites/png/png-sprite-catalog', async importOriginal =>
+  (await import('../../helpers/svg-only-unit')).hidePngArt(await importOriginal()));
+
 /**
  * #1439 phase 4: sprite loads are scheduled, not fired as one burst. A civilization is ~500 SVG
  * images; creating them all at once kept the main thread busy for seconds after the first paint

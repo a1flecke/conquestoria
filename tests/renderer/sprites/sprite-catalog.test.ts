@@ -665,9 +665,7 @@ function findDisallowedLegacyOnlyUnits(
  * or a hand-authored v2 sprite (`src/renderer/sprites/v2/`). Remove an entry as soon as it
  * graduates to PNG strip or v2.
  */
-const LEGACY_SVG_ONLY_ALLOWLIST: readonly (keyof typeof UNIT_DEFINITIONS)[] = [
-  'attack_helicopter',
-];
+const LEGACY_SVG_ONLY_ALLOWLIST: readonly (keyof typeof UNIT_DEFINITIONS)[] = [];
 
 describe('unit sprite pipeline classification (#1979)', () => {
   const sortedUnitTypes = [...ALL_UNIT_TYPES].sort();

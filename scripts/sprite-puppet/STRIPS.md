@@ -208,3 +208,7 @@ still wins, and a biped keeps `'feet'` (`tests/scripts/sprite-strips-tool.test.t
 of the box width where the puppet filled 94%, so it read as a regression in the game. Compare the widest idle figure with the
 cell height (`idle figure width / cell height`: Tank 0.92, Biplane 0.74, Ironclad 0.88 after `restHeight` 88) when you pick
 `restHeight` for a low, wide unit, and look at it in `/?scenario=strip-units-showcase` next to the unit it replaces.
+
+**Helicopters** are a `flight` rig with `prop: false` and a `rotor` key ({`cut`, `hub`, `hub_half`, `tail`}, see `FlightRig`):
+the drawing has the main rotor as one flat bar above everything else, and the code shortens and lengthens the two blades and
+draws the tail rotor's disc.
