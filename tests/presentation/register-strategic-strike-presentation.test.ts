@@ -62,6 +62,29 @@ describe('strategic strike presentation (#545 MR4/MR5)', () => {
     expect(message).not.toContain('gold');
   });
 
+  it.each([['visible', true], ['fog', false]] as const)('tells a launcher who sees the city (%s) about the garrison only then (#2340)', (visibility, mentioned) => {
+    const bus = new EventBus();
+    const ctx = makePresentationContext({
+      state: {
+        currentPlayer: 'p1',
+        map: { tiles: {} } as never,
+        cities: { target: { name: 'Rome', owner: 'p2', position: { q: 0, r: 0 } } } as never,
+        civilizations: {
+          p1: makeCiv('p1', { isHuman: true, visibility: { tiles: { '0,0': visibility }, lastSeen: {} } }),
+          p2: makeCiv('p2'),
+        },
+      },
+    });
+
+    registerStrategicStrikePresentation(bus, ctx);
+    bus.emit('city:strategic-strike', { cityId: 'target', recipientCivId: 'p2', actorCivId: 'p1', goldLost: 75, garrisonHpLost: 50 });
+
+    expect(ctx.deliver).toHaveBeenCalledWith('p2', expect.stringContaining('lost 50 HP'), 'warning');
+    const actorMessage = (ctx.deliver as any).mock.calls.find((call: string[]) => call[0] === 'p1')[1] as string;
+    expect(actorMessage).toContain('Rome');
+    expect(actorMessage.includes('lost 50 HP')).toBe(mentioned);
+  });
+
   it('handles an unknown city name gracefully', () => {
     const bus = new EventBus();
     const ctx = makePresentationContext({

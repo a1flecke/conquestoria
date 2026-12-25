@@ -127,7 +127,7 @@ Source: `src/systems/air-readiness.ts`. Rule: `.claude/rules/balance-logistics.m
 
 ## City siege and bombardment
 
-Source: `src/systems/city-siege-system.ts`, `city-bombardment-system.ts`, `city-breach.ts`. Rule: `.claude/rules/balance-city-assault.md`.
+Source: `src/systems/city-siege-system.ts`, `city-bombardment-system.ts`, `city-breach.ts`, `strategic-strike-system.ts`. Rule: `.claude/rules/balance-city-assault.md`.
 
 | Constant | Value | Meaning |
 | --- | ---: | --- |
@@ -135,6 +135,8 @@ Source: `src/systems/city-siege-system.ts`, `city-bombardment-system.ts`, `city-
 | `CITY_BOMBARDMENT_COEFFICIENT` | 0.4 | Per-shot damage = strength × health% × 0.4 |
 | `CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN` | 20 | Per city per turn across all attackers and domains, so a siege takes at least 5 turns |
 | `CITY_BOMBARDMENT_GARRISON_MITIGATION` | 0.5 | A garrison scales bombardment by this instead of blocking it |
+| `STRATEGIC_STRIKE_GARRISON_MITIGATION` | 0.5 | Share of current HP and usual gold loss a garrisoned city loses to a strategic strike (#2340) |
+| `STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE` | 50 | Damage to the garrison unit; it never dies to a strike |
 | `CITY_BOMBARDMENT_REGEN_SUPPRESSION_TURNS` | 1 | Turns a bombarded city does not repair |
 | `CITY_BREACH_ASSAULT_MULTIPLIER` | 1.2 | The breaching civ's land assault strength against a breached city (#939) |
 | `CITY_SIEGE_ROLE_MULTIPLIER` | artillery ×2.25, rocket_artillery ×2.25, catapult ×2, trebuchet ×2, cannon ×2, battleship ×2, pre_dreadnought ×1.75, missile_cruiser ×1.75, ballista ×1.5, grenadier ×1.5, frigate ×1.5, ironclad ×1.5, archer ×0.75, crossbowman ×0.75, rifleman ×0.75, machine_gunner ×0.75, infantry ×0.75, mechanized_infantry ×0.75, exosuit_infantry ×0.75, tank ×0.75, main_battle_tank ×0.75, biplane ×0.5, wwii_fighter ×0.5, jet_fighter ×0.5, naval_strike_aircraft ×0.5, attack_helicopter ×0.5, combat_drone ×0.5 | Scales a unit's city damage from bombardment and air strikes; unlisted units ×1 (#2339) |

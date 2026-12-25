@@ -10,7 +10,7 @@ import { getVisibility } from './fog-of-war';
 import { isHostileOwnerTo } from './owner-hostility';
 import { applyCombatOutcomeToState } from './combat-reward-system';
 import { appendLegendaryWonderMilitaryFacts } from './legendary-wonder-history';
-import { applyCitySiegeOutcome, getCityGarrisonUnit, MINOR_CIV_SIEGE_OWNER, getRemainingBombardmentCap, recordBombardment, resolveCitySiegeDamage, resolveCitySiegeOwner, type CitySiegeResult } from './city-siege-system';
+import { applyCitySiegeOutcome, getCityGarrisonUnit, getBombardmentGarrisonMitigation, MINOR_CIV_SIEGE_OWNER, getRemainingBombardmentCap, recordBombardment, resolveCitySiegeDamage, resolveCitySiegeOwner, type CitySiegeResult } from './city-siege-system';
 import { resolveChallengeForCiv } from '@/systems/opponent-challenge';
 import { estimateCombatEraForViewer, resolveCombatEra } from './era-resolution';
 import { recordCampPressureFromAirStrike } from './barbarian-pressure';
@@ -400,6 +400,7 @@ function resolveAirStrikeCitySiege(
     city, ownerCiv, hasGarrison,
     rawDamage: getAirStrikeCityRawDamage(striker), attackerDomain: 'air',
     preventDestruction: true, maxHpLoss: getRemainingBombardmentCap(city, state.turn),
+    ignoreGarrison: true, garrisonMitigation: getBombardmentGarrisonMitigation(city, striker.owner),
     era: 1, challenge: resolveChallengeForCiv(state, city.owner),
   });
 }

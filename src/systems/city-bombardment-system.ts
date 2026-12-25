@@ -7,7 +7,7 @@ import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { resolveCoastalBatteryCounterfire, type CoastalBatteryCounterfireEvent } from '@/systems/coastal-defense-system';
 import {
   applyCitySiegeOutcome,
-  CITY_BOMBARDMENT_GARRISON_MITIGATION,
+  getBombardmentGarrisonMitigation,
   getCityCounterFireDamage,
   getCityGarrisonUnit,
   getRemainingBombardmentCap,
@@ -28,11 +28,6 @@ import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { isBasedAirUnit } from '@/systems/air-base-state';
 
 export type CityBombardmentSource = 'player' | 'ai';
-
-/** A garrison halves a deliberate bombardment (#974) -- unless the walls are breached for that civ (#939). */
-function getBombardmentGarrisonMitigation(city: Parameters<typeof isCityBreachedBy>[0], attackerOwner: string): number {
-  return isCityBreachedBy(city, attackerOwner) ? 1 : CITY_BOMBARDMENT_GARRISON_MITIGATION;
-}
 
 /**
  * #974: damage coefficient shared by every domain. Inherited unchanged from the naval-only

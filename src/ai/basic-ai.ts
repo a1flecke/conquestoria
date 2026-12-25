@@ -1506,7 +1506,7 @@ function processAITurnInternal(
             cityId: targetCityId,
             recipientCivId: targetCivId,
             actorCivId: civId,
-            goldLost: result.goldLost,
+            goldLost: result.goldLost, garrisonHpLost: result.garrison?.hpLost,
           });
         }
       }

@@ -391,10 +391,23 @@ describe('air-strike forecast (#1213)', () => {
     expect(view.headline).toContain('never captures');
   });
 
-  it('city target: a visible garrison blocks the strike and the card says so; an unseen owner tech changes nothing', () => {
-    const view = airView(airWorld({ target: 'city', garrison: true }));
-    expect(view.them.damage.expected).toBe(0);
-    expect(view.headline).toContain('garrison');
+  it('city target: a visible garrison halves the strike and the card says so; an unseen owner tech changes nothing', () => {
+    const world = airWorld({ target: 'city', garrison: true, fighter: false });
+    const view = airView(world);
+    expect(view.them.damage.expected).toBeGreaterThan(0);
+    // Both may reach the shared per-turn cap.
+    expect(view.them.damage.expected).toBeLessThanOrEqual(airView(airWorld({ target: 'city' })).them.damage.expected);
+    expect(view.why).toContain('halves');
+    const real = resolveAirStrike(world, 'striker', { q: 5, r: 2 });
+    expect(100 - real.state.cities['enemy-city']!.hp!).toBe(view.them.damage.expected);
+    // A badly wounded bomber stays under the cap, so the halving itself shows.
+    const wounded = (garrison: boolean) => {
+      const hurt = airWorld({ target: 'city', garrison, fighter: false });
+      hurt.units.striker = { ...hurt.units.striker!, health: 20 };
+      return airView(hurt).them.damage.expected;
+    };
+    expect(wounded(false)).toBeLessThan(20);
+    expect(wounded(true)).toBe(Math.floor(wounded(false) / 2));
     expectViewerSafety(airSurface, {
       world: airWorld({ target: 'city' }),
       viewerId: 'player',

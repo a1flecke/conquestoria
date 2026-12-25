@@ -479,6 +479,11 @@ export const CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN = 20;
 /** A garrison halves incoming bombardment rather than nullifying it (#974). */
 export const CITY_BOMBARDMENT_GARRISON_MITIGATION = 0.5;
 
+/** A garrison halves a deliberate bombardment or air strike (#974, #2340) -- unless the walls are breached for that civ (#939). */
+export function getBombardmentGarrisonMitigation(city: Parameters<typeof isCityBreachedBy>[0], attackerOwner: string): number {
+  return isCityBreachedBy(city, attackerOwner) ? 1 : CITY_BOMBARDMENT_GARRISON_MITIGATION;
+}
+
 /** Turns of suppressed repair after the last bombardment hit (#974). */
 export const CITY_BOMBARDMENT_REGEN_SUPPRESSION_TURNS = 1;
 

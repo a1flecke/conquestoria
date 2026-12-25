@@ -3,7 +3,12 @@ import type { City, GameState } from '@/core/types';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
 import { getLegalStrategicLaunchTargets, isStrategicStrikeRetaliation } from '@/systems/strategic-launch-system';
-import { getStrategicStrikePreviewEffect, STRIKE_BLAST_RADIUS } from '@/systems/strategic-strike-system';
+import {
+  getStrategicStrikePreviewEffect,
+  STRATEGIC_STRIKE_GARRISON_MITIGATION,
+  STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE,
+  STRIKE_BLAST_RADIUS,
+} from '@/systems/strategic-strike-system';
 import { SACK_GOLD_LOSS_FRACTION } from '@/systems/city-siege-system';
 import { getStrategicArsenal, hasKnownStrategicCapability } from '@/systems/strategic-arsenal-system';
 import {
@@ -127,12 +132,12 @@ export function createStrategicLaunchFlow(
     const isRetaliation = isStrategicStrikeRetaliation(state, actorCivId, city.owner);
     const deltas = isRetaliation ? REPUTATION_DELTAS_BY_KIND.retaliation : REPUTATION_DELTAS_BY_KIND.unprovoked;
     const arsenalAfter = Math.max(0, getStrategicArsenal(requireIndex(state.civilizations, actorCivId)) - 1);
-    const effect = getStrategicStrikePreviewEffect(state, city.id);
+    const effect = getStrategicStrikePreviewEffect(state, city.id, actorCivId);
 
     const lines = [
       `${devastatedCount} surrounding tile(s) will be devastated for multiple turns.`,
       effect?.hasGarrison
-        ? `${city.name} is garrisoned -- the strike will be at least partially blocked. No gold will be lost.`
+        ? `${city.name} is garrisoned. It will drop to ${effect.cityHpAfter} HP and lose ${effect.goldLost} gold. The garrison will survive with ${effect.garrisonHpAfter} HP.`
         : `${city.name} will be struck down to 1 HP. It will lose ${effect?.goldLost ?? 0} gold.`,
       isRetaliation
         ? `Relations with this civ will fall by ${deltas.target} (retaliation). Witnesses will react by ${deltas.witness}.`
@@ -162,7 +167,7 @@ export function createStrategicLaunchFlow(
     const mechanicsLines = [
       `Blast radius: ${STRIKE_BLAST_RADIUS} tiles from the target city.`,
       `Gold loss (if undefended): ${Math.round(SACK_GOLD_LOSS_FRACTION * 100)}% of the defending civ's treasury.`,
-      `A garrisoned city blocks the gold loss and floors the HP outcome instead of a full siege result.`,
+      `A garrisoned city loses ${Math.round(STRATEGIC_STRIKE_GARRISON_MITIGATION * 100)}% of its current HP and of that gold. Its garrison takes ${STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE} damage but cannot be killed.`,
     ];
     for (const line of mechanicsLines) {
       const p = document.createElement('div');
