@@ -172,9 +172,13 @@ export function setMinorCivWarState(
     // that or they are stranded — a vassal is blocked from setMinorCivWarState
     // too ("Your overlord controls war and peace"), so it can never sue itself.
     for (const vassalId of getActiveVassalIds(state, majorCivId)) {
-      if (!nextState.civilizations[vassalId]?.diplomacy.atWarWith.includes(minorCivId)) continue;
-      nextState = withMajorCiv(nextState, vassalId, vassal => ({ ...vassal, diplomacy: makePeace(vassal.diplomacy, minorCivId, state.turn) }));
-      if (minorDiplomacy.atWarWith.includes(vassalId)) {
+      const vassalAtWar = Boolean(nextState.civilizations[vassalId]?.diplomacy.atWarWith.includes(minorCivId));
+      const minorAtWarWithVassal = minorDiplomacy.atWarWith.includes(vassalId);
+      if (!vassalAtWar && !minorAtWarWithVassal) continue;
+      if (vassalAtWar) {
+        nextState = withMajorCiv(nextState, vassalId, vassal => ({ ...vassal, diplomacy: makePeace(vassal.diplomacy, minorCivId, state.turn) }));
+      }
+      if (minorAtWarWithVassal) {
         minorDiplomacy = makePeace(minorDiplomacy, vassalId, state.turn);
       }
       bus?.emit('diplomacy:vassal-auto-peace', { vassalId, overlordId: majorCivId, targetCivId: minorCivId });

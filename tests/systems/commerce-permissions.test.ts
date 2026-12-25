@@ -145,6 +145,18 @@ describe('getCommercialPassagePermission', () => {
       .toEqual({ allowed: false, reason: 'at-war' });
   });
 
+  it('denies commerce with a destroyed or landless minor civilization', () => {
+    const destroyed = makeState({ minorRelationship: 10 });
+    destroyed.minorCivs['mc-sparta'] = { ...fixtureValue(destroyed.minorCivs['mc-sparta']), isDestroyed: true };
+    expect(getCommercialPassagePermission(destroyed, 'alpha', 'mc-sparta'))
+      .toEqual({ allowed: false, reason: 'partner-eliminated' });
+
+    const landless = makeState({ minorRelationship: 10 });
+    delete landless.cities['minor-city'];
+    expect(getCommercialPassagePermission(landless, 'alpha', 'mc-sparta'))
+      .toEqual({ allowed: false, reason: 'partner-eliminated' });
+  });
+
   it('publishes copy for every denial reason', () => {
     for (const reason of Object.keys(COMMERCE_PASSAGE_DENIAL_MESSAGES)) {
       expect(COMMERCE_PASSAGE_DENIAL_MESSAGES[reason as keyof typeof COMMERCE_PASSAGE_DENIAL_MESSAGES].length).toBeGreaterThan(0);

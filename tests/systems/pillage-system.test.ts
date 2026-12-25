@@ -293,6 +293,15 @@ describe('pillage-system', () => {
       const atWar = atPeace('mc-sparta');
       ownedDiplomacy(owned(atWar.civilizations, 'player')).atWarWith = ['mc-sparta'];
       expect(applyPillageToState(atWar, 'raider').ok).toBe(true);
+
+      const minorSideWar = atPeace('mc-sparta');
+      minorSideWar.minorCivs = {
+        'mc-sparta': {
+          id: 'mc-sparta',
+          diplomacy: { relationships: {}, treaties: [], events: [], atWarWith: ['player'], treacheryScore: 0, vassalage: { overlord: null, vassals: [], protectionScore: 100, protectionTimers: [], peakCities: 0, peakMilitary: 0 } },
+        },
+      } as unknown as WorkingState['minorCivs'];
+      expect(isPillageWarSatisfied(minorSideWar, 'player', 'mc-sparta')).toBe(true);
     });
 
     it('lets anyone burn land nobody holds or a world actor holds', () => {

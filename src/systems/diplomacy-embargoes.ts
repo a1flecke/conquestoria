@@ -97,6 +97,7 @@ export function shouldApplyLeaveEmbargoTreachery(
   leavingCivId: string,
   warPairs: Array<{ civA: string; civB: string }>,
 ): boolean {
+  if (!embargo.participants.includes(leavingCivId)) return false;
   const remaining = embargo.participants.filter(p => p !== leavingCivId);
   return remaining.some(p =>
     warPairs.some(w =>

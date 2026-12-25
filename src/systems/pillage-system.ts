@@ -40,13 +40,26 @@ export function canPillageTile(tile: HexTile | undefined, unitOwner: string): bo
  * the player's handler declares it first (as attacking a city already does), the AI only pillages civs it is already
  * at war with, and the executor re-checks so no path can burn a peaceful neighbour's land for gold.
  */
+function isMinorSideAtWar(state: Partial<Pick<GameState, 'minorCivs'>>, unitOwner: string, minorId: string): boolean {
+  return Boolean(state.minorCivs?.[minorId]?.diplomacy.atWarWith.includes(unitOwner));
+}
+
+function isMajorSideAtWar(
+  civ: Partial<{ diplomacy: GameState['civilizations'][string]['diplomacy'] }> | undefined,
+  otherId: string,
+): boolean {
+  return Boolean(civ?.diplomacy && isAtWar(civ.diplomacy, otherId));
+}
+
 export function isPillageWarSatisfied(state: GameState, unitOwner: string, tileOwner: string | null): boolean {
   if (tileOwner === null || tileOwner === unitOwner) return true;
   const kind = classifyOwner(tileOwner);
   if (kind !== 'major' && kind !== 'minor') return true;
   const pillager = state.civilizations[unitOwner];
   if (!pillager) return true;
-  return isAtWar(pillager.diplomacy, tileOwner);
+  if (isAtWar(pillager.diplomacy, tileOwner)) return true;
+  if (kind === 'minor') return isMinorSideAtWar(state, unitOwner, tileOwner);
+  return isMajorSideAtWar(state.civilizations[tileOwner], unitOwner);
 }
 
 export type PillageBlockerReason =

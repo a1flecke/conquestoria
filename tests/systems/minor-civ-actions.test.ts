@@ -266,4 +266,37 @@ describe('minor-civ actions leave their input untouched', () => {
     expect(peace.ok).toBe(true);
     expect(atWar.state).toEqual(atWarBefore);
   });
+
+  it('clears asymmetric minor-side war with an overlord vassal when the overlord makes peace', () => {
+    const { state, minorCivId } = actionState('asymmetric-vassal-peace');
+    const vassalId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+    const id = fixtureValue(minorCivId);
+    state.civilizations.player = {
+      ...fixtureValue(state.civilizations.player),
+      diplomacy: {
+        ...fixtureValue(state.civilizations.player).diplomacy,
+        atWarWith: [id],
+        vassalage: { ...fixtureValue(state.civilizations.player).diplomacy.vassalage, vassals: [vassalId] },
+      },
+    };
+    state.civilizations[vassalId] = {
+      ...fixtureValue(state.civilizations[vassalId]),
+      diplomacy: {
+        ...fixtureValue(state.civilizations[vassalId]).diplomacy,
+        atWarWith: [],
+        vassalage: { ...fixtureValue(state.civilizations[vassalId]).diplomacy.vassalage, overlord: 'player' },
+      },
+    };
+    state.minorCivs[id] = {
+      ...fixtureValue(state.minorCivs[id]),
+      diplomacy: {
+        ...fixtureValue(state.minorCivs[id]).diplomacy,
+        atWarWith: ['player', vassalId],
+      },
+    };
+
+    const peace = setMinorCivWarState(state, 'player', id, false, new EventBus());
+    expect(peace.ok).toBe(true);
+    expect(fixtureValue(peace.state.minorCivs[id]).diplomacy.atWarWith).not.toContain(vassalId);
+  });
 });
