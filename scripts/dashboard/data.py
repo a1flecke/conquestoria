@@ -3,10 +3,8 @@ for the Conquestoria local verification dashboard (#2166).
 
 Reads only:
   - Per-user SQLite admission DB (/tmp/conquestoria-admission-<uid>/jobs.db)
-  - Per-clone host lease dir (${TMPDIR:-/tmp}/conquestoria-verification/<uid>/<hash>/)
   - Git worktrees listed by `git worktree list --porcelain` (cached, never unrelated dirs)
 """
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -50,23 +48,6 @@ def repo_root_from(start_dir=None):
         return Path(out)
     except (OSError, subprocess.CalledProcessError):
         return SCRIPTS_DIR.parent
-
-
-def resolve_lease_scope_dir(repo_root):
-    override = os.getenv('HOST_VERIFICATION_LEASE_ROOT')
-    if override:
-        return Path(override).parent
-    try:
-        raw = subprocess.check_output(
-            ['git', '-C', str(repo_root), 'rev-parse', '--git-common-dir'],
-            stderr=subprocess.DEVNULL, text=True,
-        ).strip()
-        common = Path(raw) if raw.startswith('/') else (repo_root / raw).resolve()
-    except (OSError, subprocess.CalledProcessError):
-        return None
-    digest = hashlib.sha256(str(common).encode('utf-8')).hexdigest()
-    tmp_base = os.getenv('TMPDIR', '/tmp').rstrip('/')
-    return Path(tmp_base) / 'conquestoria-verification' / str(os.getuid()) / digest
 
 
 def list_worktrees(repo_root, force=False):
@@ -347,51 +328,6 @@ def collect_admission(admission_root, procs, children_map, now, window='24h'):
     }
 
 
-def collect_lease_lanes(lease_scope_dir, procs, children_map, now):
-    result = {'foreground': [], 'background': [], 'push_mutex': None, 'ai_long_mutex': None}
-    if not lease_scope_dir or not Path(lease_scope_dir).exists():
-        return result
-    scope = Path(lease_scope_dir)
-
-    def read_owner(owner_file, slot_name):
-        rec = _parse_kv_file(owner_file)
-        if not rec:
-            return None
-        try:
-            pid = int(rec.get('pid', ''))
-        except ValueError:
-            return None
-        stats = tree_stats(pid, procs, children_map)
-        if not stats['alive']:
-            return None
-        acquired = float(rec.get('acquired_at', now) or now)
-        wt = rec.get('worktree', 'unknown')
-        return {
-            'slot': slot_name,
-            'pid': pid,
-            'command': rec.get('command', 'job'),
-            'agent': rec.get('agent', 'unknown'),
-            'branch': rec.get('branch', '?'),
-            'worktree': wt,
-            'worktree_name': Path(wt).name if wt != 'unknown' else 'unknown',
-            'elapsed_s': max(0, int(now - acquired)),
-            'cpu_pct': stats['cpu_pct'],
-            'procs': stats['procs'],
-        }
-
-    for lane_key, dirname in (('foreground', 'budget-foreground'), ('background', 'budget')):
-        lane_dir = scope / dirname
-        if lane_dir.is_dir():
-            for slot_dir in sorted(lane_dir.glob('slot-*')):
-                item = read_owner(slot_dir / 'owner', slot_dir.name)
-                if item:
-                    result[lane_key].append(item)
-
-    result['push_mutex'] = read_owner(scope / 'push-verification-lease' / 'active' / 'owner', 'active')
-    result['ai_long_mutex'] = read_owner(scope / 'ai-long-horizon-lease' / 'active' / 'owner', 'active')
-    return result
-
-
 def collect_durable_runs(worktrees, procs, children_map, now):
     runs = []
     for wt in worktrees:
@@ -543,7 +479,7 @@ def compute_slices(history_rows, slice_by):
     return result
 
 
-def detect_alerts(admission, leases, durable_runs, host_cores):
+def detect_alerts(admission, durable_runs, host_cores):
     alerts = []
     for job in admission['active']:
         if job['stalled']:
@@ -552,16 +488,6 @@ def detect_alerts(admission, leases, durable_runs, host_cores):
                 'severity': 'critical',
                 'message': f"Ticket #{job['ticket']} ({job['kind']} in {job['worktree_name']}, pid {job['pid']}) has 0% CPU after {int(job['run_s'])}s.",
                 'action': {'type': 'stop', 'pid': job['pid'], 'label': f"Stop PID {job['pid']}"},
-            })
-
-    # Split-brain: Layer 1 foreground slot held at ~0% CPU while queued in Layer 2 SQLite.
-    queued_trees = {j['tree'] for j in admission['queued']}
-    for slot in leases['foreground']:
-        if slot['worktree'] in queued_trees and slot['cpu_pct'] < STALL_CPU_THRESHOLD:
-            alerts.append({
-                'code': 'split_brain_queue',
-                'severity': 'warning',
-                'message': f"Foreground lease {slot['slot']} ({slot['worktree_name']}, pid {slot['pid']}) is blocked in SQLite queue at {slot['cpu_pct']}% CPU.",
             })
 
     for run in durable_runs:
@@ -633,7 +559,7 @@ def detect_alerts(admission, leases, durable_runs, host_cores):
     return alerts
 
 
-def collect_snapshot(*, repo_root=None, admission_root=ADMISSION_ROOT, lease_scope_dir=None,
+def collect_snapshot(*, repo_root=None, admission_root=ADMISSION_ROOT,
                      window='24h', slice_by='kind', now=None):
     if window not in WINDOWS:
         window = '24h'
@@ -641,7 +567,6 @@ def collect_snapshot(*, repo_root=None, admission_root=ADMISSION_ROOT, lease_sco
         slice_by = 'kind'
     current = time.time() if now is None else float(now)
     root = repo_root_from() if repo_root is None else Path(repo_root)
-    lease_dir = resolve_lease_scope_dir(root) if lease_scope_dir is None else lease_scope_dir
     worktrees = list_worktrees(root)
     procs, children_map = read_ps_table()
     host_cores = os.cpu_count() or 1
@@ -649,9 +574,8 @@ def collect_snapshot(*, repo_root=None, admission_root=ADMISSION_ROOT, lease_sco
     mem_level = mac_value(b'kern.memorystatus_vm_pressure_level')
 
     admission = collect_admission(admission_root, procs, children_map, current, window=window)
-    leases = collect_lease_lanes(lease_dir, procs, children_map, current)
     durable = collect_durable_runs(worktrees, procs, children_map, current)
-    alerts = detect_alerts(admission, leases, durable, host_cores)
+    alerts = detect_alerts(admission, durable, host_cores)
 
     rows = admission['history']
     waits = [r['wait_ms'] for r in rows]
@@ -701,7 +625,6 @@ def collect_snapshot(*, repo_root=None, admission_root=ADMISSION_ROOT, lease_sco
             'held': admission['held'],
             'passes': admission['passes'],
         },
-        'leases': leases,
         'durable': durable,
         'trends': compute_trends(rows, window, current),
         'slices': compute_slices(rows, slice_by),
@@ -716,23 +639,15 @@ def authorized_pids(snapshot):
         for job in snapshot['admission'][bucket]:
             if job.get('pid'):
                 pids.add(int(job['pid']))
-    for lane in ('foreground', 'background'):
-        for slot in snapshot['leases'][lane]:
-            if slot.get('pid'):
-                pids.add(int(slot['pid']))
-    for key in ('push_mutex', 'ai_long_mutex'):
-        slot = snapshot['leases'][key]
-        if slot and slot.get('pid'):
-            pids.add(int(slot['pid']))
     for run in snapshot['durable']:
         if run['state'] == 'running' and run.get('pid'):
             pids.add(int(run['pid']))
     return pids
 
 
-def stop_authorized_pid(pid, *, force=False, repo_root=None, admission_root=ADMISSION_ROOT, lease_scope_dir=None):
+def stop_authorized_pid(pid, *, force=False, repo_root=None, admission_root=ADMISSION_ROOT):
     """Stop one verified verification job and its observed descendants by PID only (never pkill/pgid)."""
-    snap = collect_snapshot(repo_root=repo_root, admission_root=admission_root, lease_scope_dir=lease_scope_dir)
+    snap = collect_snapshot(repo_root=repo_root, admission_root=admission_root)
     if pid not in authorized_pids(snap):
         return {'ok': False, 'error': f'PID {pid} is not an active Conquestoria verification job.'}
     try:

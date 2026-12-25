@@ -85,7 +85,7 @@ def watch_signals():
 
 
 def record_admission_wait(seconds):
-    # verify-pr subtracts both host lease and scheduler waits from elapsed time.
+    # verify-pr subtracts scheduler waits from elapsed time.
     path = os.environ.get('HVL_WAIT_LOG_FILE')
     if path:
         try:

@@ -6,7 +6,7 @@
 # alive in a second worktree and asserts it survives.
 
 set -eu
-unset CI HVL_CAPACITY_LANE || true
+unset CI || true
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 STOP="$ROOT/scripts/stop-local-verification.sh"

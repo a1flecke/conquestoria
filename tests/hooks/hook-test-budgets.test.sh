@@ -13,8 +13,7 @@
 #      deterministically, instead of on main as an intermittent cancellation;
 #   3. run.sh reports each test's seconds and budget, and on CI fails a test that runs past twice its budget plus the
 #      slack, so the budgets stay true; off CI it only reports;
-#   4. run.sh fails a test that left a line in its record audit (hvl_audit_record);
-#   5. HOOK_TEST_SHARD=<i>/<n> runs every test in exactly one shard.
+#   4. HOOK_TEST_SHARD=<i>/<n> runs every test in exactly one shard.
 
 set -eu
 
@@ -102,28 +101,20 @@ grep -q '^PASS quick.test.sh' "$tmp/ci.out" || fail "3: the test within its budg
 echo "ok 3: run.sh reports each test's time, and on CI fails one past twice its budget plus the slack"
 
 rm "$iso/tests/hooks/slow.test.sh"
-printf '#!/usr/bin/env bash\nprintf "mutex: field(s) no writer produces: host\\n" >> "$HVL_RECORD_AUDIT_FILE"\n' > "$iso/tests/hooks/audited.test.sh"
-status="$(run_iso "$tmp/audit.out" -u CI)"
-[ "$status" -ne 0 ] || fail "4: a test that left an audit line passed: $(cat "$tmp/audit.out")"
-grep -q '^audited.test.sh: the lease library judged a record' "$tmp/audit.out" || fail "4: run.sh did not name the audited test: $(cat "$tmp/audit.out")"
-grep -q 'no writer produces: host' "$tmp/audit.out" || fail "4: run.sh did not show the audit line: $(cat "$tmp/audit.out")"
-grep -q '^FAIL audited.test.sh' "$tmp/audit.out" || fail "4: the audited test was not marked FAIL: $(cat "$tmp/audit.out")"
-[ -z "$(ls -A "$tmp/runtmp")" ] || fail "4: run.sh left a test's TMPDIR or audit file behind: $(ls -A "$tmp/runtmp")"
-echo "ok 4: run.sh fails a test whose lease records were audited"
+[ -z "$(ls -A "$tmp/runtmp")" ] || fail "3: run.sh left a test's TMPDIR behind: $(ls -A "$tmp/runtmp")"
 
 # --- 5. the shards partition the tests ------------------------------------------------------------------------------
-rm -f "$iso/tests/hooks/audited.test.sh"
 for n in a b c d e; do printf '#!/usr/bin/env bash\nexit 0\n' > "$iso/tests/hooks/$n.test.sh"; done
 printf '4 a.test.sh\n3 b.test.sh\n2 c.test.sh\n2 d.test.sh\n1 e.test.sh\n1 quick.test.sh\n' > "$iso/tests/hooks/time-budgets.txt"
 : > "$tmp/ran"
 for i in 1 2 3; do
   status="$(run_iso "$tmp/shard-$i.out" -u CI HOOK_TEST_SHARD="$i/3")"
-  [ "$status" -eq 0 ] || fail "5: shard $i/3 failed: $(cat "$tmp/shard-$i.out")"
+  [ "$status" -eq 0 ] || fail "4: shard $i/3 failed: $(cat "$tmp/shard-$i.out")"
   sed -n 's/^PASS \([^ ]*\) .*/\1/p' "$tmp/shard-$i.out" >> "$tmp/ran"
 done
 [ "$(LC_ALL=C sort "$tmp/ran" | tr '\n' ' ')" = "a.test.sh b.test.sh c.test.sh d.test.sh e.test.sh quick.test.sh " ] \
-  || fail "5: the shards did not run every test exactly once: $(LC_ALL=C sort "$tmp/ran" | tr '\n' ' ')"
-echo "ok 5: HOOK_TEST_SHARD runs every test in exactly one shard"
+  || fail "4: the shards did not run every test exactly once: $(LC_ALL=C sort "$tmp/ran" | tr '\n' ' ')"
+echo "ok 4: HOOK_TEST_SHARD runs every test in exactly one shard"
 
 # Local heavy runs share one reservation. Use a barrier to prove the two shards
 # overlap, and fail one shard to check that we still collect both verdicts.

@@ -43,8 +43,8 @@ esac
 
 # #1166: these two are RUNAWAY ceilings, not latency targets. A hang is the stall watchdog's job
 # (run-with-timeout.mjs exits 125 after zero CPU progress and is retried below); an absolute ceiling only has
-# to bound a process that keeps burning CPU forever. The real-host benchmark (docs/verification-scheduler-
-# benchmark.md) measured the regular suite taking 297s alone and 386-409s at the scheduler's permitted
+# to bound a process that keeps burning CPU forever. A benchmark on the real host (#1166)
+# measured the regular suite taking 297s alone and 386-409s at the scheduler's permitted
 # 3-heavy-jobs ceiling, but 599s -- killed by the former fixed 600s limit with exit 124 while making CPU
 # progress -- when an unscheduled extra heavyweight job pushed the host to load ~9. Failing a healthy, slow
 # push for that is a correctness failure caused by contention, which #1166 set out to eliminate (verify:pr
@@ -62,7 +62,7 @@ BUILD_TIMEOUT_SECONDS="${VERIFY_BUILD_TIMEOUT_SECONDS:-600}"
 # by hand. run_phase now does that retry itself, bounded and backed off, so
 # every caller (the real .githooks/pre-push hook, the Claude Code push-gate
 # hook, and CI's --no-mise path alike -- this is agent-framework-agnostic by
-# construction, same as the lease/budget mechanism it sits on) gets it for
+# construction) gets it for
 # free.
 VERIFY_STALL_MAX_RETRIES="${VERIFY_STALL_MAX_RETRIES:-2}"
 VERIFY_STALL_RETRY_BACKOFF_SECONDS="${VERIFY_STALL_RETRY_BACKOFF_SECONDS:-20}"
@@ -71,7 +71,7 @@ VERIFY_STALL_RETRY_BACKOFF_SECONDS="${VERIFY_STALL_RETRY_BACKOFF_SECONDS:-20}"
 # Code push-gate hook (require-green-before-push.sh). That limit fails OPEN -- a timed-out PreToolUse hook lets the
 # command through unverified -- and the gate's own worst case (queue wait, then up to three STALL attempts of the test
 # phase, then the build) is far longer than it. So the gate fails CLOSED first: each phase's ceiling is clamped to the
-# time left, the capacity wait gives up at the deadline, and no attempt starts once it has passed.
+# time left, the scheduler wait gives up at the deadline, and no attempt starts once it has passed.
 # Consumed here and never passed on: the phases' own children (the hook tests run this script themselves) must not
 # inherit a deadline that belongs to this invocation.
 gate_deadline="${VERIFY_DEADLINE_EPOCH:-}"
@@ -93,43 +93,25 @@ run_admitted_attempt() {
     set -- "$RUN" "$@"
   fi
   if [ -z "${CI:-}${VERIFICATION_PARENT_TICKET:-}" ]; then
-    kind=heavy
-    [ "$capacity_label" != - ] || kind=build
-    set -- python3 -B "$REPO_ROOT/scripts/verification-supervisor.py" "$kind" "$@"
+    set -- python3 -B "$REPO_ROOT/scripts/verification-supervisor.py" "$job_kind" "$@"
   fi
   VERIFICATION_PRIORITY=0 VERIFICATION_CALLER=pre-push VERIFICATION_WAIT_DEADLINE_EPOCH="$gate_deadline" \
     HVL_RUNAWAY_DEADLINE_EPOCH="$gate_deadline" hvl_run_registering_job "$@"
 }
 
-# run_phase <ceiling-seconds> <label> <capacity-label|-> <command...>
+# run_phase <ceiling-seconds> <label> <heavy|build> <command...>
 #
-# A capacity label makes the phase take its host capacity slot HERE, before each attempt, rather than inside the timed
-# child (run-test-suite.sh, which then nests under this slot). Waiting in the queue therefore never counts against the
-# phase's runaway ceiling: before, a push queued behind `verify:pr` could be killed with 124 having only waited. The
-# slot is released between attempts, so a STALL backoff never holds capacity.
+# Each attempt is one scheduler job of the given kind, admitted before its runaway ceiling starts, so waiting in the
+# queue never counts against the ceiling. A STALL backoff holds no capacity.
 run_phase() {
   timeout_seconds="$1"
   label="$2"
-  capacity_label="$3"
+  job_kind="$3"
   shift 3
 
   attempt=0
   while :; do
     attempt=$((attempt + 1))
-
-    if [ "$capacity_label" != - ]; then
-      # Consumed by each acquisition (see hvl_capacity_lane), so set per attempt and never exported to the phase.
-      HVL_CAPACITY_LANE=foreground
-      HVL_ALLOW_BG_OVERFLOW=1
-      HVL_WAIT_DEADLINE_EPOCH="$gate_deadline"
-      capacity_status=0
-      hvl_acquire_budget_slot "$capacity_label" || capacity_status=$?
-      # The acquisition replaces INT/TERM while it waits; put this gate's handlers back.
-      trap 'hvl_cancel_and_release INT 130' INT
-      trap 'hvl_cancel_and_release TERM 143' TERM
-      [ "$capacity_status" -ne 75 ] || deadline_reached "$label"
-      [ "$capacity_status" -eq 0 ] || exit "$capacity_status"
-    fi
 
     phase_timeout="$timeout_seconds"
     if [ -n "$gate_deadline" ]; then
@@ -140,10 +122,7 @@ run_phase() {
       [ "$remaining" -ge "$phase_timeout" ] || phase_timeout="$remaining"
     fi
 
-    # #1133 items B/E: run via the shared job-registering helper (see
-    # host-verification-lease.sh) instead of directly in the foreground, so
-    # this phase's pid is registered into the held lease metadata for the
-    # duration of the INT/TERM traps installed below.
+    # Run through the job-registering helper, so the INT/TERM traps below reach the whole job tree.
     #
     # set +e around this one call, restoring the caller's own errexit
     # afterward -- the exact pattern hvl_run_registering_job itself already
@@ -158,7 +137,6 @@ run_phase() {
     run_admitted_attempt "$@"
     run_phase_status=$?
     [ "$run_phase_errexit_was_set" -eq 0 ] || set -e
-    [ "$capacity_label" = - ] || hvl_release_budget_slot
 
     [ "$run_phase_status" -eq 0 ] && return 0
 
@@ -182,12 +160,9 @@ run_phase() {
   done
 }
 
-# This is the local, heavyweight test+build verification gate (#892). Since
-# #1166 it takes no publication lease: its test phase holds one foreground
-# capacity slot (see run_phase), so overlapping heavyweight runs from other
-# linked worktrees on this machine wait for host capacity instead of
-# oversubscribing the Vitest worker pools. In CI (yarn verify:push --no-mise,
-# always with CI=true) the acquisition is a no-op.
+# This is the local, heavyweight test+build verification gate (#892). Its phases are publication jobs of the local
+# scheduler (priority 0), so pushes from several worktrees share the host's heavy slots. In CI (yarn verify:push
+# --no-mise, always with CI=true) nothing is queued.
 #
 # #1166 proof reuse: the local --regular gate first asks whether `yarn
 # verify:pr` already proved a STRONGER verification (build + full suite) for
@@ -214,31 +189,19 @@ if [ "$TEST_SCOPE" = regular ] && [ "$USE_MISE" -eq 1 ] && [ -z "${CI:-}" ] \
   echo "Pre-push verification: no reusable proof for this state; running the regular gate."
 fi
 
-# Publication verification prefers the reserved FOREGROUND capacity lane and
-# allows 1-way overflow into an idle BACKGROUND slot when foreground is already
-# occupied and no background job is queued (total host concurrency stays capped
-# at 1 FG + 2 BG = 3). Unlike the old single-slot global mutex, independent
-# worktrees pushing different branches can now run up to 3-way in parallel
-# instead of serializing behind one slot while background capacity sits idle.
-# The test phase takes that slot itself (run_phase's capacity label); the build
-# is not capacity-gated.
-HVL_SKIPPED=1
-trap hvl_release_budget_slot EXIT
 trap 'hvl_cancel_and_release INT 130' INT
 trap 'hvl_cancel_and_release TERM 143' TERM
 
 echo "Running pre-push verification: tests"
 if [ "$USE_MISE" -eq 1 ]; then
-  run_phase "$TEST_TIMEOUT_SECONDS" "test suite" "pre-push:$TEST_SCOPE" "$RUN" yarn "$TEST_YARN_SCRIPT"
+  run_phase "$TEST_TIMEOUT_SECONDS" "test suite" heavy "$RUN" yarn "$TEST_YARN_SCRIPT"
 else
-  run_phase "$TEST_TIMEOUT_SECONDS" "test suite" "pre-push:$TEST_SCOPE" yarn "$TEST_YARN_SCRIPT"
+  run_phase "$TEST_TIMEOUT_SECONDS" "test suite" heavy yarn "$TEST_YARN_SCRIPT"
 fi
-hvl_release_budget_slot
-trap - EXIT
 
 echo "Running pre-push verification: build"
 if [ "$USE_MISE" -eq 1 ]; then
-  run_phase "$BUILD_TIMEOUT_SECONDS" "production build" - "$RUN" yarn build
+  run_phase "$BUILD_TIMEOUT_SECONDS" "production build" build "$RUN" yarn build
 else
-  run_phase "$BUILD_TIMEOUT_SECONDS" "production build" - yarn build
+  run_phase "$BUILD_TIMEOUT_SECONDS" "production build" build yarn build
 fi

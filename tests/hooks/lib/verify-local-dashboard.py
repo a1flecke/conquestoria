@@ -54,8 +54,6 @@ with tempfile.TemporaryDirectory() as tmp:
 
     admission_dir = tmp_path / 'admission'
     admission_dir.mkdir(mode=0o700)
-    lease_dir = tmp_path / 'lease'
-    (lease_dir / 'budget-foreground' / 'slot-0').mkdir(parents=True)
 
     # Spawn a real short-lived child we can safely stop via /api/stop.
     victim = subprocess.Popen(['sleep', '30'])
@@ -107,7 +105,7 @@ with tempfile.TemporaryDirectory() as tmp:
         )
         with patch.object(dashboard_data, 'read_ps_table', return_value=fake_ps):
             snap = collect_snapshot(
-                repo_root=repo, admission_root=admission_dir, lease_scope_dir=lease_dir,
+                repo_root=repo, admission_root=admission_dir,
                 window='24h', slice_by='caller', now=now,
             )
         assert snap['summary']['running'] == 1
@@ -122,7 +120,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
         # Live localhost HTTP server test
         server, token = dashboard_mod.create_server(
-            port=0, repo_root=repo, admission_root=admission_dir, lease_scope_dir=lease_dir,
+            port=0, repo_root=repo, admission_root=admission_dir,
         )
         port = server.server_address[1]
         thread = threading.Thread(target=server.serve_forever, daemon=True)

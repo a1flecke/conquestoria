@@ -9,7 +9,7 @@
 # every caller there. A syntax check alone (`dash -n`) would not have caught
 # this, since the failure only appears when the line actually executes.
 #
-# This test runs the real acquire -> register-job -> release cycle under
+# This test runs a real run (register the job, wait, clean up) under
 # dash specifically (not the developer machine's own /bin/sh, whatever that
 # resolves to -- e.g. macOS's is bash), so a reintroduced dash-incompatible
 # builtin/option fails here instead of only in CI.
@@ -17,7 +17,7 @@
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-RUNNER="$ROOT/scripts/run-under-host-lease.sh"
+RUNNER="$ROOT/scripts/run-with-capacity-slot.sh"
 LIB="$ROOT/scripts/host-verification-lease.sh"
 
 command -v dash >/dev/null 2>&1 || {
@@ -27,8 +27,8 @@ command -v dash >/dev/null 2>&1 || {
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
-lease_root="$tmpdir/lease-root"
-mkdir -p "$lease_root"
+lease_root="$tmpdir/scope/root"
+export VERIFICATION_PARENT_TICKET=fixture
 
 for f in "$RUNNER" "$LIB" "$ROOT/scripts/verify-before-push.sh"; do
   dash -n "$f" || {
@@ -71,7 +71,7 @@ grep -Fq 'ran-under-dash' "$log1" || {
 # dash via its `sh "$RUNNER"` calls -- no separate re-run needed. An earlier
 # version of this file duplicated that scenario with `dash` invoked by name
 # plus its own background/polling setup, which was flakier (a CI-only,
-# unreproduced-locally "holder never acquired the lease" timeout) without
+# unreproduced-locally timeout) without
 # adding real coverage beyond what the process-group test already proves
 # through the same interpreter on the same CI. This file's own unique value
 # is test 1 above: a plain, synchronous, non-backgrounded run that would

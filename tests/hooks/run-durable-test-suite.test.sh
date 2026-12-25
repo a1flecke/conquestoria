@@ -18,14 +18,11 @@ READER="$ROOT/scripts/read-durable-test-result.sh"
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
-# Isolate the host-wide verification lease from the real one for this
-# machine (Phase 6 testability): every run-durable-test-suite.sh
-# invocation below now acquires it internally, so it must never touch real
-# host state.
+# Keep this test's run markers out of the real host directory.
 export HOST_VERIFICATION_LEASE_ROOT="$tmpdir/host-lease-root"
 repo="$tmpdir/worktree-a"
 mkdir -p "$repo/scripts"
-cp "$RUNNER" "$READER" "$ROOT/scripts/host-verification-lease.sh" "$ROOT/scripts/run-under-host-lease.sh" "$repo/scripts/"
+cp "$RUNNER" "$READER" "$ROOT/scripts/host-verification-lease.sh" "$repo/scripts/"
 cp "$ROOT/.gitignore" "$repo/.gitignore"
 
 git -C "$repo" init -q
@@ -220,7 +217,7 @@ rm -rf "$repo/.verification"
 (
   cd "$repo"
   exec > "$tmpdir/cancelled-run.log" 2>&1
-  exec sh scripts/run-durable-test-suite.sh cancelled-scope --no-lease -- sleep 30
+  exec sh scripts/run-durable-test-suite.sh cancelled-scope -- sleep 30
 ) &
 cancelled_wrapper_pid=$!
 
@@ -326,7 +323,7 @@ grep -Fq 'DURABLE CANCELLATION: cleanup completed signal=TERM' "$repo/.verificat
 }
 
 # --- the hook suite must not touch the enclosing durable run's evidence files ----------------------------------
-# tests/hooks/run.sh executes inside `yarn test:durable`; the lease tests it runs cancel fake jobs, which writes
+# tests/hooks/run.sh executes inside `yarn test:durable`; the library tests it runs cancel fake jobs, which writes
 # `cancelled` to $DURABLE_FAILURE_KIND_FILE when that variable is inherited. run.sh must unset both.
 iso="$(mktemp -d)"
 trap 'rm -rf "$iso"' EXIT

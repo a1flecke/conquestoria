@@ -18,7 +18,8 @@ trap cleanup EXIT
 export HOST_VERIFICATION_LEASE_ROOT="$tmp/scope/push-verification-lease"
 # The leftover grace is a deliberate wait in these scenarios; one second is enough to prove it.
 export RUN_MARKER_GRACE_SECONDS=1
-export HOST_VERIFICATION_LEASE_REPORT_SECONDS=1
+# The runs below are already admitted: they test what a run leaves behind, not the queue.
+export VERIFICATION_PARENT_TICKET=fixture
 runs="$tmp/scope/runs"
 fail=0
 alive() { [ -n "$(ps -o pid= -p "$1" 2>/dev/null)" ]; }
@@ -33,7 +34,7 @@ if [ -n "$node_bin" ]; then
   "$node_bin" -e 'const c = require("child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 30000)"], { detached: true, stdio: "ignore" }); console.log(c.pid); c.unref();' >> "$leak_pids"
 fi
 EOF
-(cd "$ROOT" && sh scripts/run-under-host-lease.sh leaky -- sh "$job") > "$tmp/run1.log" 2>&1
+(cd "$ROOT" && sh scripts/run-with-capacity-slot.sh leaky -- sh "$job") > "$tmp/run1.log" 2>&1
 rc=$?
 [ "$rc" = 0 ] || { echo "FAIL 1: the run itself exited $rc"; cat "$tmp/run1.log"; fail=1; }
 grep -q 'leaky left processes running after it finished' "$tmp/run1.log" ||
@@ -46,12 +47,12 @@ done
 [ -n "$node_bin" ] || echo "note: node not on PATH; the environment-marker half of scenario 1 was skipped"
 
 # --- 2. a clean run: no report, no record --------------------------------------------------------------------------
-(cd "$ROOT" && sh scripts/run-under-host-lease.sh tidy -- sh -c 'sleep 0.2 & wait') > "$tmp/run2.log" 2>&1
+(cd "$ROOT" && sh scripts/run-with-capacity-slot.sh tidy -- sh -c 'sleep 0.2 & wait') > "$tmp/run2.log" 2>&1
 grep -q 'left processes' "$tmp/run2.log" && { echo "FAIL 2: a clean run reported leftovers"; cat "$tmp/run2.log"; fail=1; }
 [ -z "$(ls "$runs" 2>/dev/null)" ] || { echo "FAIL 2: a clean run left a record"; fail=1; }
 
 # --- 3. the supervisor is killed outright: its job is an orphan, reported and left running -------------------------
-(cd "$ROOT" && exec sh scripts/run-under-host-lease.sh doomed -- sleep 30) > "$tmp/run3.log" 2>&1 &
+(cd "$ROOT" && exec sh scripts/run-with-capacity-slot.sh doomed -- sleep 30) > "$tmp/run3.log" 2>&1 &
 sup=$!
 job_pid=""
 for _ in $(seq 1 50); do
@@ -92,7 +93,7 @@ printf '%s' "$nested" | grep -q fd-restored || { echo "FAIL 4: the outer descrip
 
 # --- 5. a cancelled run signals a process its job reparented (outside the job tree) and discards its record --------
 : > "$tmp/stray"
-(cd "$ROOT" && exec sh scripts/run-under-host-lease.sh cancelled -- \
+(cd "$ROOT" && exec sh scripts/run-with-capacity-slot.sh cancelled -- \
   sh -c '(sleep 30 & echo $! > "$1") ; sleep 30' _ "$tmp/stray") > "$tmp/run5.log" 2>&1 &
 sup=$!
 for _ in $(seq 1 50); do [ -s "$tmp/stray" ] && break; sleep 0.1; done
@@ -123,7 +124,7 @@ esac
 exec "$real_git" "\$@"
 EOF
 chmod +x "$fake_bin/git"
-(cd "$ROOT" && PATH="$fake_bin:$PATH" exec sh scripts/run-under-host-lease.sh starting -- sh -c 'echo job-ran') \
+(cd "$ROOT" && PATH="$fake_bin:$PATH" exec sh scripts/run-with-capacity-slot.sh starting -- sh -c 'echo job-ran') \
   > "$tmp/run6.log" 2>&1 &
 sup=$!
 for _ in $(seq 1 100); do [ -n "$(ls -A "$runs" 2>/dev/null)" ] && break; sleep 0.05; done

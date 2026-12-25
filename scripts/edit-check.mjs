@@ -15,7 +15,7 @@
 //   - the mirrored test of a changed src file (tests/<path>.test.ts);
 //   - every test file that imports a changed src file, or imports a src file that imports it (one importer level).
 // The importers are bounded by measured cost (#2116): a mid-graph system file reached 271 test files, 535 CPU-s, on
-// every agent turn, outside the host lease. Changed and mirrored tests always run. Direct importers follow, cheapest
+// every agent turn, as an interactive scheduler job. Changed and mirrored tests always run. Direct importers follow, cheapest
 // first by their measured time in scripts/ci-test-shards.json, while the total stays within TEST_BUDGET_SECONDS;
 // second-level importers run only when every direct importer fit. CI runs deferred default tests.
 // Vitest runs on at most EDIT_CHECK_WORKERS workers under local admission, so the cost does not grow

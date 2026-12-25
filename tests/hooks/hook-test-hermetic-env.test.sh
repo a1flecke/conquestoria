@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tests/hooks/run.sh runs every hook test without the enclosing run's
-# verification knobs, agent identity or host lease, so a hook test passes or
+# verification knobs, agent identity or host records, so a hook test passes or
 # fails the same way under an agent, inside the push gate and in CI.
 
 set -eu
@@ -33,10 +33,9 @@ printf '#!/bin/sh\nexit 0\n' > "$tmp/bin/yarn"
 chmod +x "$tmp/bin/yarn"
 cat > "$iso/tests/hooks/probe.test.sh" <<'EOF'
 #!/usr/bin/env bash
-leaked="$(env | cut -d= -f1 | grep -E '^(CI$|VERIFY_|HVL_|HOST_VERIFICATION_|DURABLE_|CONQUESTORIA_)' | grep -vx HVL_RECORD_AUDIT_FILE || true)"
+leaked="$(env | cut -d= -f1 | grep -E '^(CI$|VERIFY_|HVL_|HOST_VERIFICATION_|DURABLE_|CONQUESTORIA_)' || true)"
 [ "$(env | grep '^VERIFICATION_' || true)" = 'VERIFICATION_PARENT_TICKET=fixture' ] ||
   { echo 'expected only the fixture ticket, never the outer scheduler environment' >&2; exit 1; }
-[ "${HVL_RECORD_AUDIT_FILE:-}" = "$TMPDIR.record-audit" ] || { echo "HVL_RECORD_AUDIT_FILE is not this test's own audit file: ${HVL_RECORD_AUDIT_FILE:-unset}" >&2; exit 1; }
 [ "${HOOK_TEST_HOST_IS_CI:-}" = 1 ] || { echo "HOOK_TEST_HOST_IS_CI does not report the caller's CI" >&2; exit 1; }
 for name in $PROBE_AGENT_VARS; do
   eval "value=\${$name:-}"
@@ -61,14 +60,13 @@ env $outer_env \
   VERIFICATION_ADMISSION_REFUSED_FILE=/caller/admission \
   VERIFY_TEST_TIMEOUT_SECONDS=2700 \
   HVL_RUNAWAY_TIMER=caller \
-  HVL_BUDGET_DEPTH_0123=1 \
-  HVL_RECORD_AUDIT_FILE=/caller/audit \
+  HVL_WAIT_LOG_FILE=/caller/waits \
   HOST_VERIFICATION_LEASE_ROOT=/real/host/lease \
   DURABLE_FAILURE_KIND_FILE="$tmp/kind" \
   CONQUESTORIA_AGENT=claude \
   bash "$iso/tests/hooks/run.sh" > "$tmp/run.out" 2>&1 || { cat "$tmp/run.out" >&2; fail "2: a hook test saw the caller's environment"; }
 [ "$(sort -u "$tmp/tmpdirs.log" | wc -l | tr -d ' ')" = 2 ] || fail "2: hook tests shared a TMPDIR"
-echo "ok 2: every hook test runs without the caller's CI flag, knobs, agent identity or lease, in its own TMPDIR, with its own record audit"
+echo "ok 2: every hook test runs without the caller's CI flag, knobs, agent identity or host records, in its own TMPDIR"
 
 # GitHub runs a shard directly with no local supervisor. It must get the same fixture route.
 env -u VERIFICATION_PARENT_TICKET CI=true PATH="$tmp/bin:$PATH" PROBE_AGENT_VARS="" \

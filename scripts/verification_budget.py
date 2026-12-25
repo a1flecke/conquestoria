@@ -58,9 +58,7 @@ def job_priority(kind, env=None, command=None):
     explicit = source.get(PRIORITY_ENV, '')
     if explicit in ('0', '1', '2', '3'):
         return int(explicit)
-    if kind in ('heavy', 'hooks', 'build') and (
-            source.get('CONQUESTORIA_PUBLICATION') == '1'
-            or source.get('HVL_CAPACITY_LANE') == 'foreground'):
+    if kind in ('heavy', 'hooks', 'build') and source.get('CONQUESTORIA_PUBLICATION') == '1':
         return 0
     if kind in INTERACTIVE:
         return 1

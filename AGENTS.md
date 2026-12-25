@@ -123,8 +123,8 @@ a fresh `yarn verify:pr` proof exists for the same clean `HEAD`). The whole hook
 take several minutes on a contended shared host — your tool call must allow at least
 the full 1800 s runaway ceiling before the hook itself can finish. A short tool
 timeout does NOT abort the underlying hook; it just leaves the test+build running and
-the push un-done, after which a second `git push` will queue against the same
-foreground capacity lane and re-do both phases. Allow the time, or pre-warm a
+the push un-done, after which a second `git push` will queue behind the
+first and re-do both phases. Allow the time, or pre-warm a
 `yarn verify:pr` proof for the exact commit you intend to push (it gates the hook to
 exit early when one is reusable).
 
@@ -250,7 +250,7 @@ If you touch files in these areas, read the matching rule file before editing:
 - `docs/superpowers/specs/**`, `docs/superpowers/plans/**`, or any spec-driven implementation -> `.claude/rules/spec-fidelity.md`
 - `src/**` or `docs/superpowers/**` for partial MR/slice work -> `.claude/rules/incremental-mr-completion.md`
 - `.claude/**` or `tests/hooks/**` -> `.claude/rules/hooks-and-tooling.md`
-- The verification lease, capacity lanes, proof reuse, stall watchdog, `verify:launch` / `verify:stop` -> `.claude/rules/verification-scheduler.md`
+- The verification scheduler, proof reuse, stall watchdog, `verify:launch` / `verify:stop` -> `.claude/rules/verification-scheduler.md`
 - `scripts/dev-server.sh` and its hooks -> `.claude/rules/dev-servers.md`
 - `scripts/dev.sh`, `scripts/sync-main.sh`, `scripts/push-branch.sh` -> `.claude/rules/task-dispatcher.md`
 - `scripts/run-with-mise.sh`, Yarn version, peer dependencies, `vite.config.ts` -> `.claude/rules/toolchain.md`
@@ -300,7 +300,7 @@ minutes on a contended shared host. Concretely:
   check whether the previous attempt is still running (`ps`, `.verification/`, or just
   `git ls-remote origin refs/heads/<current-branch>`); if the local branch has not yet
   appeared on the remote, the previous attempt is still in either the test or build
-  phase and a second concurrent push will race the foreground capacity lane. Either
+  phase and a second concurrent push will queue behind it. Either
   wait for the in-flight call to complete or pass `--no-verify` deliberately after
   confirming `verify:pr` already proved the same clean HEAD.
 - The "ok" line that appears at the end of `verify-before-push.sh`'s output is the
@@ -370,13 +370,11 @@ it as proof for the same `HEAD` and skips its redundant regular suite and
 build -- so run `yarn verify:pr` on the exact commit you are about to push.
 If a push terminal stream is incomplete after its process exits, verify the remote branch ref equals local `HEAD` before treating the push as successful; do not infer success from partial hook output.
 Do not point two worktrees at a shared durable-artifact directory. Heavy
-Vitest runs are admitted through host capacity lanes (#1166,
-`.claude/rules/verification-scheduler.md` -> "Capacity lanes, collision locks,
-and proof reuse"): push/PR verification uses a reserved foreground slot,
-and everything else (`yarn test`, `test:durable`, `test:ai-long`) shares
-background slots, so a long diagnostic never blocks a push. If a command
-says it is waiting for a slot, run `yarn verify:local:status` to see who
-holds it instead of retrying. None of this touches `.verification/` or any
+Vitest runs, builds and browser runs are admitted by one host-wide scheduler
+(`.claude/rules/verification-scheduler.md`): push/PR verification has the
+highest priority, and one long diagnostic runs at a time. If a command says it
+is waiting for admission, run `yarn verify:local:status` to see why instead of
+retrying. None of this touches `.verification/` or any
 Vite/Vitest cache.
 
 When `HEAD` is ahead of `origin/main`, also review both:

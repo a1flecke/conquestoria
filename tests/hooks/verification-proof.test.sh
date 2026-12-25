@@ -5,7 +5,7 @@
 # stale or mismatched proof must never skip verification.
 
 set -eu
-unset CI VERIFY_REUSE_PROOF VERIFY_PR_MAX_SECONDS VERIFY_PR_HARD_MAX_SECONDS HVL_CAPACITY_LANE || true
+unset CI VERIFY_REUSE_PROOF VERIFY_PR_MAX_SECONDS VERIFY_PR_HARD_MAX_SECONDS || true
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
@@ -16,7 +16,7 @@ bin="$tmp/bin"
 mkdir -p "$repo/scripts" "$bin"
 cp "$ROOT/scripts/verify-pr.sh" "$ROOT/scripts/read-verification-proof.sh" \
   "$ROOT/scripts/read-pr-verification-result.sh" "$ROOT/scripts/verify-before-push.sh" \
-  "$ROOT/scripts/run-under-host-lease.sh" "$ROOT/scripts/host-verification-lease.sh" \
+  "$ROOT/scripts/host-verification-lease.sh" \
   "$repo/scripts/"
 printf 'export default {};\n' > "$repo/scripts/run-with-timeout.mjs"
 cat > "$repo/scripts/run-with-mise.sh" <<'EOF'
@@ -37,11 +37,7 @@ git_repo commit -qm initial
 cat > "$bin/yarn" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$*" >> "$YARN_LOG"
-lane="${HVL_CAPACITY_LANE:-unset}"
-for owner in "$LEASE_SCOPE"/budget-foreground/slot-*/owner; do
-  [ -e "$owner" ] && lane='foreground-held'
-done
-printf '%s %s\n' "$1" "$lane" >> "$LANE_LOG"
+printf '%s P%s %s\n' "$1" "${VERIFICATION_PRIORITY:-unset}" "${VERIFICATION_CALLER:-unset}" >> "$PRIORITY_LOG"
 [ -n "${DIRTY_DURING:-}" ] && [ "$1" = test:durable ] && printf 'x\n' > "$DIRTY_DURING"
 if [ -n "${FAKE_CLOCK_FILE:-}" ] && [ "$1" = test:durable ]; then
   [ "${QUEUED_DURING:-0}" -eq 0 ] || printf '%s\n' "$QUEUED_DURING" >> "$HVL_WAIT_LOG_FILE"
@@ -71,9 +67,8 @@ chmod +x "$bin/yarn" "$bin/node" "$bin/date"
 
 export PATH="$bin:$PATH"
 export YARN_LOG="$tmp/yarn.log"
-export LANE_LOG="$tmp/lane.log"
+export PRIORITY_LOG="$tmp/priority.log"
 export HOST_VERIFICATION_LEASE_ROOT="$tmp/lease/push-verification-lease"
-export LEASE_SCOPE="$tmp/lease"
 
 verify_pr() { ( cd "$repo" && sh scripts/verify-pr.sh ) > "$tmp/verify-pr.out" 2>&1; }
 push_gate() { ( cd "$repo" && sh scripts/verify-before-push.sh --regular ) > "$tmp/push.out" 2>&1; }
@@ -82,9 +77,9 @@ fail() { echo "$1"; for f in verify-pr.out push.out proof.out yarn.log; do [ -f 
 
 # 1. A clean passing verify:pr grants build + test:full, which satisfies the
 #    pre-push requirement (build + test:regular) -- test:full subsumes it.
-#    Its durable suite runs in the foreground capacity lane.
+#    Its durable suite is queued at publication priority.
 verify_pr || fail "scenario 1: verify-pr failed"
-grep -Fxq 'test:durable foreground' "$LANE_LOG" || fail "scenario 1: verify-pr's durable suite was not in the foreground lane"
+grep -Fxq 'test:durable P0 verify-pr' "$PRIORITY_LOG" || fail "scenario 1: verify-pr's durable suite was not queued at publication priority"
 grep -Fxq 'capabilities=build,test:full' "$repo/.verification/pr-verification.status" \
   || fail "scenario 1: a clean passing run did not record build,test:full"
 proof build test:regular || fail "scenario 1: proof did not satisfy build + test:regular"
@@ -101,7 +96,7 @@ grep -Fq 'reusing verify:pr proof' "$tmp/push.out" || fail "scenario 2: push gat
 ( cd "$repo" && VERIFY_REUSE_PROOF=0 sh scripts/verify-before-push.sh --regular ) > "$tmp/push.out" 2>&1 \
   || fail "scenario 3: opt-out push gate failed"
 printf 'test:regular\nbuild\n' | cmp -s - "$YARN_LOG" || fail "scenario 3: VERIFY_REUSE_PROOF=0 did not run test:regular then build"
-tail -n 2 "$LANE_LOG" | grep -Fxq 'test:regular foreground-held' || fail "scenario 3: the push gate did not hold a foreground slot while its regular suite ran"
+tail -n 2 "$PRIORITY_LOG" | grep -Fxq 'test:regular P0 pre-push' || fail "scenario 3: the push gate's regular suite was not queued at publication priority"
 : > "$YARN_LOG"
 ( cd "$repo" && CI=true sh scripts/verify-before-push.sh --regular ) > "$tmp/push.out" 2>&1 \
   || fail "scenario 3: CI push gate failed"

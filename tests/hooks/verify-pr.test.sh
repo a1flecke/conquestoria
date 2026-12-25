@@ -6,7 +6,7 @@ set -eu
 # verify:pr run with a raised runaway ceiling, whose full suite runs this
 # file) must not change what these scenarios assert.
 unset VERIFY_PR_MAX_SECONDS VERIFY_PR_HARD_MAX_SECONDS || true
-unset CI HOST_VERIFICATION_LEASE_DISABLE
+unset CI
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 # verify-pr.sh records the git status of the repository it stands in and the reader compares it again, so both run in a
@@ -36,12 +36,12 @@ cat > "$tmp/bin/yarn" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$*" >> "$VERIFY_PR_CALL_LOG"
 if [ "$1" = build ] && [ -n "${FAIL_EARLY_BUILD:-}" ]; then
-  [ -s "$HOST_VERIFICATION_LEASE_ROOT/active/owner" ] || exit 91
+  [ "$VERIFICATION_PRIORITY/$VERIFICATION_CALLER" = 0/verify-pr ] || exit 91
   [ -n "${CONQUESTORIA_RUN_ID:-}" ] || exit 92
   exit 17
 fi
 if [ "$1" = test:durable ]; then
-  [ -s "$HOST_VERIFICATION_LEASE_ROOT/active/owner" ] || exit 93
+  [ "$VERIFICATION_PRIORITY/$VERIFICATION_CALLER" = 0/verify-pr ] || exit 93
 fi
 EOF
 chmod +x "$tmp/bin/yarn"
@@ -60,37 +60,23 @@ esac
 EOF
 chmod +x "$tmp/bin/date"
 
-# Isolate the durable publication lease from other worktrees.
+# Keep run markers out of the real host directory.
 lease_root="$tmp/host-lease-root"
 
-# A build error must surface while another publication still holds the lease.
-(
-  export HOST_VERIFICATION_LEASE_ROOT="$lease_root"
-  . "$ROOT/scripts/host-verification-lease.sh"
-  hvl_acquire fixture
-  trap hvl_release EXIT
-  unset "HVL_LEASE_DEPTH_$(hvl_env_key "$lease_root")"
-  PATH="$tmp/bin:$PATH" VERIFY_PR_CALL_LOG="$tmp/early.calls" FAIL_EARLY_BUILD=1 \
-    VERIFY_PR_DATE_STATE="$tmp/early.clock" VERIFY_PR_ARTIFACT_DIR="$tmp/early" \
-    sh "$VERIFY" > "$tmp/early.log" 2>&1 &
-  verifier=$!
-  for _ in {1..100}; do
-    if ! kill -0 "$verifier" 2>/dev/null; then break; fi
-    if grep -q 'Waiting for host verification slot' "$tmp/early.log"; then break; fi
-    sleep 0.05
-  done
-  if kill -0 "$verifier" 2>/dev/null; then
-    kill -TERM "$verifier" 2>/dev/null || true
-    wait "$verifier" || true
-    echo "Build waited behind the publication lease"
-    cat "$tmp/early.log"
-    exit 1
-  fi
-  rc=0
-  wait "$verifier" || rc=$?
-  [ "$rc" = 17 ] && [ "$(cat "$tmp/early.calls")" = build ] || exit 1
-  grep -Fxq 'failure_kind=build' "$tmp/early/pr-verification.status"
-)
+# A build error ends the run: the suite is never queued, and the run marker reached the build.
+rc=0
+PATH="$tmp/bin:$PATH" VERIFY_PR_CALL_LOG="$tmp/early.calls" FAIL_EARLY_BUILD=1 HOST_VERIFICATION_LEASE_ROOT="$lease_root" \
+  VERIFY_PR_DATE_STATE="$tmp/early.clock" VERIFY_PR_ARTIFACT_DIR="$tmp/early" \
+  sh "$VERIFY" > "$tmp/early.log" 2>&1 || rc=$?
+[ "$rc" = 17 ] && [ "$(cat "$tmp/early.calls")" = build ] || {
+  echo "a failing build did not end verify-pr.sh before the suite (exit $rc)"
+  cat "$tmp/early.log"
+  exit 1
+}
+grep -Fxq 'failure_kind=build' "$tmp/early/pr-verification.status" || {
+  echo "verify-pr.sh did not record failure_kind=build"
+  exit 1
+}
 
 call_log="$tmp/calls"
 date_state="$tmp/date-state"

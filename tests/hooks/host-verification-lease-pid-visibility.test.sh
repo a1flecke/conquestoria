@@ -10,7 +10,7 @@
 # process listing. `kill -0 2>/dev/null` collapses both outcomes into the
 # same "not live" result, so a permission-denied signal was silently
 # misread as "process is dead" everywhere `hvl_pid_is_live` gates a
-# reclaim-or-report decision (the mutex, the budget semaphore, every
+# reclaim-or-report decision (the durable lock, every
 # `yarn verify:local:status` row, and durable-scope RUNNING/ABANDONED
 # classification).
 #

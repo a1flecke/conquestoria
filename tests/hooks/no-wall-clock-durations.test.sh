@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # A hook test never measures how long something took on the real clock (#1934 follow-up).
 #
-# run-durable-test-suite-no-lease.test.sh proved "a --no-lease run never waits for the lease" by requiring it to finish
-# in under 2 wall-clock seconds. It takes 0.6 s on a quiet host; while the push gate ran the hook suite in parallel it
+# A test proved "this run never waits for a lock" by requiring it to finish in under 2 wall-clock seconds. It takes 0.6 s on a quiet host; while the push gate ran the hook suite in parallel it
 # read 2 and failed a push that had touched no script. A duration on the real clock stretches with host load, so it is
-# not evidence of what a script did. Prove the behaviour instead: hold the lease until a release file and require the
+# not evidence of what a script did. Prove the behaviour instead: hold the lock until a release file and require the
 # run to finish while it is still held, read a clock the test controls (a `date` shim reading FAKE_CLOCK_FILE), or check
 # what the slow path would have left behind (a marker, a log line, a live pid).
 #

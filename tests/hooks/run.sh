@@ -5,9 +5,6 @@
 # time-budgets.txt), and runs `yarn test:lint-src` only in shard 1. Unset, it runs everything.
 #
 # Each test runs hermetically (lib/hermetic-env.sh) and is timed. A test fails, besides its own verdict, when:
-# - the lease library audited a record it judged and found a field no writer produces, or a mutex record it can only
-#   judge by its grace period (HVL_RECORD_AUDIT_FILE, see hvl_audit_record): a hand-written fixture that silently
-#   turns each judgement into a sleep;
 # - on CI, it took more than twice its budget in time-budgets.txt plus 10 seconds (hook-test-budgets.test.sh keeps
 #   every test budgeted and each shard's budgets inside the job's limit);
 # - a process it started was still running a few seconds after it finished (lib/leftover-processes.sh, #2085). The
@@ -71,7 +68,6 @@ fail=0
 for name in $tests; do
   t="$HOOKS_DIR/$name"
   hook_tmp="$(mktemp -d)"
-  audit="$(hook_test_record_audit_file "$hook_tmp")"
   live_tree_audit="$(hook_test_live_tree_audit_file "$hook_tmp")"
   started="$(date +%s)"
   marker="$hook_tmp/.hook-test-marker"
@@ -93,11 +89,6 @@ for name in $tests; do
     verdict=FAIL
   fi
   elapsed=$(( ${finished:-0} - ${started:-0} ))  # wall-clock-ok: the budget report this runner exists to print
-  if [ -s "$audit" ]; then
-    echo "$name: the lease library judged a record its writers could not have produced (fix the fixture; see hvl_audit_record):"
-    sed 's/^/  /' "$audit"
-    verdict=FAIL
-  fi
   if [ -s "$live_tree_audit" ]; then
     echo "$name: read the git status of the live worktree, which a test running beside it may be changing; run the script in a repository of the test's own (as verify-pr.test.sh does):"
     sort -u "$live_tree_audit" | sed 's/^/  /'
@@ -114,7 +105,7 @@ for name in $tests; do
   fi
   echo "$verdict $name ($note)"
   [ "$verdict" = PASS ] || fail=1
-  rm -rf "$hook_tmp" "$audit" "$live_tree_audit"
+  rm -rf "$hook_tmp" "$live_tree_audit"
 done
 if [ "$shard_index" = 1 ] && ! yarn test:lint-src; then
   fail=1
