@@ -7,13 +7,20 @@ import { markModal } from '@/ui/modal-contract';
 import type { WonderDiscoveryCeremonyAction, WonderDiscoveryCeremonyCallbacks, WonderDiscoveryCeremonyOptions } from '@/app/panel-views-port';
 import { appendText } from './dom-text';
 
+const activeCeremonyCleanup = new WeakMap<Element, () => void>();
+
 export function createWonderDiscoveryCeremony(
   container: HTMLElement,
   item: WonderDiscoveryRevealItem,
   callbacks: WonderDiscoveryCeremonyCallbacks,
   options: WonderDiscoveryCeremonyOptions = {},
 ): HTMLElement {
-  container.querySelector('#wonder-discovery-ceremony')?.remove();
+  const existing = container.querySelector('#wonder-discovery-ceremony');
+  if (existing) {
+    const teardown = activeCeremonyCleanup.get(existing);
+    if (teardown) teardown();
+    else existing.remove();
+  }
   const reducedMotion = options.reducedMotion ?? false;
 
   const overlay = document.createElement('section');
@@ -89,16 +96,30 @@ export function createWonderDiscoveryCeremony(
     | { readonly kind: 'resolved' };
 
   let ceremonyState: CeremonyState = { kind: 'active', settleTimer: null };
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? overlay.isConnected : container.contains(overlay));
 
-  function resolve(action: WonderDiscoveryCeremonyAction): void {
+  function cleanup(): void {
     if (ceremonyState.kind !== 'active') return;
     if (ceremonyState.settleTimer !== null) {
       window.clearTimeout(ceremonyState.settleTimer);
     }
     ceremonyState = { kind: 'resolved' };
+    activeCeremonyCleanup.delete(overlay);
     overlay.remove();
+  }
+
+  function resolve(action: WonderDiscoveryCeremonyAction): void {
+    if (ceremonyState.kind !== 'active') return;
+    if (!isMounted()) {
+      cleanup();
+      return;
+    }
+    cleanup();
     callbacks.onResolve(action);
   }
+
+  activeCeremonyCleanup.set(overlay, cleanup);
 
   skip.addEventListener('click', () => resolve('skip'));
   continueButton.addEventListener('click', () => resolve('continue'));
@@ -116,12 +137,16 @@ export function createWonderDiscoveryCeremony(
   // This ceremony owns Escape (Skip); the shared contract adds the dialog role, name and Tab trap (#1459).
   markModal(overlay, { initialFocus: continueButton });
   container.appendChild(overlay);
+  wasConnected = overlay.isConnected;
   overlay.focus();
 
   ceremonyState.settleTimer = window.setTimeout(() => {
     if (ceremonyState.kind !== 'active') return;
     ceremonyState.settleTimer = null;
-    if (!overlay.isConnected) return;
+    if (!isMounted()) {
+      cleanup();
+      return;
+    }
     overlay.dataset.wonderDiscoveryPhase = 'settled';
   }, reducedMotion ? 0 : options.revealDurationMs ?? 3600);
 

@@ -547,6 +547,7 @@ export function createDiplomacyPanel(
   // #988
   panel.querySelectorAll('.diplo-open-war-goal').forEach(btn => {
     btn.addEventListener('click', () => {
+      disarmBreakTreaty();
       const civId = (btn as HTMLElement).dataset.civId!;
       openWarGoalPanel(container, state, civId, (kind, targetCityId) => {
         callbacks.onDeclareWarGoal?.(civId, kind, targetCityId);
@@ -556,6 +557,7 @@ export function createDiplomacyPanel(
 
   panel.querySelectorAll('.diplo-open-settlement').forEach(btn => {
     btn.addEventListener('click', () => {
+      disarmBreakTreaty();
       const civId = (btn as HTMLElement).dataset.civId!;
       const warId = (btn as HTMLElement).dataset.warId;
       const onPropose = (terms: SettlementTerm[]) => callbacks.onProposeSettlement?.(civId, terms);

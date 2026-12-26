@@ -100,4 +100,24 @@ describe('desktop controls', () => {
     expect(item.type).toBe('button');
     expect(item.style.minHeight).toBe('44px');
   });
+
+  it('ignores stale context menu clicks once a blocking overlay opens or the menu is removed', () => {
+    const { state, container, unitId } = makeDesktopControlFixture();
+    const interactions = makeInteractions();
+    const onStartAutoExplore = vi.fn();
+
+    const menu = createContextMenu(container, state, { unitId }, { onStartAutoExplore }, interactions);
+    const button = menu.querySelector<HTMLButtonElement>('button[role="menuitem"]')!;
+
+    // Blocking overlay activates after menu was rendered.
+    interactions.setBlockingOverlay('pause-menu');
+    button.click();
+    expect(onStartAutoExplore).not.toHaveBeenCalled();
+
+    // Unblock, then detach the menu: stale button reference must remain inert.
+    interactions.setBlockingOverlay(null);
+    menu.remove();
+    button.click();
+    expect(onStartAutoExplore).not.toHaveBeenCalled();
+  });
 });

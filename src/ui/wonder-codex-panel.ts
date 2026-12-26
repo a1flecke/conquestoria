@@ -8,8 +8,10 @@ import {
 } from '@/systems/wonder-codex/presentation';
 import { createGameButton } from '@/ui/ui-kit';
 import closeIconUrl from './icons/close.svg';
-import { createWonderCodexPage } from '@/ui/wonder-codex-page';
+import { createWonderCodexPage, teardownWonderCodexPage } from '@/ui/wonder-codex-page';
 import { appendText } from './dom-text';
+
+const activeCodexPanelCleanup = new WeakMap<Element, () => void>();
 
 export interface WonderCodexPanelCallbacks {
   onViewOnMap: (coord: HexCoord, wonderId: string) => void;
@@ -47,13 +49,19 @@ export function createWonderCodexPanel(
   state: GameState,
   callbacks: WonderCodexPanelCallbacks,
 ): HTMLElement {
-  container.querySelector('#wonder-codex-panel')?.remove();
+  const existingPanel = container.querySelector('#wonder-codex-panel');
+  if (existingPanel) {
+    const teardownExisting = activeCodexPanelCleanup.get(existingPanel);
+    if (teardownExisting) teardownExisting();
+    else existingPanel.remove();
+  }
   container.querySelector('#wonder-atlas-panel')?.remove();
 
   const mode = callbacks.mode ?? defaultMode();
   let selectedWonderId = callbacks.initialWonderId;
   let mobileShowingCatalog = mode === 'mobile' && !callbacks.initialWonderId;
   let audibleNaturalWonderId: string | null = null;
+  let activePageRoot: HTMLElement | null = null;
   let catalogKindFilter: 'all' | 'natural' | 'legendary' = 'all';
   let catalogQuery = '';
 
@@ -84,10 +92,22 @@ export function createWonderCodexPanel(
     detachObserver = null;
   }
 
-  close.addEventListener('click', () => {
+  function clearActivePage(): void {
+    teardownWonderCodexPage(activePageRoot);
+    activePageRoot = null;
+  }
+
+  function teardownPanel(): void {
     stopDetachObserver();
+    clearActivePage();
+    activeCodexPanelCleanup.delete(panel);
     setAudibleNaturalWonder(null);
     panel.remove();
+  }
+  activeCodexPanelCleanup.set(panel, teardownPanel);
+
+  close.addEventListener('click', () => {
+    teardownPanel();
     callbacks.onClose();
   });
   header.appendChild(close);
@@ -257,7 +277,7 @@ export function createWonderCodexPanel(
     if (!page) {
       return reader;
     }
-    reader.appendChild(createWonderCodexPage(page, {
+    const pageRoot = createWonderCodexPage(page, {
       mode,
       reducedMotion: callbacks.reducedMotion,
       onAction: handleAction,
@@ -267,11 +287,14 @@ export function createWonderCodexPanel(
         render();
       },
       onReplayNaturalWonder: callbacks.onNaturalWonderReplay,
-    }));
+    });
+    activePageRoot = pageRoot;
+    reader.appendChild(pageRoot);
     return reader;
   }
 
   function render(): void {
+    clearActivePage();
     const model = getWonderCodexViewModel(state, state.currentPlayer, { mode, initialWonderId: selectedWonderId });
     selectedWonderId = model.selectedPage?.id ?? selectedWonderId;
     setAudibleNaturalWonder(!mobileShowingCatalog && model.selectedPage?.kind === 'natural'
@@ -292,8 +315,7 @@ export function createWonderCodexPanel(
   if (typeof MutationObserver === 'function') {
     detachObserver = new MutationObserver(() => {
       if (!container.contains(panel)) {
-        stopDetachObserver();
-        setAudibleNaturalWonder(null);
+        teardownPanel();
       }
     });
     detachObserver.observe(container, { childList: true });

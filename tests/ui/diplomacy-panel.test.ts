@@ -917,6 +917,35 @@ describe('diplomacy-panel treaty proposals + war attribution (#554)', () => {
     expect(onBreakTreaty).toHaveBeenCalledWith('outsider', 'non_aggression_pact');
   });
 
+  it('disarms an armed break-treaty button when opening a child war-goal modal', () => {
+    const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
+    const warPartner = fixtureValue(Object.values(state.civilizations).find(c => c.id !== 'player' && c.id !== 'outsider'));
+    owned(state.civilizations, 'player').knownCivilizations = ['outsider', warPartner.id];
+    ownedDiplomacy(owned(state.civilizations, 'player')).treaties = [
+      { type: 'non_aggression_pact', civA: 'player', civB: 'outsider', turnsRemaining: -1 },
+    ];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [warPartner.id];
+    ownedDiplomacy(owned(state.civilizations, warPartner.id)).atWarWith = ['player'];
+
+    const panel = createDiplomacyPanel(container, state, {
+      onAction: () => {},
+      onBreakTreaty: vi.fn(),
+      onDeclareWarGoal: vi.fn(),
+      onClose: () => {},
+    });
+
+    const breakBtn = panel.querySelector('.diplo-break-treaty') as HTMLButtonElement;
+    const warGoalBtn = panel.querySelector('.diplo-open-war-goal') as HTMLButtonElement;
+    expect(breakBtn).toBeTruthy();
+    expect(warGoalBtn).toBeTruthy();
+
+    breakBtn.click();
+    expect(breakBtn.textContent).toBe('Confirm?');
+
+    warGoalBtn.click();
+    expect(breakBtn.textContent).toBe('Break');
+  });
+
   it('renders a legacy-shaped save (peace-only pending request, no treatyType) without throwing', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
     owned(state.civilizations, 'player').knownCivilizations = ['outsider'];

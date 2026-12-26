@@ -333,4 +333,37 @@ describe('wonder-codex-panel — rival intel catalog badge', () => {
     expect(onNaturalWonderPageHidden).toHaveBeenCalledTimes(1);
     expect(onNaturalWonderPageHidden).toHaveBeenCalledWith('great_volcano');
   });
+
+  it('tears down a replaced codex panel synchronously so old audio hidden never fires after new shown', async () => {
+    const state = createNewGame(undefined, 'codex-replace-order', 'small');
+    const coord = { q: 2, r: 2 };
+    const tile = fixtureValue(owned(state, 'map').tiles[hexKey(coord)]);
+    tile.terrain = 'mountain';
+    tile.wonder = 'great_volcano';
+    state.wonderDiscoverers = { ...state.wonderDiscoverers, great_volcano: ['player'] };
+    const events: string[] = [];
+
+    createWonderCodexPanel(document.body, state, {
+      mode: 'desktop',
+      initialWonderId: 'great_volcano',
+      onViewOnMap: vi.fn(),
+      onOpenCity: vi.fn(),
+      onClose: vi.fn(),
+      onNaturalWonderPageShown: id => events.push(`show:${id}`),
+      onNaturalWonderPageHidden: id => events.push(`hide:${id}`),
+    });
+
+    createWonderCodexPanel(document.body, state, {
+      mode: 'desktop',
+      initialWonderId: 'great_volcano',
+      onViewOnMap: vi.fn(),
+      onOpenCity: vi.fn(),
+      onClose: vi.fn(),
+      onNaturalWonderPageShown: id => events.push(`show:${id}`),
+      onNaturalWonderPageHidden: id => events.push(`hide:${id}`),
+    });
+    await Promise.resolve();
+
+    expect(events).toEqual(['show:great_volcano', 'hide:great_volcano', 'show:great_volcano']);
+  });
 });
