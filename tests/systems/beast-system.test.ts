@@ -817,4 +817,22 @@ describe('a beast hunts what it can walk to (#2302)', () => {
 
     expect(result.moveOrders).toEqual([{ unitId: 'boar-1', toCoord: { q: 11, r: 10 } }]);
   });
+
+  it('skips dead/air-based occupants and dead or non-finite-MP beasts for regen and orders', () => {
+    const map = tinyMap({
+      '10,10': 'forest',
+      '11,10': 'plains',
+      '12,10': 'plains',
+    });
+    const lair = makeLair({ position: { q: 10, r: 10 }, status: 'awake', unitIds: ['dead-boar', 'nan-mp-boar'] });
+    const deadBoar = makeUnit({ id: 'dead-boar', type: 'beast_boar', owner: 'beasts', position: { q: 10, r: 10 }, health: 0, movementPointsLeft: 2 });
+    const nanMpBoar = makeUnit({ id: 'nan-mp-boar', type: 'beast_boar', owner: 'beasts', position: { q: 10, r: 10 }, health: 80, movementPointsLeft: Number.NaN });
+    const intruder = makeUnit({ id: 'intruder-1', position: { q: 11, r: 10 } });
+
+    const result = processBeasts([lair], map, [intruder], [deadBoar, nanMpBoar], 1, 'wild', 7, new Set(), [deadBoar, nanMpBoar, intruder]);
+
+    expect(result.regenOrders.some(order => order.unitId === 'dead-boar')).toBe(false);
+    expect(result.attackOrders).toEqual([]);
+    expect(result.moveOrders).toEqual([]);
+  });
 });

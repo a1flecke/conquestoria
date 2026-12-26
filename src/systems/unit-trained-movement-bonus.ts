@@ -13,7 +13,7 @@ import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
  */
 export function getTrainedMovementBonus(state: GameState, civId: string, unitType: UnitType): number {
   const civ = state.civilizations[civId];
-  if (!civ) return 0;
+  if (!civ || civ.isEliminated) return 0;
   const bonusEffect = resolveCivDefinition(state, civ.civType)?.bonusEffect;
   const domain = UNIT_DEFINITIONS[unitType].domain;
   const completed = civ.techState.completed;

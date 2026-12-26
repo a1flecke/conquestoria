@@ -27,7 +27,13 @@ export function signTreaty(
   turn: number,
   arsenalCap?: number,
 ): DiplomacyState {
-  if (selfId === otherCivId) return state;
+  if (
+    selfId === otherCivId
+    || !Number.isFinite(turn)
+    || !Number.isFinite(turnsRemaining)
+    || (turnsRemaining !== -1 && turnsRemaining <= 0)
+    || (arsenalCap !== undefined && (!Number.isFinite(arsenalCap) || arsenalCap < 0))
+  ) return state;
   const treaty: Treaty = {
     type,
     civA: selfId,

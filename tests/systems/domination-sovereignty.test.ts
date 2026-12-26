@@ -213,6 +213,22 @@ describe('Domination sovereignty facts', () => {
     for (const fact of batch) expect(getDominationActorFact(state, fact.civId)).toEqual(fact);
     expect(getDominationActorFact(state, 'mc-geneva')).toBeNull();
   });
+
+  it('does not leave a secession provisional forever when establishesOnTurn is non-finite', () => {
+    const fixture = makeBreakawayFixture({ breakawayStartedTurn: 12, turn: 14 });
+    const rebel = fixtureValue(fixture.state.civilizations[fixture.breakawayId]);
+    const corrupted = {
+      ...fixture.state,
+      civilizations: {
+        ...fixture.state.civilizations,
+        [fixture.breakawayId]: {
+          ...rebel,
+          breakaway: { ...fixtureValue(rebel.breakaway), establishesOnTurn: Number.NaN },
+        },
+      },
+    };
+    expect(getDominationActorFact(corrupted, fixture.breakawayId)?.disposition).toBe('independent');
+  });
 });
 
 function acceptVassalage() {

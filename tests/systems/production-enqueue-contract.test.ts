@@ -226,4 +226,16 @@ describe('#1220 the panel, the recommendation and the AI go through the same lis
       expect(enqueueCityProduction(state, CITY, candidate.itemId).ok, candidate.itemId).toBe(true);
     }
   });
+
+  it('getQueueableProductionForCity returns null when the city owner is eliminated', () => {
+    const state = makeLegendaryWonderFixture({ completedTechs: ALL_TECHS });
+    const elimState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        player: { ...fixtureValue(state.civilizations.player), isEliminated: true },
+      },
+    };
+    expect(getQueueableProductionForCity(elimState, CITY)).toBeNull();
+  });
 });

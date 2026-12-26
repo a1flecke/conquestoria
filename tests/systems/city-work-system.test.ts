@@ -653,4 +653,18 @@ describe('river production bonus', () => {
     owned(state, 'map').tiles[hexKey(coord)]!.improvementTurnsLeft = 2;
     expect(calculateWorkedTileYield(state, coord).production).toBe(0);
   });
+
+  it('sanitizes non-finite or negative city population when assigning focus', () => {
+    const { state } = riverFarmState([]);
+    const cityId = Object.keys(state.cities)[0]!;
+    owned(state.cities, cityId).population = Number.NaN;
+    const nanResult = assignCityFocus(state, cityId, 'production');
+    expect(nanResult.unassignedCitizens).toBe(0);
+    expect(fixtureValue(nanResult.state.cities[cityId]).workedTiles).toEqual([]);
+
+    owned(state.cities, cityId).population = -3;
+    const negResult = assignCityFocus(state, cityId, 'food');
+    expect(negResult.unassignedCitizens).toBe(0);
+    expect(fixtureValue(negResult.state.cities[cityId]).workedTiles).toEqual([]);
+  });
 });

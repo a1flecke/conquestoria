@@ -282,6 +282,9 @@ describe('coalition war activation and grievance lifecycle (Round 3)', () => {
       const nextPressure = fixtureValue(afterConquest.minorCivs[fixtureValue(neighbor).id]).regionalGrievanceByCiv?.player?.pressure;
       expect(Number.isFinite(nextPressure)).toBe(true);
       expect(nextPressure).toBeGreaterThan(0);
+
+      const nanTurnState = { ...state, turn: Number.NaN };
+      expect(applyRegionalGrievanceForMinorCivConquest(nanTurnState, fixtureValue(victim).id, 'player')).toBe(nanTurnState);
     }
   });
 });

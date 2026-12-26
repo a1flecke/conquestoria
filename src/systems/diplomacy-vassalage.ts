@@ -88,6 +88,7 @@ export function proposeIndependence(state: GameState, vassalId: string, overlord
     const accepted = (resolveCivDefinition(current, overlord.civType)?.personality.diplomacyFocus ?? 0.5) > 0.5;
     return resolveIndependence(current, vassalId, overlordId, accepted, bus);
   }
+  if (!Number.isFinite(state.turn)) return current;
   bus.emit('diplomacy:independence-requested', { vassalId, overlordId });
   return { ...current, pendingDiplomacyRequests: [...(current.pendingDiplomacyRequests ?? []), {
     id: `independence:${vassalId}:${overlordId}:${state.turn}`, type: 'independence',

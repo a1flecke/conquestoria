@@ -960,6 +960,7 @@ describe('#885 save/load — no shape change, content-patch semantics', () => {
     expect(addGeneralProgress(base, Number.NaN)).toEqual(base);
     expect(addGeneralProgress(base, Number.POSITIVE_INFINITY)).toEqual(base);
     expect(addGeneralProgress(base, -10)).toEqual(base);
+    expect(addGeneralProgress({ points: Number.NaN, generalsEarned: 1 }, 20)).toEqual({ points: 20, generalsEarned: 1 });
 
     const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 's-elim-spawn' });
     state.pendingGeneralCandidateChoices = [

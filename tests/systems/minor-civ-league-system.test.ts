@@ -321,7 +321,7 @@ describe('minor-civ league lifecycle', () => {
     expect(reconciled.minorCivLeagues!.leagues['minor-compact-2']!.readiness).toEqual({ kind: 'quiet' });
   });
 
-  it('recovers from non-finite cooling sinceTurn and hides destroyed minor civs from getMinorCivLeagueForMember', () => {
+  it('recovers from non-finite cooling sinceTurn and hides destroyed minor civs from getMinorCivLeagueForMember', async () => {
     const { state, first, second } = makeEligiblePairState('minor-civ-league-nan-cooling');
     state.turn = 20;
     owned(state, 'minorCivLeagues').leagues = {
@@ -345,5 +345,10 @@ describe('minor-civ league lifecycle', () => {
 
     owned(state.minorCivs, fixtureValue(first).id).isDestroyed = true;
     expect(getMinorCivLeagueForMember(state, fixtureValue(first).id)).toBeNull();
+
+    const { createMinorCivLeagueState } = await import('@/systems/minor-civ-league-system');
+    const nanTurnState = { ...state, turn: Number.NaN };
+    const created = createMinorCivLeagueState(nanTurnState);
+    expect(Number.isFinite(created.nextCheckTurn)).toBe(true);
   });
 });

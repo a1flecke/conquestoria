@@ -168,13 +168,17 @@ function cityFoodWithoutWorkedTiles(state: GameState, cityId: string): number {
  * grew: an AI city kept the focus for 90 rounds and stayed at population 2. Food focus already
  * ranks food first.
  */
+function safePopulation(population: number): number {
+  return Number.isFinite(population) ? Math.max(0, Math.floor(population)) : 0;
+}
+
 function pickFocusedTiles(
   state: GameState,
   cityId: string,
   available: WorkableCityTile[],
   focus: Exclude<CityFocus, 'custom' | 'balanced'>,
 ): HexCoord[] {
-  const population = requireIndex(state.cities, cityId).population;
+  const population = safePopulation(requireIndex(state.cities, cityId).population);
   const ranked = [...available].sort((left, right) =>
     scoreYieldForFocus(right.yield, focus) - scoreYieldForFocus(left.yield, focus)
     || hexKey(left.coord).localeCompare(hexKey(right.coord)));
@@ -206,14 +210,14 @@ function pickFocusedTiles(
 }
 
 function countUnassigned(cityPopulation: number, workedTiles: readonly HexCoord[]): number {
-  return Math.max(0, cityPopulation - workedTiles.length);
+  return Math.max(0, safePopulation(cityPopulation) - workedTiles.length);
 }
 
 /** The tiles a city on `focus` works, before the claims of other cities are settled. */
 function pickWorkedTilesForFocus(state: GameState, cityId: string, focus: Exclude<CityFocus, 'custom'>): HexCoord[] {
   const available = getWorkableTilesForCity(state, cityId).filter(tile => tile.available);
   return focus === 'balanced'
-    ? pickBalancedTiles(available, requireIndex(state.cities, cityId).population)
+    ? pickBalancedTiles(available, safePopulation(requireIndex(state.cities, cityId).population))
     : pickFocusedTiles(state, cityId, available, focus);
 }
 
@@ -224,7 +228,7 @@ function keepValidWorkedTiles(state: GameState, cityId: string): HexCoord[] {
   return city.workedTiles
     .map(coord => canonicalizeCityCoord(coord, state.map))
     .filter(coord => validKeys.has(hexKey(coord)))
-    .slice(0, city.population);
+    .slice(0, safePopulation(city.population));
 }
 
 export function assignCityFocus(state: GameState, cityId: string, focus: Exclude<CityFocus, 'custom'>): CityWorkMutationResult {

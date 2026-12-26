@@ -16,7 +16,8 @@ import type { GameState } from '@/core/types';
 import type { DiplomacyState, TreatyType } from '@/core/types/diplomacy';
 
 export function getRelationship(state: DiplomacyState, civId: string): number {
-  return state.relationships[civId] ?? 0;
+  const value = state.relationships[civId] ?? 0;
+  return Number.isFinite(value) ? value : 0;
 }
 
 export function isAtWar(state: DiplomacyState, civId: string): boolean {

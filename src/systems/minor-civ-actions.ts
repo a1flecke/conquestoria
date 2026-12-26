@@ -41,6 +41,9 @@ export function performMinorCivGift(
   if (invalid) return { state, ok: false, reason: invalid, transitions: [] };
   const quest = requireIndex(state.minorCivs, minorCivId).activeQuests[majorCivId];
   const amount = quest?.target.type === 'gift_gold' ? quest.target.amount : 25;
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { state, ok: false, reason: 'Invalid gift amount.', transitions: [] };
+  }
   const actorGold = requireIndex(state.civilizations, majorCivId).gold;
   if (!Number.isFinite(actorGold) || actorGold < amount) {
     return { state, ok: false, reason: `Requires ${amount} gold.`, transitions: [] };
@@ -71,6 +74,9 @@ export function performMinorCivFestival(
   const quest = requireIndex(state.minorCivs, minorCivId).activeQuests[majorCivId];
   if (quest?.target.type !== 'sponsor_festival') {
     return { state, ok: false, reason: 'No festival is currently requested.', transitions: [] };
+  }
+  if (!Number.isFinite(quest.target.amount) || quest.target.amount <= 0) {
+    return { state, ok: false, reason: 'Invalid festival cost.', transitions: [] };
   }
   if (!hasAccessibleLuxury(state, majorCivId)) {
     return { state, ok: false, reason: 'Requires access to a luxury resource.', transitions: [] };
@@ -103,6 +109,9 @@ export function performMinorCivReparations(
 ): MinorCivActionResult {
   const invalid = validatePair(state, majorCivId, minorCivId);
   if (invalid) return { state, ok: false, reason: invalid, transitions: [] };
+  if (!Number.isFinite(state.turn)) {
+    return { state, ok: false, reason: 'Reparations timing is unavailable.', transitions: [] };
+  }
   const grievance = requireIndex(state.minorCivs, minorCivId).regionalGrievanceByCiv?.[majorCivId];
   if (!grievance || !Number.isFinite(grievance.pressure) || grievance.pressure < 20) {
     return { state, ok: false, reason: 'No active regional grievance.', transitions: [] };

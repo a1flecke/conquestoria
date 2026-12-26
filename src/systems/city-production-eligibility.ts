@@ -30,6 +30,7 @@ export function getQueueableProductionForCity(state: GameState, cityId: string):
   const city = state.cities[cityId];
   const civ = city ? state.civilizations[city.owner] : undefined;
   if (!city || !civ || !state.map) return null;
+  if (civ.isEliminated) return null;
 
   const completedTechs = civ.techState.completed;
   const resources = getCivAvailableResources(state, city.owner);

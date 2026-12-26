@@ -1187,5 +1187,22 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
       settings: { ...warBase.settings, superweapons: 'on' },
       builtNationalProjects: { 'ghost-civ:arms_control_treaty': { civId: 'ghost-civ', cityId: 'c1', eraBuilt: 9 } },
     }, 'ghost-civ')).toBe(false);
+
+    const { processRelationshipDrift } = await import('@/systems/diplomacy-state');
+    const { signTreaty } = await import('@/systems/diplomacy-treaties');
+    const { enqueueTreatyProposal, enqueuePeaceRequest } = await import('@/systems/diplomacy-requests');
+    const { getRelationship } = await import('@/systems/diplomacy-queries');
+
+    const nanRelDip = { ...baseDip, relationships: { 'ai-1': Number.NaN } };
+    expect(getRelationship(nanRelDip, 'ai-1')).toBe(0);
+    expect(processRelationshipDrift(nanRelDip, {}).relationships['ai-1']).toBe(1);
+
+    expect(signTreaty(baseDip, 'player', 'ai-1', 'open_borders', Number.NaN, 1)).toBe(baseDip);
+    expect(signTreaty(baseDip, 'player', 'ai-1', 'open_borders', 0, 1)).toBe(baseDip);
+    expect(signTreaty(baseDip, 'player', 'ai-1', 'arms_control_pact', 10, 1, Number.NaN)).toBe(baseDip);
+
+    const nanTurnState = { ...warBase, turn: Number.NaN };
+    expect(enqueueTreatyProposal(nanTurnState, 'player', 'ai-1', 'open_borders', 10)).toBe(nanTurnState);
+    expect(enqueuePeaceRequest(nanTurnState, 'player', 'ai-1')).toBe(nanTurnState);
   });
 });

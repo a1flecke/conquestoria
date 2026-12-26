@@ -25,13 +25,14 @@ export type MinorCivLeaguePreference =
 
 export function createMinorCivLeagueState(state: GameState): MinorCivLeagueState {
   const challenge = resolveOpponentChallenge(state);
-  const grace = graceTurn(state.turn);
+  const safeTurn = Number.isFinite(state.turn) ? Math.max(0, state.turn) : 0;
+  const grace = graceTurn(safeTurn);
   return {
     leagues: {},
     nextId: 1,
     nextCheckTurn: Math.max(
       MINOR_CIV_LEAGUE_RULES.minWorldTurn,
-      state.turn + MINOR_CIV_LEAGUE_TIMING[challenge].checkInterval,
+      safeTurn + MINOR_CIV_LEAGUE_TIMING[challenge].checkInterval,
     ),
     lastProcessedTurn: -1,
     eligibleAfterTurnByMinorCiv: Object.fromEntries(
@@ -110,16 +111,17 @@ function hasLiveConcernSource(state: GameState, league: MinorCivLeague): boolean
 }
 
 function reconcileReadiness(state: GameState, league: MinorCivLeague): MinorCivLeague['readiness'] {
+  const safeTurn = Number.isFinite(state.turn) ? Math.max(0, state.turn) : 0;
   const hasSource = hasLiveConcernSource(state, league);
   if (hasSource) {
     return league.readiness.kind === 'concern'
       ? league.readiness
-      : { kind: 'concern', sinceTurn: state.turn };
+      : { kind: 'concern', sinceTurn: safeTurn };
   }
-  if (league.readiness.kind === 'concern') return { kind: 'cooling', sinceTurn: state.turn };
+  if (league.readiness.kind === 'concern') return { kind: 'cooling', sinceTurn: safeTurn };
   if (league.readiness.kind === 'cooling') {
     const coolingTurns = MINOR_CIV_LEAGUE_TIMING[resolveOpponentChallenge(state)].coolingTurns;
-    return !Number.isFinite(league.readiness.sinceTurn) || state.turn - league.readiness.sinceTurn >= coolingTurns
+    return !Number.isFinite(league.readiness.sinceTurn) || !Number.isFinite(state.turn) || state.turn - league.readiness.sinceTurn >= coolingTurns
       ? { kind: 'quiet' }
       : league.readiness;
   }

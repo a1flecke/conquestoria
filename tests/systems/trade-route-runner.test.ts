@@ -676,6 +676,14 @@ describe('a foreign route reaches its destination by real movement', () => {
     manifestDeadState.units['trader-1'] = { ...manifestDeadState.units['trader-1']!, health: 0, routeDirection: 'outbound' };
     const afterManifestCancel = removeRouteById(manifestDeadState, 'route-1', undefined, 'cancelled');
     expect(afterManifestCancel.units['trader-1']?.routeDirection).toBe('outbound');
+
+    // Non-finite health is also ignored by foreign occupancy, service point, and manifest cancellation.
+    const nanHealthState = makeState();
+    nanHealthState.units['foreign-nan'] = { ...baseTrader, id: 'foreign-nan', owner: 'beta', position: { q: 2, r: 0 }, health: Number.NaN };
+    expect(getForeignOccupiedHexKeys(nanHealthState, baseTrader).has('2,0')).toBe(false);
+    expect(isAtRouteServicePoint(nanHealthState, { ...baseTrader, health: Number.NaN }, 'alpha-city')).toBe(false);
+    manifestDeadState.units['trader-1'] = { ...manifestDeadState.units['trader-1']!, health: Number.NaN, routeDirection: 'outbound' };
+    expect(removeRouteById(manifestDeadState, 'route-1', undefined, 'cancelled').units['trader-1']?.routeDirection).toBe('outbound');
   });
 });
 

@@ -26,7 +26,7 @@ export function foundReligion(
   bus: EventBus,
 ): GameState {
   const civ = state.civilizations[civId];
-  if (!civ || civ.isEliminated) return state;
+  if (!civ || civ.isEliminated || !Number.isFinite(state.turn)) return state;
   const buildingCity = state.cities[buildingCityId];
   if (!buildingCity || buildingCity.owner !== civId) return state;
   const alreadyHasReligion = Object.values(state.religions ?? {}).some(r => r.ownerCivId === civId);
@@ -88,7 +88,9 @@ export function getReligionTithesGold(state: GameState, civId: string): number {
 // pending).
 export function chooseAiBoon(state: GameState, civId: string): ReligionBoon {
   const civ = state.civilizations[civId];
-  const atWar = (civ?.diplomacy.atWarWith.length ?? 0) > 0;
+  const atWar = (civ?.diplomacy.atWarWith ?? []).some(
+    enemyId => !state.civilizations[enemyId]?.isEliminated && !state.minorCivs[enemyId]?.isDestroyed,
+  );
   const cities = (civ?.cities ?? [])
     .map(id => state.cities[id])
     .filter((c): c is City => Boolean(c && c.owner === civId));

@@ -1395,12 +1395,32 @@ describe('findPathToCity (#553 MR1/4 — Trade Routes Overhaul)', () => {
     expect(findReadyScoutUnitId(state, 'player')).toBeUndefined();
   });
 
-  it('isUnitAwaitingOrders returns false for dead units at 0 HP and canSpendUnitAction rejects non-finite movementPointsLeft', async () => {
+  it('isUnitAwaitingOrders returns false for dead or non-finite-HP units and canSpendUnitAction rejects non-finite movementPointsLeft', async () => {
     const { isUnitAwaitingOrders, canSpendUnitAction } = await import('@/systems/unit-order-state');
     const alive = createUnit('warrior', 'player', { q: 1, r: 1 }, mkC());
     const dead = { ...alive, health: 0 };
+    const infHp = { ...alive, health: Number.POSITIVE_INFINITY };
     expect(isUnitAwaitingOrders(alive)).toBe(true);
     expect(isUnitAwaitingOrders(dead)).toBe(false);
+    expect(isUnitAwaitingOrders(infHp)).toBe(false);
     expect(canSpendUnitAction({ hasActed: false, movementPointsLeft: Number.NaN }, 1)).toBe(false);
+  });
+
+  it('advanceJourney stops on non-finite movement or health and getTrainedMovementBonus returns 0 for eliminated civs', async () => {
+    const { advanceJourney } = await import('@/systems/unit-journey');
+    const { getTrainedMovementBonus } = await import('@/systems/unit-trained-movement-bonus');
+    const { EventBus } = await import('@/kernel/event-bus');
+    const state = createNewGame(undefined, 'journey-and-bonus-guards', 'small');
+    const scout = { ...createUnit('scout', 'player', { q: 1, r: 1 }, mkC()), id: 'u-j', movementPointsLeft: Number.NaN };
+    state.units[scout.id] = scout;
+    owned(state.civilizations, 'player').units.push(scout.id);
+
+    const afterJourney = advanceJourney(state, scout.id, { q: 2, r: 1 }, 'player', [], new EventBus());
+    expect(afterJourney.units[scout.id]?.position).toEqual({ q: 1, r: 1 });
+
+    owned(state.civilizations, 'player').techState.completed = ['trade-winds'];
+    expect(getTrainedMovementBonus(state, 'player', 'galley')).toBeGreaterThan(0);
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(getTrainedMovementBonus(state, 'player', 'galley')).toBe(0);
   });
 });

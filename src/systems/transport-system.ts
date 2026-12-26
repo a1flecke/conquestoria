@@ -147,7 +147,7 @@ function unloadTileFailure(state: GameState, cargo: Unit, destination: HexCoord)
 }
 
 function canCargoSpendUnloadAction(cargo: Unit): boolean {
-  return !cargo.hasActed && cargo.movementPointsLeft > 0;
+  return !cargo.hasActed && Number.isFinite(cargo.movementPointsLeft) && cargo.movementPointsLeft > 0;
 }
 
 export type EmbarkedAssaultTarget = Extract<AttackTargetResult, { ok: true }> & {
@@ -175,7 +175,7 @@ export function getEmbarkedAssaultTarget(
   // stricter !hasActed gate: cargo logistics never consume a grant.)
   if (
     !cargo
-    || cargo.health <= 0
+    || (typeof cargo.health === 'number' && (!Number.isFinite(cargo.health) || cargo.health <= 0))
     || !cargo.transportId
     || state.civilizations[cargo.owner]?.isEliminated
     || !canSpendUnitAction(cargo, state.turn)
@@ -183,7 +183,7 @@ export function getEmbarkedAssaultTarget(
   const transport = state.units[cargo.transportId];
   if (
     !transport
-    || transport.health <= 0
+    || (typeof transport.health === 'number' && (!Number.isFinite(transport.health) || transport.health <= 0))
     || !isTransport(transport)
     || transport.owner !== cargo.owner
     || !(transport.cargoUnitIds ?? []).includes(cargo.id)
@@ -230,9 +230,9 @@ export function detachCargoForEmbarkedAssault(
   const transport = cargo?.transportId ? state.units[cargo.transportId] : undefined;
   if (
     !cargo
-    || cargo.health <= 0
+    || (typeof cargo.health === 'number' && (!Number.isFinite(cargo.health) || cargo.health <= 0))
     || !transport
-    || transport.health <= 0
+    || (typeof transport.health === 'number' && (!Number.isFinite(transport.health) || transport.health <= 0))
     || state.civilizations[cargo.owner]?.isEliminated
     || !isTransport(transport)
     || transport.owner !== cargo.owner

@@ -178,8 +178,12 @@ export function visitVillage(
       if (availableTechs.length > 0) {
         const tech = requireIndex(availableTechs, Math.floor(rng() * availableTechs.length));
         if (civ.techState.currentResearch === tech.id) {
-          const remainingCost = Math.max(0, getEffectiveTechCost(tech, civ.techState.completed) - civ.techState.researchProgress);
-          updateMajorCiv(state, unit.owner, current => ({ ...current, techState: applyResearchBonus(current.techState, remainingCost).state }));
+          const safeProgress = Number.isFinite(civ.techState.researchProgress) ? Math.max(0, civ.techState.researchProgress) : 0;
+          const remainingCost = Math.max(0, getEffectiveTechCost(tech, civ.techState.completed) - safeProgress);
+          updateMajorCiv(state, unit.owner, current => ({
+            ...current,
+            techState: applyResearchBonus({ ...current.techState, researchProgress: safeProgress }, remainingCost).state,
+          }));
         } else {
           updateMajorCiv(state, unit.owner, current => ({ ...current,
             techState: {

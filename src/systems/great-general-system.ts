@@ -50,7 +50,8 @@ export function addGeneralProgress(
 ): GeneralProgressState {
   const base = current ?? { points: 0, generalsEarned: 0 };
   if (!Number.isFinite(points) || points <= 0) return base;
-  return { ...base, points: base.points + points };
+  const safeBasePoints = Number.isFinite(base.points) ? Math.max(0, base.points) : 0;
+  return { ...base, points: safeBasePoints + points };
 }
 
 export function hasCrossedGeneralThreshold(progress: GeneralProgressState): boolean {

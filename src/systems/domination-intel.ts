@@ -129,11 +129,12 @@ function witnessedDecisiveSurvivalLoss(
 
   if (getCivilizationLiveness(before, victimId).reason !== 'settler') return false;
   return Object.values(before.units).some(unit => {
-    if (unit.owner !== victimId || unit.type !== 'settler' || unit.health <= 0) return false;
+    if (unit.owner !== victimId || unit.type !== 'settler' || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))) return false;
     const host = unit.transportId ? before.units[unit.transportId] : undefined;
     const visibleSettler = isVisible(visibility, unit.position)
       && !isUnitConcealedFrom(before, unit, observerId);
     const visibleHost = host !== undefined
+      && !(typeof host.health === 'number' && (!Number.isFinite(host.health) || host.health <= 0))
       && isVisible(visibility, host.position)
       && !isUnitConcealedFrom(before, host, observerId);
     return visibleSettler || visibleHost;

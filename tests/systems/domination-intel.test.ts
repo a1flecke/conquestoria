@@ -145,5 +145,15 @@ describe('Domination earned intelligence', () => {
       eliminatedBy: 'overlord',
     });
     expect(recorded.dominationIntel?.third).toBeUndefined();
+
+    const nanSettlerBefore = {
+      ...before,
+      units: { ...before.units, [deadSettler.id]: { ...deadSettler, health: Number.NaN } },
+    };
+    const recordedNan = recordDominationDefeat(nanSettlerBefore, assetless, {
+      civId: 'vassal',
+      eliminatedBy: 'overlord',
+    });
+    expect(recordedNan.dominationIntel?.third).toBeUndefined();
   });
 });

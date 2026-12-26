@@ -112,7 +112,7 @@ export function getForeignOccupiedHexKeys(state: GameState, unit: Unit): Set<str
   const keys = new Set<string>();
   for (const candidate of Object.values(state.units)) {
     if (candidate.id === unit.id || candidate.owner === unit.owner) continue;
-    if (candidate.health <= 0 || candidate.transportId || candidate.airBase) continue;
+    if ((typeof candidate.health === 'number' && (!Number.isFinite(candidate.health) || candidate.health <= 0)) || candidate.transportId || candidate.airBase) continue;
     if (state.civilizations[candidate.owner]?.isEliminated) continue;
     keys.add(hexKey(candidate.position));
   }
@@ -169,7 +169,7 @@ export function canServeFromCityTile(state: GameState, trader: Unit, cityPositio
 
 /** Is the trader at a tile from which it serves `cityId` (see `canServeFromCityTile`)? */
 export function isAtRouteServicePoint(state: GameState, trader: Unit, cityId: string): boolean {
-  if (trader.health <= 0 || trader.transportId || trader.airBase) return false;
+  if ((typeof trader.health === 'number' && (!Number.isFinite(trader.health) || trader.health <= 0)) || trader.transportId || trader.airBase) return false;
   const city = state.cities[cityId];
   if (!city) return false;
   if (hexKey(trader.position) === hexKey(city.position)) return true;

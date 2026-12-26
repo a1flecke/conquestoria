@@ -278,6 +278,11 @@ describe('vassalage', () => {
       expect(failures).toEqual([]);
       expect(fixtureValue(next.civilizations[vassalId]).diplomacy.vassalage.protectionScore).toBe(40);
       expect(fixtureValue(next.civilizations[vassalId]).diplomacy.vassalage.protectionTimers).toEqual([]);
+
+      const { proposeIndependence } = await import('@/systems/diplomacy-vassalage');
+      const nanTurnState = { ...state, turn: Number.NaN };
+      const afterNanProp = proposeIndependence(nanTurnState, vassalId, overlordId, bus);
+      expect(afterNanProp.pendingDiplomacyRequests ?? []).toEqual([]);
     });
   });
 });

@@ -155,7 +155,7 @@ export function processBeasts(
   const occupied = new Map<string, string>();
   // Air units and embarked cargo are not ground map occupants — they don't block spawn or beast movement
   for (const u of occupyingUnits) {
-    if (u.transportId) continue;
+    if (u.transportId || u.airBase || (typeof u.health === 'number' && (!Number.isFinite(u.health) || u.health <= 0))) continue;
     if (UNIT_DEFINITIONS[u.type].domain !== 'air') occupied.set(hexKey(u.position), u.id);
   }
 
@@ -184,6 +184,7 @@ export function processBeasts(
 
   const regenOrders: Array<{ unitId: string; amount: number }> = [];
   for (const beast of beastUnits) {
+    if (typeof beast.health === 'number' && (!Number.isFinite(beast.health) || beast.health <= 0)) continue;
     const def = getBeastDefinitionByUnitType(beast.type);
     if (def?.regenPerTurn && beast.health < 100) {
       regenOrders.push({ unitId: beast.id, amount: def.regenPerTurn });
@@ -198,7 +199,11 @@ export function processBeasts(
   for (const lair of updatedLairs) for (const id of lair.unitIds) lairByUnitId.set(id, lair);
 
   for (const beast of beastUnits) {
-    if (beast.movementPointsLeft <= 0) continue;
+    if (
+      (typeof beast.health === 'number' && (!Number.isFinite(beast.health) || beast.health <= 0))
+      || !Number.isFinite(beast.movementPointsLeft)
+      || beast.movementPointsLeft <= 0
+    ) continue;
     const lair = lairByUnitId.get(beast.id);
     if (!lair) continue;
     const def = BEAST_DEFINITIONS[lair.beastId];
