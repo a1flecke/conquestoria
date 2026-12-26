@@ -140,6 +140,11 @@ Source: `src/systems/combat-damage.ts`, `city-siege-system.ts`. Rule: `.claude/r
 | `VETERANCY_XP_EVEN_FIGHT` | 10 | XP for defeating a unit of equal base strength (#2345) |
 | `VETERANCY_XP_MIN` | 2 | Least XP for defeating a unit that can fight |
 | `VETERANCY_XP_MAX` | 25 | Most XP for one kill, before any surprise bonus |
+| `PROMOTION_STRENGTH_BONUS` | 0.1 | Strength one matching promotion adds (#2346) |
+| `PROMOTION_STRENGTH_BONUS_CAP` | 0.2 | Most that matching promotions add together |
+| `PROMOTION_CITY_DAMAGE_MULTIPLIER` | 1.1 | Siegebreaker damage to cities |
+| `PROMOTION_MEDIC_HEAL` | 5 | Extra healing from Field Medic, before the recent-combat slowdown |
+| `PROMOTION_HUNTER_HEALTH` | 60 | Hunter applies to foes below this health |
 
 ## City siege and bombardment
 

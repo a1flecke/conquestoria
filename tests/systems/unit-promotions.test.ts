@@ -7,6 +7,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { buildCombatContextForDefender, buildObservedCombatContext } from '@/systems/combat-context';
 import { getCityBombardmentRawDamage } from '@/systems/city-bombardment-system';
 import { getPromotionStrength, applyUnitPromotion, chooseAiPromotion, getPendingPromotionCount } from '@/systems/unit-promotions';
+import { loadUnitOntoTransport } from '@/systems/transport-system';
 import { healUnitForTurn } from '@/systems/unit-modifier-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 
@@ -85,6 +86,17 @@ describe('#2346 choosing', () => {
     expect(chooseAiPromotion(unit(type, 'ai-1', 'a', { experience: 10 }), inCity)).toBe(expected);
   });
 
+  it('keeps promotions aboard a ship', () => {
+    const coast = { q: 1, r: 0 };
+    const base = world([ranked({ promotions: ['guardian'] }), unit('transport', 'player', 'ship', { position: coast })]);
+    const tiles = { ...base.map.tiles };
+    tiles[hexKey({ q: 0, r: 0 })] = { ...tiles[hexKey({ q: 0, r: 0 })]!, terrain: 'plains' };
+    tiles[hexKey(coast)] = { ...tiles[hexKey(coast)]!, terrain: 'coast' };
+    const loaded = loadUnitOntoTransport({ ...base, map: { ...base.map, tiles } }, 'u', 'ship');
+    expect(loaded.ok).toBe(true);
+    expect(loaded.state.units.u).toMatchObject({ transportId: 'ship', promotions: ['guardian'] });
+  });
+
   it('keeps promotions through a save and load', () => {
     const state = world([ranked({ promotions: ['guardian'] })]);
     expect(migrateSaveToCurrent(JSON.parse(JSON.stringify(state))).units.u!.promotions).toEqual(['guardian']);
@@ -95,8 +107,9 @@ describe('#2346 forecasts keep promotions private', () => {
   function fight() {
     const attacker = unit('swordsman', 'player', 'mine', { promotions: ['vanguard'] });
     const defender = unit('swordsman', 'ai-1', 'theirs', { position: { q: 1, r: 0 }, promotions: ['guardian'] });
-    const state = world([attacker, defender]);
-    state.map.tiles[hexKey(defender.position)] = { ...state.map.tiles[hexKey(defender.position)]!, terrain: 'plains' };
+    const base = world([attacker, defender]);
+    const key = hexKey(defender.position);
+    const state = { ...base, map: { ...base.map, tiles: { ...base.map.tiles, [key]: { ...base.map.tiles[key]!, terrain: 'plains' as const } } } };
     return { state, attacker, defender };
   }
   const keys = (facts: readonly { label: string }[] | undefined) => (facts ?? []).map(f => f.label).join();
