@@ -1,5 +1,7 @@
-/** The path the app is served under. Vite fills it in; Node scripts run without Vite's `env`. */
+/**
+ * The path the app is served under. Vite replaces `import.meta.env` only where the source spells it out, so do not
+ * reach it through a variable. Node scripts run without it.
+ */
 export function assetBaseUrl(): string {
-  const meta: { readonly env?: { readonly BASE_URL?: string } } = import.meta;
-  return meta.env?.BASE_URL ?? '/';
+  return (import.meta as Partial<ImportMeta>).env?.BASE_URL ?? '/';
 }
