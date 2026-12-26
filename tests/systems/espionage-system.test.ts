@@ -3138,6 +3138,21 @@ describe('Caught in the Act: reveal and Go public (#419 PR 2)', () => {
       },
     } as unknown as GameState;
     expect(getGoPublicDenial(state, 'victim', '10:actor:c1:steal_tech')).toBe('not-owner');
+
+    const { getScandalPartnerIds } = await import('@/systems/espionage-scandal');
+    expect(getScandalPartnerIds({
+      civilizations: {
+        culprit: {
+          isEliminated: false,
+          diplomacy: {
+            treaties: [
+              { type: 'trade_agreement', civA: 'culprit', civB: 'partner', turnsRemaining: Number.POSITIVE_INFINITY },
+            ],
+          },
+        },
+        partner: { isEliminated: false, diplomacy: { treaties: [] } },
+      },
+    }, 'culprit', 'exposer')).toEqual([]);
   });
 });
 

@@ -283,6 +283,8 @@ describe('naval operations and saves (#883)', () => {
 
     const deadShip = ship({ id: 'ship-dead', owner: 'rome', position: { q: 25, r: 5 }, health: 0 });
     expect(getNavalOperationalState(state, deadShip).participates).toBe(false);
+    const nanShip = ship({ id: 'ship-nan', owner: 'rome', position: { q: 25, r: 5 }, health: Number.NaN });
+    expect(getNavalOperationalState(state, nanShip).participates).toBe(false);
 
     const embarkedShip = ship({ id: 'ship-embarked', owner: 'rome', position: { q: 25, r: 5 }, transportId: 'carrier-1' });
     const airBasedShip = ship({ id: 'ship-air', owner: 'rome', position: { q: 25, r: 5 }, airBase: { kind: 'city', cityId: 'c1' } });

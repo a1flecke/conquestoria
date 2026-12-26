@@ -12,7 +12,11 @@ const FEAST_HAPPINESS = 2;
  */
 export function getCivTotalHappiness(state: GameState, civId: string): number {
   const civ = state.civilizations[civId];
-  const feasting = (civ?.feastUntilTurn ?? 0) > state.turn;
+  if (!civ || civ.isEliminated) return 0;
+  const feasting = civ.feastUntilTurn !== undefined
+    && Number.isFinite(civ.feastUntilTurn)
+    && Number.isFinite(state.turn)
+    && civ.feastUntilTurn > state.turn;
   return getCivHappinessFromResources(state, civId)
     + (feasting ? FEAST_HAPPINESS : 0)
     + getGrandContestCivBonus(state, civId).happiness;

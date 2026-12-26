@@ -114,8 +114,11 @@ describe('embargoes', () => {
       expect(fixtureValue(result[0]).id).toBe('emb-2');
     });
 
-    it('rejects non-finite civilizationEra in canProposeEmbargo without embargo tech', () => {
+    it('rejects non-finite civilizationEra in canProposeEmbargo without embargo tech and non-finite turn in proposeEmbargo', () => {
       expect(canProposeEmbargo([], Number.NaN as any, [], 'target', false)).toBe(false);
+      const existing: Embargo[] = [];
+      expect(proposeEmbargo(existing, 'civ-a', 'target', Number.NaN)).toBe(existing);
+      expect(proposeEmbargo(existing, 'civ-a', 'target', Number.POSITIVE_INFINITY)).toBe(existing);
     });
   });
 });

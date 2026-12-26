@@ -158,6 +158,21 @@ describe('#2342 damage curve shape', () => {
       }
     }
   });
+
+  it('sanitizes non-finite strengths, rolls, eraScale, and cap in computeRatioDamage and limitHit', async () => {
+    const { computeRatioDamage, limitHit } = await import('@/systems/combat-damage');
+    const res = computeRatioDamage({
+      atkStrength: Number.NaN,
+      defStrength: Number.POSITIVE_INFINITY,
+      ratioRoll: Number.NaN,
+      baseRoll: Number.NaN,
+      eraScale: Number.NaN,
+    });
+    expect(Number.isFinite(res.dealt)).toBe(true);
+    expect(Number.isFinite(res.taken)).toBe(true);
+    expect(limitHit(Number.NaN)).toBe(0);
+    expect(limitHit(25, Number.NaN)).toBe(25);
+  });
 });
 
 describe('#2344 newer units beat the ones they pass', () => {

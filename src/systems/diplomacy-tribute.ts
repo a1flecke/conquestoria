@@ -153,7 +153,7 @@ function getLastTributeDemandTurn(state: GameState, civA: string, civB: string):
   let latest: number | null = null;
   const scan = (holderId: string, otherId: string) => {
     for (const event of state.civilizations[holderId]?.diplomacy.events ?? []) {
-      if (event.type === 'tribute_demanded' && event.otherCiv === otherId && (latest === null || event.turn > latest)) latest = event.turn;
+      if (event.type === 'tribute_demanded' && event.otherCiv === otherId && Number.isFinite(event.turn) && (latest === null || event.turn > latest)) latest = event.turn;
     }
   };
   scan(civA, civB);

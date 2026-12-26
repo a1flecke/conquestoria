@@ -68,7 +68,8 @@ export function getCityLevyUnrestAmount(state: GameState, city: City): number {
 }
 
 function getCityLevyLockedUntilTurn(city: City): number {
-  return city.levyChangedTurn === undefined ? -Infinity : city.levyChangedTurn + CITY_LEVY_LOCK_TURNS;
+  if (city.levyChangedTurn === undefined || !Number.isFinite(city.levyChangedTurn)) return -Infinity;
+  return city.levyChangedTurn + CITY_LEVY_LOCK_TURNS;
 }
 
 export type SetCityLevyFailureReason =
@@ -102,7 +103,7 @@ export function getSetCityLevyDenial(
   if (command.enabled && !isCityHeldByRecentConquest(city, state)) return 'not-conquered';
   const isSet = city.levy === 'light';
   if (isSet === command.enabled) return command.enabled ? 'already-set' : 'not-set';
-  if (state.turn < getCityLevyLockedUntilTurn(city)) return 'locked';
+  if (!Number.isFinite(state.turn) || state.turn < getCityLevyLockedUntilTurn(city)) return 'locked';
   return null;
 }
 

@@ -35,7 +35,7 @@ export interface MajorCivBlockade {
  * or `transportId` set) and every non-major-civ actor.
  */
 export function isCombatWarship(unit: Unit): boolean {
-  if (unit.transportId) return false;
+  if (unit.transportId || !Number.isFinite(unit.health) || unit.health <= 0) return false;
   const definition = UNIT_DEFINITIONS[unit.type];
   return definition.domain === 'naval' && definition.strength > 0;
 }
@@ -44,7 +44,8 @@ function indexCombatWarshipsByOwner(state: GameState): Map<string, Unit[]> {
   const byOwner = new Map<string, Unit[]>();
   for (const unit of Object.values(state.units)) {
     // Major civs only: pirates, beasts, barbarians and rebels have their own rules.
-    if (!state.civilizations[unit.owner]) continue;
+    const owner = state.civilizations[unit.owner];
+    if (!owner || owner.isEliminated) continue;
     if (!isCombatWarship(unit)) continue;
     const ships = byOwner.get(unit.owner);
     if (ships) ships.push(unit);
@@ -66,11 +67,13 @@ export function deriveMajorCivBlockades(state: GameState): MajorCivBlockade[] {
   const blockades: MajorCivBlockade[] = [];
 
   for (const city of Object.values(state.cities).sort((a, b) => a.id.localeCompare(b.id))) {
-    if (!state.civilizations[city.owner]) continue;
+    const cityOwner = state.civilizations[city.owner];
+    if (!cityOwner || cityOwner.isEliminated) continue;
     if (!isCityCoastal(city, state.map)) continue;
     for (const blockaderCivId of blockaderCivIds) {
       if (blockaderCivId === city.owner) continue;
-      if (!isAtWar(requireIndex(state.civilizations, blockaderCivId).diplomacy, city.owner)) continue;
+      if (!isAtWar(requireIndex(state.civilizations, blockaderCivId).diplomacy, city.owner)
+        && !isAtWar(cityOwner.diplomacy, blockaderCivId)) continue;
       const ships = warshipsByOwner.get(blockaderCivId) ?? [];
       const nearby = ships.filter(ship => mapDistance(state.map, ship.position, city.position) <= MAJOR_CIV_BLOCKADE_RADIUS);
       if (nearby.length < 2) continue;

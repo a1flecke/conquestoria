@@ -86,7 +86,8 @@ export function getAirBaseSupport(state: GameState, unit: Pick<Unit, 'owner' | '
   if (base.kind === 'city') {
     const city = state.cities[base.cityId];
     if (!city || city.owner !== unit.owner) return { recoveryPerRound: 0, reason: 'no-base', baseName: null };
-    const damaged = (city.hp ?? 100) < AIR_DAMAGED_BASE_HP;
+    const cityHp = city.hp !== undefined && Number.isFinite(city.hp) ? city.hp : 100;
+    const damaged = cityHp < AIR_DAMAGED_BASE_HP;
     return {
       recoveryPerRound: damaged ? AIR_DEGRADED_BASE_RECOVERY : AIR_RECOVERY_PER_ROUND,
       reason: damaged ? 'damaged-base' : 'healthy',
@@ -94,7 +95,7 @@ export function getAirBaseSupport(state: GameState, unit: Pick<Unit, 'owner' | '
     };
   }
   const carrier = state.units[base.unitId];
-  if (!carrier || carrier.owner !== unit.owner) return { recoveryPerRound: 0, reason: 'no-base', baseName: null };
+  if (!carrier || carrier.owner !== unit.owner || !Number.isFinite(carrier.health) || carrier.health <= 0) return { recoveryPerRound: 0, reason: 'no-base', baseName: null };
   const name = UNIT_DEFINITIONS[carrier.type].name;
   const naval = getNavalEnduranceStatus(carrier);
   if (naval === 'depleted') return { recoveryPerRound: 0, reason: 'carrier-depleted', baseName: name };
@@ -169,9 +170,10 @@ export function getAirReadinessState(state: GameState, unit: Unit): AirReadiness
  * intercept stance gives no recovery. Immutable; returns the same state when nothing changed.
  */
 export function resolveAirReadinessForCiv(state: GameState, civId: string): GameState {
+  if (state.civilizations[civId]?.isEliminated) return state;
   let units: Record<string, Unit> | null = null;
   for (const unit of Object.values(state.units)) {
-    if (unit.owner !== civId || !unitParticipatesInAirReadiness(unit)) continue;
+    if (unit.owner !== civId || !Number.isFinite(unit.health) || unit.health <= 0 || !unitParticipatesInAirReadiness(unit)) continue;
     const strain = readStrain(unit);
     if (strain === 0 && unit.airStrain === undefined) continue;
     if (unit.hasActed) continue;

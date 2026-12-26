@@ -561,6 +561,15 @@ describe('tribute payments and lifecycle (#1334)', () => {
     const nanTreasury = signed(makeState());
     owned(nanTreasury.civilizations, TARGET).gold = Number.NaN;
     expect(settleTributeForCiv(nanTreasury, TARGET, bus()).goldDeltaByCiv).toEqual({});
+
+    const infEventState = makeState();
+    owned(owned(infEventState.civilizations, DEMANDER), 'diplomacy').events.push({
+      type: 'tribute_demanded',
+      turn: Number.POSITIVE_INFINITY,
+      otherCiv: TARGET,
+      weight: 1,
+    });
+    expect(getTributeDemandEligibility(infEventState, DEMANDER, TARGET).ok).toBe(true);
   });
 });
 

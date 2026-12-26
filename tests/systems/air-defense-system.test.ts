@@ -279,6 +279,12 @@ describe('getKnownHostileAirDefenseThreat (#543 paradrop flak preview)', () => {
       id: 'aa-airbased', owner: 'defender', type: 'mobile_aa', position: { q: 1, r: 0 }, health: 100,
       airBase: { kind: 'city', cityId: 'alpha' },
     } as Unit;
+    deadUnitState.units['aa-nan'] = {
+      id: 'aa-nan', owner: 'defender', type: 'mobile_aa', position: { q: 1, r: 0 }, health: Number.NaN,
+    } as Unit;
+    deadUnitState.units['aa-inf'] = {
+      id: 'aa-inf', owner: 'defender', type: 'mobile_aa', position: { q: 1, r: 0 }, health: Number.POSITIVE_INFINITY,
+    } as Unit;
     expect(civHasAirDefenseCoverage(deadUnitState, 'defender')).toBe(false);
 
     const elimState = state();

@@ -325,5 +325,29 @@ describe('the reunification race', () => {
     expect(fixtureValue(result.units['caravan-seceded']).owner).toBe(spawned.id);
     expect(fixtureValue(result.units['caravan-seceded']).committedToRouteId).toBeUndefined();
   });
+
+  it('rejects non-finite reunification meters and owner gold in getReabsorbQuote', () => {
+    const state = createBreakawayFromCity(makeBreakawayFixture({ unrestLevel: 2, unrestTurns: 10, turn: 40 }).state, 'city-border', new EventBus());
+    const spawned = Object.values(state.civilizations).find(c => c.breakaway?.originCityId === 'city-border')!;
+    const nanMeter = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        player: { ...state.civilizations.player!, gold: 500 },
+        [spawned.id]: { ...spawned, breakaway: { ...spawned.breakaway!, reunification: Number.NaN } },
+      },
+    };
+    expect(getReabsorbQuote(nanMeter, 'player', spawned.id)).toEqual({ ok: false, reason: 'not-ready' });
+
+    const nanGold = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        player: { ...state.civilizations.player!, gold: Number.NaN },
+        [spawned.id]: { ...spawned, breakaway: { ...spawned.breakaway!, reunification: 80 } },
+      },
+    };
+    expect(getReabsorbQuote(nanGold, 'player', spawned.id)).toEqual({ ok: false, reason: 'gold-too-low', cost: 80 });
+  });
 });
 

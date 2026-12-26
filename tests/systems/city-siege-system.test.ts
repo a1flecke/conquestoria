@@ -808,4 +808,10 @@ describe('#1830 minor-civ city siege HP regeneration', () => {
     const afterRegen = applyCityHpRegeneration(state);
     expect(afterRegen.cities['mc-city']!.hp).toBe(60);
   });
+
+  it('sanitizes non-finite city population and HP in getCityIntrinsicStrength and cityHpDefenseScale', () => {
+    const { city } = makeCityAndCiv({ population: Number.NaN, buildings: [], hp: Number.NaN });
+    expect(getCityIntrinsicStrength(city, [], 'land')).toBe(2);
+    expect(cityHpDefenseScale(city)).toBe(1);
+  });
 });

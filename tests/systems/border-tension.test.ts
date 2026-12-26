@@ -69,6 +69,20 @@ describe('border tension', () => {
     expect(hasBorderTension(state, 'host', 'rival', { unitKnown: () => false })).toBe(false);
     expect(hasBorderTension(state, 'host', 'rival', { cityKnown: () => false })).toBe(false);
   });
+
+  it('ignores dead, non-finite-health, and embarked armed units', () => {
+    const dead = world({ unitAt: { q: 1, r: 2 } });
+    owned(dead.units, 'u1').health = 0;
+    expect(hasBorderTension(dead, 'host', 'rival')).toBe(false);
+
+    const nanHp = world({ unitAt: { q: 1, r: 2 } });
+    owned(nanHp.units, 'u1').health = Number.NaN;
+    expect(hasBorderTension(nanHp, 'host', 'rival')).toBe(false);
+
+    const embarked = world({ unitAt: { q: 1, r: 2 } });
+    owned(embarked.units, 'u1').transportId = 'ship-1';
+    expect(hasBorderTension(embarked, 'host', 'rival')).toBe(false);
+  });
 });
 
 describe('relationship drift from border tension', () => {

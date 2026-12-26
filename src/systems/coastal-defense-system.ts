@@ -45,6 +45,7 @@ export function resolveCoastalBatteryCounterfire(
     !city
     || !attacker
     || isEliminatedCiv(state, city.owner)
+    || !Number.isFinite(attacker.health)
     || attacker.health <= 0
     || Boolean(attacker.transportId)
     || Boolean(attacker.airBase)

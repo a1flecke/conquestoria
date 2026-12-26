@@ -61,6 +61,7 @@ function hasMaturityTechAtEra(completedTechs: readonly string[], era: number): b
 
 
 export function resolveCityMaturity(population: number, completedTechs: readonly string[]): CityMaturity {
+  if (!Number.isFinite(population)) return 'outpost';
   const qualifyingCount = countCityMaturityTechs(completedTechs);
   let result: CityMaturity = 'outpost';
   for (const definition of CITY_MATURITY_DEFINITIONS) {

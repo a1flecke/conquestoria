@@ -99,7 +99,7 @@ export function canUnitBombardCity(
   city: { owner: string; position: { q: number; r: number } },
   options: { requireVisibility?: boolean } = {},
 ): CityBombardmentLegality {
-  if (attacker.transportId || isBasedAirUnit(attacker) || !isCityBombardmentCapable(attacker)) {
+  if (!Number.isFinite(attacker.health) || attacker.health <= 0 || attacker.transportId || isBasedAirUnit(attacker) || !isCityBombardmentCapable(attacker)) {
     return { ok: false, reason: 'not-bombard-capable' };
   }
   if (!canSpendUnitAction(attacker, state.turn)) return { ok: false, reason: 'no-action-points' };
@@ -140,9 +140,10 @@ function consumeAttackAction(state: GameState, attackerId: string): GameState {
 
 /** Raw damage before any city defense mitigation. */
 export function getCityBombardmentRawDamage(attacker: Unit): number {
+  const safeHealth = Number.isFinite(attacker.health) ? Math.max(0, attacker.health) : 0;
   return Math.max(
     1,
-    Math.round(UNIT_DEFINITIONS[attacker.type].strength * (attacker.health / 100) * CITY_BOMBARDMENT_COEFFICIENT
+    Math.round(UNIT_DEFINITIONS[attacker.type].strength * (safeHealth / 100) * CITY_BOMBARDMENT_COEFFICIENT
       * getCitySiegeRoleMultiplier(attacker.type) * getPromotionCityDamageMultiplier(attacker)),
   );
 }

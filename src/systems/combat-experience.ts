@@ -26,5 +26,6 @@ export function baseVeterancyExperience(victorType: DefinedUnitType, defeatedTyp
 export function generalProgressExperience(defeatedType: DefinedUnitType, surpriseExperience: number): number {
   const strength = UNIT_DEFINITIONS[defeatedType].strength;
   const base = strength > 0 ? Math.max(8, Math.round(strength * 0.8)) : VETERANCY_XP_NON_COMBATANT;
-  return base + surpriseExperience;
+  const safeSurprise = Number.isFinite(surpriseExperience) ? Math.max(0, surpriseExperience) : 0;
+  return base + safeSurprise;
 }

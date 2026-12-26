@@ -157,10 +157,11 @@ describe('AI military strength estimation', () => {
     expect(stale.remembered).toBe(0);
   });
 
-  it('excludes dead (health <= 0) unit observations from strength and observedUnitCount', () => {
+  it('excludes dead (health <= 0) and non-finite-health unit observations from strength and observedUnitCount', () => {
     const dead = estimateMilitaryStrength([
       observation({ health: 0 }),
       observation({ health: -10, source: 'remembered', confidence: 0.8 }),
+      observation({ health: Number.NaN }),
     ]);
     expect(dead.exactVisible).toBe(0);
     expect(dead.remembered).toBe(0);

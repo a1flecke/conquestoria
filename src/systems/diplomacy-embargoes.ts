@@ -52,7 +52,7 @@ export function proposeEmbargo(
   targetCivId: string,
   turn: number,
 ): readonly Embargo[] {
-  if (proposerId === targetCivId) return embargoes;
+  if (proposerId === targetCivId || !Number.isFinite(turn)) return embargoes;
   const existing = embargoes.find(e => e.targetCivId === targetCivId);
   if (existing) {
     if (existing.participants.includes(proposerId)) return embargoes;

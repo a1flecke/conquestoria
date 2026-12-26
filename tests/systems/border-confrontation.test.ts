@@ -343,5 +343,16 @@ describe('border-confrontation persistence (#1766)', () => {
     expect(fixtureValue(refused.state.civilizations[HOST]).diplomacy.relationships[INTRUDER] ?? 0).toBe(relHostBefore);
     expect(fixtureValue(refused.state.civilizations[INTRUDER]).diplomacy.relationships[HOST] ?? 0).toBe(relIntruderBefore);
   });
+
+  it('ignores non-finite demand event turns so Infinity cannot permanently lock cooldown', () => {
+    const state = makeBorderConfrontationState();
+    owned(owned(state.civilizations, HOST), 'diplomacy').events.push({
+      type: 'border_withdrawal_demanded',
+      turn: Number.POSITIVE_INFINITY,
+      otherCiv: INTRUDER,
+      weight: 1,
+    });
+    expect(reason(state)).toBe('ok');
+  });
 });
 

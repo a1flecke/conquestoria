@@ -6,7 +6,13 @@ import { UNIT_DEFINITIONS } from './unit-definitions';
 // The slice of state this reads, typed structurally so a full `GameState` satisfies it without importing the core
 // type barrel (#1361).
 interface TensionCity { readonly owner: string; readonly position: HexCoord }
-interface TensionUnit { readonly owner: string; readonly type: keyof typeof UNIT_DEFINITIONS; readonly position: HexCoord }
+interface TensionUnit {
+  readonly owner: string;
+  readonly type: keyof typeof UNIT_DEFINITIONS;
+  readonly position: HexCoord;
+  readonly health?: number;
+  readonly transportId?: string;
+}
 type TensionCivilizations = Parameters<typeof classifyTerritorialRelation>[0]['civilizations'];
 interface BorderTensionState {
   readonly civilizations: TensionCivilizations;
@@ -66,7 +72,8 @@ export function getBorderTensionCities<C extends TensionCity>(
   const intruders = (intruder.units)
     .map(id => state.units[id])
     .filter((unit): unit is TensionUnit => {
-      if (!unit || unit.owner !== intruderCivId || (UNIT_DEFINITIONS[unit.type].strength) <= 0) return false;
+      if (!unit || unit.owner !== intruderCivId || unit.transportId || (UNIT_DEFINITIONS[unit.type].strength) <= 0) return false;
+      if (unit.health !== undefined && (!Number.isFinite(unit.health) || unit.health <= 0)) return false;
       return !knowledge.unitKnown || knowledge.unitKnown(unit);
     });
   return cities.filter(city => intruders.some(unit => mapDistance(state.map, unit.position, city.position) <= BORDER_TENSION_RADIUS));

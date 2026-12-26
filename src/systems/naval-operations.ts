@@ -136,7 +136,7 @@ export function getNavalOperationalState(
   unit: Unit,
   ports: readonly NavalPort[] = getNavalPorts(state, unit.owner),
 ): NavalOperationalState {
-  if (unit.health <= 0 || unit.transportId || unit.airBase || isEliminatedCiv(state, unit.owner)) return NOT_PARTICIPATING;
+  if (!Number.isFinite(unit.health) || unit.health <= 0 || unit.transportId || unit.airBase || isEliminatedCiv(state, unit.owner)) return NOT_PARTICIPATING;
   if (!unitParticipatesInNavalOperations(unit)) return NOT_PARTICIPATING;
   const awayTurns = readAwayTurns(unit);
   const status = statusForAwayTurns(awayTurns);

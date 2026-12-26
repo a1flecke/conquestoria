@@ -955,4 +955,25 @@ describe('#871 airborne landings obey closed borders like a walk would', () => {
     expect(canAirAssault(open, unitId, { q: 1, r: 1 }).ok).toBe(true);
     expect(getAirAssaultTargets(open, unitId).map(hexKey)).toContain('1,1');
   });
+
+  it('rejects dead or non-finite health/movement units for paradrop and air assault launch', () => {
+    const para = makeParadropFixture();
+    const deadPara = {
+      ...para.state,
+      units: { ...para.state.units, [para.unitId]: { ...para.state.units[para.unitId]!, health: Number.NaN } },
+    } as GameState;
+    expect(canParadrop(deadPara, para.unitId, { q: 1, r: 1 })).toEqual({ ok: false, reason: 'not-airborne-unit' });
+    const nanMpPara = {
+      ...para.state,
+      units: { ...para.state.units, [para.unitId]: { ...para.state.units[para.unitId]!, movementPointsLeft: Number.NaN } },
+    } as GameState;
+    expect(canParadrop(nanMpPara, para.unitId, { q: 1, r: 1 })).toEqual({ ok: false, reason: 'already-acted' });
+
+    const assault = makeAirAssaultFixture();
+    const deadPassenger = {
+      ...assault.state,
+      units: { ...assault.state.units, [assault.unitId]: { ...assault.state.units[assault.unitId]!, health: 0 } },
+    } as GameState;
+    expect(canAirAssault(deadPassenger, assault.unitId, { q: 1, r: 1 })).toEqual({ ok: false, reason: 'not-eligible-passenger' });
+  });
 });

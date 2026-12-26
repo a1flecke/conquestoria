@@ -214,6 +214,7 @@ export function getNationalProjectBuildDenial(
   builtNationalProjectKeys: ReadonlySet<string> | undefined,
 ): NationalProjectBuildDenial | null {
   if (!building.nationalProject) return null;
+  if (!Number.isFinite(era)) return 'build-window-expired';
   // Milestone NPs (#591 MR4) have no upper build-window bound -- they're buildable
   // from homeEra onward forever, unlike a normal NP's homeEra..homeEra+1 window.
   const belowWindow = era < building.nationalProject.homeEra;

@@ -31,4 +31,15 @@ describe('getCivTotalHappiness (#1693)', () => {
     state.civilizations[p1!] = { ...state.civilizations[p1!]!, feastUntilTurn: state.turn };
     expect(getCivTotalHappiness(state, p1!)).toBe(getCivHappinessFromResources(state, p1!));
   });
+
+  it('returns 0 for eliminated civs and ignores non-finite feastUntilTurn', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    const resources = getCivHappinessFromResources(state, p1!);
+    state.civilizations[p1!] = { ...state.civilizations[p1!]!, feastUntilTurn: Number.POSITIVE_INFINITY };
+    expect(getCivTotalHappiness(state, p1!)).toBe(resources);
+
+    state.civilizations[p1!] = { ...state.civilizations[p1!]!, feastUntilTurn: state.turn + 5, isEliminated: true };
+    expect(getCivTotalHappiness(state, p1!)).toBe(0);
+  });
 });

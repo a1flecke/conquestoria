@@ -144,6 +144,14 @@ describe('resolveCoastalBatteryCounterfire', () => {
     expect(deadResult.damage).toBe(0);
     expect(deadResult.state).toBe(deadAttackerState);
 
+    const nanHealthState = makeState();
+    nanHealthState.units.ship = { ...fixtureValue(nanHealthState.units.ship), health: Number.NaN };
+    const nanHealthResult = resolveCoastalBatteryCounterfire(nanHealthState, {
+      cityId: 'port', attackerUnitId: 'ship', attackerDomain: 'naval', cityDamage: 40, source: 'ai',
+    });
+    expect(nanHealthResult.damage).toBe(0);
+    expect(nanHealthResult.state).toBe(nanHealthState);
+
     const nanDamageState = makeState();
     const nanResult = resolveCoastalBatteryCounterfire(nanDamageState, {
       cityId: 'port', attackerUnitId: 'ship', attackerDomain: 'naval', cityDamage: Number.NaN, source: 'ai',

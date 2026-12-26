@@ -48,4 +48,10 @@ describe('city maturity definitions', () => {
     expect(result.previous).toBe('outpost');
     expect(result.current).toBe('town');
   });
+
+  it('treats non-finite population as outpost rather than metropolis', () => {
+    const techs = ['early-empire', 'engineering', 'medicine', 'renaissance-architecture'];
+    expect(resolveCityMaturity(Number.POSITIVE_INFINITY, techs)).toBe('outpost');
+    expect(resolveCityMaturity(Number.NaN, techs)).toBe('outpost');
+  });
 });

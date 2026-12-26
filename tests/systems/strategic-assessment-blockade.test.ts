@@ -158,4 +158,17 @@ describe('blockade in the since-your-last-turn history (#1355)', () => {
     const old = { turn: 0, constraints: [{ kind: 'gold', bucket: 'mid' }], victory: [] };
     expect(readAssessmentDigest({ ...state, turn: 3, assessmentDigestByCiv: { [HUMAN_A]: old } } as GameState, HUMAN_A)).toBeDefined();
   });
+
+  it('ignores dead/non-finite warships and recognizes bilateral war from victim side', () => {
+    const state = twoCityWorld(false);
+    blockadeByMajorCiv(state, SECOND);
+    // Unilateral war recorded only on the victim side still counts as war.
+    owned(owned(state.civilizations, AI_A), 'diplomacy').atWarWith = [];
+    expect(getBlockadedCityIds(state)).toEqual([SECOND]);
+    // Dead or NaN-health warships do not maintain a blockade.
+    for (const unit of Object.values(state.units)) {
+      if (unit.owner === AI_A) owned(state.units, unit.id).health = Number.NaN;
+    }
+    expect(getBlockadedCityIds(state)).toEqual([]);
+  });
 });
