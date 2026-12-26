@@ -33,8 +33,8 @@ const ERA_10_TECHS: Tech[] = [
     unlocks: ['+2 science in cities with an atomic laboratory'], era: 10, countsForEraAdvancement: false },
   { id: 'radar-systems', name: 'Radar Systems', track: 'science', cost: 2080,
     prerequisites: ['radio-broadcast', 'aviation'],
-    unlocks: ['+2 science in cities with a radar station; radar coverage accelerates navigation and early-warning networks', 'Surface-to-air missile sites also require Rocketry and local anti-aircraft infrastructure'],
-    unlocksBuildings: ['radar_station', 'sam_site'], unlocksUnits: ['maritime_patrol_aircraft'], era: 10 },
+    unlocks: ['+2 science in cities with a radar station; radar coverage accelerates navigation and early-warning networks', 'Surface-to-air missile sites also require Rocketry and local anti-aircraft infrastructure', 'Mobile AA protects ground forces from air attack'],
+    unlocksBuildings: ['radar_station', 'sam_site'], unlocksUnits: ['maritime_patrol_aircraft', 'mobile_aa'], era: 10 },
 
   // CIVICS (2)
   { id: 'decolonization', name: 'Decolonization', track: 'civics', cost: 1040,
@@ -115,8 +115,8 @@ const ERA_10_TECHS: Tech[] = [
     unlocksBuildings: ['nuclear_power_plant'], era: 10 },
   { id: 'highway-network', name: 'Highway Network', track: 'construction', cost: 2080,
     prerequisites: ['motorized-transport', 'steel-skyscrapers'],
-    unlocks: ['+1 gold per route in cities with a caravanserai; interstate highway networks slash transit costs and connect distant cities'],
-    unlocksUnits: ['freight_convoy'], era: 10 },
+    unlocks: ['+1 gold per route in cities with a caravanserai; interstate highway networks slash transit costs and connect distant cities', 'With Armored Tactics and a Tank Depot, trains Mechanized Infantry'],
+    unlocksUnits: ['freight_convoy', 'mechanized_infantry'], era: 10 },
 
   // COMMUNICATION (2)
   { id: 'television', name: 'Television', track: 'communication', cost: 1040,

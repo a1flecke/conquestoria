@@ -78,7 +78,7 @@ const UNIT_DEFINITION_BASES: Record<UnitType, UnitDefinitionBase> = {
   },
   musketeer: {
     type: 'musketeer', name: 'Musketeer', movementPoints: 2,
-    visionRange: 2, strength: 34, canFoundCity: false,
+    visionRange: 2, strength: 40, canFoundCity: false,
     canBuildImprovements: false, productionCost: 90,
     airAssaultPassengerEligible: true,
   },
@@ -277,7 +277,7 @@ const UNIT_DEFINITION_BASES: Record<UnitType, UnitDefinitionBase> = {
   },
   knight: {
     type: 'knight', name: 'Knight', movementPoints: 3,
-    visionRange: 2, strength: 45, canFoundCity: false,
+    visionRange: 2, strength: 40, canFoundCity: false,
     canBuildImprovements: false, productionCost: 80,
     cargoSize: 2,
     landSupplyCost: 2, // #544 MR7: contract §10 -- initialized to match cargoSize

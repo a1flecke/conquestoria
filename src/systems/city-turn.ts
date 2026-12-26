@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { City, CivBonusEffect, DroppedProductionItem, GameMap, ProductionDropReason, UnitType } from '@/core/types';
 import { BUILDINGS } from './city-building-catalog';
-import { TRAINABLE_UNITS } from './city-unit-catalog';
+import { TECH_GRACE_UNITS, TRAINABLE_UNITS } from './city-unit-catalog';
 import { getNationalProjectBuildDenial, getQueueHeadSiteDenial, getQueuedBuildingDenial, getTrainableUnitsForCiv, isUnitObsolete } from './city-availability';
 import { getProductionCostForItem, type ProductionCostContext } from './city-production-cost';
 
@@ -221,7 +221,7 @@ export function processCity(
   const newBuildings = [...city.buildings];
   const legacyResourceGrace = new Set(city.legacyResourceGrace ?? []);
   const legacyTechGrace = Array.isArray(city.legacyTechGrace)
-    ? city.legacyTechGrace.filter(item => item === 'cavalry' || item === 'knight')
+    ? city.legacyTechGrace.filter(item => TECH_GRACE_UNITS.has(item))
     : [];
   const droppedProductionItems: DroppedProductionItem[] = [];
 
@@ -390,7 +390,7 @@ export function processCity(
       newBuildings.push(...completion.city.buildings);
       newProgress = completion.city.productionProgress;
       legacyResourceGrace.delete(currentItem);
-      const graceIndex = (currentItem === 'cavalry' || currentItem === 'knight')
+      const graceIndex = TECH_GRACE_UNITS.has(currentItem)
         ? legacyTechGrace.indexOf(currentItem)
         : -1;
       if (graceIndex >= 0) legacyTechGrace.splice(graceIndex, 1);

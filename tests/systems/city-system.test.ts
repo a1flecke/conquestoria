@@ -714,18 +714,18 @@ describe('MR9 — land/air roster gating', () => {
 
     expect(entry).toMatchObject({
       cost: 220,
-      techRequired: 'armored-tactics',
-      requiredTechs: ['motorized-transport'],
+      techRequired: 'highway-network',
+      requiredTechs: ['armored-tactics'],
       trainedFromBuilding: 'tank_depot',
       upgradesTo: 'exosuit_infantry',
     });
     expect(UNIT_DEFINITIONS[type]).toMatchObject({ strength: 61, movementPoints: 3 });
     expect(getTrainableUnitsForCiv(['armored-tactics']).some(unit => unit.type === type)).toBe(false);
-    expect(getTrainableUnitsForCiv(['motorized-transport']).some(unit => unit.type === type)).toBe(false);
-    expect(getTrainableUnitsForCity(city, ['armored-tactics', 'motorized-transport'], map)
+    expect(getTrainableUnitsForCiv(['highway-network']).some(unit => unit.type === type)).toBe(false);
+    expect(getTrainableUnitsForCity(city, ['armored-tactics', 'highway-network'], map)
       .some(unit => unit.type === type)).toBe(false);
     city.buildings = ['tank_depot'];
-    expect(getTrainableUnitsForCity(city, ['armored-tactics', 'motorized-transport'], map)
+    expect(getTrainableUnitsForCity(city, ['armored-tactics', 'highway-network'], map)
       .some(unit => unit.type === type)).toBe(true);
   });
 });

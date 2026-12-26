@@ -663,6 +663,21 @@ describe('save migrations', () => {
     expect(loadedAgain).toEqual(migrated);
   });
 
+  it('#2344 keeps a schema-41 queue of Mechanized Infantry and Mobile AA, whose techs moved later', () => {
+    const legacySave = createNewGame('rome', 'legacy-era-nine-queue', 'small');
+    legacySave.saveSchemaVersion = 41;
+    const city = ownedFirst(legacySave.cities);
+    city.productionQueue = ['mechanized_infantry', 'mobile_aa'];
+
+    const migrated = migrateSaveToCurrent(legacySave);
+
+    expect(migrated.cities[city.id]).toMatchObject({
+      productionQueue: ['mechanized_infantry', 'mobile_aa'],
+      legacyTechGrace: ['mechanized_infantry', 'mobile_aa'],
+    });
+    expect(migrateSaveToCurrent(migrated)).toEqual(migrated);
+  });
+
   it('removes malformed legacy Cavalry grace data from an otherwise current save', () => {
     const save = createNewGame('rome', 'malformed-cavalry-grace', 'small');
     save.saveSchemaVersion = CURRENT_SAVE_SCHEMA_VERSION;

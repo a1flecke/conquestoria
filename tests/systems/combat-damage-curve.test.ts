@@ -20,7 +20,7 @@ const DEFENDER_AT = { q: 1, r: 0 };
 const base = createNewGame(undefined, 'damage-curve', 'small');
 
 /** Two units on bare, riverless tiles, each side holding every tech up to its era. */
-function duel(attackerType: UnitType, defenderType: UnitType, techEra: number, defenderTerrain: 'plains' | 'hills' = 'plains') {
+function duel(attackerType: UnitType, defenderType: UnitType, techEra: number, defenderTerrain: 'plains' | 'hills' = 'plains', defenderTechEra = techEra) {
   const counters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
   const attacker: Unit = { ...createUnit(attackerType, 'player', ATTACKER_AT, counters), id: 'attacker' };
   const defender: Unit = { ...createUnit(defenderType, 'ai-1', DEFENDER_AT, counters), id: 'defender' };
@@ -29,9 +29,9 @@ function duel(attackerType: UnitType, defenderType: UnitType, techEra: number, d
     const key = hexKey(position);
     tiles[key] = { ...tiles[key]!, terrain, owner: null, wonder: null };
   }
-  const completed = TECH_TREE.filter(tech => tech.era <= techEra).map(tech => tech.id);
   const civilizations = Object.fromEntries(Object.entries(base.civilizations).map(([id, civ]) => [
-    id, { ...civ, techState: { ...civ.techState, completed } },
+    id, { ...civ, techState: { ...civ.techState, completed: TECH_TREE
+      .filter(tech => tech.era <= (id === 'ai-1' ? defenderTechEra : techEra)).map(tech => tech.id) } },
   ]));
   const map: GameMap = { ...base.map, tiles, rivers: [] };
   const state: GameState = { ...base, map, civilizations, cities: {}, units: { attacker, defender } };
@@ -157,5 +157,19 @@ describe('#2342 damage curve shape', () => {
         }
       }
     }
+  });
+});
+
+describe('#2344 newer units beat the ones they pass', () => {
+  it.each([
+    ['rifleman', 'knight', 7, 3, 0.85, 1],
+    ['knight', 'swordsman', 3, 3, 0.85, 1],
+    ['musketeer', 'pikeman', 5, 5, 0.8, 1],
+    ['musketeer', 'knight', 5, 5, 0.4, 0.65],
+    ['rifleman', 'musketeer', 7, 5, 0.8, 1],
+  ] as const)('%s attacking %s wins as often as it should', (attacker, defender, era, defenderEra, min, max) => {
+    const { winRate } = measure(duel(attacker, defender, era, 'plains', defenderEra), era);
+    expect(winRate).toBeGreaterThanOrEqual(min);
+    expect(winRate).toBeLessThanOrEqual(max);
   });
 });

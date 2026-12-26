@@ -13,7 +13,7 @@ import { migrateDualEraWorldAge } from './steps/world-age';
 import { migrateCircularManufacturingChoices } from './steps/circular-manufacturing';
 import { migrateCombatNotificationDetails } from './steps/combat-notifications';
 import { migrateCoastalHullsOffOcean } from './steps/coastal-hulls';
-import { migrateRetimedCavalry, migrateRetimedKnight } from './steps/retimed-units';
+import { migrateRetimedCavalry, migrateRetimedKnight, migrateRetimedEraNineUnits } from './steps/retimed-units';
 import { migrateLegacyMainFixups } from './steps/legacy-main-fixups';
 import { normalizeCoastalBatteryCounterfireTurns } from './steps/coastal-battery';
 import { migrateBarbarianCampPressure } from './steps/barbarian-pressure';
@@ -304,6 +304,12 @@ export const ORDERED_MIGRATIONS: readonly OrderedMigration[] = [
     id: 'landmass-seam-tags',
     reason: 'Landmass tagging now follows the horizontal seam, so a continent crossing the edge of a wrapping map is one landmass, not two. An older save keeps its split tags (the load path only tags untagged land), which counted a city founded across the seam on the home continent as a foreign-landmass settlement and split threat pressure. The map is re-tagged once; records keyed by an old tag move to its new tag, keeping the later turn where two merge; a flat or already-correct map is unchanged.',
     apply: migrateLandmassSeamTags,
+  },
+  {
+    version: 42,
+    id: 'retimed-era-nine-units',
+    reason: 'Mechanized Infantry and Mobile AA moved to era 10 technologies; an already-queued one is grandfathered exactly once without making new early ones legal.',
+    apply: migrateRetimedEraNineUnits,
   },
 ];
 
