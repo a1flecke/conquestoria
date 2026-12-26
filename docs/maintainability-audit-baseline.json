@@ -161,7 +161,7 @@
   },
   {
    "pair": "renderer -> kernel",
-   "count": 25
+   "count": 27
   },
   {
    "pair": "renderer -> systems",
@@ -213,7 +213,7 @@
   },
   {
    "pair": "ui -> kernel",
-   "count": 28
+   "count": 31
   },
   {
    "pair": "ui -> systems",

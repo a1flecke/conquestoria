@@ -384,7 +384,7 @@ function objectiveCandidates(
     candidates.push(candidate);
     startByCandidate.set(candidate, anchor);
   }
-  const campCandidate = campClearingCandidate(state, actor, perception, trainableTypes, knownMap);
+  const campCandidate = campClearingCandidate(state, perception, trainableTypes, knownMap);
   if (campCandidate) {
     candidates.push(campCandidate.candidate);
     startByCandidate.set(campCandidate.candidate, campCandidate.anchor);

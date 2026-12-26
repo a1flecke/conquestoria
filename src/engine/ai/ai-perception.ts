@@ -210,6 +210,8 @@ export function buildMajorCivPerception(
     turn: state.turn,
     ownCities,
     ownUnits,
+    knownCamps: Object.values(state.barbarianCamps)
+      .filter(camp => getVisibility(actor.visibility, camp.position) !== 'unexplored'),
     knownCities,
     units,
     cityStateIntel: {

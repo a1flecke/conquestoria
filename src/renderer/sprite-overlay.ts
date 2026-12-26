@@ -1,3 +1,4 @@
+import { asSpriteMarkup, trustedSpriteMarkup } from '@/kernel/trusted-markup';
 import { requireIndex } from '@/systems/record-entry';
 import { djb2XorUnsigned } from '@/kernel/deterministic-hash';
 import { isSafeHexColor } from '@/kernel/html-safety';
@@ -215,8 +216,8 @@ export class SpriteOverlay {
             `position:absolute;width:${wrapSizePx}px;height:${wrapSizePx}px;overflow:hidden;` +
             `transform:translate(-50%,-50%);left:${px.x}px;top:${px.y}px`;
 
-          // svgHtml is our own serialized content — safe to use innerHTML
-          wrapper.innerHTML = svgHtml;
+          // svgHtml is our own sprite, serialized and recolored — never game or player text.
+          wrapper.innerHTML = trustedSpriteMarkup(asSpriteMarkup(svgHtml));
 
           // spriteWrapEl = .cq-sprite-wrap.cq-v2 (first child of wrapper, NOT the <svg>)
           // CSS animation selectors key off this element: .cq-v2[data-state="idle"] ...

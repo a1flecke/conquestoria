@@ -1,4 +1,5 @@
 import { createGameButton } from '@/ui/ui-kit';
+import { trustedSpriteMarkup } from '@/kernel/trusted-markup';
 import type { BeastSlayCeremonyOptions } from '@/app/panel-views-port';
 import { NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
 import { markModal } from '@/ui/modal-contract';
@@ -23,8 +24,8 @@ export function showBeastSlayCeremony(container: HTMLElement, options: BeastSlay
 
   const art = document.createElement('div');
   art.style.cssText = 'width:140px;height:140px;margin:0 auto 8px;filter:drop-shadow(0 0 12px rgba(232,193,112,0.5));';
-  // Sprite SVGs are module-authored strings, never game/user input — safe for innerHTML.
-  art.innerHTML = options.art.unitSvg(options.unitType, NEUTRAL_FACTION_PALETTE) ?? '';
+  // Sprite SVGs are module-authored (`SpriteMarkup`), never game or player text.
+  art.innerHTML = trustedSpriteMarkup(options.art.unitSvg(options.unitType, NEUTRAL_FACTION_PALETTE) ?? '');
   card.appendChild(art);
 
   const title = document.createElement('h2');

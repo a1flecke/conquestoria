@@ -1,4 +1,5 @@
 import type { BestiaryEntry } from '@/systems/beast-presentation';
+import { trustedSpriteMarkup } from '@/kernel/trusted-markup';
 import { NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
 import { createGameButton } from '@/ui/ui-kit';
 import type { BestiaryPanelCallbacks } from '@/app/panel-views-port';
@@ -123,8 +124,8 @@ export function createBestiaryPanel(
     } else if (entry.unitType) {
       const holder = document.createElement('div');
       holder.style.cssText = 'width:72px;height:72px;overflow:hidden;';
-      // Sprite SVGs are module-authored strings, never game/user input — safe for innerHTML.
-      holder.innerHTML = callbacks.art.unitSvg(entry.unitType, NEUTRAL_FACTION_PALETTE) ?? '';
+      // Sprite SVGs are module-authored (`SpriteMarkup`), never game or player text.
+      holder.innerHTML = trustedSpriteMarkup(callbacks.art.unitSvg(entry.unitType, NEUTRAL_FACTION_PALETTE) ?? '');
       const svg = holder.querySelector('svg');
       svg?.setAttribute('width', '100%');
       svg?.setAttribute('height', '100%');

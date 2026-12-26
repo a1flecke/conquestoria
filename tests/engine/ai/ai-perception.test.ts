@@ -720,3 +720,16 @@ describe('AI type contracts (#2299)', () => {
     expect(view.units.filter(unit => unit.owner === rival)).toEqual([]);
   });
 });
+
+describe('known barbarian camps (#2358)', () => {
+  it('lists a camp on an explored tile and leaves out one the civ has never seen', () => {
+    const state = makePerceptionState();
+    state.barbarianCamps = {
+      seen: { id: 'seen', position: OBSERVED, strength: 10, spawnCooldown: 0 },
+      unseen: { id: 'unseen', position: { q: 1, r: 1 }, strength: 10, spawnCooldown: 0 },
+    };
+    owned(owned(state.civilizations, ACTOR), 'visibility').tiles = { [hexKey(OBSERVED)]: 'fog' };
+
+    expect(buildMajorCivPerception(state, ACTOR).knownCamps.map(camp => camp.id)).toEqual(['seen']);
+  });
+});
