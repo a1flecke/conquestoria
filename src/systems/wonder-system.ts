@@ -159,7 +159,12 @@ export function processWonderEffects(state: WorkingState, rng: () => number): Er
       case 'healing': {
         const { hpPerTurn } = wonder.effect;
         const healed = Object.values(state.units)
-          .filter(unit => !unit.transportId && !unit.airBase && unit.health > 0 && hexKey(unit.position) === hexKey(tile.coord) && unit.health < 100)
+          .filter(unit => !unit.transportId
+            && !unit.airBase
+            && unit.health > 0
+            && !state.civilizations[unit.owner]?.isEliminated
+            && hexKey(unit.position) === hexKey(tile.coord)
+            && unit.health < 100)
           .map(unit => [unit.id, { ...unit, health: Math.min(100, unit.health + hpPerTurn) }] as const);
         if (healed.length > 0) state.units = { ...state.units, ...Object.fromEntries(healed) };
         break;

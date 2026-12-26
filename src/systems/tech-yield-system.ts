@@ -130,7 +130,8 @@ export function getCityTechYields(
         break;
       }
       case 'perPopulation': {
-        const count = Math.floor(city.population / effect.per);
+        const population = Number.isFinite(city.population) ? Math.max(0, city.population) : 0;
+        const count = Math.floor(population / effect.per);
         addYield(contribution, effect.yields, count);
         break;
       }
@@ -139,7 +140,9 @@ export function getCityTechYields(
         break;
       case 'perCityRoute': {
         if (city.buildings.includes(effect.requiresBuilding)) {
-          contribution.gold += effect.gold * (context.activeRouteCount ?? 0);
+          const rawRoutes = context.activeRouteCount ?? 0;
+          const activeRouteCount = Number.isFinite(rawRoutes) ? Math.max(0, rawRoutes) : 0;
+          contribution.gold += effect.gold * activeRouteCount;
         }
         break;
       }
@@ -227,7 +230,8 @@ export function getTradeRouteTechGold(
 /** postal-service: +1 gold per road tile the civ owns, capped at +10. */
 export function getRoadTileTechGold(completedTechs: readonly string[], ownedRoadTileCount: number): number {
   if (!completedTechs.includes('postal-service')) return 0;
-  return Math.min(10, ownedRoadTileCount);
+  const count = Number.isFinite(ownedRoadTileCount) ? Math.max(0, ownedRoadTileCount) : 0;
+  return Math.min(10, count);
 }
 
 /**
@@ -236,18 +240,20 @@ export function getRoadTileTechGold(completedTechs: readonly string[], ownedRoad
  * railway-expansion too) all stack per the MR7 spec — up to +5/connected city.
  */
 export function getConnectedCityTechGold(completedTechs: readonly string[], connectedCityCount: number): number {
+  const count = Number.isFinite(connectedCityCount) ? Math.max(0, connectedCityCount) : 0;
   let perCity = 0;
   if (completedTechs.includes('courier-network')) perCity += 1;
   if (completedTechs.includes('colonial-railways')) perCity += 2;
   if (completedTechs.includes('transcontinental-rail') && completedTechs.includes('railway-expansion')) perCity += 2;
   // electric-telegraph: +1 per connected city, capped at +8 (own term; other techs uncapped per MR7 spec).
   const telegraphGold = completedTechs.includes('electric-telegraph')
-    ? Math.min(8, connectedCityCount) : 0;
-  return perCity * connectedCityCount + telegraphGold;
+    ? Math.min(8, count) : 0;
+  return perCity * count + telegraphGold;
 }
 
 /** Flat gold per distinct owned luxury resource (e.g. distillation). */
 export function getCivLuxuryTechGold(completedTechs: readonly string[], ownedLuxuryResourceCount: number): number {
+  const count = Number.isFinite(ownedLuxuryResourceCount) ? Math.max(0, ownedLuxuryResourceCount) : 0;
   const techSet = new Set(completedTechs);
   let perResource = 0;
 
@@ -257,7 +263,7 @@ export function getCivLuxuryTechGold(completedTechs: readonly string[], ownedLux
     perResource += modifier.effect.gold;
   }
 
-  return perResource * ownedLuxuryResourceCount;
+  return perResource * count;
 }
 
 /** Flat civ-total bonus applied once (not per city) — MR6's "empire-wide" texts. */
@@ -290,6 +296,7 @@ export function getTradeRouteTechGoldPercent(completedTechs: readonly string[]):
 
 /** Flat gold per completed legendary wonder the civ owns (e.g. digital-art). */
 export function getCivWonderTechGold(completedTechs: readonly string[], completedWonderCount: number): number {
+  const count = Number.isFinite(completedWonderCount) ? Math.max(0, completedWonderCount) : 0;
   const techSet = new Set(completedTechs);
   let perWonder = 0;
 
@@ -299,11 +306,12 @@ export function getCivWonderTechGold(completedTechs: readonly string[], complete
     perWonder += modifier.effect.gold;
   }
 
-  return perWonder * completedWonderCount;
+  return perWonder * count;
 }
 
 /** Flat gold per distinct peacetime foreign trade-route partner civ (e.g. globalization). */
 export function getCivRoutePartnerTechGold(completedTechs: readonly string[], distinctPartnerCivCount: number): number {
+  const count = Number.isFinite(distinctPartnerCivCount) ? Math.max(0, distinctPartnerCivCount) : 0;
   const techSet = new Set(completedTechs);
   let perPartner = 0;
 
@@ -313,7 +321,7 @@ export function getCivRoutePartnerTechGold(completedTechs: readonly string[], di
     perPartner += modifier.effect.gold;
   }
 
-  return perPartner * distinctPartnerCivCount;
+  return perPartner * count;
 }
 
 /** Tile-terrain tech bonus (e.g. polar-operations tundra/snow) — consumed by tile-yield.ts. */
@@ -390,6 +398,7 @@ export function canBuildingAffectCityTechYields(
 
 /** Building-upkeep multiplier for a city with `buildingCount` buildings (e.g. green-architecture). */
 export function getMaintenanceDiscountMultiplier(completedTechs: readonly string[], buildingCount: number): number {
+  if (!Number.isFinite(buildingCount)) return 1;
   let multiplier = 1;
 
   // Asked for every upkeep forecast, and few modifiers are discounts: check the tech only for those (#2303).

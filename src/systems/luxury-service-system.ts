@@ -61,7 +61,8 @@ export function isLuxuryCovered(
 
 /** Turns one normal route round trip buys, plus the displayed grace period. */
 export function getLuxuryServiceCoverageTurns(route: Pick<TradeRoute, 'turnsPerTrip'>): number {
-  return Math.max(1, Math.ceil(route.turnsPerTrip * 2)) + LUXURY_SERVICE_GRACE_TURNS;
+  const turnsPerTrip = Number.isFinite(route.turnsPerTrip) ? Math.max(0, route.turnsPerTrip) : 0;
+  return Math.max(1, Math.ceil(turnsPerTrip * 2)) + LUXURY_SERVICE_GRACE_TURNS;
 }
 
 
@@ -77,7 +78,7 @@ export function grantLuxuryCoverage(
   coverageTurns: number,
   capTurns: number,
 ): GameState {
-  if (isInactiveParty(state, civId) || isInactiveParty(state, sellerCivId)) return state;
+  if (civId === sellerCivId || isInactiveParty(state, civId) || isInactiveParty(state, sellerCivId)) return state;
   if (!Number.isFinite(coverageTurns) || !Number.isFinite(capTurns) || coverageTurns <= 0 || capTurns <= 0) {
     return state;
   }
@@ -140,7 +141,8 @@ export function getLuxuryServiceCapacity(
   if (nativeSource?.kind !== 'resource') return 0;
   const definition = RESOURCE_DEFINITIONS.find(candidate => candidate.id === nativeSource.resource);
   if (!definition || definition.type !== 'luxury') return 0;
-  const allotments = Math.max(0, Math.floor(policy?.serviceAllotments ?? 0));
+  const rawAllotments = policy?.serviceAllotments ?? 0;
+  const allotments = Number.isFinite(rawAllotments) ? Math.max(0, Math.floor(rawAllotments)) : 0;
   if (allotments === 0) return 0;
   const sources = getActiveResourceSourceCount(
     state,

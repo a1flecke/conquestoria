@@ -90,4 +90,36 @@ describe('network effect resolver', () => {
     expect(result.events).toEqual([expect.objectContaining({ kind: 'exploit-resolved', goldTransferred: 1 })]);
     expect(fixtureValue(fixtureValue(result.state.autonomyByCiv!['ai-1']).plans['network-plan-2']).effectState?.hardenCharges).toBe(0);
   });
+
+  it('ignores non-finite baseCityGold, eliminated civs, self-owned cities, and former-owner harden plans', () => {
+    const infResult = resolveNetworkPlanAtTargetEnd(makeExploitState(), 'network-plan-1', { baseCityGold: Number.POSITIVE_INFINITY });
+    expect(infResult.creditsByOwner).toEqual({});
+    expect(infResult.events).toEqual([expect.objectContaining({ kind: 'exploit-resolved', goldTransferred: 0 })]);
+
+    const eliminatedOwner = makeExploitState();
+    eliminatedOwner.civilizations.player = { ...fixtureValue(eliminatedOwner.civilizations.player), isEliminated: true };
+    expect(resolveNetworkPlanAtTargetEnd(eliminatedOwner, 'network-plan-1', { baseCityGold: 20 }).events).toEqual([]);
+
+    const capturedByAttacker = makeExploitState();
+    capturedByAttacker.cities['city-ai'] = { ...fixtureValue(capturedByAttacker.cities['city-ai']), owner: 'player' };
+    expect(resolveNetworkPlanAtTargetEnd(capturedByAttacker, 'network-plan-1', { baseCityGold: 20 }).events).toEqual([]);
+
+    const state = makeExploitState();
+    const hardener = makeCyberUnit('unit-hardener', 'ai-1', 1);
+    state.units[hardener.id] = hardener;
+    state.civilizations['ai-1'] = {
+      ...fixtureValue(state.civilizations['ai-1']),
+      units: [hardener.id],
+      techState: { ...fixtureValue(state.civilizations['ai-1']).techState, completed: ['quantum-computing'] },
+    };
+    const hardened = workingStateOf(assignNetworkPlan(state, {
+      ownerCivId: 'ai-1', sourceUnitId: hardener.id, definitionId: 'harden', target: { kind: 'city', cityId: 'city-ai' },
+    }).state);
+    // City changes hands to a third civ; ai-1's stale harden plan must not mitigate the exploit.
+    hardened.cities['city-ai'] = { ...fixtureValue(hardened.cities['city-ai']), owner: 'ai-2' };
+    hardened.civilizations['ai-2'] = { ...fixtureValue(hardened.civilizations['ai-1']), id: 'ai-2', isEliminated: false };
+    const result = resolveNetworkPlanAtTargetEnd(hardened, 'network-plan-1', { baseCityGold: 20 });
+    expect(result.events).toEqual([expect.objectContaining({ kind: 'exploit-resolved', goldTransferred: 2 })]);
+    expect(fixtureValue(fixtureValue(result.state.autonomyByCiv!['ai-1']).plans['network-plan-2']).effectState?.hardenCharges).toBe(1);
+  });
 });

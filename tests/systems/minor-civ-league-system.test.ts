@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import {
+  getMinorCivLeagueForMember,
   getMinorCivLeaguePreference,
   processMinorCivLeagueTurn,
   reconcileMinorCivLeagues,
@@ -318,5 +319,26 @@ describe('minor-civ league lifecycle', () => {
     expect(reconciled.minorCivLeagues!.leagues['minor-compact-1']!.readiness).toEqual({ kind: 'concern', sinceTurn: 40 });
     expect(reconciled.minorCivLeagues!.leagues['minor-compact-2']!.memberIds).toEqual([third.id, fourth.id].sort());
     expect(reconciled.minorCivLeagues!.leagues['minor-compact-2']!.readiness).toEqual({ kind: 'quiet' });
+  });
+
+  it('recovers from non-finite cooling sinceTurn and hides destroyed minor civs from getMinorCivLeagueForMember', () => {
+    const { state, first, second } = makeEligiblePairState('minor-civ-league-nan-cooling');
+    state.turn = 20;
+    owned(state, 'minorCivLeagues').leagues = {
+      'minor-compact-1': {
+        id: 'minor-compact-1',
+        nameKey: 'amber',
+        charter: 'commerce',
+        memberIds: [fixtureValue(first).id, fixtureValue(second).id].sort(),
+        formedTurn: 10,
+        readiness: { kind: 'cooling', sinceTurn: Number.NaN },
+      },
+    };
+
+    const reconciled = reconcileMinorCivLeagues(state);
+    expect(reconciled.minorCivLeagues!.leagues['minor-compact-1']!.readiness).toEqual({ kind: 'quiet' });
+
+    owned(state.minorCivs, fixtureValue(first).id).isDestroyed = true;
+    expect(getMinorCivLeagueForMember(state, fixtureValue(first).id)).toBeNull();
   });
 });

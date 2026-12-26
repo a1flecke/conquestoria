@@ -84,13 +84,18 @@ function isCoastalPosition(state: GameState, position: HexCoord): boolean {
   });
 }
 
+function isUnitOccupyingMapTile(unit: Unit): boolean {
+  return unit.health > 0 && !unit.transportId && !unit.airBase;
+}
+
 function isMajorCombatUnit(state: GameState, unit: Unit): boolean {
-  return Boolean(state.civilizations[unit.owner]) && UNIT_DEFINITIONS[unit.type].strength > 0;
+  const owner = state.civilizations[unit.owner];
+  return Boolean(owner && !owner.isEliminated) && unit.health > 0 && UNIT_DEFINITIONS[unit.type].strength > 0;
 }
 
 function hasMajorCombatUnitWithin(state: GameState, position: HexCoord, radius: number): boolean {
   return Object.values(state.units).some(unit =>
-    !unit.transportId && isMajorCombatUnit(state, unit) && mapDistance(state.map, unit.position, position) <= radius,
+    isUnitOccupyingMapTile(unit) && isMajorCombatUnit(state, unit) && mapDistance(state.map, unit.position, position) <= radius,
   );
 }
 
@@ -102,7 +107,7 @@ function getHeadquartersPositions(state: GameState): HexCoord[] {
   return Object.values(state.pirates?.factions ?? {}).flatMap(faction => {
     if (faction.headquarters.kind === 'coastal-enclave') return [faction.headquarters.position];
     const flagship = state.units[faction.headquarters.flagshipUnitId];
-    return flagship ? [flagship.position] : [];
+    return flagship && isUnitOccupyingMapTile(flagship) ? [flagship.position] : [];
   });
 }
 
@@ -137,16 +142,22 @@ export function getPirateMaritimeStage(state: GameState): PirateMaritimeStage {
 export function calculatePiratePressureGain(state: GameState, stage: PirateMaritimeStage): number {
   const coastalCityIds = new Set(
     Object.values(state.cities)
-      .filter(city => Boolean(state.civilizations[city.owner]) && isCoastalPosition(state, city.position))
+      .filter(city => {
+        const civ = state.civilizations[city.owner];
+        return Boolean(civ && !civ.isEliminated) && isCoastalPosition(state, city.position);
+      })
       .map(city => city.id),
   );
   const coastalRouteCount = (state.marketplace?.tradeRoutes ?? []).filter(route =>
-    coastalCityIds.has(route.fromCityId) || coastalCityIds.has(route.toCityId),
+    !route.paused
+    && !route.cancelPending
+    && !route.endpointLost
+    && (coastalCityIds.has(route.fromCityId) || coastalCityIds.has(route.toCityId)),
   ).length;
   const wealthyCoastalCityCount = [...coastalCityIds].filter(cityId => {
     const city = state.cities[cityId];
     const civ = city ? state.civilizations[city.owner] : undefined;
-    if (!city || !civ) return false;
+    if (!city || !civ || civ.isEliminated) return false;
     const civDefinition = resolveCivDefinition(state, civ.civType);
     return calculateProjectedCityYields(state, cityId, civDefinition?.bonusEffect).gold
       >= PIRATE_PRESSURE.wealthyGrossGold;
@@ -161,7 +172,7 @@ export function getCoastalEnclaveCandidates(state: GameState): PirateHabitatCand
   const cityPositions = Object.values(state.cities).map(city => city.position);
   const headquartersPositions = getHeadquartersPositions(state);
   const headquartersKeys = new Set(headquartersPositions.map(position => hexKey(canonicalCoord(state, position))));
-  const occupied = new Set(Object.values(state.units).filter(unit => !unit.transportId).map(unit => hexKey(canonicalCoord(state, unit.position))));
+  const occupied = new Set(Object.values(state.units).filter(isUnitOccupyingMapTile).map(unit => hexKey(canonicalCoord(state, unit.position))));
   // #1704 (A3): a stronghold never shares a tile with a barbarian camp.
   for (const camp of Object.values(state.barbarianCamps)) occupied.add(hexKey(canonicalCoord(state, camp.position)));
   const candidates: PirateHabitatCandidate[] = [];
@@ -179,7 +190,7 @@ export function getCoastalEnclaveCandidates(state: GameState): PirateHabitatCand
     let covertOwnerId: string | undefined;
     if (tile.owner !== null) {
       const owner = state.civilizations[tile.owner];
-      if (!owner || isVisible(owner.visibility, tile.coord)) continue;
+      if (!owner || owner.isEliminated || isVisible(owner.visibility, tile.coord)) continue;
       if (hasMajorCombatUnitWithin(state, tile.coord, 3)) continue;
       covertOwnerId = tile.owner;
     }
@@ -206,7 +217,7 @@ export function getCoastalEnclaveCandidates(state: GameState): PirateHabitatCand
 export function getFlotillaCandidates(state: GameState): PirateHabitatCandidate[] {
   const cityPositions = Object.values(state.cities).map(city => city.position);
   const headquartersPositions = getHeadquartersPositions(state);
-  const occupied = new Set(Object.values(state.units).filter(unit => !unit.transportId).map(unit => hexKey(canonicalCoord(state, unit.position))));
+  const occupied = new Set(Object.values(state.units).filter(isUnitOccupyingMapTile).map(unit => hexKey(canonicalCoord(state, unit.position))));
   const candidates: PirateHabitatCandidate[] = [];
 
   for (const tile of Object.values(state.map.tiles)) {
@@ -240,7 +251,7 @@ function getSpawnWaterPositions(
   candidate: PirateHabitatCandidate,
   fleet: readonly PirateHullType[],
 ): HexCoord[] {
-  const occupied = new Set(Object.values(state.units).filter(unit => !unit.transportId).map(unit => hexKey(canonicalCoord(state, unit.position))));
+  const occupied = new Set(Object.values(state.units).filter(isUnitOccupyingMapTile).map(unit => hexKey(canonicalCoord(state, unit.position))));
   const positions: HexCoord[] = [];
   const flotilla = candidate.kind === 'deep-sea-flotilla';
   let ships = fleet;
@@ -376,7 +387,7 @@ function isSpawnPlanStillLegal(state: GameState, plan: PirateSpawnPlan): boolean
   if (!candidates.some(candidate => hexKey(candidate.position) === hexKey(headquartersPosition))) return false;
 
   const occupied = new Set(Object.values(state.units)
-    .filter(unit => !unit.transportId)
+    .filter(isUnitOccupyingMapTile)
     .map(unit => hexKey(canonicalCoord(state, unit.position))));
   return plan.unitPositions.every((position, index) => {
     const canonical = canonicalCoord(state, position);

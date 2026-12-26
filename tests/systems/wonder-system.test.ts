@@ -259,6 +259,11 @@ describe('Wonder Effects', () => {
     owned(state.units, unit.id).airBase = { kind: 'city', cityId: 'c1' };
     processWonderEffects(state, () => 0.5);
     expect(state.units[unit.id]!.health).toBe(50);
+
+    delete owned(state.units, unit.id).airBase;
+    owned(state.civilizations, 'player').isEliminated = true;
+    processWonderEffects(state, () => 0.5);
+    expect(state.units[unit.id]!.health).toBe(50);
   });
 
   it('eruption effect can destroy adjacent improvements', () => {

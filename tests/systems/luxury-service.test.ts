@@ -5,6 +5,7 @@ import type { City, Civilization, GameState, TradeRoute } from '@/core/types';
 import { completeRouteLeg } from '@/systems/trade-route-runner';
 import {
   LUXURY_SERVICE_CAP_MULTIPLIER,
+  LUXURY_SERVICE_GRACE_TURNS,
   getLuxuryCoverage,
   getLuxuryServiceCapacity,
   getLuxuryServiceCoverageTurns,
@@ -460,6 +461,13 @@ describe('#1511 MR14 — luxury service delivery', () => {
       minorCivs: { 'minor-1': { id: 'minor-1', isDestroyed: true } },
     } as unknown as GameState;
     expect(grantLuxuryCoverage(destroyedMinorState, BUYER, 'minor-1', SPICES, 4, 8)).toBe(destroyedMinorState);
+    expect(grantLuxuryCoverage(base, BUYER, BUYER, SPICES, 4, 8)).toBe(base);
+    expect(getLuxuryServiceCoverageTurns({ turnsPerTrip: Number.NaN })).toBe(1 + LUXURY_SERVICE_GRACE_TURNS);
+    expect(getLuxuryServiceCoverageTurns({ turnsPerTrip: Number.POSITIVE_INFINITY })).toBe(1 + LUXURY_SERVICE_GRACE_TURNS);
+    expect(getLuxuryServiceCapacity(base, SELLER, SPICES, {
+      ...base.commercePermissions!.resourcePolicies![0]!,
+      serviceAllotments: Number.NaN,
+    })).toBe(0);
   });
 });
 
