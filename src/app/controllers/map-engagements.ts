@@ -17,10 +17,29 @@ import type { MapInteractionControllerDeps } from './map-interaction-shared';
 
 type EngagementDecisionState = 'active' | 'resolved';
 
+function bindEngagementContext(session: MapInteractionControllerDeps['session']): {
+  readonly viewerId: string;
+  readonly isSameContext: () => boolean;
+} {
+  const opened = session.getState();
+  const viewerId = opened.currentPlayer;
+  const openedTurn = opened.turn;
+  const openedPlaythroughId = opened.playthroughId;
+  return {
+    viewerId,
+    isSameContext: () => {
+      const live = session.getState();
+      return live.currentPlayer === viewerId
+        && live.turn === openedTurn
+        && live.playthroughId === openedPlaythroughId;
+    },
+  };
+}
+
 export function confirmWarOnCity(deps: MapInteractionControllerDeps, intent: { readonly attackerId: string; readonly cityId: string; readonly defenderId: string }): void {
   const { session, selection, selectionController, bus, uiLayer } = deps;
   const selectedId = intent.attackerId;
-  const openedViewerId = session.getState().currentPlayer;
+  const context = bindEngagementContext(session);
   const city = session.getState().cities[intent.cityId];
   const defender = session.getState().civilizations[intent.defenderId];
   let decisionState: EngagementDecisionState = 'active';
@@ -34,7 +53,7 @@ export function confirmWarOnCity(deps: MapInteractionControllerDeps, intent: { r
     defenderName: defender?.name ?? intent.defenderId,
     onConfirm: () => {
       if (!claim()) return;
-      if (session.getState().currentPlayer !== openedViewerId) return;
+      if (!context.isSameContext()) return;
       const begun = beginConfirmedForeignCityEntry(session.getState(), selectedId, intent.cityId, bus);
       session.commit(begun.state);
       if (!begun.ok) {
@@ -51,7 +70,7 @@ export function confirmWarOnCity(deps: MapInteractionControllerDeps, intent: { r
         const resolveCapture = (action: 'occupy' | 'raze'): void => {
           if (captureState !== 'active') return;
           captureState = 'resolved';
-          if (session.getState().currentPlayer !== openedViewerId) return;
+          if (!context.isSameContext()) return;
           deps.finalizePendingCityCaptureChoice(action);
         };
         deps.panelViews.mapEngagements.cityCapture(uiLayer, {
@@ -66,7 +85,7 @@ export function confirmWarOnCity(deps: MapInteractionControllerDeps, intent: { r
     },
     onCancel: () => {
       if (!claim()) return;
-      if (session.getState().currentPlayer !== openedViewerId) return;
+      if (!context.isSameContext()) return;
       selectionController.selectUnit(selectedId);
     },
   });
@@ -76,7 +95,7 @@ export function confirmWarOnCity(deps: MapInteractionControllerDeps, intent: { r
 export function confirmWarOnMinorCiv(deps: MapInteractionControllerDeps, intent: { readonly attackerId: string; readonly cityId: string; readonly minorCivId: string }, coord: HexCoord): void {
   const { session, selectionController, bus, uiLayer } = deps;
   const selectedId = intent.attackerId;
-  const openedViewerId = session.getState().currentPlayer;
+  const context = bindEngagementContext(session);
   const city = session.getState().cities[intent.cityId];
   const minor = session.getState().minorCivs[intent.minorCivId];
   const definition = MINOR_CIV_DEFINITIONS.find(candidate => candidate.id === minor?.definitionId);
@@ -91,8 +110,8 @@ export function confirmWarOnMinorCiv(deps: MapInteractionControllerDeps, intent:
     defenderName: definition?.name ?? 'the city-state',
     onConfirm: () => {
       if (!claim()) return;
-      if (session.getState().currentPlayer !== openedViewerId) return;
-      const war = setMinorCivWarState(session.getState(), openedViewerId, intent.minorCivId, true, bus);
+      if (!context.isSameContext()) return;
+      const war = setMinorCivWarState(session.getState(), context.viewerId, intent.minorCivId, true, bus);
       if (!war.ok) return;
       // Publishes immediately: a declared war changes how a foreign stack picks its
       // lead sprite on the canvas (unit-map-presentation's chooseLead reads
@@ -104,7 +123,7 @@ export function confirmWarOnMinorCiv(deps: MapInteractionControllerDeps, intent:
     },
     onCancel: () => {
       if (!claim()) return;
-      if (session.getState().currentPlayer !== openedViewerId) return;
+      if (!context.isSameContext()) return;
       selectionController.selectUnit(selectedId);
     },
   });
@@ -126,7 +145,7 @@ export function assaultMinorCiv(deps: MapInteractionControllerDeps, intent: { re
 export function confirmBusyWorkerTap(deps: MapInteractionControllerDeps, intent: { readonly unitId: string; readonly coord: HexCoord }): void {
   const { session, selectionController, bus, uiLayer } = deps;
   const selectedId = intent.unitId;
-  const openedViewerId = session.getState().currentPlayer;
+  const context = bindEngagementContext(session);
   const task = session.getState().units[selectedId]?.workerTask;
   const taskTile = task ? session.getState().map.tiles[hexKey(task.coord)] : undefined;
   const isRoadTask = task?.action === 'build_road';
@@ -143,16 +162,16 @@ export function confirmBusyWorkerTap(deps: MapInteractionControllerDeps, intent:
     turnsLeft: (isRoadTask ? taskTile?.roadTurnsLeft : taskTile?.improvementTurnsLeft) ?? 1,
     onCancel: () => {
       if (!claim()) return;
-      if (session.getState().currentPlayer !== openedViewerId) return;
+      if (!context.isSameContext()) return;
       selectionController.selectUnit(selectedId);
     },
     onConfirm: () => {
       if (!claim()) return;
-      if (session.getState().currentPlayer !== openedViewerId) return;
+      if (!context.isSameContext()) return;
       selectionController.executeAnimatedUnitMove(selectedId, () => {
         const moveResult = confirmBusyWorkerMove(session.getState(), selectedId, intent.coord, {
           actor: 'player',
-          civId: openedViewerId,
+          civId: context.viewerId,
           bus,
         });
         if (moveResult.ok) session.commit(moveResult.state);

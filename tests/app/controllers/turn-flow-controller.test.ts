@@ -1869,6 +1869,75 @@ describe('createTurnFlowController', () => {
       expect(deps.session.getState()).toBe(second);
       expect(deps.session.getState().turn).toBe(second.turn);
     });
+
+    it('rolls back the blocking overlay if mounting religion boon or required choices throws', () => {
+      const state = makeFixture();
+      owned(owned(state.civilizations, 'player'), 'techState').currentResearch = null;
+      state.religions = {
+        rel1: { id: 'rel1', name: 'Solarism', ownerCivId: 'player', foundedTurn: 1, holyCityId: 'c1', boon: undefined },
+      } as unknown as GameState['religions'];
+      const host = createPanelHost(document.createElement('div'));
+      const deps = baseDeps(state, {
+        setBlockingOverlay: host.setBlockingOverlay,
+        panelViews: {
+          ...panelViews,
+          turnFlow: {
+            ...panelViews.turnFlow,
+            religionBoon: () => { throw new Error('boon mount failed'); },
+            requiredChoice: () => { throw new Error('choice mount failed'); },
+          },
+        },
+      });
+      const turnFlow = createTurnFlowController(deps);
+
+      expect(() => turnFlow.showReligionBoonIfNeeded()).toThrow('boon mount failed');
+      expect(host.isInteractionBlocked()).toBe(false);
+
+      expect(() => turnFlow.showRequiredChoicesIfNeeded()).toThrow('choice mount failed');
+      expect(host.isInteractionBlocked()).toBe(false);
+    });
+
+    it('recovers cleanly instead of deadlocking when enqueueResearch throws from required choices', () => {
+      const state = makeFixture();
+      owned(owned(state.civilizations, 'player'), 'techState').currentResearch = null;
+      const testUiLayer = document.createElement('div');
+      const host = createPanelHost(testUiLayer);
+      let capturedChooseResearch: ((techId: string) => void) | undefined;
+      let capturedTechId: string | undefined;
+      const deps = baseDeps(state, {
+        uiLayer: testUiLayer,
+        getElementById: id => testUiLayer.querySelector(`#${id}`),
+        setBlockingOverlay: host.setBlockingOverlay,
+        panelViews: {
+          ...panelViews,
+          turnFlow: {
+            ...panelViews.turnFlow,
+            requiredChoice: (layer, opts) => {
+              capturedChooseResearch = opts.onChooseResearch;
+              capturedTechId = opts.researchChoices[0]?.techId;
+              return panelViews.turnFlow.requiredChoice(layer, opts);
+            },
+          },
+        },
+      });
+      const turnFlow = createTurnFlowController(deps);
+
+      expect(turnFlow.showRequiredChoicesIfNeeded()).toBe(true);
+      expect(host.isInteractionBlocked()).toBe(true);
+      expect(capturedTechId).toBeTruthy();
+
+      // Fill currentResearch & queue externally so enqueueResearch throws Queue limit reached.
+      editSessionState(deps.session, draft => {
+        const tech = owned(owned(draft.civilizations, 'player'), 'techState');
+        tech.currentResearch = 'external-active-tech';
+        tech.researchQueue = ['external-queued-1', 'external-queued-2', 'external-queued-3'];
+      });
+
+      expect(() => capturedChooseResearch!(capturedTechId!)).not.toThrow();
+      expect(deps.showNotification).toHaveBeenCalledWith('Queue limit reached', 'warning');
+      expect(host.isInteractionBlocked()).toBe(false);
+      expect(testUiLayer.querySelector('#required-choice-panel')).toBeNull();
+    });
   });
 });
 

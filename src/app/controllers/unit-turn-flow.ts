@@ -115,45 +115,50 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
       && live.turn === state.turn
       && live.playthroughId === state.playthroughId;
     deps.setBlockingOverlay('unit-delete-confirmation');
-    deps.views.unitDeleteConfirmation(deps.uiLayer, {
-      unitName: displayName,
-      bodyText,
-      onConfirm: () => {
-        if (deleteDecision !== 'active') return;
-        deleteDecision = 'resolved';
-        closeUnitDeleteConfirmation();
-        const current = deps.getState();
-        if (!isSameTurnContext(current)) return;
-        const currentUnit = current.units[unitId];
-        if (!currentUnit || currentUnit.owner !== current.currentPlayer) return;
-        const deletedName = UNIT_DEFINITIONS[currentUnit.type].name;
-        // One publication, after visibility is recomputed for the smaller roster.
-        deps.batch(() => {
-          // #1198: removal itself ends a caravan's route; there is no pre-step to remember.
-          deps.commit(removePlayerUnitFromState(
-            deps.getState(),
-            deps.getState().currentPlayer,
-            unitId,
-            deps.bus,
-          ));
-          if (deps.getSelectedUnitId() === unitId) {
-            deps.deselectUnit();
+    try {
+      deps.views.unitDeleteConfirmation(deps.uiLayer, {
+        unitName: displayName,
+        bodyText,
+        onConfirm: () => {
+          if (deleteDecision !== 'active') return;
+          deleteDecision = 'resolved';
+          closeUnitDeleteConfirmation();
+          const current = deps.getState();
+          if (!isSameTurnContext(current)) return;
+          const currentUnit = current.units[unitId];
+          if (!currentUnit || currentUnit.owner !== current.currentPlayer) return;
+          const deletedName = UNIT_DEFINITIONS[currentUnit.type].name;
+          // One publication, after visibility is recomputed for the smaller roster.
+          deps.batch(() => {
+            // #1198: removal itself ends a caravan's route; there is no pre-step to remember.
+            deps.commit(removePlayerUnitFromState(
+              deps.getState(),
+              deps.getState().currentPlayer,
+              unitId,
+              deps.bus,
+            ));
+            if (deps.getSelectedUnitId() === unitId) {
+              deps.deselectUnit();
+            }
+            deps.refreshVisibility();
+          });
+          deps.showNotification(`${deletedName} deleted.`, 'warning');
+          deps.selectNextUnit();
+        },
+        onCancel: () => {
+          if (deleteDecision !== 'active') return;
+          deleteDecision = 'resolved';
+          closeUnitDeleteConfirmation();
+          const current = deps.getState();
+          if (isSameTurnContext(current) && current.units[unitId]?.owner === current.currentPlayer) {
+            deps.selectUnit(unitId);
           }
-          deps.refreshVisibility();
-        });
-        deps.showNotification(`${deletedName} deleted.`, 'warning');
-        deps.selectNextUnit();
-      },
-      onCancel: () => {
-        if (deleteDecision !== 'active') return;
-        deleteDecision = 'resolved';
-        closeUnitDeleteConfirmation();
-        const current = deps.getState();
-        if (isSameTurnContext(current) && current.units[unitId]?.owner === current.currentPlayer) {
-          deps.selectUnit(unitId);
-        }
-      },
-    });
+        },
+      });
+    } catch (error) {
+      deps.setBlockingOverlay(null);
+      throw error;
+    }
   };
 
   const showEndTurnUnitWarningIfNeeded = (): boolean => {
@@ -172,37 +177,42 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
       && live.turn === state.turn
       && live.playthroughId === state.playthroughId;
     deps.setBlockingOverlay('end-turn-warning');
-    deps.views.endTurnWarning(deps.uiLayer, {
-      unmovedUnits: unmovedUnits.map(unit => ({
-        unitId: unit.id,
-        label: UNIT_DEFINITIONS[unit.type].name,
-        positionLabel: `${unit.position.q}, ${unit.position.r}`,
-        health: unit.health,
-      })),
-      onGoToUnit: unitId => {
-        if (warningDecision !== 'active') return;
-        warningDecision = 'resolved';
-        closeEndTurnWarningPanel();
-        const current = deps.getState();
-        if (!isSameTurnContext(current)) return;
-        const target = getUnmovedUnitsForEndTurn(current, current.currentPlayer).find(unit => unit.id === unitId);
-        if (!target) return;
-        deps.selectUnit(unitId);
-        deps.centerOn(target.position);
-      },
-      onEndTurnAnyway: () => {
-        if (warningDecision !== 'active') return;
-        warningDecision = 'resolved';
-        closeEndTurnWarningPanel();
-        if (!isSameTurnContext(deps.getState())) return;
-        deps.endTurn({ allowUnmovedUnits: true });
-      },
-      onCancel: () => {
-        if (warningDecision !== 'active') return;
-        warningDecision = 'resolved';
-        closeEndTurnWarningPanel();
-      },
-    });
+    try {
+      deps.views.endTurnWarning(deps.uiLayer, {
+        unmovedUnits: unmovedUnits.map(unit => ({
+          unitId: unit.id,
+          label: UNIT_DEFINITIONS[unit.type].name,
+          positionLabel: `${unit.position.q}, ${unit.position.r}`,
+          health: unit.health,
+        })),
+        onGoToUnit: unitId => {
+          if (warningDecision !== 'active') return;
+          warningDecision = 'resolved';
+          closeEndTurnWarningPanel();
+          const current = deps.getState();
+          if (!isSameTurnContext(current)) return;
+          const target = getUnmovedUnitsForEndTurn(current, current.currentPlayer).find(unit => unit.id === unitId);
+          if (!target) return;
+          deps.selectUnit(unitId);
+          deps.centerOn(target.position);
+        },
+        onEndTurnAnyway: () => {
+          if (warningDecision !== 'active') return;
+          warningDecision = 'resolved';
+          closeEndTurnWarningPanel();
+          if (!isSameTurnContext(deps.getState())) return;
+          deps.endTurn({ allowUnmovedUnits: true });
+        },
+        onCancel: () => {
+          if (warningDecision !== 'active') return;
+          warningDecision = 'resolved';
+          closeEndTurnWarningPanel();
+        },
+      });
+    } catch (error) {
+      deps.setBlockingOverlay(null);
+      throw error;
+    }
 
     return true;
   };

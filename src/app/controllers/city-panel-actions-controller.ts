@@ -313,8 +313,10 @@ export function createCityPanelActionsController(
     if (city.owner !== deps.session.getState().currentPlayer) return;
 
     closeCityPanel();
-    const viewerId = deps.session.getState().currentPlayer;
-    const view = views.cityPanel(deps.uiLayer, city, deps.session.getState(), {
+    const openedState = deps.session.getState();
+    const viewerId = openedState.currentPlayer;
+    const openingPlaythroughId = openedState.playthroughId;
+    const view = views.cityPanel(deps.uiLayer, city, openedState, {
       art: deps.art,
       onBuild: (cityId, itemId) => {
         const targetCity = deps.session.getState().cities[cityId];
@@ -329,17 +331,41 @@ export function createCityPanelActionsController(
         return deps.session.getState();
       },
       onPrepareStrategicLaunch: (cityId: string) => {
-        const launchingCity = deps.session.getState().cities[cityId];
-        if (!launchingCity) return;
-        views.strategicLaunch(deps.uiLayer, deps.session.getState(), launchingCity.owner, {
-          onSetPreview: preview => deps.renderLoop.setStrategicLaunchPreview(preview),
+        const opened = deps.session.getState();
+        const launchingCity = opened.cities[cityId];
+        if (!launchingCity || launchingCity.owner !== opened.currentPlayer) return;
+        const launchViewerId = opened.currentPlayer;
+        const launchTurn = opened.turn;
+        const launchPlaythroughId = opened.playthroughId;
+        type LaunchDecisionState = 'pending' | 'settled';
+        let launchState: LaunchDecisionState = 'pending';
+        const stillCurrent = (): boolean => {
+          const live = deps.session.getState();
+          return live.currentPlayer === launchViewerId
+            && live.turn === launchTurn
+            && live.playthroughId === launchPlaythroughId
+            && live.cities[cityId]?.owner === launchViewerId;
+        };
+        views.strategicLaunch(deps.uiLayer, opened, launchViewerId, {
+          onSetPreview: preview => {
+            if (preview === null) {
+              deps.renderLoop.setStrategicLaunchPreview(null);
+              return;
+            }
+            if (launchState !== 'pending' || !stillCurrent()) return;
+            deps.renderLoop.setStrategicLaunchPreview(preview);
+          },
           onConfirmLaunch: targetCityId => {
-            const targetCivId = deps.session.getState().cities[targetCityId]?.owner;
-            const result = executeStrategicLaunch(deps.session.getState(), launchingCity.owner, targetCityId);
+            if (launchState !== 'pending') return;
+            launchState = 'settled';
+            if (!stillCurrent()) return;
+            const live = deps.session.getState();
+            const targetCivId = live.cities[targetCityId]?.owner;
+            const result = executeStrategicLaunch(live, launchViewerId, targetCityId);
             if (result.ok && targetCivId) {
               deps.session.commit(result.state);
               deps.showNotification('Strategic strike launched.', 'warning');
-              deps.bus.emit('city:strategic-strike', { cityId: targetCityId, recipientCivId: targetCivId, actorCivId: launchingCity.owner, goldLost: result.goldLost, garrisonHpLost: result.garrison?.hpLost, garrisonObservedByActor: result.garrison?.observedByActor });
+              deps.bus.emit('city:strategic-strike', { cityId: targetCityId, recipientCivId: targetCivId, actorCivId: launchViewerId, goldLost: result.goldLost, garrisonHpLost: result.garrison?.hpLost, garrisonObservedByActor: result.garrison?.observedByActor });
             }
           },
           onClose: () => {},
@@ -530,7 +556,13 @@ export function createCityPanelActionsController(
       unsubscribe: deps.session.subscribe(next => {
         if (cityPanelSession !== activeSession) return;
         const current = next.cities[city.id];
-        if (!activeSession.isMounted() || next.currentPlayer !== viewerId || !current || current.owner !== viewerId) {
+        if (
+          !activeSession.isMounted()
+          || next.currentPlayer !== viewerId
+          || next.playthroughId !== openingPlaythroughId
+          || !current
+          || current.owner !== viewerId
+        ) {
           closeCityPanel();
           return;
         }

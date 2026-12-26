@@ -2054,5 +2054,54 @@ describe('PanelActionsController', () => {
         promptSpy.mockRestore();
       }
     });
+
+    it('closes an open City panel when playthroughId changes with the same viewer seat and city id', () => {
+      const { state } = makeFixture('city-panel-playthrough-close');
+      state.playthroughId = 'city-pt-1';
+      state.cities['test-city'] = makeCity('test-city');
+      const view = {
+        element: document.createElement('div'),
+        update: vi.fn(),
+        close: vi.fn(),
+      };
+      vi.mocked(createCityPanelView).mockReturnValueOnce(view);
+      const { deps, controller } = build(state);
+
+      controller.openCityPanelForCity(state.cities['test-city']);
+      deps.session.commit({ ...deps.session.getState(), playthroughId: 'city-pt-2' });
+
+      expect(view.close).toHaveBeenCalledTimes(1);
+      expect(view.update).not.toHaveBeenCalled();
+    });
+
+    it('guards city-panel strategic launch confirmation against duplicate clicks and playthrough changes', () => {
+      const { state, aiCivId } = makeFixture('city-panel-strategic-launch-guards');
+      state.playthroughId = 'launch-pt-1';
+      const targetPos = { q: 1, r: 1 };
+      state.cities['silo'] = makeCity('silo', { buildings: ['missile_silo'] });
+      state.cities['target'] = makeCity('target', { owner: aiCivId, position: targetPos });
+      owned(state.civilizations, aiCivId).cities = ['target'];
+      owned(state.civilizations, 'player').strategicArsenal = 2;
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiCivId];
+      owned(state.civilizations, 'player').visibility = { tiles: { [hexKey(targetPos)]: 'visible' }, lastSeen: {} };
+      const { deps, controller } = build(state);
+
+      controller.openCityPanelForCity(state.cities['silo']);
+      const cityPanelOptions = mockedCallArg<{ onPrepareStrategicLaunch: (cityId: string) => void }>(createCityPanelView, 0, 3);
+
+      // 1. Stale confirmation after playthrough change does nothing.
+      cityPanelOptions.onPrepareStrategicLaunch('silo');
+      const staleFlow = mockedCallArg<{ onConfirmLaunch: (targetCityId: string) => void }>(createStrategicLaunchFlow, 0, 3);
+      deps.session.commit({ ...deps.session.getState(), playthroughId: 'launch-pt-2' });
+      staleFlow.onConfirmLaunch('target');
+      expect(fixtureValue(deps.session.getState().civilizations.player).strategicArsenal).toBe(2);
+
+      // 2. Duplicate confirmation in the active playthrough fires at most one strike.
+      cityPanelOptions.onPrepareStrategicLaunch('silo');
+      const activeFlow = mockedCallArg<{ onConfirmLaunch: (targetCityId: string) => void }>(createStrategicLaunchFlow, 1, 3);
+      activeFlow.onConfirmLaunch('target');
+      activeFlow.onConfirmLaunch('target');
+      expect(fixtureValue(deps.session.getState().civilizations.player).strategicArsenal).toBe(1);
+    });
   });
 });

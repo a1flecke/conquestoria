@@ -75,7 +75,12 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
         readonly playthroughId: string | undefined;
       };
 
-  let guidedMoveUnitId: string | null = null;
+  let guidedMoveTarget: {
+    readonly unitId: string;
+    readonly turn: number;
+    readonly viewerId: string;
+    readonly playthroughId: string | undefined;
+  } | null = null;
   let pendingFocusTask: PendingFocusTask | null = null;
 
   function cancelPendingFocusTask(): void {
@@ -116,7 +121,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     const unit = state.units[unitId];
     if (!unit || unit.owner !== state.currentPlayer) return;
     cancelPendingFocusTask();
-    guidedMoveUnitId = null;
+    guidedMoveTarget = null;
     selection.setSelectedUnitId(unitId);
     renderLoop.setSelectedUnitId(unitId);
 
@@ -172,7 +177,12 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
 
     const hudHeight = Number.parseFloat(deps.uiLayer.style.getPropertyValue('--hud-height')) || 0;
     renderLoop.frameMovement(unit.position, nearest, hudHeight);
-    guidedMoveUnitId = unitId;
+    guidedMoveTarget = {
+      unitId,
+      turn: state.turn,
+      viewerId: state.currentPlayer,
+      playthroughId: state.playthroughId,
+    };
     deps.focusMap();
     return true;
   }
@@ -182,7 +192,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     // unload. A pending city-capture choice deliberately survives — see the
     // `SelectionStore.clear()` contract.
     cancelPendingFocusTask();
-    guidedMoveUnitId = null;
+    guidedMoveTarget = null;
     selection.clear();
     renderLoop.setSelectedUnitId(null);
     renderLoop.clearHighlights();
@@ -237,6 +247,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     try {
       const moveResult = move();
       if (!moveResult.ok) {
+        if (guidedMoveTarget?.unitId === unitId) guidedMoveTarget = null;
         ceremonies.endAction();
         // #1002: never echo the omniscient resolver's message — explain the refusal only from
         // what the unit owner has earned (same rule as the tap preview).
@@ -260,8 +271,12 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
       }
       cancelPendingFocusTask();
       const stateAtMove = session.getState();
-      const guidedMove = guidedMoveUnitId === unitId;
-      guidedMoveUnitId = null;
+      const guidedMove = guidedMoveTarget !== null
+        && guidedMoveTarget.unitId === unitId
+        && guidedMoveTarget.turn === stateAtMove.turn
+        && guidedMoveTarget.viewerId === stateAtMove.currentPlayer
+        && guidedMoveTarget.playthroughId === stateAtMove.playthroughId;
+      guidedMoveTarget = null;
       if (guidedMove) {
         let activePending: Extract<PendingFocusTask, { kind: 'move-settle' }> | null = null;
         const refreshMover = () => {
@@ -332,9 +347,11 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
       deselectUnit();
       return;
     }
+    const available = unmoved.filter(u => !renderLoop.hasMovingUnit(u.id));
+    if (available.length === 0) return;
     // Skip current unit if it's in the list
-    const filtered = unmoved.filter(u => u.id !== selection.getSelectedUnitId());
-    const next = filtered.length > 0 ? requireIndex(filtered, 0) : requireIndex(unmoved, 0);
+    const filtered = available.filter(u => u.id !== selection.getSelectedUnitId());
+    const next = filtered.length > 0 ? requireIndex(filtered, 0) : requireIndex(available, 0);
     selectUnit(next.id);
     renderLoop.camera.centerOn(next.position);
   }

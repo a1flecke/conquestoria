@@ -1025,5 +1025,64 @@ describe('SelectionController', () => {
         vi.useRealTimers();
       }
     });
+
+    it('selectNextUnit skips animating units and avoids panning or deselecting when every unmoved unit is moving', () => {
+      const state = makeFixture();
+      placePlayerUnit(state, 'moving-u', { type: 'warrior', position: { q: 0, r: 0 }, movementPointsLeft: 2 });
+      placePlayerUnit(state, 'ready-u', { type: 'warrior', position: { q: 3, r: 0 }, movementPointsLeft: 2 });
+      document.body.innerHTML = '<div id="info-panel"></div>';
+      const movingIds = new Set<string>(['moving-u']);
+      const deps = baseDeps(state, {
+        renderLoop: {
+          ...baseDeps(state).renderLoop,
+          hasMovingUnit: vi.fn((id: string) => movingIds.has(id)),
+        },
+      });
+      const controller = createSelectionController(deps);
+
+      controller.selectNextUnit();
+      expect(deps.selection.getSelectedUnitId()).toBe('ready-u');
+      expect(deps.renderLoop.camera.centerOn).toHaveBeenCalledWith({ q: 3, r: 0 });
+      expect(deps.showNotification).not.toHaveBeenCalledWith('Unit is moving.', 'info');
+
+      // When every unmoved unit is animating, keep current selection and avoid panning or toasting.
+      vi.mocked(deps.renderLoop.camera.centerOn).mockClear();
+      movingIds.add('ready-u');
+      controller.selectNextUnit();
+      expect(deps.selection.getSelectedUnitId()).toBe('ready-u');
+      expect(deps.renderLoop.camera.centerOn).not.toHaveBeenCalled();
+      expect(deps.showNotification).not.toHaveBeenCalledWith('Unit is moving.', 'info');
+    });
+
+    it('clears guided-move mode when a move fails so a subsequent spent move still settles focus to the next unit', () => {
+      vi.useFakeTimers();
+      try {
+        const state = makeFixture();
+        placePlayerUnit(state, 'u1', { position: { q: 0, r: 0 }, movementPointsLeft: 1 });
+        placePlayerUnit(state, 'u2', { position: { q: 5, r: 0 }, movementPointsLeft: 2 });
+        document.body.innerHTML = '<div id="info-panel"></div>';
+        const deps = baseDeps(state, { renderLoop: droppedCallbackRenderer() });
+        const controller = createSelectionController(deps);
+
+        controller.selectUnit('u1');
+        // Arm guided move via the Move Focus button rendered in the unit info panel.
+        const focusBtn = findButtonByText(document.getElementById('info-panel')!, 'Move');
+        focusBtn.click();
+
+        // First move fails -> must clear guidedMoveTarget.
+        controller.executeAnimatedUnitMove('u1', () => ({
+          ok: false, reason: 'occupied', message: 'Blocked.',
+          from: { q: 0, r: 0 }, to: { q: 1, r: 0 }, path: [], revealedTiles: [], discoveredWonders: [],
+        } as unknown as ExecuteUnitMoveResult));
+
+        // Second move succeeds and exhausts movement -> must run standard settle (advance to u2), not guided refresh.
+        controller.executeAnimatedUnitMove('u1', () => moveExhausting(deps, 'u1', 0));
+        vi.runAllTimers();
+
+        expect(deps.selection.getSelectedUnitId()).toBe('u2');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });
