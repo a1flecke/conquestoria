@@ -139,7 +139,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `engineering` | 3 | science | KEEP | 3 | unlock-valued | - | systems/city-maturity-system |
 | `philosophy` | 3 | science | KEEP | 3 | unlock-valued | - | systems/unrest-guidance, ui/notification-routes/empire-routes |
 | `astronomy` | 4 | science | KEEP | 3 | unlock-valued | - | - |
-| `medicine` | 4 | science | KEEP | 3 | era-only | - | engine/ai/ai-crisis-response, systems/city-maturity-system, systems/crisis-interaction-definitions, systems/crisis-interventions, ui/city-panel |
+| `medicine` | 4 | science | KEEP | 3 | era-only | - | engine/ai/ai-crisis-response, systems/city-maturity-system, systems/crisis-interaction-definitions, systems/crisis-interventions, ui/city-panel-status-sections |
 | `tribal-council` | 1 | civics | KEEP | 0 | era-only | - | - |
 | `code-of-laws` | 1 | civics | KEEP | 3 | unlock-valued | - | systems/unrest-guidance |
 | `early-empire` | 2 | civics | KEEP | 3 | era-only | - | systems/city-maturity-system |
@@ -282,7 +282,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `improved-agriculture` | 6 | agriculture | KEEP | 3 | effect-valued | +1 food on worked grassland tiles; Granaries add +1 food | - |
 | `tobacco-trade` | 6 | agriculture | KEEP | 2 | effect-valued | +2 gold per plantation improvement | - |
 | `surgical-school` | 6 | medicine | KEEP | 3 | unlock+effect-valued | healing +2 (all units; always; inFriendlyCity) | - |
-| `epidemic-control` | 6 | medicine | KEEP | 3 | era-only | - | systems/crisis-effects, systems/crisis-progression, ui/city-panel |
+| `epidemic-control` | 6 | medicine | KEEP | 3 | era-only | - | systems/crisis-effects, systems/crisis-progression, ui/city-panel-status-sections |
 | `enlightenment` | 6 | philosophy | KEEP | 2 | effect-valued | +1 science per two population in cities | - |
 | `social-contract` | 6 | philosophy | KEEP | 2 | effect-valued | +2 gold per city with a market | - |
 | `baroque-music` | 6 | arts | KEEP | 2 | unlock+effect-valued | +2 gold per concert hall | - |
