@@ -11,6 +11,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import type { PerceivedCity, PerceivedUnit } from '@/systems/actor-perception';
 import { HEALTH_BAND_MIDPOINTS } from '@/systems/viewer-military-intel';
+import { clamp } from '@/kernel/compare';
 
 const MIN_FRONTLINE = 2;
 /** The force asked for is difficulty-invariant: priced at one retreat line and capped at the smallest tier's
@@ -66,7 +67,7 @@ export function captureForce(input: CaptureForceInput): CaptureForce {
     : hardened && trainable('siege') ? 'siege'
       : trainable('ranged') ? 'ranged'
         : trainable('siege') ? 'siege' : undefined;
-  const frontline = Math.max(MIN_FRONTLINE, Math.min(CAPTURE_FORCE_MAX_FRONTLINE, infantry ?? MIN_FRONTLINE));
+  const frontline = clamp(infantry ?? MIN_FRONTLINE, MIN_FRONTLINE, CAPTURE_FORCE_MAX_FRONTLINE);
   return {
     requiredRoles: { frontline, capture: 1 },
     ...(support ? { supportRoles: { [support]: stalled ? STALLED_ASSAULT_SUPPORT : 1 } } : {}),

@@ -48,7 +48,7 @@ import { unitParticipatesInLandSupply } from '@/systems/supply-participation';
 import { getAllWorldRaceKinds } from '@/systems/world-race-definitions';
 import { getWorldRacePresentationForViewer } from '@/systems/world-race-presentation';
 import { buildStrategicOpportunities, type StrategicOpportunity } from '@/systems/strategic-opportunity-presentation';
-import { compareIds } from '@/kernel/compare';
+import { compareIds, clamp } from '@/kernel/compare';
 
 // The unions live in `core/types` so the persisted digest can name them; re-exported for callers.
 export type { StrategicConstraintKind, VictoryStage };
@@ -98,7 +98,7 @@ export interface StrategicAssessment {
 }
 
 function clampSeverity(value: number): number {
-  return Math.max(1, Math.min(100, Math.round(value)));
+  return clamp(Math.round(value), 1, 100);
 }
 
 function pickWorst<T>(items: readonly T[], score: (item: T) => number, id: (item: T) => string): T | undefined {

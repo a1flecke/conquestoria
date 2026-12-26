@@ -26,6 +26,7 @@ import {
   type QuestEra,
   type QuestObjectiveOption,
 } from './quest-chain-definitions';
+import { clamp } from '@/kernel/compare';
 
 export interface QuestGenerationContext {
   state: GameState;
@@ -44,7 +45,7 @@ export interface QuestObjectiveHandler {
 }
 
 function questEra(era: CivilizationEra): QuestEra {
-  return Math.max(1, Math.min(4, era)) as QuestEra;
+  return clamp(era, 1, 4) as QuestEra;
 }
 
 function roundUpToFive(value: number): number {

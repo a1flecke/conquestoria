@@ -17,6 +17,7 @@ import {
   emitCivilizationLivenessTransitions,
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
+import { clamp } from '@/kernel/compare';
 
 export const BREAKAWAY_ESTABLISHMENT_TURNS = 50;
 /** An established breakaway can still be talked back, once relations reach the most that peace alone gives (+30). */
@@ -297,7 +298,7 @@ export function processBreakawayTurn(state: GameState, bus: EventBus): GameState
 
     const rate = getReunificationRate(next, civId);
     const before = meta.reunification ?? 0;
-    const reunification = rate ? Math.max(0, Math.min(100, before + rate.perTurn)) : before;
+    const reunification = rate ? clamp(before + rate.perTurn, 0, 100) : before;
     next = withBreakaway(next, civId, { ...meta, reunification });
 
     if (reunification >= 100) {

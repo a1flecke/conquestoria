@@ -33,6 +33,7 @@ import {
   isAtRouteServicePoint,
 } from './trade-route-travel';
 import { hexKey } from '@/kernel/hex-utils';
+import { clamp } from '@/kernel/compare';
 
 /** The trader committed to this route, if it still exists. */
 export function getRouteRunner(state: GameState, routeId: string): Unit | null {
@@ -144,10 +145,7 @@ export function planRouteRunnerRound(state: GameState, route: TradeRoute): Route
   let detoured = false;
   if (foreign.has(hexKey(requireIndex(path, 1)))) {
     const detourRoundsUsed = route.detourRoundsUsed ?? 0;
-    const detourAllowance = Math.min(
-      MAX_ROUTE_DETOUR_ROUNDS,
-      Math.max(0, Math.floor(route.procurement?.detourRounds ?? MAX_ROUTE_DETOUR_ROUNDS)),
-    );
+    const detourAllowance = clamp(Math.floor(route.procurement?.detourRounds ?? MAX_ROUTE_DETOUR_ROUNDS), 0, MAX_ROUTE_DETOUR_ROUNDS);
     const avoided = detourRoundsUsed < detourAllowance
       ? getRouteLegPath(state, caravan, legTargetCityId, { blockedHexKeys: foreign })
       : null;

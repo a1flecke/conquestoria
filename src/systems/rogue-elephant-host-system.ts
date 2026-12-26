@@ -21,6 +21,7 @@ import { commitHerdRouteForTurn } from '@/systems/stampede-route-system';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
+import { clamp } from '@/kernel/compare';
 
 export interface RogueElephantHostProfile {
   elephantCount: number;
@@ -66,11 +67,11 @@ export function getRogueElephantHostProfile(
 }
 
 export function getRogueHandlerStrength(era: number): number {
-  return 22 + 3 * (Math.max(4, Math.min(9, era)) - 4);
+  return 22 + 3 * (clamp(era, 4, 9) - 4);
 }
 
 export function getRogueElephantStrength(era: number): number {
-  return 40 + 4 * (Math.max(4, Math.min(9, era)) - 4);
+  return 40 + 4 * (clamp(era, 4, 9) - 4);
 }
 
 function hasActiveTargetedWorldPressure(state: GameState, targetCivId: string): boolean {

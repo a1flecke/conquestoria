@@ -169,6 +169,7 @@ import {
   tradeProcurementDemand,
 } from './ai-demand-seeds';
 import { targetAnchor } from '@/engine/ai/ai-target-anchor';
+import { clamp } from '@/kernel/compare';
 
 export {
   HOME_GUARD_PRIORITY,
@@ -324,11 +325,7 @@ function objectiveCandidates(
       // additive alongside doctrine.captureValueBonus, never replacing or duplicating it
       // (see design doc §6 -- doctrine decides pursuit eligibility, intent decides
       // this-turn priority).
-      strategicValue: Math.max(0, Math.min(100, (activeWar
-        ? 75
-        : recentAttack
-          ? 45
-          : Math.min(100, 75 + (peacefulDominationTarget ? doctrine.captureValueBonus : 0))) + posture.captureBias)),
+      strategicValue: clamp((activeWar ? 75 : recentAttack ? 45 : Math.min(100, 75 + (peacefulDominationTarget ? doctrine.captureValueBonus : 0))) + posture.captureBias, 0, 100),
       expectedLossRatio,
       supplyDistance: travelTurns,
       explicitDistantReasons: recentAttack

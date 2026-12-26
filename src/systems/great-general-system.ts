@@ -17,6 +17,7 @@ import {
 } from '@/systems/great-general-career';
 import type { EventBus } from '@/kernel/event-bus';
 import { removeUnits } from '@/systems/unit-removal-system';
+import { clamp } from '@/kernel/compare';
 
 /**
  * Threshold formula (contract §13 — "data-driven and not yet locked", this
@@ -137,7 +138,7 @@ export function generateGeneralCandidates(
     const exclude = new Set<string>([...usedIds, ...picked.map(p => p.id)]);
     // Clamp to the documented 1-12 era range so a generated identity always
     // passes `normalizeGeneratedGenerals` validation and survives save/load.
-    const generatedEra = Math.max(1, Math.min(12, currentEra));
+    const generatedEra = clamp(currentEra, 1, 12);
     const generated = generateFallbackGeneralCandidates(
       state.gameId,
       civType,

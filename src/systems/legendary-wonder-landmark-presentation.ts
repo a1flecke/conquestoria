@@ -4,6 +4,7 @@ import { getLegendaryWonderIntelForViewer } from '@/systems/legendary-wonder-int
 import { getLegendaryWonderLandmarkMetadata } from '@/systems/legendary-wonder-landmark-catalog';
 import { getLegendaryWonderHostLocationIntelForViewer } from '@/systems/legendary-wonder-intel-presentation';
 import type { LegendaryWonderLandmarkView } from '@/systems/legendary-wonder-landmark-types';
+import { clamp } from '@/kernel/compare';
 
 const LEGENDARY_CONSTRUCTION_GHOST_MAP_THRESHOLD = 0.6;
 
@@ -45,7 +46,7 @@ export function getActiveLegendaryConstructionGhostForCity(
   const currentInvestment = city.productionQueue[0] === `legendary:${project.wonderId}`
     ? city.productionProgress
     : project.investedProduction;
-  const progressRatio = Math.max(0, Math.min(1, currentInvestment / definition.productionCost));
+  const progressRatio = clamp(currentInvestment / definition.productionCost, 0, 1);
   if (options.mapOnly && progressRatio < LEGENDARY_CONSTRUCTION_GHOST_MAP_THRESHOLD) return null;
   return {
     wonderId,

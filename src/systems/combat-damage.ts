@@ -1,4 +1,5 @@
-/** #2342: how much one exchange hurts. Shared by unit combat and by a city's return damage. */
+
+import { clamp } from '@/kernel/compare';/** #2342: how much one exchange hurts. Shared by unit combat and by a city's return damage. */
 
 /** A hit between equals before the era scale: 20 to 30, average 25. */
 export const COMBAT_BASE_DAMAGE_MIN = 20;
@@ -21,7 +22,7 @@ export interface RatioDamageInput {
 export function computeRatioDamage(input: RatioDamageInput): { dealt: number; taken: number } {
   const { atkStrength, defStrength } = input;
   const rawRatio = defStrength > 0 ? atkStrength / defStrength : COMBAT_MAX_STRENGTH_RATIO;
-  const ratio = Math.min(COMBAT_MAX_STRENGTH_RATIO, Math.max(1 / COMBAT_MAX_STRENGTH_RATIO, rawRatio));
+  const ratio = clamp(rawRatio, 1 / COMBAT_MAX_STRENGTH_RATIO, COMBAT_MAX_STRENGTH_RATIO);
   const swing = 0.8 * Math.pow(1.5625, input.ratioRoll);
   const base = (COMBAT_BASE_DAMAGE_MIN + input.baseRoll * COMBAT_BASE_DAMAGE_SPREAD) * input.eraScale;
   return { dealt: base * ratio * swing, taken: base / (ratio * swing) };

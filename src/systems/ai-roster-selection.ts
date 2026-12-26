@@ -9,6 +9,7 @@ import type {
 import { getGeographicStartAnchor } from '@/systems/geographic-start-anchors';
 import { getStartPositionDistance } from '@/systems/start-spacing';
 import { isGeographicMapScript } from '@/systems/geo-map-data';
+import { clamp } from '@/kernel/compare';
 
 export interface AIRosterSelectionInput {
   definitions: readonly CivDefinition[];
@@ -74,7 +75,7 @@ export function selectAIRoster(input: AIRosterSelectionInput): AIRosterSelection
     .sort((a, b) => a.id.localeCompare(b.id));
   const selected: string[] = [];
   const selectedLocations = input.humanCivilizationTypeIds.map(id => locationFor(id, input).coord);
-  const requested = Math.max(0, Math.min(input.count, available.length));
+  const requested = clamp(input.count, 0, available.length);
 
   while (selected.length < requested) {
     const next = available

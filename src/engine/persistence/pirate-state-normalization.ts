@@ -17,6 +17,7 @@ import { getPirateStageDefinition, PIRATE_NOTORIETY, PIRATE_PRESSURE } from '@/s
 import { isPirateContractInForce, isPirateSuppressionInForce, isPirateTributeInForce } from '@/systems/pirate-lapse';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { isFiniteCoord, isRecord } from '@/kernel/guards';
+import { clamp } from '@/kernel/compare';
 
 function isPirateRelocationDirection(value: unknown): value is PirateRelocationDirection {
   return typeof value === 'string'
@@ -31,7 +32,7 @@ function normalizePirateHeadquarters(value: unknown): Draft<PirateHeadquarters> 
     return {
       kind: 'coastal-enclave',
       position: { ...(value.position as { q: number; r: number }) },
-      integrity: Math.max(0, Math.min(maxIntegrity, Number(value.integrity))),
+      integrity: clamp(Number(value.integrity), 0, maxIntegrity),
       maxIntegrity,
     };
   }
@@ -412,7 +413,7 @@ export function migrateLegacyPirateFleets(state: GameState): GameState {
     if (!legacyUnit || legacyUnit.owner !== 'pirate') continue;
     converted = true;
     const era = Number.isFinite(fleet.era) ? fleet.era : state.era;
-    const stage = Math.max(1, Math.min(5, Math.floor(era || 1))) as PirateFactionState['maritimeStage'];
+    const stage = clamp(Math.floor(era || 1), 1, 5) as PirateFactionState['maritimeStage'];
     const definition = getPirateStageDefinition(stage);
     const factionId = `pirate-${nextFactionNumber++}` as PirateFactionState['id'];
     const targetName = state.cities[fleet.targetCityId]?.name ?? 'Open Sea';

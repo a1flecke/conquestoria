@@ -5,6 +5,7 @@ import type { IncidentTracedEvent, OperationIncident, OperationLandedEvent } fro
 import { modifyRelationship } from './diplomacy-state';
 import { EXPOSE_SCANDAL_PENALTY, getScandalPartnerIds } from './espionage-scandal';
 import { createRng } from '@/kernel/deterministic-rng';
+import { clamp } from '@/kernel/compare';
 
 /**
  * Counterintelligence and capture consequences (#1009): sweeps, CI scores, CI
@@ -95,7 +96,7 @@ export function setCounterIntelligence(
     ...state,
     counterIntelligence: {
       ...state.counterIntelligence,
-      [cityId]: Math.max(0, Math.min(100, score)),
+      [cityId]: clamp(score, 0, 100),
     },
   };
 }

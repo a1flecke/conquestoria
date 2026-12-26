@@ -43,6 +43,7 @@ import {
   type TradeGoodId,
 } from './trade-good-definitions';
 import { holdsTerritory } from '@/systems/commerce-permissions';
+import { clamp } from '@/kernel/compare';
 
 export { setCommerceResourcePolicy };
 export type { CommerceMarketOffer };
@@ -198,7 +199,7 @@ function nextBand(previous: MarketPriceBand | undefined, target: MarketPriceBand
   if (!previous) return target;
   const previousIndex = BAND_ORDER.indexOf(previous);
   const targetIndex = BAND_ORDER.indexOf(target);
-  const step = Math.max(-1, Math.min(1, targetIndex - previousIndex));
+  const step = clamp(targetIndex - previousIndex, -1, 1);
   return BAND_ORDER[previousIndex + step] ?? target;
 }
 

@@ -5,6 +5,7 @@ import { getTerminalCombatUnitReasons } from '@/systems/combat-role-definitions'
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { getAuthoredTechPacingScope } from '@/systems/tech-pacing-scope';
 import { getFrontierPacingProfile, requireEraPacingProfile, type EraPacingProfile } from '@/systems/era-pacing-profiles';
+import { clamp } from '@/kernel/compare';
 
 export interface ResearchOutputProfile { name: string; outputPerTurn: number; }
 export interface MetadataComplexityOptions { min?: number; max?: number; }
@@ -20,7 +21,6 @@ export interface ResearchCostRecommendation {
   recommendedCost: number;
 }
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const researchOutputProfile = (profile: EraPacingProfile): ResearchOutputProfile => profile.era === 1
   ? { name: 'opening-baseline', outputPerTurn: profile.completionistSciencePerTurn }
   : { name: `era-${profile.era}-established`, outputPerTurn: profile.completionistSciencePerTurn };

@@ -11,6 +11,7 @@ import { getUnrestYieldMultiplier } from '@/systems/faction-unrest-model';
 import { getOccupiedCityYieldMultiplier } from '@/systems/city-occupation-system';
 import { getLegendaryWonderQueueItemId } from '@/systems/legendary-wonder-production';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { clamp } from '@/kernel/compare';
 export {
   getLegendaryWonderDisplayName,
   getLegendaryWonderProductionCost,
@@ -213,7 +214,7 @@ function getRewardDetail(
 
 function progressPercent(investedProduction: number, productionCost: number): number {
   if (productionCost <= 0) return 0;
-  return Math.max(0, Math.min(100, Math.floor((investedProduction / productionCost) * 100)));
+  return clamp(Math.floor((investedProduction / productionCost) * 100), 0, 100);
 }
 
 function turnsRemaining(cityProductionPerTurn: number, investedProduction: number, productionCost: number): number | null {

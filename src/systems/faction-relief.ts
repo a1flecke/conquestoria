@@ -18,6 +18,7 @@ import {
   type UnrestReliefSource,
 } from './faction-unrest-model';
 import { FEDERALISM_TECH_ID } from './faction-federalism';
+import { clamp } from '@/kernel/compare';
 
 // Civ IV Courthouse: halves the distance-to-capital row and shaves a flat slice off
 // the empire-overextension row, but a city that HAD sprawl pressure still pays at
@@ -53,7 +54,7 @@ const MILITARY_ADMINISTRATION_RELIEF: UnrestReliefSource = {
   reliefRows: (_city, _state, rows) => {
     const war = rows.find(row => row.label === 'War weariness')?.amount ?? 0;
     const conquest = rows.find(row => row.label === 'Recent conquest')?.amount ?? 0;
-    const relief = Math.min(8, Math.max(0, war - 4)) + Math.min(10, Math.max(0, conquest - 8));
+    const relief = clamp(war - 4, 0, 8) + clamp(conquest - 8, 0, 10);
     return relief > 0 ? [{ label: 'Military Administration', amount: -relief }] : [];
   },
 };
@@ -111,7 +112,7 @@ export function getRegionalCapitalReliefAmount(
   const overextension = rows.find(row => row.label === 'Empire overextension')?.amount ?? 0;
   if (!capital || !regionalCapital || distance === 0) return 0;
   const nearestDistance = Math.min(mapDistance(state.map, city.position, capital.position), mapDistance(state.map, city.position, regionalCapital.position));
-  const nearestPressure = Math.min(MAX_PRESSURE_DISTANCE, Math.max(0, (nearestDistance - 5) * 2));
+  const nearestPressure = clamp((nearestDistance - 5) * 2, 0, MAX_PRESSURE_DISTANCE);
   // Later rungs subtract this amount from their budget even when the UI
   // omits the row. A discounted input must never create negative relief.
   const rawSeatRelief = Math.max(0, distance - nearestPressure);
@@ -172,10 +173,7 @@ function getBureaucracyReliefAmount(
   // the actual pressure row uses (faction-pressure), so a stale roster id can never
   // inflate the allowance and shrink the relief below the live-city answer.
   const ownedCityCount = getOwnedCityCount(state, city.owner);
-  const hypotheticalOverextension = Math.min(
-    MAX_PRESSURE_EMPIRE,
-    Math.max(0, (ownedCityCount - (OVEREXTENSION_FREE_CITIES + BUREAUCRACY_FREE_CITY_BONUS)) * 3),
-  );
+  const hypotheticalOverextension = clamp((ownedCityCount - (OVEREXTENSION_FREE_CITIES + BUREAUCRACY_FREE_CITY_BONUS)) * 3, 0, MAX_PRESSURE_EMPIRE);
   const rawRelief = Math.max(0, overextension - hypotheticalOverextension);
   const courthouse = city.buildings.includes('courthouse') ? getCourthouseReliefAmount(rows) : 0;
   // Reuses the same per-evaluation connected-cities cache Road & Post Network

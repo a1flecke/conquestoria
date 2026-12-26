@@ -3,6 +3,7 @@ import { mapDistance } from '@/kernel/hex-utils';
 import { isAtWar } from './diplomacy-queries';
 import { isAutonomyActivated } from './network-plan-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';
+import { clamp } from '@/kernel/compare';
 
 export interface CyberDrainEvent {
   cityId: string;
@@ -77,7 +78,7 @@ export function processCyberDrain(
         continue;
       }
 
-      const amount = Math.min(2, Math.max(0, remainingGold));
+      const amount = clamp(remainingGold, 0, 2);
       remainingGold -= amount;
       creditsByOwner[cyberUnit.owner] = (creditsByOwner[cyberUnit.owner] ?? 0) + amount;
       events.push({

@@ -19,6 +19,7 @@ import { getUnitRolePresentation } from '@/ui/unit-role-presentation';
 import { createSlotIndex } from './dom-slot-index';
 import type { TechPanelCallbacks } from '@/app/panel-views-port';
 import { capitalise } from '@/kernel/text';
+import { clamp } from '@/kernel/compare';
 
 function getUnlockLines(tech: Tech, completedTechs?: readonly string[]): string[] {
   const lines = [...tech.unlocks];
@@ -141,7 +142,7 @@ function buildCurrentResearchSummary(currentTech: Tech | undefined, progress: nu
   const progressBar = document.createElement('div');
   progressBar.style.cssText = 'background:rgba(0,0,0,0.3);border-radius:4px;height:8px;margin-top:8px;';
   const fill = document.createElement('div');
-  fill.style.cssText = `background:#e8c170;border-radius:4px;height:8px;width:${Math.min(100, Math.max(0, progress))}%;`;
+  fill.style.cssText = `background:#e8c170;border-radius:4px;height:8px;width:${clamp(progress, 0, 100)}%;`;
   progressBar.appendChild(fill);
   wrapper.appendChild(progressBar);
 

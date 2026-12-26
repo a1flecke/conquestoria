@@ -1,5 +1,6 @@
 import type { LoopPoints } from './audio-catalog';
 import { PreparedStreamedLoop, StreamedLoopPlayer } from './streamed-loop';
+import { clamp } from '@/kernel/compare';
 
 export type BusId = 'era' | 'accent' | 'adaptive' | 'stinger' | 'sfx';
 export type SnapshotId =
@@ -243,7 +244,7 @@ export class AudioMixer {
 
     if (!buffer) return;
 
-    const targetGain = Math.max(0, Math.min(1, gain));
+    const targetGain = clamp(gain, 0, 1);
     const sourceGain = this.ctx.createGain();
     sourceGain.gain.setValueAtTime(0, now);
     sourceGain.gain.linearRampToValueAtTime(targetGain, now + fadeS);
@@ -286,7 +287,7 @@ export class AudioMixer {
 
   // --- Master volume (covers era + accent + adaptive + stinger; NOT SFX) ---
   setMasterVolume(v: number, fadeMs = 0): void {
-    this.currentMasterVolume = Math.max(0, Math.min(1, v));
+    this.currentMasterVolume = clamp(v, 0, 1);
     const now = this.ctx.currentTime;
     const perceptual = this.currentMasterVolume * this.currentMasterVolume;
     const gain = this.masterGain.gain;
@@ -300,7 +301,7 @@ export class AudioMixer {
 
   // --- Music layer (era + accent + adaptive only) ---
   setMusicVolume(v: number): void {
-    this.currentMusicVolume = Math.max(0, Math.min(1, v));
+    this.currentMusicVolume = clamp(v, 0, 1);
     if (this.musicEnabled) {
       const perceptual = this.currentMusicVolume * this.currentMusicVolume;
       this.musicLayerGain.gain.setValueAtTime(perceptual, this.ctx.currentTime);
@@ -322,7 +323,7 @@ export class AudioMixer {
 
   // --- Stinger volume (independent of music layer) ---
   setStingerVolume(v: number): void {
-    this.currentStingerVolume = Math.max(0, Math.min(1, v));
+    this.currentStingerVolume = clamp(v, 0, 1);
     if (this.stingerEnabled) {
       const perceptual = this.currentStingerVolume * this.currentStingerVolume;
       this.stingerMasterGain.gain.setValueAtTime(perceptual, this.ctx.currentTime);
@@ -355,7 +356,7 @@ export class AudioMixer {
   }
 
   setSfxVolume(v: number): void {
-    this.currentSfxVolume = Math.max(0, Math.min(1, v));
+    this.currentSfxVolume = clamp(v, 0, 1);
     if (this.sfxEnabled) {
       const perceptual = this.currentSfxVolume * this.currentSfxVolume;
       this.sfxBus.snapshotGain.gain.setValueAtTime(perceptual, this.ctx.currentTime);

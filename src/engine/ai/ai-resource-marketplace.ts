@@ -14,6 +14,7 @@ import { getCivAvailableResources } from '@/systems/resource-acquisition-system'
 import { getMarketOfferForBuyer, getMarketProcurementPolicy, setMarketProcurementPolicy } from '@/systems/resource-market-offers';
 import type { ResourceProcurementTerms } from '@/core/types/commerce';
 import { findTradeGood, resourceGoodId } from '@/systems/trade-good-definitions';
+import { clamp } from '@/kernel/compare';
 
 
 function getRequiredResources(itemId: string): readonly ResourceType[] {
@@ -76,7 +77,7 @@ export function processAIResourceMarketplace(state: GameState, civId: string): G
   if (!civ || !state.marketplace) return state;
   const existing = getMarketProcurementPolicy(state, civId);
   if (existing.maxUnitPrice !== Number.MAX_SAFE_INTEGER) return state;
-  const budget = Math.max(0, Math.min(100, Math.floor(civ.gold / 3)));
+  const budget = clamp(Math.floor(civ.gold / 3), 0, 100);
   return setMarketProcurementPolicy(state, civId, {
     maxUnitPrice: 50,
     treasuryFloor: Math.max(0, Math.floor(civ.gold / 2)),

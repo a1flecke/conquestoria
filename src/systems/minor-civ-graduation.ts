@@ -19,7 +19,7 @@ import {
   type MinorCivGraduationIneligibleReason,
   type MinorCivGraduationSignals,
 } from '@/systems/minor-civ-graduation-rules';
-import { compareIds } from '@/kernel/compare';
+import { compareIds, clampFinite } from '@/kernel/compare';
 
 /**
  * City-state graduation (#497), read side. Everything here is a pure function of `GameState`: no
@@ -119,22 +119,16 @@ export function evaluateMinorCivGraduationEligibility(
   return { eligible: true, minorCivId, signals };
 }
 
-function clampUnit(value: number): number {
-  return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
-}
-
 /**
  * How strong an eligible candidate's recorded position is, 0..1. Trade partners, allied patrons and
  * regional-compact membership each contribute up to their weight; a fact counts only up to its cap,
  * so no single relationship, however many, can carry a candidate on its own.
  */
 export function scoreGraduationSignals(signals: MinorCivGraduationSignals): number {
-  const share = (count: number, cap: number) => clampUnit(Math.min(count, cap) / cap);
-  return clampUnit(
-    GRADUATION_SCORE.tradePartnerWeight * share(signals.tradePartnerCount, GRADUATION_SCORE.tradePartnerCap)
+  const share = (count: number, cap: number) => clampFinite(Math.min(count, cap) / cap, 0, 1);
+  return clampFinite(GRADUATION_SCORE.tradePartnerWeight * share(signals.tradePartnerCount, GRADUATION_SCORE.tradePartnerCap)
     + GRADUATION_SCORE.alliedPatronWeight * share(signals.alliedPatronCount, GRADUATION_SCORE.alliedPatronCap)
-    + (signals.leagueMember ? GRADUATION_SCORE.leagueMemberWeight : 0),
-  );
+    + (signals.leagueMember ? GRADUATION_SCORE.leagueMemberWeight : 0), 0, 1);
 }
 
 /**
@@ -144,7 +138,7 @@ export function scoreGraduationSignals(signals: MinorCivGraduationSignals): numb
  */
 export function getGraduationProbability(state: GameState, score: number): number {
   const { baseProbability, maxProbability } = MINOR_CIV_GRADUATION_TUNING[resolveOpponentChallenge(state)];
-  return baseProbability + (maxProbability - baseProbability) * clampUnit(score);
+  return baseProbability + (maxProbability - baseProbability) * clampFinite(score, 0, 1);
 }
 
 export type MinorCivGraduationSkipReason =
