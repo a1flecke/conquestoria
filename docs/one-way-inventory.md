@@ -115,7 +115,9 @@ of which invalidate by comparing a remembered size, and takes some services thro
 
 ### 9. Small arithmetic
 
-Clamping is written inline about 50 times and as a local `clamp` function 5 times. **One way:** `kernel` `clamp`.
+**Done (#2358):** `clamp` and `clampFinite` live in `kernel/compare`. Left on purpose: caps written as
+`Math.min(cap, Math.max(floor, value))` where the cap is computed, because the cap wins there if it falls below the
+floor, and `clamp` lets the floor win.
 
 ## Suggested order
 

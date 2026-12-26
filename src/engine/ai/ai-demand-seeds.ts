@@ -14,6 +14,7 @@ import {
 import { hasQueuedAISpy } from './ai-production';
 import { isAIHostileOwner } from './ai-hostility';
 import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
+import { clamp } from '@/kernel/compare';
 
 export interface PreparedForceDemandSeed {
   role: AIForceDemand['role'];
@@ -158,7 +159,7 @@ export function dominationCounterplayDemandSeeds(
   freeFrontlineUnits: number,
 ): PreparedForceDemandSeed[] {
   if (!forceDemand) return [];
-  return [{ ...forceDemand, desired: 1, assigned: Math.min(1, Math.max(0, Math.floor(freeFrontlineUnits))) }];
+  return [{ ...forceDemand, desired: 1, assigned: clamp(Math.floor(freeFrontlineUnits), 0, 1) }];
 }
 
 /** Below settlement and objective readiness (90), above worker infrastructure (40). */

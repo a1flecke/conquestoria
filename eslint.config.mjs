@@ -20,7 +20,7 @@ const htmlInterpolation = {
 
 // #2358: these each have one home. A second declaration is how ten copies of `compareIds` happened.
 const sharedHelper = {
-  selector: 'FunctionDeclaration[id.name=/^(appendText|canonicalMapCoord|capitalise|clampFinite|compareIds|copyCoord|countLabel|getPersonality|isFiniteCoord|isFiniteNumber|isNonNegativeInteger|isNonNegativeInt|isObject|isPlainRecord|isRecord|sameCoord)$/]',
+  selector: 'FunctionDeclaration[id.name=/^(appendText|canonicalMapCoord|capitalise|clamp|clampFinite|compareIds|copyCoord|countLabel|getPersonality|isFiniteCoord|isFiniteNumber|isNonNegativeInteger|isNonNegativeInt|isObject|isPlainRecord|isRecord|sameCoord)$/]',
   message: 'This helper already has one home: import it (src/kernel/*, or search for its declaration).',
 };
 

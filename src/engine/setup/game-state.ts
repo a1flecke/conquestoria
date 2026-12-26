@@ -63,6 +63,7 @@ import { selectAIRoster } from '@/systems/ai-roster-selection';
 import { placeLateResources } from '@/systems/late-resource-placement';
 import { tagLandmassRegions } from '@/systems/landmass-tagger';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
+import { clamp } from '@/kernel/compare';
 
 function hashSeed(s: string): number {
   return Math.abs(rolling31Signed(s)) || 1;
@@ -441,7 +442,7 @@ export function createNewGame(
   const config = normalizeSoloSetupConfig(arg1, seed, mapSize, gameTitle);
   const actualSize = config.mapSize ?? 'small';
   const dims = MAP_DIMENSIONS[actualSize];
-  const boundedOpponentCount = Math.max(1, Math.min(config.opponentCount, dims.maxPlayers - 1));
+  const boundedOpponentCount = clamp(config.opponentCount, 1, dims.maxPlayers - 1);
   const gameSeed = config.seed ?? `game-${Date.now()}`;
   const resolvedGameTitle = config.gameTitle.trim() || 'Solo Campaign';
   const mapScript: MapScript = config.mapScript ?? 'procedural';

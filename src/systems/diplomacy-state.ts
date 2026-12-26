@@ -10,6 +10,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { Draft } from '@/kernel/immutability';
+import { clamp } from '@/kernel/compare';
 
 export function createDiplomacyState(
   allCivIds: string[],
@@ -47,7 +48,7 @@ export function modifyRelationship(
 ): DiplomacyState {
   const newState = { ...state, relationships: { ...state.relationships } };
   const current = newState.relationships[civId] ?? 0;
-  newState.relationships[civId] = Math.max(-100, Math.min(100, current + delta));
+  newState.relationships[civId] = clamp(current + delta, -100, 100);
   return newState;
 }
 

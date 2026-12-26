@@ -33,6 +33,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createGameButton, setButtonDisabled } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
 import type { EstablishRouteHandler, RouteProcurementDraft } from '@/app/panel-views-port';
+import { clamp } from '@/kernel/compare';
 
 /**
  * The trade-route chooser (#1500 MR03, extended by #1504 MR07).
@@ -291,7 +292,7 @@ export function openEstablishRoutePanel(
         input.addEventListener('input', () => {
           if (input.validity.badInput) return;
           const value = input.valueAsNumber;
-          onChange(Number.isNaN(value) ? null : Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.trunc(value))));
+          onChange(Number.isNaN(value) ? null : clamp(Math.trunc(value), 0, Number.MAX_SAFE_INTEGER));
         });
         label.appendChild(input);
         return label;

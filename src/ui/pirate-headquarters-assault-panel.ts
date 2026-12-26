@@ -2,6 +2,7 @@ import type { PendingPirateHeadquartersAssault } from '@/app/map-intents/pirate-
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
 import type { PirateHeadquartersAssaultPanelCallbacks } from '@/app/panel-views-port';
+import { clamp } from '@/kernel/compare';
 
 function line(value: string): HTMLParagraphElement {
   const paragraph = document.createElement('p');
@@ -34,7 +35,7 @@ export function createPirateHeadquartersAssaultPanel(
   const integrityBefore = preview.integrityAfter + preview.damageToHeadquarters;
   card.appendChild(line(`Integrity: ${integrityBefore} -> ${preview.integrityAfter}`));
   const integrityPct = integrityBefore > 0
-    ? Math.max(0, Math.min(100, Math.round((preview.integrityAfter / integrityBefore) * 100)))
+    ? clamp(Math.round((preview.integrityAfter / integrityBefore) * 100), 0, 100)
     : 0;
   const meterTrack = document.createElement('div');
   meterTrack.setAttribute('role', 'progressbar');

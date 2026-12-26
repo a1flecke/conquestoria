@@ -23,6 +23,7 @@ import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
 import { START_STYLE_DESCRIPTIONS, START_STYLE_LABELS, START_STYLE_ORDER } from '@/ui/start-style-copy';
 import type { CampaignSetupCallbacks, CampaignSetupOptions } from '@/app/campaign-entry-panel-views';
 import { replaceSetupOverlay } from '@/ui/setup-overlays';
+import { clamp } from '@/kernel/compare';
 
 export type { CampaignSetupCallbacks, CampaignSetupOptions } from '@/app/campaign-entry-panel-views';
 
@@ -383,7 +384,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
 
     const normalizedValue = !currentValue
       ? 1
-      : Math.max(1, Math.min(Number(currentValue), maxOpponents));
+      : clamp(Number(currentValue), 1, maxOpponents);
     opponentsField.select.value = String(normalizedValue);
 
     opponentCardRow.textContent = '';

@@ -22,6 +22,7 @@ import {
   PIRATE_HEADQUARTERS_SPRITE_CATALOG,
   type PirateHeadquartersSpriteId,
 } from './sprites/sprite-catalog';
+import { clamp } from '@/kernel/compare';
 
 // Faction accent colors baked into serialized sprite SVG fills by scripts/serialize-sprites.mjs live in
 // ./sprites/faction-accent-colors (shared with the PNG sprite player).
@@ -362,7 +363,7 @@ function updateUnitDecorations(wrapper: HTMLElement, entity: SpriteEntity, isStr
       fill.className = 'cq-unit-health-fill';
       health.appendChild(fill);
     }
-    const healthValue = Math.max(0, Math.min(100, entity.health ?? 100));
+    const healthValue = clamp(entity.health ?? 100, 0, 100);
     fill.style.cssText = `height:100%;width:${healthValue}%;background:${healthValue > 50 ? '#4caf50' : healthValue > 25 ? '#ff9800' : '#f44336'}`;
   } else {
     removeDecoration(wrapper, 'cq-unit-health');

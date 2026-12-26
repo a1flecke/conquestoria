@@ -10,8 +10,12 @@ export function sameCoord(left: HexCoord, right: HexCoord): boolean {
   return left.q === right.q && left.r === right.r;
 }
 
+/** `value` held within the bounds. When the bounds cross, the minimum wins. */
+export function clamp(value: number, minimum: number, maximum: number): number {
+  return Math.max(minimum, Math.min(maximum, value));
+}
+
 /** `value` held within the bounds; anything that is not a finite number reads as the minimum. */
 export function clampFinite(value: number, minimum: number, maximum: number): number {
-  if (!Number.isFinite(value)) return minimum;
-  return Math.max(minimum, Math.min(maximum, value));
+  return Number.isFinite(value) ? clamp(value, minimum, maximum) : minimum;
 }

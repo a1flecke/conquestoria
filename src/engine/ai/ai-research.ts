@@ -31,6 +31,7 @@ import { buildTechUnlockIndex, type TechUnlockIndex } from '@/systems/tech-unloc
 import { weightTechChoice } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE, type NationalIntentPosture } from './ai-national-intent-posture';
 import { simulateResearchQueueTiming, wouldDiscardResearchOverflow } from '@/systems/tech-progression';
+import { clamp } from '@/kernel/compare';
 
 export interface AIResearchPlanningContext {
   techState: TechState;
@@ -570,7 +571,7 @@ function buildResearchPlanningContext(
     const city = state.cities[cityId];
     if (!city || (source.isPotentiallyUseful && !source.isPotentiallyUseful(city, state, unrestContext))) return false;
     const rows = getUnrestPressureBreakdown(cityId, state, ownerHappiness, unrestContext);
-    const pressure = Math.min(100, Math.max(0, rows.reduce((total, row) => total + row.amount, 0)));
+    const pressure = clamp(rows.reduce((total, row) => total + row.amount, 0), 0, 100);
     return pressure >= reliefPressureGate
       && rows.some(row => source.targetRowLabels.includes(row.label) && row.amount > 0);
   })]));

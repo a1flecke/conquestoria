@@ -12,6 +12,7 @@ import {
   INFILTRATOR_MISSIONS,
   MISSION_BASE_SUCCESS,
 } from './espionage-catalog';
+import { clamp } from '@/kernel/compare';
 
 /**
  * Espionage probability queries (#1009): the success-chance formula, the
@@ -45,10 +46,7 @@ export function getSpySuccessChance(
     promotionBonus = 0.05;
   }
 
-  return Math.max(
-    ESPIONAGE_SUCCESS_CHANCE_MIN,
-    Math.min(ESPIONAGE_SUCCESS_CHANCE_MAX, base + expBonus + promotionBonus - ciPenalty + modifierDelta),
-  );
+  return clamp(base + expBonus + promotionBonus - ciPenalty + modifierDelta, ESPIONAGE_SUCCESS_CHANCE_MIN, ESPIONAGE_SUCCESS_CHANCE_MAX);
 }
 
 export interface EspionageModifierBreakdownPart {

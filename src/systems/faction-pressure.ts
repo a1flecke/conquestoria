@@ -26,6 +26,7 @@ import {
   type UnrestEvaluationContext,
   type UnrestPressureRow,
 } from './faction-unrest-model';
+import { clamp } from '@/kernel/compare';
 
 // Pressure caps per category
 const MAX_PRESSURE_WAR = 24;
@@ -71,13 +72,13 @@ export function getUnrestPressureBreakdown(
 
   // Empire overextension: each city over OVEREXTENSION_FREE_CITIES adds 3 pressure
   const cityCount = getOwnedCityCount(state, owner);
-  const overextension = Math.min(MAX_PRESSURE_EMPIRE, Math.max(0, (cityCount - OVEREXTENSION_FREE_CITIES) * 3));
+  const overextension = clamp((cityCount - OVEREXTENSION_FREE_CITIES) * 3, 0, MAX_PRESSURE_EMPIRE);
   if (overextension > 0) rows.push({ label: 'Empire overextension', amount: overextension });
 
   const capital = getCapitalCity(state, owner);
   if (capital && capital.id !== cityId) {
     const dist = mapDistance(state.map, city.position, capital.position);
-    const distancePressure = Math.min(MAX_PRESSURE_DISTANCE, Math.max(0, (dist - 5) * 2));
+    const distancePressure = clamp((dist - 5) * 2, 0, MAX_PRESSURE_DISTANCE);
     if (distancePressure > 0) rows.push({ label: 'Distance from capital', amount: distancePressure });
   }
 
@@ -166,7 +167,7 @@ export function getUnrestPressureBreakdown(
 export function computeUnrestPressure(cityId: string, state: GameState, ownerHappiness = 0, context: UnrestEvaluationContext = createUnrestEvaluationContext()): number {
   const rows = getUnrestPressureBreakdown(cityId, state, ownerHappiness, context);
   const sum = rows.reduce((total, row) => total + row.amount, 0);
-  return Math.min(100, Math.max(0, sum));
+  return clamp(sum, 0, 100);
 }
 
 // Uprising contagion (MR4): a same-owner city at unrestLevel 2 (revolt) within

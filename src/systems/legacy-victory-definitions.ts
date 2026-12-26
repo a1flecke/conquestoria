@@ -1,5 +1,6 @@
 // Declarative definitions and map-scaled thresholds for the 3 Legacy Victory paths (#1125).
 import type { LegacyPathId } from '@/core/types/legacy-victory';
+import { clamp } from '@/kernel/compare';
 
 export type LegacyActionRoute = 'trade' | 'wonders' | 'diplomacy' | 'city';
 
@@ -158,7 +159,7 @@ export function computeLegacyThresholds(
   const totalMajors = otherMajors + 1;
   const extraMajors = Math.max(0, totalMajors - 2);
 
-  const econStage3Partners = Math.max(1, Math.min(otherMajors, Math.ceil(otherMajors * 0.6)));
+  const econStage3Partners = clamp(Math.ceil(otherMajors * 0.6), 1, otherMajors);
   const culturalStage3Wonders = totalMajors <= 3 ? 4 : totalMajors <= 5 ? 5 : 6;
   const culturalStage3PeacefulMajors = Math.max(1, Math.ceil(otherMajors * 0.5));
   const diploStage3MajorAllies = Math.max(1, Math.ceil(otherMajors * 0.6));

@@ -12,6 +12,7 @@ import {
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import type { PirateHeadquartersMapEntity } from './pirate-headquarters-presentation';
 import type { PirateSpriteStateController } from './pirate-sprite-state';
+import { clamp } from '@/kernel/compare';
 
 /** A shape cue so ZOC destinations remain distinct without relying on amber alone. */
 export function drawZoneOfControlChevrons(
@@ -130,7 +131,7 @@ export function buildMovingUnitEntities(
     }
     const progress = animation.duration <= 0
       ? 1
-      : Math.max(0, Math.min(1, (currentTimeMs - animation.startTime) / animation.duration));
+      : clamp((currentTimeMs - animation.startTime) / animation.duration, 0, 1);
     const frame = getMovementAnimationPosition(animation, progress);
     const unit = authoritativeUnit ?? animation.unit;
     const visual = resolveUnitVisual(state, unit, colorLookup, frame.motion);
@@ -166,7 +167,7 @@ export function positionMovingPirateHeadquarters(
     if (!animation) return entity;
     const progress = animation.duration <= 0
       ? 1
-      : Math.max(0, Math.min(1, (currentTimeMs - animation.startTime) / animation.duration));
+      : clamp((currentTimeMs - animation.startTime) / animation.duration, 0, 1);
     return {
       ...entity,
       coord: getMovementAnimationPosition(animation, progress).coord,

@@ -20,6 +20,7 @@ import {
   CITY_BADGE_GLYPHS,
   getCityBadgeLayout,
 } from '@/renderer/city-badge-presentation';
+import { clamp } from '@/kernel/compare';
 
 export interface CityRenderProjection {
   name: string;
@@ -223,7 +224,7 @@ function drawRect(
 }
 
 function getArchitecturePalette(item: CityRenderItem): { wall: string; roof: string; trim: string } {
-  const eraLightness = Math.min(4, Math.max(0, item.presentation.architectureEra - 1));
+  const eraLightness = clamp(item.presentation.architectureEra - 1, 0, 4);
   const stale = item.presentation.visibilityMode === 'last-seen';
   return {
     wall: stale ? '#89857d' : requireIndex(['#dfcfaa', '#d8c8a4', '#c7c3b5', '#b8bec1', '#adb8bd'], eraLightness),

@@ -26,6 +26,7 @@ import {
   getOwnUnits,
 } from './viewer-military-intel';
 import type { GameState } from '@/core/types';
+import { clampFinite } from '@/kernel/compare';
 
 export interface StrengthObservation {
   type: UnitType;
@@ -63,11 +64,6 @@ export interface ViewerMilitaryIntel {
   knownCities: ReadonlyArray<Pick<PerceivedCity, 'owner' | 'confidence'>>;
 }
 
-function clampUnitInterval(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.max(0, Math.min(1, value));
-}
-
 function clampNonNegative(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.max(0, value);
@@ -89,7 +85,7 @@ export function isMilitaryStrengthUnit(type: UnitType): boolean {
 
 function observationBaseStrength(observation: StrengthObservation): number {
   const definition = UNIT_DEFINITIONS[observation.type];
-  const health = clampUnitInterval(observation.health / 100);
+  const health = clampFinite(observation.health / 100, 0, 1);
   const experience = Math.min(clampNonNegative(observation.experience), 100);
   return definition.strength * health * (1 + experience / 500);
 }
@@ -119,9 +115,9 @@ export function estimateMilitaryStrength(
       continue;
     }
 
-    const confidence = clampUnitInterval(observation.confidence);
+    const confidence = clampFinite(observation.confidence, 0, 1);
     remembered += base * confidence;
-    rememberedUncertainty += base * clampUnitInterval(observation.uncertainty);
+    rememberedUncertainty += base * clampFinite(observation.uncertainty, 0, 1);
     if (confidence > 0) observedUnitCount += 1;
   }
 

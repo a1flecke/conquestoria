@@ -24,6 +24,7 @@ import { selectAIRoster } from '@/systems/ai-roster-selection';
 import { START_STYLE_DESCRIPTIONS, START_STYLE_LABELS, START_STYLE_ORDER } from '@/ui/start-style-copy';
 import type { HotSeatSetupCallbacks, HotSeatSetupOptions } from '@/app/campaign-entry-panel-views';
 import { replaceSetupOverlay } from '@/ui/setup-overlays';
+import { clamp } from '@/kernel/compare';
 
 export type { HotSeatSetupCallbacks, HotSeatSetupOptions } from '@/app/campaign-entry-panel-views';
 
@@ -441,10 +442,7 @@ export function showHotSeatSetup(
       </div>
     `;
 
-    aiCount = Math.max(1, Math.min(
-      aiCount,
-      maxCivilizations() - playerCount,
-    ));
+    aiCount = clamp(aiCount, 1, maxCivilizations() - playerCount);
     const syncAICount = (): void => {
       panel.querySelectorAll<HTMLButtonElement>('[data-ai-count]').forEach(button => {
         const selected = Number(button.dataset.aiCount) === aiCount;

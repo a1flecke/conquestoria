@@ -18,6 +18,7 @@ import { findLegalSpawnTile, spawnNeighbours } from '@/systems/unit-spawn-placem
 import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { lehmerRng } from '@/kernel/deterministic-rng';
 import { computeRatioDamage, limitHit } from './combat-damage';
+import { clamp } from '@/kernel/compare';
 // Retuned from the design doc's original 5/3 (#522 pre-merge review): a population-1
 // unwalled outpost at 5+1*3=8 put a warrior (strength 10, the cheapest and most common
 // early-capture unit) at only a ~55-57% win rate against the "trivially weak" reference
@@ -72,7 +73,7 @@ export const CITY_HP_DEFENSE_FLOOR = 0.4;
 
 export function cityHpDefenseScale(city: City): number {
   const hp = city.hp ?? CITY_HP_MAX;
-  const clamped = Math.max(0, Math.min(CITY_HP_MAX, hp));
+  const clamped = clamp(hp, 0, CITY_HP_MAX);
   return CITY_HP_DEFENSE_FLOOR + (1 - CITY_HP_DEFENSE_FLOOR) * (clamped / CITY_HP_MAX);
 }
 
@@ -165,7 +166,7 @@ export function resolveCityAssault(
   const atkRatio = attackerStrength / totalStrength;
   const rng = lehmerRng(seed);
   const randomFactor = 0.8 + rng() * 0.4;
-  const adjustedRatio = Math.min(0.95, Math.max(0.05, atkRatio * randomFactor));
+  const adjustedRatio = clamp(atkRatio * randomFactor, 0.05, 0.95);
   return { attackerWins: rng() < adjustedRatio };
 }
 

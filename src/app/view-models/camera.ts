@@ -1,5 +1,6 @@
 import { hexToPixel, pixelToHex } from '@/kernel/hex-utils';
 import type { HexCoord } from '@/kernel/hex';
+import { clamp } from '@/kernel/compare';
 
 type CameraListener = () => void;
 const DEFAULT_MIN_ZOOM = 0.3;
@@ -124,7 +125,7 @@ export class Camera {
   setZoom(zoom: number, centerX: number, centerY: number): void {
     this.commit(() => {
       const oldZoom = this._zoom;
-      this._zoom = Math.max(this._minZoom, Math.min(this._maxZoom, zoom));
+      this._zoom = clamp(zoom, this._minZoom, this._maxZoom);
       this._targetZoom = this._zoom;
 
       // Zoom toward the center point

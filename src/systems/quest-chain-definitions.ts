@@ -1,5 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { MinorCivArchetype, QuestReward } from '@/core/types';
+import { clamp } from '@/kernel/compare';
 
 export type QuestEra = 1 | 2 | 3 | 4;
 
@@ -170,6 +171,6 @@ export function getQuestChainForArchetype(archetype: MinorCivArchetype): QuestCh
 }
 
 export function getQuestStepVariant(chain: QuestChainDefinition, stepIndex: 0 | 1 | 2, era: number): QuestChainEraVariant {
-  const normalizedEra = Math.max(1, Math.min(4, era)) as QuestEra;
+  const normalizedEra = clamp(era, 1, 4) as QuestEra;
   return chain.steps[stepIndex].eraVariants[normalizedEra];
 }

@@ -8,13 +8,14 @@ import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
 import type { GrandContestPanelCallbacks } from '@/app/panel-views-port';
 import { GRAND_CONTEST_PANEL_ID } from '@/app/panel-dom-ids';
+import { clamp } from '@/kernel/compare';
 
 const MEDAL_LABEL: Record<GrandContestMedal, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' };
 const MEDAL_COLOR: Record<GrandContestMedal, string> = { bronze: '#cd7f32', silver: '#c0c0c0', gold: '#e8c170' };
 const MEDALS: readonly GrandContestMedal[] = ['bronze', 'silver', 'gold'];
 
 function percent(share: number): string {
-  return `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%`;
+  return `${Math.round(clamp(share, 0, 1) * 100)}%`;
 }
 
 function text(tag: string, content: string, css = ''): HTMLElement {
@@ -39,7 +40,7 @@ function renderRow(row: GrandContestRowView): HTMLElement {
   wrapper.appendChild(label);
 
   const bar = document.createElement('div');
-  const sharePct = Math.round(Math.min(1, Math.max(0, row.share)) * 100);
+  const sharePct = Math.round(clamp(row.share, 0, 1) * 100);
   bar.setAttribute('role', 'progressbar');
   bar.setAttribute('aria-label', `${row.name} contest share`);
   bar.setAttribute('aria-valuemin', '0');

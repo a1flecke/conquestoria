@@ -12,6 +12,7 @@ import { copyObjectiveTarget, isObjectiveTarget } from '@/systems/ai-objective-t
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { isRecord, isFiniteCoord, isFiniteNumber } from '@/kernel/guards';
+import { clamp } from '@/kernel/compare';
 
 const PLAN_PHASES = new Set<AIStrategicPlan['phase']>([
   'scouting',
@@ -155,7 +156,7 @@ function normalizePlan(
     reasonCodes: Array.isArray(plan.reasonCodes)
       ? plan.reasonCodes.filter(reason => isSetMember(PLAN_REASONS, reason))
       : [],
-    commitment: Math.max(0, Math.min(1, isFiniteNumber(plan.commitment) ? plan.commitment : 0)),
+    commitment: clamp(isFiniteNumber(plan.commitment) ? plan.commitment : 0, 0, 1),
     createdTurn: Math.max(0, Math.floor(plan.createdTurn)),
     reconsiderAfterTurn: Math.max(0, Math.floor(plan.reconsiderAfterTurn)),
     expiresAfterTurn: Math.max(0, Math.floor(plan.expiresAfterTurn)),
@@ -262,10 +263,7 @@ function normalizePortfolio(
     ...(secondaryPlans.length > 0 ? { secondaryPlans } : {}),
     defensePlansByCityId,
     upgradeRoutesByUnitId,
-    modernizationDemand: Math.max(
-      0,
-      Math.min(100, Number.isFinite(portfolio.modernizationDemand) ? portfolio.modernizationDemand! : 0),
-    ),
+    modernizationDemand: clamp(Number.isFinite(portfolio.modernizationDemand) ? portfolio.modernizationDemand! : 0, 0, 100),
     researchTargetTechId: typeof portfolio.researchTargetTechId === 'string'
       ? portfolio.researchTargetTechId
       : null,

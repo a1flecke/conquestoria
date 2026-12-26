@@ -5,6 +5,7 @@ import { copyObjectiveTarget } from '@/systems/ai-objective-target';
 import { mergeShortfalls, planSource } from './ai-demand-sources';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles } from '@/systems/unit-strategic-roles';
+import { clamp } from '@/kernel/compare';
 
 export interface AIUnitAssignmentCandidate {
   id: string;
@@ -287,7 +288,7 @@ export function assignUnitsToPortfolio(
               score: roleFit(unit.type, role) * 40
                 - travelTurns(unit) * 5
                 + marchContinuityBonus(unit.id)
-                + Math.max(0, Math.min(100, unit.health)) * 0.2
+                + clamp(unit.health, 0, 100) * 0.2
                 + veterancyTier(unit.experience) * 3
                 - (unit.activeOtherDuty ? 20 : 0),
             }))
@@ -375,7 +376,7 @@ export function assignUnitsToPortfolio(
               if (fit <= 0) continue;
               const score = fit * 40
                 - travelTurns(unit) * 5
-                + Math.max(0, Math.min(100, unit.health)) * 0.2
+                + clamp(unit.health, 0, 100) * 0.2
                 + veterancyTier(unit.experience) * 3;
               if (
                 !bestCandidate
