@@ -63,4 +63,18 @@ describe('minor civ war/peace bilateral updates', () => {
     expect(fixtureValue(state.minorCivs[mcId]).diplomacy.atWarWith).not.toContain('player');
     expect(fixtureValue(playerCiv).diplomacy.atWarWith).not.toContain(mcId);
   });
+
+  it('returns false for war and hostility when the minor civ is destroyed or the major civ is eliminated', () => {
+    const state = createNewGame(undefined, 'mc-destroyed-test', 'small');
+    const mcId = Object.keys(state.minorCivs)[0]!;
+    replaceMinorCiv(state, mcId, { diplomacy: declareWar(fixtureValue(state.minorCivs[mcId]).diplomacy, 'player', state.turn) });
+    expect(isMinorCivHostileToOwner(state, mcId, 'player')).toBe(true);
+
+    replaceMinorCiv(state, mcId, { isDestroyed: true });
+    expect(isMinorCivHostileToOwner(state, mcId, 'player')).toBe(false);
+
+    replaceMinorCiv(state, mcId, { isDestroyed: false });
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(isMinorCivHostileToOwner(state, mcId, 'player')).toBe(false);
+  });
 });

@@ -243,4 +243,15 @@ describe('processCyberDrain', () => {
     };
     expect(processCyberDrain(foreignCity, 'p1', 10)).toEqual({ remainingGold: 10, creditsByOwner: {}, events: [] });
   });
+
+  it('ignores dead or air-based enemy cyber units', () => {
+    const state = makeState({
+      cities: [makeCity({ id: 'city-p1', owner: 'p1', position: { q: 1, r: 0 } })],
+      units: [
+        makeCyberUnit({ id: 'cu-dead', owner: 'p2', position: { q: 2, r: 0 }, health: 0 }),
+        makeCyberUnit({ id: 'cu-air', owner: 'p2', position: { q: 0, r: 0 }, airBase: { kind: 'city', cityId: 'c2' } }),
+      ],
+    });
+    expect(processCyberDrain(state, 'p1', 10)).toEqual({ remainingGold: 10, creditsByOwner: {}, events: [] });
+  });
 });

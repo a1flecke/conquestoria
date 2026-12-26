@@ -167,13 +167,24 @@ export function scrubUnpermittedRoutes(state: GameState, bus: EventBus | undefin
     if (!ownerCiv) continue;
 
     if (getCommercialPassagePermission(newState, ownerCivId, route.foreignCivId).allowed) continue;
-    const eitherEliminated = Boolean(ownerCiv.isEliminated || newState.civilizations[route.foreignCivId]?.isEliminated);
+    const eitherEliminated = Boolean(
+      ownerCiv.isEliminated
+      || newState.civilizations[route.foreignCivId]?.isEliminated
+      || isDestroyedMinorCiv(newState, route.foreignCivId),
+    );
     if (!eitherEliminated && hasRouteOnlyAllowance(newState, route.id, ownerCivId)) continue;
 
     newState = removeRouteById(newState, route.id, bus, 'permission-expired');
   }
 
   return newState;
+}
+
+function isDestroyedMinorCiv(
+  state: Partial<Pick<GameState, 'minorCivs'>>,
+  partyId: string,
+): boolean {
+  return state.minorCivs?.[partyId]?.isDestroyed === true;
 }
 
 export function removeRouteForUnit(

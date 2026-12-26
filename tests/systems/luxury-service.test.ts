@@ -446,6 +446,19 @@ describe('#1511 MR14 — luxury service delivery', () => {
     };
     expect(grantLuxuryCoverage(eliminatedSeller, BUYER, SELLER, SPICES, 4, 8)).toBe(eliminatedSeller);
     expect(getLuxuryServiceCapacity(eliminatedSeller, SELLER, SPICES, eliminatedSeller.commercePermissions!.resourcePolicies![0])).toBe(0);
+    expect(getLuxuryCoverage(eliminatedBuyer, BUYER, SPICES)).toBeUndefined();
+    expect(getSupplierServiceContracts(
+      { ...withCoverage, civilizations: { ...withCoverage.civilizations, [SELLER]: { ...withCoverage.civilizations[SELLER]!, isEliminated: true } } },
+      SELLER,
+      SPICES,
+    )).toEqual([]);
+    expect(grantLuxuryCoverage(base, BUYER, SELLER, SPICES, 0, 8)).toBe(base);
+    expect(grantLuxuryCoverage(base, BUYER, SELLER, SPICES, Number.NaN, 8)).toBe(base);
+    const destroyedMinorState = {
+      ...base,
+      minorCivs: { 'minor-1': { id: 'minor-1', isDestroyed: true } },
+    } as unknown as GameState;
+    expect(grantLuxuryCoverage(destroyedMinorState, BUYER, 'minor-1', SPICES, 4, 8)).toBe(destroyedMinorState);
   });
 });
 

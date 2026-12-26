@@ -105,4 +105,18 @@ describe('#987 governance capacity/load', () => {
     expect(load.byGovernor['city-1']).toBeUndefined();
     expect(load.total).toBe(0);
   });
+
+  it('returns zero governance capacity and load for an eliminated civilization', () => {
+    const state = makeGovernanceTestState({
+      cityCount: 2,
+      spacingQ: 20,
+      civOverrides: {
+        isEliminated: true,
+        governorAssignments: { 'city-1': true },
+        governancePolicies: { 'conscription-levy': true },
+      },
+    });
+    expect(getGovernanceCapacity(state, 'player')).toEqual({ total: 0, byCategory: {} });
+    expect(getGovernanceLoad(state, 'player')).toEqual({ total: 0, byCity: {}, byPolicy: {}, byGovernor: {} });
+  });
 });

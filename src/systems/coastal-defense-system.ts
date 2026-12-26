@@ -30,6 +30,10 @@ export interface CoastalBatteryCounterfireResult {
 
 const noCounterfire = (state: GameState): CoastalBatteryCounterfireResult => ({ state, damage: 0 });
 
+function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
+  return state.civilizations?.[civId]?.isEliminated === true;
+}
+
 /** Applies the once-per-city, per-global-turn Coastal Battery reaction after a naval city siege. */
 export function resolveCoastalBatteryCounterfire(
   state: GameState,
@@ -40,8 +44,13 @@ export function resolveCoastalBatteryCounterfire(
   if (
     !city
     || !attacker
+    || isEliminatedCiv(state, city.owner)
+    || attacker.health <= 0
+    || Boolean(attacker.transportId)
+    || Boolean(attacker.airBase)
     || !city.buildings.includes('coastal_battery')
     || input.attackerDomain !== 'naval'
+    || !Number.isFinite(input.cityDamage)
     || input.cityDamage <= 0
     || city.coastalBatteryCounterfireTurn === state.turn
   ) return noCounterfire(state);

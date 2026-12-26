@@ -15,6 +15,10 @@ import { clamp } from '@/kernel/compare';
  * The diplomacy helpers here go through the narrow `diplomacy-state` module,
  * never the diplomacy kitchen sink (#1011).
  */
+function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
+  return state.civilizations?.[civId]?.isEliminated === true;
+}
+
 export function attemptSweep(
   state: EspionageCivState,
   spyId: string,
@@ -23,11 +27,12 @@ export function attemptSweep(
 ): { state: EspionageCivState; detectedSpyIds: string[] } {
   const spy = state.spies[spyId];
   if (!spy || spy.status !== 'embedded' || !spy.targetCityId) return { state, detectedSpyIds: [] };
+  if (isEliminatedCiv(gameState, spy.owner)) return { state, detectedSpyIds: [] };
   const rng = createRng(seed);
   const detected: string[] = [];
   const baseSweepChance = 0.40 + spy.experience * 0.003;
   for (const [otherId, otherEsp] of Object.entries(gameState.espionage ?? {})) {
-    if (otherId === spy.owner) continue;
+    if (otherId === spy.owner || isEliminatedCiv(gameState, otherId)) continue;
     for (const enemySpy of Object.values(otherEsp.spies)) {
       if (
         enemySpy.infiltrationCityId !== spy.targetCityId
@@ -92,6 +97,7 @@ export function setCounterIntelligence(
   cityId: string,
   score: number,
 ): EspionageCivState {
+  if (!Number.isFinite(score)) return state;
   return {
     ...state,
     counterIntelligence: {
@@ -122,7 +128,7 @@ export function applyBuildingCI(
 }
 
 export function getSpyCaptureRelationshipPenalty(distanceToNearestCity: number): number {
-  if (distanceToNearestCity > 5) return 0;
+  if (!Number.isFinite(distanceToNearestCity) || distanceToNearestCity > 5) return 0;
   if (distanceToNearestCity > 1) return -10;
   if (distanceToNearestCity === 1) return -25;
   return -50; // inside city (distance 0)
@@ -135,6 +141,7 @@ export function expelSpy(
 ): EspionageCivState {
   const spy = state.spies[spyId];
   if (!spy) return state;
+  const normalizedCooldown = Number.isFinite(cooldownTurns) ? Math.max(0, Math.floor(cooldownTurns)) : 15;
   const { debriefUntilTurn: _abandonedDebrief, ...rest } = spy;
   return {
     ...state,
@@ -143,7 +150,7 @@ export function expelSpy(
       [spyId]: {
         ...rest,
         status: 'cooldown',
-        cooldownTurns,
+        cooldownTurns: normalizedCooldown,
         infiltrationCityId: null,
         cityVisionTurnsLeft: 0,
         targetCivId: null,

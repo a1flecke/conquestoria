@@ -60,7 +60,7 @@ export function getGovernancePosture(state: GameState, civId: string): Governanc
  */
 export function getGovernanceCapacity(state: GameState, civId: string): GovernanceCapacity {
   const civ = state.civilizations[civId];
-  if (!civ) return { total: 0, byCategory: {} };
+  if (!civ || civ.isEliminated) return { total: 0, byCategory: {} };
 
   const cities = Object.values(state.cities).filter(city => city.owner === civId);
   const completed = civ.techState.completed;
@@ -97,7 +97,7 @@ export function getGovernanceCapacity(state: GameState, civId: string): Governan
  */
 export function getGovernanceLoad(state: GameState, civId: string): GovernanceLoad {
   const civ = state.civilizations[civId];
-  if (!civ) return { total: 0, byCity: {}, byPolicy: {}, byGovernor: {} };
+  if (!civ || civ.isEliminated) return { total: 0, byCity: {}, byPolicy: {}, byGovernor: {} };
 
   const cities = Object.values(state.cities).filter(city => city.owner === civId);
   const capital = getCapitalCity(state, civId);

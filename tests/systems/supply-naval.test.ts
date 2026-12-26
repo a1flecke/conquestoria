@@ -99,4 +99,29 @@ describe('getNavalShoreSupplyAssignments', () => {
     const nearState = { units: { s1: nearShip, u1: unit }, map: { width: 20, wrapsHorizontally: false } } as unknown as GameState;
     expect(getNavalShoreSupplyAssignments(nearState, 'rome').has('u1')).toBe(true);
   });
+
+  it('excludes dead ships, dead or air-based land units, and eliminated civs', () => {
+    const deadShip = makeUnit('s-dead', { type: 'transport', position: { q: 0, r: 0 }, health: 0 });
+    const liveUnit = makeUnit('u-live', { position: { q: 0, r: 1 } });
+    const deadShipState = { units: { 's-dead': deadShip, 'u-live': liveUnit }, map: { width: 20, wrapsHorizontally: false } } as unknown as GameState;
+    expect(getNavalShoreSupplyAssignments(deadShipState, 'rome').size).toBe(0);
+
+    const liveShip = makeUnit('s1', { type: 'transport', position: { q: 0, r: 0 } });
+    const deadCavalry = makeUnit('u-dead', { type: 'cavalry', position: { q: 0, r: 1 }, health: 0 });
+    const airBasedUnit = makeUnit('u-air', { position: { q: 0, r: 1 }, airBase: { kind: 'city', cityId: 'c1' } });
+    const mixedState = {
+      units: { s1: liveShip, 'u-dead': deadCavalry, 'u-air': airBasedUnit, 'u-live': liveUnit },
+      map: { width: 20, wrapsHorizontally: false },
+    } as unknown as GameState;
+    const assigned = getNavalShoreSupplyAssignments(mixedState, 'rome');
+    expect(assigned.has('u-dead')).toBe(false);
+    expect(assigned.has('u-air')).toBe(false);
+    expect(assigned.has('u-live')).toBe(true);
+
+    const elimState = {
+      ...mixedState,
+      civilizations: { rome: { id: 'rome', isEliminated: true } },
+    } as unknown as GameState;
+    expect(getNavalShoreSupplyAssignments(elimState, 'rome').size).toBe(0);
+  });
 });

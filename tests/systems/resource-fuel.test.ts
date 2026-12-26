@@ -216,5 +216,10 @@ describe('#1512 MR15 — industrial fuel allocation', () => {
 
     state.civilizations.player = { ...state.civilizations.player!, isEliminated: true };
     expect(setFuelConservationPolicy(state, 'player', 'conserve')).toBe(state);
+    expect(setFuelConservationPolicy(state, 'unknown-civ', 'conserve')).toBe(state);
+
+    const elimWithOwnedCity = world([['factory']], { [COAL]: { native: 2, imported: 0 } });
+    elimWithOwnedCity.civilizations.player = { ...elimWithOwnedCity.civilizations.player!, isEliminated: true };
+    expect(getCivFuelDemandByGood(elimWithOwnedCity, 'player')).toEqual({});
   });
 });

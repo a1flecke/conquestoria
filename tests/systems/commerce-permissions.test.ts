@@ -362,4 +362,30 @@ describe('migrateCommercePermissions (#1499 MR02, schema 33)', () => {
     const scrubbed = scrubUnpermittedRoutes(eliminatedPartner, undefined);
     expect(scrubbed.marketplace?.tradeRoutes.map(route => route.id)).toEqual(['route-2']);
   });
+
+  it('scrubUnpermittedRoutes removes a foreign route to a destroyed minor civ even when a legacy allowance exists', () => {
+    const base = makeState({ minorRelationship: 10 });
+    const withMinorRoute: GameState = {
+      ...base,
+      units: {},
+      commercePermissions: undefined,
+      marketplace: {
+        prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
+        purchasedResources: [],
+        tradeRoutes: [
+          { id: 'route-minor', fromCityId: 'alpha-city', toCityId: 'minor-city', goldPerTrip: 10, turnsPerTrip: 3, foreignCivId: 'mc-sparta' },
+        ],
+      },
+    } as unknown as GameState;
+    const migrated = migrateCommercePermissions(withMinorRoute);
+    const destroyedMinor: GameState = {
+      ...migrated,
+      minorCivs: {
+        ...migrated.minorCivs,
+        'mc-sparta': { ...fixtureValue(migrated.minorCivs['mc-sparta']), isDestroyed: true },
+      },
+    };
+    const scrubbed = scrubUnpermittedRoutes(destroyedMinor, undefined);
+    expect(scrubbed.marketplace?.tradeRoutes).toEqual([]);
+  });
 });

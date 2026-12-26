@@ -16,15 +16,15 @@ function appliesToUnit(state: GameState, plan: NonNullable<GameState['autonomyBy
     || effect.kind !== 'formation-strength' || effect.mode !== mode) return false;
   const sourceId = plan.source?.kind === 'unit' ? plan.source.unitId : plan.sourceUnitId;
   const source = sourceId ? state.units[sourceId] : undefined;
-  return !!source && source.owner === unit.owner && !source.transportId && !source.airBase && plan.target.unitIds.every(unitId => {
+  return !!source && source.owner === unit.owner && source.health > 0 && !source.transportId && !source.airBase && plan.target.unitIds.every(unitId => {
     const linked = state.units[unitId];
-    return !!linked && linked.owner === unit.owner && !linked.transportId && !linked.airBase
+    return !!linked && linked.owner === unit.owner && linked.health > 0 && !linked.transportId && !linked.airBase
       && mapDistance(state.map, source.position, linked.position) <= getNetworkPlanDefinition(plan.definitionId).range;
   });
 }
 
 export function getNetworkCombatCoordination(state: GameState, unit: Unit, mode: 'attack' | 'defense'): NetworkCombatCoordination {
-  if (state.civilizations[unit.owner]?.isEliminated || unit.transportId || unit.airBase) return NONE;
+  if (state.civilizations[unit.owner]?.isEliminated || unit.health <= 0 || unit.transportId || unit.airBase) return NONE;
   const candidates = Object.values(state.autonomyByCiv?.[unit.owner]?.plans ?? {})
     .filter(plan => appliesToUnit(state, plan, unit, mode))
     .map(plan => {

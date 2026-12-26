@@ -3,7 +3,8 @@ import { describe, it, expect } from 'vitest';
 import type { GameState, City, HexCoord } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { computeUnrestPressure } from '@/systems/faction-pressure';
+import { computeUnrestPressure, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
+import { getFederalismRemittanceLoss } from '@/systems/faction-federalism';
 import { processFactionTurn } from '@/systems/faction-system';
 
 function addBuilding(state: GameState, cityId: string, buildingId: string): GameState {
@@ -180,5 +181,19 @@ describe('#919 MR2 — Courthouse row composes additively with happiness offsets
 
     expect(pBase - pCh).toBe(7);       // courthouse alone removes 7
     expect(pCh - pChTemple).toBe(2);   // temple adds a further -2, independent of the courthouse row
+  });
+
+  it('returns empty unrest pressure breakdown for eliminated civs and 0 remittance loss for non-finite gold', () => {
+    const base = makeMinimalState({ cityCount: 7, cityPosition: { q: 9, r: 0 }, era: 2 });
+    const elim: GameState = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        player: { ...fixtureValue(base.civilizations.player), isEliminated: true },
+      },
+    };
+    expect(getUnrestPressureBreakdown('city-1', elim, 0)).toEqual([]);
+    expect(getFederalismRemittanceLoss(Number.NaN)).toBe(0);
+    expect(getFederalismRemittanceLoss(Number.POSITIVE_INFINITY)).toBe(0);
   });
 });

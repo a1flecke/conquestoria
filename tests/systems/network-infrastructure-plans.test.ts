@@ -102,4 +102,27 @@ describe('network infrastructure plans', () => {
     expect(getNetworkCityYieldBonus(state, targetCityId, { production: 50, science: 0 }))
       .toEqual({ production: 0, science: 0 });
   });
+
+  it('returns zero bonuses for eliminated owners and dead or off-map units', () => {
+    const state = createNewGame('rome', 'eliminated-network-infra', 'small');
+    const cityId = addPlayerCity(state);
+    owned(state.cities, cityId).buildings = ['smart_grid'];
+    const unitId = fixtureValue(state.civilizations.player).units[0]!;
+    owned(state.units, unitId).type = 'combat_drone';
+    state.completedLegendaryWonders = { 'lunar-gateway': { ownerId: 'player', cityId, turnCompleted: state.turn } };
+    ownedAutonomy(state, 'player').plans['network-plan-1'] = {
+      id: 'network-plan-1', ownerCivId: 'player', definitionId: 'fabrication-sprint',
+      source: { kind: 'city', cityId }, target: { kind: 'city', cityId },
+      status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null,
+    };
+
+    expect(getNetworkUnitVisionBonus(state, unitId)).toBe(1);
+    owned(state.units, unitId).health = 0;
+    expect(getNetworkUnitVisionBonus(state, unitId)).toBe(0);
+
+    owned(state.units, unitId).health = 100;
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(getNetworkCityYieldBonus(state, cityId, { production: 50, science: 0 })).toEqual({ production: 0, science: 0 });
+    expect(getNetworkUnitVisionBonus(state, unitId)).toBe(0);
+  });
 });

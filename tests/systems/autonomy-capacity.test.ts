@@ -63,4 +63,14 @@ describe('autonomy capacity', () => {
 
     expect(getAutonomyLoad(state, 'player')).toMatchObject({ total: 7, unrestricted: 7, byCategory: { infrastructure: 7 } });
   });
+
+  it('returns zero autonomy load for an eliminated civilization', () => {
+    const state = createNewGame('rome', 'autonomy-load-elim', 'small');
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing'];
+    ownedAutonomy(state, 'player').plans = {
+      fabrication: { id: 'fabrication', ownerCivId: 'player', definitionId: 'fabrication-sprint', source: { kind: 'city', cityId: 'city-1' }, target: { kind: 'city', cityId: 'city-1' }, status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null },
+    };
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(getAutonomyLoad(state, 'player')).toEqual({ total: 0, unrestricted: 0, byCategory: {} });
+  });
 });

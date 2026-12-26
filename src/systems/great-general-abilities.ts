@@ -97,6 +97,7 @@ export function spendHeroicCommandCharge(state: GameState, generalUnitId: string
   const general = state.units[generalUnitId];
   const definition = general ? resolveGeneralDefinition(state, general.generalDefinitionId) : undefined;
   if (!general || !definition) return state;
+  if (general.health <= 0 || general.transportId || general.airBase) return state;
   if (state.civilizations[general.owner]?.isEliminated) return state;
 
   const used = (general.generalCommandChargesUsed ?? 0) + 1;

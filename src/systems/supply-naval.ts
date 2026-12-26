@@ -10,14 +10,29 @@ import { isLandUnitCompatibleWithShip } from './transport-system';
  * tie-break, skip-if-doesn't-fit-continue, no pooling across ships, one
  * unit supplied by at most one source, full recompute every round.
  */
+function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
+  return state.civilizations?.[civId]?.isEliminated === true;
+}
+
 export function getNavalShoreSupplyAssignments(state: GameState, civId: string): Set<string> {
   const assigned = new Set<string>();
+  if (isEliminatedCiv(state, civId)) return assigned;
   const ships = Object.values(state.units)
-    .filter(unit => unit.owner === civId && getShoreSupplyCapability(unit.type) !== null)
+    .filter(unit =>
+      unit.owner === civId
+      && unit.health > 0
+      && !unit.transportId
+      && !unit.airBase
+      && getShoreSupplyCapability(unit.type) !== null,
+    )
     .sort((a, b) => hexKey(a.position).localeCompare(hexKey(b.position)));
 
   const candidateUnits = Object.values(state.units).filter(unit =>
-    unit.owner === civId && !unit.transportId && unitParticipatesInLandSupply(unit),
+    unit.owner === civId
+    && unit.health > 0
+    && !unit.transportId
+    && !unit.airBase
+    && unitParticipatesInLandSupply(unit),
   );
 
   for (const ship of ships) {
