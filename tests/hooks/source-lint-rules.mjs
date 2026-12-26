@@ -266,6 +266,29 @@ for (const [rule, name, path, invalid, valid] of migratedCases) {
   });
 }
 
+const adapterCommandCases = [
+  ['a command imported by name', "import { createNewGame } from '@/engine/setup/game-state'; export const make = createNewGame;"],
+  ['a result object carrying a state', "import { rushBuyActiveProduction } from '@/systems/rush-buy-system'; export const buy = rushBuyActiveProduction;"],
+  ['a namespace import', "import * as setup from '@/engine/setup/game-state'; export const all = setup;"],
+  ['a dynamic import', "export const load = () => import('@/engine/setup/scenario-builder');"],
+  ['a re-export', "export { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';"],
+];
+
+test('adapters may not import a function that returns a new game state', async () => {
+  for (const [name, code] of adapterCommandCases) {
+    assert.ok((await ruleIds(code, 'src/ui/city-grid.ts')).includes('conquestoria/adapter-commands'), name);
+    assert.ok(!(await ruleIds(code, 'src/app/scenario-loader.ts')).includes('conquestoria/adapter-commands'), `${name}, in app`);
+  }
+  const allowed = [
+    "import { getVisibility } from '@/systems/fog-of-war'; export const read = getVisibility;",
+    "import type { createNewGame } from '@/engine/setup/game-state'; export type Make = typeof createNewGame;",
+    "import { previewMarketOffers } from '@/app/view-models/market-offer-preview'; export const offers = previewMarketOffers;",
+  ];
+  for (const code of allowed) {
+    assert.ok(!(await ruleIds(code, 'src/ui/city-grid.ts')).includes('conquestoria/adapter-commands'), code);
+  }
+});
+
 test('only the round scheduler may mark a whole-state snapshot', async () => {
   const code = 'declare const state: { civilizations: object; units: object; cities: object; map: object };\n'
     + '// scheduler-snapshot: not the scheduler\nexport const copy = structuredClone(state);';

@@ -1,4 +1,3 @@
-import { requireIndex } from '@/systems/record-entry';
 /**
  * The developer and browser-test campaign entries (#2056 B4): the `?scenario=` loader (#846) and the
  * exact-autosave e2e entry. `GameSessionController` asks this harness whether the page requested one of
@@ -10,23 +9,14 @@ import { requireIndex } from '@/systems/record-entry';
  */
 import type { GameSessionDevHarness, GameSessionDevHarnessContext, GameSessionDevEntry } from '@/app/controllers/game-session-controller';
 import type { FreightReplayTools } from '@/testing/freight-replay-panel';
-import { isGeographicMapScript, loadGeoMapData } from '@/systems/geo-map-data';
 
 async function enterRequestedScenario(
   tools: FreightReplayTools, ctx: GameSessionDevHarnessContext, search: string,
 ): Promise<GameSessionDevEntry | undefined> {
   const scenarioName = new URLSearchParams(search).get('scenario');
   if (!scenarioName) return undefined;
-  const { SCENARIOS } = await import('@/engine/setup/scenarios');
-  if (!Object.hasOwn(SCENARIOS, scenarioName)) {
-    throw new Error(`Unknown scenario "${scenarioName}". Known scenarios: ${Object.keys(SCENARIOS).join(', ')}`);
-  }
-  const definition = requireIndex(SCENARIOS, scenarioName);
-  const { buildScenario } = await import('@/engine/setup/scenario-builder');
-  // #1456: a scenario on a geographic map needs that map's data loaded before the sync builder runs.
-  const scenarioScript = definition.base.config.mapScript;
-  if (isGeographicMapScript(scenarioScript)) await loadGeoMapData(scenarioScript);
-  const baseline = buildScenario(definition);
+  const { loadScenario } = await import('@/app/scenario-loader');
+  const { definition, baseline } = await loadScenario(scenarioName);
   const freightStep = definition.steps.find(step => step.kind === 'freight-replay' || step.kind === 'freight-coast');
   if (!freightStep) {
     await ctx.enterCampaign(baseline, `Scenario: ${definition.name}`);
