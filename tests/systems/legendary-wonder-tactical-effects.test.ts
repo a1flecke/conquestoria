@@ -303,6 +303,11 @@ describe('legendary wonder tactical effects', () => {
     state.units[liveOccupant.id] = liveOccupant;
     expect(getTacticalAdjacentCitadelDefense(state, defender, citadelDefinitions).multiplier).toBe(1.05);
 
+    sourceTile.improvementTurnsLeft = Number.NaN;
+    expect(getTacticalAdjacentCitadelDefense(state, defender, citadelDefinitions).multiplier).toBe(1);
+    sourceTile.improvementTurnsLeft = 0;
+    expect(getTacticalAdjacentCitadelDefense(state, { ...defender, health: Number.NaN }, citadelDefinitions).multiplier).toBe(1);
+
     owned(state.civilizations, 'player').isEliminated = true;
     expect(getCompletedLegendaryWonderTacticalEffects(state, 'player', citadelDefinitions)).toEqual([]);
     expect(getTacticalAdjacentCitadelDefense(state, defender, citadelDefinitions).multiplier).toBe(1);

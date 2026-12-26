@@ -106,7 +106,7 @@ export function getPillagePreview(state: GameState, unitId: string): Denial | (T
   unit: Unit; tileKey: string; requiresWar: boolean; gold: number;
 }) {
   const unit = state.units[unitId];
-  if (!unit || unit.health <= 0) return { ok: false, reason: 'missing-unit' };
+  if (!unit || !Number.isFinite(unit.health) || unit.health <= 0) return { ok: false, reason: 'missing-unit' };
   if (state.civilizations[unit.owner]?.isEliminated) return { ok: false, reason: 'missing-unit' };
   if (unit.transportId || unit.airBase) return { ok: false, reason: 'off-map' };
   if (UNIT_DEFINITIONS[unit.type].strength <= 0) return { ok: false, reason: 'no-strength' };
@@ -158,7 +158,7 @@ export function applyPillageToState(state: GameState, unitId: string, bus?: Even
 
   const civ = state.civilizations[unit.owner];
   const civilizations = civ
-    ? { ...state.civilizations, [unit.owner]: { ...civ, gold: civ.gold + goldAwarded } }
+    ? { ...state.civilizations, [unit.owner]: { ...civ, gold: (Number.isFinite(civ.gold) ? civ.gold : 0) + goldAwarded } }
     : state.civilizations;
 
   const units = {

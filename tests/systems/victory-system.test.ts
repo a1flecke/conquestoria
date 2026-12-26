@@ -149,5 +149,18 @@ describe('processTurn victory wiring', () => {
     const result = finalizeScienceVictory(withEliminatedWinner, bus);
     expect(result.gameOver).toBe(false);
     expect(result.winner).toBeNull();
+
+    const withGhostWinner = {
+      ...withEliminatedWinner,
+      worldRaces: {
+        'interstellar-colony': {
+          ...withEliminatedWinner.worldRaces['interstellar-colony'],
+          winnerCivId: 'ghost-civ',
+        },
+      },
+    };
+    const ghostResult = finalizeScienceVictory(withGhostWinner, bus);
+    expect(ghostResult.gameOver).toBe(false);
+    expect(ghostResult.winner).toBeNull();
   });
 });

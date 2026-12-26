@@ -187,4 +187,31 @@ describe('findFortificationCandidate', () => {
 
     expect(findFortificationCandidate(state, 'owner')).toMatchObject({ coord: { q: 0, r: 1 } });
   });
+
+  it('recognizes bilateral war in findFortificationCandidate and rejects non-finite fort turns or health in resolveFortificationDefense', () => {
+    const state = placementState();
+    owned(state, 'map').tiles['1,1'] = draftOf(tile(1, 1, 'enemy'));
+    state.civilizations = {
+      owner: { isEliminated: false, techState: { completed: ['fortresses'] }, visibility: { tiles: { '1,1': 'visible' } }, diplomacy: { atWarWith: [] } },
+      enemy: { isEliminated: false, techState: { completed: [] }, visibility: { tiles: {} }, diplomacy: { atWarWith: ['owner'] } },
+    } as unknown as GameState['civilizations'];
+    state.units = {
+      enemy1: { id: 'enemy1', owner: 'enemy', type: 'warrior', health: 100, position: { q: 1, r: 1 } },
+    } as unknown as GameState['units'];
+
+    expect(findFortificationCandidate(state, 'owner')).toMatchObject({ coord: { q: 0, r: 1 } });
+
+    owned(state, 'map').tiles['0,1'] = draftOf({ ...tile(0, 1, 'owner', 'fort'), improvementTurnsLeft: Number.NaN });
+    const defender = { id: 'def', owner: 'owner', type: 'warrior', health: 100, position: { q: 0, r: 1 } } as never;
+    const attacker = { id: 'atk', owner: 'enemy', type: 'warrior', health: 100, position: { q: 1, r: 1 } } as never;
+    expect(resolveFortificationDefense(state, defender, attacker)).toEqual({ multiplier: 1 });
+    owned(state, 'map').tiles['0,1'] = draftOf(tile(0, 1, 'owner', 'fort'));
+    expect(
+      resolveFortificationDefense(
+        state,
+        { id: 'def', owner: 'owner', type: 'warrior', health: Number.NaN, position: { q: 0, r: 1 } } as never,
+        attacker,
+      ),
+    ).toEqual({ multiplier: 1 });
+  });
 });

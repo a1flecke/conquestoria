@@ -228,5 +228,22 @@ describe('#1221 diplomatic executor revalidates the offer surface', () => {
         expect(message, reason).not.toMatch(/ai-\d|player|civ-/i);
       }
     });
+
+    it('rejects non-finite civilizationEra and relationship in checkDiplomaticActionOffer', async () => {
+      const { checkDiplomaticActionOffer } = await import('@/systems/diplomacy-actions');
+      const state = meet(baseGame());
+      const dip = fixtureValue(state.civilizations.player).diplomacy;
+      expect(checkDiplomaticActionOffer(dip, 'ai-1', {
+        completedTechs: [],
+        civilizationEra: Number.POSITIVE_INFINITY as never,
+        hasArmsControlTreaty: false,
+      }, 'alliance')).toEqual({ ok: false, reason: 'not-yet-unlocked' });
+      const infRelDip = { ...dip, relationships: { ...dip.relationships, 'ai-1': Number.POSITIVE_INFINITY } };
+      expect(checkDiplomaticActionOffer(infRelDip, 'ai-1', {
+        completedTechs: ['currency'],
+        civilizationEra: 3 as never,
+        hasArmsControlTreaty: false,
+      }, 'trade_agreement')).toEqual({ ok: false, reason: 'relationship-too-low' });
+    });
   });
 });

@@ -155,6 +155,8 @@ describe('zone of control', () => {
     };
     expect(getCombatAdjacentOccupiedTileCount(eliminated, 'player', defender, attacker.id)).toBe(0);
     expect(getCombatAdjacentOccupiedTileCount(state, 'player', { ...defender, transportId: 'ship-1' }, attacker.id)).toBe(0);
+    expect(getCombatAdjacentOccupiedTileCount(state, 'player', { ...defender, health: Number.NaN }, attacker.id)).toBe(0);
+    expect(isZocEligibleCombatUnit({ ...attacker, health: Number.POSITIVE_INFINITY })).toBe(false);
 
     const elimEnemy = {
       ...state,

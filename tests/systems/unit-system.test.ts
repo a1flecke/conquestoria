@@ -1383,9 +1383,11 @@ describe('findPathToCity (#553 MR1/4 — Trade Routes Overhaul)', () => {
     const embarked = { ...createUnit('scout', 'player', { q: 1, r: 1 }, mkC()), id: 'u-emb', transportId: 'ship-1' };
     const based = { ...createUnit('scout', 'player', { q: 1, r: 1 }, mkC()), id: 'u-air', airBase: { kind: 'city' as const, cityId: 'c1' } };
     const foreign = { ...createUnit('scout', 'ai-1', { q: 1, r: 1 }, mkC()), id: 'u-for' };
+    const nanHealth = { ...createUnit('scout', 'player', { q: 1, r: 1 }, mkC()), id: 'u-nanhp', health: Number.NaN };
+    const nanMp = { ...createUnit('scout', 'player', { q: 1, r: 1 }, mkC()), id: 'u-nanmp', movementPointsLeft: Number.NaN };
     const ready = { ...createUnit('scout', 'player', { q: 1, r: 1 }, mkC()), id: 'u-ready' };
-    state.units = { 'u-dead': dead, 'u-emb': embarked, 'u-air': based, 'u-for': foreign, 'u-ready': ready };
-    owned(state.civilizations, 'player').units = ['u-dead', 'u-emb', 'u-air', 'u-for', 'u-ready'];
+    state.units = { 'u-dead': dead, 'u-emb': embarked, 'u-air': based, 'u-for': foreign, 'u-nanhp': nanHealth, 'u-nanmp': nanMp, 'u-ready': ready };
+    owned(state.civilizations, 'player').units = ['u-dead', 'u-emb', 'u-air', 'u-for', 'u-nanhp', 'u-nanmp', 'u-ready'];
 
     expect(findReadyScoutUnitId(state, 'player')).toBe('u-ready');
 

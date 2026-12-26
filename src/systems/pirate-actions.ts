@@ -120,7 +120,7 @@ export function getPirateTributeQuote(state: GameState, factionId: string, civId
   if (faction.contract) return { available: false, reason: 'This faction is already under contract.', cost };
   if (activeTribute(faction, civId, state.turn)) return { available: false, reason: 'Tribute protection is already active.', cost };
   if (!faction.demandByCiv[civId]) return { available: false, reason: 'This faction has not demanded tribute.', cost };
-  if (civ.gold < cost) return { available: false, reason: `Requires ${cost} gold without creating debt.`, cost };
+  if (!Number.isFinite(civ.gold) || civ.gold < cost) return { available: false, reason: `Requires ${cost} gold without creating debt.`, cost };
   return { available: true, reason: null, cost, durationRounds: PIRATE_ACTION_RULES.tributeDurationRounds };
 }
 
@@ -259,7 +259,7 @@ export function getPirateContractQuote(
   if (!employer || employer.isEliminated || !target || employerId === targetId) return unavailable('Select another living major civilization.');
   if (target.isEliminated || getOwnedCityCount(state, targetId) === 0) return unavailable('The selected rival has been eliminated.');
   if (!hasEarnedTargetSighting(state, employerId, targetId)) return unavailable('No known coastal city or naval unit for that rival.');
-  if (employer.gold < cost) return unavailable(`Requires ${cost} gold without creating debt.`);
+  if (!Number.isFinite(employer.gold) || employer.gold < cost) return unavailable(`Requires ${cost} gold without creating debt.`);
   return { available: true, reason: null, cost, durationRounds: PIRATE_ACTION_RULES.contractDurationRounds };
 }
 

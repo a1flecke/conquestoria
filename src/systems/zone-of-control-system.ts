@@ -14,6 +14,7 @@ export function isZocEligibleCombatUnit(unit: Unit): boolean {
   const definition = UNIT_DEFINITIONS[unit.type];
   return !unit.transportId
     && !unit.airBase
+    && Number.isFinite(unit.health)
     && unit.health > 0
     && definition.strength > 0
     && domainOf(unit) !== 'air'
@@ -75,7 +76,7 @@ export function getCombatAdjacentOccupiedTileCount(
   excludedUnitId?: string,
   project?: (unit: Unit) => Unit | undefined,
 ): number {
-  if (isEliminatedCiv(state, ownerId) || defender.health <= 0 || defender.transportId) return 0;
+  if (isEliminatedCiv(state, ownerId) || !Number.isFinite(defender.health) || defender.health <= 0 || defender.transportId) return 0;
   const neighbors = mapNeighbors(state.map, defender.position);
   const keys = new Set(neighbors.map(hexKey));
   const occupied = new Set<string>();

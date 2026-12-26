@@ -42,25 +42,29 @@ export function processCyberDrain(
   const civ = state.civilizations[civId];
   const events: CyberDrainEvent[] = [];
   const creditsByOwner: Record<string, number> = {};
-  if (!civ || civ.isEliminated) return { remainingGold: incomeSoFar, creditsByOwner, events };
-  if (isAutonomyActivated(state, civId)) return { remainingGold: incomeSoFar, creditsByOwner, events };
   let remainingGold = Number.isFinite(incomeSoFar) ? incomeSoFar : 0;
+  if (!civ || civ.isEliminated) return { remainingGold, creditsByOwner, events };
+  if (isAutonomyActivated(state, civId)) return { remainingGold, creditsByOwner, events };
 
   for (const cityId of [...civ.cities].sort()) {
     const city = state.cities[cityId];
     if (!city || city.owner !== civId) continue;
 
     const enemyCyberUnits = Object.values(state.units)
-      .filter(u =>
-        u.type === 'cyber_unit'
-        && u.health > 0
-        && !u.transportId
-        && !u.airBase
-        && u.owner !== civId
-        && !state.civilizations[u.owner]?.isEliminated
-        && !isAutonomyActivated(state, u.owner)
-        && isAtWar(civ.diplomacy, u.owner)
-        && mapDistance(state.map, u.position, city.position) === 1)
+      .filter(u => {
+        if (
+          u.type !== 'cyber_unit'
+          || !Number.isFinite(u.health)
+          || u.health <= 0
+          || u.transportId
+          || u.airBase
+          || u.owner === civId
+        ) return false;
+        const drainerCiv = state.civilizations[u.owner];
+        if (drainerCiv?.isEliminated || isAutonomyActivated(state, u.owner)) return false;
+        const atWar = isAtWar(civ.diplomacy, u.owner) || Boolean(drainerCiv && isAtWar(drainerCiv.diplomacy, civId));
+        return atWar && mapDistance(state.map, u.position, city.position) === 1;
+      })
       .sort((a, b) => a.id.localeCompare(b.id));
     if (enemyCyberUnits.length === 0) continue;
 

@@ -289,5 +289,9 @@ describe('naval operations and saves (#883)', () => {
     expect(getNavalOperationalState(state, embarkedShip).participates).toBe(false);
     expect(getNavalOperationalState(state, airBasedShip).participates).toBe(false);
     expect(getNavalSupportSource(withShip, 'rome', { q: 5, r: 5 })).toBeNull();
+
+    const { statusForAwayTurns } = await import('@/systems/naval-endurance');
+    expect(statusForAwayTurns(Number.POSITIVE_INFINITY)).toBe('ready');
+    expect(statusForAwayTurns(Number.NaN)).toBe('ready');
   });
 });

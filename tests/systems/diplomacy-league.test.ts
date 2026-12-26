@@ -166,6 +166,7 @@ describe('defensive leagues', () => {
       const league: DefensiveLeague = { id: 'l-1', members: ['civ-a', 'civ-b'], formedTurn: 5 };
       expect(shouldApplyLeaveLeagueTreachery(league, 'civ-a', [{ civA: 'civ-b', civB: 'civ-b' }])).toBe(false);
       expect(canProposeLeague(['writing'], [], null, false, { 'civ-b': Number.NaN }, 'civ-b')).toBe(false);
+      expect(votePetition({ 'civ-a': Number.POSITIVE_INFINITY, 'civ-b': Number.POSITIVE_INFINITY, 'civ-c': 5 })).toBe(false);
     });
   });
 });

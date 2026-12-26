@@ -189,6 +189,22 @@ describe('minor-civ actions', () => {
     expect(noGrievanceResult.ok).toBe(false);
     expect(fixtureValue(noGrievanceResult.state.civilizations.player).gold).toBe(200);
   });
+
+  it('rejects minor-civ gift and reparations when actor gold or grievance pressure is non-finite', () => {
+    const { state, minorCivId, minorCiv } = actionState('minor-action-nan-gold');
+    owned(state.civilizations, 'player').gold = Number.NaN;
+    fixtureValue(minorCiv).regionalGrievanceByCiv = {
+      player: { targetCivId: 'player', pressure: 50, status: 'mobilizing', lastUpdatedTurn: state.turn, causes: [] },
+    };
+    expect(performMinorCivGift(state, 'player', fixtureValue(minorCivId)).ok).toBe(false);
+    expect(performMinorCivReparations(state, 'player', fixtureValue(minorCivId)).ok).toBe(false);
+
+    owned(state.civilizations, 'player').gold = 200;
+    fixtureValue(minorCiv).regionalGrievanceByCiv = {
+      player: { targetCivId: 'player', pressure: Number.NaN, status: 'mobilizing', lastUpdatedTurn: state.turn, causes: [] },
+    };
+    expect(performMinorCivReparations(state, 'player', fixtureValue(minorCivId)).ok).toBe(false);
+  });
 });
 
 

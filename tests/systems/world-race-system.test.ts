@@ -312,6 +312,17 @@ describe('processWorldRacesTurn', () => {
     });
     const result = processWorldRacesTurn(state, bus);
     expect(result.worldRaces?.['first-satellite']?.winnerCivId).toBe('b-civ');
+    expect(hasCompletedWorldRaceComponent(state, 'ghost-civ', 'first-satellite')).toBe(false);
+    expect(buildWorldRaceIntelSnapshot(state, 'ghost-civ')).toBeUndefined();
+
+    const nanWinnerState = makeState({
+      civilizations: { 'b-civ': makeCiv('b-civ', { cities: ['c-b'], gold: Number.NaN }) },
+      cities: { 'c-b': makeCity('c-b', 'b-civ', { buildings: [LAUNCH_BUILDING] }) },
+      builtNationalProjects: { [`b-civ:${LAUNCH_BUILDING}`]: { civId: 'b-civ', cityId: 'c-b', eraBuilt: 11 } },
+    });
+    const nanWinnerResult = processWorldRacesTurn(nanWinnerState, bus);
+    expect(Number.isFinite(fixtureValue(nanWinnerResult.civilizations['b-civ']).gold)).toBe(true);
+    expect(fixtureValue(nanWinnerResult.civilizations['b-civ']).gold).toBeGreaterThan(0);
   });
 
   it('same seed + same commands produce byte-identical results (determinism)', () => {

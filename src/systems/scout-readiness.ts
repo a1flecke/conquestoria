@@ -14,8 +14,10 @@ export function findReadyScoutUnitId(state: GameState, civId: string): string | 
       || unit.owner !== civId
       || unit.transportId
       || unit.airBase
+      || !Number.isFinite(unit.health)
       || unit.health <= 0
       || unit.hasActed
+      || !Number.isFinite(unit.movementPointsLeft)
       || unit.movementPointsLeft <= 0
     ) return false;
     if (unit.automation?.mode === 'auto-explore') return false;

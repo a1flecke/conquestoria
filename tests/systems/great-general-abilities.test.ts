@@ -1406,5 +1406,14 @@ describe('the AI uses Breach (#939)', () => {
     state.units['gen-1'] = makeGeneral({ generalCommandChargesUsed: Number.NaN });
     const afterSpend = spendHeroicCommandCharge(state, 'gen-1');
     expect(afterSpend.units['gen-1']?.generalCommandChargesUsed).toBe(1);
+
+    const rallyState = G();
+    rallyState.units['gen-1'] = makeGeneral();
+    rallyState.units['u-inf'] = {
+      ...makeUnit({ id: 'u-inf', position: { q: 1, r: 0 }, health: Number.POSITIVE_INFINITY }),
+      landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
+    } as Unit;
+    owned(rallyState.civilizations, 'player').units = ['gen-1', 'u-inf'];
+    expect(getRallyPreview(rallyState, 'gen-1').targets).toEqual([]);
   });
 });

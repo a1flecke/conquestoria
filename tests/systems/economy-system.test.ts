@@ -873,10 +873,14 @@ describe('late-era unit and building upkeep scaling (#1830)', () => {
     expect(buildingBreakdown.paidBuildings).toContainEqual(expect.objectContaining({ id: 'stock_exchange', upkeep: 2 }));
   });
 
-  it('rejects gold transfers involving an eliminated civilization', () => {
+  it('rejects gold transfers involving an eliminated civilization or non-finite treasury', () => {
     const state = makeState();
     owned(state.civilizations, 'ai-1').isEliminated = true;
     expect(settleGoldTransfers(state, { player: 5 }, { 'ai-1': 5 })).toBeNull();
     expect(settleGoldTransfers(state, { 'ai-1': 5 }, { player: 5 })).toBeNull();
+
+    const nanState = makeState();
+    owned(nanState.civilizations, 'player').gold = Number.NaN;
+    expect(settleGoldTransfers(nanState, { player: 10 }, { 'ai-1': 10 })).toBeNull();
   });
 });

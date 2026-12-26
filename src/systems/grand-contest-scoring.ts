@@ -29,6 +29,7 @@ export function getContestShare(entrant: GrandContestEntrant): number {
 const MEDALS_HIGH_TO_LOW: readonly GrandContestMedal[] = ['gold', 'silver', 'bronze'];
 
 export function getMedalForShare(share: number): GrandContestMedal | null {
+  if (!Number.isFinite(share) || share <= 0) return null;
   return MEDALS_HIGH_TO_LOW.find(medal => share >= GRAND_CONTEST_RULES.medalShares[medal]) ?? null;
 }
 

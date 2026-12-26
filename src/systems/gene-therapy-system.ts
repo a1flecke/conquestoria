@@ -37,7 +37,7 @@ export function chargeUnitsOnGeneTherapyResearch(state: GameState, civId: string
   let units: WorkingState['units'] | null = null;
   for (const unitId of civ.units) {
     const unit = state.units[unitId];
-    if (!unit || unit.owner !== civId || unit.health <= 0) continue;
+    if (!unit || unit.owner !== civId || !Number.isFinite(unit.health) || unit.health <= 0) continue;
     if (!isGeneTherapyEligibleUnitType(unit.type)) continue;
     units ??= { ...state.units };
     units[unitId] = { ...unit, geneTherapyReady: true };
@@ -72,7 +72,7 @@ export function applyGeneTherapyRecharge(
   let units: WorkingState['units'] | null = null;
   for (const unitId of unitIds ?? civ.units) {
     const unit = state.units[unitId];
-    if (!unit || unit.owner !== civId || unit.health <= 0 || unit.geneTherapyReady !== false || unit.transportId) continue;
+    if (!unit || unit.owner !== civId || !Number.isFinite(unit.health) || unit.health <= 0 || unit.geneTherapyReady !== false || unit.transportId) continue;
     // The eligibility predicate guards every writer of this flag: a strength-0 civilian
     // must never re-arm, whatever a buggy writer (or a hand-edited save) left behind.
     if (!isGeneTherapyEligibleUnitType(unit.type)) continue;

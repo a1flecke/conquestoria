@@ -373,5 +373,17 @@ describe('pillage-system', () => {
       expect(isPillageWarSatisfied(deadMinor, 'player', 'mc-sparta')).toBe(true);
       expect(applyPillageToState(deadMinor, 'raider').ok).toBe(true);
     });
+
+    it('rejects pillaging by a unit with non-finite health and sanitizes non-finite pillager gold', () => {
+      const nanHealthState = makePillageState({ owner: 'ai-1' });
+      nanHealthState.units.raider = { ...fixtureValue(nanHealthState.units.raider), health: Number.NaN };
+      expect(applyPillageToState(nanHealthState, 'raider')).toMatchObject({ ok: false, reason: 'missing-unit' });
+
+      const nanGoldState = makePillageState({ owner: 'ai-1' });
+      owned(nanGoldState.civilizations, 'player').gold = Number.NaN;
+      const result = applyPillageToState(nanGoldState, 'raider');
+      expect(result.ok).toBe(true);
+      expect(fixtureValue(result.state.civilizations.player).gold).toBe(result.goldAwarded);
+    });
   });
 });

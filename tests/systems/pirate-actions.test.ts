@@ -428,6 +428,11 @@ describe('enclave assault and canonical destruction', () => {
       id: 'pirate-2',
     });
     expect(getPirateContractQuote(state, flotilla.id, 'player', 'ai-1').available).toBe(false);
+
+    owned(state.civilizations, 'player').isEliminated = false;
+    owned(state.civilizations, 'player').gold = Number.NaN;
+    expect(getPirateTributeQuote(state, current.id, 'player').available).toBe(false);
+    expect(getPirateContractQuote(state, flotilla.id, 'player', 'ai-1').available).toBe(false);
   });
 
   it('ignores dead, embarked, or air-based rival naval units when checking earned target sighting', () => {

@@ -377,6 +377,14 @@ describe('settlement system (#988)', () => {
         goldAmount: Number.MAX_SAFE_INTEGER + 2,
       });
       expect(result.ok).toBe(false);
+
+      owned(state.civilizations, 'defender').gold = Number.NaN;
+      expect(validateSettlementTerm(state, 'attacker', 'defender', {
+        kind: 'reparations',
+        fromCivId: 'defender',
+        toCivId: 'attacker',
+        goldAmount: 10,
+      }).ok).toBe(false);
     });
   });
 });

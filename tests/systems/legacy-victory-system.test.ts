@@ -370,5 +370,10 @@ describe('Legacy Victory System (#1125)', () => {
     const agreementCriterion = econ.criteria.find(c => c.id === 'reserve-or-agreements');
     expect(agreementCriterion?.met ?? false).toBe(false);
     expect(agreementCriterion?.currentText ?? '0g / 0 agreements').toContain('0 agreements');
+
+    owned(state.civilizations, playerId).gold = Number.POSITIVE_INFINITY;
+    const infEcon = evaluateLegacyPath(state, playerId, 'economic');
+    const infCriterion = infEcon.criteria.find(c => c.id === 'reserve-or-agreements');
+    expect(infCriterion?.met ?? false).toBe(false);
   });
 });

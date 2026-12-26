@@ -41,7 +41,8 @@ export function performMinorCivGift(
   if (invalid) return { state, ok: false, reason: invalid, transitions: [] };
   const quest = requireIndex(state.minorCivs, minorCivId).activeQuests[majorCivId];
   const amount = quest?.target.type === 'gift_gold' ? quest.target.amount : 25;
-  if (requireIndex(state.civilizations, majorCivId).gold < amount) {
+  const actorGold = requireIndex(state.civilizations, majorCivId).gold;
+  if (!Number.isFinite(actorGold) || actorGold < amount) {
     return { state, ok: false, reason: `Requires ${amount} gold.`, transitions: [] };
   }
 
@@ -74,7 +75,8 @@ export function performMinorCivFestival(
   if (!hasAccessibleLuxury(state, majorCivId)) {
     return { state, ok: false, reason: 'Requires access to a luxury resource.', transitions: [] };
   }
-  if (requireIndex(state.civilizations, majorCivId).gold < quest.target.amount) {
+  const actorGold = requireIndex(state.civilizations, majorCivId).gold;
+  if (!Number.isFinite(actorGold) || actorGold < quest.target.amount) {
     return { state, ok: false, reason: `Requires ${quest.target.amount} gold.`, transitions: [] };
   }
   const result = applyQuestGameplayAction(state, {
@@ -102,11 +104,12 @@ export function performMinorCivReparations(
   const invalid = validatePair(state, majorCivId, minorCivId);
   if (invalid) return { state, ok: false, reason: invalid, transitions: [] };
   const grievance = requireIndex(state.minorCivs, minorCivId).regionalGrievanceByCiv?.[majorCivId];
-  if (!grievance || grievance.pressure < 20) {
+  if (!grievance || !Number.isFinite(grievance.pressure) || grievance.pressure < 20) {
     return { state, ok: false, reason: 'No active regional grievance.', transitions: [] };
   }
   const cost = minorCivReparationsCost(state, majorCivId);
-  if (requireIndex(state.civilizations, majorCivId).gold < cost) {
+  const actorGold = requireIndex(state.civilizations, majorCivId).gold;
+  if (!Number.isFinite(actorGold) || actorGold < cost) {
     return { state, ok: false, reason: `Requires ${cost} gold.`, transitions: [] };
   }
 
