@@ -542,7 +542,7 @@ export interface KeyboardMapCursor {
 
 /**
  * #2056 B4: the devices that drive the map: touch, mouse, keyboard shortcuts and the keyboard map cursor.
- * `mapInputDevices` (src/input) implements it and `main.ts` hands it in; the application never imports src/input.
+ * `mapInputDevices` (src/adapters/input) implements it and `main.ts` hands it in; the application never imports src/adapters/input.
  */
 export interface MapInputDevices {
   /** Touch and mouse on the map canvas. Returns the touch input's pinch state, for `MapRenderer.setTouchHandler`. */

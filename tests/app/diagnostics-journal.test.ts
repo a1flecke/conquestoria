@@ -37,7 +37,7 @@ import { createAppComposition } from '@/app/bootstrap';
 import type { RenderLoop } from '@/renderer/render-loop';
 import type { AudioSystem } from '@/audio/audio-system';
 import type { Notifier } from '@/app/ports';
-import { mapInputDevices } from '@/input/map-input-devices';
+import { mapInputDevices } from '@/adapters/input/map-input-devices';
 import { panelViews } from '@/ui/panel-views';
 import { createPlaytestExportButton } from '@/ui/playtest-export-button';
 import { createFakeSaveRepository } from '../helpers/fake-save-repository';

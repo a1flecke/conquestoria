@@ -3,7 +3,7 @@ import { RenderLoop } from '@/renderer/render-loop';
 import { createSaveStore } from '@/storage/save-file-transfer';
 import { createSaveRepository } from '@/app/save-repository';
 import { spriteArt } from '@/renderer/sprites/sprite-art';
-import { mapInputDevices } from '@/input/map-input-devices';
+import { mapInputDevices } from '@/adapters/input/map-input-devices';
 import { panelViews } from '@/ui/panel-views';
 import { createPlaytestExportButton } from '@/ui/playtest-export-button';
 import { registerMinorCivNotificationListeners } from '@/ui/minor-civ-notification-listeners';

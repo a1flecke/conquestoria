@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TouchHandler } from '@/input/touch-handler';
-import type { InputCallbacks } from '@/input/touch-handler';
+import { TouchHandler } from '@/adapters/input/touch-handler';
+import type { InputCallbacks } from '@/adapters/input/touch-handler';
 
 const noopCallbacks: InputCallbacks = {
   onHexTap: () => {},

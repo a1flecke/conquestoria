@@ -72,7 +72,7 @@ cases in `tests/systems/unit-movement-explainer.test.ts`.
 The explainer lives in its own module (**not** re-exported through the `unit-system` facade):
 `unit-movement-validation` → `unit-occupancy` → `air-operations-system` → the `unit-system`
 facade, so re-exporting the explainer there closes an import cycle that leaves
-`TRAINABLE_UNITS` / `BUILDINGS` undefined at load time. `src/input` and its tests import
+`TRAINABLE_UNITS` / `BUILDINGS` undefined at load time. `src/adapters/input` and its tests import
 `getMovementBlockerReason` from `@/systems/unit-movement-explainer` directly.
 
 ## (full) A unit that has acted does not walk

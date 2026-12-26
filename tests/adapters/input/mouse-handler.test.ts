@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
-import { MouseHandler } from '@/input/mouse-handler';
-import type { InputCallbacks } from '@/input/touch-handler';
+import { MouseHandler } from '@/adapters/input/mouse-handler';
+import type { InputCallbacks } from '@/adapters/input/touch-handler';
 
 function makeSpyCamera() {
   const pans: Array<{ dx: number; dy: number }> = [];

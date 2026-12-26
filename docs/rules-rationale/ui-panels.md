@@ -31,7 +31,7 @@ only the projection. The invariant is proved at the projection, and the bypass i
   still reveals an unmet civ exists — the differential harness catches all of these.
 - **Structural rule** (`tests/helpers/viewer-safety-boundaries.ts`, enforced by
   `tests/app/architecture-boundaries.test.ts`): player-facing modules (`src/ui`,
-  `src/presentation`, `src/renderer`, `src/input`, `src/app`) may not read `opponentAI` (AI
+  `src/presentation`, `src/renderer`, `src/adapters/input`, `src/app`) may not read `opponentAI` (AI
   strategic internals), may not import `src/engine/ai/**` (UI/renderer/input), and may not import the
   raw movement resolver. Each allowlist entry carries its reason and fails when no longer needed.
 - Presentation projections are never AI perception: AI reasons over its own perception layer,

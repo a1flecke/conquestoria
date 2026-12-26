@@ -184,7 +184,7 @@ stash/drop state, alter credentials, publish/deploy, or approve/merge a remote
 change without explicit user authorization.
 
 ## Project Structure & Module Organization
-Core game code lives in `src/`. Use the existing domain split: `src/core/` for shared state and turn flow, `src/systems/` for gameplay rules, `src/renderer/` for Canvas rendering, `src/ui/` for DOM panels, `src/input/` for controls, `src/engine/ai/` for opponents, `src/audio/` for sound, and `src/storage/` for saves. Static assets and PWA files live in `public/`. Tests live in `tests/` and generally mirror `src/` paths, for example `src/engine/worldgen/map-generator.ts` pairs with `tests/engine/worldgen/map-generator.test.ts`.
+Core game code lives in `src/`. Use the existing domain split: `src/core/` for shared state and turn flow, `src/systems/` for gameplay rules, `src/renderer/` for Canvas rendering, `src/ui/` for DOM panels, `src/adapters/input/` for controls, `src/engine/ai/` for opponents, `src/audio/` for sound, and `src/storage/` for saves. Static assets and PWA files live in `public/`. Tests live in `tests/` and generally mirror `src/` paths, for example `src/engine/worldgen/map-generator.ts` pairs with `tests/engine/worldgen/map-generator.test.ts`.
 
 Platform and distribution-specific code lives outside the gameplay core. Use `src/platform/` for browser-vs-Tauri capability boundaries and `src-tauri/` for the macOS shell, bundle config, capabilities, icons, and Rust entrypoint. Shared systems, renderer, UI panels, save format, and storage logic must stay distribution-neutral.
 
@@ -255,7 +255,7 @@ If you touch files in these areas, read the matching rule file before editing:
 - `scripts/dev.sh`, `scripts/sync-main.sh`, `scripts/push-branch.sh` -> `.claude/rules/task-dispatcher.md`
 - `scripts/run-with-mise.sh`, Yarn version, peer dependencies, `vite.config.ts` -> `.claude/rules/toolchain.md`
 - Local test selections and CI shards -> `.claude/rules/test-selection.md`
-- `src/input/**`, primary action controls/controllers, or `tests/e2e/**` interaction helpers -> `.claude/rules/input-reliability.md`
+- `src/adapters/input/**`, primary action controls/controllers, or `tests/e2e/**` interaction helpers -> `.claude/rules/input-reliability.md`
 - `src/renderer/**` -> `.claude/rules/renderer-invalidation.md`
 - Balance (yields, costs, movement, unrest, logistics, city-states, production, pacing) -> the matching `.claude/rules/balance-*.md` file; each file's `paths:` frontmatter lists the files it governs
 - `src/renderer/sprites/**` -> `.claude/rules/sprites.md`

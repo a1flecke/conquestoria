@@ -17,7 +17,7 @@ const APPLICATION_PATHS = ['^src/application/', '^src/app/', '^src/presentation/
 export const ADAPTER_GROUPS = [
   { name: 'ui', path: ['^src/adapters/ui/', '^src/ui/'], pathNot: ['^src/ui/notification-routes/'] },
   { name: 'renderer', path: ['^src/adapters/renderer/', '^src/renderer/'], pathNot: [] },
-  { name: 'input', path: ['^src/adapters/input/', '^src/input/'], pathNot: [] },
+  { name: 'input', path: ['^src/adapters/input/'], pathNot: [] },
   { name: 'audio', path: ['^src/adapters/audio/', '^src/audio/'], pathNot: [] },
   { name: 'storage', path: ['^src/adapters/storage/', '^src/storage/(db|save-manager|save-file-transfer|settings-merge)\\.ts$'], pathNot: [] },
   { name: 'platform', path: ['^src/adapters/platform/', '^src/platform/'], pathNot: [] },

@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/input/**"
+  - "src/adapters/input/**"
   - "src/ui/**"
   - "src/app/controllers/**"
   - "src/app/game-session.ts"

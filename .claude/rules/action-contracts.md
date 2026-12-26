@@ -5,7 +5,7 @@ paths:
   - "src/engine/worldgen/**"
   - "src/engine/ai/**"
   - "src/app/controllers/**"
-  - "src/input/**"
+  - "src/adapters/input/**"
 ---
 
 # Action Contracts (#1025)

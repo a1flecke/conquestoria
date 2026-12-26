@@ -87,7 +87,7 @@ only the projection. The full contract and its history: `docs/rules-rationale/ui
 - Remembered knowledge (stored intel, explored terrain, prior contact) is not a leak. Anonymised is not entitled: an
   "Unknown empire" line, a rival count or a reordering still reveals an unmet civ.
 - **Structural rule** (`tests/helpers/viewer-safety-boundaries.ts`, run by `architecture-boundaries.test.ts`):
-  `src/ui`, `src/presentation`, `src/renderer`, `src/input` and `src/app` may not read `opponentAI`, may not import
+  `src/ui`, `src/presentation`, `src/renderer`, `src/adapters/input` and `src/app` may not read `opponentAI`, may not import
   `src/engine/ai/**` (UI/renderer/input) or the raw movement resolver. Each allowlist entry has a reason and fails when unused.
 - Presentation projections are never AI perception.
 

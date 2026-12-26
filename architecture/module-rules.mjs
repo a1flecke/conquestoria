@@ -121,7 +121,7 @@ export const MODULE_RULES = [
     id: 'faction-modules-not-in-presentation-layers',
     kind: 'forbidden-import',
     from: FACTION_MODULES,
-    to: ['src/ui/**', 'src/app/**', 'src/renderer/**', 'src/presentation/**', 'src/input/**'],
+    to: ['src/ui/**', 'src/app/**', 'src/renderer/**', 'src/presentation/**', 'src/adapters/input/**'],
     why: 'Faction rules are simulation: presentation layers depend on them, never the other way round.',
   },
   {
@@ -163,7 +163,7 @@ export const MODULE_RULES = [
     id: 'trade-modules-not-in-presentation-layers',
     kind: 'forbidden-import',
     from: TRADE_MODULES,
-    to: ['src/ui/**', 'src/app/**', 'src/renderer/**', 'src/presentation/**', 'src/input/**'],
+    to: ['src/ui/**', 'src/app/**', 'src/renderer/**', 'src/presentation/**', 'src/adapters/input/**'],
     why: 'Trade rules are simulation: presentation depends on them, never the reverse.',
   },
   {
@@ -212,7 +212,7 @@ export const MODULE_RULES = [
     id: 'notification-routers-below-presentation-and-app',
     kind: 'forbidden-import',
     from: `${NR}/**`,
-    to: ['src/app/**', 'src/renderer/**', 'src/input/**', 'src/presentation/**'],
+    to: ['src/app/**', 'src/renderer/**', 'src/adapters/input/**', 'src/presentation/**'],
     why: 'Routers decide who is told what; presentation registrars and controllers call them. A router reaching up would let delivery wiring leak into recipient rules.',
   },
   {

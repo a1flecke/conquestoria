@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LONG_PRESS_MS, TouchHandler } from '@/input/touch-handler';
+import { LONG_PRESS_MS, TouchHandler } from '@/adapters/input/touch-handler';
 
 /**
  * Tap versus long press is decided by the gesture's own timestamps (input-reliability.md, "Touch classification
