@@ -790,5 +790,57 @@ describe('CampaignEntryController', () => {
 
       expect(setBlockingOverlaySpy).toHaveBeenCalledTimes(1);
     });
+
+    it('rolls back hot-seat entry handoff overlay, presentation suppression, and audio mute if mounting throws', () => {
+      const hotSeatState = makeHotSeatFixture();
+      const deps = baseDeps(hotSeatState, {
+        userSettingsStore: {
+          getPersisted: () => undefined,
+          refresh: vi.fn().mockResolvedValue({ customCivilizations: [] }),
+          getMasterVolume: () => 0.75,
+          setCustomCivilizations: vi.fn(),
+          getOverrides: () => ({}),
+        },
+        panelViews: {
+          ...panelViews,
+          turnFlow: {
+            ...panelViews.turnFlow,
+            handoff: () => { throw new Error('handoff mount failed'); },
+          },
+        },
+      });
+      const setBlockingOverlaySpy = vi.spyOn(deps.host, 'setBlockingOverlay');
+      const controller = createCampaignEntryController(deps);
+
+      expect(() => controller.enterCampaign(hotSeatState, 'Hot seat entry', true)).toThrow('handoff mount failed');
+      expect(deps.roundPresentationGate.isSuppressed()).toBe(false);
+      expect(setBlockingOverlaySpy).toHaveBeenLastCalledWith(null);
+      expect(deps.audio.setMasterVolume).toHaveBeenLastCalledWith(0.75);
+      // Subsequent entry must not crash trying to clean up an unassigned controller handle.
+      expect(() => controller.enterCampaign(makeFixture(), 'Recovered solo')).not.toThrow();
+    });
+
+    it('ignores overlapping save-panel continue/load clicks while a load is already in flight', async () => {
+      const fixture = makeFixture();
+      let resolveLoad!: (entry: Awaited<ReturnType<typeof saveManager.loadMostRecentAutoSaveEntry>>) => void;
+      vi.mocked(saveManager.loadMostRecentAutoSaveEntry).mockImplementationOnce(
+        () => new Promise(resolve => { resolveLoad = resolve; }),
+      );
+      const deps = baseDeps(fixture);
+      const controller = createCampaignEntryController(deps);
+      await controller.showStartSavePanel();
+
+      const saveCallbacks = vi.mocked(savePanelModule.createSavePanel).mock.calls[0]![2];
+      const invoker = document.createElement('button');
+
+      const first = saveCallbacks.onContinue(invoker);
+      const second = saveCallbacks.onContinue(invoker);
+      await second;
+
+      expect(saveManager.loadMostRecentAutoSaveEntry).toHaveBeenCalledTimes(1);
+      resolveLoad({ state: normalizeLoadedState(fixture), source: { id: 'autosave:1', kind: 'autosave' }, fromBackup: false });
+      await first;
+      expect(deps.startGame).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -75,26 +75,31 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
     let modalState: ChoiceModalState = 'active';
     views.closePlanningPanels(document);
     deps.setBlockingOverlay('religion-boon');
-    views.religionBoon(uiLayer, {
-      religionName: ownReligion.name,
-      onChooseBoon: (boon) => {
-        if (modalState !== 'active') return;
-        modalState = 'resolved';
-        const liveState = session.getState();
-        const liveReligion = getPendingReligionBoon(liveState);
-        if (
-          liveState.currentPlayer !== openedViewerId
-          || liveState.playthroughId !== openedPlaythroughId
-          || liveReligion?.id !== ownReligion.id
-        ) {
+    try {
+      views.religionBoon(uiLayer, {
+        religionName: ownReligion.name,
+        onChooseBoon: (boon) => {
+          if (modalState !== 'active') return;
+          modalState = 'resolved';
+          const liveState = session.getState();
+          const liveReligion = getPendingReligionBoon(liveState);
+          if (
+            liveState.currentPlayer !== openedViewerId
+            || liveState.playthroughId !== openedPlaythroughId
+            || liveReligion?.id !== ownReligion.id
+          ) {
+            closeReligionBoonModal();
+            return;
+          }
+          session.commit(chooseBoon(liveState, ownReligion.id, boon));
           closeReligionBoonModal();
-          return;
-        }
-        session.commit(chooseBoon(liveState, ownReligion.id, boon));
-        closeReligionBoonModal();
-        deps.showNotification(`${ownReligion.name} now grants ${boon}.`, 'success');
-      },
-    });
+          deps.showNotification(`${ownReligion.name} now grants ${boon}.`, 'success');
+        },
+      });
+    } catch (error) {
+      deps.setBlockingOverlay(null);
+      throw error;
+    }
     return true;
   }
 
@@ -177,72 +182,86 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
     };
 
     deps.setBlockingOverlay('required-choice');
-    views.requiredChoice(uiLayer, {
-      researchChoices,
-      cityChoices,
-      onBackToMap: () => {
-        if (!claimDecision()) return;
-        closeRequiredChoicePanel();
-      },
-      onChooseResearch: (techId) => {
-        if (!claimDecision()) return;
-        if (!isSameChoiceContext()) {
+    try {
+      views.requiredChoice(uiLayer, {
+        researchChoices,
+        cityChoices,
+        onBackToMap: () => {
+          if (!claimDecision()) return;
           closeRequiredChoicePanel();
-          return;
-        }
-        const civ = deps.currentCiv();
-        session.commit({
-          ...session.getState(),
-          civilizations: {
-            ...session.getState().civilizations,
-            [session.getState().currentPlayer]: { ...civ, techState: enqueueResearch(civ.techState, techId) },
-          },
-        });
-        deps.showNotification(`Researching ${getTechById(techId)?.name ?? techId}...`, 'info');
-        refreshRequiredChoicesAfterAction();
-      },
-      onChooseCityBuild: (cityId, itemId) => {
-        if (!claimDecision()) return;
-        if (!isSameChoiceContext()) {
-          closeRequiredChoicePanel();
-          return;
-        }
-        const city = session.getState().cities[cityId];
-        if (!city) {
+        },
+        onChooseResearch: (techId) => {
+          if (!claimDecision()) return;
+          if (!isSameChoiceContext()) {
+            closeRequiredChoicePanel();
+            return;
+          }
+          const civ = deps.currentCiv();
+          let nextTechState;
+          try {
+            nextTechState = enqueueResearch(civ.techState, techId);
+          } catch (error) {
+            const message = error instanceof Error ? error.message : 'That research choice is no longer available.';
+            deps.showNotification(message, 'warning');
+            refreshRequiredChoicesAfterAction();
+            return;
+          }
+          session.commit({
+            ...session.getState(),
+            civilizations: {
+              ...session.getState().civilizations,
+              [session.getState().currentPlayer]: { ...civ, techState: nextTechState },
+            },
+          });
+          deps.showNotification(`Researching ${getTechById(techId)?.name ?? techId}...`, 'info');
           refreshRequiredChoicesAfterAction();
-          return;
-        }
-        const result = enqueueCityProduction(session.getState(), cityId, itemId);
-        if (!result.ok) {
-          deps.showNotification(`${city.name}: ${ENQUEUE_DENIAL_MESSAGES[result.reason]}`, 'warning');
+        },
+        onChooseCityBuild: (cityId, itemId) => {
+          if (!claimDecision()) return;
+          if (!isSameChoiceContext()) {
+            closeRequiredChoicePanel();
+            return;
+          }
+          const city = session.getState().cities[cityId];
+          if (!city) {
+            refreshRequiredChoicesAfterAction();
+            return;
+          }
+          const result = enqueueCityProduction(session.getState(), cityId, itemId);
+          if (!result.ok) {
+            deps.showNotification(`${city.name}: ${ENQUEUE_DENIAL_MESSAGES[result.reason]}`, 'warning');
+            refreshRequiredChoicesAfterAction();
+            return;
+          }
+          session.commit(result.state);
+          deps.showNotification(`${city.name}: queued ${getProductionDisplayName(itemId)}`, 'info');
           refreshRequiredChoicesAfterAction();
-          return;
-        }
-        session.commit(result.state);
-        deps.showNotification(`${city.name}: queued ${getProductionDisplayName(itemId)}`, 'info');
-        refreshRequiredChoicesAfterAction();
-      },
-      onOpenTech: () => {
-        if (!claimDecision()) return;
-        closeRequiredChoicePanel();
-        if (!isSameChoiceContext()) return;
-        router.open('tech');
-      },
-      onOpenCity: (cityId) => {
-        if (!claimDecision()) return;
-        if (!isSameChoiceContext()) {
+        },
+        onOpenTech: () => {
+          if (!claimDecision()) return;
           closeRequiredChoicePanel();
-          return;
-        }
-        const city = session.getState().cities[cityId];
-        if (!city || city.owner !== session.getState().currentPlayer) {
+          if (!isSameChoiceContext()) return;
+          router.open('tech');
+        },
+        onOpenCity: (cityId) => {
+          if (!claimDecision()) return;
+          if (!isSameChoiceContext()) {
+            closeRequiredChoicePanel();
+            return;
+          }
+          const city = session.getState().cities[cityId];
+          if (!city || city.owner !== session.getState().currentPlayer) {
+            closeRequiredChoicePanel();
+            return;
+          }
           closeRequiredChoicePanel();
-          return;
-        }
-        closeRequiredChoicePanel();
-        deps.openCityPanelForCity(city);
-      },
-    });
+          deps.openCityPanelForCity(city);
+        },
+      });
+    } catch (error) {
+      deps.setBlockingOverlay(null);
+      throw error;
+    }
     return true;
   }
 

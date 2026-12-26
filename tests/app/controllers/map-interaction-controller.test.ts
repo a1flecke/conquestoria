@@ -1005,5 +1005,62 @@ describe('MapInteractionController', () => {
         spy.mockRestore();
       }
     });
+
+    it('ignores stale map engagement confirmations after turn or playthrough changes for the same seat', async () => {
+      const { confirmWarOnCity, confirmWarOnMinorCiv, confirmBusyWorkerTap } = await import('@/app/controllers/map-engagements');
+      const state = makeFixture();
+      state.playthroughId = 'eng-pt-1';
+      const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+      const aiCity = Object.values(state.cities).find(c => c.owner === aiCivId);
+      const minorId = Object.keys(state.minorCivs)[0];
+      const minorCity = minorId ? Object.values(state.cities).find(c => c.owner === minorId) : undefined;
+      placePlayerUnit(state, 'a1', { type: 'warrior', position: { q: 0, r: 0 } });
+      placePlayerUnit(state, 'w1', {
+        type: 'worker',
+        position: { q: 0, r: 1 },
+        workerTask: { action: 'build_road', coord: { q: 0, r: 1 } },
+      });
+
+      const harness = baseDeps(state);
+      const executeMoveSpy = vi.spyOn(harness.deps.selectionController, 'executeAnimatedUnitMove');
+      const capturedCityWar: Array<() => void> = [];
+      let capturedWorkerConfirm: (() => void) | undefined;
+      const deps = {
+        ...harness.deps,
+        panelViews: {
+          ...harness.deps.panelViews,
+          mapEngagements: {
+            ...harness.deps.panelViews.mapEngagements,
+            foreignCityEntry: (_layer: HTMLElement, opts: { onConfirm: () => void }) => {
+              capturedCityWar.push(opts.onConfirm);
+              return document.createElement('div');
+            },
+            workerTaskWarning: (_layer: HTMLElement, opts: { onConfirm: () => void }) => {
+              capturedWorkerConfirm = opts.onConfirm;
+              return document.createElement('div');
+            },
+          },
+        },
+      };
+
+      if (aiCity) {
+        confirmWarOnCity(deps, { attackerId: 'a1', cityId: aiCity.id, defenderId: aiCivId });
+      }
+      if (minorId && minorCity) {
+        confirmWarOnMinorCiv(deps, { attackerId: 'a1', cityId: minorCity.id, minorCivId: minorId }, minorCity.position);
+      }
+      confirmBusyWorkerTap(deps, { unitId: 'w1', coord: { q: 1, r: 1 } });
+
+      // Advance playthroughId on the same viewer seat before stale callbacks fire.
+      const next = { ...harness.session.getState(), playthroughId: 'eng-pt-2' };
+      harness.session.commit(next);
+
+      for (const confirm of capturedCityWar) confirm();
+      capturedWorkerConfirm!();
+
+      expect(harness.session.getState()).toBe(next);
+      expect(harness.deps.executeMinorCivConquest).not.toHaveBeenCalled();
+      expect(executeMoveSpy).not.toHaveBeenCalled();
+    });
   });
 });

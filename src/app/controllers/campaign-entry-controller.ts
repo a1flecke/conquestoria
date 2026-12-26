@@ -103,55 +103,60 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
     deps.roundPresentationGate.suppress();
     let readyState: 'pending' | 'started' = 'pending';
     let handoffReleased = false;
-    let controller!: ReturnType<typeof deps.panelViews.turnFlow.handoff>;
+    let controller: ReturnType<typeof deps.panelViews.turnFlow.handoff> | undefined;
     const releaseHandoffResources = (removeOverlayDom: boolean): void => {
       if (handoffReleased) return;
       handoffReleased = true;
       if (activeEntryHandoffCleanup === cleanupSuperseded) activeEntryHandoffCleanup = null;
-      if (removeOverlayDom) controller.remove();
+      if (removeOverlayDom) controller?.remove();
       deps.roundPresentationGate.resume();
       deps.host.setBlockingOverlay(null);
       deps.audio.setMasterVolume(deps.userSettingsStore.getMasterVolume());
     };
     const cleanupSuperseded = (): void => releaseHandoffResources(true);
     activeEntryHandoffCleanup = cleanupSuperseded;
-    controller = deps.panelViews.turnFlow.handoff(
-      deps.uiLayer,
-      deps.session.getState(),
-      deps.session.getState().currentPlayer,
-      player?.name ?? 'Player',
-      {
-        initiallyReady: !persistBeforeReady,
-        preparingLabel: 'Saving campaign…',
-        onReady: async summary => {
-          if (readyState !== 'pending' || entryFlowGeneration !== flowGeneration) return;
-          readyState = 'started';
-          const viewerId = deps.session.getState().currentPlayer;
-          const acknowledgement = acknowledgeTurnHandoffSummary(
-            deps.session.getState(),
-            viewerId,
-            summary,
-          );
-          deps.unpublished.adopt(acknowledgement.state, 'viewer-not-yet-revealed');
-          try {
-            await deps.saves.autoSave(deps.session.getState());
-          } catch (error) {
-            reportHandledFailure(error, 'campaign-entry:acknowledge-autosave', 'save-failure');
-            // Entry persistence already succeeded; acknowledgement may safely retry later.
-          }
-          if (entryFlowGeneration !== flowGeneration) return;
-          releaseHandoffResources(false);
-          reportEntryFailure(deps.startGame());
-          if (acknowledgement.playStrategicWarningAudio) {
-            deps.bus.emit('ai:strategic-warning-audio', {
+    try {
+      controller = deps.panelViews.turnFlow.handoff(
+        deps.uiLayer,
+        deps.session.getState(),
+        deps.session.getState().currentPlayer,
+        player?.name ?? 'Player',
+        {
+          initiallyReady: !persistBeforeReady,
+          preparingLabel: 'Saving campaign…',
+          onReady: async summary => {
+            if (readyState !== 'pending' || entryFlowGeneration !== flowGeneration) return;
+            readyState = 'started';
+            const viewerId = deps.session.getState().currentPlayer;
+            const acknowledgement = acknowledgeTurnHandoffSummary(
+              deps.session.getState(),
               viewerId,
-              turn: summary.turn,
-            });
-          }
-          deps.showNotification(message, 'info');
+              summary,
+            );
+            deps.unpublished.adopt(acknowledgement.state, 'viewer-not-yet-revealed');
+            try {
+              await deps.saves.autoSave(deps.session.getState());
+            } catch (error) {
+              reportHandledFailure(error, 'campaign-entry:acknowledge-autosave', 'save-failure');
+              // Entry persistence already succeeded; acknowledgement may safely retry later.
+            }
+            if (entryFlowGeneration !== flowGeneration) return;
+            releaseHandoffResources(false);
+            reportEntryFailure(deps.startGame());
+            if (acknowledgement.playStrategicWarningAudio) {
+              deps.bus.emit('ai:strategic-warning-audio', {
+                viewerId,
+                turn: summary.turn,
+              });
+            }
+            deps.showNotification(message, 'info');
+          },
         },
-      },
-    );
+      );
+    } catch (error) {
+      releaseHandoffResources(false);
+      throw error;
+    }
 
     if (!persistBeforeReady) return null;
     let persistInFlight: Promise<void> | null = null;
@@ -205,13 +210,22 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
   async function showStartSavePanel(): Promise<void> {
     releaseActiveEntryHandoff();
     const savePanelGeneration = ++entryFlowGeneration;
+    let saveLoadInFlight = false;
+    const runSingleFlightLoad = async (work: () => Promise<void>): Promise<void> => {
+      if (saveLoadInFlight || entryFlowGeneration !== savePanelGeneration) return;
+      saveLoadInFlight = true;
+      try {
+        await work();
+      } finally {
+        saveLoadInFlight = false;
+      }
+    };
     await views.savePanel(deps.uiLayer, deps.saves, {
       onNewGame: () => {
         if (entryFlowGeneration !== savePanelGeneration) return;
         showGameModeSelection();
       },
-      onContinue: async invoker => {
-        if (entryFlowGeneration !== savePanelGeneration) return;
+      onContinue: invoker => runSingleFlightLoad(async () => {
         const loaded = await deps.saves.loadMostRecentAutoSaveEntry();
         if (entryFlowGeneration !== savePanelGeneration) return;
         if (!loaded) throw new Error('Autosave no longer exists.');
@@ -227,9 +241,8 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
             },
           },
         );
-      },
-      onLoadEntry: async (source, invoker) => {
-        if (entryFlowGeneration !== savePanelGeneration) return;
+      }),
+      onLoadEntry: (source, invoker) => runSingleFlightLoad(async () => {
         const loaded = await deps.saves.loadSaveEntry(source);
         if (entryFlowGeneration !== savePanelGeneration) return;
         if (!loaded) throw new Error('Save no longer exists.');
@@ -245,9 +258,8 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
             },
           },
         );
-      },
-      onImportSave: async (state, invoker) => {
-        if (entryFlowGeneration !== savePanelGeneration) return;
+      }),
+      onImportSave: (state, invoker) => runSingleFlightLoad(async () => {
         await beginEntry(
           { kind: 'import', state },
           invoker,
@@ -263,7 +275,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
             },
           },
         );
-      },
+      }),
     });
   }
 

@@ -372,4 +372,32 @@ describe('unit-turn-flow', () => {
     expect(calls.endTurn).not.toHaveBeenCalled();
     expect(overlayStates).toEqual(['unit-delete-confirmation', null, 'end-turn-warning', null]);
   });
+
+  it('rolls back the blocking overlay when mounting delete confirmation or end-turn warning throws', () => {
+    const state = makeState();
+    const overlayStates: Array<string | null> = [];
+    const flow = createUnitTurnFlow({
+      uiLayer: document.body,
+      views: {
+        unitDeleteConfirmation: () => { throw new Error('delete view failed'); },
+        endTurnWarning: () => { throw new Error('warning view failed'); },
+      },
+      getState: () => state,
+      commit: vi.fn(),
+      batch: fn => fn(),
+      getSelectedUnitId: () => 'unit-scout',
+      selectUnit: vi.fn(),
+      deselectUnit: vi.fn(),
+      selectNextUnit: vi.fn(),
+      centerOn: vi.fn(),
+      refreshVisibility: vi.fn(),
+      showNotification: vi.fn(),
+      setBlockingOverlay: id => { overlayStates.push(id); },
+      endTurn: vi.fn(),
+    });
+
+    expect(() => flow.showDeleteUnitConfirmation('unit-scout')).toThrow('delete view failed');
+    expect(() => flow.showEndTurnUnitWarningIfNeeded()).toThrow('warning view failed');
+    expect(overlayStates).toEqual(['unit-delete-confirmation', null, 'end-turn-warning', null]);
+  });
 });
