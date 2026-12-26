@@ -520,12 +520,8 @@ function rankCapture(
   const city = context.state.cities[context.plan.target.id];
   if (!city || !canCaptureCityNow(context, unit, city)) return [];
 
-  // Score by win probability (#522) -- previously a flat 600 regardless of the city's
-  // walls/population, because capture was unconditionally guaranteed. Left unweighted,
-  // the AI would blindly send units to die against a heavily-defended city with no way
-  // to tell that apart from a free capture. Never fully excludes the action (a 0% odds
-  // city still appears as a low-scoring candidate) so a cornered AI with no better
-  // option still attempts it.
+  // Worth the city times the odds of taking it (#522). Hopeless odds leave a worthless candidate, not a missing one,
+  // so a cornered unit with no better option still attempts it.
   const ownerCiv = context.state.civilizations[city.owner];
   const strengths = ownerCiv
     ? calculateCityAssaultStrengths(unit, city, ownerCiv.techState.completed ?? [], context.state.map, {
@@ -550,9 +546,7 @@ function rankCapture(
 // fires when the AI kills a garrisoning unit first. An AI with `plan.target.kind === 'camp'`
 // would move adjacent (via rankMoves, now correctly excluding the camp's own tile per
 // isBlockedMoveDestination) and then have no action at all for an undefended camp, stalling the
-// plan indefinitely. Mirrors rankCapture's structure; unlike a city there's no win-probability
-// variance to score by (destroyCamp is a guaranteed flat-gold outcome), so this uses the same
-// flat 600 rankCapture uses as its ceiling.
+// plan indefinitely. Unlike a city it is a certainty (destroyCamp pays a fixed sum), so it has one worth.
 function rankCampAssault(
   context: AITacticalContext,
   unit: Unit,

@@ -176,7 +176,18 @@ export function actingOrder(action: AITacticalAction, unit: Unit | undefined): n
     case 'hold':
     case 'rest':
       return 4;
-    default:
+    case 'air-assault':
+    case 'air-rebase':
+    case 'air-recon':
+    case 'establish-outpost':
+    case 'found-city':
+    case 'load':
+    case 'move':
+    case 'paradrop':
+    case 'patrol':
+    case 'unload':
+    case 'withdraw':
+    case 'worker-action':
       return 3;
   }
 }

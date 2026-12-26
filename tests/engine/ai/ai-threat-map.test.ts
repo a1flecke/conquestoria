@@ -47,7 +47,7 @@ describe('threat map (#2307)', () => {
 
   it('lets only as many strike as there is room for on a causeway', () => {
     const causeway = Object.fromEntries(Array.from({ length: 10 }, (_, r) => r).filter(r => r !== 5)
-      .flatMap(r => [[`5,${r}`, { terrain: 'coast' as const }]]));
+      .flatMap(r => [5, 6].map(q => [`${q},${r}`, { terrain: 'coast' as const }])));
     const foes = [piece('foe', 'swordsman', 'player', at(4, 5)), piece('foe2', 'swordsman', 'player', at(4, 4))];
     const open = danger(board([piece('mine', 'rifleman', ME, at(6, 5)), ...foes]), at(6, 5));
     const held = danger(board([piece('mine', 'rifleman', ME, at(6, 5)), ...foes], { tiles: causeway }), at(6, 5));

@@ -104,6 +104,7 @@ Detailed rules live in `.claude/rules/` and auto-apply based on the files you ed
 - `.claude/rules/audio-sfx.md` — capability-derived unit SFX coverage, named shared families, synthetic-cue provenance/manifest (#612)
 - `.claude/rules/content-description-honesty.md` — keeping `Tech.unlocks`/`Building.description`/`UNIT_DESCRIPTIONS` text honest about implemented mechanics
 - `.claude/rules/ai-simulation.md` — AI behaviour rules (fog-safe tactics, expansion, home guard, demand seeding) and what the long-horizon suite is and when to run it (#1005, #1064). Split out of it:
+  - `.claude/rules/ai-value-model.md` — one value currency (PTE) for tactical scores, the fog-safe threat map, and fights outside a plan (#2307)
   - `.claude/rules/ai-long-horizon-suite.md` — reading campaign artifacts, the known-gap ratchet, adding a scenario, determinism, and the scorecard/arena diagnostics (#1934)
 - `.claude/rules/immutable-state.md` — game state is an immutable value (#1976): domain types `readonly` all the way down, writes only on an owned `Draft` (`draftOf`, constructors), the shrink-only writable-member ratchet, no cast to `Draft`, and the session's reader/writer ports
 - `.claude/rules/strict-index.md` — the `noUncheckedIndexedAccess` check (#1975) for all source and tests, plus zero `!`/`as` indexed assertions in production; `getMajorCiv`/`requireMajorCiv`/`updateMajorCiv`

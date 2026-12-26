@@ -3,7 +3,8 @@
  * `map-interaction-controller.ts`: foreign-city / city-state war entry, minor-civ
  * assault and the busy-worker move warning. Bodies are moved verbatim.
  */
-import type { HexCoord, ImprovementType } from '@/core/types';
+import type { ImprovementType } from '@/core/types/resources';
+import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
 import { describeFailedCityAssault } from '@/app/city-assault-flow';
 import { beginConfirmedForeignCityEntry } from '@/app/map-intents/foreign-city-entry-flow';
