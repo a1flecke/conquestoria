@@ -31,6 +31,7 @@ export class NaturalWonderAudioDirector {
     private readonly loader: Pick<AudioLoader, 'get'>,
     private readonly playStingerWithDuck: (path: string) => Promise<void>,
     private readonly timers: NaturalWonderAudioTimerFns = DEFAULT_TIMERS,
+    private readonly isPresentationSuppressed: () => boolean = () => false,
   ) {}
 
   private currentAmbient(): NaturalWonderAmbientState {
@@ -45,6 +46,7 @@ export class NaturalWonderAudioDirector {
   }
 
   async playDiscoveryStinger(wonderId: string): Promise<boolean> {
+    if (this.isPresentationSuppressed()) return false;
     const entry = getCompleteNaturalWonderAudioEntry(wonderId);
     if (!entry) return false;
     void this.playStingerWithDuck(entry.stinger.file).catch(() => {});
@@ -64,6 +66,10 @@ export class NaturalWonderAudioDirector {
 
   async startMapFocusAmbient(wonderId: string): Promise<boolean> {
     const requestId = this.beginAmbientRequest();
+    if (this.isPresentationSuppressed()) {
+      this.abortPendingAmbient(requestId);
+      return false;
+    }
     const entry = getCompleteNaturalWonderAudioEntry(wonderId);
     if (!entry) {
       this.abortPendingAmbient(requestId);
@@ -105,6 +111,10 @@ export class NaturalWonderAudioDirector {
   }
 
   private async startAmbient(wonderId: string, requestId: number): Promise<boolean> {
+    if (this.isPresentationSuppressed()) {
+      this.abortPendingAmbient(requestId);
+      return false;
+    }
     const entry = getCompleteNaturalWonderAudioEntry(wonderId);
     if (!entry) {
       this.abortPendingAmbient(requestId);
@@ -119,6 +129,10 @@ export class NaturalWonderAudioDirector {
     }
     const current = this.currentAmbient();
     if (current.kind !== 'loading' || current.requestId !== requestId) return false;
+    if (this.isPresentationSuppressed()) {
+      this.abortPendingAmbient(requestId);
+      return false;
+    }
     this.mixer.setAmbienceLoop(
       buffer,
       entry.ambientLoop.loop,

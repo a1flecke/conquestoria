@@ -53,15 +53,21 @@ export class PirateAudioDirector {
     );
   }
 
-  async startHeadquartersAmbience(factionId: string): Promise<boolean> {
-    if (this.isPresentationSuppressed() || !this.enabled) return this.rejectAmbience();
-    const state = this.getState();
+  private canPlayHeadquartersAmbience(state: GameState, factionId: string): boolean {
+    if (this.isPresentationSuppressed() || !this.isEnabled()) return false;
     const faction = state.pirates?.factions[factionId];
-    if (!faction || faction.headquarters.kind !== 'coastal-enclave') return this.rejectAmbience();
+    if (!faction || faction.headquarters.kind !== 'coastal-enclave') return false;
     const viewer = state.civilizations[state.currentPlayer];
-    if (!viewer?.visibility || !isVisible(viewer.visibility, faction.headquarters.position)) return this.rejectAmbience();
-    if (!state.pirates.intelByCiv[state.currentPlayer]?.[factionId]) return this.rejectAmbience();
+    if (!viewer?.visibility || !isVisible(viewer.visibility, faction.headquarters.position)) return false;
+    return Boolean(state.pirates.intelByCiv[state.currentPlayer]?.[factionId]);
+  }
+
+  async startHeadquartersAmbience(factionId: string): Promise<boolean> {
+    const openingState = this.getState();
+    if (!this.canPlayHeadquartersAmbience(openingState, factionId)) return this.rejectAmbience();
     if (this.ambience.kind === 'playing' && this.ambience.factionId === factionId) return true;
+    const openingViewerId = openingState.currentPlayer;
+    const openingPlaythroughId = openingState.playthroughId;
     const requestId = ++this.nextRequestId;
     this.ambience = { kind: 'loading', factionId, requestId };
     let buffer: AudioBuffer;
@@ -78,7 +84,12 @@ export class PirateAudioDirector {
     if (current.kind !== 'loading' || current.requestId !== requestId) {
       return false;
     }
-    if (this.isPresentationSuppressed() || !this.isEnabled()) {
+    const liveState = this.getState();
+    if (
+      liveState.currentPlayer !== openingViewerId
+      || liveState.playthroughId !== openingPlaythroughId
+      || !this.canPlayHeadquartersAmbience(liveState, factionId)
+    ) {
       return this.rejectAmbience();
     }
     this.mixer.setAmbienceLoop(buffer, PIRATE_HEADQUARTERS_SFX.ambience.loop, 350, 0.28);

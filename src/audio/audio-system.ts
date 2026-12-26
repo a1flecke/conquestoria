@@ -56,6 +56,8 @@ export class AudioSystem implements GameAudio {
       this.mixer,
       this.loader,
       path => this.director.playStingerWithDuck(path),
+      undefined,
+      () => this.isPresentationSuppressed(),
     );
     this.sfxDirector = new SfxDirector(this.mixer, this.loader);
     this.pirateAudioDirector = new PirateAudioDirector(
@@ -145,7 +147,8 @@ export class AudioSystem implements GameAudio {
   private async playViewerStingerOncePerTurn(entry: TrackEntry, viewerId: string): Promise<void> {
     const state = this.stateProvider?.();
     if (!state) return;
-    const canPlay = () => this.canPlayViewerStinger(viewerId);
+    const openingPlaythroughId = state.playthroughId;
+    const canPlay = () => this.canPlayViewerStinger(viewerId, openingPlaythroughId);
     const key = `${viewerId}:${entry.id}`;
     if (!canPlay() || this.viewerStingerTurns.get(key) === state.turn) return;
     this.viewerStingerTurns.set(key, state.turn);
@@ -265,6 +268,7 @@ export class AudioSystem implements GameAudio {
     const settings = state.settings;
     this.mixer.setMusicEnabled(settings.musicEnabled);
     this.mixer.setSfxEnabled(settings.soundEnabled);
+    this.pirateAudioDirector.setEnabled(settings.soundEnabled);
     this.mixer.setMusicVolume(settings.musicVolume);
     this.mixer.setSfxVolume(settings.sfxVolume);
     this.mixer.setStingerEnabled(settings.stingerEnabled ?? true);
@@ -283,6 +287,7 @@ export class AudioSystem implements GameAudio {
   ): void {
     this.strategicWarningAudioKeys.clear();
     this.viewerStingerTurns.clear();
+    this.networkAudioDirector.resetForCampaign();
     this.mixer.stopStinger();
     this.bindCampaignState(state, getState, isPresentationSuppressed);
     this.applySettings(state);
@@ -482,9 +487,12 @@ export class AudioSystem implements GameAudio {
     );
   }
 
-  private canPlayViewerStinger(viewerId: string): boolean {
+  private canPlayViewerStinger(viewerId: string, expectedPlaythroughId?: string): boolean {
     const state = this.stateProvider?.();
     if (!state || viewerId !== this.currentPlayerId || state.currentPlayer !== viewerId) {
+      return false;
+    }
+    if (expectedPlaythroughId !== undefined && state.playthroughId !== expectedPlaythroughId) {
       return false;
     }
     if (this.isPresentationSuppressed()) return false;
@@ -505,12 +513,14 @@ export class AudioSystem implements GameAudio {
   private playStrategicWarning(viewerId: string, turn: number): void {
     const key = `${viewerId}:${turn}`;
     if (this.strategicWarningAudioKeys.has(key)) return;
-    if (!this.canPlayViewerStinger(viewerId)) return;
+    const state = this.stateProvider?.();
+    const openingPlaythroughId = state?.playthroughId;
+    if (!this.canPlayViewerStinger(viewerId, openingPlaythroughId)) return;
     this.strategicWarningAudioKeys.add(key);
-    const era = this.stateProvider?.().era ?? 1;
+    const era = state?.era ?? 1;
     this.director.handleStrategicWarning(
       era,
-      () => this.canPlayViewerStinger(viewerId),
+      () => this.canPlayViewerStinger(viewerId, openingPlaythroughId),
     );
   }
 

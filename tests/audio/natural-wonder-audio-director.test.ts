@@ -245,4 +245,32 @@ describe('NaturalWonderAudioDirector', () => {
     await expect(director.startCodexAmbient('coral_reef')).resolves.toBe(false);
     expect(mixer.stopAmbience).toHaveBeenCalledWith(550);
   });
+
+  it('skips discovery stingers and aborts ambient loads when presentation is suppressed before or mid-load', async () => {
+    let suppressed = true;
+    let resolveAmbient!: (buffer: AudioBuffer) => void;
+    const deferredLoader = {
+      get: vi.fn(() => new Promise<AudioBuffer>(resolve => { resolveAmbient = resolve; })),
+    };
+    const director = new NaturalWonderAudioDirector(
+      mixer as never,
+      deferredLoader as never,
+      playStingerWithDuck,
+      timers,
+      () => suppressed,
+    );
+
+    await expect(director.playDiscoveryStinger('great_volcano')).resolves.toBe(false);
+    await expect(director.startMapFocusAmbient('great_volcano')).resolves.toBe(false);
+    expect(playStingerWithDuck).not.toHaveBeenCalled();
+    expect(deferredLoader.get).not.toHaveBeenCalled();
+
+    suppressed = false;
+    const pending = director.startCodexAmbient('great_volcano');
+    suppressed = true;
+    resolveAmbient({ path: 'volcano' } as unknown as AudioBuffer);
+
+    await expect(pending).resolves.toBe(false);
+    expect(mixer.setAmbienceLoop).not.toHaveBeenCalled();
+  });
 });

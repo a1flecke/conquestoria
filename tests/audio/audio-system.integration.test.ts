@@ -880,4 +880,34 @@ describe('AudioSystem integration', () => {
     expect(entry.createPlayer).toHaveBeenCalledTimes(1);
     expect(entry.discard).not.toHaveBeenCalled();
   });
+
+  it('disables PirateAudioDirector when starting a campaign with soundEnabled false', async () => {
+    const state = makeState({ settings: { ...makeState().settings, soundEnabled: false } });
+    system.start(state, busHelper.bus, () => state);
+    await ctx.resume();
+    const play = vi.spyOn((system as any).director, 'playStingerWithDuck').mockResolvedValue(undefined);
+
+    busHelper.emit('pirate:audio-cue', { cue: 'raid-alert', viewerIds: ['rome'] });
+    await flushPromises();
+
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  it('resets NetworkAudioDirector cooldowns when rebinding to a new campaign at an earlier turn', async () => {
+    let activeState = makeState({ turn: 80, playthroughId: 'campaign-1' });
+    system.start(activeState, busHelper.bus, () => activeState);
+    await ctx.resume();
+    const play = vi.spyOn((system as any).director, 'playStingerWithDuck').mockResolvedValue(undefined);
+
+    busHelper.emit('network:audio-cue', { cue: 'constructive-resolution', viewerIds: ['rome'] });
+    await flushPromises();
+    expect(play).toHaveBeenCalledTimes(1);
+
+    // Rebind to a new campaign at Turn 1 — network stingers must not stay muted for 80 turns.
+    activeState = makeState({ turn: 1, playthroughId: 'campaign-2' });
+    system.start(activeState, busHelper.bus, () => activeState);
+    busHelper.emit('network:audio-cue', { cue: 'constructive-resolution', viewerIds: ['rome'] });
+    await flushPromises();
+    expect(play).toHaveBeenCalledTimes(2);
+  });
 });

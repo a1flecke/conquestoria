@@ -18,16 +18,27 @@ export class NetworkAudioDirector {
     this.unsubscribers.push(bus.on('network:audio-cue', event => {
       const state = this.getState();
       if (this.isPresentationSuppressed() || !event.viewerIds.includes(state.currentPlayer)) return;
-      const cueKey = `${state.currentPlayer}:${event.cue}`;
+      const campaignKey = state.playthroughId ?? state.gameId ?? '';
+      const cueKey = `${campaignKey}:${state.currentPlayer}:${event.cue}`;
       const lastPlayedTurn = this.lastPlayedTurnByCue.get(cueKey);
       // Constructive plans can resolve every owner turn. Three turns preserves feedback
       // without turning steady-state play into a metronome; urgent hostile/Surge cues
       // remain one-per-turn through the same guard.
       const minimumTurnGap = event.cue === 'constructive-resolution' ? 3 : 1;
-      if (lastPlayedTurn !== undefined && state.turn - lastPlayedTurn < minimumTurnGap) return;
+      if (
+        lastPlayedTurn !== undefined
+        && state.turn >= lastPlayedTurn
+        && state.turn - lastPlayedTurn < minimumTurnGap
+      ) {
+        return;
+      }
       this.lastPlayedTurnByCue.set(cueKey, state.turn);
       void this.playStinger(NETWORK_STRATEGIC_SFX[event.cue].file).catch(() => {});
     }));
+  }
+
+  resetForCampaign(): void {
+    this.lastPlayedTurnByCue.clear();
   }
 
   dispose(): void {

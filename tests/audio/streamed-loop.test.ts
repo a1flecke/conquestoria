@@ -302,6 +302,34 @@ describe('StreamedLoopPlayer', () => {
     expect(player.playing).toBe(false);
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('dispose() stops scheduled buffer sources before disconnecting them', async () => {
+    const { ctx, player } = await started();
+    const active = startedNodes(ctx);
+    expect(active.length).toBeGreaterThan(0);
+
+    player.dispose();
+    expect(active.every(node => node.stoppedAt !== null)).toBe(true);
+    expect(ctx.liveNodes()).toHaveLength(0);
+  });
+
+  it('releases a node cleanly when node.start() throws during schedule() so stop() still finishes', async () => {
+    const ctx = new FakeStreamContext();
+    const prepared = (await openTrack(ctx).prepare(ctx))!;
+    const origCreate = ctx.createBufferSource.bind(ctx);
+    ctx.createBufferSource = () => {
+      const node = origCreate();
+      node.start = () => { throw new DOMException('closed', 'InvalidStateError'); };
+      return node;
+    };
+    const player = prepared.createPlayer(destination);
+    const ended = vi.fn();
+    player.onended = ended;
+
+    expect(() => player.start()).not.toThrow();
+    player.stop(ctx.currentTime);
+    expect(ended).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('PreparedStreamedLoop', () => {

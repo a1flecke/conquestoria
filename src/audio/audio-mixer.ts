@@ -182,7 +182,11 @@ export class AudioMixer {
         srcGain.disconnect();
         if (b.active?.source === player) b.active = null;
       };
-      player.start();
+      try {
+        player.start();
+      } catch {
+        player.dispose();
+      }
       return;
     }
 
@@ -198,7 +202,11 @@ export class AudioMixer {
     this.trackSource(src, srcGain, () => {
       if (b.active?.source === src) b.active = null;
     });
-    src.start();
+    try {
+      src.start();
+    } catch {
+      this.sources.get(src)?.();
+    }
   }
 
   playOneShot(bus: BusId, buffer: AudioBuffer): Promise<void> {
@@ -221,7 +229,11 @@ export class AudioMixer {
         if (b.active?.source === src) b.active = null;
         resolve();
       });
-      src.start();
+      try {
+        src.start();
+      } catch {
+        this.sources.get(src)?.();
+      }
     });
   }
 
@@ -272,7 +284,11 @@ export class AudioMixer {
         this.ambience = null;
       }
     });
-    source.start();
+    try {
+      source.start();
+    } catch {
+      this.sources.get(source)?.();
+    }
   }
 
   stopAmbience(fadeMs = 500): void {
@@ -378,7 +394,7 @@ export class AudioMixer {
   dispose(): void {
     for (const player of [...this.streams]) player.dispose();
     this.streams.clear();
-    for (const [source, release] of this.sources) {
+    for (const [source, release] of [...this.sources]) {
       try { source.stop(); } catch { /* Already ended; still release its graph. */ }
       finally { release(); }
     }
