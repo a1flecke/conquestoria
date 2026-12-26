@@ -71,7 +71,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
     message: string,
     persistBeforeReady: boolean = false,
   ): Promise<void> | null {
-    entryFlowGeneration += 1;
+    const flowGeneration = ++entryFlowGeneration;
     deps.getElementById('save-panel')?.remove();
     deps.unpublished.adopt(applyPersistedUserSettings(state, deps.userSettingsStore.getPersisted()), 'pre-world-entry');
     if (deps.session.getState().gameOver) {
@@ -101,7 +101,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
         initiallyReady: !persistBeforeReady,
         preparingLabel: 'Saving campaign…',
         onReady: async summary => {
-          if (readyState !== 'pending') return;
+          if (readyState !== 'pending' || entryFlowGeneration !== flowGeneration) return;
           readyState = 'started';
           const viewerId = deps.session.getState().currentPlayer;
           const acknowledgement = acknowledgeTurnHandoffSummary(
@@ -116,6 +116,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
             reportHandledFailure(error, 'campaign-entry:acknowledge-autosave', 'save-failure');
             // Entry persistence already succeeded; acknowledgement may safely retry later.
           }
+          if (entryFlowGeneration !== flowGeneration) return;
           deps.roundPresentationGate.resume();
           deps.host.setBlockingOverlay(null);
           reportEntryFailure(deps.startGame());
@@ -134,13 +135,16 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
     if (!persistBeforeReady) return null;
     let persistInFlight: Promise<void> | null = null;
     const persist = (): Promise<void> => {
+      if (entryFlowGeneration !== flowGeneration) return Promise.resolve();
       if (persistInFlight) return persistInFlight;
       const run = (async () => {
         try {
           await deps.saves.autoSave(deps.session.getState());
+          if (entryFlowGeneration !== flowGeneration) return;
           controller.setReady(deps.session.getState());
         } catch (error) {
           reportHandledFailure(error, 'campaign-entry:initial-autosave', 'save-failure');
+          if (entryFlowGeneration !== flowGeneration) return;
           controller.setError(
             'The campaign could not be saved. Retry before opening the first turn.',
             {

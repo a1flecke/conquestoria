@@ -80,4 +80,35 @@ describe('completed-round handoff transaction', () => {
     expect(persistState).toHaveBeenCalledTimes(2);
     expect(order).toEqual(['adopt', 'commit', 'persist', 'persist']);
   });
+
+  it('shares an in-flight persistence write and makes post-commit retries idempotent', async () => {
+    const initial = createNewGame(undefined, 'handoff-concurrent-save', 'small');
+    let resolvePersist!: () => void;
+    const persistState = vi.fn(() => new Promise<void>(resolve => { resolvePersist = resolve; }));
+    const transaction = createCompletedRoundHandoffTransaction({
+      initialState: initial,
+      runCompletedRound: () => ({
+        ok: true as const,
+        state: { ...initial, turn: initial.turn + 1 },
+        events: new GameEventBuffer(),
+      }),
+      prepareCompletedState: state => ({ ...state, currentPlayer: 'player' }),
+      eventTarget: new EventBus(),
+      adoptState: vi.fn(),
+      persistState,
+    });
+
+    const first = transaction.runCompletedRoundSimulation();
+    const second = transaction.persistCompletedRoundHandoff();
+    expect(persistState).toHaveBeenCalledTimes(1);
+
+    resolvePersist();
+    const [firstResult, secondResult] = await Promise.all([first, second]);
+    expect(firstResult).toMatchObject({ status: 'ready', state: { turn: initial.turn + 1 } });
+    expect(secondResult).toMatchObject({ status: 'ready', state: { turn: initial.turn + 1 } });
+
+    await expect(transaction.persistCompletedRoundHandoff())
+      .resolves.toMatchObject({ status: 'ready', state: { turn: initial.turn + 1 } });
+    expect(persistState).toHaveBeenCalledTimes(1);
+  });
 });

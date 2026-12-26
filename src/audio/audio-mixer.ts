@@ -130,6 +130,14 @@ export class AudioMixer {
     source.onended = release;
   }
 
+  private safeStopSource(source: Pick<AudioBufferSourceNode, 'stop'>, when: number): void {
+    try {
+      source.stop(when);
+    } catch {
+      // Source may have already ended before its onended callback ran.
+    }
+  }
+
   /**
    * Starts a looping source on a bus, crossfading from whatever it replaces; `null` fades the bus out.
    * A `PreparedStreamedLoop` (#1466) plays through small decoded windows and loops at its own `loopEnd`; a buffer
@@ -155,7 +163,7 @@ export class AudioMixer {
         old.gain.gain.setValueAtTime(old.gain.gain.value, now);
         old.gain.gain.linearRampToValueAtTime(0, stopAt);
       }
-      old.source.stop(stopAt);
+      this.safeStopSource(old.source, stopAt);
     }
 
     if (!source) return;
@@ -201,7 +209,7 @@ export class AudioMixer {
       if (b.active) {
         const old = b.active;
         b.active = null;
-        old.source.stop(this.ctx.currentTime + 0.2);
+        this.safeStopSource(old.source, this.ctx.currentTime + 0.2);
       }
 
       const src = this.ctx.createBufferSource();
@@ -222,7 +230,7 @@ export class AudioMixer {
     if (!b.active) return;
     const old = b.active;
     b.active = null;
-    old.source.stop(this.ctx.currentTime);
+    this.safeStopSource(old.source, this.ctx.currentTime);
   }
 
   setAmbienceLoop(
@@ -239,7 +247,7 @@ export class AudioMixer {
       this.ambience = null;
       old.gain.gain.setValueAtTime(old.gain.gain.value, now);
       old.gain.gain.linearRampToValueAtTime(0, now + fadeS);
-      old.source.stop(now + fadeS);
+      this.safeStopSource(old.source, now + fadeS);
     }
 
     if (!buffer) return;

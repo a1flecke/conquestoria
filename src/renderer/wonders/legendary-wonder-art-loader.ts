@@ -6,13 +6,23 @@ import { LEGENDARY_WONDER_ART_IDS, getLegendaryWonderArtPath } from '@/app/view-
 // return null for anything not loaded, so the renderer keeps drawing the canvas fallback (offline, 404, still loading).
 const cache = new Map<string, HTMLImageElement>();
 const inFlight = new Map<string, Promise<void>>();
+let loadGeneration = 0;
 
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error(`Legendary wonder art failed to load: ${url}`));
-    image.src = url;
+    const cleanup = (): void => {
+      image.onload = null;
+      image.onerror = null;
+    };
+    image.onload = () => { cleanup(); resolve(image); };
+    image.onerror = () => { cleanup(); reject(new Error(`Legendary wonder art failed to load: ${url}`)); };
+    try {
+      image.src = url;
+    } catch (error) {
+      cleanup();
+      reject(error);
+    }
   });
 }
 
@@ -21,10 +31,17 @@ function loadOne(wonderId: string): Promise<void> {
   if (existing) return existing;
   const path = getLegendaryWonderArtPath(wonderId);
   if (!path) return Promise.resolve();
+  const generation = loadGeneration;
   const promise = loadImage(resolveAppAssetUrl(path))
-    .then(image => { cache.set(wonderId, image); notifyCanvasAssetReady(); })
+    .then(image => {
+      if (generation !== loadGeneration) return;
+      cache.set(wonderId, image);
+      notifyCanvasAssetReady();
+    })
     .catch(() => { /* the canvas fallback stays in effect; a later preload retries */ })
-    .finally(() => { inFlight.delete(wonderId); });
+    .finally(() => {
+      if (inFlight.get(wonderId) === promise) inFlight.delete(wonderId);
+    });
   inFlight.set(wonderId, promise);
   return promise;
 }
@@ -40,6 +57,7 @@ export function getLegendaryWonderArtImage(wonderId: string): HTMLImageElement |
 }
 
 export function resetLegendaryWonderArtForTests(): void {
+  loadGeneration += 1;
   cache.clear();
   inFlight.clear();
 }

@@ -417,6 +417,29 @@ describe('pause-menu-panel Save & Start New Game (#1451)', () => {
     clickButton('Discard & Start New Game');
     expect(callbacks.onNewGame).toHaveBeenCalledTimes(1);
   });
+
+  it('does not call onNewGame when the pause menu is removed externally mid-autosave, and deduplicates Discard clicks', async () => {
+    const write = deferred();
+    const callbacks = makeCallbacks({ autoSave: vi.fn(() => write.promise) });
+    const panel = showPauseMenu(document.body, callbacks);
+    clickButton('New Game…');
+    clickButton('Save & Start New Game');
+    panel.remove();
+
+    write.resolve();
+    await flush();
+    expect(callbacks.onNewGame).not.toHaveBeenCalled();
+
+    const secondCallbacks = makeCallbacks();
+    showPauseMenu(document.body, secondCallbacks);
+    clickButton('New Game…');
+    const discardBtn = buttonByLabel('Discard & Start New Game');
+    const cancelBtn = buttonByLabel('Cancel');
+    discardBtn.click();
+    discardBtn.click();
+    cancelBtn.click();
+    expect(secondCallbacks.onNewGame).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('pause menu -> save panel callback boundary (#1451)', () => {

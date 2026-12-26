@@ -159,14 +159,36 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
     setBlockingOverlay: id => deps.host.setBlockingOverlay(id),
   });
 
+  const presentModalOverlay = (
+    overlayId: string,
+    mount: (finish: (afterUnblock?: () => void) => void) => void,
+  ): Promise<void> => new Promise<void>((resolve, reject) => {
+    type OverlayState = 'active' | 'released';
+    let overlayState: OverlayState = 'active';
+    const currentOverlayState = (): OverlayState => overlayState;
+    const release = (afterUnblock?: () => void): void => {
+      if (overlayState !== 'active') return;
+      overlayState = 'released';
+      deps.host.setBlockingOverlay(null);
+      afterUnblock?.();
+      resolve();
+    };
+    deps.host.setBlockingOverlay(overlayId);
+    try {
+      mount(release);
+    } catch (error) {
+      if (currentOverlayState() === 'active') {
+        overlayState = 'released';
+        deps.host.setBlockingOverlay(null);
+      }
+      reject(error);
+    }
+  });
+
   const presentEventChainConclusion = deps.presentEventChainConclusion
-    ?? ((item: EventChainConclusionMomentItem) => new Promise<void>(resolve => {
-      deps.host.setBlockingOverlay('event-chain-conclusion-ceremony');
+    ?? ((item: EventChainConclusionMomentItem) => presentModalOverlay('event-chain-conclusion-ceremony', finish => {
       deps.views.eventChainConclusion(deps.host.layer, item, {
-        onResolve: () => {
-          deps.host.setBlockingOverlay(null);
-          resolve();
-        },
+        onResolve: () => finish(),
       });
     }));
 
@@ -177,13 +199,9 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
   });
 
   const presentWorldRaceConclusion = deps.presentWorldRaceConclusion
-    ?? ((item: WorldRaceConclusionMomentItem) => new Promise<void>(resolve => {
-      deps.host.setBlockingOverlay('world-race-conclusion-ceremony');
+    ?? ((item: WorldRaceConclusionMomentItem) => presentModalOverlay('world-race-conclusion-ceremony', finish => {
       deps.views.worldRaceConclusion(deps.host.layer, item, {
-        onResolve: () => {
-          deps.host.setBlockingOverlay(null);
-          resolve();
-        },
+        onResolve: () => finish(),
       });
     }));
 
@@ -197,17 +215,13 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
   });
 
   const presentGeneralRetirement = deps.presentGeneralRetirement
-    ?? ((item: GeneralRetirementMomentItem) => new Promise<void>(resolve => {
-      deps.host.setBlockingOverlay('general-retirement-ceremony');
+    ?? ((item: GeneralRetirementMomentItem) => presentModalOverlay('general-retirement-ceremony', finish => {
       deps.views.generalRetirement(deps.host.layer, {
         name: item.name,
         presentation: item.presentation,
         careerLine: item.careerLine,
         onOpenHallOfFame: deps.openHallOfFame,
-        onResolve: () => {
-          deps.host.setBlockingOverlay(null);
-          resolve();
-        },
+        onResolve: () => finish(),
       });
     }));
 
@@ -218,13 +232,9 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
   });
 
   const presentGrandContestMedal = deps.presentGrandContestMedal
-    ?? ((item: GrandContestMedalMomentItem) => new Promise<void>(resolve => {
-      deps.host.setBlockingOverlay(GRAND_CONTEST_MEDAL_CEREMONY_ID);
+    ?? ((item: GrandContestMedalMomentItem) => presentModalOverlay(GRAND_CONTEST_MEDAL_CEREMONY_ID, finish => {
       deps.views.grandContestMedal(deps.host.layer, item, {
-        onResolve: () => {
-          deps.host.setBlockingOverlay(null);
-          resolve();
-        },
+        onResolve: () => finish(),
       });
     }));
 
@@ -235,15 +245,10 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
   });
 
   const presentVictory = deps.presentVictory
-    ?? ((options: VictoryPanelOptions) => new Promise<void>(resolve => {
-      deps.host.setBlockingOverlay('victory-panel');
+    ?? ((options: VictoryPanelOptions) => presentModalOverlay('victory-panel', finish => {
       deps.views.victory(deps.host.layer, {
         ...options,
-        onNewGame: () => {
-          deps.host.setBlockingOverlay(null);
-          options.onNewGame();
-          resolve();
-        },
+        onNewGame: () => finish(() => options.onNewGame()),
       });
     }));
 

@@ -25,26 +25,50 @@ export interface CompletedRoundHandoffTransaction {
 export function createCompletedRoundHandoffTransaction(
   options: CompletedRoundHandoffTransactionOptions,
 ): CompletedRoundHandoffTransaction {
-  let completedState: GameState | null = null;
+  type HandoffTransactionState =
+    | { readonly kind: 'idle' }
+    | { readonly kind: 'simulated-unsaved'; readonly state: GameState }
+    | {
+        readonly kind: 'persisting';
+        readonly state: GameState;
+        readonly promise: Promise<CompletedRoundHandoffResult>;
+      }
+    | { readonly kind: 'persisted'; readonly state: GameState };
+
+  let txState: HandoffTransactionState = { kind: 'idle' };
 
   const persistCompletedRoundHandoff = async (): Promise<CompletedRoundHandoffResult> => {
-    if (!completedState) {
+    if (txState.kind === 'idle') {
       return {
         status: 'simulation-failed',
         state: options.initialState,
         error: new Error('Completed-round simulation has not succeeded.'),
       };
     }
-    try {
-      await options.persistState(completedState);
-      return { status: 'ready', state: completedState };
-    } catch (error) {
-      return { status: 'persistence-failed', state: completedState, error };
+    if (txState.kind === 'persisted') {
+      return { status: 'ready', state: txState.state };
     }
+    if (txState.kind === 'persisting') {
+      return txState.promise;
+    }
+
+    const completedState = txState.state;
+    const run = (async (): Promise<CompletedRoundHandoffResult> => {
+      try {
+        await options.persistState(completedState);
+        txState = { kind: 'persisted', state: completedState };
+        return { status: 'ready', state: completedState };
+      } catch (error) {
+        txState = { kind: 'simulated-unsaved', state: completedState };
+        return { status: 'persistence-failed', state: completedState, error };
+      }
+    })();
+    txState = { kind: 'persisting', state: completedState, promise: run };
+    return run;
   };
 
   const runCompletedRoundSimulation = async (): Promise<CompletedRoundHandoffResult> => {
-    if (completedState) return persistCompletedRoundHandoff();
+    if (txState.kind !== 'idle') return persistCompletedRoundHandoff();
 
     const result = options.runCompletedRound(options.initialState);
     if (!result.ok) {
@@ -55,7 +79,8 @@ export function createCompletedRoundHandoffTransaction(
       };
     }
 
-    completedState = options.prepareCompletedState(result.state);
+    const completedState = options.prepareCompletedState(result.state);
+    txState = { kind: 'simulated-unsaved', state: completedState };
     options.adoptState(completedState);
     const commitErrors = result.events.commitTo(options.eventTarget);
     options.onCommitErrors?.(commitErrors);

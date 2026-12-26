@@ -605,6 +605,51 @@ describe('ceremony coordinator', () => {
       } as never);
       expect(presentWonderDiscovery).not.toHaveBeenCalled();
     });
+
+    it('releases the blocking overlay if a ceremony view throws synchronously during mount and ignores duplicate onResolve', async () => {
+      const layer = document.createElement('div');
+      const host = createPanelHost(layer);
+      const throwingViews: CeremonyCoordinatorDeps['views'] = {
+        ...panelViews.ceremonies,
+        eventChainConclusion: vi.fn(() => { throw new Error('mount failure'); }),
+        grandContestMedal: vi.fn((_container, _item, callbacks) => {
+          callbacks.onResolve();
+          callbacks.onResolve();
+          return document.createElement('div');
+        }),
+      };
+      const coordinator = createCeremonyCoordinator({
+        views: throwingViews,
+        host,
+        reducedMotion: () => false,
+        requestMapHighlight: vi.fn(),
+        playDiscoveryAudio: vi.fn(),
+        openAtlas: vi.fn(),
+        openCity: vi.fn(),
+        openJournal: vi.fn(),
+      });
+
+      expect(() => coordinator.enqueueEventChainConclusion(eventChainItem())).not.toThrow();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(host.isInteractionBlocked()).toBe(false);
+
+      const unblockedHost = createPanelHost(layer);
+      const secondCoordinator = createCeremonyCoordinator({
+        views: throwingViews,
+        host: unblockedHost,
+        reducedMotion: () => false,
+        requestMapHighlight: vi.fn(),
+        playDiscoveryAudio: vi.fn(),
+        openAtlas: vi.fn(),
+        openCity: vi.fn(),
+        openJournal: vi.fn(),
+      });
+      secondCoordinator.enqueueGrandContestMedal(medal());
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(unblockedHost.isInteractionBlocked()).toBe(false);
+    });
   });
 });
 

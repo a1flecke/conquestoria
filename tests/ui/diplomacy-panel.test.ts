@@ -1659,6 +1659,15 @@ describe('Diplomacy panel status filters and viewer-safe counts (#1932)', () => 
         vi.advanceTimersByTime(3100);
         expect(secondBtn.textContent).toBe('Confirm?');
         expect(onBreakTreaty).not.toHaveBeenCalled();
+
+        // Closing via the panel's own close button cancels any armed break-treaty timer immediately.
+        const secondPanel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {}, onBreakTreaty });
+        const armedBtn = secondPanel.querySelector<HTMLButtonElement>('.diplo-break-treaty')!;
+        armedBtn.click();
+        expect(vi.getTimerCount()).toBe(1);
+        const closeBtn = Array.from(secondPanel.querySelectorAll('button')).find(b => b.textContent === '✕')!;
+        closeBtn.click();
+        expect(vi.getTimerCount()).toBe(0);
       } finally {
         container.remove();
       }

@@ -157,4 +157,33 @@ describe('buildInvariantJournalSection (#1995)', () => {
     expect(section.querySelectorAll('[data-invariant-journal-entries] li')).toHaveLength(2);
     expect(section.querySelector('[data-invariant-journal-status]')?.textContent).toContain('Could not clear');
   });
+
+  it('ignores stale copyText rejections after navigating to clear confirmation and deduplicates clear clicks', async () => {
+    let rejectCopy!: (error: Error) => void;
+    let resolveClear!: () => void;
+    const deps = makeDeps(ENTRIES, {
+      copyText: vi.fn(() => new Promise<void>((_res, rej) => { rejectCopy = rej; })),
+      clearJournal: vi.fn(() => new Promise<void>(res => { resolveClear = res; })),
+    });
+    const section = await mount(deps);
+
+    action(section, 'copy').click();
+    action(section, 'clear').click();
+    rejectCopy(new Error('denied'));
+    await flush();
+
+    // Late copy failure must not corrupt the active clear confirmation view.
+    expect(section.querySelector('[data-invariant-journal-fallback]')).toBeNull();
+    expect(section.querySelector('[data-invariant-journal-status]')?.textContent).toBe('');
+
+    const confirmBtn = action(section, 'confirm-clear');
+    confirmBtn.click();
+    confirmBtn.disabled = false;
+    confirmBtn.click();
+    expect(deps.clearJournal).toHaveBeenCalledTimes(1);
+
+    resolveClear();
+    await flush();
+    expect(section.querySelector('[data-invariant-journal-status]')?.textContent).toBe('Save-check log cleared.');
+  });
 });

@@ -108,11 +108,15 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
       bodyText = bodyText ? `${bodyText}\n\n${cascade}` : cascade;
     }
 
+    type ModalDecisionState = 'active' | 'resolved';
+    let deleteDecision: ModalDecisionState = 'active';
     deps.setBlockingOverlay('unit-delete-confirmation');
     deps.views.unitDeleteConfirmation(deps.uiLayer, {
       unitName: displayName,
       bodyText,
       onConfirm: () => {
+        if (deleteDecision !== 'active') return;
+        deleteDecision = 'resolved';
         const currentUnit = deps.getState().units[unitId];
         const deletedName = currentUnit ? UNIT_DEFINITIONS[currentUnit.type].name : UNIT_DEFINITIONS[unit.type].name;
         closeUnitDeleteConfirmation();
@@ -134,6 +138,8 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
         deps.selectNextUnit();
       },
       onCancel: () => {
+        if (deleteDecision !== 'active') return;
+        deleteDecision = 'resolved';
         closeUnitDeleteConfirmation();
         if (deps.getState().units[unitId]) {
           deps.selectUnit(unitId);
@@ -151,6 +157,8 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
     // #787 phase 12 (#794): same existing-panel guard as showDeleteUnitConfirmation above.
     if (deps.uiLayer.querySelector('#end-turn-warning-panel')) return true;
 
+    type ModalDecisionState = 'active' | 'resolved';
+    let warningDecision: ModalDecisionState = 'active';
     deps.setBlockingOverlay('end-turn-warning');
     deps.views.endTurnWarning(deps.uiLayer, {
       unmovedUnits: unmovedUnits.map(unit => ({
@@ -160,6 +168,8 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
         health: unit.health,
       })),
       onGoToUnit: unitId => {
+        if (warningDecision !== 'active') return;
+        warningDecision = 'resolved';
         closeEndTurnWarningPanel();
         const current = deps.getState();
         if (current.currentPlayer !== state.currentPlayer || current.turn !== state.turn) return;
@@ -169,10 +179,14 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
         deps.centerOn(target.position);
       },
       onEndTurnAnyway: () => {
+        if (warningDecision !== 'active') return;
+        warningDecision = 'resolved';
         closeEndTurnWarningPanel();
         deps.endTurn({ allowUnmovedUnits: true });
       },
       onCancel: () => {
+        if (warningDecision !== 'active') return;
+        warningDecision = 'resolved';
         closeEndTurnWarningPanel();
       },
     });

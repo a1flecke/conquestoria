@@ -273,4 +273,30 @@ describe('wonder-discovery-queue', () => {
 
     expect(onRevealStarted).toHaveBeenCalledWith(expect.objectContaining({ wonderId: 'great_volcano' }));
   });
+
+  it('ignores stale ceremony completion callbacks after reset()', async () => {
+    let resolveCeremony!: (action: WonderDiscoveryCeremonyAction) => void;
+    const requestMapHighlight = vi.fn();
+    const openAtlas = vi.fn();
+    const queue = createWonderDiscoveryRevealQueue({
+      container: document.body,
+      views: panelViews.ceremonies,
+      isInteractionBlocked: () => false,
+      present: () => new Promise(resolve => { resolveCeremony = resolve; }),
+      requestMapHighlight,
+      openAtlas,
+      reducedMotion: () => false,
+    });
+
+    queue.enqueue(item('great_volcano', 2));
+    queue.notifyActionSettled();
+    queue.reset();
+
+    resolveCeremony('open-atlas');
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(requestMapHighlight).not.toHaveBeenCalled();
+    expect(openAtlas).not.toHaveBeenCalled();
+  });
 });

@@ -23,6 +23,7 @@ function keyFor(item: WonderDiscoveryRevealItem): string {
 }
 
 export function createWonderDiscoveryRevealQueue(options: WonderDiscoveryRevealQueueOptions): WonderDiscoveryRevealQueue {
+  let resetGeneration = 0;
   const present = options.present ?? ((item: WonderDiscoveryRevealItem) => new Promise<WonderDiscoveryCeremonyAction>(resolve => {
     options.views.wonderDiscovery(
       options.container,
@@ -32,10 +33,11 @@ export function createWonderDiscoveryRevealQueue(options: WonderDiscoveryRevealQ
     );
   }));
 
-  return createBigMomentQueue<WonderDiscoveryRevealItem>({
+  const queue = createBigMomentQueue<WonderDiscoveryRevealItem>({
     isInteractionBlocked: options.isInteractionBlocked,
     keyFor,
     present: async item => {
+      const generation = resetGeneration;
       options.setBlockingOverlay?.('wonder-discovery-ceremony');
       options.onRevealStarted?.(item);
       const reducedMotion = options.reducedMotion();
@@ -49,10 +51,19 @@ export function createWonderDiscoveryRevealQueue(options: WonderDiscoveryRevealQ
         options.setBlockingOverlay?.(null);
       }
 
+      if (generation !== resetGeneration) return;
       options.requestMapHighlight(item, reducedMotion);
       if (action === 'open-atlas') {
         options.openAtlas(item.wonderId);
       }
     },
   });
+
+  return {
+    ...queue,
+    reset() {
+      resetGeneration += 1;
+      queue.reset();
+    },
+  };
 }

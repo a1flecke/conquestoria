@@ -63,7 +63,8 @@ export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => voi
     && doc.activeElement !== doc.body && !layer.contains(doc.activeElement)
     ? doc.activeElement
     : null;
-  const openers = new Map<string, HTMLElement | null>();
+  const namedOpeners = new Map<string, HTMLElement | null>();
+  const anonymousOpeners = new Map<HTMLElement, HTMLElement | null>();
 
   const onFocusIn = (event: Event): void => {
     const target = event.target;
@@ -81,7 +82,11 @@ export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => voi
       && !panel.contains(active)
       ? active
       : lastOutsideFocus;
-    openers.set(panel.id, opener);
+    if (panel.id.length > 0) {
+      namedOpeners.set(panel.id, opener);
+    } else {
+      anonymousOpeners.set(panel, opener);
+    }
     if (!panel.hasAttribute('role')) panel.setAttribute('role', 'dialog');
     if (isModal(panel)) panel.setAttribute('aria-modal', 'true');
     if (!panel.hasAttribute('aria-label') && !panel.hasAttribute('aria-labelledby')) {
@@ -111,12 +116,23 @@ export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => voi
     return matches.length === 1 ? requireIndex(matches, 0) : null;
   };
 
-  const leave = (id: string): void => {
-    const opener = liveOpener(openers.get(id) ?? null);
-    openers.delete(id);
+  const restoreOpenerFocus = (stored: HTMLElement | null): void => {
+    const opener = liveOpener(stored);
     const active = doc.activeElement;
     const focusLost = active === null || active === doc.body;
     if (focusLost && opener) opener.focus({ preventScroll: true });
+  };
+
+  const leaveNamed = (id: string): void => {
+    const stored = namedOpeners.get(id) ?? null;
+    namedOpeners.delete(id);
+    restoreOpenerFocus(stored);
+  };
+
+  const leaveAnonymous = (panel: HTMLElement): void => {
+    const stored = anonymousOpeners.get(panel) ?? null;
+    anonymousOpeners.delete(panel);
+    restoreOpenerFocus(stored);
   };
 
   const observer = new MutationObserver(records => {
@@ -125,8 +141,15 @@ export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => voi
         if (isManaged(node) && node.isConnected) enter(node);
       });
       record.removedNodes.forEach(node => {
-        if (node instanceof HTMLElement && openers.has(node.id) && ![...layer.children].some(child => child.id === node.id)) {
-          leave(node.id);
+        if (!(node instanceof HTMLElement)) return;
+        if (node.id.length > 0) {
+          if (namedOpeners.has(node.id) && ![...layer.children].some(child => child.id === node.id)) {
+            leaveNamed(node.id);
+          }
+          return;
+        }
+        if (anonymousOpeners.has(node) && !layer.contains(node)) {
+          leaveAnonymous(node);
         }
       });
     }
@@ -193,6 +216,7 @@ export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => voi
     doc.removeEventListener('focusin', onFocusIn);
     doc.removeEventListener('keydown', onKeyCapture, true);
     doc.removeEventListener('keydown', onKey);
-    openers.clear();
+    namedOpeners.clear();
+    anonymousOpeners.clear();
   };
 }

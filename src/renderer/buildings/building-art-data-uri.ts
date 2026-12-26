@@ -7,10 +7,28 @@ const dataUris = new Map<string, Promise<string>>();
 
 function blobToDataUri(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
+    type ReaderState = 'pending' | 'settled';
+    let readerState: ReaderState = 'pending';
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('Building art could not be read'));
-    reader.readAsDataURL(blob);
+    const cleanup = (): void => {
+      reader.onload = null;
+      reader.onerror = null;
+      reader.onabort = null;
+    };
+    const settle = (cb: () => void): void => {
+      if (readerState !== 'pending') return;
+      readerState = 'settled';
+      cleanup();
+      cb();
+    };
+    reader.onload = () => settle(() => resolve(String(reader.result)));
+    reader.onerror = () => settle(() => reject(new Error('Building art could not be read')));
+    reader.onabort = () => settle(() => reject(new Error('Building art read was aborted')));
+    try {
+      reader.readAsDataURL(blob);
+    } catch (error) {
+      settle(() => reject(error));
+    }
   });
 }
 
@@ -27,7 +45,9 @@ export function loadBuildingArtDataUri(buildingId: string): Promise<string> {
     })
     .then(blobToDataUri);
   dataUris.set(buildingId, pending);
-  pending.catch(() => { dataUris.delete(buildingId); });
+  pending.catch(() => {
+    if (dataUris.get(buildingId) === pending) dataUris.delete(buildingId);
+  });
   return pending;
 }
 

@@ -24,6 +24,7 @@ function keyFor(item: LegendaryWonderCompletionCeremonyItem): string {
 export function createLegendaryWonderCompletionQueue(
   options: LegendaryWonderCompletionQueueOptions,
 ): LegendaryWonderCompletionQueue {
+  let resetGeneration = 0;
   const present = options.present ?? ((item: LegendaryWonderCompletionCeremonyItem) => new Promise<LegendaryWonderCompletionCeremonyAction>(resolve => {
     options.views.legendaryWonderCompletion(
       options.container,
@@ -33,10 +34,11 @@ export function createLegendaryWonderCompletionQueue(
     );
   }));
 
-  return createBigMomentQueue<LegendaryWonderCompletionCeremonyItem>({
+  const queue = createBigMomentQueue<LegendaryWonderCompletionCeremonyItem>({
     isInteractionBlocked: options.isInteractionBlocked,
     keyFor,
     present: async item => {
+      const generation = resetGeneration;
       options.setBlockingOverlay?.('legendary-wonder-completion-ceremony');
       let action: LegendaryWonderCompletionCeremonyAction = 'continue';
 
@@ -48,6 +50,7 @@ export function createLegendaryWonderCompletionQueue(
         options.setBlockingOverlay?.(null);
       }
 
+      if (generation !== resetGeneration) return;
       if (action === 'open-city') {
         options.openCity(item.cityId);
       } else if (action === 'open-journal') {
@@ -55,4 +58,12 @@ export function createLegendaryWonderCompletionQueue(
       }
     },
   });
+
+  return {
+    ...queue,
+    reset() {
+      resetGeneration += 1;
+      queue.reset();
+    },
+  };
 }

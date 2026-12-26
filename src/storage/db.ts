@@ -39,6 +39,10 @@ function openDB(): Promise<IDBDatabase> {
 
   requestPersistentStorage();
 
+  type OpenRequestState = 'pending' | 'settled';
+  let openState: OpenRequestState = 'pending';
+  const currentOpenState = (): OpenRequestState => openState;
+
   const opening = new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
@@ -49,6 +53,11 @@ function openDB(): Promise<IDBDatabase> {
     };
     request.onsuccess = () => {
       const opened = request.result;
+      if (openState !== 'pending') {
+        opened.close();
+        return;
+      }
+      openState = 'settled';
       connection = { kind: 'open', db: opened };
       // Clear cache if connection is closed unexpectedly
       opened.onclose = () => invalidateConnection(opened);
@@ -60,12 +69,16 @@ function openDB(): Promise<IDBDatabase> {
       resolve(opened);
     };
     request.onerror = () => {
+      if (openState !== 'pending') return;
+      openState = 'settled';
       if (connection.kind === 'opening' && connection.promise === opening) {
         connection = CLOSED_DB_CONNECTION;
       }
       reject(request.error);
     };
     request.onblocked = () => {
+      if (openState !== 'pending') return;
+      openState = 'settled';
       if (connection.kind === 'opening' && connection.promise === opening) {
         connection = CLOSED_DB_CONNECTION;
       }
@@ -73,7 +86,9 @@ function openDB(): Promise<IDBDatabase> {
     };
   });
 
-  connection = { kind: 'opening', promise: opening };
+  if (currentOpenState() === 'pending') {
+    connection = { kind: 'opening', promise: opening };
+  }
   return opening;
 }
 
@@ -86,10 +101,11 @@ function runReadTransaction<T>(
   createRequest: (store: IDBObjectStore) => IDBRequest<T>,
 ): Promise<T> {
   return new Promise((resolve, reject) => {
-    let settled = false;
+    type TransactionState = 'pending' | 'settled';
+    let txState: TransactionState = 'pending';
     const finish = (cb: () => void): void => {
-      if (settled) return;
-      settled = true;
+      if (txState !== 'pending') return;
+      txState = 'settled';
       cb();
     };
     try {
@@ -154,10 +170,11 @@ function describeError(error: unknown): string {
  */
 function runWriteBatch(db: IDBDatabase, ops: readonly DbWriteOp[]): Promise<void> {
   return new Promise<void>((resolve, reject) => {
-    let settled = false;
+    type TransactionState = 'pending' | 'settled';
+    let txState: TransactionState = 'pending';
     const fail = (cause: unknown): void => {
-      if (settled) return;
-      settled = true;
+      if (txState !== 'pending') return;
+      txState = 'settled';
       reject(new Error(`IndexedDB write failed [${describeOps(ops)}]: ${describeError(cause)}`, { cause }));
     };
     let tx: IDBTransaction | undefined;
@@ -165,8 +182,8 @@ function runWriteBatch(db: IDBDatabase, ops: readonly DbWriteOp[]): Promise<void
       const created = db.transaction(STORE_NAME, 'readwrite');
       tx = created;
       created.oncomplete = () => {
-        if (settled) return;
-        settled = true;
+        if (txState !== 'pending') return;
+        txState = 'settled';
         resolve();
       };
       created.onabort = () => fail(created.error ?? new Error('transaction aborted'));

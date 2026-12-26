@@ -667,24 +667,52 @@ export function createDiplomacyPanel(
     setSlotText(slot, 'religion-status', religionSummary.statusLine);
   }
 
+  // Two-click in-panel confirm (no window.confirm on mobile, #554): the first
+  // click arms the button; a second click within 3s actually breaks it.
+  // Declared early so every panel teardown path cancels an armed timer (#1830).
+  type BreakTreatyArmState =
+    | { readonly kind: 'idle' }
+    | {
+        readonly kind: 'armed';
+        readonly button: HTMLButtonElement;
+        readonly timer: ReturnType<typeof setTimeout>;
+        readonly wasConnected: boolean;
+      };
+  let breakTreatyArm: BreakTreatyArmState = { kind: 'idle' };
+  const disarmBreakTreaty = (): void => {
+    if (breakTreatyArm.kind !== 'armed') return;
+    clearTimeout(breakTreatyArm.timer);
+    const stillMounted = breakTreatyArm.wasConnected
+      ? breakTreatyArm.button.isConnected
+      : container.contains(breakTreatyArm.button);
+    if (stillMounted) {
+      breakTreatyArm.button.textContent = 'Break';
+    }
+    breakTreatyArm = { kind: 'idle' };
+  };
+  const teardownPanel = (): void => {
+    disarmBreakTreaty();
+    panel.remove();
+  };
+
   for (const row of civRows) {
     panel.querySelector(`[data-role="vassalage-${row.civIdx}"]`)?.append(createVassalageControls(state, row.civId, {
       ...callbacks,
-      onAction: (target, action) => { panel.remove(); callbacks.onAction(target, action); },
-      onAcceptTreatyProposal: id => { panel.remove(); callbacks.onAcceptTreatyProposal?.(id); },
-      onDeclineTreatyProposal: id => { panel.remove(); callbacks.onDeclineTreatyProposal?.(id); },
+      onAction: (target, action) => { teardownPanel(); callbacks.onAction(target, action); },
+      onAcceptTreatyProposal: id => { teardownPanel(); callbacks.onAcceptTreatyProposal?.(id); },
+      onDeclineTreatyProposal: id => { teardownPanel(); callbacks.onDeclineTreatyProposal?.(id); },
     }));
     panel.querySelector(`[data-role="tribute-${row.civIdx}"]`)?.append(createTributeControls(state, row.civId, {
       ...callbacks,
-      onAction: (target, action) => { panel.remove(); callbacks.onAction(target, action); },
-      onAcceptTreatyProposal: id => { panel.remove(); callbacks.onAcceptTreatyProposal?.(id); },
-      onDeclineTreatyProposal: id => { panel.remove(); callbacks.onDeclineTreatyProposal?.(id); },
+      onAction: (target, action) => { teardownPanel(); callbacks.onAction(target, action); },
+      onAcceptTreatyProposal: id => { teardownPanel(); callbacks.onAcceptTreatyProposal?.(id); },
+      onDeclineTreatyProposal: id => { teardownPanel(); callbacks.onDeclineTreatyProposal?.(id); },
     }));
     panel.querySelector(`[data-role="border-confrontation-${row.civIdx}"]`)?.append(createBorderConfrontationControls(state, row.civId, {
       ...callbacks,
-      onDemandWithdrawal: target => { panel.remove(); callbacks.onDemandWithdrawal?.(target); },
-      onAcceptWithdrawalDemand: id => { panel.remove(); callbacks.onAcceptWithdrawalDemand?.(id); },
-      onRefuseWithdrawalDemand: id => { panel.remove(); callbacks.onRefuseWithdrawalDemand?.(id); },
+      onDemandWithdrawal: target => { teardownPanel(); callbacks.onDemandWithdrawal?.(target); },
+      onAcceptWithdrawalDemand: id => { teardownPanel(); callbacks.onAcceptWithdrawalDemand?.(id); },
+      onRefuseWithdrawalDemand: id => { teardownPanel(); callbacks.onRefuseWithdrawalDemand?.(id); },
     }));
     setSlotText(slot, `civ-name-${row.civIdx}`, row.name);
     setSlotText(slot, `civ-bonus-${row.civIdx}`, row.bonusName);
@@ -804,7 +832,7 @@ export function createDiplomacyPanel(
   container.appendChild(panel);
 
   panel.querySelector('#diplo-close')?.addEventListener('click', () => {
-    panel.remove();
+    teardownPanel();
     callbacks.onClose();
   });
 
@@ -812,7 +840,7 @@ export function createDiplomacyPanel(
     btn.addEventListener('click', () => {
       const civId = (btn as HTMLElement).dataset.civId!;
       const action = (btn as HTMLElement).dataset.action! as DiplomaticAction;
-      panel.remove();
+      teardownPanel();
       callbacks.onAction(civId, action);
     });
   });
@@ -820,7 +848,7 @@ export function createDiplomacyPanel(
   panel.querySelectorAll('.diplo-accept-peace').forEach(btn => {
     btn.addEventListener('click', () => {
       const requestId = (btn as HTMLElement).dataset.requestId!;
-      panel.remove();
+      teardownPanel();
       callbacks.onAcceptPeaceRequest?.(requestId);
     });
   });
@@ -828,7 +856,7 @@ export function createDiplomacyPanel(
   panel.querySelectorAll('.diplo-reject-peace').forEach(btn => {
     btn.addEventListener('click', () => {
       const requestId = (btn as HTMLElement).dataset.requestId!;
-      panel.remove();
+      teardownPanel();
       callbacks.onRejectPeaceRequest?.(requestId);
     });
   });
@@ -863,7 +891,7 @@ export function createDiplomacyPanel(
   panel.querySelectorAll('.diplo-accept-settlement').forEach(btn => {
     btn.addEventListener('click', () => {
       const requestId = (btn as HTMLElement).dataset.requestId!;
-      panel.remove();
+      teardownPanel();
       callbacks.onAcceptSettlementOffer?.(requestId);
     });
   });
@@ -871,7 +899,7 @@ export function createDiplomacyPanel(
   panel.querySelectorAll('.diplo-reject-settlement').forEach(btn => {
     btn.addEventListener('click', () => {
       const requestId = (btn as HTMLElement).dataset.requestId!;
-      panel.remove();
+      teardownPanel();
       callbacks.onRejectSettlementOffer?.(requestId);
     });
   });
@@ -879,7 +907,7 @@ export function createDiplomacyPanel(
   panel.querySelectorAll('.diplo-accept-treaty').forEach(btn => {
     btn.addEventListener('click', () => {
       const requestId = (btn as HTMLElement).dataset.requestId!;
-      panel.remove();
+      teardownPanel();
       callbacks.onAcceptTreatyProposal?.(requestId);
     });
   });
@@ -887,43 +915,18 @@ export function createDiplomacyPanel(
   panel.querySelectorAll('.diplo-decline-treaty').forEach(btn => {
     btn.addEventListener('click', () => {
       const requestId = (btn as HTMLElement).dataset.requestId!;
-      panel.remove();
+      teardownPanel();
       callbacks.onDeclineTreatyProposal?.(requestId);
     });
   });
-
-  // Two-click in-panel confirm (no window.confirm on mobile, #554): the first
-  // click arms the button; a second click within 3s actually breaks it.
-  type BreakTreatyArmState =
-    | { readonly kind: 'idle' }
-    | {
-        readonly kind: 'armed';
-        readonly button: HTMLButtonElement;
-        readonly timer: ReturnType<typeof setTimeout>;
-        readonly wasConnected: boolean;
-      };
-  let breakTreatyArm: BreakTreatyArmState = { kind: 'idle' };
-  const disarmBreakTreaty = (): void => {
-    if (breakTreatyArm.kind !== 'armed') return;
-    clearTimeout(breakTreatyArm.timer);
-    const stillMounted = breakTreatyArm.wasConnected
-      ? breakTreatyArm.button.isConnected
-      : container.contains(breakTreatyArm.button);
-    if (stillMounted) {
-      breakTreatyArm.button.textContent = 'Break';
-    }
-    breakTreatyArm = { kind: 'idle' };
-  };
 
   panel.querySelectorAll('.diplo-break-treaty').forEach(btn => {
     const button = btn as HTMLButtonElement;
     button.addEventListener('click', () => {
       if (breakTreatyArm.kind === 'armed' && breakTreatyArm.button === button) {
-        clearTimeout(breakTreatyArm.timer);
-        breakTreatyArm = { kind: 'idle' };
         const civId = button.dataset.civId;
         const treatyType = button.dataset.treatyType as TreatyType | undefined;
-        panel.remove();
+        teardownPanel();
         if (civId && treatyType) {
           callbacks.onBreakTreaty?.(civId, treatyType);
         }
@@ -943,16 +946,16 @@ export function createDiplomacyPanel(
   panel.querySelectorAll('.diplo-send-aid').forEach(btn => {
     btn.addEventListener('click', () => {
       const crisisId = (btn as HTMLElement).dataset.crisisId!;
+      teardownPanel();
       callbacks.onSendAid?.(crisisId);
-      panel.remove();
     });
   });
 
   panel.querySelectorAll('.mc-gift').forEach(btn => {
     btn.addEventListener('click', () => {
       const mcId = (btn as HTMLElement).dataset.mcId!;
+      teardownPanel();
       callbacks.onGiftGold?.(mcId);
-      panel.remove();
     });
   });
 
@@ -960,16 +963,16 @@ export function createDiplomacyPanel(
     btn.addEventListener('click', () => {
       const mcId = (btn as HTMLElement).dataset.mcId!;
       const atWar = (btn as HTMLElement).dataset.atWar === 'true';
+      teardownPanel();
       callbacks.onMinorCivWarPeace?.(mcId, atWar);
-      panel.remove();
     });
   });
 
   panel.querySelectorAll('.mc-festival').forEach(btn => {
     btn.addEventListener('click', () => {
       const mcId = (btn as HTMLElement).dataset.mcId!;
+      teardownPanel();
       callbacks.onSponsorFestival?.(mcId);
-      panel.remove();
     });
   });
 
@@ -979,7 +982,7 @@ export function createDiplomacyPanel(
       if (button.disabled) return;
       button.disabled = true;
       const mcId = button.dataset.mcId!;
-      panel.remove();
+      teardownPanel();
       callbacks.onMinorCivReparations?.(mcId);
     });
   });

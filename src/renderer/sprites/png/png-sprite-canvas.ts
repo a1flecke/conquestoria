@@ -44,16 +44,27 @@ export function pngCanvasCacheKey(id: string, motion: UnitSpriteMotion, tier: nu
 const imageLoads = new Map<string, Promise<HTMLImageElement>>();
 
 function loadImage(url: string): Promise<HTMLImageElement> {
-  let load = imageLoads.get(url);
-  if (!load) {
-    load = new Promise<HTMLImageElement>((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => { imageLoads.delete(url); reject(new Error(`PNG sprite failed to load: ${url}`)); };
+  const existing = imageLoads.get(url);
+  if (existing) return existing;
+  const load = new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    const cleanup = (): void => {
+      img.onload = null;
+      img.onerror = null;
+    };
+    img.onload = () => { cleanup(); resolve(img); };
+    img.onerror = () => { cleanup(); reject(new Error(`PNG sprite failed to load: ${url}`)); };
+    try {
       img.src = url;
-    });
-    imageLoads.set(url, load);
-  }
+    } catch (error) {
+      cleanup();
+      reject(error);
+    }
+  });
+  imageLoads.set(url, load);
+  load.catch(() => {
+    if (imageLoads.get(url) === load) imageLoads.delete(url);
+  });
   return load;
 }
 

@@ -211,6 +211,32 @@ describe('CampaignEntryController', () => {
       expect(deps.roundPresentationGate.isSuppressed()).toBe(false);
       expect(deps.showNotification).toHaveBeenCalledWith('Hot seat game started!', 'info');
     });
+
+    it('ignores a superseded hot-seat entry when a newer enterCampaign takes over mid-autosave', async () => {
+      let resolveOldSave!: () => void;
+      vi.mocked(saveManager.autoSave).mockImplementationOnce(
+        () => new Promise<void>(resolve => { resolveOldSave = resolve; }),
+      );
+      const hotSeatState = makeHotSeatFixture();
+      const soloState = makeFixture();
+      const deps = baseDeps(hotSeatState);
+      const campaignEntry = createCampaignEntryController(deps);
+
+      campaignEntry.enterCampaign(hotSeatState, 'Stale hot seat', true);
+      expect(deps.startGame).not.toHaveBeenCalled();
+
+      // A newer solo campaign supersedes the still-saving hot-seat entry.
+      campaignEntry.enterCampaign(soloState, 'Fresh solo');
+      expect(deps.startGame).toHaveBeenCalledTimes(1);
+
+      resolveOldSave();
+      await flushMicrotasks();
+
+      expect(deps.session.getState()).toBe(soloState);
+      expect(deps.startGame).toHaveBeenCalledTimes(1);
+      expect(deps.showNotification).toHaveBeenCalledTimes(1);
+      expect(deps.showNotification).toHaveBeenCalledWith('Fresh solo', 'info');
+    });
   });
 
   describe('enterCampaignForE2E', () => {

@@ -119,9 +119,16 @@ export function showCombatPreview(deps: MapInteractionControllerDeps, intent: { 
       if (hostileStackSize > 1) {
         notes.push({ text: `${defDef.name} defends this stack. ${hostileStackSize} enemy units present.`, emphasis: 'info' });
       }
+      let previewState: 'active' | 'resolved' = 'active';
       deps.panelViews.mapPreviews.battleForecast(panel, { view, notes }, {
-        onCancel: selectionController.deselectUnit,
+        onCancel: () => {
+          if (previewState !== 'active') return;
+          previewState = 'resolved';
+          selectionController.deselectUnit();
+        },
         onAttack: () => {
+          if (previewState !== 'active') return;
+          previewState = 'resolved';
           // Read live: the player may have changed selection between the
           // preview rendering and this confirmation.
           const attackerId = selection.getSelectedUnitId();
@@ -173,6 +180,14 @@ export function showAssaultPreview(deps: MapInteractionControllerDeps, intent: {
     const panel = deps.getElementById('info-panel');
     if (panel) {
       panel.style.display = 'block';
+      let previewState: 'active' | 'resolved' = 'active';
+      const resolveWithSelectedUnit = (action: (selectedId: string) => void): void => {
+        if (previewState !== 'active') return;
+        const selectedId = selection.getSelectedUnitId();
+        if (!selectedId) return;
+        previewState = 'resolved';
+        action(selectedId);
+      };
       deps.panelViews.mapPreviews.cityAction(panel, {
         attackerName: UNIT_DEFINITIONS[attackerUnit.type].name,
         attackerStrength: captureAction?.attackerStrength ?? 0,
@@ -183,25 +198,28 @@ export function showAssaultPreview(deps: MapInteractionControllerDeps, intent: {
           ? 'Landing -50%. Marine training and adjacent shore bombardment are included.'
           : 'A walled city fights back if it has no garrison.',
       }, {
-        onCancel: selectionController.deselectUnit,
+        onCancel: () => {
+          if (previewState !== 'active') return;
+          previewState = 'resolved';
+          selectionController.deselectUnit();
+        },
         onBombard: () => {
-          deps.bombardCity(selection.getSelectedUnitId()!, intent.cityId);
+          resolveWithSelectedUnit(selectedId => deps.bombardCity(selectedId, intent.cityId));
         },
         onHoldSiege: () => {
-          deps.holdSiege(selection.getSelectedUnitId()!, intent.cityId);
+          resolveWithSelectedUnit(selectedId => deps.holdSiege(selectedId, intent.cityId));
         },
         onAttackDefender: () => {
-          deps.executeAttack(selection.getSelectedUnitId()!, hexKey(targetCity.position));
+          resolveWithSelectedUnit(selectedId => deps.executeAttack(selectedId, hexKey(targetCity.position)));
         },
         onCapture: () => {
-          // Read live, as the module binding this replaced did.
-          const selectedId = selection.getSelectedUnitId();
-          if (!selectedId) return;
-          const assaultStatus = deps.beginPlayerCityAssault(selectedId, intent.cityId, undefined, undefined, intent.embarkedAssault);
-          deps.audio.playCue('combat');
-          if (assaultStatus === 'resolved') {
-            selectionController.scheduleSelectNextUnit();
-          }
+          resolveWithSelectedUnit(selectedId => {
+            const assaultStatus = deps.beginPlayerCityAssault(selectedId, intent.cityId, undefined, undefined, intent.embarkedAssault);
+            deps.audio.playCue('combat');
+            if (assaultStatus === 'resolved') {
+              selectionController.scheduleSelectNextUnit();
+            }
+          });
         },
       });
     }

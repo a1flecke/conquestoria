@@ -167,4 +167,30 @@ describe('legendary-wonder-completion-queue', () => {
 
     expect(present).toHaveBeenCalledTimes(1);
   });
+
+  it('ignores stale ceremony completion callbacks after reset()', async () => {
+    let resolveCeremony!: (action: LegendaryWonderCompletionCeremonyAction) => void;
+    const openCity = vi.fn();
+    const openJournal = vi.fn();
+    const queue = createLegendaryWonderCompletionQueue({
+      container: document.body,
+      views: panelViews.ceremonies,
+      isInteractionBlocked: () => false,
+      reducedMotion: () => false,
+      openCity,
+      openJournal,
+      present: () => new Promise(resolve => { resolveCeremony = resolve; }),
+    });
+
+    queue.enqueue(item());
+    queue.notifyActionSettled();
+    queue.reset();
+
+    resolveCeremony('open-city');
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(openCity).not.toHaveBeenCalled();
+    expect(openJournal).not.toHaveBeenCalled();
+  });
 });
