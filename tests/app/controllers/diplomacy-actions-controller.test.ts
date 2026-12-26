@@ -668,6 +668,34 @@ describe('DiplomacyActionsController', () => {
         autoSave.mockRestore();
       }
     });
+
+    it('ignores duplicate or stale viewer/playthrough callbacks from the route chooser', () => {
+      const { state, aiCivId } = makeFixture('establish-route-stale');
+      const caravanId = 'caravan-stale-1';
+      const toCityId = Object.keys(state.cities)[0]!;
+      const playerStartPosition = Object.values(state.units).find(u => u.owner === 'player')!.position;
+      placeCity(state, 'player-city', 'player', playerStartPosition);
+      const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
+      state.units[caravanId] = { ...createUnit('caravan', 'player', playerStartPosition, idCounters), id: caravanId };
+      for (const key of Object.keys(state.map.tiles)) {
+        owned(owned(state.civilizations, 'player'), 'visibility').tiles[key] = 'visible';
+      }
+
+      const { deps, controller } = build(state);
+      controller.handleEstablishRoute(caravanId);
+      const onEstablish = fixtureValue((openEstablishRoutePanel as ReturnType<typeof vi.fn>).mock.calls[0])[3] as (toCityId: string) => void;
+
+      // Seat changed before the stale chooser callback fired
+      const switched = { ...deps.session.getState(), currentPlayer: aiCivId };
+      deps.session.commit(switched);
+      onEstablish(toCityId);
+      expect(deps.session.getState()).toBe(switched);
+
+      // Even if the seat switches back, the callback is already settled (single-shot)
+      deps.session.commit(state);
+      onEstablish(toCityId);
+      expect(deps.session.getState().marketplace?.tradeRoutes ?? []).toHaveLength(0);
+    });
   });
 });
 

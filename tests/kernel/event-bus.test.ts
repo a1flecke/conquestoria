@@ -93,4 +93,24 @@ describe('EventBus', () => {
     bus.emit('tech:completed', { civId: 'c1', techId: 't2' });
     expect(listener).toHaveBeenCalledOnce();
   });
+
+  it('does not invoke listeners added mid-emit and skips listeners unsubscribed mid-emit', () => {
+    const lateListener = vi.fn();
+    const removedListener = vi.fn();
+    let unsubscribeRemoved: () => void = () => {};
+
+    bus.on('turn:start', () => {
+      bus.on('turn:start', lateListener);
+      unsubscribeRemoved();
+    });
+    unsubscribeRemoved = bus.on('turn:start', removedListener);
+
+    bus.emit('turn:start', { turn: 4, playerId: 'p1' });
+
+    expect(lateListener).not.toHaveBeenCalled();
+    expect(removedListener).not.toHaveBeenCalled();
+
+    bus.emit('turn:start', { turn: 5, playerId: 'p1' });
+    expect(lateListener).toHaveBeenCalledOnce();
+  });
 });

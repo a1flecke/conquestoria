@@ -245,4 +245,99 @@ describe('general command controller (#889)', () => {
     expect(moments[0]!.isFinalCommand).toBe(true);
     expect(moments[0]!.summary).toContain('retires at the end of this turn');
   });
+
+  it('rejects Rally confirmation when playthroughId changes or callback fires more than once', () => {
+    const world = makeWorld(true);
+    world.playthroughId = 'run-a';
+    const captured: { onConfirm?: () => void; onCancel?: () => void } = {};
+    const session = createGameSession(world);
+    const bus = new EventBus();
+    const moments: GeneralAbilityMoment[] = [];
+    bus.on('general:command-used', ({ moment }) => moments.push(moment));
+    const deps = {
+      session,
+      bus,
+      uiLayer: document.createElement('div'),
+      panelViews: {
+        ...panelViews,
+        generalCommands: {
+          ...panelViews.generalCommands,
+          rally: (_ui: HTMLElement, _preview: unknown, onConfirm: () => void, onCancel: () => void) => {
+            captured.onConfirm = onConfirm;
+            captured.onCancel = onCancel;
+          },
+        },
+      },
+      selection: { setPendingIntent: vi.fn() },
+      showNotification: vi.fn(),
+      advisorSystem: { resetMessage: vi.fn(), check: vi.fn() },
+    } as unknown as SelectionCommonDeps;
+    const core = { selectUnit: vi.fn(), deselectUnit: vi.fn() } as unknown as SelectionCore;
+    const commands = createGeneralCommands(deps, core, {} as never);
+
+    commands.onOpenRally!('gen-1');
+    const swapped = { ...session.getState(), playthroughId: 'run-b' };
+    session.commit(swapped);
+    captured.onConfirm?.();
+    expect(session.getState()).toBe(swapped);
+    expect(moments).toHaveLength(0);
+
+    // Cancel settles the modal so a subsequent late confirm cannot spend a charge
+    session.commit(world);
+    commands.onOpenRally!('gen-1');
+    captured.onCancel?.();
+    captured.onConfirm?.();
+    expect(moments).toHaveLength(0);
+    expect(session.getState().units['gen-1']!.generalCommandChargesUsed).toBeUndefined();
+  });
+
+  it('ignores non-owner or stale strategic launch callbacks after seat/playthrough change or duplicate confirm', () => {
+    const world = makeWorld(false);
+    world.playthroughId = 'run-launch-1';
+    world.units['sub-1'] = unit('sub-1', { type: 'missile_submarine', owner: 'player', position: { q: 2, r: 0 } });
+    world.units['enemy-sub'] = unit('enemy-sub', { type: 'missile_submarine', owner: 'ai-1', position: { q: 3, r: 0 } });
+    const strategicLaunch = vi.fn();
+    const setStrategicLaunchPreview = vi.fn();
+    const session = createGameSession(world);
+    const deps = {
+      session,
+      bus: new EventBus(),
+      uiLayer: document.createElement('div'),
+      renderLoop: { setStrategicLaunchPreview },
+      panelViews: {
+        ...panelViews,
+        city: { ...panelViews.city, strategicLaunch },
+      },
+      selection: { setPendingIntent: vi.fn() },
+      showNotification: vi.fn(),
+      advisorSystem: { resetMessage: vi.fn(), check: vi.fn() },
+    } as unknown as SelectionCommonDeps;
+    const core = { selectUnit: vi.fn(), deselectUnit: vi.fn() } as unknown as SelectionCore;
+    const commands = createGeneralCommands(deps, core, {} as never);
+
+    // Non-owner submarine cannot open launch flow
+    commands.onPrepareStrategicLaunch!('enemy-sub');
+    expect(strategicLaunch).not.toHaveBeenCalled();
+
+    commands.onPrepareStrategicLaunch!('sub-1');
+    expect(strategicLaunch).toHaveBeenCalledTimes(1);
+    const callbacks = strategicLaunch.mock.calls[0]![3] as {
+      onSetPreview: (preview: unknown) => void;
+      onConfirmLaunch: (targetCityId: string) => void;
+      onClose: () => void;
+    };
+
+    // Stale playthrough blocks preview & confirm
+    const swapped = { ...session.getState(), playthroughId: 'run-launch-2' };
+    session.commit(swapped);
+    callbacks.onSetPreview({ cityId: 'c1' });
+    callbacks.onConfirmLaunch('c1');
+    expect(setStrategicLaunchPreview).not.toHaveBeenCalled();
+    expect(session.getState()).toBe(swapped);
+
+    // Confirm settled the flow, so a second preview even back on the original run is ignored
+    session.commit(world);
+    callbacks.onSetPreview({ cityId: 'c1' });
+    expect(setStrategicLaunchPreview).not.toHaveBeenCalled();
+  });
 });

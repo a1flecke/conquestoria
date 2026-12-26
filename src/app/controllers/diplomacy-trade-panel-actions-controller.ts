@@ -20,6 +20,7 @@ export function createDiplomacyTradePanelActionsController(
   const views = deps.panelViews.diplomacyTrade;
   interface ActiveMarketplaceSession {
     readonly viewerId: string;
+    readonly playthroughId: string | undefined;
     panel: HTMLElement | null;
     isMounted: () => boolean;
     readonly unsubscribe: () => void;
@@ -98,15 +99,22 @@ export function createDiplomacyTradePanelActionsController(
   function openMarketplacePanel(): void {
     deps.hud.closeDrawer();
     closeMarketplacePanel();
-    const viewerId = deps.session.getState().currentPlayer;
+    const opened = deps.session.getState();
+    const viewerId = opened.currentPlayer;
+    const playthroughId = opened.playthroughId;
     const initial = renderMarketplacePanel();
     const sessionRecord: ActiveMarketplaceSession = {
       viewerId,
+      playthroughId,
       panel: initial.panel,
       isMounted: initial.isMounted,
       unsubscribe: deps.session.subscribe(next => {
         if (marketplaceSession !== sessionRecord) return;
-        if (!sessionRecord.isMounted() || next.currentPlayer !== sessionRecord.viewerId) {
+        if (
+          !sessionRecord.isMounted()
+          || next.currentPlayer !== sessionRecord.viewerId
+          || next.playthroughId !== sessionRecord.playthroughId
+        ) {
           closeMarketplacePanel();
           return;
         }

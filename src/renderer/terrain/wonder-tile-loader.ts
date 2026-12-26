@@ -29,10 +29,12 @@ const WONDER_TILE_ALIAS: Record<string, string> = {
 const cache = new Map<string, HTMLImageElement>();
 
 export async function preloadNaturalWonderTiles(): Promise<void> {
-  await Promise.all(
-    Object.entries(NATURAL_WONDER_TILES).map(([key, svg]) =>
-      loadStaticSvgImage(svg).then(img => { cache.set(key, img); notifyCanvasAssetReady(); }).catch(() => {})
-    )
+  await Promise.allSettled(
+    Object.entries(NATURAL_WONDER_TILES)
+      .filter(([key]) => !cache.has(key))
+      .map(([key, svg]) =>
+        loadStaticSvgImage(svg).then(img => { cache.set(key, img); notifyCanvasAssetReady(); }).catch(() => {}),
+      ),
   );
 }
 

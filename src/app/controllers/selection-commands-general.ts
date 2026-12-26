@@ -18,10 +18,13 @@ export function createGeneralCommands(
 ): Pick<SelectedUnitCommands, 'onClose' | 'onReopenSupplyTutorial' | 'onReopenGeneralTutorial' | 'onOpenHallOfFame' | 'onOpenRally' | 'onPrepareStrategicLaunch' | 'onOpenSeize' | 'onOpenBreach' | 'onStartLastStandTargeting'> {
   const { session, selection } = deps;
   function bindGeneral(id: string) {
-    const { currentPlayer, turn } = session.getState();
+    const { currentPlayer, turn, playthroughId } = session.getState();
     return () => {
       const live = session.getState();
-      return live.currentPlayer === currentPlayer && live.turn === turn && live.units[id]?.owner === currentPlayer;
+      return live.currentPlayer === currentPlayer
+        && live.turn === turn
+        && live.playthroughId === playthroughId
+        && live.units[id]?.owner === currentPlayer;
     };
   }
 
@@ -40,10 +43,14 @@ export function createGeneralCommands(
       const stillInCommand = bindGeneral(generalUnitId);
       if (!stillInCommand()) return;
       const preview = getRallyPreview(session.getState(), generalUnitId);
+      type CommandDecisionState = 'pending' | 'settled';
+      let decisionState: CommandDecisionState = 'pending';
       deps.panelViews.generalCommands.rally(
         deps.uiLayer,
         preview,
         () => {
+          if (decisionState !== 'pending') return;
+          decisionState = 'settled';
           if (!stillInCommand()) return;
           const before = session.getState();
           const after = issueRally(before, generalUnitId);
@@ -52,22 +59,48 @@ export function createGeneralCommands(
           if (moment) deps.bus.emit('general:command-used', { moment });
           core.selectUnit(generalUnitId); // refresh the panel so charges/cooldown reflect immediately
         },
-        () => {},
+        () => {
+          decisionState = 'settled';
+        },
         getGeneralIdentityForUnit(session.getState(), generalUnitId),
       );
     },
     onPrepareStrategicLaunch: (subUnitId: string) => {
-      const unit = session.getState().units[subUnitId];
-      if (!unit) return;
-      deps.panelViews.city.strategicLaunch(deps.uiLayer, session.getState(), unit.owner, {
-        onSetPreview: preview => deps.renderLoop.setStrategicLaunchPreview(preview),
+      const opened = session.getState();
+      const unit = opened.units[subUnitId];
+      if (!unit || unit.owner !== opened.currentPlayer) return;
+      const openingViewerId = opened.currentPlayer;
+      const openingTurn = opened.turn;
+      const openingPlaythroughId = opened.playthroughId;
+      type LaunchDecisionState = 'pending' | 'settled';
+      let launchState: LaunchDecisionState = 'pending';
+      const stillCurrent = (): boolean => {
+        const live = session.getState();
+        return live.currentPlayer === openingViewerId
+          && live.turn === openingTurn
+          && live.playthroughId === openingPlaythroughId
+          && live.units[subUnitId]?.owner === openingViewerId;
+      };
+      deps.panelViews.city.strategicLaunch(deps.uiLayer, opened, openingViewerId, {
+        onSetPreview: preview => {
+          if (preview === null) {
+            deps.renderLoop.setStrategicLaunchPreview(null);
+            return;
+          }
+          if (launchState !== 'pending' || !stillCurrent()) return;
+          deps.renderLoop.setStrategicLaunchPreview(preview);
+        },
         onConfirmLaunch: targetCityId => {
-          const targetCivId = session.getState().cities[targetCityId]?.owner;
-          const result = executeStrategicLaunch(session.getState(), unit.owner, targetCityId);
+          if (launchState !== 'pending') return;
+          launchState = 'settled';
+          if (!stillCurrent()) return;
+          const live = session.getState();
+          const targetCivId = live.cities[targetCityId]?.owner;
+          const result = executeStrategicLaunch(live, openingViewerId, targetCityId);
           if (result.ok && targetCivId) {
             session.commit(result.state);
             deps.showNotification('Strategic strike launched.', 'warning');
-            deps.bus.emit('city:strategic-strike', { cityId: targetCityId, recipientCivId: targetCivId, actorCivId: unit.owner, goldLost: result.goldLost, garrisonHpLost: result.garrison?.hpLost, garrisonObservedByActor: result.garrison?.observedByActor });
+            deps.bus.emit('city:strategic-strike', { cityId: targetCityId, recipientCivId: targetCivId, actorCivId: openingViewerId, goldLost: result.goldLost, garrisonHpLost: result.garrison?.hpLost, garrisonObservedByActor: result.garrison?.observedByActor });
           }
         },
         onClose: () => {},
@@ -77,12 +110,16 @@ export function createGeneralCommands(
       const stillInCommand = bindGeneral(generalUnitId);
       if (!stillInCommand()) return;
       const { eligible, capacity } = getSeizeTheMomentEligibleUnits(session.getState(), generalUnitId);
+      type CommandDecisionState = 'pending' | 'settled';
+      let decisionState: CommandDecisionState = 'pending';
       deps.panelViews.generalCommands.seizeTheMoment(
         deps.uiLayer,
         generalUnitId,
         eligible,
         capacity,
         (selectedUnitIds) => {
+          if (decisionState !== 'pending') return;
+          decisionState = 'settled';
           if (!stillInCommand()) return;
           const before = session.getState();
           const after = issueSeizeTheMoment(before, generalUnitId, selectedUnitIds);
@@ -96,7 +133,9 @@ export function createGeneralCommands(
           else deps.showNotification('None of the selected units can act on the Moment.', 'warning');
           core.selectUnit(generalUnitId);
         },
-        () => {},
+        () => {
+          decisionState = 'settled';
+        },
         getGeneralIdentityForUnit(session.getState(), generalUnitId),
       );
     },
@@ -105,10 +144,14 @@ export function createGeneralCommands(
       if (!stillInCommand()) return;
       const previews = getBreachTargetCityIds(session.getState(), generalUnitId)
         .map(cityId => getBreachPreview(session.getState(), generalUnitId, cityId));
+      type CommandDecisionState = 'pending' | 'settled';
+      let decisionState: CommandDecisionState = 'pending';
       deps.panelViews.generalCommands.breach(
         deps.uiLayer,
         previews,
         (cityId) => {
+          if (decisionState !== 'pending') return;
+          decisionState = 'settled';
           if (!stillInCommand()) return;
           const before = session.getState();
           const after = issueBreach(before, generalUnitId, cityId);
@@ -118,7 +161,9 @@ export function createGeneralCommands(
           else deps.showNotification('That city can no longer be breached.', 'warning');
           core.selectUnit(generalUnitId);
         },
-        () => {},
+        () => {
+          decisionState = 'settled';
+        },
         getGeneralIdentityForUnit(session.getState(), generalUnitId),
       );
     },

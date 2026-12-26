@@ -349,4 +349,27 @@ describe('unit-turn-flow', () => {
     expect(calls.endTurn).toHaveBeenCalledTimes(1);
     expect(overlayStates).toEqual(['unit-delete-confirmation', null, 'end-turn-warning', null]);
   });
+
+  it('releases overlays without deleting units or ending turn when playthroughId or seat changes before confirmation', () => {
+    const initial = makeState();
+    initial.playthroughId = 'run-1';
+    const { flow, calls, getState, commit, overlayStates } = makeFlow(initial);
+
+    flow.showDeleteUnitConfirmation('unit-scout');
+    const deleteBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'Delete Unit')!;
+    commit({ ...getState(), playthroughId: 'run-2' });
+    deleteBtn.click();
+
+    expect(getState().units['unit-scout']).toBeDefined();
+    expect(calls.showNotification).not.toHaveBeenCalled();
+    expect(overlayStates).toEqual(['unit-delete-confirmation', null]);
+
+    flow.showEndTurnUnitWarningIfNeeded();
+    const endTurnBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'End Turn Anyway')!;
+    commit({ ...getState(), currentPlayer: 'ai-1' });
+    endTurnBtn.click();
+
+    expect(calls.endTurn).not.toHaveBeenCalled();
+    expect(overlayStates).toEqual(['unit-delete-confirmation', null, 'end-turn-warning', null]);
+  });
 });

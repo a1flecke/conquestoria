@@ -19,7 +19,9 @@ function loadTerrainTile(terrain: TerrainType, index: number): Promise<void> {
   const load = loadStaticSvgImage(requireIndex(TERRAIN_TILES[terrain], index)).then(image => {
     cache.set(key, image);
     notifyCanvasAssetReady();
-  }).finally(() => pending.delete(key));
+  }).finally(() => {
+    if (pending.get(key) === load) pending.delete(key);
+  });
   pending.set(key, load);
   return load;
 }
@@ -27,7 +29,7 @@ function loadTerrainTile(terrain: TerrainType, index: number): Promise<void> {
 export async function preloadTerrainTiles(): Promise<void> {
   const entries = (Object.entries(TERRAIN_TILES) as [TerrainType, [string, string, string, string]][])
     .filter(([terrain]) => !hasTerrainAtlas(terrain));
-  await Promise.all(
+  await Promise.allSettled(
     entries.flatMap(([terrain, variants]) => variants.map((_, i) => loadTerrainTile(terrain, i))),
   );
 }

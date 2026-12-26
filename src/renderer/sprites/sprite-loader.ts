@@ -58,12 +58,26 @@ function svgStringToImage(
   metadata: SpriteDiagnosticMetadata,
 ): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
+    const img = attachSpriteDiagnosticMetadata(new Image(size, size), metadata);
     const blob = new Blob([svgString], { type: 'image/svg+xml' });
     const url = URL.createObjectURL(blob);
-    const img = attachSpriteDiagnosticMetadata(new Image(size, size), metadata);
-    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('SVG image load failed')); };
-    img.src = url;
+    type LoadState = 'pending' | 'settled';
+    let loadState: LoadState = 'pending';
+    const settle = (cb: () => void): void => {
+      if (loadState !== 'pending') return;
+      loadState = 'settled';
+      URL.revokeObjectURL(url);
+      img.onload = null;
+      img.onerror = null;
+      cb();
+    };
+    img.onload = () => settle(() => resolve(img));
+    img.onerror = () => settle(() => reject(new Error('SVG image load failed')));
+    try {
+      img.src = url;
+    } catch (error) {
+      settle(() => reject(error));
+    }
   });
 }
 

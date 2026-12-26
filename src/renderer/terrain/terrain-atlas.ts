@@ -62,12 +62,17 @@ function requestTerrainAtlas(terrain: TerrainType, tier: TerrainAtlasTier): void
   requested.add(key);
   void spriteLoadQueue.schedule(SPRITE_PRIORITY.visible, () => new Promise<void>(resolve => {
     const image = new Image();
+    type AtlasLoadState = 'pending' | 'settled';
+    let loadState: AtlasLoadState = 'pending';
     const finish = () => {
+      if (loadState !== 'pending') return;
+      loadState = 'settled';
       image.onload = null;
       image.onerror = null;
       resolve();
     };
     const unavailable = () => {
+      if (loadState !== 'pending') return;
       if (tier === 64) {
         missingOverview.add(terrain);
         notifyCanvasAssetReady();
@@ -75,6 +80,7 @@ function requestTerrainAtlas(terrain: TerrainType, tier: TerrainAtlasTier): void
       finish();
     };
     image.onload = () => {
+      if (loadState !== 'pending') return;
       const expectedWidth = 2 * (cellWidth(tier) + 2 * GUTTER);
       const expectedHeight = 2 * (tier + 2 * GUTTER);
       if (image.naturalWidth !== expectedWidth || image.naturalHeight !== expectedHeight) {
@@ -86,7 +92,11 @@ function requestTerrainAtlas(terrain: TerrainType, tier: TerrainAtlasTier): void
       finish();
     };
     image.onerror = unavailable;
-    image.src = resolveAppAssetUrl(`terrain-atlas/${key}.webp`);
+    try {
+      image.src = resolveAppAssetUrl(`terrain-atlas/${key}.webp`);
+    } catch {
+      unavailable();
+    }
   })).catch(() => {});
 }
 

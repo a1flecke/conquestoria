@@ -358,10 +358,17 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
       deps.showNotification(TRADE_ROUTE_DENIAL_MESSAGES[readiness.reason], 'warning');
       return;
     }
+    const openingViewerId = state.currentPlayer;
+    const openingPlaythroughId = state.playthroughId;
+    type RouteDecisionState = 'pending' | 'settled';
+    let decisionState: RouteDecisionState = 'pending';
     deps.panelViews.diplomacyTrade.establishRoute(deps.uiLayer, state, caravanId, (toCityId, originCityId, mode, draft) => {
+      if (decisionState !== 'pending') return;
+      decisionState = 'settled';
       // #1500 MR03: the executor returns a typed refusal instead of throwing, so a stale chooser
       // callback (war declared, slot taken, off-turn) shows the entitled reason and mutates nothing.
       const before = deps.session.getState();
+      if (before.currentPlayer !== openingViewerId || before.playthroughId !== openingPlaythroughId) return;
       const routeResult = establishQuestAwareRoute(
         before,
         caravanId,

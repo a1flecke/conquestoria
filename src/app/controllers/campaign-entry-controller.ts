@@ -184,13 +184,16 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
   }
 
   async function showStartSavePanel(): Promise<void> {
-    entryFlowGeneration += 1;
+    const savePanelGeneration = ++entryFlowGeneration;
     await views.savePanel(deps.uiLayer, deps.saves, {
       onNewGame: () => {
+        if (entryFlowGeneration !== savePanelGeneration) return;
         showGameModeSelection();
       },
       onContinue: async invoker => {
+        if (entryFlowGeneration !== savePanelGeneration) return;
         const loaded = await deps.saves.loadMostRecentAutoSaveEntry();
+        if (entryFlowGeneration !== savePanelGeneration) return;
         if (!loaded) throw new Error('Autosave no longer exists.');
         await beginEntry(
           { kind: 'stored', loaded },
@@ -198,12 +201,17 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
           {
             persistStoredChoice: deps.saves.rewriteLoadedSaveEntry,
             persistImport: deps.saves.autoSave,
-            onReady: state => reportEntryFailure(enterCampaign(state, `Welcome back! Turn ${state.turn}`)),
+            onReady: state => {
+              if (entryFlowGeneration !== savePanelGeneration) return;
+              reportEntryFailure(enterCampaign(state, `Welcome back! Turn ${state.turn}`));
+            },
           },
         );
       },
       onLoadEntry: async (source, invoker) => {
+        if (entryFlowGeneration !== savePanelGeneration) return;
         const loaded = await deps.saves.loadSaveEntry(source);
+        if (entryFlowGeneration !== savePanelGeneration) return;
         if (!loaded) throw new Error('Save no longer exists.');
         await beginEntry(
           { kind: 'stored', loaded },
@@ -211,21 +219,28 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
           {
             persistStoredChoice: deps.saves.rewriteLoadedSaveEntry,
             persistImport: deps.saves.autoSave,
-            onReady: state => reportEntryFailure(enterCampaign(state, `Game loaded! Turn ${state.turn}`)),
+            onReady: state => {
+              if (entryFlowGeneration !== savePanelGeneration) return;
+              reportEntryFailure(enterCampaign(state, `Game loaded! Turn ${state.turn}`));
+            },
           },
         );
       },
       onImportSave: async (state, invoker) => {
+        if (entryFlowGeneration !== savePanelGeneration) return;
         await beginEntry(
           { kind: 'import', state },
           invoker,
           {
             persistStoredChoice: deps.saves.rewriteLoadedSaveEntry,
             persistImport: deps.saves.autoSave,
-            onReady: readyState => reportEntryFailure(enterCampaign(
-              readyState,
-              `Save imported! Turn ${readyState.turn}`,
-            )),
+            onReady: readyState => {
+              if (entryFlowGeneration !== savePanelGeneration) return;
+              reportEntryFailure(enterCampaign(
+                readyState,
+                `Save imported! Turn ${readyState.turn}`,
+              ));
+            },
           },
         );
       },

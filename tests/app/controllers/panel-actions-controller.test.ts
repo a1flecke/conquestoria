@@ -1953,5 +1953,41 @@ describe('PanelActionsController', () => {
       expect(after.civilizations[other]!.gold).toBe(1800);
       expect(fixtureValue(after.civilizations.player).gold).toBe(1000);
     });
+
+    it('rejects a quick gift after a change of playthroughId', () => {
+      const state = contestFixture();
+      state.playthroughId = 'contest-run-1';
+      const { deps, controller } = build(state);
+      controller.openGrandContestPanel();
+      const button = quick(deps, 0);
+      const next = { ...deps.session.getState(), playthroughId: 'contest-run-2' };
+      deps.session.commit(next);
+      button.click();
+      expect(deps.session.getState()).toBe(next);
+    });
+  });
+
+  describe('playthrough boundary cleanup', () => {
+    it('closes Victory Progress and Marketplace panels when playthroughId changes with the same viewer seat', () => {
+      const { state } = makeFixture('playthrough-cleanup');
+      state.playthroughId = 'campaign-a';
+      const marketEl = document.createElement('div');
+      marketEl.id = 'marketplace-panel';
+      vi.mocked(createMarketplacePanel).mockImplementationOnce(container => {
+        container.appendChild(marketEl);
+        return marketEl;
+      });
+      const { deps, controller } = build(state);
+
+      controller.openVictoryProgressPanel();
+      controller.openMarketplacePanel();
+      expect(deps.uiLayer.querySelector('#victory-progress-panel')).not.toBeNull();
+      expect(deps.uiLayer.querySelector('#marketplace-panel')).not.toBeNull();
+
+      deps.session.commit({ ...deps.session.getState(), playthroughId: 'campaign-b' });
+
+      expect(deps.uiLayer.querySelector('#victory-progress-panel')).toBeNull();
+      expect(deps.uiLayer.querySelector('#marketplace-panel')).toBeNull();
+    });
   });
 });

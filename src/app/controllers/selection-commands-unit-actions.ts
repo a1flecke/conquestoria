@@ -126,23 +126,44 @@ export function createUnitActionCommands(
     onReplaceImprovement: (action) => {
       const selectedUnitId = selection.getSelectedUnitId();
       if (!selectedUnitId) return;
-      const unit = session.getState().units[selectedUnitId];
-      if (!unit) return;
+      const opened = session.getState();
+      const unit = opened.units[selectedUnitId];
+      if (!unit || unit.owner !== opened.currentPlayer) return;
       const tileKey = hexKey(unit.position);
-      const currentTile = session.getState().map.tiles[tileKey];
+      const currentTile = opened.map.tiles[tileKey];
       if (!currentTile || currentTile.improvement === 'none') return;
       const existingName = getImprovementDisplayName(currentTile.improvement);
       const newName = getImprovementDisplayName(action);
       const existingYield = formatImprovementYieldLabel(currentTile.improvement) || undefined;
       const newYield = formatImprovementYieldLabel(action) || undefined;
       const uid = selectedUnitId;
+      const openingViewerId = opened.currentPlayer;
+      const openingTurn = opened.turn;
+      const openingPlaythroughId = opened.playthroughId;
+      type ReplacementDecisionState = 'pending' | 'settled';
+      let decisionState: ReplacementDecisionState = 'pending';
+      const stillCurrent = (): boolean => {
+        const live = session.getState();
+        return live.currentPlayer === openingViewerId
+          && live.turn === openingTurn
+          && live.playthroughId === openingPlaythroughId
+          && live.units[uid]?.owner === openingViewerId;
+      };
       deps.panelViews.mapEngagements.workerReplacementConfirm(deps.uiLayer, {
         existingName,
         newName,
         existingYield,
         newYield,
-        onCancel: () => core.selectUnit(uid),
+        onCancel: () => {
+          if (decisionState !== 'pending') return;
+          decisionState = 'settled';
+          if (!stillCurrent()) return;
+          core.selectUnit(uid);
+        },
         onConfirm: () => {
+          if (decisionState !== 'pending') return;
+          decisionState = 'settled';
+          if (!stillCurrent()) return;
           const result = applyWorkerAction(session.getState(), uid, action, { allowReplacement: true });
           if (!result.ok) return;
           session.commit(result.state);

@@ -148,7 +148,11 @@ export function createWorldThreatPanelActionsController(
   }
 
   function openPirateHeadquartersAssault(factionId: string, unitId: string): void {
-    const pending = preparePirateHeadquartersAssault(deps.session.getState(), factionId, unitId);
+    const opened = deps.session.getState();
+    const openingViewerId = opened.currentPlayer;
+    const openingTurn = opened.turn;
+    const openingPlaythroughId = opened.playthroughId;
+    const pending = preparePirateHeadquartersAssault(opened, factionId, unitId);
     if (!pending.preview.available) {
       deps.showNotification(pending.preview.reason ?? 'This enclave cannot be assaulted now.', 'warning');
       return;
@@ -170,7 +174,16 @@ export function createWorldThreatPanelActionsController(
       onConfirm: () => {
         if (assaultState !== 'active') return;
         assaultState = 'resolved';
-        const result = confirmPirateHeadquartersAssault(deps.session.getState(), pending);
+        const live = deps.session.getState();
+        if (
+          live.currentPlayer !== openingViewerId
+          || live.turn !== openingTurn
+          || live.playthroughId !== openingPlaythroughId
+        ) {
+          closeAssaultPanel();
+          return;
+        }
+        const result = confirmPirateHeadquartersAssault(live, pending);
         if (!result.success) {
           closeAssaultPanel();
           deps.showNotification(result.reason ?? 'The assault is no longer available.', 'warning');
@@ -206,9 +219,11 @@ export function createWorldThreatPanelActionsController(
   }
 
   function openNetworkIntentPanel(sourceUnitId: string): void {
-    const source = deps.session.getState().units[sourceUnitId];
-    const ownerCivId = deps.session.getState().currentPlayer;
-    if (!source || source.owner !== ownerCivId || !isAutonomyActivated(deps.session.getState(), ownerCivId)) {
+    const opened = deps.session.getState();
+    const source = opened.units[sourceUnitId];
+    const ownerCivId = opened.currentPlayer;
+    const openingPlaythroughId = opened.playthroughId;
+    if (!source || source.owner !== ownerCivId || !isAutonomyActivated(opened, ownerCivId)) {
       deps.showNotification('This unit cannot coordinate the network right now.', 'warning');
       return;
     }
@@ -231,8 +246,18 @@ export function createWorldThreatPanelActionsController(
       panel?.remove();
       if (activeNetworkIntentPanel === panel) activeNetworkIntentPanel = undefined;
     };
-    panel = views.networkIntent(deps.session.getState(), ownerCivId, sourceUnitId, {
+    const stillCurrent = (): boolean => {
+      const live = deps.session.getState();
+      return live.currentPlayer === ownerCivId
+        && live.playthroughId === openingPlaythroughId
+        && live.units[sourceUnitId]?.owner === ownerCivId;
+    };
+    panel = views.networkIntent(opened, ownerCivId, sourceUnitId, {
       onAssign: (definitionId, cityId) => {
+        if (!stillCurrent()) {
+          close();
+          return;
+        }
         const current = Object.values(deps.session.getState().autonomyByCiv?.[ownerCivId]?.plans ?? {})
           .find(plan => plan.sourceUnitId === sourceUnitId);
         const stateForAssignment = current && current.definitionId !== definitionId
@@ -259,6 +284,10 @@ export function createWorldThreatPanelActionsController(
         deps.showNotification(`${definitionId === 'harden' ? 'Harden' : 'Exploit'} assigned to ${cityName}.`, 'success');
       },
       onHold: () => {
+        if (!stillCurrent()) {
+          close();
+          return;
+        }
         const result = holdNetworkPlan(deps.session.getState(), ownerCivId, sourceUnitId);
         deps.session.commit(result.state);
         close();
@@ -272,14 +301,26 @@ export function createWorldThreatPanelActionsController(
   }
 
   function openNetworkPanel(): void {
-    const civId = deps.session.getState().currentPlayer;
-    if (!isAutonomyActivated(deps.session.getState(), civId)) return;
+    const opened = deps.session.getState();
+    const civId = opened.currentPlayer;
+    const openingPlaythroughId = opened.playthroughId;
+    if (!isAutonomyActivated(opened, civId)) return;
+    const stillCurrent = (): boolean => {
+      const live = deps.session.getState();
+      return live.currentPlayer === civId && live.playthroughId === openingPlaythroughId;
+    };
     const rerender = () => {
       activeNetworkPanel?.remove();
       activeNetworkPanel = undefined;
+      if (!stillCurrent()) return;
       let panel: HTMLElement | undefined;
+      const close = () => {
+        panel?.remove();
+        if (activeNetworkPanel === panel) activeNetworkPanel = undefined;
+      };
       panel = views.network(getNetworkPanelModel(deps.session.getState(), civId), {
         onAssign: request => {
+          if (!stillCurrent()) { close(); return; }
           const result = assignNetworkPlan(deps.session.getState(), request);
           if (!result.validation.ok) {
             deps.showNotification('That plan is no longer available.', 'warning');
@@ -291,10 +332,12 @@ export function createWorldThreatPanelActionsController(
           rerender();
         },
         onCancel: planId => {
+          if (!stillCurrent()) { close(); return; }
           deps.session.commit(cancelNetworkPlan(deps.session.getState(), civId, planId).state);
           rerender();
         },
         onSurge: planId => {
+          if (!stillCurrent()) { close(); return; }
           const result = beginAutonomySurge(deps.session.getState(), civId, planId);
           if (!result.validation.ok) deps.showNotification('Surge is unavailable while the network recovers or cools down.', 'warning');
           else {
@@ -305,13 +348,11 @@ export function createWorldThreatPanelActionsController(
           rerender();
         },
         onPosture: posture => {
+          if (!stillCurrent()) { close(); return; }
           deps.session.commit(requestAutonomyPosture(deps.session.getState(), civId, posture));
           rerender();
         },
-        onClose: () => {
-          panel?.remove();
-          if (activeNetworkPanel === panel) activeNetworkPanel = undefined;
-        },
+        onClose: close,
       });
       activeNetworkPanel = panel;
       deps.uiLayer.appendChild(panel);
@@ -338,8 +379,13 @@ export function createWorldThreatPanelActionsController(
       const currentDonationState = () => {
         const live = deps.session.getState();
         const open = getOpenGrandContest(live);
-        return live.currentPlayer === viewerId && live.turn === state.turn
-          && open?.id === contest.id && open.edition === contest.edition ? live : undefined;
+        return live.currentPlayer === viewerId
+          && live.turn === state.turn
+          && live.playthroughId === state.playthroughId
+          && open?.id === contest.id
+          && open.edition === contest.edition
+          ? live
+          : undefined;
       };
       views.grandContest(deps.uiLayer, view, {
         checkDonation: amount => {

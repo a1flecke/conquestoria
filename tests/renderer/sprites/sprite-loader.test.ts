@@ -97,4 +97,31 @@ describe('SpriteCache after initSprites', () => {
     expect(Object.keys(unit)).not.toContain(String(SPRITE_DIAGNOSTIC_METADATA));
     expect(Object.isFrozen(getSpriteDiagnosticMetadata(unit))).toBe(true);
   });
+
+  it('revokes blob URL and detaches image handlers when SVG image.src throws synchronously', async () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
+    const createdImages: HTMLImageElement[] = [];
+    const revokeSpy = vi.mocked(URL.revokeObjectURL);
+    revokeSpy.mockClear();
+    Object.defineProperty(HTMLImageElement.prototype, 'src', {
+      set(_val: string) {
+        createdImages.push(this);
+        throw new Error('sync image src error');
+      },
+      get() { return ''; },
+      configurable: true,
+    });
+    try {
+      spriteCache.registerCiv('sync-fail-civ', '#123456');
+      await expect(spriteCache.request('granary', 'sync-fail-civ')).rejects.toThrow('sync image src error');
+      expect(createdImages.length).toBeGreaterThan(0);
+      expect(revokeSpy).toHaveBeenCalledTimes(createdImages.length);
+      for (const img of createdImages) {
+        expect(img.onload).toBeNull();
+        expect(img.onerror).toBeNull();
+      }
+    } finally {
+      Object.defineProperty(HTMLImageElement.prototype, 'src', originalDescriptor);
+    }
+  });
 });
