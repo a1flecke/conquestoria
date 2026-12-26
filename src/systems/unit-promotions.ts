@@ -130,7 +130,8 @@ export function applyAiPromotions<S extends AiPromotionState>(state: S, civId: s
     if (unit.owner !== civId) continue;
     const inOwnCity = ownCities.some(city => city.position.q === unit.position.q && city.position.r === unit.position.r);
     for (let waiting = getPendingPromotionCount(next, unit); waiting > 0; waiting--) {
-      const choice = chooseAiPromotion(next.units[unitId]!, inOwnCity);
+      const current = next.units[unitId];
+      const choice = current && chooseAiPromotion(current, inOwnCity);
       const applied = choice && applyUnitPromotion(next, unitId, choice, civId);
       if (!applied || !applied.ok) break;
       next = applied.state;
