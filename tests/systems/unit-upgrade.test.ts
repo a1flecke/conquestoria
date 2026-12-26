@@ -888,6 +888,19 @@ describe('an upgrade carries only the bonuses its new type would be trained with
       buildProductionCostContext(nanGoldState, 'player', nanGoldCity.id),
       Number.NaN,
     ).canUpgrade).toBe(false);
+
+    owned(deadState.units, 'upgrade-unit').health = Number.NaN;
+    expect(evaluateUnitUpgrade(deadState, 'upgrade-unit', 'tank')).toMatchObject({
+      canUpgrade: false,
+      missing: [{ kind: 'invalid-target' }],
+    });
+    expect(canUpgradeUnit(
+      deadState.units['upgrade-unit']!,
+      deadCity.id,
+      deadState.cities,
+      buildProductionCostContext(deadState, 'player', deadCity.id),
+      1000,
+    ).canUpgrade).toBe(false);
   });
 });
 

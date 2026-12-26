@@ -121,7 +121,7 @@ function suppressionPenalty(state: GameState, position: HexCoord): number {
   return (state.pirates?.pressure.suppression ?? [])
     .filter(record => isPirateSuppressionInForce(record, state.turn))
     .filter(record => mapDistance(state.map, position, parseHexKey(record.regionKey)) <= 8)
-    .reduce((sum, record) => sum + record.amount, 0);
+    .reduce((sum, record) => sum + (Number.isFinite(record.amount) ? Math.max(0, record.amount) : 0), 0);
 }
 
 function sortCandidates(candidates: PirateHabitatCandidate[]): PirateHabitatCandidate[] {

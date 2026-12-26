@@ -464,6 +464,29 @@ describe('war goal system (#988)', () => {
       };
       const penalized = applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn, bus);
       expect(fixtureValue(penalized.civilizations['bystander']).diplomacy.relationships['attacker']).toBe(elimBystanderRelBefore);
+
+      const infGoalState: typeof next = {
+        ...next,
+        civilizations: {
+          ...next.civilizations,
+          attacker: {
+            ...fixtureValue(next.civilizations['attacker']),
+            diplomacy: {
+              ...fixtureValue(next.civilizations['attacker']).diplomacy,
+              warGoals: {
+                defender: {
+                  ...fixtureValue(next.civilizations['attacker']).diplomacy.warGoals!['defender']!,
+                  citiesCapturedFromOpponent: Number.POSITIVE_INFINITY,
+                },
+              },
+            },
+          },
+        },
+      };
+      expect(getWarGoalStatus(infGoalState, 'attacker', 'defender')).toBe('satisfied');
+      const secondTargetId = fixtureValue(infGoalState.civilizations['defender']).cities[1]!;
+      const redeclared = declareWarGoal(infGoalState, 'attacker', 'defender', 'conquer_city', secondTargetId, infGoalState.turn);
+      expect(fixtureValue(redeclared.civilizations['attacker']).diplomacy.warGoals?.['defender']?.citiesCapturedFromOpponent).toBe(0);
     });
   });
 });

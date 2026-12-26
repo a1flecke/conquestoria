@@ -78,7 +78,8 @@ function isQuestHostileOwner(state: GameState, majorCivId: string, ownerId: stri
   if (ownerId.startsWith('mc-')) {
     return isMinorCivAtWar(state, majorCivId, ownerId);
   }
-  return state.civilizations[majorCivId]?.diplomacy.atWarWith.includes(ownerId) ?? false;
+  return (state.civilizations[majorCivId]?.diplomacy.atWarWith.includes(ownerId) ?? false)
+    || (state.civilizations[ownerId]?.diplomacy.atWarWith.includes(majorCivId) ?? false);
 }
 
 function queueTurnsThroughCaravan(state: GameState, cityId: string, productionPerTurn: number): number {
@@ -106,7 +107,7 @@ function queueTurnsThroughCaravan(state: GameState, cityId: string, productionPe
   };
 
   let turns = 0;
-  let progress = city.productionProgress;
+  let progress = Number.isFinite(city.productionProgress) ? Math.max(0, city.productionProgress) : 0;
   for (let index = 0; index <= city.productionQueue.length; index++) {
     const itemId = city.productionQueue[index] ?? 'caravan';
     const cost = priceInQueue(itemId);

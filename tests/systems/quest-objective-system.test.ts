@@ -134,5 +134,10 @@ describe('quest objective feasibility', () => {
     owned(state.civilizations, 'player').isEliminated = true;
     expect(canReachGoldRequirement(state, 'player', 100, 10)).toBe(false);
     expect(estimateCaravanReadyTurns(state, 'player', cityId)).toBe(Number.POSITIVE_INFINITY);
+
+    owned(state.civilizations, 'player').isEliminated = false;
+    fixtureValue(city).productionQueue = [];
+    fixtureValue(city).productionProgress = Number.NaN;
+    expect(Number.isFinite(estimateCaravanReadyTurns(state, 'player', cityId))).toBe(true);
   });
 });

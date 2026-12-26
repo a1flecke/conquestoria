@@ -93,11 +93,13 @@ export function resolveSupplyRecoveryForUnit(
 export function getTurnsUntilNextSupplyStage(status: UnitLandSupplyStatus): number | null {
   if (status.state === 'grace') {
     if (!Number.isFinite(status.hostileUnsupportedTurns)) return 1;
-    return Math.max(1, OVEREXTENSION_STAGE_TURNS.graceEndsAfter - status.hostileUnsupportedTurns + 1);
+    const hostileTurns = Math.max(0, status.hostileUnsupportedTurns);
+    return Math.max(1, OVEREXTENSION_STAGE_TURNS.graceEndsAfter - hostileTurns + 1);
   }
   if (status.state === 'degraded') {
     if (!Number.isFinite(status.hostileUnsupportedTurns)) return 1;
-    return Math.max(1, OVEREXTENSION_STAGE_TURNS.degradedEndsAfter - status.hostileUnsupportedTurns + 1);
+    const hostileTurns = Math.max(0, status.hostileUnsupportedTurns);
+    return Math.max(1, OVEREXTENSION_STAGE_TURNS.degradedEndsAfter - hostileTurns + 1);
   }
   return null;
 }

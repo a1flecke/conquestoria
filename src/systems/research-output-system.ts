@@ -174,7 +174,7 @@ function projectOneCityScience(
       + (wonderCityBonuses.production ?? 0)
       + inputs.civWideBonus.production
       + (cityId === inputs.empireFlatTargetCityId ? inputs.empireFlatTechYields.production : 0)
-      + ((city.resilienceBonusUntilTurn ?? 0) > projectedState.turn ? 1 : 0))
+      + (Number.isFinite(city.resilienceBonusUntilTurn) && Number.isFinite(projectedState.turn) && (city.resilienceBonusUntilTurn ?? 0) > projectedState.turn ? 1 : 0))
     * productionMultiplier
     * (1 + (inputs.empireTechPercents.production ?? 0) / 100),
   );

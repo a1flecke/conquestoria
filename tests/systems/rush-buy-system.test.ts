@@ -303,6 +303,10 @@ describe('rush-buy buys only what the turn would let complete (#1934)', () => {
       expect(result.reason).toBe('not-enough-gold');
       expect(result.state).toBe(state);
     }
+
+    const { state: infState, cityId: infCityId } = fixture('rush-inf-progress', { queue: ['swordsman'], stock: 20, gold: 1000 });
+    owned(infState.cities, infCityId).productionProgress = Number.POSITIVE_INFINITY;
+    expect(completesFromOwnProduction(infState, 'player', infCityId)).toBe(false);
   });
 });
 

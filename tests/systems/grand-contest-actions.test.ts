@@ -180,5 +180,31 @@ describe('Grand Contest donation contract (#1693)', () => {
     const state = contestState({ gold: Number.NaN });
     expect(canDonateToContest(state, state.currentPlayer, 50)).toEqual({ ok: false, reason: 'insufficient-gold' });
   });
+
+  it('sanitizes non-finite entrant.donated before adding a donation', () => {
+    const base = contestState({ gold: 500 });
+    const civId = base.currentPlayer;
+    const contest = base.grandContests!.active[CONTEST_KEY]!;
+    const state = {
+      ...base,
+      grandContests: {
+        ...base.grandContests!,
+        active: {
+          ...base.grandContests!.active,
+          [CONTEST_KEY]: {
+            ...contest,
+            entrants: {
+              ...contest.entrants,
+              [civId]: { ...contest.entrants[civId]!, donated: Number.NaN },
+            },
+          },
+        },
+      },
+    };
+    const result = donateToContest(state, civId, 100, new EventBus());
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.state.grandContests!.active[CONTEST_KEY]!.entrants[civId]!.donated).toBe(100);
+  });
 });
 

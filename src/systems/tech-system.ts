@@ -33,7 +33,9 @@ export function getAvailableTechs(state: TechState): Tech[] {
 export function startResearch(state: TechState, techId: string): TechState {
   // Preserve banked overflow science when choosing a new tech after a completion
   // (when `currentResearch === null`); switching away from an active tech still resets progress.
-  const carried = state.currentResearch === null ? Math.max(0, state.researchProgress) : 0;
+  const carried = state.currentResearch === null && Number.isFinite(state.researchProgress)
+    ? Math.max(0, state.researchProgress)
+    : 0;
   return {
     ...state,
     currentResearch: techId,
@@ -87,7 +89,9 @@ export function processResearch(state: TechState, sciencePoints: number): Resear
     return { state, completedTech: null, carriedProgress: 0 };
   }
 
-  const newProgress = state.researchProgress + sciencePoints;
+  const safeProgress = Number.isFinite(state.researchProgress) ? Math.max(0, state.researchProgress) : 0;
+  const safeScience = Number.isFinite(sciencePoints) ? Math.max(0, sciencePoints) : 0;
+  const newProgress = safeProgress + safeScience;
   const effectiveCost = getEffectiveTechCost(tech, state.completed);
 
   if (newProgress >= effectiveCost) {

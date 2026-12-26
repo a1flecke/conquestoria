@@ -338,4 +338,28 @@ describe('rivalry-system (#989)', () => {
       { type: 'repeated-wars', turn: Number.NaN, warCount: 2 },
     ])).toBe('cooling');
   });
+
+  it('orders equal-intensity rivals deterministically by opponentCivId', () => {
+    let state = makeWarHistoryFixture();
+    const attacker = fixtureValue(state.civilizations['attacker']);
+    state = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        attacker: {
+          ...attacker,
+          diplomacy: {
+            ...attacker.diplomacy,
+            strategicStrikesReceivedFrom: ['defender', 'bystander'],
+            events: [
+              ...attacker.diplomacy.events,
+              { type: 'spy_caught', turn: state.turn, otherCiv: 'defender', weight: 1 },
+              { type: 'spy_caught', turn: state.turn, otherCiv: 'bystander', weight: 1 },
+            ],
+          },
+        },
+      },
+    };
+    expect(getRivalries(state, 'attacker').map(r => r.opponentCivId)).toEqual(['bystander', 'defender']);
+  });
 });

@@ -1019,5 +1019,25 @@ describe('recordCombatForCiv', () => {
       activationWarningDeliveredByCiv: {},
     } as GameState['pirates'];
     expect(deriveActiveIndependentThreatIds(state, 'p1')).toEqual([]);
+
+    const recState = makeTestState({ opponentAI: createEmptyOpponentAIState(), turn: 15 });
+    owned(recState.civilizations, 'p1').isHuman = true;
+    const recStateWithRecovery: GameState = {
+      ...recState,
+      opponentAI: {
+        ...recState.opponentAI!,
+        pressureByCiv: {
+          ...recState.opponentAI!.pressureByCiv,
+          p1: {
+            activeIndependentThreatIds: [],
+            recoveryUntilTurn: Number.POSITIVE_INFINITY,
+            lastResolvedThreatTurn: null,
+            lastWarningTurnByKey: {},
+            lastStrategicAudioTurn: null,
+          },
+        },
+      },
+    };
+    expect(canStartIndependentThreat(recStateWithRecovery, 'p1', 'barbarian:camp-1').allowed).toBe(true);
   });
 });

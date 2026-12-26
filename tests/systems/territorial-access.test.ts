@@ -507,4 +507,17 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
     world.state.civilizations.player = { ...world.state.civilizations.player!, isEliminated: true };
     expect(classifyTerritorialRelation(world.state, 'player', 'rival')).toBe('non-sovereign');
   });
+
+  it('findUnitsStrandedByAccessLoss skips dead units when borders close', () => {
+    const before = makeTerritorialWorld();
+    signBoth(before, 'player', 'rival', 'open_borders');
+    addUnit(before, 'fallen', 'warrior', 'player', 4, 1);
+    const fallenId = before.units.fallen!;
+    before.state.units[fallenId] = { ...before.state.units[fallenId]!, health: 0 };
+
+    const after = workingStateOf(structuredClone(before.state));
+    removeBoth({ ...before, state: after }, 'player', 'rival', 'open_borders');
+
+    expect(findUnitsStrandedByAccessLoss(before.state, after)).toEqual({});
+  });
 });

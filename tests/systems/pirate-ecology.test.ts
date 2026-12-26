@@ -494,4 +494,15 @@ describe('pirate spawn selection and creation', () => {
     owned(flotillaState.units, 'based-plane').airBase = { kind: 'city', cityId: 'c1' };
     expect(getFlotillaCandidates(flotillaState).map(c => c.position)).toEqual([{ q: 6, r: 6 }]);
   });
+
+  it('ignores non-finite and negative suppression amounts when scoring enclave candidates', () => {
+    const state = stateWithMap(mapWith([[3, 3, 'plains'], [3, 2, 'coast']], 12, 12));
+    state.turn = 10;
+    const baseline = getCoastalEnclaveCandidates(state)[0]!.score;
+    ownedPirates(state).pressure.suppression = [
+      { regionKey: '3,3', amount: Number.NaN, expiresAfterRound: 20 },
+      { regionKey: '3,3', amount: -50, expiresAfterRound: 20 },
+    ];
+    expect(getCoastalEnclaveCandidates(state)[0]!.score).toBe(baseline);
+  });
 });

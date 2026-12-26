@@ -283,4 +283,13 @@ describe('wouldDiscardResearchOverflow (#1413)', () => {
     expect(wouldDiscardResearchOverflow({ ...base, currentResearch: null }, 999)).toBe(false);
     expect(wouldDiscardResearchOverflow({ ...base, currentResearch: 'nope' }, 999)).toBe(false);
   });
+
+  it('guards non-finite sciencePerTurn and researchProgress in overflow and queue-timing helpers', async () => {
+    const { simulateResearchQueueTiming } = await import('@/systems/tech-progression');
+    const active = { ...base, currentResearch: 'fire', researchProgress: Number.NaN };
+    expect(wouldDiscardResearchOverflow(active, Number.POSITIVE_INFINITY)).toBe(false);
+    expect(wouldDiscardResearchOverflow({ ...base, currentResearch: 'fire', researchProgress: 0 }, Number.POSITIVE_INFINITY)).toBe(false);
+    const timing = simulateResearchQueueTiming(active, Number.NaN);
+    expect(Number.isFinite(timing.get('fire')?.finishTurns)).toBe(true);
+  });
 });

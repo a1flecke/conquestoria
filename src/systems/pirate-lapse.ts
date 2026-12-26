@@ -11,15 +11,15 @@ import type {
  * reload of a turn holds exactly the agreements a live game holds at it.
  */
 export function isPirateContractInForce(contract: Pick<PirateContractState, 'expiresAfterRound'>, turn: number): boolean {
-  return contract.expiresAfterRound > turn;
+  return Number.isFinite(contract.expiresAfterRound) && Number.isFinite(turn) && contract.expiresAfterRound > turn;
 }
 
 export function isPirateTributeInForce(record: Pick<PirateTributeRecord, 'protectedUntilRound'>, turn: number): boolean {
-  return record.protectedUntilRound > turn;
+  return Number.isFinite(record.protectedUntilRound) && Number.isFinite(turn) && record.protectedUntilRound > turn;
 }
 
 export function isPirateSuppressionInForce(record: Pick<PirateSuppressionRecord, 'expiresAfterRound'>, turn: number): boolean {
-  return record.expiresAfterRound > turn;
+  return Number.isFinite(record.expiresAfterRound) && Number.isFinite(turn) && record.expiresAfterRound > turn;
 }
 
 /**

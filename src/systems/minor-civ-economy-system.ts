@@ -235,10 +235,11 @@ function normalizeRecentProductionSummary(value: unknown): MinorCivEconomyState[
 }
 
 export function createDefaultMinorCivEconomyState(state: Pick<GameState, 'turn'>): MinorCivEconomyState {
+  const safeTurn = Number.isFinite(state.turn) ? state.turn : 0;
   return {
     policy: 'balanced',
     posture: 'settled',
-    lastProcessedTurn: Math.max(0, state.turn - 1),
+    lastProcessedTurn: Math.max(0, safeTurn - 1),
   };
 }
 

@@ -212,4 +212,17 @@ describe('#887 the AI never reads the career ledger', () => {
       expect(src, f).not.toContain('hall-of-fame-panel');
     }
   });
+
+  it('sanitizes non-finite spawnedTurn and retiredTurn in summarizeGeneralCareer', () => {
+    const summary = summarizeGeneralCareer({
+      unitId: 'gg-1',
+      generalDefinitionId: 'scipio',
+      spawnedTurn: Number.NaN,
+      retiredTurn: Number.NaN,
+      outcome: 'retired',
+      careerEvents: [{ type: 'rally-used', turn: 12, unitsAffected: 1, totalHpRestored: 10 }],
+    });
+    expect(summary.lastActiveTurn).toBe(12);
+    expect(summary.careerTurns).toBe(12);
+  });
 });

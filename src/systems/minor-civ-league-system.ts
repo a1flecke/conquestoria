@@ -87,7 +87,8 @@ function sameMembers(left: readonly string[], right: readonly string[]): boolean
 }
 
 function graceTurn(turn: number): number {
-  return Math.min(Number.MAX_SAFE_INTEGER, turn + MINOR_CIV_LEAGUE_RULES.admissionGraceTurns);
+  const safeTurn = Number.isFinite(turn) ? Math.max(0, turn) : 0;
+  return Math.min(Number.MAX_SAFE_INTEGER, safeTurn + MINOR_CIV_LEAGUE_RULES.admissionGraceTurns);
 }
 
 function hasLiveConcernSource(state: GameState, league: MinorCivLeague): boolean {
@@ -95,6 +96,9 @@ function hasLiveConcernSource(state: GameState, league: MinorCivLeague): boolean
     const member = getLivingIndependentMinor(state, memberId);
     if (!member) return false;
     const targets = new Set<string>(member.minorCiv.diplomacy.atWarWith);
+    for (const [civId, civ] of Object.entries(state.civilizations)) {
+      if (!civ.isEliminated && civ.diplomacy.atWarWith.includes(memberId)) targets.add(civId);
+    }
     for (const [targetId, grievance] of Object.entries(member.minorCiv.regionalGrievanceByCiv ?? {})) {
       if (grievance.status === 'mobilizing' || grievance.status === 'coalition-talks') targets.add(targetId);
     }
@@ -203,9 +207,12 @@ function isAdmissionEligible(state: GameState, minorCivId: string): boolean {
   const eligibleAfterTurn = state.minorCivLeagues?.eligibleAfterTurnByMinorCiv[minorCivId];
   return Boolean(
     minor
+    && Number.isFinite(minor.city.population)
     && minor.city.population >= MINOR_CIV_LEAGUE_RULES.minPopulation
     && minor.city.buildings.length >= MINOR_CIV_LEAGUE_RULES.minBuildings
     && typeof eligibleAfterTurn === 'number'
+    && Number.isFinite(eligibleAfterTurn)
+    && Number.isFinite(state.turn)
     && eligibleAfterTurn <= state.turn,
   );
 }

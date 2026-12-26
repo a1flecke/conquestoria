@@ -489,6 +489,20 @@ describe('#1511 MR14 — luxury service delivery', () => {
       expiresOnTurn: 14,
       supplierCivIds: [SELLER],
     });
+
+    const infCoverageState: GameState = {
+      ...base,
+      luxuryServiceByCiv: {
+        [BUYER]: {
+          coverageByGood: {
+            [SPICES]: { goodId: SPICES, expiresOnTurn: Number.POSITIVE_INFINITY, supplierCivIds: [SELLER] },
+          },
+        },
+      },
+    };
+    expect(isLuxuryCovered(infCoverageState, BUYER, SPICES)).toBe(false);
+    expect(isLuxuryCovered(healed, BUYER, SPICES, Number.NEGATIVE_INFINITY)).toBe(false);
+    expect(getSupplierServiceContracts(infCoverageState, SELLER, SPICES)).toEqual([]);
   });
 });
 

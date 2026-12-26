@@ -50,4 +50,9 @@ describe('research coordination policy', () => {
       final: 3,
     });
   });
+
+  it('sanitizes non-finite policy parameters in getResearchCityWeight', () => {
+    expect(getResearchCityWeight(2, { decayExponent: Number.NaN, minimumWeight: Number.NaN })).toBe(1);
+    expect(getResearchCityWeight(2, { decayExponent: Number.POSITIVE_INFINITY, minimumWeight: Number.POSITIVE_INFINITY })).toBe(1);
+  });
 });

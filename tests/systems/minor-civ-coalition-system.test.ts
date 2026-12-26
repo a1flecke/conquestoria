@@ -263,6 +263,26 @@ describe('coalition war activation and grievance lifecycle (Round 3)', () => {
     const next = processMinorCivRegionalGrievanceTurn(state, minorId);
     expect(fixtureValue(next.minorCivs[minorId]).regionalGrievanceByCiv?.player?.pressure).toBe(0);
     expect(fixtureValue(next.minorCivs[minorId]).regionalGrievanceByCiv?.player?.status).toBe('wary');
+
+    const minors = Object.values(state.minorCivs).filter(candidate => !candidate.isDestroyed);
+    if (minors.length >= 2) {
+      const [victim, neighbor] = minors;
+      const victimCity = state.cities[fixtureValue(victim).cityId]!;
+      owned(state.cities, fixtureValue(neighbor).cityId).position = { q: victimCity.position.q + 1, r: victimCity.position.r };
+      owned(state.minorCivs, fixtureValue(neighbor).id).regionalGrievanceByCiv = {
+        player: {
+          targetCivId: 'player',
+          pressure: Number.NaN,
+          status: 'wary',
+          lastUpdatedTurn: state.turn,
+          causes: [{ type: 'minor-civ-conquest', turn: Number.POSITIVE_INFINITY, minorCivId: 'old', distance: 1, pressure: 10 }],
+        },
+      };
+      const afterConquest = applyRegionalGrievanceForMinorCivConquest(state, fixtureValue(victim).id, 'player');
+      const nextPressure = fixtureValue(afterConquest.minorCivs[fixtureValue(neighbor).id]).regionalGrievanceByCiv?.player?.pressure;
+      expect(Number.isFinite(nextPressure)).toBe(true);
+      expect(nextPressure).toBeGreaterThan(0);
+    }
   });
 });
 

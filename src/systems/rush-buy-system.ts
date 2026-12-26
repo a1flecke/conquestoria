@@ -38,6 +38,9 @@ export function completesFromOwnProduction(state: GameState, civId: string, city
   // #1506 MR09: a materially waiting head cannot finish this turn no matter how much progress it
   // has; buying it would spend gold on an item the city still cannot complete.
   if (!getCityMaterialProjection(state, cityId).funded) return false;
+  if (!Number.isFinite(projection.progress) || !Number.isFinite(projection.productionPerTurn) || !Number.isFinite(projection.cost)) {
+    return false;
+  }
   return projection.progress + projection.productionPerTurn >= projection.cost;
 }
 

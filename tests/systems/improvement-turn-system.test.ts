@@ -112,4 +112,14 @@ describe('processImprovementTurns', () => {
     expect(next.notificationLog?.[owner] ?? []).toHaveLength(0);
     expect(next.legendaryWonderHistory?.militaryFacts ?? []).toHaveLength(0);
   });
+
+  it('ignores non-finite improvementTurnsLeft and roadTurnsLeft without cloning map state', () => {
+    const state = createNewGame(undefined, 'improvement-turn-infinite', 'small');
+    const firstTile = Object.values(owned(state, 'map').tiles)[0]!;
+    firstTile.improvementTurnsLeft = Number.POSITIVE_INFINITY;
+    firstTile.roadTurnsLeft = Number.POSITIVE_INFINITY;
+
+    const next = processImprovementTurns(state, new EventBus());
+    expect(next).toBe(state);
+  });
 });

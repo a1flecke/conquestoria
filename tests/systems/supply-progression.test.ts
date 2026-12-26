@@ -163,11 +163,13 @@ describe('getTurnsUntilNextSupplyStage', () => {
     expect(getTurnsUntilNextSupplyStage({ state: 'degraded', hostileUnsupportedTurns: 4, suppliedTurnsSinceRecovery: 0 })).toBe(1);
   });
 
-  it('clamps non-finite or overshot hostileUnsupportedTurns to at least 1 turn', () => {
+  it('clamps non-finite, negative, or overshot hostileUnsupportedTurns to bounded countdowns', () => {
     expect(getTurnsUntilNextSupplyStage({ state: 'grace', hostileUnsupportedTurns: 10, suppliedTurnsSinceRecovery: 0 })).toBe(1);
     expect(getTurnsUntilNextSupplyStage({ state: 'degraded', hostileUnsupportedTurns: 20, suppliedTurnsSinceRecovery: 0 })).toBe(1);
     expect(getTurnsUntilNextSupplyStage({ state: 'grace', hostileUnsupportedTurns: Number.NaN, suppliedTurnsSinceRecovery: 0 })).toBe(1);
     expect(getTurnsUntilNextSupplyStage({ state: 'degraded', hostileUnsupportedTurns: Number.NaN, suppliedTurnsSinceRecovery: 0 })).toBe(1);
+    expect(getTurnsUntilNextSupplyStage({ state: 'grace', hostileUnsupportedTurns: -5, suppliedTurnsSinceRecovery: 0 })).toBe(3);
+    expect(getTurnsUntilNextSupplyStage({ state: 'degraded', hostileUnsupportedTurns: -5, suppliedTurnsSinceRecovery: 0 })).toBe(5);
   });
 });
 

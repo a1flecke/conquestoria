@@ -150,4 +150,12 @@ describe('#987 governance policy system', () => {
     });
     expect(canToggleGovernancePolicy(state, 'player', 'conscription-levy')).toBe(true);
   });
+
+  it('refuses toggling when state.turn is non-finite', () => {
+    const base = makeGovernanceTestState({
+      civOverrides: { governancePolicyChangedTurn: { 'conscription-levy': 10 } },
+    });
+    const state = { ...base, turn: Number.POSITIVE_INFINITY };
+    expect(canToggleGovernancePolicy(state, 'player', 'conscription-levy')).toBe(false);
+  });
 });

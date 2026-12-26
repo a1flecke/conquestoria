@@ -159,9 +159,11 @@ function addYield(acc: Partial<ResourceYield>, delta: Partial<ResourceYield>): P
 }
 
 function scaleYield(y: Partial<ResourceYield>, multiplier: number): Partial<ResourceYield> {
+  const safeMult = Number.isFinite(multiplier) ? Math.max(0, multiplier) : 0;
   const result: Partial<ResourceYield> = {};
   for (const [k, v] of Object.entries(y) as [keyof ResourceYield, number][]) {
-    result[k] = Math.round((v ?? 0) * multiplier);
+    const safeVal = Number.isFinite(v) ? v : 0;
+    result[k] = Math.round(safeVal * safeMult);
   }
   return result;
 }

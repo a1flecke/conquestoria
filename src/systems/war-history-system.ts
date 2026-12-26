@@ -90,11 +90,12 @@ export const WAR_STALEMATE_ROUNDS = 30;
  */
 export function isWarStalemated(state: GameState, civA: string, civB: string): boolean {
   if (state.civilizations[civA]?.isEliminated || state.civilizations[civB]?.isEliminated) return false;
+  if (!Number.isFinite(state.turn)) return false;
   const record = findActiveWarBetween(state, civA, civB);
-  if (!record) return false;
+  if (!record || !Number.isFinite(record.startTurn)) return false;
   let lastChange = record.startTurn;
   for (const event of record.events) {
-    if (event.type !== 'city-captured' || event.turn <= lastChange) continue;
+    if (event.type !== 'city-captured' || !Number.isFinite(event.turn) || event.turn <= lastChange) continue;
     const betweenPair = (event.fromCivId === civA && event.toCivId === civB)
       || (event.fromCivId === civB && event.toCivId === civA);
     if (betweenPair) lastChange = event.turn;

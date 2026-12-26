@@ -54,9 +54,13 @@ export function isLuxuryCovered(
   goodId: TradeGoodId,
   graceTurns = 0,
 ): boolean {
-  if (isInactiveParty(state, civId)) return false;
+  if (isInactiveParty(state, civId) || !Number.isFinite(state.turn) || !Number.isFinite(graceTurns)) return false;
   const coverage = getLuxuryCoverage(state, civId, goodId);
-  return Boolean(coverage && coverage.expiresOnTurn > state.turn + Math.max(0, graceTurns));
+  return Boolean(
+    coverage
+    && Number.isFinite(coverage.expiresOnTurn)
+    && coverage.expiresOnTurn > state.turn + Math.max(0, graceTurns),
+  );
 }
 
 /** Turns one normal route round trip buys, plus the displayed grace period. */
@@ -114,12 +118,12 @@ export function getSupplierServiceContracts(
   sellerCivId: string,
   goodId: TradeGoodId,
 ): string[] {
-  if (isInactiveParty(state, sellerCivId)) return [];
+  if (isInactiveParty(state, sellerCivId) || !Number.isFinite(state.turn)) return [];
   const buyers: string[] = [];
   for (const [buyerCivId, service] of Object.entries(state.luxuryServiceByCiv ?? {})) {
     if (isInactiveParty(state, buyerCivId)) continue;
     const coverage = service.coverageByGood[goodId];
-    if (!coverage || coverage.expiresOnTurn <= state.turn) continue;
+    if (!coverage || !Number.isFinite(coverage.expiresOnTurn) || coverage.expiresOnTurn <= state.turn) continue;
     if (coverage.supplierCivIds.includes(sellerCivId)) buyers.push(buyerCivId);
   }
   return buyers.sort();

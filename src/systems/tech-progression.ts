@@ -130,6 +130,7 @@ function collectPrerequisitePath(techId: string, path: Set<string>, techsById: R
  */
 export function wouldDiscardResearchOverflow(state: TechState, sciencePerTurn: number): boolean {
   if (!state.currentResearch || state.researchQueue.length > 0) return false;
+  if (!Number.isFinite(sciencePerTurn) || !Number.isFinite(state.researchProgress) || sciencePerTurn <= 0) return false;
   const tech = TECH_TREE.find(candidate => candidate.id === state.currentResearch);
   if (!tech) return false;
   return state.researchProgress + sciencePerTurn > getEffectiveTechCost(tech, state.completed);
@@ -179,9 +180,9 @@ export function simulateResearchQueueTiming(
     ...(state.currentResearch ? [state.currentResearch] : []),
     ...state.researchQueue,
   ];
-  const perTurnScience = Math.max(1, sciencePerTurn);
+  const perTurnScience = Number.isFinite(sciencePerTurn) ? Math.max(1, sciencePerTurn) : 1;
   let elapsedTurns = 0;
-  let progress = Math.max(0, state.researchProgress);
+  let progress = Number.isFinite(state.researchProgress) ? Math.max(0, state.researchProgress) : 0;
 
   for (let index = 0; index < queuedIds.length; index += 1) {
     const techId = requireIndex(queuedIds, index);

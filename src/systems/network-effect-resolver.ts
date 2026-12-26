@@ -44,11 +44,15 @@ function findHardenPlanForCity(
   const autonomy = state.autonomyByCiv?.[cityOwner];
   if (!autonomy) return null;
   const matches = Object.values(autonomy.plans)
-    .filter(plan => plan.definitionId === 'harden'
-      && plan.status === 'active'
-      && plan.target.kind === 'city'
-      && plan.target.cityId === cityId
-      && (plan.effectState?.hardenCharges ?? 0) > 0)
+    .filter(plan => {
+      const charges = plan.effectState?.hardenCharges ?? 0;
+      return plan.definitionId === 'harden'
+        && plan.status === 'active'
+        && plan.target.kind === 'city'
+        && plan.target.cityId === cityId
+        && Number.isFinite(charges)
+        && charges > 0;
+    })
     .map(plan => ({ ownerCivId: cityOwner, plan }))
     .sort((left, right) => left.plan.id.localeCompare(right.plan.id));
   return matches[0] ?? null;
