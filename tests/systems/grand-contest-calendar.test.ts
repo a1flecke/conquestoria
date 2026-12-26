@@ -127,4 +127,14 @@ describe('Grand Contest calendar (#1693)', () => {
     setActiveContest(state, 'harvest-fair', { closesAfterTurn: 105, entrants: [entrant(p1!, 1000, 0)] });
     expect(getEarliestReopenTurn(state, 'grand-exhibition')).toBe(108);
   });
+
+  it('guards non-finite turns in selectNextContest and computeGrandContestHalfwayTurn', async () => {
+    const { computeGrandContestHalfwayTurn } = await import('@/systems/grand-contest-calendar');
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    setTechs(state, p1!, ERA_8_TECHS);
+    state.turn = Number.POSITIVE_INFINITY;
+    expect(selectNextContest(state)).toBeNull();
+    expect(computeGrandContestHalfwayTurn(state, { contestId: 'grand-exhibition', awardedTurn: Number.NaN })).toBe(0);
+  });
 });

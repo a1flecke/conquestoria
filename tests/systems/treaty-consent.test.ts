@@ -61,4 +61,17 @@ describe('#910 own-capacity consent policy', () => {
   it.each([{relationship: -1}, {diplomacyFocus: 0.29}, {militaryCount: 3}, {vassalCount: 2}, {warCount: 2}])('requires all bounds together: %j', change => {
     expect(evaluateVassalageConsent({...boundary, ...change}).accepted).toBe(false);
   });
+
+  it('rejects non-finite strength estimates in evaluateTributeConsent and evaluatePeaceConsent', async () => {
+    const { evaluateTributeConsent } = await import('@/systems/treaty-consent');
+    expect(evaluateTributeConsent({
+      demanderEstimate: { hasUsableObservation: true, uncertaintyLower: Number.POSITIVE_INFINITY },
+      ownStrength: 50,
+    })).toEqual({ accepted: false });
+    expect(evaluatePeaceConsent({
+      kind: 'peace', relationship: -60, diplomacyFocus: 0.2,
+      targetHasKnownStrategicCapability: false, actorHasKnownStrategicCapability: false,
+      targetVisibleStrength: 10, proposerVisibleStrength: Number.POSITIVE_INFINITY,
+    })).toEqual({ accepted: false, reason: 'peace-not-acceptable' });
+  });
 });

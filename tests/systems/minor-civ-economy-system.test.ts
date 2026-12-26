@@ -939,4 +939,10 @@ describe('#954 — cap-respecting unit completion when posture/cap drops mid-pro
     // same turn afterward and adds this turn's own yield on top, so it's >= 5, not pinned to it.
     expect(fixtureValue(result.state.cities[fixtureValue(city).id]).productionProgress).toBeGreaterThanOrEqual(5);
   });
+
+  it('sanitizes non-finite state.turn in createDefaultMinorCivEconomyState', async () => {
+    const { createDefaultMinorCivEconomyState } = await import('@/systems/minor-civ-economy-system');
+    expect(createDefaultMinorCivEconomyState({ turn: Number.NaN }).lastProcessedTurn).toBe(0);
+    expect(createDefaultMinorCivEconomyState({ turn: Number.POSITIVE_INFINITY }).lastProcessedTurn).toBe(0);
+  });
 });

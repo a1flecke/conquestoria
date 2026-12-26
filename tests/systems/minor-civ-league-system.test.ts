@@ -338,6 +338,11 @@ describe('minor-civ league lifecycle', () => {
     const reconciled = reconcileMinorCivLeagues(state);
     expect(reconciled.minorCivLeagues!.leagues['minor-compact-1']!.readiness).toEqual({ kind: 'quiet' });
 
+    owned(owned(state.civilizations, 'player'), 'techState').completed = TECH_TREE.filter(tech => tech.era === 2).map(tech => tech.id);
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [fixtureValue(first).id];
+    const bilateralConcern = reconcileMinorCivLeagues(reconciled);
+    expect(bilateralConcern.minorCivLeagues!.leagues['minor-compact-1']!.readiness).toEqual({ kind: 'concern', sinceTurn: 20 });
+
     owned(state.minorCivs, fixtureValue(first).id).isDestroyed = true;
     expect(getMinorCivLeagueForMember(state, fixtureValue(first).id)).toBeNull();
   });

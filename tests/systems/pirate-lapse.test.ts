@@ -62,4 +62,12 @@ describe('pirate agreements lapse as the turn advances (#1985)', () => {
     expect(faction.tributeByCiv).toEqual(state.pirates!.factions['pirate-1']!.tributeByCiv);
     expect(next.pirates!.pressure.suppression).toEqual(state.pirates!.pressure.suppression);
   });
+
+  it('drops pirate agreements with non-finite expiry rounds', async () => {
+    const { isPirateContractInForce, isPirateTributeInForce, isPirateSuppressionInForce } = await import('@/systems/pirate-lapse');
+    expect(isPirateContractInForce({ expiresAfterRound: Number.POSITIVE_INFINITY }, 10)).toBe(false);
+    expect(isPirateTributeInForce({ protectedUntilRound: Number.POSITIVE_INFINITY }, 10)).toBe(false);
+    expect(isPirateSuppressionInForce({ expiresAfterRound: Number.POSITIVE_INFINITY }, 10)).toBe(false);
+    expect(isPirateContractInForce({ expiresAfterRound: 20 }, Number.NEGATIVE_INFINITY)).toBe(false);
+  });
 });

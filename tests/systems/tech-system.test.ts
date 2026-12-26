@@ -418,4 +418,13 @@ describe('getTechById', () => {
     }
     expect(getTechById('synthetic-late-tech')).toBeUndefined();
   });
+
+  it('sanitizes non-finite researchProgress and sciencePoints in startResearch and processResearch', () => {
+    const started = startResearch({ ...createTechState(), researchProgress: Number.POSITIVE_INFINITY }, 'fire');
+    expect(started.researchProgress).toBe(0);
+
+    const processed = processResearch({ ...started, researchProgress: Number.NaN }, Number.POSITIVE_INFINITY);
+    expect(processed.completedTech).toBeNull();
+    expect(processed.state.researchProgress).toBe(0);
+  });
 });

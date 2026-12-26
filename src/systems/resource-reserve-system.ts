@@ -201,6 +201,8 @@ export function claimIncomingStock(
 export function deliverIncomingStock(ledger: ReserveLedger, claimId: string): ReserveResult {
   const claim = ledger.incoming.find(candidate => candidate.id === claimId);
   if (!claim) return refuse(ledger, 'unknown-reservation');
+  const invalid = validAmount(ledger, claim.amount);
+  if (invalid) return invalid;
   const remaining = ledger.incoming.filter(candidate => candidate.id !== claimId);
   const balance = getReserveBalance(ledger, claim.goodId);
   const next = withBalance({ ...ledger, incoming: remaining }, claim.goodId, {

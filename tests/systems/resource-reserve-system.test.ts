@@ -440,6 +440,15 @@ describe('#1505 MR08 — the MR09 starting-stock seed', () => {
     expect(getStorageHeadroom(ledger, iron, Number.NaN)).toBe(0);
     expect(claimIncomingStock(ledger, { id: 'm-nan', goodId: iron, ownerCivId: 'alpha', amount: 1 }, Number.NaN))
       .toMatchObject({ ok: false, reason: 'insufficient-free-stock' });
+
+    const corruptIncoming: ReserveLedger = {
+      balances: { [iron]: { native: 5, imported: 0 } },
+      reservations: [],
+      incoming: [{ id: 'bad-claim', goodId: iron, ownerCivId: 'alpha', amount: Number.NaN }],
+    };
+    const delivered = deliverIncomingStock(corruptIncoming, 'bad-claim');
+    expect(delivered).toMatchObject({ ok: false, reason: 'not-an-integer' });
+    expect(getReserveBalance(delivered.ledger, iron)).toEqual({ native: 5, imported: 0 });
   });
 });
 

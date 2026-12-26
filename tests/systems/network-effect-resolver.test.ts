@@ -121,5 +121,28 @@ describe('network effect resolver', () => {
     const result = resolveNetworkPlanAtTargetEnd(hardened, 'network-plan-1', { baseCityGold: 20 });
     expect(result.events).toEqual([expect.objectContaining({ kind: 'exploit-resolved', goldTransferred: 2 })]);
     expect(fixtureValue(fixtureValue(result.state.autonomyByCiv!['ai-1']).plans['network-plan-2']).effectState?.hardenCharges).toBe(1);
+
+    const infHardenBase = assignNetworkPlan(state, {
+      ownerCivId: 'ai-1', sourceUnitId: hardener.id, definitionId: 'harden', target: { kind: 'city', cityId: 'city-ai' },
+    }).state;
+    const aiAutonomy = fixtureValue(infHardenBase.autonomyByCiv!['ai-1']);
+    const infHarden = {
+      ...infHardenBase,
+      autonomyByCiv: {
+        ...infHardenBase.autonomyByCiv,
+        'ai-1': {
+          ...aiAutonomy,
+          plans: {
+            ...aiAutonomy.plans,
+            'network-plan-2': {
+              ...fixtureValue(aiAutonomy.plans['network-plan-2']),
+              effectState: { hardenCharges: Number.POSITIVE_INFINITY },
+            },
+          },
+        },
+      },
+    };
+    const infHardenRes = resolveNetworkPlanAtTargetEnd(infHarden, 'network-plan-1', { baseCityGold: 20 });
+    expect(infHardenRes.events).toEqual([expect.objectContaining({ kind: 'exploit-resolved', goldTransferred: 2 })]);
   });
 });

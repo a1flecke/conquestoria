@@ -35,7 +35,9 @@ export function getResearchCityWeight(rank: number, policy: ResearchCoordination
   if (!Number.isInteger(rank) || rank < 1) {
     throw new RangeError('Research city rank must be a positive integer.');
   }
-  return Math.max(policy.minimumWeight, rank ** -policy.decayExponent);
+  const decay = Number.isFinite(policy.decayExponent) ? Math.max(0, policy.decayExponent) : 0;
+  const minWeight = Number.isFinite(policy.minimumWeight) ? Math.max(0, policy.minimumWeight) : 0;
+  return Math.max(minWeight, rank ** -decay);
 }
 
 function normalizeScience(science: number): number {

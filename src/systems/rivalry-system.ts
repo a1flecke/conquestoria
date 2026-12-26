@@ -229,7 +229,7 @@ export function getRivalries(state: GameState, civId: string): RivalryProfile[] 
   return [...opponentIds]
     .map(opponentId => getRivalryProfile(state, civId, opponentId))
     .filter(profile => profile.status !== 'none')
-    .sort((a, b) => currentIntensity(b.facts, state.turn) - currentIntensity(a.facts, state.turn));
+    .sort((a, b) => currentIntensity(b.facts, state.turn) - currentIntensity(a.facts, state.turn) || a.opponentCivId.localeCompare(b.opponentCivId));
 }
 
 // --- Viewer-safe presentation ---

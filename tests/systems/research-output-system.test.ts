@@ -112,5 +112,9 @@ describe('calculateCivResearchOutput', () => {
     const next = processTurn(state, new EventBus());
 
     expect(fixtureValue(next.civilizations.player).techState.researchProgress).toBe(projected.finalScience);
+
+    const baseline = calculateCivResearchOutput(state, 'player').finalScience;
+    state.cities[city.id] = { ...city, resilienceBonusUntilTurn: Number.POSITIVE_INFINITY };
+    expect(calculateCivResearchOutput(state, 'player').finalScience).toBe(baseline);
   });
 });

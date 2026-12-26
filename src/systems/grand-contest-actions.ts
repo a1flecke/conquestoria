@@ -85,7 +85,11 @@ export function donateToContest(state: GameState, civId: string, amount: number,
           ...contest,
           entrants: {
             ...contest.entrants,
-            [civId]: { ...entrant, donated: entrant.donated + amount, lastDonationTurn: state.turn },
+            [civId]: {
+              ...entrant,
+              donated: (Number.isFinite(entrant.donated) ? Math.max(0, entrant.donated) : 0) + amount,
+              lastDonationTurn: state.turn,
+            },
           },
         },
       },

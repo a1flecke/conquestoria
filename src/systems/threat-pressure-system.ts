@@ -211,7 +211,7 @@ export function canStartIndependentThreat(
   if ((state.opponentAI?.migrationGraceRoundsRemaining ?? 0) > 0) {
     return { ...base, allowed: false, reason: 'migration-grace' };
   }
-  if (state.turn < ledger.recoveryUntilTurn) {
+  if (Number.isFinite(ledger.recoveryUntilTurn) && Number.isFinite(state.turn) && state.turn < ledger.recoveryUntilTurn) {
     return { ...base, allowed: false, reason: 'recovery' };
   }
   if (activeCount >= profile.maxIndependentCrisesPerHuman) {

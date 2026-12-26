@@ -91,7 +91,8 @@ export function summarizeGeneralCareer(entry: GeneralHistoryEntry): GeneralCaree
   let seizeUses = 0;
   let lastStandUses = 0;
   let finalCommandUsed = false;
-  let lastActiveTurn = entry.spawnedTurn;
+  const spawnedTurn = Number.isFinite(entry.spawnedTurn) ? entry.spawnedTurn : 0;
+  let lastActiveTurn = spawnedTurn;
 
   for (const e of events) {
     if (Number.isFinite(e.turn)) lastActiveTurn = Math.max(lastActiveTurn, e.turn);
@@ -113,8 +114,9 @@ export function summarizeGeneralCareer(entry: GeneralHistoryEntry): GeneralCaree
 
   const status: GeneralCareerSummary['status'] =
     entry.outcome === 'died' ? 'fallen' : entry.outcome === 'retired' ? 'retired' : 'active';
-  const endTurn = entry.retiredTurn ?? entry.diedTurn ?? lastActiveTurn;
-  const span = endTurn - entry.spawnedTurn;
+  const rawEndTurn = entry.retiredTurn ?? entry.diedTurn ?? lastActiveTurn;
+  const endTurn = Number.isFinite(rawEndTurn) ? rawEndTurn : lastActiveTurn;
+  const span = Math.max(0, endTurn - spawnedTurn);
 
   return {
     generalDefinitionId: entry.generalDefinitionId,

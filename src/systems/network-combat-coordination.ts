@@ -24,7 +24,7 @@ function appliesToUnit(state: GameState, plan: NonNullable<GameState['autonomyBy
 }
 
 export function getNetworkCombatCoordination(state: GameState, unit: Unit, mode: 'attack' | 'defense'): NetworkCombatCoordination {
-  if (state.civilizations[unit.owner]?.isEliminated || unit.health <= 0 || unit.transportId || unit.airBase) return NONE;
+  if (state.civilizations[unit.owner]?.isEliminated || !Number.isFinite(unit.health) || unit.health <= 0 || unit.transportId || unit.airBase) return NONE;
   const candidates = Object.values(state.autonomyByCiv?.[unit.owner]?.plans ?? {})
     .filter(plan => appliesToUnit(state, plan, unit, mode))
     .map(plan => {

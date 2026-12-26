@@ -148,6 +148,8 @@ function pressureForConquest(
   const existing = minorCiv.regionalGrievanceByCiv?.[targetCivId];
   const recentConquest = existing?.causes.some(cause => (
     cause.type === 'minor-civ-conquest'
+    && Number.isFinite(cause.turn)
+    && Number.isFinite(state.turn)
     && state.turn - cause.turn <= TUNING.repeatedConquestWindowTurns
   ));
   if (recentConquest) pressure += TUNING.repeatedConquestPressure;
@@ -175,7 +177,8 @@ export function applyRegionalGrievanceForMinorCivConquest(
 
     const pressureDelta = pressureForConquest(state, minorCiv, conquerorId);
     const existing = minorCiv.regionalGrievanceByCiv?.[conquerorId];
-    const nextPressure = Math.min(100, (existing?.pressure ?? 0) + pressureDelta);
+    const prevPressure = existing && Number.isFinite(existing.pressure) ? Math.max(0, existing.pressure) : 0;
+    const nextPressure = Math.min(100, prevPressure + pressureDelta);
     const nextCause: MinorCivRegionalGrievanceCause = {
       type: 'minor-civ-conquest',
       turn: state.turn,

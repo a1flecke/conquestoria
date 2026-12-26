@@ -71,7 +71,9 @@ export function declareWarGoal(
     opponentCivId,
     targetCityId: kind === 'force_vassalage' ? undefined : targetCityId,
     declaredTurn: turn,
-    citiesCapturedFromOpponent: existingGoal?.citiesCapturedFromOpponent ?? 0,
+    citiesCapturedFromOpponent: existingGoal && Number.isFinite(existingGoal.citiesCapturedFromOpponent)
+      ? Math.max(0, existingGoal.citiesCapturedFromOpponent)
+      : 0,
     overreachPenaltyApplied: existingGoal?.overreachPenaltyApplied ?? false,
   };
   const next = {
@@ -109,7 +111,7 @@ export function getWarGoalStatus(state: GameState, civId: string, opponentCivId:
   if (!satisfied) return 'active';
 
   const overreachThreshold = goal.kind === 'force_vassalage' ? 0 : 1;
-  return goal.citiesCapturedFromOpponent > overreachThreshold ? 'exceeded' : 'satisfied';
+  return Number.isFinite(goal.citiesCapturedFromOpponent) && goal.citiesCapturedFromOpponent > overreachThreshold ? 'exceeded' : 'satisfied';
 }
 
 /**
@@ -158,7 +160,7 @@ export function recordWarGoalCityCapture(
             ...civ.diplomacy.warGoals,
             [previousOwnerCivId]: {
               ...goal,
-              citiesCapturedFromOpponent: (Number.isFinite(goal.citiesCapturedFromOpponent) ? goal.citiesCapturedFromOpponent : 0) + 1,
+              citiesCapturedFromOpponent: (Number.isFinite(goal.citiesCapturedFromOpponent) ? Math.max(0, goal.citiesCapturedFromOpponent) : 0) + 1,
             },
           },
         },

@@ -11,12 +11,16 @@ import { hexKey } from '@/kernel/hex-utils';
 
 /** Advances improvement and road work by a turn. */
 export function processImprovementTurns(state: GameState, bus: EventBus): GameState {
-  if (!Object.values(state.map.tiles).some(tile => tile.improvementTurnsLeft > 0 || (tile.roadTurnsLeft ?? 0) > 0)) return state;
+  const hasActiveWork = (tile: HexTile): boolean => (
+    (Number.isFinite(tile.improvementTurnsLeft) && tile.improvementTurnsLeft > 0)
+    || (Number.isFinite(tile.roadTurnsLeft ?? 0) && (tile.roadTurnsLeft ?? 0) > 0)
+  );
+  if (!Object.values(state.map.tiles).some(hasActiveWork)) return state;
   const tiles: Record<string, HexTile> = { ...state.map.tiles };
   // `next` holds this table from the start: the steps below read each tile as it was just advanced.
   let next: GameState = { ...state, map: { ...state.map, tiles } };
   for (const [key, tile] of Object.entries(tiles)) {
-    if (tile.improvementTurnsLeft <= 0) continue;
+    if (!Number.isFinite(tile.improvementTurnsLeft) || tile.improvementTurnsLeft <= 0) continue;
     const completedTile: HexTile = { ...tile, improvementTurnsLeft: tile.improvementTurnsLeft - 1 };
     tiles[key] = completedTile;
     if (completedTile.improvementTurnsLeft > 0) continue;
@@ -63,8 +67,9 @@ export function processImprovementTurns(state: GameState, bus: EventBus): GameSt
   }
 
   for (const [key, tile] of Object.entries(tiles)) {
-    if ((tile.roadTurnsLeft ?? 0) <= 0) continue;
-    const roadTurnsLeft = (tile.roadTurnsLeft ?? 0) - 1;
+    const rawRoadTurns = tile.roadTurnsLeft ?? 0;
+    if (!Number.isFinite(rawRoadTurns) || rawRoadTurns <= 0) continue;
+    const roadTurnsLeft = rawRoadTurns - 1;
     if (roadTurnsLeft > 0) {
       tiles[key] = { ...tile, roadTurnsLeft };
       continue;

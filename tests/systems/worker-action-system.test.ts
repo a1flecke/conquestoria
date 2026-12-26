@@ -659,6 +659,15 @@ describe('applyWorkerAction with allowReplacement', () => {
       expect(nanMoveResult.reason).toBe('no-movement');
       expect(nanMoveResult.state).toBe(nanMoveState);
     }
+
+    const nanHealthState = state();
+    owned(nanHealthState.units, 'worker-1').health = Number.NaN;
+    const nanHealthResult = applyWorkerAction(nanHealthState, 'worker-1', 'farm');
+    expect(nanHealthResult.ok).toBe(false);
+    if (!nanHealthResult.ok) {
+      expect(nanHealthResult.reason).toBe('missing-unit');
+      expect(nanHealthResult.state).toBe(nanHealthState);
+    }
   });
 });
 

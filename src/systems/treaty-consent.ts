@@ -106,7 +106,12 @@ export interface TributeConsentInput {
  */
 export function evaluateTributeConsent(input: TributeConsentInput): { accepted: boolean } {
   const { demanderEstimate, ownStrength } = input;
-  if (!demanderEstimate.hasUsableObservation || demanderEstimate.uncertaintyLower <= 0) return { accepted: false };
+  if (
+    !demanderEstimate.hasUsableObservation
+    || !Number.isFinite(demanderEstimate.uncertaintyLower)
+    || demanderEstimate.uncertaintyLower <= 0
+    || !Number.isFinite(ownStrength)
+  ) return { accepted: false };
   return { accepted: ownStrength < demanderEstimate.uncertaintyLower * OUTMATCHED_STRENGTH_RATIO };
 }
 
@@ -114,9 +119,11 @@ export function evaluatePeaceConsent(input: TreatyConsentInput): TreatyConsent {
   const outmatched =
     input.targetVisibleStrength !== undefined
     && input.proposerVisibleStrength !== undefined
+    && Number.isFinite(input.targetVisibleStrength)
+    && Number.isFinite(input.proposerVisibleStrength)
     && input.targetVisibleStrength < input.proposerVisibleStrength * OUTMATCHED_STRENGTH_RATIO;
   // #1693: a stalemated war is worth ending whatever the relationship; a war drives relations down and never up.
-  return outmatched || input.warStalemated === true || input.relationship > -20
+  return outmatched || input.warStalemated === true || (Number.isFinite(input.relationship) && input.relationship > -20)
     ? { accepted: true }
     : { accepted: false, reason: 'peace-not-acceptable' };
 }

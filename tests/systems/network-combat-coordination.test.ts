@@ -73,5 +73,8 @@ describe('network combat coordination', () => {
     state.units[fixtureValue(sourceId)] = { ...fixtureValue(state.units[fixtureValue(sourceId)]), health: 100 };
     state.units[fixtureValue(targetId)] = { ...fixtureValue(state.units[fixtureValue(targetId)]), health: 0 };
     expect(getNetworkCombatCoordination(state, fixtureValue(state.units[fixtureValue(targetId)]), 'attack')).toEqual({ strengthBonus: 0, planId: null });
+
+    state.units[fixtureValue(targetId)] = { ...fixtureValue(state.units[fixtureValue(targetId)]), health: Number.NaN };
+    expect(getNetworkCombatCoordination(state, fixtureValue(state.units[fixtureValue(targetId)]), 'attack')).toEqual({ strengthBonus: 0, planId: null });
   });
 });

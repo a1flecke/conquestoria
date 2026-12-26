@@ -26,7 +26,7 @@ function compareForNextOpening(state: GameState, a: GrandContestDefinition, b: G
 
 function cooldownEndsTurn(state: GameState, contestId: GrandContestId): number {
   const last = state.grandContests?.history[contestId]?.lastClosedTurn;
-  return last === undefined ? 0 : last + GRAND_CONTEST_RULES.repeatCooldownTurns;
+  return last === undefined || !Number.isFinite(last) ? 0 : last + GRAND_CONTEST_RULES.repeatCooldownTurns;
 }
 
 /** The unlocked contests still waiting for a slot, in the order they would open. The open contest is not waiting. */
@@ -38,6 +38,7 @@ function waitingQueue(state: GameState): GrandContestDefinition[] {
 }
 
 export function selectNextContest(state: GameState): GrandContestId | null {
+  if (!Number.isFinite(state.turn)) return null;
   const next = waitingQueue(state).find(def => state.turn >= cooldownEndsTurn(state, def.id));
   return next?.id ?? null;
 }
@@ -72,6 +73,8 @@ export function computeGrandContestHalfwayTurn(
   state: GameState,
   award: Pick<GrandContestAward, 'contestId' | 'awardedTurn'>,
 ): number {
+  const awardedTurn = Number.isFinite(award.awardedTurn) ? award.awardedTurn : 0;
   const reopen = getEarliestReopenTurn(state, award.contestId);
-  return award.awardedTurn + Math.floor((reopen - award.awardedTurn) / 2);
+  if (!Number.isFinite(reopen)) return awardedTurn;
+  return awardedTurn + Math.floor((reopen - awardedTurn) / 2);
 }

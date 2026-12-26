@@ -441,5 +441,6 @@ describe('manhattan_project milestone permanence (#545)', () => {
     const res = expireNationalProjects(state);
     expect(res.expired).toEqual([{ civId: 'p1', cityId: 'c1', buildingId: 'grand_bazaar' }]);
     expect(res.state.builtNationalProjects?.['p1:grand_bazaar']).toBeUndefined();
+    expect(getNationalProjectCivYieldBonus(state, 'p1')).toEqual({});
   });
 });

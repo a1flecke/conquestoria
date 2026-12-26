@@ -563,5 +563,17 @@ describe('war history system (#991)', () => {
       expect(next).toBe(state);
       expect(Object.keys(next.wars ?? {})).toEqual([]);
     });
+
+    it('isWarStalemated returns false when state.turn or war startTurn is non-finite', async () => {
+      const { isWarStalemated } = await import('@/systems/war-history-system');
+      const state = declareMajorWar(makeWarHistoryFixture(), 'attacker', 'defender');
+      expect(isWarStalemated({ ...state, turn: Number.POSITIVE_INFINITY }, 'attacker', 'defender')).toBe(false);
+      const warId = findActiveWarForCiv(state, 'attacker')!.id;
+      const badStart = {
+        ...state,
+        wars: { ...state.wars, [warId]: { ...state.wars![warId]!, startTurn: Number.NEGATIVE_INFINITY } },
+      };
+      expect(isWarStalemated(badStart, 'attacker', 'defender')).toBe(false);
+    });
   });
 });

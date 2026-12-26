@@ -110,7 +110,6 @@ src/systems/legendary-wonder-presentation.ts	sqsrZZLhQ47GZjlXy-okWg
 src/systems/legendary-wonder-tactical-effects.ts	POFssQsXvpq0Hv1N5iBnRM
 src/systems/minor-civ-graduation.ts	0su7DJkXfialYSnvFL3aCF EYMyI4ryg5bWvZTIriaNai
 src/systems/minor-civ-system.ts	qvb3TZ9H-b2I_vKus9vvZ-
-src/systems/national-project-system.ts	NP-eH62fpgOktxnOYbpJ4l
 src/systems/pirate-system.ts	4hb7HZWhZnc0NqxVLvYS3_ VVkQaI9sf18sdMJAd35hFt Yu1ICB92QB008Ab0u-dPoW qZ0-_2Yc_rqPqNHABRSWfJ
 src/systems/planning-system.ts	_1JA_KyjHQ2sxUp5g8iPrU
 src/systems/quest-chain-system.ts	1V_VzlhXo_E9cDsl-bxcJD QTBmlHhR9wBRnHvxQ37Cgo

@@ -107,7 +107,7 @@ export function applyWorkerAction(
   options: WorkerActionOptions = {},
 ): WorkerActionResult {
   const unit = state.units[unitId];
-  if (!unit || unit.health <= 0) return { ok: false, state, reason: 'missing-unit', events: [] };
+  if (!unit || !Number.isFinite(unit.health) || unit.health <= 0) return { ok: false, state, reason: 'missing-unit', events: [] };
   if (state.civilizations[unit.owner]?.isEliminated) return { ok: false, state, reason: 'missing-unit', events: [] };
   if (unit.type !== 'worker') return { ok: false, state, reason: 'not-worker', events: [] };
   if (unit.transportId || unit.airBase) return { ok: false, state, reason: 'invalid-action', events: [] };
