@@ -60,7 +60,7 @@ export function isMinorCivHostileToOwner(
 ): boolean {
   if (minorCivId === ownerId) return false;
   const minor = state.minorCivs[minorCivId];
-  if (minor?.isDestroyed || state.civilizations[ownerId]?.isEliminated) return false;
+  if (minor?.isDestroyed || state.civilizations[ownerId]?.isEliminated || state.minorCivs[ownerId]?.isDestroyed) return false;
   if (isAlwaysHostilePair(minorCivId, ownerId)) return true;
   if (state.civilizations[ownerId] && isMinorCivAtWar(state, ownerId, minorCivId)) {
     return true;

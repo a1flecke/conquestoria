@@ -91,5 +91,19 @@ describe('minor civ war/peace bilateral updates', () => {
     );
     expect(ended.minor.chainStatusByCiv.player?.statusTurn).toBe(0);
     expect(ended.minor.questCooldownUntilByCiv.player).toBe(3);
+
+    const otherMcId = Object.keys(state.minorCivs)[1];
+    if (otherMcId) {
+      owned(state.civilizations, 'player').isEliminated = false;
+      owned(state.minorCivs, mcId).chainStatusByCiv.player = {
+        chainId: 'ally-chain',
+        status: 'allied',
+        statusTurn: 1,
+        earnedTurn: 1,
+      };
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [otherMcId];
+      replaceMinorCiv(state, otherMcId, { isDestroyed: true });
+      expect(isMinorCivHostileToOwner(state, mcId, otherMcId)).toBe(false);
+    }
   });
 });
