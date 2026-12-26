@@ -57,7 +57,7 @@ export function showEnemyUnitInfo(deps: MapInteractionControllerDeps, intent: { 
     }
 
     const alwaysHostile = isAlwaysHostilePair(session.getState().currentPlayer, enemyUnit.owner);
-    const atWar = ownerKind === 'major' && (deps.currentCiv()?.diplomacy.atWarWith.includes(enemyUnit.owner) ?? false);
+    const atWar = ownerKind === 'major' && deps.currentCiv().diplomacy.atWarWith.includes(enemyUnit.owner);
     const relationship: EnemyUnitInfoView['relationship'] = alwaysHostile ? 'Hostile' : atWar ? 'At War' : 'Neutral';
 
     const panel = deps.getElementById('info-panel');

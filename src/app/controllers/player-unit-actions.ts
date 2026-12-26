@@ -144,7 +144,7 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
 
     const cp = deps.session.getState().currentPlayer;
     const attackerCiv = deps.currentCiv();
-    const alreadyAtWar = attackerCiv.diplomacy.atWarWith.includes(targetCivId) ?? false;
+    const alreadyAtWar = attackerCiv.diplomacy.atWarWith.includes(targetCivId);
     if (alreadyAtWar) return;
 
     const before = deps.session.getState();
