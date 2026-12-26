@@ -12,16 +12,16 @@ const DOMAIN_PATHS = [
   '^src/core/(pirate-state|autonomy-state|notification-log|working-state)\\.ts$',
 ];
 
-const APPLICATION_PATHS = ['^src/app/', '^src/presentation/', '^src/ui/notification-routes/'];
+const APPLICATION_PATHS = ['^src/application/', '^src/app/', '^src/presentation/', '^src/ui/notification-routes/'];
 
 export const ADAPTER_GROUPS = [
-  { name: 'ui', path: ['^src/ui/'], pathNot: ['^src/ui/notification-routes/'] },
-  { name: 'renderer', path: ['^src/renderer/'], pathNot: [] },
-  { name: 'input', path: ['^src/input/'], pathNot: [] },
-  { name: 'audio', path: ['^src/audio/'], pathNot: [] },
-  { name: 'storage', path: ['^src/storage/(db|save-manager|save-file-transfer|settings-merge)\\.ts$'], pathNot: [] },
-  { name: 'platform', path: ['^src/platform/'], pathNot: [] },
-  { name: 'devtools', path: ['^src/testing/(e2e-[^/]+|freight-[^/]+)\\.ts$'], pathNot: [] },
+  { name: 'ui', path: ['^src/adapters/ui/', '^src/ui/'], pathNot: ['^src/ui/notification-routes/'] },
+  { name: 'renderer', path: ['^src/adapters/renderer/', '^src/renderer/'], pathNot: [] },
+  { name: 'input', path: ['^src/adapters/input/', '^src/input/'], pathNot: [] },
+  { name: 'audio', path: ['^src/adapters/audio/', '^src/audio/'], pathNot: [] },
+  { name: 'storage', path: ['^src/adapters/storage/', '^src/storage/(db|save-manager|save-file-transfer|settings-merge)\\.ts$'], pathNot: [] },
+  { name: 'platform', path: ['^src/adapters/platform/', '^src/platform/'], pathNot: [] },
+  { name: 'devtools', path: ['^src/adapters/devtools/', '^src/testing/(e2e-[^/]+|freight-[^/]+)\\.ts$'], pathNot: [] },
 ];
 
 export const LAYERS = [
