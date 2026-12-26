@@ -1778,6 +1778,29 @@ describe('createTurnFlowController', () => {
 
       expect(savedEvents).toHaveLength(0);
     });
+
+    it('ignores a stale required-choice research click after playthroughId changes', () => {
+      const state = makeFixture();
+      state.playthroughId = 'req-pt-1';
+      owned(owned(state.civilizations, 'player'), 'techState').currentResearch = null;
+      const testUiLayer = document.createElement('div');
+      const deps = baseDeps(state, {
+        uiLayer: testUiLayer,
+        getElementById: id => testUiLayer.querySelector(`#${id}`),
+      });
+      const turnFlow = createTurnFlowController(deps);
+
+      expect(turnFlow.showRequiredChoicesIfNeeded()).toBe(true);
+      const panel = testUiLayer.querySelector('#required-choice-panel') as HTMLElement;
+      const researchButton = findSectionButton(panel, 'Choose Research', 0);
+
+      const next = { ...deps.session.getState(), playthroughId: 'req-pt-2' };
+      deps.session.commit(next);
+      researchButton.click();
+
+      expect(deps.session.getState()).toBe(next);
+      expect(deps.session.getState().civilizations.player?.techState.currentResearch).toBeNull();
+    });
   });
 });
 

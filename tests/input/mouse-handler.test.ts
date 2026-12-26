@@ -81,4 +81,38 @@ describe('MouseHandler (#1830)', () => {
     expect(callbacks.onHexTap).toHaveBeenCalledWith({ q: 80, r: 90 });
     mh.destroy();
   });
+
+  it('resets gesture on off-canvas mouseup so dragging back onto the canvas later never jumps from stale coordinates', () => {
+    const canvas = document.createElement('canvas');
+    const outside = document.createElement('div');
+    document.body.append(canvas, outside);
+    const camera = makeSpyCamera();
+    const callbacks: InputCallbacks = { onHexTap: vi.fn(), onHexLongPress: vi.fn() };
+    const mh = new MouseHandler(canvas, camera, callbacks);
+
+    canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, buttons: 1, clientX: 50, clientY: 50, bubbles: true }));
+    outside.dispatchEvent(new MouseEvent('mouseup', { button: 0, buttons: 0, clientX: 300, clientY: 300, bubbles: true }));
+    // Later, pointer enters canvas while held from an outside drag — must not pan from stale (50, 50).
+    canvas.dispatchEvent(new MouseEvent('mousemove', { button: 0, buttons: 1, clientX: 400, clientY: 400, bubbles: true }));
+
+    expect(camera.pans).toHaveLength(0);
+    expect(callbacks.onHexTap).not.toHaveBeenCalled();
+    mh.destroy();
+    canvas.remove();
+    outside.remove();
+  });
+
+  it('resets gesture on window blur so returning after focus loss never triggers a phantom tap', () => {
+    const canvas = document.createElement('canvas');
+    const camera = makeSpyCamera();
+    const callbacks: InputCallbacks = { onHexTap: vi.fn(), onHexLongPress: vi.fn() };
+    const mh = new MouseHandler(canvas, camera, callbacks);
+
+    canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, buttons: 1, clientX: 80, clientY: 90 }));
+    window.dispatchEvent(new Event('blur'));
+    canvas.dispatchEvent(new MouseEvent('mouseup', { button: 0, buttons: 0, clientX: 80, clientY: 90 }));
+
+    expect(callbacks.onHexTap).not.toHaveBeenCalled();
+    mh.destroy();
+  });
 });

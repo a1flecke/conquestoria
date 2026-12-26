@@ -1214,4 +1214,36 @@ describe('#910 vassal war ownership', () => {
     flashDone!();
     expect(deps.selectionController.selectNextUnit).not.toHaveBeenCalled();
   });
+
+  it('ignores a stale espionage capture verdict callback after playthroughId changes', () => {
+    const { state, aiCivId } = makeFixture('capture-verdict-stale-pt');
+    state.playthroughId = 'pt-1';
+    const capturedSpy = {
+      id: 'spy-1', owner: aiCivId, name: 'Agent X', unitType: 'spy_scout' as const,
+      targetCivId: 'player', targetCityId: null, position: null,
+      status: 'captured' as const, experience: 0, currentMission: null,
+      cooldownTurns: 0, promotion: undefined, promotionAvailable: false, feedsFalseIntel: false,
+    };
+    state.espionage = {
+      player: createEspionageCivState(),
+      [aiCivId]: { ...createEspionageCivState(), spies: { 'spy-1': capturedSpy } },
+    };
+    let capturedActions: readonly { readonly label: string; readonly onClick: () => void }[] = [];
+    const { deps, controller } = build(state, {
+      notifier: {
+        choice: (_msg, actions) => {
+          capturedActions = actions;
+        },
+      },
+    });
+
+    controller.showEspionageCaptureChoice('spy-1', aiCivId);
+    expect(capturedActions.length).toBeGreaterThan(0);
+
+    const next = { ...deps.session.getState(), playthroughId: 'pt-2' };
+    deps.session.commit(next);
+    capturedActions[2]!.onClick(); // Interrogate
+
+    expect(deps.session.getState()).toBe(next);
+  });
 });

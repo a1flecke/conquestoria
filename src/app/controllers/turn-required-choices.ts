@@ -71,6 +71,7 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
     if (deps.getElementById('religion-boon-modal')) return true;
 
     const openedViewerId = stateAtOpen.currentPlayer;
+    const openedPlaythroughId = stateAtOpen.playthroughId;
     let modalState: ChoiceModalState = 'active';
     views.closePlanningPanels(document);
     deps.setBlockingOverlay('religion-boon');
@@ -81,7 +82,11 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
         modalState = 'resolved';
         const liveState = session.getState();
         const liveReligion = getPendingReligionBoon(liveState);
-        if (liveState.currentPlayer !== openedViewerId || liveReligion?.id !== ownReligion.id) {
+        if (
+          liveState.currentPlayer !== openedViewerId
+          || liveState.playthroughId !== openedPlaythroughId
+          || liveReligion?.id !== ownReligion.id
+        ) {
           closeReligionBoonModal();
           return;
         }
@@ -101,9 +106,12 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
   }
 
   function showRequiredChoicesIfNeeded(): boolean {
-    const civId = session.getState().currentPlayer;
-    const idleCityIds = getIdleCityIds(session.getState(), civId);
-    const missingResearch = needsResearchChoice(session.getState(), civId);
+    const stateAtOpen = session.getState();
+    const civId = stateAtOpen.currentPlayer;
+    const openedTurn = stateAtOpen.turn;
+    const openedPlaythroughId = stateAtOpen.playthroughId;
+    const idleCityIds = getIdleCityIds(stateAtOpen, civId);
+    const missingResearch = needsResearchChoice(stateAtOpen, civId);
     const existing = deps.getElementById('required-choice-panel');
 
     if (!idleCityIds.length && !missingResearch) {
@@ -161,6 +169,12 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
       modalState = 'resolved';
       return true;
     };
+    const isSameChoiceContext = (): boolean => {
+      const live = session.getState();
+      return live.currentPlayer === civId
+        && live.turn === openedTurn
+        && live.playthroughId === openedPlaythroughId;
+    };
 
     deps.setBlockingOverlay('required-choice');
     views.requiredChoice(uiLayer, {
@@ -172,7 +186,7 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
       },
       onChooseResearch: (techId) => {
         if (!claimDecision()) return;
-        if (session.getState().currentPlayer !== civId) {
+        if (!isSameChoiceContext()) {
           closeRequiredChoicePanel();
           return;
         }
@@ -189,7 +203,7 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
       },
       onChooseCityBuild: (cityId, itemId) => {
         if (!claimDecision()) return;
-        if (session.getState().currentPlayer !== civId) {
+        if (!isSameChoiceContext()) {
           closeRequiredChoicePanel();
           return;
         }
@@ -211,10 +225,15 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
       onOpenTech: () => {
         if (!claimDecision()) return;
         closeRequiredChoicePanel();
+        if (!isSameChoiceContext()) return;
         router.open('tech');
       },
       onOpenCity: (cityId) => {
         if (!claimDecision()) return;
+        if (!isSameChoiceContext()) {
+          closeRequiredChoicePanel();
+          return;
+        }
         const city = session.getState().cities[cityId];
         if (!city || city.owner !== session.getState().currentPlayer) {
           closeRequiredChoicePanel();

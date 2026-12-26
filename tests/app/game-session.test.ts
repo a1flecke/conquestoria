@@ -214,6 +214,18 @@ describe('createGameSession', () => {
     expect(() => session.commit(stub(2))).not.toThrow();
     expect(after).toHaveBeenCalledTimes(1);
   });
+
+  it('skips a subscriber unsubscribed by an earlier subscriber during the same publish', () => {
+    const session = createGameSession(stub(1));
+    const removed = vi.fn();
+    let unsubscribeRemoved!: () => void;
+    session.subscribe(() => { unsubscribeRemoved(); });
+    unsubscribeRemoved = session.subscribe(removed);
+
+    session.commit(stub(2));
+
+    expect(removed).not.toHaveBeenCalled();
+  });
 });
 
 describe('#1996 — the published state is deep-frozen in tests and development', () => {

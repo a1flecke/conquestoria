@@ -471,11 +471,16 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         },
         announce: text => cursorStatus.announce(text),
       });
-      // Hot seat: the next player must not inherit the previous player's cursor position or caption.
-      let cursorViewer = deps.session.getState().currentPlayer;
+      // Hot seat & campaign load: a new viewer or a new/loaded campaign must not inherit the previous cursor position or caption.
+      const cursorCampaignKey = (state: GameState): string => state.playthroughId ?? state.gameId ?? '';
+      let cursorScope = {
+        viewer: deps.session.getState().currentPlayer,
+        campaignKey: cursorCampaignKey(deps.session.getState()),
+      };
       deps.session.subscribe(next => {
-        if (next.currentPlayer === cursorViewer) return;
-        cursorViewer = next.currentPlayer;
+        const nextCampaignKey = cursorCampaignKey(next);
+        if (next.currentPlayer === cursorScope.viewer && nextCampaignKey === cursorScope.campaignKey) return;
+        cursorScope = { viewer: next.currentPlayer, campaignKey: nextCampaignKey };
         mapCursor.hide();
       });
       inputInitialized = true;

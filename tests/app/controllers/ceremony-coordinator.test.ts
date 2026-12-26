@@ -650,6 +650,39 @@ describe('ceremony coordinator', () => {
       await Promise.resolve();
       expect(unblockedHost.isInteractionBlocked()).toBe(false);
     });
+
+    it('ignores stale victory afterUnblock callbacks if clearForNewGame already started a new campaign', async () => {
+      const layer = document.createElement('div');
+      const host = createPanelHost(layer);
+      let staleOnNewGame!: () => void;
+      const onNewGame = vi.fn();
+      const coordinator = createCeremonyCoordinator({
+        views: {
+          ...panelViews.ceremonies,
+          victory: vi.fn((_container, options) => {
+            staleOnNewGame = options.onNewGame;
+            return document.createElement('div');
+          }),
+        },
+        host,
+        reducedMotion: () => false,
+        requestMapHighlight: vi.fn(),
+        playDiscoveryAudio: vi.fn(),
+        openAtlas: vi.fn(),
+        openCity: vi.fn(),
+        openJournal: vi.fn(),
+      });
+
+      coordinator.enqueueVictory(victoryOptions({ onNewGame }));
+      expect(host.isInteractionBlocked()).toBe(true);
+
+      coordinator.clearForNewGame();
+      staleOnNewGame();
+      await Promise.resolve();
+
+      expect(host.isInteractionBlocked()).toBe(false);
+      expect(onNewGame).not.toHaveBeenCalled();
+    });
   });
 });
 

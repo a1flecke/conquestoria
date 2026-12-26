@@ -20,6 +20,8 @@ export class MouseHandler {
   private canInteract: () => boolean;
   private gesture: MouseGestureState = IDLE_MOUSE_GESTURE;
 
+  private windowTarget: Window | null;
+
   constructor(
     canvas: HTMLCanvasElement,
     camera: Camera,
@@ -30,12 +32,15 @@ export class MouseHandler {
     this.camera = camera;
     this.callbacks = callbacks;
     this.canInteract = options.canInteract ?? (() => true);
+    this.windowTarget = canvas.ownerDocument.defaultView ?? (typeof window !== 'undefined' ? window : null);
 
     canvas.addEventListener('mousedown', this.onMouseDown);
     canvas.addEventListener('mousemove', this.onMouseMove);
     canvas.addEventListener('mouseup', this.onMouseUp);
     canvas.addEventListener('wheel', this.onWheel, { passive: false });
     canvas.addEventListener('contextmenu', this.onContextMenu);
+    this.windowTarget?.addEventListener('mouseup', this.onWindowMouseUp);
+    this.windowTarget?.addEventListener('blur', this.onWindowBlur);
   }
 
   destroy(): void {
@@ -44,8 +49,21 @@ export class MouseHandler {
     this.canvas.removeEventListener('mouseup', this.onMouseUp);
     this.canvas.removeEventListener('wheel', this.onWheel);
     this.canvas.removeEventListener('contextmenu', this.onContextMenu);
+    this.windowTarget?.removeEventListener('mouseup', this.onWindowMouseUp);
+    this.windowTarget?.removeEventListener('blur', this.onWindowBlur);
     this.gesture = IDLE_MOUSE_GESTURE;
   }
+
+  private onWindowMouseUp = (e: MouseEvent): void => {
+    if (e.button !== 0 || e.target === this.canvas) {
+      return;
+    }
+    this.gesture = IDLE_MOUSE_GESTURE;
+  };
+
+  private onWindowBlur = (): void => {
+    this.gesture = IDLE_MOUSE_GESTURE;
+  };
 
   private onMouseDown = (e: MouseEvent): void => {
     if (e.button === 0) {

@@ -320,4 +320,21 @@ describe('TouchHandler pinch transitions', () => {
     expect(camera.pans.reduce((sum: number, p: PanCall) => sum + p.dx, 0)).toBe(16);
     th.destroy();
   });
+
+  it('skips a pinch listener unsubscribed by an earlier listener during the same transition', () => {
+    const canvas = document.createElement('canvas');
+    const th = new TouchHandler(canvas, makeSpyCamera(), noopCallbacks);
+    const second = vi.fn();
+    let unsubscribeSecond!: () => void;
+    th.onPinchChange(() => { unsubscribeSecond(); });
+    unsubscribeSecond = th.onPinchChange(second);
+
+    const a = touchAt(100, 100);
+    const b = touchAt(300, 100);
+    dispatchTouch(canvas, 'touchstart', { touches: [a], changedTouches: [a], timeStamp: 100 });
+    dispatchTouch(canvas, 'touchstart', { touches: [a, b], changedTouches: [b], timeStamp: 150 });
+
+    expect(second).not.toHaveBeenCalled();
+    th.destroy();
+  });
 });

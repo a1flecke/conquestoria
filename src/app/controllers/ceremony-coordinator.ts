@@ -135,6 +135,7 @@ type CeremonyLifecycle = 'ready' | 'deferring-move' | 'terminal';
 
 export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): CeremonyCoordinator {
   let lifecycle: CeremonyLifecycle = 'ready';
+  let gameGeneration = 0;
 
   const wonderDiscoveryQueue = createWonderDiscoveryRevealQueue({
     container: deps.host.layer,
@@ -163,6 +164,7 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
     overlayId: string,
     mount: (finish: (afterUnblock?: () => void) => void) => void,
   ): Promise<void> => new Promise<void>((resolve, reject) => {
+    const openingGeneration = gameGeneration;
     type OverlayState = 'active' | 'released';
     let overlayState: OverlayState = 'active';
     const currentOverlayState = (): OverlayState => overlayState;
@@ -170,7 +172,9 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
       if (overlayState !== 'active') return;
       overlayState = 'released';
       deps.host.setBlockingOverlay(null);
-      afterUnblock?.();
+      if (openingGeneration === gameGeneration) {
+        afterUnblock?.();
+      }
       resolve();
     };
     deps.host.setBlockingOverlay(overlayId);
@@ -329,6 +333,7 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
       for (const queue of nonVictoryQueues) queue.clear();
     },
     clearForNewGame() {
+      gameGeneration += 1;
       lifecycle = 'ready';
       // reset(), not clear(): a fresh game's own wonder/chain/victory moments
       // must never be silently blocked by dedupe keys the previous game's

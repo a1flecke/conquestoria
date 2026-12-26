@@ -447,6 +447,27 @@ describe('GameSessionController', () => {
 
       expect(deps.turnFlow.endTurn).toHaveBeenCalledTimes(1);
     });
+
+    it('hides the keyboard map cursor when loading a different campaign with the same currentPlayer', () => {
+      const hide = vi.fn();
+      const inputDevices = {
+        installPointer: vi.fn(() => ({ isPinching: false })),
+        installKeyboardShortcuts: vi.fn(),
+        installKeyboardMapCursor: vi.fn(() => ({ hide, dispose: vi.fn() })),
+      };
+      const first = { ...makeFixture(), playthroughId: 'campaign-a' };
+      const deps = baseDeps(first, { inputDevices });
+      const gameSession = createGameSessionController(deps);
+
+      void gameSession.startGame().catch(() => {});
+      hide.mockClear();
+
+      deps.session.commit({ ...deps.session.getState(), turn: 2 });
+      expect(hide).not.toHaveBeenCalled();
+
+      deps.session.commit({ ...deps.session.getState(), playthroughId: 'campaign-b' });
+      expect(hide).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('init', () => {

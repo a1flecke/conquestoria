@@ -39,9 +39,10 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
       verdictState = 'resolved';
       return true;
     };
+    const openingPlaythroughId = initialState.playthroughId;
     const getLiveCaptureContext = () => {
       const liveState = deps.session.getState();
-      if (liveState.currentPlayer !== openedViewerId) return null;
+      if (liveState.currentPlayer !== openedViewerId || liveState.playthroughId !== openingPlaythroughId) return null;
       const liveCaptorEsp = liveState.espionage?.[openedViewerId];
       const liveOwnerEsp = liveState.espionage?.[spyOwner];
       const liveSpy = liveOwnerEsp?.spies[spyId];

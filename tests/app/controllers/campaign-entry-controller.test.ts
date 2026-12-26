@@ -688,5 +688,46 @@ describe('CampaignEntryController', () => {
       expect(gameModeSelectModule.showGameModeSelect).toHaveBeenCalledTimes(1);
       expect(deps.startGame).not.toHaveBeenCalled();
     });
+
+    it('handles userSettingsStore.refresh failure cleanly and lets the player retry mode selection', async () => {
+      const fixture = makeFixture();
+      const refresh = vi.fn()
+        .mockRejectedValueOnce(new Error('storage offline'))
+        .mockResolvedValueOnce({ customCivilizations: [] });
+      const deps = baseDeps(fixture, {
+        userSettingsStore: {
+          getPersisted: () => undefined,
+          refresh,
+          getMasterVolume: () => 0.8,
+          setCustomCivilizations: vi.fn(),
+          getOverrides: () => ({}),
+        },
+      });
+      const controller = createCampaignEntryController(deps);
+      controller.showGameModeSelection();
+      const modeCallbacks = vi.mocked(gameModeSelectModule.showGameModeSelect).mock.calls[0]![1];
+
+      modeCallbacks.onChooseSolo('Retry Campaign');
+      await flushMicrotasks();
+
+      expect(deps.showNotification).toHaveBeenCalledWith('Could not load saved settings. Try again.', 'warning');
+      expect(campaignSetupModule.showCampaignSetup).not.toHaveBeenCalled();
+
+      modeCallbacks.onChooseSolo('Retry Campaign');
+      await flushMicrotasks();
+
+      expect(refresh).toHaveBeenCalledTimes(2);
+      expect(campaignSetupModule.showCampaignSetup).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores a duplicate synchronous onStartSolo call from the same setup session', async () => {
+      const deps = baseDeps(makeFixture());
+      const solo = await openSolo(deps).choose();
+
+      solo.onStartSolo(soloConfig('procedural'));
+      solo.onStartSolo(soloConfig('procedural'));
+
+      expect(deps.startGame).toHaveBeenCalledTimes(1);
+    });
   });
 });

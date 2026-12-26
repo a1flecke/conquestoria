@@ -149,4 +149,25 @@ describe('TouchHandler tap and long-press timing', () => {
     expect(onHexLongPress).not.toHaveBeenCalled();
     expect(handler.isPinching).toBe(true);
   });
+
+  it('suppresses tap and long-press callbacks when canInteract returns false, including mid-hold', () => {
+    let interactive = false;
+    handler.destroy();
+    handler = new TouchHandler(canvas, makeCamera(), { onHexTap, onHexLongPress }, { canInteract: () => interactive });
+
+    lift(press(1_000), 1_060);
+    expect(onHexTap).not.toHaveBeenCalled();
+    expect(onHexLongPress).not.toHaveBeenCalled();
+
+    // Finger starts while interactive, then a blocking overlay opens before the long-press timer fires.
+    interactive = true;
+    const held = press(2_000);
+    vi.advanceTimersByTime(LONG_PRESS_MS - 100);
+    interactive = false;
+    vi.advanceTimersByTime(200);
+    lift(held, 2_000 + LONG_PRESS_MS + 100);
+
+    expect(onHexTap).not.toHaveBeenCalled();
+    expect(onHexLongPress).not.toHaveBeenCalled();
+  });
 });

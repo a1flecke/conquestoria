@@ -39,11 +39,12 @@ export function createWonderDiscoveryRevealQueue(options: WonderDiscoveryRevealQ
     present: async item => {
       const generation = resetGeneration;
       options.setBlockingOverlay?.('wonder-discovery-ceremony');
-      options.onRevealStarted?.(item);
-      const reducedMotion = options.reducedMotion();
+      let reducedMotion = false;
       let action: WonderDiscoveryCeremonyAction = 'continue';
 
       try {
+        options.onRevealStarted?.(item);
+        reducedMotion = options.reducedMotion();
         action = await present(item);
       } catch {
         action = 'continue';

@@ -101,6 +101,14 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
       return;
     }
   }
+  if (pending0.kind === 'unload') {
+    const live = session.getState();
+    if (live.units[pending0.transportId]?.owner !== live.currentPlayer) {
+      deps.clearUnloadState();
+      selection.setPendingIntent({ kind: 'none' });
+      return;
+    }
+  }
     switch (pending0.kind) {
       case 'journey': {
         const journeyUnitId = pending0.unitId;
@@ -187,6 +195,7 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
         if (result.flak || result.interception) deps.audio.playCue('combat');
         else deps.audio.playCue('transportUnload');
         if (survived) selectionController.selectUnit(pending.unitId);
+        else selectionController.deselectUnit();
         return;
       }
 
@@ -217,6 +226,7 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
         if (result.flak || result.interception) deps.audio.playCue('combat');
         else deps.audio.playCue('transportUnload');
         if (survived) selectionController.selectUnit(pending.unitId);
+        else selectionController.deselectUnit();
         return;
       }
 

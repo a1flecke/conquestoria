@@ -319,8 +319,12 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
       try {
         currentSettings = await deps.userSettingsStore.refresh();
       } catch (error) {
-        if (entryFlowGeneration === modeGeneration) modeTransition = 'idle';
-        throw error;
+        reportHandledFailure(error, 'campaign-entry:refresh-settings');
+        if (entryFlowGeneration === modeGeneration) {
+          modeTransition = 'idle';
+          deps.showNotification('Could not load saved settings. Try again.', 'warning');
+        }
+        return;
       }
       if (entryFlowGeneration !== modeGeneration) return;
       modeTransition = 'completed';
@@ -344,6 +348,8 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
             initialTitle: title,
             onStartSolo: (config) => {
               const start = (): void => {
+                if (entryFlowGeneration !== setupGeneration) return;
+                entryFlowGeneration += 1;
                 const newGame = createNewGame({
                   civType: config.civType,
                   mapSize: config.mapSize,
