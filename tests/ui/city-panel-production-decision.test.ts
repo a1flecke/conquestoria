@@ -95,7 +95,7 @@ describe('city panel: rush-buy explanation (production-decision arc)', () => {
       ...cb(),
       onRushBuyActiveProduction: cityId => {
         const result = rushBuyActiveProduction(current, current.currentPlayer, cityId, new EventBus());
-        if (result.success) current = workingStateOf(result.state);
+        if (result.ok) current = workingStateOf(result.state);
         return current;
       },
     });

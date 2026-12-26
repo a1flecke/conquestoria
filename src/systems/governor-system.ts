@@ -43,7 +43,7 @@ export function canToggleGovernor(state: GameState, civId: string, cityId: strin
 }
 
 export interface GovernorAssignmentResult {
-  success: boolean;
+  ok: boolean;
   state: GameState;
   message: string;
 }
@@ -80,9 +80,9 @@ export function assignGovernor(state: GameState, civId: string, cityId: string):
   const civ = state.civilizations[civId];
   const city = state.cities[cityId];
   const eligibility = getGovernorAssignmentEligibility(state, civId, cityId);
-  if (!eligibility.ok || !civ || !city) return { success: false, state, message: eligibility.ok ? 'Unknown civilization.' : eligibility.message };
+  if (!eligibility.ok || !civ || !city) return { ok: false, state, message: eligibility.ok ? 'Unknown civilization.' : eligibility.message };
   return {
-    success: true,
+    ok: true,
     message: `Governor assigned to ${city.name}.`,
     state: {
       ...state,
@@ -100,21 +100,21 @@ export function assignGovernor(state: GameState, civId: string, cityId: string):
 
 export function removeGovernor(state: GameState, civId: string, cityId: string): GovernorAssignmentResult {
   const civ = state.civilizations[civId];
-  if (!civ || civ.isEliminated) return { success: false, state, message: 'Unknown civilization.' };
+  if (!civ || civ.isEliminated) return { ok: false, state, message: 'Unknown civilization.' };
   const city = state.cities[cityId];
-  if (!city || city.owner !== civId) return { success: false, state, message: 'You do not own this city.' };
+  if (!city || city.owner !== civId) return { ok: false, state, message: 'You do not own this city.' };
   if (civ.governorAssignments?.[cityId] !== true) {
-    return { success: false, state, message: `${city.name} has no governor to remove.` };
+    return { ok: false, state, message: `${city.name} has no governor to remove.` };
   }
   if (!canToggleGovernor(state, civId, cityId)) {
     return {
-      success: false, state,
+      ok: false, state,
       message: `${city.name}'s governor cannot be removed until turn ${getGovernorLockedUntilTurn(state, civId, cityId)}.`,
     };
   }
   const { [cityId]: _removed, ...remainingAssignments } = civ.governorAssignments;
   return {
-    success: true,
+    ok: true,
     message: `Governor removed from ${city.name}.`,
     state: {
       ...state,
@@ -143,8 +143,8 @@ export function moveGovernor(
   toCityId: string,
 ): GovernorAssignmentResult {
   const removed = removeGovernor(state, civId, fromCityId);
-  if (!removed.success) return removed;
+  if (!removed.ok) return removed;
   const assigned = assignGovernor(removed.state, civId, toCityId);
-  if (!assigned.success) return { success: false, state, message: assigned.message };
+  if (!assigned.ok) return { ok: false, state, message: assigned.message };
   return assigned;
 }

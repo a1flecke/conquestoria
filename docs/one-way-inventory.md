@@ -42,21 +42,19 @@ not counting sprites. The largest:
 | `getPersonality` | 3 | one AI query |
 | `lcg` / `createSeededRng` | 2 | `kernel/deterministic-rng` |
 
-Also: destroying a lost carrier's incoming claims is written out in both `unit-removal-system.ts` and
-`resource-shipment-system.ts`.
-
 **Done (#2358):** the helpers above, and the other identical groups the comparison found, now have one
-home. Source lint refuses a second declaration of the generic ones. Left on purpose: four ID builders that only look alike, because their template strings differ; and the carrier-claim loop above, which
-is a block inside two larger functions.
+home. Source lint refuses a second declaration of the generic ones. Left on purpose: four ID builders that only look alike, because their template strings differ.
 
 ### 2. How a command reports failure
 
-`ok: true|false` (59 files), `success:` (8), `allowed` / `available` / `accepted` flags, and bare `null` or `false`.
+`ok: true|false`, `allowed` / `available` / `accepted` flags, and bare `null` or `false`.
 
 **One way:** a kernel `Result<T, Code> = { ok: true; value: T } | { ok: false; reason: Code }`, as #2056 describes.
-`null` stays only for "there is no such thing" lookups. Start with the `success:` files: `crisis-interventions`,
-`event-chain-choices`, `faction-commands`, `faction-federalism`, `governance-policy-system`, `governor-system`,
-`pirate-actions`, `rush-buy-system`.
+`null` stays only for "there is no such thing" lookups.
+
+**Done (#2358):** the `success:` commands (crisis, event-chain, faction, federalism, policy, governor, pirate and
+rush-buy) report `ok`. Left: the shared `Result` type itself, and the `allowed` / `available` / `accepted` flags,
+which are mostly eligibility previews rather than command results.
 
 ### 3. How a command changes the world and announces it
 

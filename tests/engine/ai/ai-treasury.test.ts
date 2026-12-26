@@ -497,7 +497,7 @@ describe('applyAIGoldSpending never buys what the city completes anyway (#1415)'
 
     // What the old behaviour did: buy first, then let the city produce into an empty queue.
     const bought = rushBuyActiveProduction(state, 'ai-1', 'city-a', new EventBus());
-    expect(bought.success).toBe(true);
+    expect(bought.ok).toBe(true);
     const afterBuy = processCity(bought.state.cities['city-a']!, bought.state.map, 0, production, context(bought.state));
     expect(afterBuy.production).toMatchObject({ produced: production, appliedToBuild: 0, discarded: production });
 

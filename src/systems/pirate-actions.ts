@@ -32,7 +32,7 @@ export type PirateActionEvent =
   | { type: 'faction-destroyed'; factionId: string; destroyedByOwnerId: string | null; bountyAwarded: number };
 
 export interface PirateActionResult {
-  success: boolean;
+  ok: boolean;
   state: GameState;
   reason: string | null;
   cost?: number;
@@ -80,7 +80,7 @@ export interface PirateDestructionResult {
 }
 
 function failure(state: GameState, reason: string, cost?: number): PirateActionResult {
-  return { success: false, state, reason, ...(cost === undefined ? {} : { cost }), events: [] };
+  return { ok: false, state, reason, ...(cost === undefined ? {} : { cost }), events: [] };
 }
 
 function neighbors(state: GameState, coord: HexCoord): HexCoord[] {
@@ -143,7 +143,7 @@ export function payPirateTribute(state: GameState, factionId: string, civId: str
     },
   };
   return {
-    success: true,
+    ok: true,
     state: {
       ...state,
       civilizations: { ...state.civilizations, [civId]: { ...civ, gold: civ.gold - quote.cost } },
@@ -281,7 +281,7 @@ export function hirePirateFlotilla(
     exposureResolvedRaidKeys: [],
   };
   return {
-    success: true,
+    ok: true,
     state: {
       ...state,
       civilizations: { ...state.civilizations, [employerId]: { ...employer, gold: employer.gold - quote.cost } },
@@ -540,7 +540,7 @@ export function assaultPirateEnclave(state: GameState, factionId: string, unitId
   if (preview.integrityAfter > 0) {
     nextState = breakPirateTributeOnAttack(nextState, factionId, attacker.owner);
     return {
-      success: true, state: nextState, reason: null,
+      ok: true, state: nextState, reason: null,
       damageToHeadquarters: preview.damageToHeadquarters,
       counterfireDamage: preview.counterfireDamage,
       destroyed: false,
@@ -555,7 +555,7 @@ export function assaultPirateEnclave(state: GameState, factionId: string, unitId
   });
   nextState = destruction.state;
   return {
-    success: true, state: nextState, reason: null,
+    ok: true, state: nextState, reason: null,
     damageToHeadquarters: preview.damageToHeadquarters,
     counterfireDamage: preview.counterfireDamage,
     destroyed: destruction.destroyed,

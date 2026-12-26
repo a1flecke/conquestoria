@@ -134,7 +134,7 @@ describe('pirate tribute', () => {
     current.demandByCiv.player = { demandedRound: state.turn, lastReminderRound: state.turn, quotedCost: 40 };
     owned(state.civilizations, 'player').gold = 39;
     const result = payPirateTribute(state, current.id, 'player');
-    expect(result.success).toBe(false);
+    expect(result.ok).toBe(false);
     expect(result.reason).toMatch(/gold/i);
     expect(result.state).toBe(state);
   });
@@ -147,7 +147,7 @@ describe('pirate tribute', () => {
 
     const result = payPirateTribute(state, current.id, 'player');
 
-    expect(result.success).toBe(true);
+    expect(result.ok).toBe(true);
     expect(fixtureValue(result.state.civilizations.player).gold).toBe(500 - getPirateTributeCost('raiding', 3));
     expect(fixtureValue(result.state.pirates!.factions[current.id]).tributeByCiv.player).toEqual({
       paidRound: 20,
@@ -246,7 +246,7 @@ describe('pirate contracts', () => {
     expect(quote.cost).toBe(getPirateTributeCost('blockading', 5) * 2);
     expect(quote.durationRounds).toBe(8);
     const hired = hirePirateFlotilla(state, current.id, 'player', 'ai-1');
-    expect(hired.success).toBe(true);
+    expect(hired.ok).toBe(true);
     expect(fixtureValue(hired.state.pirates!.factions[current.id]).contract).toMatchObject({
       employerId: 'player', targetId: 'ai-1', startedRound: 20, expiresAfterRound: 28,
     });
@@ -322,7 +322,7 @@ describe('enclave assault and canonical destruction', () => {
       addUnit(state, 'attacker', 'trireme', 'player', { q: 5, r: 4 });
       const preview = getEnclaveAssaultPreview(state, current.id, 'attacker');
       const result = assaultPirateEnclave(state, current.id, 'attacker');
-      expect(result.success).toBe(true);
+      expect(result.ok).toBe(true);
       expect(result.damageToHeadquarters).toBe(preview.damageToHeadquarters);
       expect(result.counterfireDamage).toBe(preview.counterfireDamage);
       expect(fixtureValue(result.state.pirates!.factions[current.id]).headquarters).toMatchObject({
@@ -345,7 +345,7 @@ describe('enclave assault and canonical destruction', () => {
 
     expect(preview.counterfireDamage).toBeGreaterThan(0);
     expect(preview.attackerHealthAfter).toBe(1);
-    expect(result.success).toBe(true);
+    expect(result.ok).toBe(true);
     expect(result.state.units.attacker).toMatchObject({ health: 1, geneTherapyReady: false, hasActed: true });
   });
 
@@ -405,7 +405,7 @@ describe('enclave assault and canonical destruction', () => {
     addUnit(state, 'attacker', 'trireme', 'player', { q: 5, r: 4 });
 
     const result = assaultPirateEnclave(state, current.id, 'attacker');
-    expect(result.success).toBe(true);
+    expect(result.ok).toBe(true);
     expect(result.destroyed).toBe(false);
     expect(result.state.pirates!.factions[current.id]?.tributeByCiv.player).toBeUndefined();
   });

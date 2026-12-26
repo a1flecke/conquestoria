@@ -13,7 +13,7 @@ describe('#928 governor system', () => {
     const state = makeGovernanceTestState();
     expect(isCityGoverned(state, 'city-1')).toBe(false);
     const result = assignGovernor(state, 'player', 'city-1');
-    expect(result.success).toBe(true);
+    expect(result.ok).toBe(true);
     expect(isCityGoverned(result.state, 'city-1')).toBe(true);
     expect(getUnrestPressureBreakdown('city-1', result.state)).toContainEqual({ label: 'Governor', amount: -GOVERNOR_UNREST_RELIEF });
   });
@@ -21,22 +21,22 @@ describe('#928 governor system', () => {
   it('rejects assigning to a city the civ does not own', () => {
     const state = makeGovernanceTestState();
     const result = assignGovernor(state, 'ghost-civ', 'city-1');
-    expect(result.success).toBe(false);
+    expect(result.ok).toBe(false);
   });
 
   it('rejects assigning to an already-governed city', () => {
     const state = makeGovernanceTestState();
     const first = assignGovernor(state, 'player', 'city-1');
-    expect(first.success).toBe(true);
+    expect(first.ok).toBe(true);
     const second = assignGovernor(first.state, 'player', 'city-1');
-    expect(second.success).toBe(false);
+    expect(second.ok).toBe(false);
     expect(second.message).toMatch(/already/i);
   });
 
   it('rejects removing an ungoverned city', () => {
     const state = makeGovernanceTestState();
     const result = removeGovernor(state, 'player', 'city-1');
-    expect(result.success).toBe(false);
+    expect(result.ok).toBe(false);
   });
 
   it('removing a governor clears its relief row', () => {
@@ -44,7 +44,7 @@ describe('#928 governor system', () => {
     const assigned = assignGovernor(state, 'player', 'city-1');
     const unlocked = { ...assigned.state, turn: getGovernorLockedUntilTurn(assigned.state, 'player', 'city-1') };
     const removed = removeGovernor(unlocked, 'player', 'city-1');
-    expect(removed.success).toBe(true);
+    expect(removed.ok).toBe(true);
     expect(isCityGoverned(removed.state, 'city-1')).toBe(false);
     expect(getUnrestPressureBreakdown('city-1', removed.state)).not.toContainEqual({ label: 'Governor', amount: -GOVERNOR_UNREST_RELIEF });
   });
@@ -61,9 +61,9 @@ describe('#928 governor system', () => {
     // 1 city, capacity 3 (base only). Two governors would need 4 load > 3.
     const state = makeGovernanceTestState({ cityCount: 2 });
     const first = assignGovernor(state, 'player', 'city-1');
-    expect(first.success).toBe(true);
+    expect(first.ok).toBe(true);
     const second = assignGovernor(first.state, 'player', 'city-2');
-    expect(second.success).toBe(false);
+    expect(second.ok).toBe(false);
     expect(second.message).toMatch(/capacity/i);
   });
 
@@ -72,13 +72,13 @@ describe('#928 governor system', () => {
     const assigned = assignGovernor(state, 'player', 'city-1');
     expect(canToggleGovernor(assigned.state, 'player', 'city-1')).toBe(false);
     const removeAttempt = removeGovernor(assigned.state, 'player', 'city-1');
-    expect(removeAttempt.success).toBe(false);
+    expect(removeAttempt.ok).toBe(false);
 
     const lockedUntil = getGovernorLockedUntilTurn(assigned.state, 'player', 'city-1');
     expect(lockedUntil).toBe(assigned.state.turn + GOVERNOR_REASSIGNMENT_LOCK_TURNS);
     const unlocked = { ...assigned.state, turn: lockedUntil };
     expect(canToggleGovernor(unlocked, 'player', 'city-1')).toBe(true);
-    expect(removeGovernor(unlocked, 'player', 'city-1').success).toBe(true);
+    expect(removeGovernor(unlocked, 'player', 'city-1').ok).toBe(true);
   });
 
   it('locks the target city too, independent of the source city\'s own lock', () => {
@@ -97,7 +97,7 @@ describe('#928 governor system', () => {
       const lockedUntil = getGovernorLockedUntilTurn(assigned.state, 'player', 'city-1');
       const unlocked = { ...assigned.state, turn: lockedUntil };
       const moved = moveGovernor(unlocked, 'player', 'city-1', 'city-2');
-      expect(moved.success).toBe(true);
+      expect(moved.ok).toBe(true);
       expect(isCityGoverned(moved.state, 'city-1')).toBe(false);
       expect(isCityGoverned(moved.state, 'city-2')).toBe(true);
     });
@@ -107,7 +107,7 @@ describe('#928 governor system', () => {
       const assigned = assignGovernor(state, 'player', 'city-1');
       // still locked immediately after assigning
       const moved = moveGovernor(assigned.state, 'player', 'city-1', 'city-2');
-      expect(moved.success).toBe(false);
+      expect(moved.ok).toBe(false);
       expect(moved.state).toBe(assigned.state);
       expect(isCityGoverned(moved.state, 'city-1')).toBe(true);
     });
@@ -122,11 +122,11 @@ describe('#928 governor system', () => {
       const assignedOne = assignGovernor(state, 'player', 'city-1');
       const unlockedOne = { ...assignedOne.state, turn: getGovernorLockedUntilTurn(assignedOne.state, 'player', 'city-1') };
       const assignedTwo = assignGovernor(unlockedOne, 'player', 'city-2');
-      expect(assignedTwo.success).toBe(true);
+      expect(assignedTwo.ok).toBe(true);
       const bothUnlocked = { ...assignedTwo.state, turn: getGovernorLockedUntilTurn(assignedTwo.state, 'player', 'city-2') };
 
       const moved = moveGovernor(bothUnlocked, 'player', 'city-1', 'city-2');
-      expect(moved.success).toBe(false);
+      expect(moved.ok).toBe(false);
       expect(moved.state).toBe(bothUnlocked);
       expect(isCityGoverned(moved.state, 'city-1')).toBe(true);
       expect(isCityGoverned(moved.state, 'city-2')).toBe(true);
@@ -138,7 +138,7 @@ describe('#928 governor system', () => {
       const state = makeGovernanceTestState({ cityCount: 2, civOverrides: { governorAssignments: { 'city-1': true } } });
       const captured = { ...state, cities: { ...state.cities, 'city-1': { ...fixtureValue(state.cities['city-1']), owner: 'someone-else' } } };
       for (const result of [removeGovernor(captured, 'player', 'city-1'), moveGovernor(captured, 'player', 'city-1', 'city-2')]) {
-        expect(result.success).toBe(false);
+        expect(result.ok).toBe(false);
         expect(result.state).toBe(captured);
         expect(result.message).not.toContain(captured.cities['city-1'].name);
       }
@@ -162,8 +162,8 @@ describe('#928 governor system', () => {
       const state = makeGovernanceTestState({ cityCount: 1, civOverrides: { governorAssignments: { 'city-1': true }, isEliminated: true } });
       expect(isCityGoverned(state, 'city-1')).toBe(false);
       expect(canToggleGovernor(state, 'player', 'city-1')).toBe(false);
-      expect(assignGovernor(state, 'player', 'city-1').success).toBe(false);
-      expect(removeGovernor(state, 'player', 'city-1').success).toBe(false);
+      expect(assignGovernor(state, 'player', 'city-1').ok).toBe(false);
+      expect(removeGovernor(state, 'player', 'city-1').ok).toBe(false);
     });
   });
 });

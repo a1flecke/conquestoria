@@ -144,7 +144,7 @@ export function applyCapitalOffer(
   }
   if (expected.choice === 'Harbor' && replay.north) {
     const purchase = rushBuyActiveProduction(state, viewer, replay.north, bus, { expectedOccurrence: current.occurrence });
-    return purchase.success ? { ok: true, state: purchase.state }
+    return purchase.ok ? { ok: true, state: purchase.state }
       : { ok: false, reason: 'purchase-refused', message: purchase.message };
   }
   const opened = openPassage(state, replay);

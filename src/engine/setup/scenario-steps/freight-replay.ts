@@ -143,7 +143,7 @@ export function configureFreightReplay(initial: ScenarioState, shortDetour: bool
   const expeditionOrder = enqueueCityProduction(state, WEST, 'expedition');
   if (!expeditionOrder.ok) throw new ScenarioError(expeditionOrder.reason);
   const launch = rushBuyActiveProduction(expeditionOrder.state, BUYER, WEST, new EventBus());
-  if (!launch.success) throw new ScenarioError(launch.message);
+  if (!launch.ok) throw new ScenarioError(launch.message);
   const expedition = Object.values(launch.state.units).find(unit => unit.type === 'expedition' && unit.owner === BUYER);
   if (!expedition) throw new ScenarioError('The freight replay needs a funded Expedition.');
   const dispatched = executeUnitMove(launch.state, expedition.id, { q: 0, r: 7 }, { actor: 'player', civId: BUYER });

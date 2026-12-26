@@ -86,8 +86,8 @@ describe('#1506 MR09 — rush-buy pays the hard recipe atomically', () => {
     expect(quote.cost).toBe(25);
 
     const result = rushBuyActiveProduction(state, 'player', cityId, new EventBus(), { expectedOccurrence: occurrence });
-    expect(result.success).toBe(true);
-    if (!result.success) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
     expect(fixtureValue(result.state.civilizations.player).gold).toBe(goldBefore - quote.cost);
     expect(ironBalance(result.state)).toEqual({ native: 0, imported: 0 });
     expect(fixtureValue(result.state.cities[cityId]).productionQueue).toEqual([]);
@@ -119,8 +119,8 @@ describe('#1506 MR09 — rush-buy pays the hard recipe atomically', () => {
 
     const result = rushBuyActiveProduction(state, 'player', cityId, new EventBus(), { expectedOccurrence: occurrence });
 
-    expect(result.success).toBe(false);
-    if (result.success) return;
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
     expect(result.reason).toBe('invalid-active-item');
     expect(result.state).toBe(state);
     expect(fixtureValue(state.civilizations.player).gold).toBe(goldBefore);
@@ -134,8 +134,8 @@ describe('#1506 MR09 — rush-buy pays the hard recipe atomically', () => {
     expect(quote.available).toBe(false);
     expect(quote.reason).toBe('not-enough-gold');
     const result = rushBuyActiveProduction(state, 'player', cityId, new EventBus(), { expectedOccurrence: 1 });
-    expect(result.success).toBe(false);
-    if (result.success) return;
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
     expect(result.reason).toBe('not-enough-gold');
     expect(result.state).toBe(state);
     expect(ironBalance(state)).toEqual({ native: 10, imported: 0 });
@@ -150,8 +150,8 @@ describe('#1506 MR09 — rush-buy pays the hard recipe atomically', () => {
       { goodId: iron, required: 10, committed: 0, available: 0, missing: 10 },
     ]);
     const result = rushBuyActiveProduction(state, 'player', cityId, new EventBus(), { expectedOccurrence: 1 });
-    expect(result.success).toBe(false);
-    if (result.success) return;
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
     expect(result.reason).toBe('not-enough-materials');
     expect(fixtureValue(result.state.civilizations.player).gold).toBe(1000);
   });
@@ -162,30 +162,30 @@ describe('#1506 MR09 — rush-buy pays the hard recipe atomically', () => {
     expect(allocation).toEqual({ imported: 6, native: 4 });
 
     const result = rushBuyActiveProduction(state, 'player', cityId, new EventBus(), { expectedOccurrence: 1 });
-    expect(result.success).toBe(true);
-    if (!result.success) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
     expect(ironBalance(result.state)).toEqual({ native: 0, imported: 0 });
   });
 
   it('rejects a stale active occurrence without touching the next identical item', () => {
     const { state, cityId } = fixture('rush-stale', { queue: ['swordsman', 'swordsman'], stock: 20 });
     const stale = rushBuyActiveProduction(state, 'player', cityId, new EventBus(), { expectedOccurrence: 0 });
-    expect(stale.success).toBe(false);
-    if (stale.success) return;
+    expect(stale.ok).toBe(false);
+    if (stale.ok) return;
     expect(stale.reason).toBe('stale-occurrence');
     expect(stale.state).toBe(state);
     expect(fixtureValue(state.cities[cityId]).productionQueue).toEqual(['swordsman', 'swordsman']);
     expect(ironBalance(state)).toEqual({ native: 20, imported: 0 });
 
     const first = rushBuyActiveProduction(state, 'player', cityId, new EventBus(), { expectedOccurrence: 1 });
-    expect(first.success).toBe(true);
-    if (!first.success) return;
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
     expect(fixtureValue(first.state.cities[cityId]).productionQueue).toEqual(['swordsman']);
 
     // The same callback replayed cannot buy the second item.
     const replay = rushBuyActiveProduction(first.state, 'player', cityId, new EventBus(), { expectedOccurrence: 1 });
-    expect(replay.success).toBe(false);
-    if (replay.success) return;
+    expect(replay.ok).toBe(false);
+    if (replay.ok) return;
     expect(replay.reason).toBe('stale-occurrence');
     expect(replay.state).toBe(first.state);
   });
@@ -218,7 +218,7 @@ describe('rush-buy refuses a national project its owner may not build', () => {
     const quote = getRushBuyQuote(state, 'player', cityId);
     expect(quote).toMatchObject({ available: false, reason: 'already-built-elsewhere' });
     const result = rushBuyActiveProduction(state, 'player', cityId, new EventBus());
-    expect(result.success).toBe(false);
+    expect(result.ok).toBe(false);
     expect(result.state.cities[cityId]!.buildings).not.toContain('sacred_council');
   });
 
@@ -247,7 +247,7 @@ describe('rush-buy refuses an item its owner could not queue itself', () => {
     owned(state.civilizations, 'player').isEliminated = true;
     expect(completesFromOwnProduction(state, 'player', cityId)).toBe(false);
     const result = rushBuyActiveProduction(state, 'player', cityId, new EventBus());
-    expect(result.success).toBe(false);
+    expect(result.ok).toBe(false);
     expect(result.state).toBe(state);
   });
 });

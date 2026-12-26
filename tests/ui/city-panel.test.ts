@@ -2934,7 +2934,7 @@ describe('city-panel unrest recommendations — #919 MR3', () => {
       ...cb(),
       onRushBuyActiveProduction: cityId => {
         const result = rushBuyActiveProduction(state, state.currentPlayer, cityId, new EventBus());
-        return result.success ? result.state : state;
+        return result.ok ? result.state : state;
       },
     });
 

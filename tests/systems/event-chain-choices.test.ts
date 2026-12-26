@@ -31,8 +31,8 @@ describe('event-chain-choices (#990)', () => {
 
     const result = chooseEventChainOption(state, 'chain-1', 'bailout', civId, bus);
 
-    expect(result.success).toBe(true);
-    if (!result.success) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
     const chain = result.state.activeEventChains!['chain-1'];
     expect(fixtureValue(chain).pendingChoice).toBeUndefined();
     expect(fixtureValue(chain).stageId).toBe('consequence');
@@ -47,8 +47,8 @@ describe('event-chain-choices (#990)', () => {
 
     const result = chooseEventChainOption(state, 'chain-1', 'bailout', 'p2', bus);
 
-    expect(result.success).toBe(false);
-    if (result.success) return;
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
     expect(result.message).toMatch(/not your decision/i);
     expect(fixtureValue(result.state.activeEventChains!['chain-1']).pendingChoice).toBeDefined();
   });
@@ -59,7 +59,7 @@ describe('event-chain-choices (#990)', () => {
 
     const result = chooseEventChainOption(state, 'no-such-chain', 'bailout', civId, bus);
 
-    expect(result.success).toBe(false);
+    expect(result.ok).toBe(false);
   });
 
   it('rejects a choice once no decision is pending', () => {
@@ -69,7 +69,7 @@ describe('event-chain-choices (#990)', () => {
 
     const result = chooseEventChainOption(state, 'chain-1', 'bailout', civId, bus);
 
-    expect(result.success).toBe(false);
+    expect(result.ok).toBe(false);
   });
 
   it('rejects an option id that is not offered', () => {
@@ -79,7 +79,7 @@ describe('event-chain-choices (#990)', () => {
 
     const result = chooseEventChainOption(state, 'chain-1', 'not-a-real-option', civId, bus);
 
-    expect(result.success).toBe(false);
+    expect(result.ok).toBe(false);
   });
 
   it('an unknown stageId (corrupted state) clears pendingChoice rather than silently restarting at onset', () => {
@@ -89,8 +89,8 @@ describe('event-chain-choices (#990)', () => {
 
     const result = chooseEventChainOption(state, 'chain-1', 'bailout', civId, bus);
 
-    expect(result.success).toBe(true);
-    if (!result.success) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
     const chain = result.state.activeEventChains!['chain-1'];
     expect(fixtureValue(chain).pendingChoice).toBeUndefined();
     expect(fixtureValue(chain).stageId).toBe('not-a-real-stage'); // unchanged, never silently reset to 'onset'
@@ -119,7 +119,7 @@ describe('event-chain-choices (#990)', () => {
       },
     };
     const result = chooseEventChainOption(eliminated, 'chain-1', 'do-nothing', civId, new EventBus());
-    expect(result.success).toBe(false);
+    expect(result.ok).toBe(false);
     expect(result.state).toBe(eliminated);
   });
 });

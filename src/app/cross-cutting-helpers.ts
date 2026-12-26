@@ -190,7 +190,7 @@ export function applyPirateActionResult(
   result: PirateActionResult,
   successMessage: string,
 ): void {
-  if (!result.success) {
+  if (!result.ok) {
     deps.showNotification(result.reason ?? 'That pirate action is no longer available.', 'warning');
     return;
   }

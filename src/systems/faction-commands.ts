@@ -48,24 +48,24 @@ export function concedeToMovement(
   state: GameState,
   cityId: string,
   civId: string,
-): { success: boolean; state: GameState; message: string } {
+): { ok: boolean; state: GameState; message: string } {
   const city = state.cities[cityId];
   if (!city || city.owner !== civId) {
-    return { success: false, state, message: 'You do not own this city.' };
+    return { ok: false, state, message: 'You do not own this city.' };
   }
   if (city.unrestLevel === 0) {
-    return { success: false, state, message: 'This city has no unrest to concede to.' };
+    return { ok: false, state, message: 'This city has no unrest to concede to.' };
   }
   const cost = getConcessionCost(state, city);
   const civ = state.civilizations[civId];
   if (!civ || civ.isEliminated) {
-    return { success: false, state, message: 'You do not own this city.' };
+    return { ok: false, state, message: 'You do not own this city.' };
   }
   if (civ.gold < cost) {
-    return { success: false, state, message: `Not enough gold — conceding to ${city.name} costs ${cost}.` };
+    return { ok: false, state, message: `Not enough gold — conceding to ${city.name} costs ${cost}.` };
   }
   return {
-    success: true,
+    ok: true,
     message: `${city.name} granted a charter for ${cost} gold — immune to unrest for ${CONCESSION_IMMUNITY_TURNS} turns.`,
     state: {
       ...state,
@@ -91,27 +91,27 @@ export function appeaseFaction(
   state: GameState,
   cityId: string,
   civId: string,
-): { success: boolean; state: GameState; message: string } {
+): { ok: boolean; state: GameState; message: string } {
   const city = state.cities[cityId];
   if (!city || city.owner !== civId) {
-    return { success: false, state, message: 'You do not own this city.' };
+    return { ok: false, state, message: 'You do not own this city.' };
   }
   if (city.unrestLevel === 0) {
-    return { success: false, state, message: 'This city has no unrest to appease.' };
+    return { ok: false, state, message: 'This city has no unrest to appease.' };
   }
   if (city.appeasedOnTurn === state.turn) {
-    return { success: false, state, message: 'This city has already been appeased this turn.' };
+    return { ok: false, state, message: 'This city has already been appeased this turn.' };
   }
   const cost = getCityAppeaseCost(city);
   const civ = state.civilizations[civId];
   if (!civ || civ.isEliminated) {
-    return { success: false, state, message: 'You do not own this city.' };
+    return { ok: false, state, message: 'You do not own this city.' };
   }
   if (civ.gold < cost) {
-    return { success: false, state, message: `Not enough gold — appeasing ${city.name} costs ${cost}.` };
+    return { ok: false, state, message: `Not enough gold — appeasing ${city.name} costs ${cost}.` };
   }
   return {
-    success: true,
+    ok: true,
     message: `${city.name} appeased for ${cost} gold.`,
     state: {
       ...state,

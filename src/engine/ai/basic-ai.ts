@@ -1031,7 +1031,7 @@ function processAITurnInternal(
     const city = newState.cities[cityId];
     if (!city || city.unrestLevel === 0) continue;
     const appeaseResult = appeaseFaction(newState, cityId, civId);
-    if (appeaseResult.success) {
+    if (appeaseResult.ok) {
       newState = appeaseResult.state;
     }
   }
@@ -1055,7 +1055,7 @@ function processAITurnInternal(
     }).length;
     if (pressuredOverextendedCities >= 2 && economyStatus.strainLevel !== 'critical') {
       const toggled = setFederalismStance(newState, civId, true);
-      if (toggled.success) newState = toggled.state;
+      if (toggled.ok) newState = toggled.state;
     }
     civ = requireIndex(newState.civilizations, civId);
   }
@@ -1080,7 +1080,7 @@ function processAITurnInternal(
         : !pressured && economyStatus.strainLevel !== 'critical';
       if (shouldBeActive !== active && getGovernancePolicyEligibility(newState, civId, policy.id, shouldBeActive).ok) {
         const toggled = setGovernancePolicy(newState, civId, policy.id, shouldBeActive);
-        if (toggled.success) newState = toggled.state;
+        if (toggled.ok) newState = toggled.state;
       }
     }
     civ = requireIndex(newState.civilizations, civId);
@@ -1104,12 +1104,12 @@ function processAITurnInternal(
       const load = getGovernanceLoad(newState, civId).total;
       if (load + GOVERNOR_LOAD_COST > capacity) break;
       const assigned = assignGovernor(newState, civId, cityId);
-      if (assigned.success) newState = assigned.state;
+      if (assigned.ok) newState = assigned.state;
     }
     const move = chooseAiGovernorMove(newState, civId, pressureByCityId);
     if (move) {
       const moved = moveGovernor(newState, civId, move.fromCityId, move.toCityId);
-      if (moved.success) newState = moved.state;
+      if (moved.ok) newState = moved.state;
     }
     civ = requireIndex(newState.civilizations, civId);
   }

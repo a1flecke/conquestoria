@@ -64,7 +64,7 @@ export function getGovernancePolicyEligibility(
 }
 
 export interface GovernancePolicyToggleResult {
-  success: boolean;
+  ok: boolean;
   state: GameState;
   message: string;
 }
@@ -78,10 +78,10 @@ export function setGovernancePolicy(
   const civ = state.civilizations[civId];
   const definition = getGovernancePolicyDefinition(policyId);
   const eligibility = getGovernancePolicyEligibility(state, civId, policyId, enabled);
-  if (!eligibility.ok || !civ) return { success: false, state, message: eligibility.ok ? 'Unknown civilization.' : eligibility.message };
+  if (!eligibility.ok || !civ) return { ok: false, state, message: eligibility.ok ? 'Unknown civilization.' : eligibility.message };
 
   return {
-    success: true,
+    ok: true,
     message: enabled ? `${definition.name} adopted.` : `${definition.name} repealed.`,
     state: {
       ...state,

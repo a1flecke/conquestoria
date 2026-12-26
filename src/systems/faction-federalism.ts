@@ -47,31 +47,31 @@ export function canToggleFederalism(state: GameState, civId: string): boolean {
 }
 
 export interface FederalismToggleResult {
-  success: boolean;
+  ok: boolean;
   state: GameState;
   message: string;
 }
 
 export function setFederalismStance(state: GameState, civId: string, enabled: boolean): FederalismToggleResult {
   const civ = state.civilizations[civId];
-  if (!civ || civ.isEliminated) return { success: false, state, message: 'Unknown civilization.' };
+  if (!civ || civ.isEliminated) return { ok: false, state, message: 'Unknown civilization.' };
   if (!civ.techState.completed.includes(FEDERALISM_TECH_ID)) {
-    return { success: false, state, message: 'Research Decolonization before enabling Federal Autonomy.' };
+    return { ok: false, state, message: 'Research Decolonization before enabling Federal Autonomy.' };
   }
   if ((civ.federalismEnabled ?? false) === enabled) {
     return {
-      success: false, state,
+      ok: false, state,
       message: enabled ? 'Federal Autonomy is already active.' : 'Federal Autonomy is already disabled.',
     };
   }
   if (!canToggleFederalism(state, civId)) {
     return {
-      success: false, state,
+      ok: false, state,
       message: `Federal Autonomy cannot be changed again until turn ${getFederalismLockedUntilTurn(civ)}.`,
     };
   }
   return {
-    success: true,
+    ok: true,
     message: enabled
       ? 'Federal Autonomy enabled — administrative relief begins, at reduced central gold income.'
       : 'Federal Autonomy disabled — full central gold income resumes.',

@@ -202,7 +202,7 @@ export function createKnowledgePanelActionsController(
         if (parsed) {
           const state = deps.session.getState();
           const result = chooseEventChainOption(state, parsed.chainId, parsed.optionId, state.currentPlayer, deps.bus);
-          if (!result.success) {
+          if (!result.ok) {
             deps.showNotification(result.message, 'warning');
             return;
           }

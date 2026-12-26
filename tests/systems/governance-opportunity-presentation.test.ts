@@ -122,7 +122,7 @@ describe('preview eligibility equals executor eligibility (#1373)', () => {
         for (const enabled of [true, false]) {
           const preview = getGovernancePolicyEligibility(state, 'player', def.id, enabled);
           const executed = setGovernancePolicy(state, 'player', def.id, enabled);
-          expect(preview.ok).toBe(executed.success);
+          expect(preview.ok).toBe(executed.ok);
           if (!preview.ok) expect(preview.message).toBe(executed.message);
         }
       }
@@ -133,7 +133,7 @@ describe('preview eligibility equals executor eligibility (#1373)', () => {
       for (const cityId of Object.keys(state.cities)) {
         const preview = getGovernorAssignmentEligibility(state, 'player', cityId);
         const executed = assignGovernor(state, 'player', cityId);
-        expect(preview.ok).toBe(executed.success);
+        expect(preview.ok).toBe(executed.ok);
         if (!preview.ok) expect(preview.message).toBe(executed.message);
         const row = panel.governorCities.find(c => c.cityId === cityId)!;
         if (!row.governed) expect(row.canToggle).toBe(preview.ok);
@@ -149,8 +149,8 @@ describe('preview eligibility equals executor eligibility (#1373)', () => {
     for (const [, state] of scenarios) {
       const opp = getGovernanceOpportunity(state, 'player');
       if (!opp) continue;
-      const policyOk = GOVERNANCE_POLICY_DEFINITIONS.filter(d => setGovernancePolicy(state, 'player', d.id, true).success).length;
-      const governorOk = Object.keys(state.cities).filter(id => assignGovernor(state, 'player', id).success).length;
+      const policyOk = GOVERNANCE_POLICY_DEFINITIONS.filter(d => setGovernancePolicy(state, 'player', d.id, true).ok).length;
+      const governorOk = Object.keys(state.cities).filter(id => assignGovernor(state, 'player', id).ok).length;
       expect(policyOk).toBe(opp.adoptablePolicyCount);
       expect(governorOk).toBe(opp.assignableGovernorCount);
     }

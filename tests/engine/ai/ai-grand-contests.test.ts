@@ -156,7 +156,7 @@ describe('AI Grand Contest donations (#1693)', () => {
     const give = contestActions.donateToContest;
     const buySpy = vi.spyOn(rushBuy, 'rushBuyActiveProduction').mockImplementation((...args) => {
       const result = buy(...args);
-      if (result.success) purchases.push(args[2]);
+      if (result.ok) purchases.push(args[2]);
       return result;
     });
     const giveSpy = vi.spyOn(contestActions, 'donateToContest').mockImplementation((...args) => {

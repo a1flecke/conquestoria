@@ -214,7 +214,7 @@ const rushBuy: CorpusActionFamily = {
       offered: quote.available,
       execute: (): Execution => {
         const result = rushBuyActiveProduction(state, actorId, cityId, silentBus());
-        return result.success ? { ok: true, state: result.state } : { ok: false, reason: result.reason };
+        return result.ok ? { ok: true, state: result.state } : { ok: false, reason: result.reason };
       },
     };
   }),
@@ -245,7 +245,7 @@ const governancePolicy: CorpusActionFamily = {
       offered: getGovernancePolicyEligibility(state, actorId, id, enabled).ok,
       execute: (): Execution => {
         const result = setGovernancePolicy(state, actorId, id, enabled);
-        return result.success ? { ok: true, state: result.state } : { ok: false, reason: result.message };
+        return result.ok ? { ok: true, state: result.state } : { ok: false, reason: result.message };
       },
     };
   }),

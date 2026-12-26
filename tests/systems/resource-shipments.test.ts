@@ -654,7 +654,7 @@ describe('#1125 engineering passage feasibility', () => {
     const expeditionOrder = enqueueCityProduction(scenario, BUYER_CITY, 'expedition');
     if (!expeditionOrder.ok) throw new Error(expeditionOrder.reason);
     const launch = rushBuyActiveProduction(expeditionOrder.state, BUYER, BUYER_CITY, bus);
-    if (!launch.success) throw new Error(launch.message);
+    if (!launch.ok) throw new Error(launch.message);
     expect(launch.cost).toBe(expeditionBudget);
     expect(launch.state.civilizations[BUYER]!.gold).toBe(freightFunds + liquidGold);
     const expedition = Object.values(launch.state.units).find(unit => unit.type === 'expedition' && unit.owner === BUYER);
@@ -678,7 +678,7 @@ describe('#1125 engineering passage feasibility', () => {
     expect(liquidGold - protectedGold).toBeGreaterThanOrEqual(passageCost);
 
     const bought = rushBuyActiveProduction(start, BUYER, northernHomeId, bus);
-    if (!bought.success) throw new Error(bought.message);
+    if (!bought.ok) throw new Error(bought.message);
     // The panel for commissioning is a later slice. Apply its authored quote to the same
     // treasury here, then let both choices use the existing route and resource systems.
     const passageKey = hexKey(authoredPassage.site);

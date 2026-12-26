@@ -872,7 +872,7 @@ describe('appeaseFaction', () => {
   it('deducts gold, resets spyUnrestBonus, reduces unrestTurns by 2 (floor 0), downgrades unrestLevel 2→1', () => {
     const state = makeState({ unrestLevel: 2, unrestTurns: 1, spyUnrestBonus: 8 });
     const result = appeaseFaction(state, 'city-1', 'player');
-    expect(result.success).toBe(true);
+    expect(result.ok).toBe(true);
     const city = result.state.cities['city-1'];
     expect(fixtureValue(city).unrestLevel).toBe(1);
     expect(fixtureValue(city).unrestTurns).toBe(0);
@@ -883,14 +883,14 @@ describe('appeaseFaction', () => {
   it('does not downgrade unrestLevel below 1 (matches existing AI behavior: 2→1 only, never →0)', () => {
     const state = makeState({ unrestLevel: 1, unrestTurns: 3 });
     const result = appeaseFaction(state, 'city-1', 'player');
-    expect(result.success).toBe(true);
+    expect(result.ok).toBe(true);
     expect(fixtureValue(result.state.cities['city-1']).unrestLevel).toBe(1);
   });
 
   it('fails and returns unchanged state when city has no unrest', () => {
     const state = makeState({ unrestLevel: 0 });
     const result = appeaseFaction(state, 'city-1', 'player');
-    expect(result.success).toBe(false);
+    expect(result.ok).toBe(false);
     expect(result.state).toBe(state);
   });
 
@@ -898,7 +898,7 @@ describe('appeaseFaction', () => {
     const state = makeState({ unrestLevel: 1, unrestTurns: 2 });
     owned(state.civilizations, 'player').gold = 10; // cost is 60 at default population 4
     const result = appeaseFaction(state, 'city-1', 'player');
-    expect(result.success).toBe(false);
+    expect(result.ok).toBe(false);
     expect(result.state).toBe(state);
   });
 
@@ -907,20 +907,20 @@ describe('appeaseFaction', () => {
     owned(state.cities, 'city-1').owner = 'ai-1';
 
     const appease = appeaseFaction(state, 'city-1', 'player');
-    expect(appease.success).toBe(false);
+    expect(appease.ok).toBe(false);
     expect(appease.state).toBe(state);
 
     const concede = concedeToMovement(state, 'city-1', 'player');
-    expect(concede.success).toBe(false);
+    expect(concede.ok).toBe(false);
     expect(concede.state).toBe(state);
   });
 
   it('fails on a second call the same turn (spam-click guard) even though unrest and gold both still qualify', () => {
     const state = makeState({ unrestLevel: 2, unrestTurns: 5 });
     const first = appeaseFaction(state, 'city-1', 'player');
-    expect(first.success).toBe(true);
+    expect(first.ok).toBe(true);
     const second = appeaseFaction(first.state, 'city-1', 'player');
-    expect(second.success).toBe(false);
+    expect(second.ok).toBe(false);
     expect(second.state).toBe(first.state);
   });
 
@@ -933,7 +933,7 @@ describe('appeaseFaction', () => {
   it('allows appeasing again on a later turn', () => {
     const state = makeState({ unrestLevel: 2, unrestTurns: 5 });
     const first = appeaseFaction(state, 'city-1', 'player');
-    expect(first.success).toBe(true);
+    expect(first.ok).toBe(true);
     // Re-fund and re-trigger unrest so the second call has both gold and a
     // reason to appease — isolates the turn-guard behavior from affordability.
     const laterState = {
@@ -949,7 +949,7 @@ describe('appeaseFaction', () => {
       },
     };
     const second = appeaseFaction(laterState, 'city-1', 'player');
-    expect(second.success).toBe(true);
+    expect(second.ok).toBe(true);
   });
 });
 
@@ -1209,7 +1209,7 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
       // Concession costs 2x appeasement (120 for a pop-4 city) — the default 100 gold isn't enough.
       state = { ...state, civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations['player']), gold: 1000 } } };
       const result = concedeToMovement(state, 'city-1', 'player');
-      expect(result.success).toBe(true);
+      expect(result.ok).toBe(true);
       const city = result.state.cities['city-1'];
       expect(fixtureValue(city).unrestLevel).toBe(0);
       expect(fixtureValue(city).unrestTurns).toBe(0);
@@ -1220,7 +1220,7 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
     it('fails with no unrest to concede', () => {
       const state = makeState({ unrestLevel: 0 });
       const result = concedeToMovement(state, 'city-1', 'player');
-      expect(result.success).toBe(false);
+      expect(result.ok).toBe(false);
     });
 
     it('charges exactly the civics-discounted cost when the owner has a current-era civics tech (#918)', () => {
@@ -1244,13 +1244,13 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
       // Exactly affordable → succeeds and deducts exactly the discounted amount.
       const exact = { ...state, civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations['player']), gold: discounted } } };
       const ok = concedeToMovement(exact, 'city-1', 'player');
-      expect(ok.success).toBe(true);
+      expect(ok.ok).toBe(true);
       expect(fixtureValue(ok.state.civilizations['player']).gold).toBe(0);
 
       // One gold short → fails, no charge.
       const short = { ...state, civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations['player']), gold: discounted - 1 } } };
       const fail = concedeToMovement(short, 'city-1', 'player');
-      expect(fail.success).toBe(false);
+      expect(fail.ok).toBe(false);
       expect(fixtureValue(fail.state.civilizations['player']).gold).toBe(discounted - 1);
     });
 
@@ -1261,7 +1261,7 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
         civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations['player']), gold: 0 } },
       };
       const result = concedeToMovement(state, 'city-1', 'player');
-      expect(result.success).toBe(false);
+      expect(result.ok).toBe(false);
     });
 
     it('prevents new unrest from starting again while immunity is active (integration)', () => {
@@ -1269,7 +1269,7 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
       let state = makeState({ unrestLevel: 2, unrestTurns: 8, cityCount: 21, atWarCount: 3 });
       state = { ...state, civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations['player']), gold: 1000 } } };
       const conceded = concedeToMovement(state, 'city-1', 'player');
-      expect(conceded.success).toBe(true);
+      expect(conceded.ok).toBe(true);
       const result = processFactionTurn(conceded.state, bus);
       expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
     });
@@ -1277,7 +1277,7 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
     it('leaves appeasement available and unchanged (still suppresses, not permanent)', () => {
       const state = makeState({ unrestLevel: 2, unrestTurns: 5 });
       const result = appeaseFaction(state, 'city-1', 'player');
-      expect(result.success).toBe(true);
+      expect(result.ok).toBe(true);
       // Appease only downgrades revolt to unrest — it does not fully clear it or set immunity.
       expect(fixtureValue(result.state.cities['city-1']).unrestLevel).toBe(1);
       expect(fixtureValue(result.state.cities['city-1']).concessionImmunityUntilTurn).toBeUndefined();
@@ -2074,20 +2074,20 @@ describe('#927 Rung 6 (final) — Federal Autonomy', () => {
     it('fails without the tech researched', () => {
       const state = withCompleted(makeState(), []);
       const result = setFederalismStance(state, 'player', true);
-      expect(result.success).toBe(false);
+      expect(result.ok).toBe(false);
       expect(result.state).toBe(state);
     });
 
     it('fails on a redundant toggle to the same state', () => {
       const state = withCompleted(makeState(), [FEDERALISM_TECH_ID]);
       const result = setFederalismStance(state, 'player', false);
-      expect(result.success).toBe(false);
+      expect(result.ok).toBe(false);
     });
 
     it('succeeds enabling once researched, setting both fields', () => {
       const state = withCompleted(makeState({ /* turn defaults to 10 */ }), [FEDERALISM_TECH_ID]);
       const result = setFederalismStance(state, 'player', true);
-      expect(result.success).toBe(true);
+      expect(result.ok).toBe(true);
       expect(fixtureValue(result.state.civilizations.player).federalismEnabled).toBe(true);
       expect(fixtureValue(result.state.civilizations.player).federalismChangedTurn).toBe(state.turn);
     });
@@ -2095,14 +2095,14 @@ describe('#927 Rung 6 (final) — Federal Autonomy', () => {
     it('locks further toggles for FEDERALISM_LOCK_TURNS after enabling', () => {
       const state = withCompleted(makeState(), [FEDERALISM_TECH_ID]);
       const enabled = setFederalismStance(state, 'player', true);
-      expect(enabled.success).toBe(true);
+      expect(enabled.ok).toBe(true);
 
       const tooSoon = { ...enabled.state, turn: state.turn + FEDERALISM_LOCK_TURNS - 1 };
-      expect(setFederalismStance(tooSoon, 'player', false).success).toBe(false);
+      expect(setFederalismStance(tooSoon, 'player', false).ok).toBe(false);
 
       const unlocked = { ...enabled.state, turn: state.turn + FEDERALISM_LOCK_TURNS };
       const disabled = setFederalismStance(unlocked, 'player', false);
-      expect(disabled.success).toBe(true);
+      expect(disabled.ok).toBe(true);
       expect(fixtureValue(disabled.state.civilizations.player).federalismEnabled).toBe(false);
     });
   });
@@ -2343,7 +2343,7 @@ describe('Imperial Levy (#1338)', () => {
       },
     };
     const result = setFederalismStance(eliminated, 'player', true);
-    expect(result.success).toBe(false);
+    expect(result.ok).toBe(false);
     expect(result.state).toBe(eliminated);
   });
 
@@ -2359,10 +2359,10 @@ describe('Imperial Levy (#1338)', () => {
     };
     expect(getSetCityLevyDenial(eliminated, { cityId: 'city-1', actorId: 'player', enabled: true })).toBe('not-owner');
     const concedeResult = concedeToMovement(eliminated, 'city-1', 'player');
-    expect(concedeResult.success).toBe(false);
+    expect(concedeResult.ok).toBe(false);
     expect(concedeResult.state).toBe(eliminated);
     const appeaseResult = appeaseFaction(eliminated, 'city-1', 'player');
-    expect(appeaseResult.success).toBe(false);
+    expect(appeaseResult.ok).toBe(false);
     expect(appeaseResult.state).toBe(eliminated);
   });
 });
