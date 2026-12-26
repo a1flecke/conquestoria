@@ -7,6 +7,7 @@ import { EventBus } from '@/kernel/event-bus';
 import type { City, GameState } from '@/core/types';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { getProductionCostForCivItem } from '@/systems/production-cost-context';
+import { beginCityMaterialOccurrence } from '@/systems/city-production-materials';
 import { removeCityProductionItem, reorderCityProduction } from '@/systems/planning-system';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { collectText, makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
@@ -54,7 +55,7 @@ describe('city panel: rush-buy explanation (production-decision arc)', () => {
     const button = panel.querySelector<HTMLButtonElement>('[data-rush-buy]')!;
     expect(button.disabled).toBe(false); // legal actions stay available
     click(button);
-    expect(onRush).toHaveBeenCalledWith(city.id);
+    expect(onRush).toHaveBeenCalledWith(city.id, 0);
     // The same decision the note came from is what the simulation then does: the city really finishes it.
     expect(getProductionDecision(state, state.currentPlayer, city.id, { productionPerTurn: production })!.finishesThisTurn).toBe(true);
   }, simTimeout(927));
@@ -85,7 +86,7 @@ describe('city panel: rush-buy explanation (production-decision arc)', () => {
     expect(panel.querySelector<HTMLButtonElement>('[data-rush-buy]')!.disabled).toBe(true);
   });
 
-  it('a purchase from the panel still completes the item through the canonical command', () => {
+  it('rejects a stale Buy button and completes the item from the refreshed button', () => {
     const { container, city, state, production } = fixture();
     const item = slowItem(state, city.id, production);
     city.productionQueue = [item];
@@ -93,13 +94,25 @@ describe('city panel: rush-buy explanation (production-decision arc)', () => {
 
     const panel = createCityPanel(container, city, state, {
       ...cb(),
-      onRushBuyActiveProduction: cityId => {
-        const result = rushBuyActiveProduction(current, current.currentPlayer, cityId, new EventBus());
+      onRushBuyActiveProduction: (cityId, expectedOccurrence) => {
+        const result = rushBuyActiveProduction(current, current.currentPlayer, cityId, new EventBus(), { expectedOccurrence });
         if (result.ok) current = workingStateOf(result.state);
         return current;
       },
     });
-    click(panel.querySelector('[data-rush-buy]'));
+
+    const oldButton = panel.querySelector<HTMLButtonElement>('[data-rush-buy]')!;
+    expect(oldButton.disabled).toBe(false);
+    current = workingStateOf(beginCityMaterialOccurrence(current, city.id));
+    const replacement = current;
+    click(oldButton);
+    expect(current).toBe(replacement);
+    expect(fixtureValue(current.cities[city.id]).productionQueue).toEqual([item]);
+
+    const refreshedButton = container.querySelector<HTMLButtonElement>('[data-rush-buy]')!;
+    expect(refreshedButton).not.toBe(oldButton);
+    expect(refreshedButton.disabled).toBe(false);
+    click(refreshedButton);
 
     expect(current.cities[city.id]!.productionQueue).toEqual([]);
     expect(fixtureValue(current.civilizations[current.currentPlayer]).gold).toBeLessThan(5000);

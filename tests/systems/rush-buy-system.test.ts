@@ -1,7 +1,7 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
@@ -9,7 +9,7 @@ import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { beginCityMaterialOccurrence } from '@/systems/city-production-materials';
-import { getRushBuyQuote } from '@/systems/economy-system';
+import { getRushBuyQuote, type RushBuyQuote } from '@/systems/economy-system';
 import { completesFromOwnProduction, rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { getReserveBalance, validateReserveLedger } from '@/systems/resource-reserve-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
@@ -82,8 +82,10 @@ describe('#1506 MR09 — rush-buy pays the hard recipe atomically', () => {
     const goldBefore = fixtureValue(state.civilizations.player).gold;
     const occurrence = fixtureValue(state.cities[cityId]).productionMaterials!.activeOccurrence;
     const quote = getRushBuyQuote(state, 'player', cityId);
-    expect(quote.available).toBe(true);
-    expect(quote.cost).toBe(25);
+    expect(quote).toMatchObject({ available: true, cost: 25, occurrence });
+    type AvailableQuote = Extract<RushBuyQuote, { available: true }>;
+    expectTypeOf<Pick<AvailableQuote, 'itemId' | 'occurrence'>>()
+      .toEqualTypeOf<{ itemId: string; occurrence: number }>();
 
     const result = rushBuyActiveProduction(state, 'player', cityId, new EventBus(), { expectedOccurrence: occurrence });
     expect(result.ok).toBe(true);
@@ -241,14 +243,21 @@ describe('rush-buy refuses an item its owner could not queue itself', () => {
     expect(getRushBuyQuote(state, 'player', cityId).available).toBe(true);
   });
 
-  it('refuses rush-buy and completesFromOwnProduction when the owning civilization is eliminated', () => {
-    const { state, cityId } = fixture('rush-eliminated', { queue: ['warrior'], progress: 1000, gold: 500 });
+  it('denies the quote, forecast, and purchase when the owning civilization is eliminated', () => {
+    const { state, cityId } = fixture('rush-success', { progress: 1000 });
     expect(completesFromOwnProduction(state, 'player', cityId)).toBe(true);
+    expect(getRushBuyQuote(state, 'player', cityId).available).toBe(true);
     owned(state.civilizations, 'player').isEliminated = true;
+    const quote = getRushBuyQuote(state, 'player', cityId);
+    const bus = new EventBus();
+    const emit = vi.spyOn(bus, 'emit');
+    const result = rushBuyActiveProduction(state, 'player', cityId, bus);
+
     expect(completesFromOwnProduction(state, 'player', cityId)).toBe(false);
-    const result = rushBuyActiveProduction(state, 'player', cityId, new EventBus());
-    expect(result.ok).toBe(false);
+    expect(quote).toMatchObject({ available: false, reason: 'not-owner' });
+    expect(result).toMatchObject({ ok: false, reason: quote.reason, message: quote.message });
     expect(result.state).toBe(state);
+    expect(emit).not.toHaveBeenCalled();
   });
 });
 

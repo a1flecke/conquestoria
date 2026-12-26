@@ -12,6 +12,9 @@ import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-s
 import { createEmptyAutonomyCivState } from '@/core/autonomy-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { ENQUEUE_DENIAL_MESSAGES } from '@/systems/planning-system';
+import { beginCityMaterialOccurrence } from '@/systems/city-production-materials';
+import { getRushBuyQuote } from '@/systems/economy-system';
+import type { CityPanelCallbacks } from '@/app/panel-views-port';
 import { createEspionageCivState, DEBRIEF_DENIAL_MESSAGES, DEBRIEF_TURNS, START_MISSION_FAILURE_MESSAGES, SWEEP_DENIAL_MESSAGES } from '@/systems/espionage-system';
 import type { PirateFocusTarget } from '@/systems/pirate-presentation';
 import type { NotificationMapTarget } from '@/core/notification-log';
@@ -1311,11 +1314,30 @@ describe('PanelActionsController', () => {
       const { deps, controller } = build(state);
 
       controller.openCityPanelForCity(state.cities['test-city']);
-      const options = mockedCallArg<{ onRushBuyActiveProduction: (cityId: string) => unknown }>(createCityPanelView, 0, 3);
-      options.onRushBuyActiveProduction('test-city');
+      const options = mockedCallArg<CityPanelCallbacks>(createCityPanelView, 0, 3);
+      options.onRushBuyActiveProduction?.('test-city', 0);
 
       // Empty production queue -> real getRushBuyQuote reports unavailable.
       expect(deps.showNotification).toHaveBeenCalledWith(expect.any(String), 'warning');
+    });
+
+    it('warns and keeps the current queue when the Buy callback refers to an old occurrence', () => {
+      const { state } = makeFixture('city-panel-rushbuy');
+      const city = makeCity('test-city', { productionQueue: ['workshop'] });
+      state.cities[city.id] = city;
+      owned(state.civilizations, 'player').cities = [city.id];
+      owned(state.civilizations, 'player').gold = 500;
+      const { deps, controller } = build(state);
+
+      controller.openCityPanelForCity(city);
+      const options = mockedCallArg<CityPanelCallbacks>(createCityPanelView, 0, 3);
+      const replacement = beginCityMaterialOccurrence(state, city.id);
+      deps.session.commit(replacement);
+      expect(getRushBuyQuote(replacement, 'player', city.id)).toMatchObject({ available: true, occurrence: 1 });
+
+      expect(options.onRushBuyActiveProduction?.(city.id, 0)).toBe(replacement);
+      expect(deps.session.getState()).toBe(replacement);
+      expect(deps.showNotification).toHaveBeenCalledWith('The city’s active production changed. Try again.', 'warning');
     });
 
     it('highlights real worker-buildable tiles and surfaces every toast from onFindResources', () => {

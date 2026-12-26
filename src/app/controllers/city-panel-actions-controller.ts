@@ -437,22 +437,22 @@ export function createCityPanelActionsController(
         deps.session.commit({ ...deps.session.getState(), cities: { ...deps.session.getState().cities, [cityId]: setIdleProduction(targetCity, mode) } });
         return deps.session.getState();
       },
-      onRushBuyActiveProduction: (cityId) => {
-        const targetCity = deps.session.getState().cities[cityId];
-        if (!targetCity) return deps.session.getState();
+      onRushBuyActiveProduction: (cityId, expectedOccurrence) => {
+        const state = deps.session.getState();
         const result = rushBuyActiveProduction(
-          deps.session.getState(),
-          deps.session.getState().currentPlayer,
+          state,
+          state.currentPlayer,
           cityId,
           deps.bus,
-          { expectedOccurrence: targetCity.productionMaterials?.activeOccurrence ?? 0 },
+          { expectedOccurrence },
         );
         if (!result.ok) {
           deps.showNotification(result.message, 'warning');
-          return deps.session.getState();
+          return state;
         }
+        const cityName = requireIndex(result.state.cities, cityId).name;
         deps.session.commit(result.state);
-        deps.showNotification(`${targetCity.name}: rush bought ${result.label} for ${result.cost} gold.`, 'success');
+        deps.showNotification(`${cityName}: rush bought ${result.label} for ${result.cost} gold.`, 'success');
         return deps.session.getState();
       },
       onAppeaseFaction: (cityId) => deps.diplomacyActions.handleAppeaseFaction(cityId),
