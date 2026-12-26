@@ -49,7 +49,7 @@ export function completeUnitProduction(
   if (!civ || civ.isEliminated || !city || city.owner !== civId) return { ok: false, reason: 'unknown-civ-or-city' };
 
   const unitDef = UNIT_DEFINITIONS[unitType];
-  if (unitDef?.airOperation) {
+  if (unitDef.airOperation) {
     const check = canCompleteAirUnitProduction(state, cityId, unitType);
     if (!check.ok) return { ok: false, reason: check.reason ?? 'air-base-unavailable' };
   }
@@ -58,7 +58,7 @@ export function completeUnitProduction(
   // #1724: a map-occupying unit gets the city centre when it is legal, else a legal
   // neighbour. A based aircraft is not a map occupant and keeps its city base. Nothing is
   // created (and no id is consumed) when no legal tile exists.
-  const spawnPosition = unitDef?.airOperation
+  const spawnPosition = unitDef.airOperation
     ? city.position
     : findCityUnitSpawnTile(next, { ownerId: civId, unitType, stacking: 'same-owner' }, city.position);
   if (!spawnPosition) return { ok: false, reason: 'no-legal-city-spawn-tile' };
@@ -87,9 +87,9 @@ export function completeUnitProduction(
   if (civ.techState.completed.includes('gene-therapy') && isGeneTherapyEligibleUnitType(unitType)) {
     unit.geneTherapyReady = city.buildings.includes('gene_therapy_clinic');
   }
-  const isLandCombatUnit = (unitDef?.domain ?? 'land') === 'land'
+  const isLandCombatUnit = (unitDef.domain ?? 'land') === 'land'
     && !isSpyUnitType(unitType)
-    && !(UNIT_CLASS_BY_TYPE[unitType] ?? []).includes('civilian');
+    && !(UNIT_CLASS_BY_TYPE[unitType]).includes('civilian');
   if (isLandCombatUnit && city.buildings.includes('barracks')) unit.experience += 10;
   // #1693 Grand Contest veterancy prizes: every new combat unit, land, sea or air (the gene-therapy combat predicate).
   if (isGeneTherapyEligibleUnitType(unitType)) unit.experience += getGrandContestCivBonus(next, civId)['unit-xp'];
@@ -102,7 +102,7 @@ export function completeUnitProduction(
   next = training.state;
   unit.experience += training.experienceBonus;
 
-  if (unitDef?.airOperation) {
+  if (unitDef.airOperation) {
     const based = baseNewAirUnit(next, cityId, unit);
     if (!based.ok) return { ok: false, reason: based.reason };
     next = based.state;

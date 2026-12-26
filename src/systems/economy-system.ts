@@ -324,7 +324,7 @@ function isAdvancedUnitType(unitType: UnitType): boolean {
     if (unlockEra >= ECONOMY_RULES.advancedMinEra) return true;
   }
   const def = UNIT_DEFINITIONS[unitType];
-  return (def?.strength ?? 0) > 0 && (def?.productionCost ?? 0) >= ECONOMY_RULES.advancedCombatUnitCostThreshold;
+  return (def.strength) > 0 && (def.productionCost) >= ECONOMY_RULES.advancedCombatUnitCostThreshold;
 }
 
 export function getBuildingUpkeep(buildingId: string): number {
@@ -346,7 +346,7 @@ function getBuildingLabel(buildingId: string): string {
 }
 
 function getUnitLabel(unit: Unit): string {
-  return UNIT_DEFINITIONS[unit.type]?.name ?? unit.type;
+  return UNIT_DEFINITIONS[unit.type].name;
 }
 
 function getFreeBuildingSlots(city: City): number {
@@ -436,7 +436,7 @@ function getBuildingMaintenancePriority(buildingId: string): number {
 function getUnitMaintenancePriority(unit: Unit): number {
   if (ECONOMY_RULES.freeUnitTypes.has(unit.type)) return 0;
   if (ECONOMY_RULES.basicDefenderTypes.has(unit.type)) return 1;
-  if (!ECONOMY_RULES.specialistUnitTypes.has(unit.type) && !isSpyUnitType(unit.type) && (UNIT_DEFINITIONS[unit.type]?.strength ?? 0) > 0) return 2;
+  if (!ECONOMY_RULES.specialistUnitTypes.has(unit.type) && !isSpyUnitType(unit.type) && (UNIT_DEFINITIONS[unit.type].strength) > 0) return 2;
   if (isAdvancedUnitType(unit.type)) return 3;
   return 4;
 }
@@ -545,7 +545,7 @@ export function calculateCivUnitMaintenance(state: GameState, civId: string): Ci
 
   const defenderSlots = cities.length * ECONOMY_RULES.defenderSlotsPerCity;
   const combatUnits = units
-    .filter(unit => !exemptUnitIds.has(unit.id) && (UNIT_DEFINITIONS[unit.type]?.strength ?? 0) > 0)
+    .filter(unit => !exemptUnitIds.has(unit.id) && (UNIT_DEFINITIONS[unit.type].strength) > 0)
     .sort(compareUnitSupportCandidates);
   const freeDefenderUnits = combatUnits.slice(0, defenderSlots).map(unit => ({
     id: unit.id,

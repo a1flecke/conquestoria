@@ -183,7 +183,7 @@ function attackTarget(
     emitMinorCivQuestTransitions(bus, applied.questTransitions);
     for (const reward of applied.rewards) bus.emit('combat:reward-earned', { reward });
   }
-  const transportKill = !result.defenderSurvived && UNIT_DEFINITIONS[defender.type]?.cargoCapacity !== undefined
+  const transportKill = !result.defenderSurvived && UNIT_DEFINITIONS[defender.type].cargoCapacity !== undefined
     ? { factionId: attacker.owner as `pirate-${number}`, victimCivId: defender.owner, unitId: defender.id }
     : null;
   return {
@@ -237,7 +237,7 @@ function purposefulRetreatTarget(
   }
   const hostiles = Object.values(state.units).filter(unit =>
     unit.owner !== faction.id
-    && UNIT_DEFINITIONS[unit.type]?.domain === 'naval'
+    && UNIT_DEFINITIONS[unit.type].domain === 'naval'
     && UNIT_DEFINITIONS[unit.type].strength > 0);
   return neighbors(state, leader.position)
     .filter(coord => {

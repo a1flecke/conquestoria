@@ -161,7 +161,7 @@ export const SAFE_MINOR_CIV_UNIT_TYPES = new Set<UnitType>(
   TRAINABLE_UNITS
     .map(unit => unit.type)
     .filter(unitType => !UNSAFE_UNIT_TYPES.has(unitType))
-    .filter(unitType => (UNIT_DEFINITIONS[unitType]?.domain ?? 'land') === 'land'),
+    .filter(unitType => (UNIT_DEFINITIONS[unitType].domain ?? 'land') === 'land'),
 );
 
 const UNSAFE_BUILDING_IDS = new Set<string>();
@@ -375,7 +375,7 @@ export function getMinorCivBuildCandidates(
   // Land-only for v1 (#952) — see SAFE_MINOR_CIV_UNIT_TYPES above for the full rationale.
   const units = getTrainableUnitsForCity(city, completedTechs, state.map, undefined, resources, false)
     .filter(unit => !UNSAFE_UNIT_TYPES.has(unit.type))
-    .filter(unit => (UNIT_DEFINITIONS[unit.type]?.domain ?? 'land') === 'land');
+    .filter(unit => (UNIT_DEFINITIONS[unit.type].domain ?? 'land') === 'land');
 
   return { buildings, units };
 }
@@ -543,7 +543,7 @@ function isLegalSpawnTerrain(state: GameState, coord: HexCoord, unitType: UnitTy
     return false;
   }
 
-  const domain = UNIT_DEFINITIONS[unitType]?.domain ?? 'land';
+  const domain = UNIT_DEFINITIONS[unitType].domain ?? 'land';
   if (domain === 'naval') {
     return tile.terrain === 'ocean' || tile.terrain === 'coast';
   }
@@ -617,9 +617,9 @@ function createMinorCivUnit(
 function chooseEmergencyLevyUnitType(state: GameState, minorCivId: string): UnitType | null {
   const candidates = getMinorCivBuildCandidates(state, minorCivId).units
     .filter(unit => {
-      const domain = UNIT_DEFINITIONS[unit.type]?.domain ?? 'land';
+      const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
       if (domain !== 'land') return false;
-      return (UNIT_CLASS_BY_TYPE[unit.type] ?? []).some(unitClass => DEFENSIVE_LEVY_CLASSES.has(unitClass));
+      return (UNIT_CLASS_BY_TYPE[unit.type]).some(unitClass => DEFENSIVE_LEVY_CLASSES.has(unitClass));
     })
     .sort((left, right) => left.cost - right.cost || left.type.localeCompare(right.type));
   return candidates[0]?.type ?? null;

@@ -46,8 +46,8 @@ export function getHerdAvoidanceScore(state: GameState, coord: HexCoord): number
   }
   for (const neighbor of mapNeighbors(state.map, coord)) {
     const unit = Object.values(state.units).find(candidate => hexKey(candidate.position) === hexKey(neighbor));
-    const domain = UNIT_DEFINITIONS[unit?.type ?? 'warrior']?.domain;
-    if (!unit?.isFortified || unit.transportId || domain === 'naval' || domain === 'air' || UNIT_DEFINITIONS[unit.type]?.strength <= 0) continue;
+    const domain = UNIT_DEFINITIONS[unit?.type ?? 'warrior'].domain;
+    if (!unit?.isFortified || unit.transportId || domain === 'naval' || domain === 'air' || UNIT_DEFINITIONS[unit.type].strength <= 0) continue;
     score += 2;
   }
   return Math.min(6, score);

@@ -92,9 +92,9 @@ export function getCrisisDispatchCandidates(state: GameState, civId: string): Cr
       const visibleScreenCost = route.steps.reduce((total, step) => total + mapNeighbors(state.map, step)
         .reduce((screenCost, neighbor) => {
           const screen = visibleUnitsByPosition.get(hexKey(neighbor));
-          const domain = screen ? UNIT_DEFINITIONS[screen.type]?.domain : undefined;
+          const domain = screen ? UNIT_DEFINITIONS[screen.type].domain : undefined;
           return screen?.isFortified && !screen.transportId && domain !== 'naval' && domain !== 'air'
-            && UNIT_DEFINITIONS[screen.type]?.strength > 0
+            && UNIT_DEFINITIONS[screen.type].strength > 0
             ? screenCost + 2
             : screenCost;
         }, 0), 0);

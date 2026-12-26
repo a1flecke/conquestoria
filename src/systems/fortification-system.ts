@@ -99,7 +99,7 @@ export function findFortificationCandidate(state: GameState, ownerId: string): {
   const ownerVisibility = civ.visibility;
   const threats = Object.values(state.units).filter(unit => {
     if (unit.airBase || unit.health <= 0 || state.civilizations[unit.owner]?.isEliminated) return false;
-    if (unit.owner === ownerId || unit.transportId || UNIT_DEFINITIONS[unit.type]?.strength <= 0) return false;
+    if (unit.owner === ownerId || unit.transportId || UNIT_DEFINITIONS[unit.type].strength <= 0) return false;
     const diplomacy = state.civilizations[ownerId]?.diplomacy;
     if (unit.owner !== 'barbarian' && (!diplomacy || !isAtWar(diplomacy, unit.owner))) return false;
     return isVisible(ownerVisibility, unit.position);
@@ -130,7 +130,7 @@ export function resolveFortificationDefense(
     || defender.transportId || defender.airBase || defender.health <= 0
     || defenderDefinition.domain === 'naval' || defenderDefinition.domain === 'air' || defenderDefinition.strength <= 0) return { multiplier: 1 };
   const tier = getFortificationTier(state.civilizations[defender.owner]?.techState.completed ?? []);
-  const penetration = UNIT_DEFINITIONS[attacker.type]?.fortificationPenetration ?? 1;
+  const penetration = UNIT_DEFINITIONS[attacker.type].fortificationPenetration ?? 1;
   const multiplier = 1 + (tier.multiplier - 1) * penetration;
   const penetrated = penetration !== 1;
   return { multiplier, label: `${tier.label} +${Math.round((tier.multiplier - 1) * 100)}%${penetrated ? ` (${Math.round((1 - penetration) * 100)}% penetrated)` : ''}` };

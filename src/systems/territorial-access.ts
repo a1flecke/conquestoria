@@ -124,8 +124,8 @@ export const BORDER_OBEDIENCE: Readonly<Record<BorderMoverCategory, boolean>> = 
 
 export function classifyBorderMover(unit: Pick<Unit, 'type' | 'owner'>): BorderMoverCategory {
   if (classifyOwner(unit.owner) !== 'major') return 'world-actor';
-  const domain = UNIT_DEFINITIONS[unit.type]?.domain ?? 'land';
-  const classes = UNIT_CLASS_BY_TYPE[unit.type] ?? [];
+  const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
+  const classes = UNIT_CLASS_BY_TYPE[unit.type];
   // Domain and class are both typed metadata and can disagree (a land-domain 'air' unit exists);
   // either one marks a mover as outside the land-border model.
   if (domain === 'naval' || classes.includes('naval')) return 'naval';

@@ -243,11 +243,11 @@ export interface BorderWithdrawalFeasibility {
 }
 
 function isArmedUnit(unit: Pick<Unit, 'type'>): boolean {
-  return (UNIT_DEFINITIONS[unit.type]?.strength ?? 0) > 0;
+  return (UNIT_DEFINITIONS[unit.type].strength) > 0;
 }
 
 function unitMovementDomain(unit: Pick<Unit, 'type'>): 'land' | 'naval' | 'air' {
-  const domain = UNIT_DEFINITIONS[unit.type]?.domain;
+  const domain = UNIT_DEFINITIONS[unit.type].domain;
   return domain === 'naval' || domain === 'air' ? domain : 'land';
 }
 

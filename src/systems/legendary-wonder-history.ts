@@ -104,7 +104,7 @@ export function getCurrentCombatRoleFielding(
   const roles: Partial<Record<CombatRole, number>> = {};
   for (const unit of Object.values(state.units)) {
     if (unit.owner !== civId || unit.transportId) continue;
-    if ((UNIT_DEFINITIONS[unit.type]?.strength ?? 0) <= 0) continue;
+    if ((UNIT_DEFINITIONS[unit.type].strength) <= 0) continue;
     const role = getUnitRoleDefinition(unit.type)?.primaryRole;
     if (!role) continue;
     roles[role] = (roles[role] ?? 0) + 1;

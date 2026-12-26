@@ -595,7 +595,7 @@ export function getOperationalRoute(
   const blockedHexKeys = alsoClosed ? new Set([...blocked, ...alsoClosed]) : blocked;
   const options = { unit, completedTechs, deniedOwnerIds: denied, blockedHexKeys };
   // #1866: a ship routes on water and docks beside a coastal city it cannot path onto.
-  const route = UNIT_DEFINITIONS[unit.type]?.domain === 'naval'
+  const route = UNIT_DEFINITIONS[unit.type].domain === 'naval'
     ? findPathToCity(unit.position, target, map, 'naval', options)
     : findPath(unit.position, target, map, 'land', options);
   routing.routes.set(key, route);

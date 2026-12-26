@@ -17,7 +17,7 @@ import { hexKey, mapDistance } from '@/kernel/hex-utils';
 
 /** Whether this route runner uses naval service points and travel. */
 export function isNavalRouteRunner(unit: Unit): boolean {
-  return UNIT_DEFINITIONS[unit.type]?.domain === 'naval';
+  return UNIT_DEFINITIONS[unit.type].domain === 'naval';
 }
 
 /** Uncommitted trade units owned by `owner`, sorted deterministically by unit id. */
@@ -36,7 +36,7 @@ export function getUncommittedTradeUnits(state: GameState, owner: string): Unit[
 
 /** Display name for a trade unit from canonical unit definitions. */
 export function getTraderUnitDisplayName(unit: Unit): string {
-  return UNIT_DEFINITIONS[unit.type]?.name ?? unit.type;
+  return UNIT_DEFINITIONS[unit.type].name;
 }
 
 /**
@@ -131,7 +131,7 @@ export function getRoutePathBetween(
 ): HexCoord[] | null {
   const target = state.cities[targetCityId];
   if (!target) return null;
-  const domain = UNIT_DEFINITIONS[unit.type]?.domain ?? 'land';
+  const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
   const civ = state.civilizations[unit.owner];
   return findPathToCity(from, target.position, state.map, domain, {
     unit,

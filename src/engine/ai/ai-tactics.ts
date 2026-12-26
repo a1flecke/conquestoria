@@ -281,7 +281,7 @@ function navalWithdrawalAlongRoute(
 export function chooseIdleDepletedShipReturn(state: GameState, unitId: string): AITacticalAction | null {
   const unit = state.units[unitId];
   if (!unit || unit.hasActed || unit.movementPointsLeft <= 0 || unit.transportId
-    || UNIT_DEFINITIONS[unit.type]?.domain !== 'naval' || getNavalEnduranceStatus(unit) !== 'depleted') return null;
+    || UNIT_DEFINITIONS[unit.type].domain !== 'naval' || getNavalEnduranceStatus(unit) !== 'depleted') return null;
   const ports = getNavalPorts(state, unit.owner).map(port => port.position);
   return chooseNavalHomewardMove(state, unit, ports, createOperationalRouting());
 }

@@ -39,7 +39,7 @@ export function processDetection(state: GameState, bus: EventBus): GameState {
       if (detectUnit.health <= 0 || detectUnit.transportId || detectUnit.airBase) continue;
       if (state.civilizations[detectUnit.owner]?.isEliminated) continue;
       const def = UNIT_DEFINITIONS[detectUnit.type];
-      if (!def?.spyDetectionChance) continue;
+      if (!def.spyDetectionChance) continue;
       const dist = mapDistance(state.map, detectUnit.position, spyUnit.position);
       if (dist > def.visionRange) continue;
       if (rng() < def.spyDetectionChance) {

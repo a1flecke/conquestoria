@@ -44,7 +44,7 @@ export function routeBarbarianSpawned(
   sink: NotificationSink,
   isVisible: (vis: unknown, pos: { q: number; r: number }) => boolean,
 ): void {
-  const unitName = unitType ? UNIT_DEFINITIONS[unitType]?.name ?? 'raiders' : 'raiders';
+  const unitName = unitType ? UNIT_DEFINITIONS[unitType].name : 'raiders';
   for (const [civId, civ] of Object.entries(state.civilizations)) {
     const vis = civ?.visibility;
     if (!vis) continue;

@@ -511,7 +511,7 @@ function specialtyNeed(state: GameState, civId: string, specialtyId: string): nu
       return units.filter(u =>
         u.hasActed
         && !u.committedToRouteId
-        && (UNIT_DEFINITIONS[u.type]?.domain ?? 'land') !== 'air'
+        && (UNIT_DEFINITIONS[u.type].domain ?? 'land') !== 'air'
         && hasAICombatRole(u.type)
         && Object.values(state.units).some(e =>
           e.owner !== civId

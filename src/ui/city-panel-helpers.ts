@@ -116,7 +116,7 @@ export function mountCityUpgradeSection(
 
     const info = document.createElement('span');
     info.style.cssText = 'font-size:12px;';
-    const currentName = UNIT_DEFINITIONS[u.type]?.name ?? u.type;
+    const currentName = UNIT_DEFINITIONS[u.type].name;
     const targetName = UNIT_DEFINITIONS[upgrade.targetType].name;
     const shortage = upgrade.missingMaterials
       .map(item => `${item.missing} × ${item.goodId.replace('resource:', '')}`)

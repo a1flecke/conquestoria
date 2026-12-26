@@ -32,7 +32,7 @@ export const NAVAL_DEPLETED_MOVEMENT_PENALTY = 1;
 /** Only major-civ warships and carriers take part; transports, traders, minor civs, pirates and beasts never do. */
 export function unitParticipatesInNavalOperations(unit: Pick<Unit, 'type' | 'owner'>): boolean {
   const definition = UNIT_DEFINITIONS[unit.type];
-  if (!definition || definition.domain !== 'naval') return false;
+  if (definition.domain !== 'naval') return false;
   if (classifyOwner(unit.owner) !== 'major') return false;
   // Warships and carriers only; civilian transports and naval traders are exempt so ocean crossings stay viable.
   return isMilitaryUnitType(unit.type);

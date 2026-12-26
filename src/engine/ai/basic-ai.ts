@@ -504,7 +504,7 @@ export function fortifyIdleAIGarrisons(state: GameState, civId: string): GameSta
     const unit = next.units[unitId];
     if (!unit || unit.owner !== civId || unit.isFortified || unit.hasMoved || unit.hasActed || unit.transportId) continue;
     if (!cityTiles.has(hexKey(unit.position)) || !hasAICombatRole(unit.type)) continue;
-    if ((UNIT_DEFINITIONS[unit.type]?.domain ?? 'land') !== 'land') continue;
+    if ((UNIT_DEFINITIONS[unit.type].domain ?? 'land') !== 'land') continue;
     next = fortifyUnitInState(next, civId, unitId);
   }
   return next;
@@ -810,8 +810,8 @@ function processAITurnInternal(
     .filter((unit): unit is Unit =>
       !!unit
       && !recoveryUnitIds.has(unit.id)
-      && UNIT_DEFINITIONS[unit.type]?.domain === 'naval'
-      && UNIT_DEFINITIONS[unit.type]?.cargoCapacity !== undefined);
+      && UNIT_DEFINITIONS[unit.type].domain === 'naval'
+      && UNIT_DEFINITIONS[unit.type].cargoCapacity !== undefined);
   for (const transport of idleTransports) {
     // Planned transports keep their cargo for tactical landing and embarked assaults (#1901).
     if (assignedThisRound.has(transport.id)) continue;

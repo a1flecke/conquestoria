@@ -230,7 +230,7 @@ function hasEarnedTargetSighting(state: GameState, employerId: string, targetId:
     && unit.health > 0
     && !unit.transportId
     && !unit.airBase
-    && UNIT_DEFINITIONS[unit.type]?.domain === 'naval'
+    && UNIT_DEFINITIONS[unit.type].domain === 'naval'
     && isVisible(visibility, unit.position),
   );
 }
@@ -401,7 +401,7 @@ export function getEnclaveAssaultPreview(state: GameState, factionId: string, un
   if (!isExposedEnclave(state, faction)) return assaultUnavailable('Clear the enclave defenders first.');
   if (!unit || !state.civilizations[unit.owner] || !isMajorCivOwner(unit.owner)) return assaultUnavailable('Select a major-civilization naval unit.');
   const definition = UNIT_DEFINITIONS[unit.type];
-  if (definition?.domain !== 'naval' || definition.strength <= 0) return assaultUnavailable('A combat-capable naval unit is required.');
+  if (definition.domain !== 'naval' || definition.strength <= 0) return assaultUnavailable('A combat-capable naval unit is required.');
   if (unit.transportId || !isWater(state, unit.position) || mapDistance(state.map, unit.position, faction.headquarters.position) !== 1) {
     return assaultUnavailable('The naval unit must be on adjacent water.');
   }

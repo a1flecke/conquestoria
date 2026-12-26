@@ -99,7 +99,7 @@ function findClassCounter(
   defenderInFriendlyCity: boolean,
 ): ClassCounter | undefined {
   const defenderClasses = UNIT_CLASS_BY_TYPE[defenderType];
-  const defenderDomain = UNIT_DEFINITIONS[defenderType]?.domain ?? 'land';
+  const defenderDomain = UNIT_DEFINITIONS[defenderType].domain ?? 'land';
   const matchingCounters = CLASS_COUNTERS.filter(counter => {
     if (counter.requiresDefenderInFriendlyCity && !defenderInFriendlyCity) return false;
     if (counter.requiresDefenderDomain && counter.requiresDefenderDomain !== defenderDomain) return false;
@@ -141,7 +141,7 @@ export function getCombatModifier(
   const parts: ModifierPart[] = [];
   const facts: CombatModifierFact[] = [];
   const classes = UNIT_CLASS_BY_TYPE[unitType];
-  const domain = UNIT_DEFINITIONS[unitType]?.domain ?? 'land';
+  const domain = UNIT_DEFINITIONS[unitType].domain ?? 'land';
 
   for (const modifier of UNIT_MODIFIERS) {
     if (modifier.effect !== 'combatStrength') continue;

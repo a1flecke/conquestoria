@@ -15,7 +15,7 @@ export function getTrainedMovementBonus(state: GameState, civId: string, unitTyp
   const civ = state.civilizations[civId];
   if (!civ) return 0;
   const bonusEffect = resolveCivDefinition(state, civ.civType)?.bonusEffect;
-  const domain = UNIT_DEFINITIONS[unitType]?.domain;
+  const domain = UNIT_DEFINITIONS[unitType].domain;
   const completed = civ.techState.completed;
   let bonus = getCreationMovementBonus(unitType, bonusEffect);
   if (domain === 'naval') {

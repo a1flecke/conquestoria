@@ -1,4 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
+import { entryOf } from '@/systems/record-entry';
 import type { City, CivBonusEffect, ResourceType, UnitType } from '@/core/types';
 import type { ReserveLedger } from '@/core/types/commerce';
 import { BUILDINGS } from './city-building-catalog';
@@ -149,7 +150,7 @@ function getNationalProjectDiscountMultiplier(
   activeNationalProjects: ActiveNationalProjectRef[],
 ): number {
   if (!isUnit || activeNationalProjects.length === 0) return 1;
-  const classes = UNIT_CLASS_BY_TYPE[itemId as UnitType] ?? [];
+  const classes = entryOf(UNIT_CLASS_BY_TYPE, itemId as UnitType) ?? [];
   let multiplier = 1;
   for (const project of activeNationalProjects) {
     const row = NP_PRODUCTION_DISCOUNTS.find(r => r.nationalProjectId === project.id);

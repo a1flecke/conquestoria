@@ -35,7 +35,7 @@ function getUnlockLines(tech: Tech, completedTechs?: readonly string[]): string[
     const prerequisiteLabel = prerequisites?.missing.length && completedAfterResearch
       ? prerequisites.required.map(techId => `${getTechName(techId)}${completedAfterResearch.has(techId) ? ' ✓' : ''}`).join(' + ')
       : null;
-    if (def) lines.push(prerequisiteLabel
+    lines.push(prerequisiteLabel
       ? `${def.name} (requires ${prerequisiteLabel})`
       : def.name);
   }

@@ -276,7 +276,7 @@ export function wantsCityStateConquest(
   const army = civ.units.filter(unitId => {
     const unit = state.units[unitId];
     return unit?.owner === civId && !unit.transportId && hasAICombatRole(unit.type)
-      && (UNIT_DEFINITIONS[unit.type]?.domain ?? 'land') === 'land';
+      && (UNIT_DEFINITIONS[unit.type].domain ?? 'land') === 'land';
   }).length;
   return army >= CITY_STATE_CONQUEST_MIN_ARMY;
 }

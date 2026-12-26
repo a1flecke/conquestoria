@@ -104,7 +104,7 @@ export function getFaction(state: GameState, ownerId: string): string {
 
 /** Health-driven damage tier 0..3 shared by the DOM overlay and the Canvas layer. */
 export function getDamage(unit: Unit): number {
-  const strength = UNIT_DEFINITIONS[unit.type]?.strength ?? 0;
+  const strength = UNIT_DEFINITIONS[unit.type].strength;
   if (strength === 0 || unit.health >= 76) return 0;
   if (unit.health >= 51) return 1;
   if (unit.health >= 26) return 2;

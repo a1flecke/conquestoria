@@ -33,7 +33,7 @@ export function executeBoardTransport(
     );
   }
   core.selectUnit(transportId);
-  const tName = UNIT_DEFINITIONS[session.getState().units[transportId]?.type ?? 'transport']?.name ?? 'Transport';
+  const tName = UNIT_DEFINITIONS[session.getState().units[transportId]?.type ?? 'transport'].name;
   deps.showNotification(`Unit loaded onto ${tName}.`, 'info');
   deps.audio.playCue('transportLoad');
 }
@@ -54,7 +54,7 @@ export function createTransportCommands(
       return Object.values(state.units)
         .filter(candidate => {
           const def = UNIT_DEFINITIONS[candidate.type];
-          if ((def?.domain ?? 'land') !== 'naval' || def?.cargoCapacity === undefined
+          if ((def.domain ?? 'land') !== 'naval' || def.cargoCapacity === undefined
             || candidate.owner !== state.currentPlayer) {
             return false;
           }
@@ -73,17 +73,17 @@ export function createTransportCommands(
               : ` — ${free} of ${cap} slots free`;
           return {
             transportId: candidate.id,
-            label: `Load onto ${UNIT_DEFINITIONS[candidate.type]?.name ?? 'Transport'}${suffix}`,
+            label: `Load onto ${UNIT_DEFINITIONS[candidate.type].name}${suffix}`,
             disabled: !fits,
             tooltip: !fits
-              ? `${UNIT_DEFINITIONS[selectedUnit?.type ?? 'warrior']?.name ?? 'This unit'} requires ${needs} cargo slots. A Galleon or larger transport is needed.`
+              ? `${UNIT_DEFINITIONS[selectedUnit?.type ?? 'warrior'].name} requires ${needs} cargo slots. A Galleon or larger transport is needed.`
               : undefined,
           };
         });
     },
     getCargoBoardInfo: transportId => getTransportCargo(session.getState(), transportId).map(cargoUnit => ({
       cargoUnitId: cargoUnit.id,
-      label: UNIT_DEFINITIONS[cargoUnit.type]?.name ?? cargoUnit.type,
+      label: UNIT_DEFINITIONS[cargoUnit.type].name,
       slotCost: getUnitCargoSize(cargoUnit),
       canUnload: !cargoUnit.hasActed && cargoUnit.movementPointsLeft > 0,
     })),
@@ -92,7 +92,7 @@ export function createTransportCommands(
       selection.setPendingIntent({ kind: 'unload', transportId, cargoUnitId, range });
       renderLoop.setHighlights(range.map(coord => ({ coord, type: 'move' as const })));
       const cargoUnit = session.getState().units[cargoUnitId];
-      const unitName = UNIT_DEFINITIONS[cargoUnit?.type ?? 'warrior']?.name ?? 'Unit';
+      const unitName = UNIT_DEFINITIONS[cargoUnit?.type ?? 'warrior'].name;
       core.selectUnit(transportId, { pendingUnloadUnitName: unitName });
     },
     onCancelUnload: () => {
@@ -118,8 +118,8 @@ export function createTransportCommands(
         deps.audio.playCue('error');
         return;
       }
-      const tName = UNIT_DEFINITIONS[session.getState().units[transportId]?.type ?? 'transport']?.name ?? 'Transport';
-      const cName = UNIT_DEFINITIONS[session.getState().units[cargoUnitId]?.type ?? 'warrior']?.name ?? 'Unit';
+      const tName = UNIT_DEFINITIONS[session.getState().units[transportId]?.type ?? 'transport'].name;
+      const cName = UNIT_DEFINITIONS[session.getState().units[cargoUnitId]?.type ?? 'warrior'].name;
       deps.clearUnloadState();
       session.commit(result.state);
       renderLoop.animateUnitAppear(destination);

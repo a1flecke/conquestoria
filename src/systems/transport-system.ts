@@ -1,4 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
+import { entryOf } from '@/systems/record-entry';
 import { isCityCoastal } from '@/systems/city-lifecycle';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import {
@@ -64,7 +65,8 @@ function failure(reason: TransportFailureReason, message: string): TransportChec
  */
 export function isNavalTransportUnit(unit: Unit | undefined): boolean {
   if (!unit) return false;
-  const def = UNIT_DEFINITIONS[unit.type];
+  // Also checks damaged saves, where a unit's type may not exist.
+  const def = entryOf(UNIT_DEFINITIONS, unit.type);
   return Boolean(def && (def.domain ?? 'land') === 'naval' && def.cargoCapacity !== undefined);
 }
 

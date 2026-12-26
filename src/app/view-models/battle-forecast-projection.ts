@@ -141,8 +141,8 @@ function projectBattleForecast(
   forecast: CombatForecast,
   ownerName: string,
 ): BattleForecastView {
-  const youName = UNIT_DEFINITIONS[attacker.type]?.name ?? attacker.type;
-  const themName = UNIT_DEFINITIONS[defender.type]?.name ?? defender.type;
+  const youName = UNIT_DEFINITIONS[attacker.type].name;
+  const themName = UNIT_DEFINITIONS[defender.type].name;
   const { strengths } = forecast;
   const forYou: string[] = [];
   const againstYou: string[] = [];

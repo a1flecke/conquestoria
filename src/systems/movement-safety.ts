@@ -48,7 +48,7 @@ function isUnitHostileToCiv(state: GameState, viewerId: string, unitOwnerId: str
 
 export function isThreatenedByVisibleHostiles(state: GameState, viewerId: string, coord: HexCoord): boolean {
   return getVisibleHostileUnits(state, viewerId).some(hostile => {
-    const baseMovement = UNIT_DEFINITIONS[hostile.type]?.movementPoints ?? hostile.movementPointsLeft;
+    const baseMovement = UNIT_DEFINITIONS[hostile.type].movementPoints;
     return mapDistance(state.map, hostile.position, coord) <= baseMovement;
   });
 }

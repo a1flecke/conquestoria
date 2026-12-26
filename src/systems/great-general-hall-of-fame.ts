@@ -64,7 +64,7 @@ export function describeMoment(event: GeneralCareerEvent): string | null {
     case 'city-defended':
       return `defended ${event.cityName}`;
     case 'unit-saved':
-      return `pulled a ${UNIT_DEFINITIONS[event.unitType]?.name ?? 'unit'} back from the brink`;
+      return `pulled a ${UNIT_DEFINITIONS[event.unitType].name} back from the brink`;
     case 'final-command':
       return 'gave their final command';
     case 'battle-influenced':

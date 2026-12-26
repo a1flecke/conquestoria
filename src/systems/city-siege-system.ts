@@ -405,7 +405,7 @@ export function applyCitySiegeOutcome(state: GameState, cityId: string, result: 
     };
     const cityKey = hexKey(city.position);
     const shipsInPort = Object.values(next.units)
-      .filter(unit => !unit.transportId && (UNIT_DEFINITIONS[unit.type]?.domain ?? 'land') === 'naval'
+      .filter(unit => !unit.transportId && (UNIT_DEFINITIONS[unit.type].domain ?? 'land') === 'naval'
         && hexKey(unit.position) === cityKey)
       .map(unit => unit.id)
       .sort();

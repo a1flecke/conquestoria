@@ -73,7 +73,7 @@ export function describeCursorTile(state: GameState, coord: HexCoord): string {
     parts.push(city.owner === viewerId ? `your city ${city.name}` : `city ${city.name} (${state.civilizations[city.owner]?.name ?? city.owner})`);
   }
   for (const [, unit] of visibleUnitEntriesAtKey(state, key)) {
-    const name = UNIT_DEFINITIONS[unit.type]?.name ?? words(unit.type);
+    const name = UNIT_DEFINITIONS[unit.type].name;
     parts.push(unit.owner === viewerId ? `your ${name}` : `${state.civilizations[unit.owner]?.name ?? unit.owner} ${name}`);
   }
   return `${parts.join(', ')}.`;
